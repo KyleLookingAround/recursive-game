@@ -15,11 +15,14 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 
 - **No length targets.** The game gets longer only as quality content is added. `docs/BALANCE.md` records the current pacing as a guard against accidental change, not as a goal.
 - **Switch to TypeScript with Vite, strict settings.** This is the first job, done together with the playbook's Phase 1 and the split of `ui.html` into modules. It does **not** need to be a single self-contained file.
-- **GitHub Pages is on**, currently deploying from `main` at the repo root (it serves the committed `index.html`). The Vite switch breaks that: add a GitHub Actions workflow that builds and deploys to Pages, then **ask the owner to switch Pages' Source to "GitHub Actions"** (it's a repo setting, so it's the owner's job). Only then remove the built output from git.
+- **GitHub Pages is on**, currently deploying from `main` at the repo root (it serves the committed `index.html`). `.github/workflows/pages.yml` now builds with Vite and deploys to Pages from `main`; **ask the owner to switch Pages' Source to "GitHub Actions"** (it's a repo setting, so it's the owner's job). Until then `npm run build` keeps the root `index.html` in step and CI fails if it's stale. Only after the switch remove the built output from git.
 - **Streams:** one session for Phase 1 (including the TypeScript switch). Then two streams: balance and content, and lab visuals. The coordinator does review and QA at first.
 - **The lab manager auto-buyer is allowed.** No need to ask before building it.
+- **Pillow is approved for tests only** (image diffs in the golden screens and test reports). It never ships in the game.
 
 ## Round 4 plan (not started)
+
+**First, the opening pass:** items 61 to 64 of `docs/ideas/BACKLOG.md` (slow the opening reveals, no clipped text at 390×844, readable notes, endings in the game's voice). Do these before the rest of this plan.
 
 - **Next-goal line:** one short line saying what to aim for next (for example "Automate Sorting: 2.1K / 3K"), in a fixed-height slot so the layout doesn't move.
 - **Milestones:** a few achievements with a toast and a lab note: first catch, first automation, first self-improving room, the Machine, each era. Show them in Stats.
@@ -78,7 +81,9 @@ Bake all data into the game at build time with small download-and-trim scripts i
 - **Work queue:** once there are parallel streams, GitHub issues labelled by stream can serve as the shared task list, with CI artifacts (screenshots, reports) linked from each.
 - **Repeatable jobs as scripts:** `npm run playtest`, `npm run balance`, `npm run golden`, `npm run data`, so every session runs them the same way.
 
-## Notes for the TypeScript switch
+## Notes for the TypeScript switch (done, 20 Dec 2026)
+
+The switch landed at parity: the same sim tables on seeds 1 to 3, the same golden screens apart from the hosted fonts, every fixture save loading. The code map is in `docs/DESIGN.md`. Kept for the record:
 
 - Start from the **built** `index.html`, not `ui.html`: it has every `build.py` string patch already applied. Its second `<script>` is the whole UI, and its first is the rules.
 - `logic.js` becomes `src/sim/logic.ts`, typed in strict mode with a `State` interface and a `Derived` type for what `derive()` returns.
@@ -90,7 +95,7 @@ Bake all data into the game at build time with small download-and-trim scripts i
 
 ## Ideas for splitting work across sessions
 
-- **Balance session:** owns `logic.js` and `sim.js`. Change one number, rerun sims, report the table.
-- **Lab visuals session:** owns the `drawRoom`, `drawPerson` and `drawExtras` parts of `ui.html`, and checks with screenshots.
+- **Balance session:** owns `src/sim/logic.ts` and `src/sim/sim.ts`. Change one number, rerun sims, report the table.
+- **Lab visuals session:** owns `src/ui/rooms.ts`, `src/ui/people.ts` and `src/ui/world.ts`, and checks with screenshots.
 - **Content session:** owns the task generators (new tasks, harder hacks) and lab-note and event writing.
 - **QA session:** owns `test.py`, the golden screens and `docs/PLAYTESTS.md`. Plays saved states and files findings there.
