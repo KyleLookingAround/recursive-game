@@ -42,6 +42,17 @@ flowchart LR
 | 13 | **Exploit hunter and playtester panel** sessions | M | review and QA | F | approved | Highest value for effort among the approved tools; each exploit leaves a guard. |
 | 14 | **Real-phone playtest** of the current build | S | review and QA | C | ⚑ only the owner has the iPhone | Everything so far is simulated. Taste is the owner's call. |
 
+## The opening pass (founder, 20 Dec 2026)
+
+Before R1's new content. The first hour is the front door (`docs/founder/DIRECTION.md`), and a play-through of the current build found these. Numbered from 61 so earlier ids stay put.
+
+| # | Item | Size | Stream | Kind | Owner | Why it is worth doing |
+|---|---|---|---|---|---|---|
+| 61 | **Slow the opening reveals.** By minute 3 of a fresh game all six gauges, the five-step track and automation are on screen. Spread them so one new thing arrives every few minutes over the first half hour | M | balance and content | C | | "Reveal things slowly" is a pillar, and the opening is where it is broken. It also grows the game before the Machine, as the owner wants. |
+| 62 | **No clipped text at 390×844.** The bench header cuts off "close" and the share label; late-game gauges cut off "water … L/s" and squash "energy". Add a check that fails when a label's text overflows its box | S | review and QA | F | | A clipped close button is a phone bug; the check keeps it from coming back. |
+| 63 | **Readable notes.** The note line under the track is cut off with "…" after one line. Tapping it opens the full note, and the notes log is easy to reach and read | S | lab visuals | F | | Real-world notes and the whisper both live in the notes; today the player cannot read them. |
+| 64 | **Endings in the game's voice.** "The Aligned Bloom" states its meaning in grand terms ("Every green checkmark means what it says"). Rewrite the endings short, dry and calm, leaving room for the ending's small print | S | balance and content | C | | The whisper needs a quiet ending to sit under. |
+
 ## R1: garage to scale-up (Acts I to III)
 
 | # | Item | Size | Stream | Kind | Owner | Why it is worth doing |
