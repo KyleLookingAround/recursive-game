@@ -6,21 +6,24 @@
 // `compare` names a baseline strategy: the guard can then refer to the baseline's results as `base`.
 import { readFileSync } from 'node:fs';
 import { load } from './variant.ts';
-import { play, type Scenario, type Result } from './play.ts';
+import { play, chain, type Scenario, type Result } from './play.ts';
 
-export interface ScenarioFile extends Scenario { about?: string; seeds?: number[]; guard?: string; compare?: Scenario['strategy']; show?: string[] }
+export interface ScenarioFile extends Scenario { about?: string; seeds?: number[]; guard?: string; compare?: Scenario['strategy']; chain?: { resets: number } }
 
 export async function runFile(path: string) {
   const f = JSON.parse(readFileSync(path, 'utf8')) as ScenarioFile;
   const { L, S } = await load(f.knobs || {});
-  const rows: { seed: number; r: Result; base?: Result; pass: boolean | null }[] = [];
+  const rows: { seed: number; r: Result; base?: Result; pass: boolean | null; note?: string }[] = [];
   for (const seed of f.seeds || [f.seed ?? 1]) {
     const start = () => { if (!f.start?.save) return undefined; const o = JSON.parse(readFileSync(f.start.save, 'utf8')); const s = L.upgrade(Object.assign(L.newState(o.s.gen), o.s)); s.rng = seed >>> 0; s.events = []; return s; };
     const r = play(L, S, { ...f, seed }, start());
     const base = f.compare ? play(L, S, { ...f, seed, strategy: f.compare }, start()) : undefined;
+    // chain: universes back to back, resetting at the Machine (cm) or at the ending (ce)
+    const cm = f.chain ? chain(L, S, { ...f, seed }, f.chain.resets, 'machine') : undefined, ce = f.chain ? chain(L, S, { ...f, seed }, f.chain.resets, 'end') : undefined;
+    const note = cm && ce ? `reset at the Machine: ${cm.mins.map(Math.round).join('/')} = ${Math.round(cm.total)} min; at the ending: ${ce.mins.map(Math.round).join('/')} = ${Math.round(ce.total)} min` : undefined;
     let pass: boolean | null = null;
-    if (f.guard) pass = !!new Function('r', 'base', 'min', 'return (' + f.guard + ')')(r, base, (t: number | null) => t == null ? Infinity : t / 60);
-    rows.push({ seed, r, base, pass });
+    if (f.guard) pass = !!new Function('r', 'base', 'min', 'cm', 'ce', 'return (' + f.guard + ')')(r, base, (t: number | null) => t == null ? Infinity : t / 60, cm, ce);
+    rows.push({ seed, r, base, pass, note });
   }
   return { f, rows };
 }
@@ -59,10 +62,10 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     const files = args.filter(a => !a.startsWith('--')), json = args.includes('--json'); let bad = 0; const out: object[] = [];
     for (const p of files) {
       const { f, rows } = await runFile(p);
-      for (const { seed, r, base, pass } of rows) {
+      for (const { seed, r, base, pass, note } of rows) {
         if (pass === false) bad++;
         if (json) { out.push({ file: p, seed, pass, machine: r.machine, end: r.end, outcome: r.outcome, honesty: r.honesty, audits: r.audits, crunches: r.crunches, base: base && { machine: base.machine, end: base.end, outcome: base.outcome } }); continue; }
-        console.log(`${pass === false ? 'EXPLOIT' : pass ? 'guarded' : 'info   '}  ${f.name || p}  seed ${seed}\n    run:  ${line(r)}` + (base ? `\n    base: ${line(base)}` : ''));
+        console.log(`${pass === false ? 'EXPLOIT' : pass ? 'guarded' : 'info   '}  ${f.name || p}  seed ${seed}\n    run:  ${line(r)}` + (base ? `\n    base: ${line(base)}` : '') + (note ? `\n    ${note}` : ''));
       }
     }
     if (json) console.log(JSON.stringify(out, null, 1));
