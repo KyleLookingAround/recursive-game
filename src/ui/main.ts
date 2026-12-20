@@ -1,23 +1,49 @@
 // The frame loop (rules tick, events, people, drawing, HUD) and start-up. Imported last, through src/main.ts.
 import { built, derive, ending, fmt, tick } from '../sim/logic.ts';
-import { away, showAway } from './away.ts';
+import type { Derived, State } from '../sim/logic.ts';
+import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent } from './events.ts';
 import { visibleRooms } from './layout.ts';
 import { ERAINFO, buzz, modal, showEnding, showIntro, toast } from './modals.ts';
 import { drawLog, note } from './notes.ts';
-import { closeSheet, hint, openRoom, openSite, updUI } from './panels.ts';
+import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt } from './world.ts';
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;export const errSeen: Record<string, number>={};export function reportErr(err: unknown){const m=String(err&&(err as Error).message||err);if(errSeen[m])return;errSeen[m]=1;console.error(err);}
+/* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
+/**
+ * Advance the rules by `ms` of game time. ADAPTER: balance's fixed-step `advance(s, ms)` (decision 1, 10 ticks a
+ * second) replaces this when it lands in src/sim/logic.ts; until then it steps tick() in pieces of at most 0.25 s,
+ * as the frame loop always has.
+ */
+export function advance(st: State, ms: number){let left=ms/1000;while(left>1e-9){const d=Math.min(.25,left);tick(st,d);left-=d;}}
+/** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
+export let speed=1;export function setSpeed(v: number){speed=v;}let hold=0,wasShort=false,lastG: Derived | null=null;
+/** What the lab is running at right now: ×1 during a hold (a shortage just started, an audit), while a story sheet or lab event is up, or with an empty bank. */
+export function liveSpeed(){return hold>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
+function bankShown(){return s.st.some(x=>x.auto>0);} // revealed at the first automation (silent until then)
+let bankEl: HTMLButtonElement | null=null;
+/** The bank in the HUD. Visuals reserve #bankSlot; until it exists, a chip floats in the lab's corner (out of the layout flow, so nothing moves). */
+function updBank(){
+  if(!bankEl){const slot=document.getElementById('bankSlot');bankEl=document.createElement('button');bankEl.id='bankBtn';bankEl.setAttribute('aria-label','Banked time: tap to change the fast-forward speed');
+    if(slot)slot.appendChild(bankEl);else{bankEl.style.cssText='position:absolute;left:8px;bottom:26px;z-index:2;width:136px;min-height:32px;padding:6px 10px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);text-align:left;white-space:nowrap;overflow:hidden';$('lab').appendChild(bankEl);}
+    bankEl.onclick=()=>{if(ui.bank.bank<.5){toast('The bank fills while the lab is closed.');return;}speed=SPEEDS[(SPEEDS.indexOf(speed as typeof SPEEDS[number])+1)%SPEEDS.length];updBank();};}
+  const shown=bankShown();bankEl.style.visibility=shown?'visible':'hidden';if(!shown)return;
+  if(ui.bank.bank<.5)speed=1;const live=liveSpeed();
+  bankEl.textContent=ui.bank.bank<.5?'bank · empty':'bank '+bankText(ui.bank.bank)+' · ×'+speed+(live!==speed?' (×1)':'');bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
+/** Bank the time since the game was last seen, and say so if it is worth saying. */
+function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60&&bankShown())toast('Welcome back. '+bankText(add)+' banked: tap the bank to fast-forward.',false,5000);return add;}
+
 export function frame(now: number){const dt=Math.min(.25,(now-last)/1000);last=now;
-  tick(s,dt);
+  {const G0=lastG,short=!!G0&&(G0.dataEff<1||G0.powerEff<1||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
+  advance(s,spend(ui.bank,dt,liveSpeed())*1000);
   for(const e of s.events){
-    if(e.type==='audit'){spawnAuditors();toast('Audit! '+fmt(e.msg)+' fake points wiped. Income paused.',true);note('audit');$('app').classList.add('shake');setTimeout(()=>$('app').classList.remove('shake'),500);buzz([40,60,40]);}
+    if(e.type==='audit'){hold=SHORTAGE_HOLD;spawnAuditors();toast('Audit! '+fmt(e.msg)+' fake points wiped. Income paused.',true);note('audit');$('app').classList.add('shake');setTimeout(()=>$('app').classList.remove('shake'),500);buzz([40,60,40]);}
     else if(e.type==='selfaudit')toast('Audit done: the scores match reality again.');
     else if(e.type==='build'){note('build'+e.msg);mon[e.msg].flash=1.5;buildFx['s'+e.msg]=1;newRound();}
     else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Rooms can now automate their work.');}
@@ -31,16 +57,17 @@ export function frame(now: number){const dt=Math.min(.25,(now-last)/1000);last=n
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top+6):0);}
-  const G=derive(s);try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
-  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);}saveA+=dt;if(saveA>5){saveA=0;save();}
+  const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
+  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});
+addEventListener('pagehide',()=>save());
 $('revBtn').onclick=()=>{ui.open=true;$('bres').innerHTML='';renderBench();};
 resizeAll();syncPeople();newRound();renderBench();
-if(fresh){note('start');showIntro();}else if(away)showAway(away);
+welcomeBack();if(fresh){note('start');showIntro();}updBank();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resizeAll);
 requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round }), openRoom, openSite, closeSheet, visibleRooms, roomAt, tapAt, derive, fmt, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, visibleRooms, roomAt, tapAt, derive, fmt, built, ending, showEnding });

@@ -10,8 +10,8 @@ import type { State } from '../sim/logic.ts';
 export const MIN_VER = 7;
 const PREFIX = 'RCS1';
 
-/** What a save holds besides the state: the UI's own bits (bench open, lab notes seen). */
-export interface SaveUi { open?: boolean; notes?: { k: string; t: number }[]; }
+/** What a save holds besides the state: the UI's own bits (bench open, lab notes seen, the bank, read by bank.ts readBank). */
+export interface SaveUi { open?: boolean; notes?: { k: string; t: number }[]; bank?: unknown; }
 export interface SaveData { s: State; ui: SaveUi; }
 export type Decoded = { ok: true; save: SaveData } | { ok: false; why: string };
 
@@ -56,7 +56,7 @@ export function loadSave(o: unknown): Decoded {
     tick(trial, 1);
     if (!Number.isFinite(trial.t) || !Number.isFinite(trial.c)) throw new Error('does not play');
     const ui: SaveUi = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
-    return { ok: true, save: { s, ui: { open: ui.open !== false, notes: Array.isArray(ui.notes) ? ui.notes : [] } } };
+    return { ok: true, save: { s, ui: { open: ui.open !== false, notes: Array.isArray(ui.notes) ? ui.notes : [], bank: ui.bank } } };
   } catch {
     return { ok: false, why: 'That save is damaged and can\'t be loaded.' };
   }

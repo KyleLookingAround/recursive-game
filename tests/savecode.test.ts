@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
+import { readBank } from '../src/ui/bank.ts';
 import { decodeSave, encodeSave, loadSave } from '../src/ui/savecode.ts';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'saves');
@@ -27,11 +28,18 @@ for (const f of files) {
     if (!again.ok) return;
     assert.deepStrictEqual(again.save.s, first.save.s);
     assert.deepStrictEqual(again.save.ui.notes, first.save.ui.notes);
+    assert.deepStrictEqual(again.save.ui.bank, first.save.ui.bank, 'the bank travels with the save');
     // wrapped across lines by a messenger app: still loads
     const wrapped = code.replace(/(.{60})/g, '$1\n  ');
     assert.ok(decodeSave(wrapped).ok, 'line breaks are ignored');
   });
 }
+
+test('the banked-time fixture keeps its bank', () => {
+  const r = decodeSave(readFileSync(join(DIR, 'v9-45m-bank.json'), 'utf8'));
+  assert.ok(r.ok);
+  if (r.ok) assert.deepStrictEqual(readBank(r.save.ui.bank, 0), { bank: 5400, lastSeen: 1797768000000 });
+});
 
 test('a new game round-trips', () => {
   const s = L.newState(0, 42);
