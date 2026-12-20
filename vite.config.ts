@@ -1,6 +1,6 @@
 // Vite: the page's source is src/index.html; `npm run build` writes dist/index.html.
 // The build is one self-contained page (scripts, styles and fonts inlined), so it opens straight from disk
-// (tests, playtests) and can be copied to the repo root while GitHub Pages still serves the committed file.
+// (tests, playtests); GitHub Pages deploys dist/ from main.
 import { defineConfig, type Plugin } from 'vite';
 
 function singlePage(): Plugin {

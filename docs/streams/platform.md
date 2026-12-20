@@ -36,9 +36,9 @@ Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `s
 
 `npm run playtest`, `npm run golden`, `npm run balance` (and `npm run icons`); `docs/PLAYTESTS.md` lists them.
 
-## Not done
+### Build output out of git
 
-- Removing the committed root `index.html` (its copy step and the staleness check, plus `.gitignore` for `index.html` and `dist/`): waits until a Pages deploy from `main` by the Actions workflow is confirmed, as the coordinator asked. One commit when it happens.
+- Done after the first Actions deploy from `main`: the root `index.html`, its copy step in `npm run build` and CI's staleness check are gone; `/index.html` and `dist/` are git-ignored (the leading slash keeps `src/index.html` tracked).
 
 ## Requests
 

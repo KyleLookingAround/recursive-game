@@ -96,7 +96,7 @@ How browser checks stay reliable:
 
 - One change per commit. The subject is a short imperative in plain words, for example "Seed the audit and drift draws". Add a body when the reason isn't obvious.
 - Commits are authored `KyleLookingAround <KyleMck10@hotmail.com>`. Messages, code comments and docs don't mention Claude, Anthropic or AI tools, and carry no `Co-authored-by` or "Generated with" lines. Window Seat enforces this with a `commit-msg` hook in `.githooks/`, switched on with `git config core.hooksPath .githooks`. Copy that hook here when setting up CI.
-- Never commit build outputs. Once CI builds `index.html`, take it out of git and add it to `.gitignore`. Until then, rebuild it in the same commit as the change to its sources, so that it never lags behind.
+- Never commit build outputs. `dist/` and the old root `index.html` are git-ignored; GitHub Pages builds from `main` (done 20 Dec 2026).
 - Before every push, run the fast checks (rules, build, `test.py`). After the push, report only once CI is green.
 
 ### Performance on a phone

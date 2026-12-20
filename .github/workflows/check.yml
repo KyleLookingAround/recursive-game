@@ -40,10 +40,8 @@ jobs:
         run: npm run check
       - name: Rules
         run: python3 tools/rules.py
-      - name: Build, and check the committed index.html is up to date
-        run: |
-          npm run build
-          git diff --exit-code index.html || { echo "index.html is stale: run npm run build and commit it"; exit 1; }
+      - name: Build
+        run: npm run build
       - name: Tests, sims and golden screens
         run: python3 test.py --sims --golden-report-only
       - name: Upload screenshots and reports

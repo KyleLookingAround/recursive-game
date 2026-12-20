@@ -1,6 +1,5 @@
 # Publish the game to GitHub Pages from main: build with Vite and deploy dist/ (one self-contained index.html).
-# This takes over once the repository's Pages source is set to "GitHub Actions" (Settings, Pages).
-# Until then Pages serves the committed root index.html, which `npm run build` keeps in step and CI checks.
+# The repository's Pages source is "GitHub Actions" (Settings, Pages). The build is not committed.
 name: pages
 on:
   push:
