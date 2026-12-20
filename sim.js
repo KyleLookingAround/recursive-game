@@ -52,11 +52,15 @@ function seedArg(argv) { const a = argv.slice(), i = a.indexOf('--seed'); let se
   return [seed, a]; }
 module.exports = { shop, benchRound, PROFILES, run, seedArg };
 if (require.main === module) {
-  // node sim.js [profile|all] [traceEverySecs] [--seed N]
-  const [seed, args] = seedArg(process.argv.slice(2)), which = args[0] || 'all', tr = +args[1] || 0;
+  // node sim.js [profile|all] [traceEverySecs] [--seed N] [--json]
+  const [seed, rest] = seedArg(process.argv.slice(2)), json = rest.includes('--json'), args = rest.filter(a => a !== '--json');
+  const which = args[0] || 'all', tr = +args[1] || 0, rows = [];
   const m = t => t == null ? '-' : (t / 60).toFixed(0);
   for (const name of which === 'all' ? Object.keys(PROFILES) : [which]) {
     const s = run(name, 12, { seed, trace: tr });
+    const r = v => v == null ? null : Math.round(v / 60);
+    if (json) { rows.push({ profile: name, seed, machine: r(s.machineAt), end: s.ended ? r(s.endedAt) : null, outcome: L.ending(s), audits: s.audits }); continue; }
     console.log(name.padEnd(8), 'built:', s.builtAt.map(m).join('/'), '| machine', m(s.machineAt), '| eras', s.eraAt.slice(1).map(m).join('/'), '| end', s.ended ? m(s.endedAt) : 'no', '| T', L.fmt(L.totT(s)), '| aud', s.audits, '| hon', (L.realShare(s) * 100).toFixed(0) + '%', L.ending(s), '| staff', L.staff(s), 'racks', s.racks);
   }
+  if (json) console.log(JSON.stringify(rows));
 }

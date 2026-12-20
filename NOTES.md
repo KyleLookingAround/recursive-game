@@ -9,10 +9,10 @@ These notes are for whoever works on it next, a person or a session. Read them b
 The user's instruction to the next session is "go". That means **continue the playtest-and-improve loop**:
 
 1. **Set up** (once): `pip install playwright && python3 -m playwright install chromium` (skip if Chrome is at `/usr/bin/google-chrome`, or set `CHROME=/path/to/chrome`). Node 18+ is needed for `sim.js`.
-2. **Baseline:** run `python3 test.py --sims`. Everything should pass, and the sim table should roughly match the balance targets below.
+2. **Baseline:** run `python3 test.py --sims`. Everything should pass, and the sims must match `docs/BALANCE.md` within its tolerance.
 3. **Play a round.** Use `tools/playtest/` (see "Playtest tools") to play a fresh game for 5 to 10 minutes and a couple of saved states (`node state.js <minutes>`). Look at the screenshots yourself: judge how it looks and feels as well as whether it works.
 4. **Write findings** under a new "Round N" heading in the playtest log below, then pick the most valuable fixes and improvements. Prefer the user's backlog priorities.
-5. **Build, test, sim, commit.** Make small commits with clear messages on a branch, then merge to `main` when a round is green. Update the balance table if numbers move.
+5. **Build, test, sim, commit.** Make small commits with clear messages on a branch, then merge to `main` when a round is green. Update `docs/BALANCE.md` if numbers move.
 6. **Report each round to the user** with a short plain-language summary and a **visual progress diagram** (they like diagrams). Then start the next round.
 
 ### Owner's decisions (20 Dec 2026)
@@ -114,7 +114,7 @@ Bake all data into the game at build time with small download-and-trim scripts i
 | `parts/tasks_core.js` | Maze, sorting, block-tower and GPU-kernel task generators and drawers. `build.py` patches a few lines of it. |
 | `build.py` | Builds `index.html` from all of the above. |
 | `test.py` | One-command smoke test: build, syntax check, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
-| `sim.js` | Headless balance sim. `node sim.js` runs the four player profiles; `node sim.js idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. |
+| `sim.js` | Headless balance sim. `node sim.js` runs the four player profiles; `node sim.js idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
 | `state.js` | `node state.js <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
 | `index.html` | The build output. This is what gets published. |
 
@@ -153,7 +153,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 ## How to test
 
 1. Run `python3 build.py`, then syntax-check every `<script>` with `new Function`.
-2. Run `node sim.js` and compare Machine and ending times against the table below.
+2. Run `python3 test.py --sims`: it compares the sims on seeds 1 to 3 with `docs/BALANCE.md`.
 3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. To expose state for tests, inject `window.__g=()=>({s,ui,derive,cam,round})` into a copy of the page.
 4. Load saves from `state.js` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
 5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
@@ -178,20 +178,9 @@ PY
 
 To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save.
 
-## Balance targets (latest, v5.4)
+## Balance targets
 
-Minutes to reach each point:
-
-| Profile | Machine | Ending | Notes |
-|---|---|---|---|
-| idle (checks in every 20 min) | 220 | 346 | |
-| casual | 190 | 288 | |
-| active | 154 | 233 | |
-| cheater (spams Crunch) | 210 | 318 | Should end "fooled". |
-
-These are seed 1 (`node sim.js --seed 1`, the default).
-
-The first era should come about 50 minutes after the Machine. If it comes at the same moment, pre-Machine progress has got too fast.
+The targets, tolerance and profiles are in `docs/BALANCE.md`. `python3 test.py --sims` checks seeds 1 to 3 against them.
 
 ## Design pillars (from the user)
 

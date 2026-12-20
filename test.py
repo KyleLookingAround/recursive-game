@@ -7,7 +7,7 @@ one it checks that the game clock advances, there are no page errors, and every
 room's sheet opens. Screenshots go to tests/out/.
 
 Usage:  python3 test.py            (needs node, playwright and google-chrome)
-        python3 test.py --sims     (also runs the balance sims)
+        python3 test.py --sims     (also runs the balance sims on seeds 1-3 against docs/BALANCE.md)
 """
 import asyncio, json, os, subprocess, sys
 
@@ -15,6 +15,34 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200]  # minutes into a simulated run
+
+
+def balance():
+    """Sims on seeds 1-3 against the targets in docs/BALANCE.md, plus a same-seed determinism check."""
+    import re
+    doc = open(os.path.join(HERE, 'docs', 'BALANCE.md')).read()
+    tol = float(re.search(r'Tolerance: ±(\d+(?:\.\d+)?)%', doc).group(1)) / 100
+    table = doc.split('<!-- targets: start -->')[1].split('<!-- targets: end -->')[0]
+    targets = {}
+    for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
+        targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
+    ok = True
+    print('profile  seed  machine          ending           outcome')
+    for seed in sorted({k[1] for k in targets}):
+        for r in json.loads(sh('node', 'sim.js', '--seed', str(seed), '--json')):
+            want = targets.get((r['profile'], seed))
+            if not want:
+                print(f"{r['profile']:8} {seed:4}  no target in docs/BALANCE.md  FAIL"); ok = False; continue
+            bad = [n for n, got, w in (('machine', r['machine'], want[0]), ('ending', r['end'], want[1]))
+                   if got is None or abs(got - w) > tol * w]
+            if r['outcome'] != want[2]:
+                bad.append('outcome')
+            ok &= not bad
+            print(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (want {want[0]:>3})  {r['end']!s:>4} (want {want[1]:>3})  "
+                  f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
+    a, b = sh('node', 'sim.js', '--seed', '1'), sh('node', 'sim.js', '--seed', '1')
+    print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))
+    return ok and a == b
 
 
 def sh(*cmd):
@@ -83,9 +111,9 @@ async def main():
         sys.exit(1)
     url = build()
     print('build + syntax: ok')
-    if '--sims' in sys.argv:
-        print(sh('node', 'sim.js'))
     ok = True
+    if '--sims' in sys.argv:
+        ok &= balance()
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}  # else Playwright's own Chromium
         browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
