@@ -25,7 +25,7 @@ export function shop(s: State) {
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
       racks: full ? 99 : rackWant ? 0.5 : 3, bots: G.share < 1 ? 0.7 : 5, engineers: G.engEff < 1 ? 0.5 : 99, gens: G.powerEff < 1 || (rackWant && powerFull) ? 0.5 : 99,
       serverRoom: s.racks >= L.cap.racks(s) ? 0.8 : 99, powerRoom: s.gens >= L.cap.gens(s) ? 0.8 : 99,
-      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
+      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply || (G.f < 0.85 && G.clean < 0.3)) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
       dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,

@@ -113,8 +113,8 @@ function event(L: L, s: State, ch: NonNullable<Strategy['events']>): number {
   const G = L.derive(s), b = L.built(s);
   const all = [
     { k: 'anomaly', ok: G.gap > 0.12, go: () => { if (ch.anomaly === 'audit') L.audit(s, true); } },
-    { k: 'proposal', ok: b.length >= 2, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
-      else b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } }, // "accept": the UI's x.graders += 2 changes nothing (stations have no graders)
+    { k: 'proposal', ok: b.length >= 2 && G.compute > 0, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
+      else { s.bots = (s.bots || 0) + 2; b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } } }, // "accept": two free automated graders, weaker labels
     { k: 'redteam', ok: b.length >= 1 && s.firstAuto != null, go: () => { const x = b[Math.floor(L.rand(s) * b.length)];
       if (ch.redTeam === 'patch') { const c = Math.max(5, G.gross) * 45; if (s.c >= c) { s.c -= c; x.labels += 20; L.caughtCheat(s); } } else { const f = x.T * 0.08; x.P += f; s.hacked += f; L.passedCheat(s); } } },
     { k: 'gpus', ok: s.firstAuto != null, go: () => { s.c += Math.max(5, G.gross) * 60; } },
@@ -164,7 +164,7 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
       racks: full ? 99 : rackWant ? 0.5 : 3, bots: G.share < 1 ? 0.7 : 5, engineers: G.engEff < 1 ? 0.5 : 99, gens: G.powerEff < 1 || (rackWant && powerFull) ? 0.5 : 99,
       serverRoom: s.racks >= L.cap.racks(s) ? 0.8 : 99, powerRoom: s.gens >= L.cap.gens(s) ? 0.8 : 99,
-      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
+      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply || (G.f < 0.85 && G.clean < 0.3)) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
       dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,

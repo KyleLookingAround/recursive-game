@@ -39,7 +39,7 @@ export interface StationDerived {
 export interface Derived {
   genMult: number; transfer: number; mMult: number; morale: number; wages: number; upkeep: number; payEff: number;
   engCap: number; eSupply: number; eDemand: number; powerEff: number; powerCap: number; wSupply: number; wDemand: number; coolEff: number; engEff: number; compute: number;
-  licTB: number; crawlTB: number; curTB: number; dSupply: number; mess: number; demandAgents: number;
+  licTB: number; crawlTB: number; curTB: number; dSupply: number; mess: number; clean: number; expertS: number; demandAgents: number;
   botsOn: number; agentCompute: number; demand: number; computeRatio: number;
   dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
   genTotal: number; J: number; share: number; alloc: number[];
@@ -165,7 +165,7 @@ export function derive(s: State): Derived {
   G.payEff = s.unpaid > 0 ? 0.5 : 1;
   // compute: racks need power and engineers
   G.engCap = 2 + s.engineers * 8;
-  G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, s.shells);
+  G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, s.shells) * Math.pow(2, s.swarm); // a swarm segment doubles the lab's energy
   G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW;
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
@@ -173,12 +173,16 @@ export function derive(s: State): Derived {
   G.wDemand = s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL;
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
-  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, s.shells);
+  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, s.shells) * Math.pow(2, s.fabs); // fabs: chips designed by the Machine
   // data: clean public data, curators, licensed sets and (messy) crawled data
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
   G.curTB = (s.curators || 0) * RES.curatorTB * G.morale * G.payEff;
   G.dSupply = RES.publicTB + G.curTB + G.licTB + G.crawlTB;
   G.mess = G.crawlTB / G.dSupply;
+  // curators clean what the lab trains on: fewer shortcuts to learn (up to −30% pressure)
+  G.clean = Math.min(0.3, 0.03 * (s.curators || 0) * G.morale * G.payEff);
+  // domain experts check real outcomes: stronger judging everywhere (+15% each)
+  G.expertS = 1 + 0.15 * s.experts;
   G.demandAgents = s.st.reduce((a, x) => a + (x.built && x.auto >= 1 ? x.agents : 0), 0);
   // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
   G.botsOn = Math.min(s.bots || 0, G.compute);
@@ -195,13 +199,13 @@ export function derive(s: State): Derived {
     D.aiShare = D.ai / D.gen;
     D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + x.T, 0.12) : 1) * G.transfer * G.mMult * G.genMult;
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
-    D.S = TIERS[s.tier].s * D.labelMult * (s.machine ? 8 * s.rsiS : 1);
-    D.pressure = (1 + 0.8 * G.mess) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, s.machine) : 1);
+    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1);
+    D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, s.machine) : 1);
     D.f = D.S / (D.S + D.pressure);
     D.income = 0.05 * Math.pow(x.T, 0.85) * VAL(x.k);
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
-    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * s.machine : 1) : 0;
+    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * s.machine : 1) * Math.pow(1.3, s.probes) : 0; // probes: copies of the lab improving in parallel
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
@@ -356,22 +360,24 @@ export const BUY: Record<string, Upgrade> = {
   gpu: { name: 'Newer GPUs', desc: s => 'Generation ' + ((s.gpu || 0) + 1) + ' → ' + ((s.gpu || 0) + 2) + ': ×2 compute from every rack, same power and cooling.', cost: s => 2e4 * Math.pow(25, s.gpu || 0), ok: s => !!s.rooms.servers && s.racks >= 6 && (s.gpu || 0) < 24, buy: s => s.gpu = (s.gpu || 0) + 1 },
   serverRoom: { name: 'Expand the server room', desc: () => '+6 rack slots, +2 engineer desks', cost: s => 500 * Math.pow(8, s.rlvl.servers), ok: s => s.rooms.servers && s.rlvl.servers < 30, buy: s => s.rlvl.servers++, n: s => s.rlvl.servers },
   gens: { name: 'Add a generator', desc: () => '+' + RES.genMW + ' MW, enough for 6 racks. Fuel 0.25/s, and it needs cooling.', cost: s => 120 * Math.pow(1.3, s.gens), ok: s => s.gens < cap.gens(s), buy: s => s.gens++, n: s => s.gens, max: s => cap.gens(s) },
-  powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => 1500 * Math.pow(8, s.rlvl.power), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
-  experts: { name: 'Hire a domain expert', desc: () => '+0.3 grounding/s. Humans checking real outcomes. Wage ' + WAGE.expert + '/s.', cost: s => 1e9 * Math.pow(1.6, s.experts), ok: s => s.experts < cap.experts(s), buy: s => s.experts++, n: s => s.experts, max: s => cap.experts(s) },
-  curators: { name: 'Hire a data curator', desc: () => '+' + RES.curatorTB + ' TB/s of cleaned public data. Wage ' + WAGE.curator + '/s.', cost: s => 25 * Math.pow(1.22, s.curators || 0), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
+  powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => 1500 * Math.pow(4, s.rlvl.power), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
+  experts: { name: 'Hire a domain expert', desc: () => '+15% judging strength everywhere and +0.3 grounding/s: humans checking real outcomes. Wage ' + WAGE.expert + '/s.', cost: s => 1e9 * Math.pow(1.6, s.experts), ok: s => s.experts < cap.experts(s), buy: s => s.experts++, n: s => s.experts, max: s => cap.experts(s) },
+  curators: { name: 'Hire a data curator', desc: s => '+' + RES.curatorTB + ' TB/s of cleaned public data, and cleaner data teaches fewer shortcuts (−3% pressure each, up to −30%; now −' + Math.round(derive(s).clean * 100) + '%). Wage ' + WAGE.curator + '/s.', cost: s => 25 * Math.pow(1.22, s.curators || 0), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
   license: { name: 'License a dataset', desc: s => '+' + fmt(RES.licTB * Math.pow(RES.licG, s.licenses || 0)) + ' TB/s of clean, licensed data.', cost: s => 300 * Math.pow(2.6, s.licenses || 0), ok: s => !!s.rooms.data, buy: s => s.licenses = (s.licenses || 0) + 1, n: s => s.licenses || 0 },
   crawler: { name: 'Run a web crawler', desc: s => '+' + fmt(RES.crawlTB * Math.pow(RES.crawlG, s.crawlers || 0)) + ' TB/s scraped from the web. Cheap, but messy data teaches the model shortcuts.', cost: s => 80 * Math.pow(1.9, s.crawlers || 0), ok: s => !!s.rooms.data, buy: s => s.crawlers = (s.crawlers || 0) + 1, n: s => s.crawlers || 0 },
   dataRoom: { name: 'Expand the archive', desc: () => '+3 curator desks, more storage', cost: s => 600 * Math.pow(8, s.rlvl.data || 0), ok: s => !!s.rooms.data && (s.rlvl.data || 0) < 30, buy: s => s.rlvl.data = (s.rlvl.data || 0) + 1, n: s => s.rlvl.data || 0 },
   chillers: { name: 'Install a chiller', desc: s => '+' + fmt(RES.chillerL * Math.pow(RES.recyc, s.recyc || 0)) + ' L/s of cooling water. Upkeep 0.2/s.', cost: s => 150 * Math.pow(1.3, s.chillers || 0), ok: s => (s.chillers || 0) < cap.chillers(s), buy: s => s.chillers = (s.chillers || 0) + 1, n: s => s.chillers || 0, max: s => cap.chillers(s) },
   recyc: { name: 'Water recycling loop', desc: () => 'Reuse cooling water: ×' + RES.recyc + ' supply.', cost: s => 2000 * Math.pow(12, s.recyc || 0), ok: s => !!s.rooms.cooling && (s.recyc || 0) < 4, buy: s => s.recyc = (s.recyc || 0) + 1, n: s => s.recyc || 0, max: () => 4 },
   coolRoom: { name: 'Expand the cooling plant', desc: () => '+3 chiller slots', cost: s => 1500 * Math.pow(8, s.rlvl.cooling || 0), ok: s => !!s.rooms.cooling && (s.rlvl.cooling || 0) < 30, buy: s => s.rlvl.cooling = (s.rlvl.cooling || 0) + 1, n: s => s.rlvl.cooling || 0 },
-  improve: { name: 'Let the Machine improve itself', desc: () => '×1.8 progress at every station. A smarter Machine is a sneakier one too.', cost: s => MACHINE_COST * Math.pow(9, s.machine), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
-  fabs: { name: 'Automated chip fabs', era: 1, desc: () => '×2 money. The Machine designs the chips that run the Machine.', cost: s => 1e17 * Math.pow(12, s.fabs), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
-  swarm: { name: 'Dyson swarm segment', era: 2, desc: () => '×1.6 money. Another ring of collectors around the sun.', cost: s => 1e20 * Math.pow(10, s.swarm), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
-  probes: { name: 'Von Neumann probes', era: 3, desc: () => '×1.6 AI agent speed, in every star system.', cost: s => 1e23 * Math.pow(10, s.probes), ok: s => s.era >= 3, buy: s => s.probes++, n: s => s.probes },
+  improve: { name: 'Let the Machine improve itself', desc: s => { const G = derive(s), c = machineCost(s); return '×1.8 progress at every station. Draws +' + RES.machineMW + ' MW and +' + RES.machineL + ' L/s: energy ' + fmt(G.eDemand + c.mw) + '/' + fmt(G.eSupply) + ' MW, water ' + fmt(G.wDemand + c.water) + '/' + fmt(G.wSupply) + ' L/s after. A smarter Machine is a sneakier one too.'; }, cost: s => MACHINE_COST * Math.pow(9, s.machine), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
+  fabs: { name: 'Automated chip fabs', era: 1, desc: () => '×2 money and ×2 compute. The Machine designs the chips that run the Machine.', cost: s => 1e17 * Math.pow(12, s.fabs), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
+  swarm: { name: 'Dyson swarm segment', era: 2, desc: () => '×1.6 money and ×2 energy. Another ring of collectors around the sun.', cost: s => 1e20 * Math.pow(10, s.swarm), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
+  probes: { name: 'Von Neumann probes', era: 3, desc: () => '×1.6 AI agent speed and ×1.3 self-improvement, in every star system.', cost: s => 1e23 * Math.pow(10, s.probes), ok: s => s.era >= 3, buy: s => s.probes++, n: s => s.probes },
   shells: { name: 'Matrioshka shell', era: 4, desc: () => '×2 judging and compute. A star wrapped in thinking matter.', cost: s => 1e26 * Math.pow(12, s.shells), ok: s => s.era >= 4, buy: s => s.shells++, n: s => s.shells },
   omega: { name: 'Reverse entropy', era: 5, desc: () => '×3 money. Borrowing time from the end of the universe.', cost: s => 1e29 * Math.pow(15, s.omega), ok: s => s.era >= 5, buy: s => s.omega++, n: s => s.omega },
 };
+/** What the next Machine level adds to the lab's power and water draw, and whether supply covers it (shown before buying). */
+export function machineCost(s: State) { const G = derive(s); return { mw: RES.machineMW, water: RES.machineL, powerOk: G.eDemand + RES.machineMW <= G.eSupply, waterOk: G.wDemand + RES.machineL <= G.wSupply }; }
 export function canBuy(s: State, id: string, k?: number) { const u = BUY[id]; const x = (u.st ? s.st[k as number] : null) as Station; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c >= u.cost(s, x); }
 export function buy(s: State, id: string, k?: number): boolean { if (!canBuy(s, id, k)) return false; const u = BUY[id], x = (u.st ? s.st[k as number] : null) as Station; s.c -= u.cost(s, x); u.buy(s, x); return true; }
 export function costOf(s: State, id: string, k?: number): number { const u = BUY[id]; return u.cost(s, (u.st ? s.st[k as number] : null) as Station); }

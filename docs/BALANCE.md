@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 240 | 329 | honest |
-| idle | 2 | 240 | 329 | honest |
-| idle | 3 | 240 | 329 | honest |
-| casual | 1 | 190 | 274 | honest |
-| casual | 2 | 190 | 274 | honest |
-| casual | 3 | 190 | 274 | honest |
-| active | 1 | 150 | 227 | honest |
-| active | 2 | 150 | 227 | honest |
-| active | 3 | 150 | 227 | honest |
-| cheater | 1 | 165 | 222 | fooled |
-| cheater | 2 | 165 | 222 | fooled |
-| cheater | 3 | 165 | 222 | fooled |
-| careless | 1 | 161 | 239 | fooled |
-| careless | 2 | 161 | 239 | fooled |
-| careless | 3 | 162 | 240 | fooled |
+| idle | 1 | 220 | 322 | honest |
+| idle | 2 | 220 | 322 | honest |
+| idle | 3 | 220 | 322 | honest |
+| casual | 1 | 190 | 272 | honest |
+| casual | 2 | 190 | 272 | honest |
+| casual | 3 | 190 | 272 | honest |
+| active | 1 | 149 | 221 | honest |
+| active | 2 | 150 | 221 | honest |
+| active | 3 | 150 | 221 | honest |
+| cheater | 1 | 160 | 219 | fooled |
+| cheater | 2 | 160 | 219 | fooled |
+| cheater | 3 | 160 | 218 | fooled |
+| careless | 1 | 160 | 233 | fooled |
+| careless | 2 | 160 | 232 | fooled |
+| careless | 3 | 161 | 233 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -65,3 +65,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Balance set S1 (`docs/balance/search.md`): grid 30 MW, data storage for 10 minutes of supply, automated graders ×1.15 per GPU generation; the data archive's plot opens with 6 minutes of free data left, and the sim's shopper stops buying racks that would sit without power or water. Machine idle 240, casual 210 → 200, active 167 → 156; ending −1 to −15 min.
 - S0: the agent row says "grading full" and the sim's shopper skips agents past grading capacity (exploit E3). Machine idle 240, casual 200 → 190, active 156 → 152, cheater 215 → 205; ending −6 to −22 min.
 - The record counts the player's calls (state ver 11; exploits E1, E2, E7, E8): a catch pays ×2 and a correct pass ×0.5, passed cheats lower honesty and past 40% risk audits, Crunch is a real burst with a visible limit of two. New careless profile (ends fooled). Honest profiles move 0 to −2 min; the cheater, whose crunches now help, reaches the Machine 40 min and the ending 85 min sooner (still fooled, with 24 audits).
+- Wasted purchases get a job (E4, E5, E9): curators lower pressure, experts raise judging, fabs ×2 compute, swarm ×2 energy, probes ×1.3 self-improvement; power-room levels ×4; the Machine's power and water draw shown before buying. Idle Machine 240 → 220; endings −1 to −7 min.
