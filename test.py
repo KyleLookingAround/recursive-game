@@ -9,7 +9,7 @@ room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden s
 (tools/golden.py; report in tests/out/golden.html).
 
 Usage:  python3 test.py            (needs node, playwright and google-chrome)
-        python3 test.py --sims     (also runs the balance sims on seeds 1-3 against docs/BALANCE.md)
+        python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
 """
 import asyncio, json, os, subprocess, sys
@@ -21,27 +21,28 @@ SAVES = [6, 12, 90, 200]  # minutes into a simulated run
 
 
 def balance():
-    """Sims on seeds 1-3 against the targets in docs/BALANCE.md, plus a same-seed determinism check."""
+    """Sims on seeds 1-3 against the current pacing in docs/BALANCE.md (a guard against accidental change), plus a same-seed check."""
     import re
     doc = open(os.path.join(HERE, 'docs', 'BALANCE.md')).read()
     tol = float(re.search(r'Tolerance: ±(\d+(?:\.\d+)?)%', doc).group(1)) / 100
-    table = doc.split('<!-- targets: start -->')[1].split('<!-- targets: end -->')[0]
+    table = doc.split('<!-- pacing: start -->')[1].split('<!-- pacing: end -->')[0]
     targets = {}
     for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
         targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
     ok = True
+    print('pacing vs docs/BALANCE.md (update it in the same commit if the change is meant to move pacing)')
     print('profile  seed  machine          ending           outcome')
     for seed in sorted({k[1] for k in targets}):
         for r in json.loads(sh('node', 'sim.js', '--seed', str(seed), '--json')):
             want = targets.get((r['profile'], seed))
             if not want:
-                print(f"{r['profile']:8} {seed:4}  no target in docs/BALANCE.md  FAIL"); ok = False; continue
+                print(f"{r['profile']:8} {seed:4}  not in docs/BALANCE.md  FAIL"); ok = False; continue
             bad = [n for n, got, w in (('machine', r['machine'], want[0]), ('ending', r['end'], want[1]))
                    if got is None or abs(got - w) > tol * w]
             if r['outcome'] != want[2]:
                 bad.append('outcome')
             ok &= not bad
-            print(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (want {want[0]:>3})  {r['end']!s:>4} (want {want[1]:>3})  "
+            print(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
                   f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
     a, b = sh('node', 'sim.js', '--seed', '1'), sh('node', 'sim.js', '--seed', '1')
     print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))

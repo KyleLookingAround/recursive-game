@@ -1,19 +1,21 @@
-# Balance
+# Balance: current pacing
 
-The pacing targets, measured by the headless sim (`node sim.js --seed N`). `python3 test.py --sims` runs seeds 1 to 3, compares every number with this table, and fails if one is outside the tolerance or the outcome differs. It also runs seed 1 twice and fails unless both print the same.
+There are no length targets. The game gets longer only as quality content is added (owner's decision, 20 Dec 2026). This table records the **current pacing**, measured by the headless sim (`node sim.js --seed N`), as a guard against changing it by accident.
+
+`python3 test.py --sims` runs seeds 1 to 3, compares every number with this table, and fails if one is outside the tolerance or the outcome differs. It also runs seed 1 twice and fails unless both print the same.
 
 - A change meant to leave the game as it is must leave these numbers identical on seeds 1 to 3.
-- A change that moves pacing on purpose updates this table in the same commit. If a number moves beyond the tolerance, ask the owner first.
+- A commit that adds content, or otherwise changes pacing on purpose, may move the table: update it in the same commit, and say in the message how far it moved.
 - A purchase the sim never makes can hide a trap for players too: check it (wasted buys were found twice).
 - The first era should come about 50 minutes after the Machine. If it comes at the same moment, pre-Machine progress has got too fast.
 
 Tolerance: ±10%
 
-## Targets
+## Current pacing
 
 Minutes to reach the Machine and the ending (Omega), and how the run ends.
 
-<!-- targets: start -->
+<!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
 | idle | 1 | 220 | 346 | honest |
@@ -28,7 +30,7 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | cheater | 1 | 210 | 318 | fooled |
 | cheater | 2 | 210 | 318 | fooled |
 | cheater | 3 | 210 | 318 | fooled |
-<!-- targets: end -->
+<!-- pacing: end -->
 
 ## Profiles
 
