@@ -71,6 +71,17 @@ the visible lab or over the room it announces.
   machine hall, mentoring to the next training room; red-teaming and evals stay at their desk with a laptop. Only
   researchers on runs carry runs to the grading office.
 
+### Trains and a roomier map (20 Dec 2026)
+
+- A railway runs along the campus's south edge (`src/ui/trains.ts`). Racks bought once the server room is full come
+  by freight train: it stops at the halls' loading dock, and only then do the new racks appear in the halls ("+14 racks
+  by rail"). A commuter train runs when four or more staff start work at once (hires or a shift starting). The track is
+  scenery; trains run only on those causes. `ui_check` checks both causes and that no freight runs without racks.
+- Inside, the run carts now ride a narrow track laid from each room whose agents send runs to the grading office.
+- The note line floats at the top edge of the map window instead of taking a row of the column, so the window is 50 px
+  taller; the 200 minute lab now fits whole. Crunch and the bank sit under it. The zoom buttons are a slim pill at the
+  bottom left (28 px drawn, 48 px to the finger), lifted above the bench when it is open.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
