@@ -12,6 +12,7 @@ room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden s
 Usage:  python3 test.py            (needs node with `npm ci` done, playwright and google-chrome)
         python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
+        python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
 import asyncio, json, os, subprocess, sys
 
@@ -116,8 +117,158 @@ async def check(browser, url, name, save=None, fresh=False):
     return not errors
 
 
+async def save_codes(browser, url, save):
+    """Menu, Export save, then Import save: a bad paste is refused in place (the sheet doesn't move), the code loads."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    t_saved = await page.evaluate("()=>__g().s.t")
+    await page.click('#brand')
+    await page.click('#expBtn')
+    code = await page.input_value('#saveCode')
+    if not code.startswith('RCS1.'):
+        errors.append('export gave no code')
+    await page.evaluate("()=>closeSheet()")
+    await page.click('#brand')
+    await page.click('#impBtn')
+    await page.wait_for_timeout(400)  # the sheet's fade-in
+    box = await page.locator('#sheet').bounding_box()
+    await page.fill('#saveCode', code[:-3])
+    await page.click('#loadBtn')
+    msg = await page.text_content('#saveMsg')
+    if not msg or 'missing or changed' not in msg:
+        errors.append(f'bad paste message was {msg!r}')
+    box2 = await page.locator('#sheet').bounding_box()
+    if box2 != box:
+        errors.append(f'the import sheet moved when it refused a paste ({box} -> {box2})')
+    await page.wait_for_timeout(1500)  # the lab plays on, then the code takes it back
+    await page.fill('#saveCode', code)
+    await page.click('#loadBtn')
+    if await page.evaluate("()=>document.getElementById('modal').classList.contains('show')"):
+        errors.append('the import sheet stayed open after a good code')
+    t_loaded = await page.evaluate("()=>__g().s.t")
+    if not (t_saved - 1 <= t_loaded <= t_saved + 3):
+        errors.append(f'loaded clock {t_loaded:.1f}, exported near {t_saved:.1f}')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'save code  export, refuse, import  {status}')
+    return not errors
+
+
+async def banked(browser, url, save):
+    """Banked time: 3 h away fills the bank (no offline simulation), ×20 spends it, the HUD doesn't move, and a
+    save whose last-seen time is in the future (a clock moved back) banks nothing."""
+    errors = []
+    async def open_with(seen_ms_ago):
+        ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+        await ctx.add_init_script('window.__test=true')
+        await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                                  "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");"
+                                  f"localStorage.setItem('recursive-v5-t',Date.now()-({seen_ms_ago}));}}")
+        page = await ctx.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        await page.goto(url)
+        await page.wait_for_timeout(800)
+        await page.evaluate("()=>closeSheet()")
+        return ctx, page
+    want_t = json.loads(save)['s']['t']
+    ctx, page = await open_with(3 * 3600 * 1000)
+    g = await page.evaluate("()=>({bank:__g().ui.bank.bank,t:__g().s.t})")
+    if not (3 * 3600 - 60 <= g['bank'] <= 3 * 3600 + 60):
+        errors.append(f"3 h away banked {g['bank']:.0f} s")
+    if g['t'] > want_t + 60:
+        errors.append('time away was simulated, not banked')
+    hud = "()=>['T','C','resbar','track','lab','bench'].map(i=>JSON.stringify(document.getElementById(i).getBoundingClientRect()))"
+    before = await page.evaluate(hud)
+    await page.evaluate("()=>setSpeed(20)")
+    t0, b0 = await page.evaluate("()=>[__g().s.t,__g().ui.bank.bank]")
+    await page.wait_for_timeout(2000)
+    t1, b1, live = await page.evaluate("()=>[__g().s.t,__g().ui.bank.bank,__g().live]")
+    if live != 20:
+        errors.append(f'speed stayed at x{live}')
+    elif t1 - t0 < 20:
+        errors.append(f'at ×20 the clock moved only {t1 - t0:.1f} s in 2 s')
+    if live == 20 and b0 - b1 < 19:
+        errors.append(f'at ×20 the bank fell only {b0 - b1:.1f} s in 2 s')
+    if await page.evaluate(hud) != before:
+        errors.append('the HUD moved when fast-forward started')
+    await ctx.close()
+    ctx, page = await open_with(-2 * 3600 * 1000)  # last seen two hours in the future
+    if await page.evaluate("()=>__g().ui.bank.bank") > 1:
+        errors.append('a clock moved back banked time')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'bank       3 h away, x20, clock back  {status}')
+    return not errors
+
+
+async def offline(browser):
+    """Installable and offline: serve the build under /recursive-game/ (as GitHub Pages does), let the service
+    worker install, then go offline and reload: the game must load and play. Also checks the manifest parses."""
+    import functools, http.server, shutil, tempfile, threading
+    root = tempfile.mkdtemp()
+    shutil.copytree(os.path.join(HERE, 'dist'), os.path.join(root, 'recursive-game'))
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    handler = functools.partial(Quiet, directory=root)
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{srv.server_address[1]}/recursive-game/'
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    try:
+        await page.goto(url)
+        await page.evaluate("()=>navigator.serviceWorker.ready")
+        await page.reload()  # now the worker controls the page and has cached it
+        if not await page.evaluate("()=>!!navigator.serviceWorker.controller"):
+            errors.append('no service worker controls the page')
+        cdp = await ctx.new_cdp_session(page)
+        man = await cdp.send('Page.getAppManifest')
+        if man.get('errors') or '"Recursive"' not in man.get('data', ''):
+            errors.append(f"manifest: {man.get('errors') or 'not found'}")
+        await ctx.set_offline(True)
+        await page.reload()
+        await page.wait_for_timeout(1000)
+        await page.evaluate("()=>closeSheet()")
+        t0 = await page.evaluate("()=>__g().s.t")
+        await page.wait_for_timeout(2000)
+        if await page.evaluate("()=>__g().s.t") <= t0 + 1:
+            errors.append('offline, the game clock is stuck')
+    except Exception as e:  # a failed load offline shows up here
+        errors.append(str(e).splitlines()[0])
+    await ctx.close()
+    srv.shutdown()
+    shutil.rmtree(root, ignore_errors=True)
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'offline    under /recursive-game/, service worker, manifest  {status}')
+    return not errors
+
+
+def balance_only():
+    """npm run balance: the pacing check, then every scenario in tools/balance/scenarios/ (EXPLOIT marks a failed guard)."""
+    import glob
+    ok = balance()
+    scen = sorted(glob.glob(os.path.join(HERE, 'tools', 'balance', 'scenarios', '*.json')))
+    ok &= subprocess.run(['node', 'tools/balance/run.ts'] + scen, cwd=HERE).returncode == 0
+    print('BALANCE OK' if ok else 'BALANCE FAILURES')
+    sys.exit(0 if ok else 1)
+
+
 async def main():
     from playwright.async_api import async_playwright
+    if '--balance-only' in sys.argv:
+        balance_only()
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
     print(rules.stdout.strip())
     if rules.returncode:
@@ -129,7 +280,7 @@ async def main():
         print(unit.stdout + unit.stderr)
         print('node tests: FAIL')
         sys.exit(1)
-    print('node tests: ok (fixture saves load, content matches its types)')
+    print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
     typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
     if typed.returncode:
         print(typed.stdout + typed.stderr)
@@ -138,6 +289,10 @@ async def main():
     print('type check: ok (strict)')
     url = build()
     print('build: ok')
+    icons = subprocess.run(['python3', 'tools/icons.py', '--check'], cwd=HERE, text=True, capture_output=True)
+    print(icons.stdout.strip())
+    if icons.returncode:
+        sys.exit(1)
     ok = True
     if '--sims' in sys.argv:
         ok &= balance()
@@ -148,6 +303,10 @@ async def main():
         for m in SAVES:
             save = sh('node', STATE, str(m)).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
+            if m == 90:
+                ok &= await save_codes(browser, url, save)
+                ok &= await banked(browser, url, save)
+        ok &= await offline(browser)
         await browser.close()
     golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
     ok &= subprocess.run(golden, cwd=HERE).returncode == 0

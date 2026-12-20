@@ -53,6 +53,18 @@ Before R1's new content. The first hour is the front door (`docs/founder/DIRECTI
 | 63 | **Readable notes.** The note line under the track is cut off with "…" after one line. Tapping it opens the full note, and the notes log is easy to reach and read | S | lab visuals | F | | Real-world notes and the whisper both live in the notes; today the player cannot read them. |
 | 64 | **Endings in the game's voice.** "The Aligned Bloom" states its meaning in grand terms ("Every green checkmark means what it says"). Rewrite the endings short, dry and calm, leaving room for the ending's small print | S | balance and content | C | | The whisper needs a quiet ending to sit under. |
 
+## The swipe bench and the map (founder, 20 Dec 2026, evening)
+
+From the owner's swipe bench and map ideas. The map's full order is in `MAP.md`.
+
+| # | Item | Size | Stream | Kind | Owner | Why it is worth doing |
+|---|---|---|---|---|---|---|
+| 65 | **Pay for catches before the swipe** (exploits E2): a right call on a hack pays more than a right call on an honest run, a passed hack costs the station's labels and streak | S | balance and content | C | | A swipe is faster than a tap, so without this the swipe makes blind spam the best way to play |
+| 66 | **Frame-time check**: the busiest fixture save, at 390×844 with the CPU slowed 4×, keeps a median frame under 16 ms; a count of live moving things stays under a fixed cap | S | lab visuals | F | | Traffic and outside scenery add motion every release; this is the only thing that will notice a phone getting hot |
+| 67 | **Swipe bench**: right passes, left catches, the card tilts with the finger and snaps back if let go early; two tap buttons stay under the card for one-handed play and for the tests; the card fits one look at 390×844 in a slot that never moves | M | balance and content, lab visuals reviews the look | C | owner's idea | The bench is the game; the swipe makes the call feel like a choice. Later the pairwise card ("which is better?") shows two answers side by side and you swipe toward the better one, the same gesture with a new meaning |
+| 68 | **Traffic between rooms**: data packets and run carts (`MAP.md`, "Now") | M | lab visuals | C | | Shows the minute-11 data drought and the full grading office before a gauge says so |
+| 69 | **Canvas text check**: wall-screen labels, room labels and pills drawn on the canvas do not overlap each other or the drawings (Round 4's `lv6` over equations, "Machine: real" over drawings) | S | lab visuals | F | | The clipped-text check reads the page, not the canvas; new room shapes make canvas labels the next place text gets cut |
+
 ## R1: garage to scale-up (Acts I to III)
 
 | # | Item | Size | Stream | Kind | Owner | Why it is worth doing |

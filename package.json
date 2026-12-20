@@ -11,8 +11,10 @@
     "check": "tsc --noEmit -p .",
     "test": "python3 test.py",
     "sim": "node src/sim/sim.ts",
-    "playtest": "python3 tools/playtest/srv.py",
-    "golden": "python3 tools/golden.py"
+    "playtest": "npm run --silent build && python3 tools/playtest/srv.py",
+    "golden": "python3 tools/golden.py",
+    "balance": "python3 test.py --balance-only",
+    "icons": "python3 tools/icons.py"
   },
   "devDependencies": {
     "typescript": "7.1.2",

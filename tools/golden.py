@@ -12,6 +12,10 @@ Usage:  python3 tools/golden.py               compare; writes tests/out/golden.h
         python3 tools/golden.py --no-build    skip npm run build (test.py has just built)
         python3 tools/golden.py --only NAME   one view
 
+The references are made with the Chrome for Testing build in tools/chrome-version (tools/chrome.sh fetches it;
+CI uses it). Symbols outside the page's own fonts fall back to system fonts, so CI installs the same Ubuntu font
+packages as the machine that made the references (see .github/workflows/check.yml).
+
 Covers: src/** (how the game looks; renders the Vite build in dist/)
 """
 import asyncio, html, json, os, shutil, subprocess, sys
@@ -159,6 +163,9 @@ async def main():
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}
         browser = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], **opts)
+        pinned = open(os.path.join(HERE, 'tools', 'chrome-version')).read().strip()
+        print(f'golden browser {browser.version}' + ('' if browser.version == pinned else
+              f' (references were made with {pinned}: run with CHROME=$(tools/chrome.sh) for a fair comparison)'))
         for name in names:
             new, errors = await render(browser, url, name, saves)
             ref = os.path.join(REF, name + '.png')

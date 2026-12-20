@@ -9,7 +9,7 @@ An idle browser game about recursive self-improvement, phone first. It is a long
 - After any change, run `python3 test.py`. After any balance or content change, run `python3 test.py --sims`, which compares the sims with the current pacing in `docs/BALANCE.md`. There are no length targets: the game grows only as quality content is added, and a change that moves pacing on purpose updates that table in the same commit.
 - Play the game yourself with `tools/playtest/` and look at screenshots before you call a round done.
 - Keep the layout from jumping or resizing when the player acts. Design for a phone (390×844, touch). Keep the look of the video: dark background, orange accent, JetBrains Mono plus Inter.
-- Report progress to the user briefly, with a visual diagram.
+- Report progress to the user briefly, with a visual diagram. They read on a phone: keep diagrams under 30 characters wide (vertical flows and short lines, no wide tables or side-by-side columns), or they wrap and become unreadable.
 - Add what you learn to the playtest log (`docs/PLAYTESTS.md`) and the backlog (`docs/ROADMAP.md`), and commit on a branch; merge to `main` when green. Update a topic file in the same commit as the change it describes.
 - Commits are authored `KyleLookingAround <KyleMck10@hotmail.com>`, one change each, with a short imperative message. Messages, comments and docs never mention Claude, Anthropic or AI tools, and carry no `Co-authored-by` or "Generated with" lines. `git config core.hooksPath .githooks` switches on the hook that checks this.
 - Never skip, disable or loosen a test to get green: fix the cause.

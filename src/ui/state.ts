@@ -1,8 +1,11 @@
 // Shared UI state: the save (s, ui), loading and saving it, the element lookup $, the colour shorthands,
 // seeded game draws (R, RI, pick) and looks-only draws (CR, CRI, cpick, cosmetic).
-import { SAVE_VER, derive, newState, rand, upgrade } from '../sim/logic.ts';
+import { derive, newState, rand } from '../sim/logic.ts';
 import type { State, StationDerived } from '../sim/logic.ts';
 import { COL } from './colours.ts';
+import { newBank, readBank, touch } from './bank.ts';
+import type { Bank } from './bank.ts';
+import { loadSave } from './savecode.ts';
 /** The element with this id. The page's elements always exist, so this is typed non-null; pick the element type with T. */
 export const $=<T extends HTMLElement = HTMLElement>(id: string)=>document.getElementById(id) as T;
 export const KEY='recursive-v5';
@@ -18,14 +21,16 @@ export function cosmetic<T>(f: () => T): T {const o=cosmeticDraws;cosmeticDraws=
 /* ============ state, save ============ */
 /** A lab note the player has seen: its key and when (s.t). */
 export interface SeenNote { k: string; t: number; }
-export interface UiState { open: boolean; notes: SeenNote[]; }
+/** The UI's part of the save: bench open, lab notes seen, and the bank of time away (bank.ts). */
+export interface UiState { open: boolean; notes: SeenNote[]; bank: Bank; }
 /** The game state. Assigned below on load, and replaced by setS() on a reset or a new universe. */
-export let s=null as unknown as State,ui: UiState={open:true,notes:[]};
+export let s=null as unknown as State,ui: UiState={open:true,notes:[],bank:newBank(Date.now())};
 export function setS(v: State){s=v;}
-try{const hd=window.claude&&window.claude.hot&&window.claude.hot.data;if(hd&&hd.s&&hd.s.ver>=7&&hd.s.ver<=SAVE_VER){s=upgrade(Object.assign(newState(hd.s.gen),hd.s));ui=Object.assign(ui,hd.ui||{});}}catch(e){}
-try{if(!s){const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.s&&o.s.ver>=7&&o.s.ver<=SAVE_VER){s=upgrade(Object.assign(newState(o.s.gen),o.s));ui=Object.assign(ui,o.ui||{});}}}}catch(e){}
+// The same loader as import (savecode.ts): any released version up to the current one, through upgrade().
+try{const raw=localStorage.getItem(KEY);if(raw){const r=loadSave(JSON.parse(raw));if(r.ok){s=r.save.s;ui=Object.assign(ui,r.save.ui);}}}catch(e){}
 export const fresh=!s;if(!s)s=newState(0);if(window.__seed!=null)s.rng=window.__seed>>>0; // tests seed the page before load
 s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
-export function save(){try{localStorage.setItem(KEY,JSON.stringify({s:Object.assign({},s,{events:[]}),ui}));localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){}}
-try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>({s:Object.assign({},s,{events:[]}),ui}));}catch(e){}
+// Saves from before banked time have no bank: time away counts from their last save time.
+{let t0=Date.now();try{const v=+(localStorage.getItem(KEY+'-t') as string);if(v>0&&!fresh)t0=v;}catch(e){}ui.bank=readBank(ui.bank,t0);}
+export function save(){touch(ui.bank,Date.now());try{localStorage.setItem(KEY,JSON.stringify({s:Object.assign({},s,{events:[]}),ui}));localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){}}
 export function sd(k: number): StationDerived | null {return derive(s).sd[k];}
