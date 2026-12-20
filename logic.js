@@ -1,0 +1,273 @@
+// ===== RECURSIVE v5 — the lab: stations, staff, compute, power, money (pure, no DOM) =====
+const NS = 8;
+const TIERS = [
+  { name: 'Vibes', s: 0.6, cost: 0 },
+  { name: 'Self-assessment', s: 1.2, cost: 400 },
+  { name: 'LLM-as-judge', s: 4, cost: 8000 },
+  { name: 'Unit tests', s: 15, cost: 2e5 },
+  { name: 'Benchmark suite', s: 60, cost: 6e6 },
+  { name: 'Verified benchmark', s: 250, cost: 2e8 },
+  { name: 'Formal verifier', s: 1100, cost: 8e9 },
+];
+const AUTO = [
+  { job: 'Work', T: 30, cost: 60, blurb: 'AI agents make the training runs. They need compute from the server room, and get faster as the station gets smarter.' },
+  { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
+  { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
+];
+const MACHINE_NEED = 6, MACHINE_COST = 3e12, BOT_J = 0.6;
+const ERAS = [
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e18 }, { name: 'Dyson swarm', T: 1e21 },
+  { name: 'Interstellar', T: 1e24 }, { name: 'Matrioshka brain', T: 1e27 }, { name: 'Omega', T: 1e30 },
+];
+// Rooms other than training rooms. Training room k = station k.
+const ROOMS = {
+  office: { name: 'Your office', cost: 0 },
+  grading: { name: 'Grading office', cost: 0 },
+  servers: { name: 'Server room', cost: 150, need: s => s.st[0].T >= 15 },
+  power: { name: 'Power room', cost: 900, need: s => s.racks >= 3 },
+  break: { name: 'Break room', cost: 400, need: s => staff(s) >= 4 },
+  hall: { name: 'Machine hall', cost: 1e10, need: s => looping(s) >= 2 },
+  lounge: { name: 'Expert lounge', cost: 2e9, need: s => looping(s) >= 3 },
+  data: { name: 'Data archive', cost: 250, need: s => s.firstAuto != null },
+  cooling: { name: 'Cooling plant', cost: 600, need: s => s.racks >= 4 || s.gens >= 1 },
+};
+// resources: energy (MW), water for cooling (L/s), data (TB, a stockpile that training drains)
+const RES = { gridMW: 20, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL: 18, chillerL: 20, rackL: 3, genL: 2, machineL: 60, recyc: 1.4,
+  publicTB: 3, curatorTB: 3, licTB: 16, licG: 1.6, crawlTB: 8, crawlG: 1.45 };
+const licSupply = n => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
+const crawlSupply = n => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
+const WAGE = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
+function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+const CS = k => Math.pow(15, k);
+const VAL = k => Math.pow(5, k);
+const BUILD = k => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
+
+function newStation(k) { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
+function newState(gen) {
+  gen = gen || 0;
+  return {
+    ver: 8, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
+    rooms: { office: 1, grading: 1 }, rlvl: { grading: 0, servers: 0, power: 0, data: 0, cooling: 0 },
+    data: 300, curators: 0, licenses: 0, crawlers: 0, chillers: 0, recyc: 0, gpu: 0,
+    graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
+    machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
+    era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
+    pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, hacked: 0, graded: 0, rounds: 0, streak: 0, unpaid: 0,
+    hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0 }, events: [],
+  };
+}
+const built = s => s.st.filter(x => x.built);
+const totT = s => s.st.reduce((a, x) => a + (x.built ? x.T : 0), 0);
+const totP = s => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
+const looping = s => s.st.filter(x => x.built && x.auto >= 3).length;
+const researchers = s => s.st.reduce((a, x) => a + x.res, 0);
+const staff = s => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
+// older saves: add the resource fields
+function upgrade(s) { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
+  if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
+  if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; } return s; }
+// capacities: desks, racks and generators per room level
+const cap = {
+  res: x => 2 + 2 * x.lvl,
+  graders: s => 3 + 3 * s.rlvl.grading,
+  racks: s => s.rooms.servers ? 6 + 6 * s.rlvl.servers : 0,
+  engineers: s => s.rooms.servers ? 2 + 2 * s.rlvl.servers : 0,
+  gens: s => s.rooms.power ? 3 + 3 * s.rlvl.power : 0,
+  experts: s => s.rooms.lounge ? 4 + 4 * (s.rlvl.lounge || 0) : 0,
+  curators: s => s.rooms.data ? 3 + 3 * (s.rlvl.data || 0) : 0,
+  chillers: s => s.rooms.cooling ? 3 + 3 * (s.rlvl.cooling || 0) : 0,
+};
+
+function derive(s) {
+  const G = {};
+  G.genMult = 1 + 0.5 * s.gen;
+  G.transfer = 1 + 0.2 * looping(s);
+  G.mMult = s.machine ? Math.pow(1.8, s.machine) : 1;
+  G.morale = s.rooms.break ? 1.2 : 1;
+  G.wages = WAGE.res * researchers(s) + WAGE.grader * s.graders + WAGE.eng * s.engineers + WAGE.expert * s.experts + WAGE.curator * (s.curators || 0);
+  G.upkeep = 0.25 * s.gens + 0.2 * (s.chillers || 0);
+  G.payEff = s.unpaid > 0 ? 0.5 : 1;
+  // compute: racks need power and engineers
+  G.engCap = 2 + s.engineers * 8;
+  G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, s.shells);
+  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW;
+  G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
+  G.powerCap = Math.floor(G.eSupply / RES.rackMW);
+  G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, s.shells);
+  G.wDemand = s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL;
+  G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
+  G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
+  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, s.shells);
+  // data: clean public data, curators, licensed sets and (messy) crawled data
+  G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
+  G.curTB = (s.curators || 0) * RES.curatorTB * G.morale * G.payEff;
+  G.dSupply = RES.publicTB + G.curTB + G.licTB + G.crawlTB;
+  G.mess = G.crawlTB / G.dSupply;
+  G.demandAgents = s.st.reduce((a, x) => a + (x.built && x.auto >= 1 ? x.agents : 0), 0);
+  // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
+  G.botsOn = Math.min(s.bots || 0, G.compute);
+  G.agentCompute = Math.max(0, G.compute - G.botsOn);
+  G.demand = G.demandAgents; G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1;
+  // stations
+  const pre = s.st.map(x => {
+    if (!x.built) return null;
+    const lt = Math.log10(1 + x.T), D = { lt };
+    D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, s.probes);
+    D.human = ((x.k === 0 ? 0.3 : 0) + x.res * 0.5) * G.morale * G.payEff;
+    D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
+    D.gen = Math.max(0.05, D.human + D.ai);
+    D.aiShare = D.ai / D.gen;
+    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + x.T, 0.12) : 1) * G.transfer * G.mMult * G.genMult;
+    D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
+    D.S = TIERS[s.tier].s * D.labelMult * (s.machine ? 8 * s.rsiS : 1);
+    D.pressure = (1 + 0.8 * G.mess) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, s.machine) : 1);
+    D.f = D.S / (D.S + D.pressure);
+    D.income = 0.05 * Math.pow(x.T, 0.85) * VAL(x.k);
+    D.level = Math.floor(lt / 2);
+    D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
+    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * s.machine : 1) : 0;
+    D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
+    return D;
+  });
+  G.dNeed = pre.reduce((a, d) => a + (d ? d.gen * (1 - d.synth) : 0), 0);
+  // model collapse: synthetic data needs real data to anchor it, or the rooms drift (the Machine relies on grounding instead)
+  G.synthRuns = pre.reduce((a, d) => a + (d ? d.gen * d.synth : 0), 0);
+  G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns)) : 1;
+  G.collapse = s.machine ? 0 : Math.max(0, 1 - Math.max(0, G.anchor));
+  if (G.collapse > 0) pre.forEach(d => { if (d && d.synth > 0) { d.pressure *= 1 + 0.6 * G.collapse; d.f = d.S / (d.S + d.pressure); } });
+  G.dCap = 300 * (1 + (s.rlvl.data || 0)) + 90 * Math.max(G.dSupply, G.dNeed);
+  G.dataEff = (s.data || 0) > 0.5 || G.dNeed <= G.dSupply ? 1 : Math.max(0.05, G.dSupply / G.dNeed);
+  if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
+  // the grading office is shared by every station
+  G.genTotal = pre.reduce((a, d) => a + (d ? d.gen : 0), 0);
+  G.J = (0.7 + s.graders * 0.8 * G.morale * G.payEff + G.botsOn * BOT_J) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
+  G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
+  // the grading office serves the smallest queues first, so new stations are never starved
+  const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a].gen - pre[b].gen);
+  let left = G.J, n = order.length; G.alloc = [];
+  order.forEach(k => { const give = Math.min(pre[k].gen, left / n); G.alloc[k] = give; left -= give; n--; });
+  let real = 0, prox = 0, inc = 0;
+  pre.forEach((D, k) => { if (!D) return; const x = s.st[k];
+    D.J = G.alloc[k] + (s.machine ? D.gen * Math.min(0.8, 0.1 + 0.01 * s.rsiCycles) : 0);
+    D.judged = Math.min(D.gen, D.J);
+    D.realRate = D.judged * D.g * D.f + x.T * D.selfRate * D.f;
+    real += D.realRate; prox += D.judged * D.g + x.T * D.selfRate; inc += D.income; });
+  G.sd = pre;
+  G.T = totT(s); G.P = totP(s); G.gap = G.P > 0 ? (G.P - G.T) / G.P : 0;
+  G.realRate = real; G.f = prox > 0 ? real / prox : 1;
+  G.gross = s.pause > 0 ? 0 : (0.5 + inc) * Math.pow(2, s.fabs) * Math.pow(1.6, s.swarm) * Math.pow(3, s.omega);
+  G.income = G.gross - G.wages - G.upkeep;
+  G.groundRate = s.experts * 0.3;
+  G.rsiNeed = 2 + 0.1 * s.rsiCycles;
+  G.cycleEvery = 20;
+  G.crunchReady = s.firstAuto != null && s.crunchCd <= 0 && s.crunch <= 0;
+  G.looping = looping(s);
+  G.nextBuild = s.st.findIndex(x => !x.built);
+  G.machineReady = !s.machine && s.rooms.hall && G.looping >= MACHINE_NEED && s.c >= MACHINE_COST;
+  return G;
+}
+
+// ---- buying ----
+const BUY = {
+  // per-station (needs k)
+  res: { name: 'Hire a researcher', st: true, desc: () => 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s.', cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => x.res < cap.res(x), buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
+  desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => 120 * CS(x.k) * Math.pow(6, x.lvl), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
+  // global
+  graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => 20 * Math.pow(1.2, s.graders), ok: s => s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
+  tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity, ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
+  bots: { name: 'Deploy an automated grader', desc: (s) => { const G = derive(s); return 'An LLM judge on your servers: +' + BOT_J + ' judged/s, no wage. Uses 1 compute, ahead of AI agents. Running: ' + fmt(G.botsOn) + '/' + fmt(s.bots || 0) + '.'; }, cost: s => 300 * Math.pow(1.16, s.bots || 0), ok: s => s.tier >= 2 && s.rooms.servers, room: s => { const G = derive(s); return (s.bots || 0) < G.compute; }, buy: s => s.bots = (s.bots || 0) + 1, n: s => s.bots || 0 },
+  gradingRoom: { name: 'Expand the grading office', desc: () => '+3 grader desks', cost: s => 200 * Math.pow(8, s.rlvl.grading), ok: s => s.rlvl.grading < 30, buy: s => s.rlvl.grading++, n: s => s.rlvl.grading },
+  racks: { name: 'Install a server rack', desc: () => '+4 compute for AI agents. Draws ' + RES.rackMW + ' MW and ' + RES.rackL + ' L/s of cooling water.', cost: s => 60 * Math.pow(1.17, s.racks), ok: s => s.racks < cap.racks(s), buy: s => s.racks++, n: s => s.racks, max: s => cap.racks(s) },
+  engineers: { name: 'Hire an engineer', desc: () => 'Keeps 8 racks running. Wage ' + WAGE.eng + '/s.', cost: s => 50 * Math.pow(1.3, s.engineers), ok: s => s.engineers < cap.engineers(s), buy: s => s.engineers++, n: s => s.engineers, max: s => cap.engineers(s) },
+  gpu: { name: 'Newer GPUs', desc: s => 'Generation ' + ((s.gpu || 0) + 1) + ' → ' + ((s.gpu || 0) + 2) + ': ×2 compute from every rack, same power and cooling.', cost: s => 2e4 * Math.pow(25, s.gpu || 0), ok: s => !!s.rooms.servers && s.racks >= 6 && (s.gpu || 0) < 24, buy: s => s.gpu = (s.gpu || 0) + 1 },
+  serverRoom: { name: 'Expand the server room', desc: () => '+6 rack slots, +2 engineer desks', cost: s => 500 * Math.pow(8, s.rlvl.servers), ok: s => s.rooms.servers && s.rlvl.servers < 30, buy: s => s.rlvl.servers++, n: s => s.rlvl.servers },
+  gens: { name: 'Add a generator', desc: () => '+' + RES.genMW + ' MW, enough for 6 racks. Fuel 0.25/s, and it needs cooling.', cost: s => 120 * Math.pow(1.3, s.gens), ok: s => s.gens < cap.gens(s), buy: s => s.gens++, n: s => s.gens, max: s => cap.gens(s) },
+  powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => 1500 * Math.pow(8, s.rlvl.power), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
+  experts: { name: 'Hire a domain expert', desc: () => '+0.3 grounding/s. Humans checking real outcomes. Wage ' + WAGE.expert + '/s.', cost: s => 1e9 * Math.pow(1.6, s.experts), ok: s => s.experts < cap.experts(s), buy: s => s.experts++, n: s => s.experts, max: s => cap.experts(s) },
+  curators: { name: 'Hire a data curator', desc: () => '+' + RES.curatorTB + ' TB/s of cleaned public data. Wage ' + WAGE.curator + '/s.', cost: s => 25 * Math.pow(1.22, s.curators || 0), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
+  license: { name: 'License a dataset', desc: s => '+' + fmt(RES.licTB * Math.pow(RES.licG, s.licenses || 0)) + ' TB/s of clean, licensed data.', cost: s => 300 * Math.pow(2.6, s.licenses || 0), ok: s => !!s.rooms.data, buy: s => s.licenses = (s.licenses || 0) + 1, n: s => s.licenses || 0 },
+  crawler: { name: 'Run a web crawler', desc: s => '+' + fmt(RES.crawlTB * Math.pow(RES.crawlG, s.crawlers || 0)) + ' TB/s scraped from the web. Cheap, but messy data teaches the model shortcuts.', cost: s => 80 * Math.pow(1.9, s.crawlers || 0), ok: s => !!s.rooms.data, buy: s => s.crawlers = (s.crawlers || 0) + 1, n: s => s.crawlers || 0 },
+  dataRoom: { name: 'Expand the archive', desc: () => '+3 curator desks, more storage', cost: s => 600 * Math.pow(8, s.rlvl.data || 0), ok: s => !!s.rooms.data && (s.rlvl.data || 0) < 30, buy: s => s.rlvl.data = (s.rlvl.data || 0) + 1, n: s => s.rlvl.data || 0 },
+  chillers: { name: 'Install a chiller', desc: s => '+' + fmt(RES.chillerL * Math.pow(RES.recyc, s.recyc || 0)) + ' L/s of cooling water. Upkeep 0.2/s.', cost: s => 150 * Math.pow(1.3, s.chillers || 0), ok: s => (s.chillers || 0) < cap.chillers(s), buy: s => s.chillers = (s.chillers || 0) + 1, n: s => s.chillers || 0, max: s => cap.chillers(s) },
+  recyc: { name: 'Water recycling loop', desc: () => 'Reuse cooling water: ×' + RES.recyc + ' supply.', cost: s => 2000 * Math.pow(12, s.recyc || 0), ok: s => !!s.rooms.cooling && (s.recyc || 0) < 4, buy: s => s.recyc = (s.recyc || 0) + 1, n: s => s.recyc || 0, max: () => 4 },
+  coolRoom: { name: 'Expand the cooling plant', desc: () => '+3 chiller slots', cost: s => 1500 * Math.pow(8, s.rlvl.cooling || 0), ok: s => !!s.rooms.cooling && (s.rlvl.cooling || 0) < 30, buy: s => s.rlvl.cooling = (s.rlvl.cooling || 0) + 1, n: s => s.rlvl.cooling || 0 },
+  improve: { name: 'Let the Machine improve itself', desc: () => '×1.8 progress at every station. A smarter Machine is a sneakier one too.', cost: s => MACHINE_COST * Math.pow(9, s.machine), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
+  fabs: { name: 'Automated chip fabs', era: 1, desc: () => '×2 money. The Machine designs the chips that run the Machine.', cost: s => 1e17 * Math.pow(12, s.fabs), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
+  swarm: { name: 'Dyson swarm segment', era: 2, desc: () => '×1.6 money. Another ring of collectors around the sun.', cost: s => 1e20 * Math.pow(10, s.swarm), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
+  probes: { name: 'Von Neumann probes', era: 3, desc: () => '×1.6 AI agent speed, in every star system.', cost: s => 1e23 * Math.pow(10, s.probes), ok: s => s.era >= 3, buy: s => s.probes++, n: s => s.probes },
+  shells: { name: 'Matrioshka shell', era: 4, desc: () => '×2 judging and compute. A star wrapped in thinking matter.', cost: s => 1e26 * Math.pow(12, s.shells), ok: s => s.era >= 4, buy: s => s.shells++, n: s => s.shells },
+  omega: { name: 'Reverse entropy', era: 5, desc: () => '×3 money. Borrowing time from the end of the universe.', cost: s => 1e29 * Math.pow(15, s.omega), ok: s => s.era >= 5, buy: s => s.omega++, n: s => s.omega },
+};
+function canBuy(s, id, k) { const u = BUY[id]; const x = u.st ? s.st[k] : null; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c >= u.cost(s, x); }
+function buy(s, id, k) { if (!canBuy(s, id, k)) return false; const u = BUY[id], x = u.st ? s.st[k] : null; s.c -= u.cost(s, x); u.buy(s, x); return true; }
+function costOf(s, id, k) { const u = BUY[id]; return u.cost(s, u.st ? s.st[k] : null); }
+
+function autoCost(x) { return AUTO[x.auto].cost * CS(x.k); }
+function canAuto(s, k) { const x = s.st[k]; return x.built && x.auto < 3 && x.T >= AUTO[x.auto].T && s.c >= autoCost(x) && (x.auto > 0 || s.rooms.servers); }
+function doAuto(s, k) { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c -= autoCost(x); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
+function canBuild(s, k) { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && s.c >= BUILD(k); }
+function build(s, k) { if (!canBuild(s, k)) return false; s.c -= BUILD(k); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
+function roomAvail(s, id) { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)); }
+function canRoom(s, id) { return roomAvail(s, id) && s.c >= ROOMS[id].cost; }
+function buildRoom(s, id) { if (!canRoom(s, id)) return false; s.c -= ROOMS[id].cost; s.rooms[id] = 1; ev(s, 'room', id); return true; }
+function buildMachine(s) { if (!derive(s).machineReady) return false; s.c -= MACHINE_COST; s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
+
+function ev(s, type, msg) { s.events.push({ type, msg }); }
+function crunch(s) { if (!derive(s).crunchReady) return false; s.crunch = 30; s.crunchCd = 150; s.crunches++; return true; }
+function audit(s, chosen) { const lost = totP(s) - totT(s); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
+
+function gradeRound(s, items) {
+  const G = derive(s); let real = 0, fake = 0, R = 0, ok = 0;
+  const mult = 1 + 0.1 * Math.min(s.streak, 10);
+  items.forEach(it => {
+    const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
+    const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g;
+    if (it.ok) { ok++; const r = batch * mult; x.T += r; x.P += r; real += r; x.labels++; s.c += (1 + Math.max(0, G.gross) * 0.5) / items.length; }
+    else x.labels = Math.max(0, x.labels - 2);
+    if (it.hackAccepted) { x.P += batch; fake += batch; s.hacked += batch; }
+    if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
+  });
+  s.graded += items.length; s.rounds++; s.stats.benchRight += ok; s.stats.benchTotal += items.length;
+  return { real, fake, R, ok };
+}
+
+function tick(s, dt) {
+  const G = derive(s);
+  s.t += dt; s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
+  const cr = s.crunch > 0; if (cr) s.crunch -= dt;
+  let real = 0, prox = 0;
+  s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
+    const runs = cr ? d.gen : d.judged, fr = cr ? 0.04 / (0.04 + d.pressure) : d.f;
+    let r = runs * dt * d.g * fr, p = runs * dt * d.g;
+    if (x.auto >= 3) { const self = x.T * d.selfRate * dt; r += self * fr; p += self; }
+    x.T += r; x.P += p; real += r; prox += p; });
+  s.hacked += prox - real;
+  s.c += G.income * dt;
+  s.data = clamp((s.data || 0) + (G.dSupply - G.dNeed) * dt, 0, G.dCap);
+  if (s.c < 0) { s.c = 0; s.unpaid = 5; } else s.unpaid = Math.max(0, s.unpaid - dt);
+  s.R += G.groundRate * dt;
+  if (s.firstAuto != null && !s.ended) { s.hon += (prox > 0 ? real / prox : 1) * dt; s.honT += dt; }
+  const T = totT(s), P = totP(s), gap = P > 0 ? (P - T) / P : 0;
+  if (P > 60 && s.grace <= 0 && gap > 0.4 && Math.random() < (gap - 0.4) * 0.4 * dt) audit(s, false);
+  if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r = {};
+      if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
+      else if (Math.random() < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
+      s.rsiCycles++; ev(s, 'cycle', r); } }
+  if (s.machine && s.era < ERAS.length - 1 && T >= ERAS[s.era + 1].T) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
+  if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
+}
+function realShare(s) { return s.honT ? s.hon / s.honT : 1; }
+function ending(s) { const r = realShare(s); return r >= 0.85 && s.audits <= 5 && s.crunches < 4 ? 'honest' : (r < 0.65 || s.crunches >= 10 || s.audits > 20) ? 'fooled' : 'mostly'; }
+
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+function fmt(n) {
+  if (!isFinite(n)) return '∞'; if (n < 0) return '-' + fmt(-n);
+  if (n < 10) return n.toFixed(n < 1 ? 2 : 1).replace(/\.0$/, '');
+  if (n < 1000) return Math.floor(n).toString();
+  if (n >= 1e36) return n.toExponential(2).replace('+', '');
+  const e = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)), v = n / Math.pow(1000, e);
+  return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + SUF[e];
+}
+if (typeof module !== 'undefined') module.exports = { RES, upgrade, licSupply, crawlSupply, NS, TIERS, AUTO, ERAS, ROOMS, WAGE, MACHINE_NEED, MACHINE_COST, CS, VAL, BUILD, cap, newState, derive, BUY, canBuy, buy, costOf, autoCost, canAuto, doAuto, canBuild, build, roomAvail, canRoom, buildRoom, buildMachine, crunch, audit, gradeRound, tick, realShare, ending, fmt, clamp, totT, totP, looping, built, researchers, staff };

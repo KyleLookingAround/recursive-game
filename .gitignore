@@ -1,0 +1,5 @@
+tests/out/
+node_modules/
+*.v5*.js
+*.v5*.html
+__pycache__/

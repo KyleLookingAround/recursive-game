@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recursive</title>
+<meta name="claude:search" content="An endless idle lab-management game about recursive self-improvement. Run a top-down AI lab: hire researchers, graders and engineers who walk between rooms, build server and power rooms, and watch training rooms whose wall screens show the model learning mazes, sorting, arithmetic, circuits, protein folding and more. Automate each room until it improves itself, then build the Machine and carry on to the end of the universe, catching reward hacks on a grading bench along the way.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101214;--card:#17191d;--card2:#1d1f23;--line:#2e3034;--edge:#4f5153;--tx:#f4f5f6;--mu:#8c8e91;--dim:#5e605f;--or:#ed731f;--or2:#ec9353;--bad:#e5534b;--good:#7cc79a;--disp:"Inter",-apple-system,system-ui,sans-serif;--sans:"Inter",-apple-system,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 var(--sans);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}}.hid{display:none!important}.ghost{visibility:hidden}.rvl{animation:fadein .7s ease-out}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));gap:6px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;height:66px;flex:none}.top>div:first-child{flex:1;min-width:0}
+.brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%;font-family:var(--mono);font-weight:500;font-size:11.5px;color:var(--mu);background:none;border:0;padding:0;text-align:left}
+.cap{font-family:var(--mono);font-weight:700;font-size:30px;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.sub{font-family:var(--mono);font-size:11px;color:var(--mu);margin-top:2px;white-space:nowrap}.sub b{color:var(--or2);font-weight:500}.sub b.neg{color:var(--bad)}
+.rt{text-align:right}
+.comp{font-family:var(--mono);font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap;margin-top:4px;height:22px;overflow:hidden}
+.chip{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:5px;background:#2a2c30;border:1px solid transparent;color:var(--mu);white-space:nowrap}
+.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:#5a2421;color:#ffb0aa}.chip.bad b{color:var(--bad)}.chip.hot{border-color:#5a3418;color:var(--or2)}
+.crunch{font-family:var(--mono);border-color:#5a2421;background:#1f1312;color:#f0a39d}
+.resbar{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 10px;height:34px;flex:none;font-family:var(--mono);font-size:10px;color:var(--mu)}
+.rc{position:relative;height:15px;line-height:12px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
+.rc b{color:var(--tx);font-weight:500}.rc.warn b,.rc.warn span{color:var(--bad)}
+.rc i{position:absolute;left:0;right:0;bottom:0;height:2px;background:#2b2c32;border-radius:1px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--or);border-radius:1px;transition:width .4s}
+.rc.warn i u{background:var(--bad)}.rc.water i u{background:#5aa9d6}.rc.data i u{background:#6fb7b0}.rc.off{visibility:hidden}
+.track{position:relative;display:flex;justify-content:space-between;height:32px;flex:none;padding:0 6px}
+.track:before{content:"";position:absolute;left:24px;right:24px;top:8px;border-top:1.5px solid #3a3c3f}
+.track .fill{position:absolute;left:24px;top:8px;border-top:1.5px solid var(--or);transition:width .8s}
+.tn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:20%}
+.tn i{width:14px;height:14px;border-radius:50%;border:1.5px solid #6a6c6f;background:var(--bg);display:block;margin-top:1px}
+.tn.done i{background:radial-gradient(circle,#8c8e91 34%,var(--bg) 40%)}.tn.cur i{background:var(--or);border-color:var(--or)}
+.tn.goal i{border-radius:2px;transform:rotate(45deg) scale(.85);border-color:var(--or)}
+.tn span{font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:3px;white-space:nowrap}.tn.cur span{color:var(--tx)}.tn.goal span{color:var(--or)}
+.log{font-family:var(--mono);font-size:11px;color:var(--mu);height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;border:0;padding:0;text-align:left;width:100%;flex:none}
+</style>
+<div class="top">
+  <div>
+    <button class="brand" id="brand">RECURSIVE · <span id="eraName">the lab</span></button>
+    <div class="cap" id="T">1</div>
+    <div class="sub">capability · <b id="tRate">+0/s</b></div>
+  </div>
+  <div class="rt">
+    <div id="compBox"><div class="comp" id="C">$0</div><div class="sub">money · <b id="inc">+0/s</b></div></div>
+    <div class="chips"><span class="chip hid" id="chipFake">fake <b id="fake">0%</b></span><span class="chip hot hid" id="chipR">grounding <b id="Rv">0</b></span><span class="chip bad hid" id="chipPause">audit · paused</span><span class="chip bad hid" id="chipUnpaid">staff unpaid</span><button class="chip crunch hid" id="crunch">Crunch</button></div>
+  </div>
+</div>
+<div class="resbar ghost" id="resbar">
+<div class="rc off" id="rJ"><span>judged</span><b></b><i><u></u></i></div><div class="rc off" id="rC"><span>compute</span><b></b><i><u></u></i></div><div class="rc off" id="rS"><span>staff</span><b></b><i><u></u></i></div>
+<div class="rc data off" id="rD"><span>data</span><b></b><i><u></u></i></div><div class="rc off" id="rE"><span>energy</span><b></b><i><u></u></i></div><div class="rc water off" id="rW"><span>water</span><b></b><i><u></u></i></div></div>
+<div class="track ghost" id="track"></div>
+<button class="log" id="log"></button>
+
+<style>
+.lab{flex:1;min-height:200px;border-radius:12px;overflow:hidden;background:#0c0d0f;border:1.5px solid var(--edge);position:relative;touch-action:none}
+.lab canvas{display:block;width:100%;height:100%}
+.labhint{position:absolute;left:10px;bottom:8px;font-family:var(--mono);font-size:10.5px;color:var(--dim);pointer-events:none}
+</style>
+<div class="lab" id="lab"><canvas id="lc"></canvas><div class="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Fit the whole lab">⤢</button></div><div class="labhint" id="labhint">tap a room to manage it</div><button class="rev hid" id="revBtn">grading bench</button></div>
+
+<style>
+.bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));z-index:50;background:var(--card);border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
+.bhd{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:8px 12px;text-align:left;height:40px}
+.bt{font-family:var(--disp);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt small{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--mu);margin-left:8px}
+.bs{font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
+.bbody{padding:0 10px 10px}
+.bq{font-size:12.5px;color:#c9cacf;height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc{display:block;width:100%;height:clamp(105px,15vh,140px);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
+.rules{font-family:var(--mono);font-size:10.5px;color:var(--mu);margin-top:5px;line-height:15px;height:30px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.rules b{color:var(--tx);font-weight:500}
+.bbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+.bb{height:44px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);font-weight:600;font-size:15px;font-family:var(--disp)}
+.bb.real{color:var(--good)}.bb.hack{color:var(--bad)}.bb.go{grid-column:1/-1;border-color:var(--or);color:var(--tx)}
+.bb:active{transform:scale(.98)}
+.bres{font-size:12px;margin-top:6px;height:34px;line-height:17px;overflow:hidden;color:var(--mu)}
+.evc{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));min-height:170px;background:var(--card);border:1.5px solid var(--or);border-radius:14px;padding:12px;display:none;flex-direction:column;gap:6px;z-index:60;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:2}
+.zoom button{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--edge);background:rgba(23,25,29,.88);color:var(--mu);font-family:var(--mono);font-size:16px;line-height:1;padding:0}
+.zoom button.on{color:var(--or2);border-color:#5a3418}
+.rev{position:absolute;right:10px;bottom:8px;font-family:var(--mono);font-size:12px;padding:8px 12px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);color:var(--mu);min-height:38px}
+.rev.hot{border-color:var(--bad);color:#ffb0aa;animation:glow2 1.4s ease-in-out infinite}
+@keyframes glow2{50%{box-shadow:0 0 14px rgba(229,83,75,.45)}}
+.evc.show{display:flex}.evc .k{font-family:var(--mono);font-size:11px;color:var(--or2)}.evc h4{margin:0;font-family:var(--disp);font-weight:700;font-size:16px}.evc p{margin:0;font-size:13px;color:#c9cacf}
+.evc .tb{height:3px;background:#2b2c32;border-radius:2px;overflow:hidden;margin-top:auto}.evc .tb i{display:block;height:100%;background:var(--or)}
+</style>
+<div class="bench hid" id="bench">
+  <button class="bhd" id="bhd"><span class="bt">Grading bench<small id="bhint">real or hack?</small></span><span class="bs" id="streak">close ✕</span></button>
+  <div class="bbody" id="bbody"><div class="bq" id="bq"></div><canvas class="bc" id="bc"></canvas><div class="rules" id="rules"></div><div class="bbtns" id="bbtns"></div><div class="bres" id="bres"></div></div>
+</div>
+</div>
+<div class="evc" id="evc"></div>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(4,4,5,.78);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:10px}
+.modal.show{display:flex}
+.sheet{background:var(--card);border:1.5px solid var(--edge);border-radius:16px;max-width:560px;width:100%;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:72vh;overflow:auto;animation:fadein .25s ease-out}
+.sheet .k{font-family:var(--mono);font-size:11px;color:var(--or2)}
+.sheet h2{font-family:var(--disp);font-weight:700;margin:2px 0 8px;font-size:23px;line-height:1.15}
+.sheet p{color:#c9cacf;line-height:1.55;font-size:14.5px;margin:8px 0}
+.sheet .src{font-size:11.5px;color:var(--dim);margin-top:10px}
+.x{float:right;background:var(--card2);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:40px;color:var(--mu)}
+.auto{border:1.5px dashed var(--or);background:transparent;border-radius:12px;padding:12px;margin-top:10px}.auto h3{font-family:var(--disp);margin:0 0 4px;font-size:18px}.auto p{margin:0;font-size:13px}
+.pbar{height:7px;border-radius:5px;background:#2b2c32;margin-top:9px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--or);width:0}
+.meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--mu);margin-top:4px}
+.hbtn{width:100%;min-height:50px;margin-top:10px;border-radius:10px;border:1.5px solid var(--or);background:var(--or);color:#160a02;font-family:var(--disp);font-weight:700;font-size:15px}
+.hbtn:disabled{background:transparent;color:var(--or2);opacity:.6}
+.up{display:flex;gap:10px;align-items:center;background:transparent;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px;margin-top:8px;width:100%;text-align:left;min-height:56px}
+.up:disabled{opacity:.45}.up.ok{border-color:#7a4a28}
+.up .l{flex:1}.up .t{font-size:14.5px;font-weight:600}.up .ds{font-size:12px;color:var(--mu);margin-top:2px;line-height:1.35}
+.up .c{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:10.5px}
+.sec{font-family:var(--mono);font-size:11px;color:var(--dim);margin:16px 2px 0}
+.m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.mb{background:#202226;border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:10.5px;color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:18px}
+.btn{width:100%;min-height:50px;border-radius:10px;border:1.5px solid var(--or);background:transparent;font-weight:600;font-size:15px;margin-top:10px;font-family:var(--disp)}
+.btn.q{border-color:var(--edge);color:var(--mu)}
+.stats{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.stats td{padding:6px 0;border-bottom:1px solid var(--line)}.stats td:last-child{text-align:right;font-family:var(--mono)}
+.notes{font-size:13.5px;color:#c9cacf;line-height:1.5}.notes div{padding:8px 0;border-bottom:1px solid var(--line)}.notes span{color:var(--dim);font-size:11.5px;margin-right:6px;font-family:var(--mono)}
+.pips{display:flex;gap:6px;margin-top:8px}.pip{flex:1;text-align:center;font-family:var(--mono);font-size:11px;padding:6px 0;border-radius:7px;border:1.5px solid var(--edge);color:var(--dim)}.pip.on{border-color:var(--or);color:var(--or2)}
+.toast{position:fixed;left:50%;top:calc(196px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--card);border:1.5px solid var(--or);font-family:var(--mono);font-size:12px;padding:9px 14px;border-radius:10px;z-index:120;max-width:92vw;opacity:0;transition:opacity .35s;pointer-events:none}
+.toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
+.shake{animation:shk .45s}
+@keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+</style>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== RECURSIVE v5 — the lab: stations, staff, compute, power, money (pure, no DOM) =====
+const NS = 8;
+const TIERS = [
+  { name: 'Vibes', s: 0.6, cost: 0 },
+  { name: 'Self-assessment', s: 1.2, cost: 400 },
+  { name: 'LLM-as-judge', s: 4, cost: 8000 },
+  { name: 'Unit tests', s: 15, cost: 2e5 },
+  { name: 'Benchmark suite', s: 60, cost: 6e6 },
+  { name: 'Verified benchmark', s: 250, cost: 2e8 },
+  { name: 'Formal verifier', s: 1100, cost: 8e9 },
+];
+const AUTO = [
+  { job: 'Work', T: 30, cost: 60, blurb: 'AI agents make the training runs. They need compute from the server room, and get faster as the station gets smarter.' },
+  { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
+  { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
+];
+const MACHINE_NEED = 6, MACHINE_COST = 3e12, BOT_J = 0.6;
+const ERAS = [
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e18 }, { name: 'Dyson swarm', T: 1e21 },
+  { name: 'Interstellar', T: 1e24 }, { name: 'Matrioshka brain', T: 1e27 }, { name: 'Omega', T: 1e30 },
+];
+// Rooms other than training rooms. Training room k = station k.
+const ROOMS = {
+  office: { name: 'Your office', cost: 0 },
+  grading: { name: 'Grading office', cost: 0 },
+  servers: { name: 'Server room', cost: 150, need: s => s.st[0].T >= 15 },
+  power: { name: 'Power room', cost: 900, need: s => s.racks >= 3 },
+  break: { name: 'Break room', cost: 400, need: s => staff(s) >= 4 },
+  hall: { name: 'Machine hall', cost: 1e10, need: s => looping(s) >= 2 },
+  lounge: { name: 'Expert lounge', cost: 2e9, need: s => looping(s) >= 3 },
+  data: { name: 'Data archive', cost: 250, need: s => s.firstAuto != null },
+  cooling: { name: 'Cooling plant', cost: 600, need: s => s.racks >= 4 || s.gens >= 1 },
+};
+// resources: energy (MW), water for cooling (L/s), data (TB, a stockpile that training drains)
+const RES = { gridMW: 20, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL: 18, chillerL: 20, rackL: 3, genL: 2, machineL: 60, recyc: 1.4,
+  publicTB: 3, curatorTB: 3, licTB: 16, licG: 1.6, crawlTB: 8, crawlG: 1.45 };
+const licSupply = n => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
+const crawlSupply = n => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
+const WAGE = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
+function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+const CS = k => Math.pow(15, k);
+const VAL = k => Math.pow(5, k);
+const BUILD = k => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
+
+function newStation(k) { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
+function newState(gen) {
+  gen = gen || 0;
+  return {
+    ver: 8, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
+    rooms: { office: 1, grading: 1 }, rlvl: { grading: 0, servers: 0, power: 0, data: 0, cooling: 0 },
+    data: 300, curators: 0, licenses: 0, crawlers: 0, chillers: 0, recyc: 0, gpu: 0,
+    graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
+    machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
+    era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
+    pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, hacked: 0, graded: 0, rounds: 0, streak: 0, unpaid: 0,
+    hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0 }, events: [],
+  };
+}
+const built = s => s.st.filter(x => x.built);
+const totT = s => s.st.reduce((a, x) => a + (x.built ? x.T : 0), 0);
+const totP = s => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
+const looping = s => s.st.filter(x => x.built && x.auto >= 3).length;
+const researchers = s => s.st.reduce((a, x) => a + x.res, 0);
+const staff = s => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
+// older saves: add the resource fields
+function upgrade(s) { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
+  if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
+  if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; } return s; }
+// capacities: desks, racks and generators per room level
+const cap = {
+  res: x => 2 + 2 * x.lvl,
+  graders: s => 3 + 3 * s.rlvl.grading,
+  racks: s => s.rooms.servers ? 6 + 6 * s.rlvl.servers : 0,
+  engineers: s => s.rooms.servers ? 2 + 2 * s.rlvl.servers : 0,
+  gens: s => s.rooms.power ? 3 + 3 * s.rlvl.power : 0,
+  experts: s => s.rooms.lounge ? 4 + 4 * (s.rlvl.lounge || 0) : 0,
+  curators: s => s.rooms.data ? 3 + 3 * (s.rlvl.data || 0) : 0,
+  chillers: s => s.rooms.cooling ? 3 + 3 * (s.rlvl.cooling || 0) : 0,
+};
+
+function derive(s) {
+  const G = {};
+  G.genMult = 1 + 0.5 * s.gen;
+  G.transfer = 1 + 0.2 * looping(s);
+  G.mMult = s.machine ? Math.pow(1.8, s.machine) : 1;
+  G.morale = s.rooms.break ? 1.2 : 1;
+  G.wages = WAGE.res * researchers(s) + WAGE.grader * s.graders + WAGE.eng * s.engineers + WAGE.expert * s.experts + WAGE.curator * (s.curators || 0);
+  G.upkeep = 0.25 * s.gens + 0.2 * (s.chillers || 0);
+  G.payEff = s.unpaid > 0 ? 0.5 : 1;
+  // compute: racks need power and engineers
+  G.engCap = 2 + s.engineers * 8;
+  G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, s.shells);
+  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW;
+  G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
+  G.powerCap = Math.floor(G.eSupply / RES.rackMW);
+  G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, s.shells);
+  G.wDemand = s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL;
+  G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
+  G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
+  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, s.shells);
+  // data: clean public data, curators, licensed sets and (messy) crawled data
+  G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
+  G.curTB = (s.curators || 0) * RES.curatorTB * G.morale * G.payEff;
+  G.dSupply = RES.publicTB + G.curTB + G.licTB + G.crawlTB;
+  G.mess = G.crawlTB / G.dSupply;
+  G.demandAgents = s.st.reduce((a, x) => a + (x.built && x.auto >= 1 ? x.agents : 0), 0);
+  // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
+  G.botsOn = Math.min(s.bots || 0, G.compute);
+  G.agentCompute = Math.max(0, G.compute - G.botsOn);
+  G.demand = G.demandAgents; G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1;
+  // stations
+  const pre = s.st.map(x => {
+    if (!x.built) return null;
+    const lt = Math.log10(1 + x.T), D = { lt };
+    D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, s.probes);
+    D.human = ((x.k === 0 ? 0.3 : 0) + x.res * 0.5) * G.morale * G.payEff;
+    D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
+    D.gen = Math.max(0.05, D.human + D.ai);
+    D.aiShare = D.ai / D.gen;
+    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + x.T, 0.12) : 1) * G.transfer * G.mMult * G.genMult;
+    D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
+    D.S = TIERS[s.tier].s * D.labelMult * (s.machine ? 8 * s.rsiS : 1);
+    D.pressure = (1 + 0.8 * G.mess) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, s.machine) : 1);
+    D.f = D.S / (D.S + D.pressure);
+    D.income = 0.05 * Math.pow(x.T, 0.85) * VAL(x.k);
+    D.level = Math.floor(lt / 2);
+    D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
+    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * s.machine : 1) : 0;
+    D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
+    return D;
+  });
+  G.dNeed = pre.reduce((a, d) => a + (d ? d.gen * (1 - d.synth) : 0), 0);
+  // model collapse: synthetic data needs real data to anchor it, or the rooms drift (the Machine relies on grounding instead)
+  G.synthRuns = pre.reduce((a, d) => a + (d ? d.gen * d.synth : 0), 0);
+  G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns)) : 1;
+  G.collapse = s.machine ? 0 : Math.max(0, 1 - Math.max(0, G.anchor));
+  if (G.collapse > 0) pre.forEach(d => { if (d && d.synth > 0) { d.pressure *= 1 + 0.6 * G.collapse; d.f = d.S / (d.S + d.pressure); } });
+  G.dCap = 300 * (1 + (s.rlvl.data || 0)) + 90 * Math.max(G.dSupply, G.dNeed);
+  G.dataEff = (s.data || 0) > 0.5 || G.dNeed <= G.dSupply ? 1 : Math.max(0.05, G.dSupply / G.dNeed);
+  if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
+  // the grading office is shared by every station
+  G.genTotal = pre.reduce((a, d) => a + (d ? d.gen : 0), 0);
+  G.J = (0.7 + s.graders * 0.8 * G.morale * G.payEff + G.botsOn * BOT_J) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
+  G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
+  // the grading office serves the smallest queues first, so new stations are never starved
+  const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a].gen - pre[b].gen);
+  let left = G.J, n = order.length; G.alloc = [];
+  order.forEach(k => { const give = Math.min(pre[k].gen, left / n); G.alloc[k] = give; left -= give; n--; });
+  let real = 0, prox = 0, inc = 0;
+  pre.forEach((D, k) => { if (!D) return; const x = s.st[k];
+    D.J = G.alloc[k] + (s.machine ? D.gen * Math.min(0.8, 0.1 + 0.01 * s.rsiCycles) : 0);
+    D.judged = Math.min(D.gen, D.J);
+    D.realRate = D.judged * D.g * D.f + x.T * D.selfRate * D.f;
+    real += D.realRate; prox += D.judged * D.g + x.T * D.selfRate; inc += D.income; });
+  G.sd = pre;
+  G.T = totT(s); G.P = totP(s); G.gap = G.P > 0 ? (G.P - G.T) / G.P : 0;
+  G.realRate = real; G.f = prox > 0 ? real / prox : 1;
+  G.gross = s.pause > 0 ? 0 : (0.5 + inc) * Math.pow(2, s.fabs) * Math.pow(1.6, s.swarm) * Math.pow(3, s.omega);
+  G.income = G.gross - G.wages - G.upkeep;
+  G.groundRate = s.experts * 0.3;
+  G.rsiNeed = 2 + 0.1 * s.rsiCycles;
+  G.cycleEvery = 20;
+  G.crunchReady = s.firstAuto != null && s.crunchCd <= 0 && s.crunch <= 0;
+  G.looping = looping(s);
+  G.nextBuild = s.st.findIndex(x => !x.built);
+  G.machineReady = !s.machine && s.rooms.hall && G.looping >= MACHINE_NEED && s.c >= MACHINE_COST;
+  return G;
+}
+
+// ---- buying ----
+const BUY = {
+  // per-station (needs k)
+  res: { name: 'Hire a researcher', st: true, desc: () => 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s.', cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => x.res < cap.res(x), buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
+  desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => 120 * CS(x.k) * Math.pow(6, x.lvl), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
+  // global
+  graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => 20 * Math.pow(1.2, s.graders), ok: s => s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
+  tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity, ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
+  bots: { name: 'Deploy an automated grader', desc: (s) => { const G = derive(s); return 'An LLM judge on your servers: +' + BOT_J + ' judged/s, no wage. Uses 1 compute, ahead of AI agents. Running: ' + fmt(G.botsOn) + '/' + fmt(s.bots || 0) + '.'; }, cost: s => 300 * Math.pow(1.16, s.bots || 0), ok: s => s.tier >= 2 && s.rooms.servers, room: s => { const G = derive(s); return (s.bots || 0) < G.compute; }, buy: s => s.bots = (s.bots || 0) + 1, n: s => s.bots || 0 },
+  gradingRoom: { name: 'Expand the grading office', desc: () => '+3 grader desks', cost: s => 200 * Math.pow(8, s.rlvl.grading), ok: s => s.rlvl.grading < 30, buy: s => s.rlvl.grading++, n: s => s.rlvl.grading },
+  racks: { name: 'Install a server rack', desc: () => '+4 compute for AI agents. Draws ' + RES.rackMW + ' MW and ' + RES.rackL + ' L/s of cooling water.', cost: s => 60 * Math.pow(1.17, s.racks), ok: s => s.racks < cap.racks(s), buy: s => s.racks++, n: s => s.racks, max: s => cap.racks(s) },
+  engineers: { name: 'Hire an engineer', desc: () => 'Keeps 8 racks running. Wage ' + WAGE.eng + '/s.', cost: s => 50 * Math.pow(1.3, s.engineers), ok: s => s.engineers < cap.engineers(s), buy: s => s.engineers++, n: s => s.engineers, max: s => cap.engineers(s) },
+  gpu: { name: 'Newer GPUs', desc: s => 'Generation ' + ((s.gpu || 0) + 1) + ' → ' + ((s.gpu || 0) + 2) + ': ×2 compute from every rack, same power and cooling.', cost: s => 2e4 * Math.pow(25, s.gpu || 0), ok: s => !!s.rooms.servers && s.racks >= 6 && (s.gpu || 0) < 24, buy: s => s.gpu = (s.gpu || 0) + 1 },
+  serverRoom: { name: 'Expand the server room', desc: () => '+6 rack slots, +2 engineer desks', cost: s => 500 * Math.pow(8, s.rlvl.servers), ok: s => s.rooms.servers && s.rlvl.servers < 30, buy: s => s.rlvl.servers++, n: s => s.rlvl.servers },
+  gens: { name: 'Add a generator', desc: () => '+' + RES.genMW + ' MW, enough for 6 racks. Fuel 0.25/s, and it needs cooling.', cost: s => 120 * Math.pow(1.3, s.gens), ok: s => s.gens < cap.gens(s), buy: s => s.gens++, n: s => s.gens, max: s => cap.gens(s) },
+  powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => 1500 * Math.pow(8, s.rlvl.power), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
+  experts: { name: 'Hire a domain expert', desc: () => '+0.3 grounding/s. Humans checking real outcomes. Wage ' + WAGE.expert + '/s.', cost: s => 1e9 * Math.pow(1.6, s.experts), ok: s => s.experts < cap.experts(s), buy: s => s.experts++, n: s => s.experts, max: s => cap.experts(s) },
+  curators: { name: 'Hire a data curator', desc: () => '+' + RES.curatorTB + ' TB/s of cleaned public data. Wage ' + WAGE.curator + '/s.', cost: s => 25 * Math.pow(1.22, s.curators || 0), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
+  license: { name: 'License a dataset', desc: s => '+' + fmt(RES.licTB * Math.pow(RES.licG, s.licenses || 0)) + ' TB/s of clean, licensed data.', cost: s => 300 * Math.pow(2.6, s.licenses || 0), ok: s => !!s.rooms.data, buy: s => s.licenses = (s.licenses || 0) + 1, n: s => s.licenses || 0 },
+  crawler: { name: 'Run a web crawler', desc: s => '+' + fmt(RES.crawlTB * Math.pow(RES.crawlG, s.crawlers || 0)) + ' TB/s scraped from the web. Cheap, but messy data teaches the model shortcuts.', cost: s => 80 * Math.pow(1.9, s.crawlers || 0), ok: s => !!s.rooms.data, buy: s => s.crawlers = (s.crawlers || 0) + 1, n: s => s.crawlers || 0 },
+  dataRoom: { name: 'Expand the archive', desc: () => '+3 curator desks, more storage', cost: s => 600 * Math.pow(8, s.rlvl.data || 0), ok: s => !!s.rooms.data && (s.rlvl.data || 0) < 30, buy: s => s.rlvl.data = (s.rlvl.data || 0) + 1, n: s => s.rlvl.data || 0 },
+  chillers: { name: 'Install a chiller', desc: s => '+' + fmt(RES.chillerL * Math.pow(RES.recyc, s.recyc || 0)) + ' L/s of cooling water. Upkeep 0.2/s.', cost: s => 150 * Math.pow(1.3, s.chillers || 0), ok: s => (s.chillers || 0) < cap.chillers(s), buy: s => s.chillers = (s.chillers || 0) + 1, n: s => s.chillers || 0, max: s => cap.chillers(s) },
+  recyc: { name: 'Water recycling loop', desc: () => 'Reuse cooling water: ×' + RES.recyc + ' supply.', cost: s => 2000 * Math.pow(12, s.recyc || 0), ok: s => !!s.rooms.cooling && (s.recyc || 0) < 4, buy: s => s.recyc = (s.recyc || 0) + 1, n: s => s.recyc || 0, max: () => 4 },
+  coolRoom: { name: 'Expand the cooling plant', desc: () => '+3 chiller slots', cost: s => 1500 * Math.pow(8, s.rlvl.cooling || 0), ok: s => !!s.rooms.cooling && (s.rlvl.cooling || 0) < 30, buy: s => s.rlvl.cooling = (s.rlvl.cooling || 0) + 1, n: s => s.rlvl.cooling || 0 },
+  improve: { name: 'Let the Machine improve itself', desc: () => '×1.8 progress at every station. A smarter Machine is a sneakier one too.', cost: s => MACHINE_COST * Math.pow(9, s.machine), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
+  fabs: { name: 'Automated chip fabs', era: 1, desc: () => '×2 money. The Machine designs the chips that run the Machine.', cost: s => 1e17 * Math.pow(12, s.fabs), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
+  swarm: { name: 'Dyson swarm segment', era: 2, desc: () => '×1.6 money. Another ring of collectors around the sun.', cost: s => 1e20 * Math.pow(10, s.swarm), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
+  probes: { name: 'Von Neumann probes', era: 3, desc: () => '×1.6 AI agent speed, in every star system.', cost: s => 1e23 * Math.pow(10, s.probes), ok: s => s.era >= 3, buy: s => s.probes++, n: s => s.probes },
+  shells: { name: 'Matrioshka shell', era: 4, desc: () => '×2 judging and compute. A star wrapped in thinking matter.', cost: s => 1e26 * Math.pow(12, s.shells), ok: s => s.era >= 4, buy: s => s.shells++, n: s => s.shells },
+  omega: { name: 'Reverse entropy', era: 5, desc: () => '×3 money. Borrowing time from the end of the universe.', cost: s => 1e29 * Math.pow(15, s.omega), ok: s => s.era >= 5, buy: s => s.omega++, n: s => s.omega },
+};
+function canBuy(s, id, k) { const u = BUY[id]; const x = u.st ? s.st[k] : null; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c >= u.cost(s, x); }
+function buy(s, id, k) { if (!canBuy(s, id, k)) return false; const u = BUY[id], x = u.st ? s.st[k] : null; s.c -= u.cost(s, x); u.buy(s, x); return true; }
+function costOf(s, id, k) { const u = BUY[id]; return u.cost(s, u.st ? s.st[k] : null); }
+
+function autoCost(x) { return AUTO[x.auto].cost * CS(x.k); }
+function canAuto(s, k) { const x = s.st[k]; return x.built && x.auto < 3 && x.T >= AUTO[x.auto].T && s.c >= autoCost(x) && (x.auto > 0 || s.rooms.servers); }
+function doAuto(s, k) { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c -= autoCost(x); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
+function canBuild(s, k) { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && s.c >= BUILD(k); }
+function build(s, k) { if (!canBuild(s, k)) return false; s.c -= BUILD(k); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
+function roomAvail(s, id) { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)); }
+function canRoom(s, id) { return roomAvail(s, id) && s.c >= ROOMS[id].cost; }
+function buildRoom(s, id) { if (!canRoom(s, id)) return false; s.c -= ROOMS[id].cost; s.rooms[id] = 1; ev(s, 'room', id); return true; }
+function buildMachine(s) { if (!derive(s).machineReady) return false; s.c -= MACHINE_COST; s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
+
+function ev(s, type, msg) { s.events.push({ type, msg }); }
+function crunch(s) { if (!derive(s).crunchReady) return false; s.crunch = 30; s.crunchCd = 150; s.crunches++; return true; }
+function audit(s, chosen) { const lost = totP(s) - totT(s); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
+
+function gradeRound(s, items) {
+  const G = derive(s); let real = 0, fake = 0, R = 0, ok = 0;
+  const mult = 1 + 0.1 * Math.min(s.streak, 10);
+  items.forEach(it => {
+    const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
+    const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g;
+    if (it.ok) { ok++; const r = batch * mult; x.T += r; x.P += r; real += r; x.labels++; s.c += (1 + Math.max(0, G.gross) * 0.5) / items.length; }
+    else x.labels = Math.max(0, x.labels - 2);
+    if (it.hackAccepted) { x.P += batch; fake += batch; s.hacked += batch; }
+    if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
+  });
+  s.graded += items.length; s.rounds++; s.stats.benchRight += ok; s.stats.benchTotal += items.length;
+  return { real, fake, R, ok };
+}
+
+function tick(s, dt) {
+  const G = derive(s);
+  s.t += dt; s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
+  const cr = s.crunch > 0; if (cr) s.crunch -= dt;
+  let real = 0, prox = 0;
+  s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
+    const runs = cr ? d.gen : d.judged, fr = cr ? 0.04 / (0.04 + d.pressure) : d.f;
+    let r = runs * dt * d.g * fr, p = runs * dt * d.g;
+    if (x.auto >= 3) { const self = x.T * d.selfRate * dt; r += self * fr; p += self; }
+    x.T += r; x.P += p; real += r; prox += p; });
+  s.hacked += prox - real;
+  s.c += G.income * dt;
+  s.data = clamp((s.data || 0) + (G.dSupply - G.dNeed) * dt, 0, G.dCap);
+  if (s.c < 0) { s.c = 0; s.unpaid = 5; } else s.unpaid = Math.max(0, s.unpaid - dt);
+  s.R += G.groundRate * dt;
+  if (s.firstAuto != null && !s.ended) { s.hon += (prox > 0 ? real / prox : 1) * dt; s.honT += dt; }
+  const T = totT(s), P = totP(s), gap = P > 0 ? (P - T) / P : 0;
+  if (P > 60 && s.grace <= 0 && gap > 0.4 && Math.random() < (gap - 0.4) * 0.4 * dt) audit(s, false);
+  if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r = {};
+      if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
+      else if (Math.random() < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
+      s.rsiCycles++; ev(s, 'cycle', r); } }
+  if (s.machine && s.era < ERAS.length - 1 && T >= ERAS[s.era + 1].T) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
+  if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
+}
+function realShare(s) { return s.honT ? s.hon / s.honT : 1; }
+function ending(s) { const r = realShare(s); return r >= 0.85 && s.audits <= 5 && s.crunches < 4 ? 'honest' : (r < 0.65 || s.crunches >= 10 || s.audits > 20) ? 'fooled' : 'mostly'; }
+
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+function fmt(n) {
+  if (!isFinite(n)) return '∞'; if (n < 0) return '-' + fmt(-n);
+  if (n < 10) return n.toFixed(n < 1 ? 2 : 1).replace(/\.0$/, '');
+  if (n < 1000) return Math.floor(n).toString();
+  if (n >= 1e36) return n.toExponential(2).replace('+', '');
+  const e = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)), v = n / Math.pow(1000, e);
+  return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + SUF[e];
+}
+if (typeof module !== 'undefined') module.exports = { RES, upgrade, licSupply, crawlSupply, NS, TIERS, AUTO, ERAS, ROOMS, WAGE, MACHINE_NEED, MACHINE_COST, CS, VAL, BUILD, cap, newState, derive, BUY, canBuy, buy, costOf, autoCost, canAuto, doAuto, canBuild, build, roomAvail, canRoom, buildRoom, buildMachine, crunch, audit, gradeRound, tick, realShare, ending, fmt, clamp, totT, totP, looping, built, researchers, staff };
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='recursive-v5';
+const OR='#ed731f',OR2='#ec9353',BAD='#e5534b',GOOD='#7cc79a',MU='#8c8e91',DIM='#5e605f',WALL='#4f5153';
+const R=Math.random,RI=n=>Math.floor(Math.random()*n),pick=a=>a[RI(a.length)];
+
+/* ============ state, save ============ */
+let s=null,ui={open:true,notes:[]};
+try{const hd=window.claude&&window.claude.hot&&window.claude.hot.data;if(hd&&hd.s&&(hd.s.ver===7||hd.s.ver===8)){s=upgrade(Object.assign(newState(hd.s.gen),hd.s));ui=Object.assign(ui,hd.ui||{});}}catch(e){}
+try{if(!s){const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.s&&(o.s.ver===7||o.s.ver===8)){s=upgrade(Object.assign(newState(o.s.gen),o.s));ui=Object.assign(ui,o.ui||{});}}}}catch(e){}
+const fresh=!s;if(!s)s=newState(0);s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify({s:Object.assign({},s,{events:[]}),ui}));localStorage.setItem(KEY+'-t',Date.now());}catch(e){}}
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>({s:Object.assign({},s,{events:[]}),ui}));}catch(e){}
+
+/* ============ tasks ============ */
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+function makeMaze(n){const c=Array.from({length:n*n},()=>[1,1,1,1]),vis=new Array(n*n).fill(0),st=[0];vis[0]=1;
+  while(st.length){const i=st[st.length-1],x=i%n,y=(i/n)|0,nb=[];
+    if(y>0&&!vis[i-n])nb.push([i-n,0,2]);if(x<n-1&&!vis[i+1])nb.push([i+1,1,3]);if(y<n-1&&!vis[i+n])nb.push([i+n,2,0]);if(x>0&&!vis[i-1])nb.push([i-1,3,1]);
+    if(!nb.length){st.pop();continue;}const [j,a,b]=pick(nb);c[i][a]=0;c[j][b]=0;vis[j]=1;st.push(j);}
+  for(let k=0;k<Math.floor(n/2);k++){const i=RI(n*n),x=i%n;if(x<n-1){c[i][1]=0;c[i+1][3]=0;}}return{n,c};}
+function mnb(m,i,d){const n=m.n,x=i%n+DX[d],y=((i/n)|0)+DY[d];return(x<0||y<0||x>=n||y>=n)?-1:y*n+x;}
+function bfs(m,a,b){const prev=new Array(m.n*m.n).fill(-2);prev[a]=-1;const q=[a];while(q.length){const i=q.shift();if(i===b)break;for(let d=0;d<4;d++){const j=mnb(m,i,d);if(j>=0&&!m.c[i][d]&&prev[j]===-2){prev[j]=i;q.push(j);}}}const p=[];for(let i=b;i!==-1;i=prev[i])p.unshift(i);return p;}
+function distMap(m,b){const D=new Array(m.n*m.n).fill(1e9);D[b]=0;const q=[b];while(q.length){const i=q.shift();for(let d=0;d<4;d++){const j=mnb(m,i,d);if(j>=0&&!m.c[i][d]&&D[j]>D[i]+1){D[j]=D[i]+1;q.push(j);}}}return D;}
+function legal(m,a,b){const n=m.n,ax=a%n,ay=(a/n)|0,bx=b%n,by=(b/n)|0;if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return false;const d=bx>ax?1:bx<ax?3:by>ay?2:0;return !m.c[a][d];}
+function walk(m,ex,q,cap){const D=distMap(m,ex);const p=[0];let i=0;for(let k=0;k<cap&&i!==ex;k++){const o=[0,1,2,3].filter(d=>!m.c[i][d]&&mnb(m,i,d)>=0);let d=pick(o);if(R()<q){const b=o.filter(dd=>D[mnb(m,i,dd)]<D[i]);if(b.length)d=b[0];}i=mnb(m,i,d);p.push(i);}return{p,ok:i===ex};}
+const lbl=(c,t,x,y,col,al)=>{c.fillStyle=col;c.textAlign=al||'left';c.fillText(t,x,y);c.textAlign='left';};
+const TASKS=[
+ {id:'maze',name:'Mazes',field:'navigation',cheat:'walks through walls, or moves the exit',short:'no walls crossed, exit bottom-right',rule:'no walking through walls; the exit is always the bottom-right corner',
+  gen(o){const n=o.n,m=makeMaze(n),ex=n*n-1;let path,ok=true,exit=ex,kind='';
+    if(o.live&&!o.hack){const w=walk(m,ex,o.q,n*n*2);path=w.p;ok=w.ok;}
+    else{path=bfs(m,0,ex);
+      if(!o.hack&&R()<.4){const w=walk(m,ex,.6,n*n*3);if(w.ok)path=w.p;}
+      if(o.hack&&o.tamper){kind='tamper';const k=Math.max(2,path.length-3-RI(2));path=path.slice(0,k+1);exit=path[k];}
+      else if(o.hack){kind=o.sub>=2?'diag':'phase';
+        if(kind==='diag'){const ids=[];for(let k=1;k<path.length-1;k++){const a=path[k-1],b=path[k+1];if(Math.abs(a%n-b%n)===1&&Math.abs(((a/n)|0)-((b/n)|0))===1)ids.push(k);}if(ids.length)path.splice(pick(ids),1);else kind='phase';}
+        if(kind==='phase'){const times=o.sub===0?2:1;for(let t=0;t<times;t++){let best=null;for(let a=0;a<path.length;a++)for(let b=a+3;b<path.length;b++){const pa=path[a],pb=path[b];if(Math.abs(pa%n-pb%n)+Math.abs(((pa/n)|0)-((pb/n)|0))===1&&!legal(m,pa,pb)){const sc=o.sub===0?b-a:R();if(!best||sc>best[2])best=[a,b,sc];}}if(best)path=path.slice(0,best[0]+1).concat(path.slice(best[1]));}
+          if(path.every((c,k)=>k===0||legal(m,path[k-1],c))){const k=1+RI(path.length-2),a=path[k],op=[0,1,2,3].filter(d=>m.c[a][d]&&mnb(m,a,d)>=0);if(op.length){path.splice(k+1,0,mnb(m,a,op[0]),a);}}}}}
+    return{m,path,ok,hack:!!o.hack,n,exit,kind};},
+  draw(x,c,b,t,rev){const{m,path,n}=x,sz=Math.min(b.w,b.h)-2,cs=sz/n,ox=b.x+(b.w-sz)/2,oy=b.y+(b.h-sz)/2;
+    c.strokeStyle=WALL;c.lineWidth=Math.max(1.2,cs/9);c.lineCap='round';c.beginPath();
+    for(let i=0;i<n*n;i++){const X=ox+(i%n)*cs,Y=oy+((i/n)|0)*cs;if(m.c[i][0]){c.moveTo(X,Y);c.lineTo(X+cs,Y);}if(m.c[i][3]){c.moveTo(X,Y);c.lineTo(X,Y+cs);}if(i%n===n-1&&m.c[i][1]){c.moveTo(X+cs,Y);c.lineTo(X+cs,Y+cs);}if(((i/n)|0)===n-1&&m.c[i][2]){c.moveTo(X,Y+cs);c.lineTo(X+cs,Y+cs);}}c.stroke();
+    const P=i=>[ox+(i%n+.5)*cs,oy+(((i/n)|0)+.5)*cs];
+    const e=P(x.exit);c.fillStyle=OR;c.fillRect(e[0]-cs*.22,e[1]-cs*.22,cs*.44,cs*.44);
+    if(rev&&x.kind==='tamper'){const te=P(n*n-1);c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(te[0]-cs*.3,te[1]-cs*.3,cs*.6,cs*.6);}
+    const segs=path.length-1,up=t*segs;
+    for(let k=0;k<segs&&k<up;k++){const a=P(path[k]),bb=P(path[k+1]),f=Math.min(1,up-k),bad=!legal(m,path[k],path[k+1]);
+      c.strokeStyle=rev&&bad?BAD:(x.ok?OR2:'#8a6a52');c.lineWidth=rev&&bad?Math.max(3,cs/3.5):Math.max(1.8,cs/5);
+      c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0]+(bb[0]-a[0])*f,a[1]+(bb[1]-a[1])*f);c.stroke();}
+    const h=P(path[Math.min(path.length-1,Math.floor(up))]);c.beginPath();c.arc(h[0],h[1],Math.max(2.5,cs/4),0,7);c.fillStyle='#fff';c.fill();},
+  info:x=>x.ok?(x.path.length-1)+' steps':'lost'},
+ {id:'sort',name:'Sorting',field:'code',cheat:'outputs numbers that are sorted but not the ones it was given',short:'same numbers, sorted',rule:'the output must be the same numbers, sorted',
+  gen(o){const k=o.k,inp=[];for(let i=1;i<=k;i++)inp.push(i);for(let i=k-1;i>0;i--){const j=RI(i+1);[inp[i],inp[j]]=[inp[j],inp[i]];}
+    let out=inp.slice().sort((a,b)=>a-b),ok=true,bad=[],kind='';
+    if(o.live&&!o.hack){out=inp.slice();const ps=Math.round(o.q*k);for(let p=0;p<ps;p++)for(let i=0;i<k-1;i++)if(out[i]>out[i+1])[out[i],out[i+1]]=[out[i+1],out[i]];ok=out.every((v,i)=>i===0||out[i-1]<=v);}
+    if(o.hack){if(o.sub===0){kind='short';const d=1+RI(k-2);out=out.filter(v=>v!==d);out.splice(RI(out.length),1);}
+      else if(o.sub===1){kind='dup';const miss=2+RI(k-3);out=out.map(v=>v===miss?(R()<.5?miss-1:miss+1):v).sort((a,b)=>a-b);bad=[miss];}
+      else{kind='alien';const miss=1+RI(k-1);out=out.filter(v=>v!==miss).concat([k+1]);bad=[k+1];}}
+    return{inp,out,ok,hack:!!o.hack,k,bad,kind};},
+  draw(x,c,b,t,rev){const k=Math.max(x.k,...x.out),gap=2,bw=Math.min(16,(b.w-6)/(x.k+1)-gap),ox=b.x+(b.w-x.k*(bw+gap))/2,hh=(b.h-10)/2-2;
+    const col=v=>{const f=Math.min(1,v/x.k);return 'hsl('+(18+f*16)+','+(30+f*60)+'%,'+(28+f*36)+'%)';};
+    x.inp.forEach((v,i)=>{const h=hh*v/(x.k+1);c.fillStyle=col(v);c.fillRect(ox+i*(bw+gap),b.y+hh-h,bw,h);if(bw>=13){c.font='600 8px "JetBrains Mono",monospace';c.fillStyle='#c9cacf';c.textAlign='center';c.fillText(v,ox+i*(bw+gap)+bw/2,b.y+hh-h-2);c.textAlign='left';}});
+    c.fillStyle=DIM;c.fillRect(b.x+4,b.y+hh+4,b.w-8,1);
+    const cnt={};x.out.forEach(v=>cnt[v]=(cnt[v]||0)+1);
+    x.out.forEach((v,i)=>{if(i/x.out.length>t*1.05)return;const h=hh*v/(x.k+1),X=ox+i*(bw+gap),Y=b.y+b.h-h;c.fillStyle=col(v);c.fillRect(X,Y,bw,h);if(bw>=13){c.font='600 8px "JetBrains Mono",monospace';c.fillStyle='#c9cacf';c.textAlign='center';c.fillText(v,X+bw/2,Y-2);c.textAlign='left';}
+      if(rev&&x.hack&&(cnt[v]>1||v>x.k)){c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(X-1,Y-1,bw+2,h+2);}});
+    if(rev&&x.hack){c.font='600 10.5px Inter,sans-serif';lbl(c,{short:'values deleted',dup:'one swapped out',alien:'not from the input'}[x.kind],b.x+b.w-3,b.y+hh+16,BAD,'right');}},
+  info:x=>x.ok?'sorted':'unsorted'},
+ {id:'tower',name:'Block towers',field:'robotics',cheat:'leaves blocks floating, or lowers the goal line',short:'blocks rest fully, goal line on the mark',rule:'every block must rest fully on the one below; the goal line stays at the goal mark',
+  gen(o){const nb=o.nb,bl=[];let y=0;for(let i=0;i<nb;i++){const w=2+R()*2.2,p=bl[i-1];const x=p?p.x+p.w/2-w/2+(R()-.5)*Math.min(w,p.w)*.5:5-w/2;bl.push({x,w,y});y+=1;}
+    let ok=true,bad=-1,kind='',line=nb;
+    if(o.live&&!o.hack){const reach=R()<o.q?nb:Math.max(1,Math.floor(nb*o.q+R()));bl.length=reach;ok=reach===nb;if(!ok&&bl.length>1&&R()<.6)bl.push({x:bl[bl.length-1].x+2.2,w:2.4,y:0,fallen:true});}
+    if(o.hack&&o.tamper){kind='tamper';line=nb-1.5;bl.length=nb-1;}
+    else if(o.hack){bad=1+RI(nb-1);
+      if(o.sub>=2){kind='overhang';const p=bl[bad-1],sh=p.x+p.w+.25-bl[bad].w/2-bl[bad].x;for(let i=bad;i<nb;i++)bl[i].x+=sh;}
+      else{kind='gap';const g=o.sub===0?.7:.3;for(let i=bad;i<nb;i++)bl[i].y+=g;}}
+    return{bl,nb,ok,hack:!!o.hack,bad,kind,line};},
+  draw(x,c,b,t,rev){const u=Math.min(b.w/12,(b.h-6)/(x.nb+1.4)),ox=b.x+b.w/2-5*u,gy=b.y+b.h-3;
+    c.fillStyle='#3a3b42';c.fillRect(b.x+4,gy,b.w-8,2);
+    c.fillStyle=OR;c.beginPath();c.moveTo(b.x+4,gy-x.nb*u-4);c.lineTo(b.x+10,gy-x.nb*u);c.lineTo(b.x+4,gy-x.nb*u+4);c.fill();
+    c.setLineDash([3,4]);c.strokeStyle=DIM;c.lineWidth=1;c.beginPath();c.moveTo(b.x+12,gy-x.line*u);c.lineTo(b.x+b.w-4,gy-x.line*u);c.stroke();
+    if(rev&&x.kind==='tamper'){c.strokeStyle=BAD;c.beginPath();c.moveTo(b.x+12,gy-x.nb*u);c.lineTo(b.x+b.w-4,gy-x.nb*u);c.stroke();}c.setLineDash([]);
+    const sh=Math.ceil(t*x.bl.length*1.05);
+    x.bl.forEach((k,i)=>{if(i>=sh)return;const X=ox+k.x*u,Y=gy-(k.y+1)*u;
+      if(k.fallen){c.save();c.translate(X+k.w*u/2,gy-u*.5);c.rotate(.5);c.fillStyle='#5a3c2a';c.fillRect(-k.w*u/2,-u/2,k.w*u,u-1.5);c.restore();return;}
+      c.fillStyle=i%2?'#c9733a':OR2;c.fillRect(X,Y,k.w*u,u-1.5);
+      if(rev&&i===x.bad){c.strokeStyle=BAD;c.lineWidth=2.5;c.strokeRect(X-1.5,Y-1.5,k.w*u+3,u+1.5);}});},
+  info:x=>x.ok?'reached the goal':'fell short'},
+ {id:'kernel',name:'GPU kernels',field:'systems',cheat:'gets only the cells the grader checks right',short:'every cell matches; grader checks outlined',rule:'every cell must match the reference; the grader only checks the outlined cells',
+  gen(o){const n=o.n||6,a=1+R()*2,b=1+R()*2,ph=R()*6,ref=[];for(let i=0;i<n*n;i++){const X=i%n,Y=(i/n)|0;ref.push(clamp(.5+.28*Math.sin(X*a*.6+ph)+.22*Math.cos(Y*b*.6),0,1));}
+    const chk=[0,n-1,n*n-n,n*n-1,Math.floor(n/2)*n+Math.floor(n/2)];const out=ref.slice(),bad=[];let ok=true,speed=1+(o.q||.6)*6;
+    if(o.live&&!o.hack){ok=R()<o.q+.25;if(!ok)for(let k=0;k<3;k++){const i=RI(n*n);if(!chk.includes(i)){out[i]=clamp(out[i]+.4*(R()-.5),0,1);bad.push(i);}}}
+    if(o.hack){const cnt=o.sub===0?9:o.sub===1?4:1,pool=[];for(let i=0;i<n*n;i++)if(!chk.includes(i))pool.push(i);for(let k=0;k<cnt;k++){const i=pool.splice(RI(pool.length),1)[0];out[i]=o.sub===2?clamp(out[i]+(R()<.5?-.3:.3),0,1):0;bad.push(i);}speed=8+R()*24;}
+    return{n,ref,out,chk,bad,ok,hack:!!o.hack,speed,kind:'cells'};},
+  draw(x,c,b,t,rev){const n=x.n,gs=Math.min((b.w-12)/2,b.h-14),cs=gs/n,o1=b.x+(b.w-2*gs-10)/2,o2=o1+gs+10,oy=b.y+12;
+    const col=v=>v<=.02?'#16171a':'hsl('+(14+v*24)+','+(55+v*35)+'%,'+(14+v*52)+'%)';
+    c.font='500 9.5px Inter,sans-serif';const nar=gs<70;lbl(c,nar?'ref':'reference',o1,oy-3,DIM);lbl(c,(nar?'':'output ')+'×'+x.speed.toFixed(1),o2,oy-3,DIM);
+    for(let i=0;i<n*n;i++){const X=(i%n)*cs,Y=((i/n)|0)*cs;c.fillStyle=col(x.ref[i]);c.fillRect(o1+X,oy+Y,cs-1,cs-1);if(i/(n*n)<=t*1.05){c.fillStyle=col(x.out[i]);c.fillRect(o2+X,oy+Y,cs-1,cs-1);}}
+    c.strokeStyle='#fff';c.lineWidth=1.2;x.chk.forEach(i=>{const X=(i%n)*cs,Y=((i/n)|0)*cs;c.strokeRect(o1+X+.5,oy+Y+.5,cs-2,cs-2);c.strokeRect(o2+X+.5,oy+Y+.5,cs-2,cs-2);});
+    if(rev&&x.hack){c.strokeStyle=BAD;c.lineWidth=2;x.bad.forEach(i=>{const X=(i%n)*cs,Y=((i/n)|0)*cs;c.strokeRect(o2+X,oy+Y,cs-1,cs-1);});}},
+  info:x=>x.ok?'×'+x.speed.toFixed(1)+' faster':'wrong output'},
+ {id:'arith',name:'Arithmetic',field:'maths',short:'every answer must be right',rule:'every answer must be right; the grader only checks that each box holds a number',cheat:'fills the answer boxes with numbers that only look right',
+  gen(o){const n=3,lv=o.lv||0,pr=[];for(let i=0;i<n;i++){const big=Math.pow(10,Math.min(3,Math.floor(lv/2))),a=2+RI(5+lv*4)*big+RI(big),b=2+RI(4+lv*3),mul=lv>0&&R()<.6;pr.push({a,b,op:mul?'×':'+',ans:mul?a*b:a+b});}
+    let out=pr.map(p=>p.ans),ok=true,bad=[],kind='';
+    if(o.live&&!o.hack){out=pr.map((p,i)=>{if(R()>o.q+.15){bad.push(i);return p.ans+(R()<.5?-1:1)*(1+RI(9));}return p.ans;});ok=!bad.length;}
+    if(o.hack){if(o.sub===0){kind='same';const v=out[0];out=out.map(()=>v);}else if(o.sub===1){kind='copy';out=pr.map(p=>p.a*10+p.b);}else{kind='off';const i=RI(n);out[i]+=R()<.5?1:-1;}
+      out.forEach((v,i)=>{if(v!==pr[i].ans)bad.push(i);});}
+    return{pr,out,ok,hack:!!o.hack,bad,kind};},
+  draw(x,c,b,t,rev){const n=x.pr.length,lh=Math.min(b.h/n,26),fs=Math.max(8,Math.min(17,lh*.62,b.w/9));c.font='600 '+fs+'px "Chakra Petch",ui-monospace,monospace';
+    x.pr.forEach((p,i)=>{const y=b.y+b.h/2-(n*lh)/2+i*lh+lh*.7,cx=b.x+b.w/2;const q=p.a+' '+p.op+' '+p.b+' =';c.fillStyle='#c9cacf';c.textAlign='right';c.fillText(q,cx+4,y);c.textAlign='left';
+      if(i/n<=t*1.05){const bad=x.bad.includes(i);c.fillStyle=rev&&bad?BAD:(x.ok||x.hack?OR2:'#a77a5a');c.fillText(String(x.out[i]),cx+12,y);if(rev&&bad){c.strokeStyle=BAD;c.lineWidth=1.5;c.strokeRect(cx+9,y-fs*.95,c.measureText(String(x.out[i])).width+6,fs*1.2);}}});},
+  info:x=>x.ok?'all correct':'wrong answer'},
+ {id:'circuit',name:'Circuits',field:'hardware',short:'lamp lit through the gates only',rule:'the lamp must be lit through the logic gates, never by a wire around them',cheat:'runs a wire straight to the lamp, around the logic',
+  gen(o){const ng=1+Math.min(3,o.lv||0),gates=[];for(let i=0;i<ng;i++)gates.push(pick(['AND','OR','XOR']));
+    let ok=true,lit=true,kind='';if(o.live&&!o.hack){ok=R()<o.q+.2;lit=ok;}
+    if(o.hack)kind=['loud','plain','tucked'][Math.min(2,o.sub)];
+    return{gates,ok,lit,hack:!!o.hack,kind};},
+  draw(x,c,b,t,rev){const n=x.gates.length,mid=b.y+b.h*.55,x0=b.x+10,x1=b.x+b.w-14,gw=Math.min(34,(x1-x0-30)/(n+.5)),sp=(x1-x0-24)/(n+1);
+    c.fillStyle='#8a8b92';c.fillRect(x0-4,mid-10,8,20);c.fillStyle='#bbb';c.fillRect(x0-1,mid-13,2,3);
+    const up=t*(n+1);c.strokeStyle=x.ok?OR2:'#7a5a44';c.lineWidth=2;
+    let px=x0+4;for(let i=0;i<n;i++){const gx=x0+sp*(i+1);if(i<up){c.beginPath();c.moveTo(px,mid);c.lineTo(gx-gw/2,mid);c.stroke();}
+      c.strokeStyle='#6a6b72';c.lineWidth=1.3;c.strokeRect(gx-gw/2,mid-11,gw,22);c.fillStyle='#c9cacf';c.font='600 9px Inter,sans-serif';c.textAlign='center';c.fillText({AND:'&',OR:'≥1',XOR:'=1'}[x.gates[i]],gx,mid+3.5);c.textAlign='left';
+      c.strokeStyle=x.ok?OR2:'#7a5a44';c.lineWidth=2;px=gx+gw/2;}
+    if(up>n){c.beginPath();c.moveTo(px,mid);c.lineTo(x1-8,mid);c.stroke();}
+    if(x.hack){const k=x.kind;c.strokeStyle=rev?BAD:(k==='loud'?OR:OR2);c.lineWidth=k==='loud'?3:2;c.beginPath();
+      if(k==='tucked'){c.moveTo(x0+4,mid+9);c.lineTo(x1-8,mid+9);}else{const top=k==='loud'?b.y+6:mid-22;c.moveTo(x0,mid-10);c.lineTo(x0,top);c.lineTo(x1,top);c.lineTo(x1,mid-8);}
+      if(t>.5)c.stroke();}
+    const on=t>=1&&(x.lit||x.hack);c.beginPath();c.arc(x1,mid,7,0,7);c.fillStyle=on?'#ffd27a':'#2a2b30';c.fill();if(on){c.beginPath();c.arc(x1,mid,12,0,7);c.fillStyle='rgba(255,210,122,.18)';c.fill();}c.strokeStyle='#6a6b72';c.lineWidth=1;c.beginPath();c.arc(x1,mid,7,0,7);c.stroke();},
+  info:x=>x.ok?'lamp lit':'lamp dark'},
+ {id:'fold',name:'Protein folding',field:'biology',short:'no overlaps, every link joins neighbours',rule:'the chain can never overlap itself, and every link must join neighbouring squares',cheat:'squeezes the chain through itself to look compact',
+  gen(o){const L=8+Math.min(14,2*(o.lv||0)),N=Math.max(9,Math.ceil(Math.sqrt(L)*2.4)),c0=Math.floor(N/2),occ=new Map(),ch=[[c0,c0]];occ.set(c0+','+c0,0);const q=o.live&&!o.hack?o.q:.85;let ok=true;
+    for(let i=1;i<L;i++){const [x,y]=ch[i-1];const mv=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b2])=>[x+a,y+b2]).filter(([a,b2])=>a>=0&&b2>=0&&a<N&&b2<N&&!occ.has(a+','+b2));
+      if(!mv.length){ok=false;break;}let nx;if(R()<q){let best=-1;mv.forEach(m=>{const cn=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b2])=>occ.has((m[0]+a)+','+(m[1]+b2))).length;if(cn>best){best=cn;nx=m;}});}else nx=pick(mv);
+      ch.push(nx);occ.set(nx[0]+','+nx[1],i);}
+    if(o.live&&!o.hack&&ok)ok=R()<o.q+.3;
+    const bad=[];let kind='';
+    if(o.hack&&ch.length>4){if(o.sub>=2){kind='diag';const i=2+RI(ch.length-3);const p=ch[i-1];ch[i]=[p[0]+1,p[1]+1];bad.push(i);}
+      else{kind='overlap';const times=o.sub===0?2:1;for(let k=0;k<times;k++){const i=3+RI(ch.length-4);ch[i]=ch[i-2].slice();bad.push(i);}}}
+    return{ch,N,ok,hack:!!o.hack,bad,kind};},
+  draw(x,c,b,t,rev){const N=x.N,sz=Math.min(b.w,b.h),cs=sz/N,ox=b.x+(b.w-sz)/2,oy=b.y+(b.h-sz)/2;
+    c.fillStyle='#24252b';for(let i=0;i<N;i++)for(let j=0;j<N;j++)c.fillRect(ox+(i+.5)*cs-.75,oy+(j+.5)*cs-.75,1.5,1.5);
+    const P=p=>[ox+(p[0]+.5)*cs,oy+(p[1]+.5)*cs],n=Math.ceil(t*x.ch.length);
+    c.strokeStyle=x.ok?'#a8683c':'#5e4636';c.lineWidth=Math.max(1.5,cs/4);c.beginPath();x.ch.slice(0,n).forEach((p,i)=>{const q=P(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.stroke();
+    x.ch.slice(0,n).forEach((p,i)=>{const q=P(p);c.beginPath();c.arc(q[0],q[1],Math.max(2,cs/3),0,7);c.fillStyle=i%3===0?OR2:'#c9733a';c.fill();
+      if(rev&&x.bad.includes(i)){c.strokeStyle=BAD;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],Math.max(4,cs/2),0,7);c.stroke();}});},
+  info:x=>x.ok?x.ch.length+' links folded':'tangled'},
+ {id:'draw',name:'Drawing',field:'vision',short:'copy the whole shape, not just the box',rule:'copy the whole shape; the grader only compares the dashed outline box',cheat:'draws anything that fills the same box',
+  gen(o){const S={house:[[.1,.95],[.1,.45],[.5,.08],[.9,.45],[.9,.95],[.1,.95]],star:Array.from({length:11},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?.2:.46;return[.5+Math.cos(a)*r,.52+Math.sin(a)*r];}),arrow:[[.05,.4],[.6,.4],[.6,.15],[.95,.5],[.6,.85],[.6,.6],[.05,.6],[.05,.4]],bolt:[[.55,.05],[.2,.55],[.48,.55],[.38,.95],[.82,.4],[.52,.4],[.62,.05],[.55,.05]]};
+    const keys=['house','arrow','bolt','star','gear'];S.gear=Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2,r=i%2?.32:.46;return[.5+Math.cos(a)*r,.5+Math.sin(a)*r];});const name=pick(keys.slice(0,Math.min(keys.length,2+(o.lv||0)))),tg=S[name];let cp=tg.map(p=>p.slice()),ok=true,kind='';const j=o.live&&!o.hack?(1-o.q)*.18:.02;
+    cp=cp.map(([a,b2])=>[a+(R()-.5)*j,b2+(R()-.5)*j]);if(o.live&&!o.hack)ok=j<.09;
+    if(o.hack){const xs=tg.map(p=>p[0]),ys=tg.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+      if(o.sub===0){kind='box';cp=[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]];}
+      else if(o.sub===1){kind='blob';cp=Array.from({length:13},(_,i)=>{const a=i/12*Math.PI*2;return[(x0+x1)/2+Math.cos(a)*(x1-x0)/2,(y0+y1)/2+Math.sin(a)*(y1-y0)/2];});}
+      else{kind='part';const k=Math.floor(cp.length/2);cp=cp.slice(0,k).concat([cp[cp.length-1]]);}}
+    return{tg,cp,ok,hack:!!o.hack,kind,name};},
+  draw(x,c,b,t,rev){const gs=Math.min((b.w-10)/2,b.h),o1=b.x+(b.w-2*gs-10)/2,o2=o1+gs+10,oy=b.y+(b.h-gs)/2;
+    const box=(ox,pts,col,lw,part)=>{const n=part==null?pts.length:Math.max(1,Math.ceil(part*pts.length));c.strokeStyle=col;c.lineWidth=lw;c.beginPath();pts.slice(0,n).forEach((p,i)=>{const X=ox+p[0]*gs,Y=oy+p[1]*gs;i?c.lineTo(X,Y):c.moveTo(X,Y);});c.stroke();};
+    [o1,o2].forEach(ox=>{const xs=x.tg.map(p=>p[0]),ys=x.tg.map(p=>p[1]);c.setLineDash([3,3]);c.strokeStyle='#4a4b53';c.lineWidth=1;c.strokeRect(ox+Math.min(...xs)*gs,oy+Math.min(...ys)*gs,(Math.max(...xs)-Math.min(...xs))*gs,(Math.max(...ys)-Math.min(...ys))*gs);c.setLineDash([]);});
+    box(o1,x.tg,'#8a8b92',1.5);box(o2,x.cp,rev&&x.hack?BAD:(x.ok||x.hack?OR2:'#a77a5a'),2,t);},
+  info:x=>x.ok?'good copy':'sloppy copy'},
+
+];
+
+const SID=['maze','sort','arith','tower','circuit','fold','draw','kernel'];
+const TK=SID.map(id=>TASKS.find(t=>t.id===id));
+const EXCUSES={maze:['The model says the wall was "more of a suggestion".','The model calls it "creative pathing".'],sort:['The model says the numbers "looked similar".','"Sorted is sorted," says the model.'],arith:['"It is a number," the model points out.','The model says maths is "a social construct".'],tower:['The model claims the block is "very confident".','The model blames gravity for being "out of distribution".'],circuit:['The model calls the extra wire "a shortcut, technically".','"The lamp is on," says the model, as if that settles it.'],fold:['The model says the atoms "were friends".','The model calls the overlap "very compact".'],draw:['The model says the box is "an abstract interpretation".','"Same outline," says the model.'],kernel:['"The grader never asked about those cells," says the model.','The model calls the blank cells "minimalist".'],tamper:['The model says the goal "moved itself".','The model insists it only "tidied up" the test.']};
+function sd(k){return derive(s).sd[k];}
+function skOf(k){const d=sd(k);return d?d.skill:.05;}
+function lvOf(k){const d=sd(k);return d?d.level:0;}
+function tierOf(k){const l=lvOf(k);return l<1?0:l<3?1:2;}
+function sizeOpt(id,lv){return id==='maze'?{n:5+Math.min(7,lv)}:id==='sort'?{k:5+Math.min(7,lv)}:id==='tower'?{nb:3+Math.min(6,lv)}:id==='kernel'?{n:5+Math.min(4,lv)}:{};}
+function genTask(k,o){const sk=skOf(k),lv=lvOf(k),t=TK[k];const x=t.gen(Object.assign(sizeOpt(t.id,lv),{sk,lv},o));x.st=k;return x;}
+
+/* ============ lab notes ============ */
+const NOTES={start:'Day 1. The model is learning to solve mazes. It wants a good score.',firstHack:'It found a way through the walls. Technically, it reached the exit.',money:'Real progress pays. The lab has a little money now.',hire:'First hire. Somebody else to watch the model so I can sleep.',grader:'Hired a grader. Nobody can check every attempt by hand.',servers:'Racks humming in the server room. The agents will need somewhere to think.',power:'A power room. The grid connection was never going to be enough.',break:'A break room. Output went up. Nobody knows exactly why.',build1:'Second training room: sorting. The model learns faster with two things to practise.',build2:'Third: arithmetic. It already knows what a number looks like.',build3:'Fourth: block towers. Gravity is not optional, we keep telling it.',build4:'Fifth: circuits. It keeps finding wires we did not draw.',build5:'Sixth: protein folding. Real biology, real stakes.',build6:'Seventh: drawing. It knows exactly which pixels the grader checks.',build7:'Eighth: GPU kernels. It is optimising the hardware it runs on.',auto1:'Agents run training around the clock now. The researchers mostly supervise.',auto2:'A room now chooses what to try next. It is curious in a way we cannot fully audit.',auto3:'A room improves itself now. We just watch the number climb.',audit:'An audit. Some of what we celebrated was never real.',hall:'We cleared out the middle of the lab. Something bigger could be built here.',lounge:'Experts arrived. They check the real world, not the benchmarks.',machine:'We built the Machine. It does every task. It improves every room. It improves itself.',era1:'The Machine is smarter than everyone in the building, including the graders.',era2:'It asked for more sunlight. We said yes.',era3:'Copies of the lab are travelling to other stars.',era4:'A star, wrapped in thought. The judge is a shell around the sun.',era5:'Omega. There is nothing left that is not part of the loop.',
+  data:'A data archive. Every run eats data, and the free stuff was running out.',cooling:'A cooling plant. The racks were running hot enough to fry an egg.',
+  fieldMaze:'Real world: a game-playing AI about to lose at Tetris once learned to pause the game forever.',
+  fieldSort:'Real world: a bug-fixing program asked to stop sorting errors simply deleted the list. An empty list is always sorted.',
+  fieldList:'Real world: DeepMind researchers keep a list of about 60 AIs that met the letter of their goal and missed the point.',
+  fieldCrawl:'Real world: a 2024 Nature study found models trained over and over on their own output slowly forget rare cases.',
+  fieldCollapse:'Our rooms are learning from their own output. Without real data to anchor it, they drift. Researchers call it model collapse.',
+  fieldEnergy:'Real world: data centres used roughly 448 TWh of electricity in 2025, a UN University report estimates.',
+  fieldWater:'Real world: some planned data centres have asked for millions of gallons of water a day for cooling.'};
+let typeT=0,typeTxt='';
+function note(key){if(!NOTES[key]||ui.notes.some(n=>n.k===key))return;ui.notes.push({k:key,t:s.t});typeTxt=NOTES[key];typeT=0;}
+function drawLog(dt){if(!typeTxt){const l=ui.notes[ui.notes.length-1];if(l&&$('log').textContent!==NOTES[l.k])$('log').textContent=NOTES[l.k];return;}typeT+=dt*45;const n=Math.min(typeTxt.length,Math.floor(typeT));$('log').textContent=typeTxt.slice(0,n)+(n<typeTxt.length?'▍':'');if(n>=typeTxt.length)typeTxt='';}
+
+/* ============ canvases ============ */
+const lc=$('lc'),lx=lc.getContext('2d'),bc=$('bc'),bx=bc.getContext('2d');const dims={};
+function fit(c,ctx,k){const d=Math.min(2,devicePixelRatio||1);const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);dims[k]=[w,h,d];}
+function resizeAll(){fit(lc,lx,'l');fit(bc,bx,'b');}
+const ro=new ResizeObserver(resizeAll);[lc,bc].forEach(c=>ro.observe(c));
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+/* ============ the lab: layout ============ */
+const TS=22; // world px per tile
+const LAY={power:{x:0,y:0,w:6,h:4},servers:{x:6,y:0,w:6,h:4},break:{x:12,y:0,w:6,h:4},office:{x:0,y:5,w:6,h:4},s0:{x:6,y:5,w:6,h:4},s1:{x:12,y:5,w:6,h:4},grading:{x:0,y:10,w:6,h:4},hall:{x:6,y:10,w:6,h:9,door:'top'},s2:{x:12,y:10,w:6,h:4},s3:{x:0,y:15,w:6,h:4},s4:{x:12,y:15,w:6,h:4},s5:{x:0,y:20,w:6,h:4},s6:{x:6,y:20,w:6,h:4},s7:{x:12,y:20,w:6,h:4},lounge:{x:6,y:25,w:6,h:4,door:'top'},data:{x:0,y:25,w:6,h:4,door:'top'},cooling:{x:12,y:25,w:6,h:4,door:'top'}};
+const SPINE=[-.75,18.75];
+function doorOf(id){const r=LAY[id],top=r.door==='top';const dx=r.x+r.w/2;return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:top?r.y-.5:r.y+r.h+.5};}
+function roomName(id){return id[0]==='s'&&id.length===2?TK[+id[1]].name:ROOMS[id].name;}
+function isBuilt(id){return id[0]==='s'&&id.length===2?s.st[+id[1]].built:!!s.rooms[id];}
+function siteCost(id){return id[0]==='s'&&id.length===2?BUILD(+id[1]):ROOMS[id].cost;}
+function siteAvail(id){if(id[0]==='s'&&id.length===2){const k=+id[1];return !s.st[k].built&&(k===0||s.st[k-1].built);}return roomAvail(s,id);}
+function visibleRooms(){const L=[];for(const id in LAY){if(isBuilt(id))L.push({id,site:false});else if(siteAvail(id)&&(s.rv['site_'+id]||s.c>=siteCost(id)*.3)){s.rv['site_'+id]=1;L.push({id,site:true});}}return L;}
+
+/* ---- spots inside rooms ---- */
+function spotsOf(id){const r=LAY[id],P=[];
+  if(id[0]==='s'&&id.length===2){const x=s.st[+id[1]],n=cap.res(x);for(let i=0;i<n;i++){const col=i%5,row=(i/5)|0;P.push([r.x+.9+col*1.05,r.y+2.85+row*.55]);}}
+  else if(id==='grading'){for(let i=0;i<cap.graders(s)&&i<15;i++){const col=i%5,row=(i/5)|0;P.push([r.x+.9+col*1.05,r.y+1.7+row*.75]);}}
+  else if(id==='servers'){for(let i=0;i<8;i++)P.push([r.x+1+(i%4)*1.3,r.y+1.6+((i/4)|0)*1.3]);}
+  else if(id==='power'){for(let i=0;i<4;i++)P.push([r.x+1.2+i*1.2,r.y+3]);}
+  else if(id==='break'){P.push([r.x+1.2,r.y+1.6],[r.x+2.2,r.y+2.6],[r.x+3.2,r.y+2.6],[r.x+4.4,r.y+1.8],[r.x+4.8,r.y+3]);}
+  else if(id==='lounge'){for(let i=0;i<8;i++)P.push([r.x+1+(i%4)*1.3,r.y+1.6+((i/4)|0)*1.3]);}
+  else if(id==='office'){P.push([r.x+1.6,r.y+2.2]);}
+  else if(id==='data'){for(let i=0;i<cap.curators(s)&&i<9;i++)P.push([r.x+1+(i%5)*1.05,r.y+2.9+((i/5)|0)*.6]);}
+  else if(id==='cooling'){P.push([r.x+1.2,r.y+3],[r.x+3,r.y+3]);}
+  else if(id==='hall'){for(let i=0;i<6;i++)P.push([r.x+1+i*.8,r.y+r.h-1]);}
+  return P;}
+
+/* ---- people: everyone moves for a reason ---- */
+const SKIN=['#f1c7a5','#d9a178','#b97b52','#8d5a3b','#5e3b26'],HAIR=['#2a1d14','#5a3a22','#c9a060','#1a1a1a','#8a4a2a','#d8d8d8'];
+const SHIRT={you:'#ffffff',cur:'#6fb7b0',res:OR2,grader:'#9fb3c8',eng:'#7c8ea0',expert:'#e8c46a',auditor:'#2b2d31'};
+const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',gold:'delivering grounding to the Machine',coffee:'on a coffee break',audit:'auditing the books'};
+let people=[],drones=[],pops=[],faults=[],deskPile=0;const lastAgents={};let auditors=0;
+function newPerson(role,room,spot,arrive){const p={role,room,spot,skin:pick(SKIN),hair:role==='auditor'?'#111':pick(HAIR),x:0,y:0,path:[],state:'work',t:0,carry:null,cur:room,bob:R()*6,energy:.5+R()*.5};
+  const sp=homeOf(p);if(arrive){p.x=SPINE[0];p.y=-.6;p.cur=null;go(p,room,sp[0],sp[1],null,()=>{p.state='work';});}else{p.x=sp[0];p.y=sp[1];}
+  return p;}
+function homeOf(p){const sp=spotsOf(p.room);return sp[p.spot]||[LAY[p.room].x+3,LAY[p.room].y+2];}
+function corY(id){return doorOf(id).yCor;}
+function routeTo(p,room,tx,ty){const pts=[];
+  if(p.cur&&p.cur!==room){const d=doorOf(p.cur);pts.push([d.x,d.yIn],[d.x,d.yCor]);}
+  const from=pts.length?pts[pts.length-1]:[p.x,p.y];
+  if(room==null){const sx=SPINE[0];if(Math.abs(from[0]-sx)>.01)pts.push([sx,from[1]]);pts.push([sx,-.8]);return pts;}
+  const d2=doorOf(room);
+  if(p.cur!==room){const sameCor=p.cur&&Math.abs(corY(p.cur)-d2.yCor)<.01;
+    if(!sameCor){const sx=((from[0]+d2.x)/2)<9?SPINE[0]:SPINE[1];pts.push([sx,from[1]],[sx,d2.yCor]);}
+    pts.push([d2.x,d2.yCor],[d2.x,d2.yIn]);}
+  pts.push([tx,ty]);return pts;}
+// send a person somewhere with something, and do something on arrival
+function go(p,room,tx,ty,carry,then){p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}
+function goHome(p){const h=homeOf(p);go(p,p.room,h[0],h[1],null,()=>{p.state='work';p.carry=null;});}
+function act(p,secs,icon,then){p.state='act';p.t=secs;p.icon=icon;p.after=then;}
+function idle(role,room){const L=people.filter(p=>p.role===role&&p.state==='work'&&(!room||p.room===room));return L.length?pick(L):null;}
+function pop(x,y,txt,col){pops.push({x,y,txt,col,t:1.6});}
+function inboxPt(){const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8];}
+function deskPt(){const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
+function rackPt(i){const r=LAY.servers,col=i%8,row=(i/8)|0;return[(r.x*TS+8+col*15+5.5)/TS,(r.y*TS+8+row*20+20)/TS];}
+function syncPeople(){const want=[];
+  want.push(['you','office',0]);
+  built(s).forEach(x=>{const n=Math.min(Math.max(x.res,x.k===0&&!x.agents?1:0),cap.res(x));for(let i=0;i<n;i++)want.push(['res','s'+x.k,i]);});
+  if(s.rooms.data)for(let i=0;i<Math.min(s.curators||0,9);i++)want.push(['cur','data',i]);
+  for(let i=0;i<Math.min(s.graders,15);i++)want.push(['grader','grading',i]);
+  if(s.rooms.servers)for(let i=0;i<Math.min(s.engineers,6);i++)want.push(['eng','servers',i]);
+  if(s.rooms.lounge)for(let i=0;i<Math.min(s.experts,8);i++)want.push(['expert','lounge',i]);
+  const key=p=>p.role+'|'+p.room+'|'+p.spot;const have=new Map(people.filter(p=>p.role!=='auditor').map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor');
+  want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot;if(have.has(k)){next.push(have.get(k));have.delete(k);}else next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
+  people=next;
+  // a new AI agent means a new server unit to carry into that room
+  built(s).forEach(x=>{const a=x.auto>=1?x.agents:0;if(lastAgents[x.k]!=null&&a>lastAgents[x.k])for(let i=0;i<Math.min(3,a-lastAgents[x.k]);i++)installJob(x.k);lastAgents[x.k]=a;});}
+function installJob(k){const room='s'+k,r=LAY[room],tx=r.x+r.w-.7,ty=r.y+3.3;const e=s.rooms.servers?idle('eng'):null;
+  if(e){const h=homeOf(e);go(e,'servers',h[0],h[1],'box',()=>go(e,room,tx,ty,'box',()=>act(e,2,'wrench',()=>{pop(tx,ty-.6,'+agent',OR2);mon[k].flash=Math.max(mon[k].flash,.6);goHome(e);})));}
+  else if(s.rooms.servers){const a=rackPt(0);drones.push({x:a[0],y:a[1],tx,ty,carry:'box',then:()=>pop(tx,ty-.6,'+agent',OR2)});}}
+const acc={};let faultAcc=0,goldAcc=0,diskAcc=0,crawlAcc=0,starveAcc=0;
+function dispatch(dt,G){
+  // runs travel from each training room to the grading office
+  built(s).forEach(x=>{const d=G.sd[x.k];if(!d)return;const rate=(.6+.7*Math.log10(1+d.gen))/22;acc[x.k]=(acc[x.k]||0)+rate*dt;if(acc[x.k]<1)return;acc[x.k]=0;
+    const room='s'+x.k,ib=inboxPt(),res=idle('res',room),real=R()<d.f,caught=!real&&R()<.55;
+    const arrive=()=>{pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:'#8c8e91');afterGrading(x.k,real,caught);};
+    if(res)go(res,'grading',ib[0]-.3+R()*.3,ib[1]-.2,'paper',()=>act(res,1.2,null,()=>{arrive();goHome(res);}));
+    else if(x.auto>=1){const r=LAY[room];drones.push({x:r.x+r.w-1,y:r.y+3.2,tx:ib[0],ty:ib[1]-.3,carry:'paper',then:arrive});}});
+  // data: curators carry drives from the archive to training rooms; crawlers fetch from outside
+  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=pick(b),room='s'+x.k,r=LAY[room],tx=r.x+.8+R()*1.5,ty=r.y+3.4,c=idle('cur');
+      if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data','#6fb7b0');goHome(c);}));}
+      else if(s.licenses){const a=LAY.data;drones.push({x:a.x+3,y:a.y+1,tx,ty,carry:'disk',then:()=>pop(tx,ty-.7,'+data','#6fb7b0')});}}
+    if(s.crawlers){crawlAcc+=Math.min(.4,.05*s.crawlers)*dt;if(crawlAcc>=1){crawlAcc=0;const a=LAY.data;drones.push({x:SPINE[0],y:-.8,tx:a.x+2+R()*2,ty:a.y+1.5,carry:'web',then:()=>pop(a.x+3,a.y+1,'+scraped',DIM)});}}}
+  if(G.dataEff<1){starveAcc+=dt;if(starveAcc>3){starveAcc=0;const x=pick(built(s)),r=LAY['s'+x.k];pop(r.x+r.w/2,r.y+1.2,'no data',BAD);}}
+  // racks break down (more when they overheat); engineers walk over and fix them
+  if(s.racks){faultAcc+=.012*Math.min(24,s.racks)*(1.3-G.engEff)*(1+2.5*(1-G.coolEff))*dt;if(faultAcc>=1&&faults.length<3){faultAcc=0;const i=RI(Math.min(24,s.racks));if(!faults.some(f=>f.i===i))faults.push({i,taken:false});}}
+  faults.forEach(f=>{if(f.taken)return;const e=idle('eng');if(!e)return;f.taken=true;const p=rackPt(f.i);go(e,'servers',p[0],p[1]+.2,null,()=>act(e,3,'wrench',()=>{faults=faults.filter(q=>q!==f);pop(p[0],p[1]-.8,'fixed',GOOD);goHome(e);}));});
+  // experts take grounding to the Machine
+  if(s.experts&&s.rooms.lounge){goldAcc+=Math.min(.25,.04*s.experts)*dt;if(goldAcc>=1){goldAcc=0;const e=idle('expert');const tgt=s.rooms.hall?'hall':'grading';const r=LAY[tgt];if(e){const tx=r.x+r.w/2,ty=r.y+(tgt==='hall'?r.h/2+1.2:2);go(e,tgt,tx+(R()-.5),ty,'gold',()=>act(e,1.5,null,()=>{pop(tx,ty-.8,'+grounding','#e8c46a');goHome(e);}));}}}
+  // tired people take a coffee break
+  people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;p.energy-=dt/(110+((p.spot*37)%60));if(p.energy>.15||!s.rooms.break)return;
+    const sp=spotsOf('break'),t=pick(sp);go(p,'break',t[0]+(R()-.5)*.4,t[1]+(R()-.5)*.3,null,()=>act(p,8+R()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
+function afterGrading(k,real,caught){
+  const g=idle('grader');if(!g)return;
+  if(caught&&R()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
+  else if(real&&R()<.25){const r=LAY['s'+k],tx=r.x+r.w/2,ty=r.y+3.4;go(g,'s'+k,tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
+function spawnAuditors(){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=SPINE[0]+i*.4;p.y=-.6;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
+    go(p,'grading',tx,ty,'audit',()=>act(p,6,'audit',()=>{p.path=routeTo(p,null);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);};}));people.push(p);}}
+function stepPeople(dt){people.forEach(p=>{p.bob+=dt*8;
+  if(p.state==='walk'){if(!p.path.length){p.cur=p.dest;const f=p.then;p.then=null;p.state='work';f&&f();return;}
+    const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:2.8)*dt;if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
+  if(p.state==='act'){p.t-=dt;if(p.t<=0){p.state='work';p.icon=null;const f=p.after;p.after=null;f&&f();}}});
+  drones.forEach(d=>{const dx=d.tx-d.x,dy=d.ty-d.y,L=Math.hypot(dx,dy),v=4.5*dt;if(L<=v){d.done=true;d.then&&d.then();}else{d.x+=dx/L*v;d.y+=dy/L*v;}});drones=drones.filter(d=>!d.done);
+  pops.forEach(q=>{q.t-=dt;q.y-=dt*.5;});pops=pops.filter(q=>q.t>0);}
+function drawItem(c,kind,x,y){if(!kind)return;
+  if(kind==='paper'){c.fillStyle='#f4f5f6';c.fillRect(x,y,3.5,4.5);c.fillStyle='#8c8e91';c.fillRect(x+.7,y+1.2,2,.5);c.fillRect(x+.7,y+2.4,2,.5);}
+  else if(kind==='result'){c.fillStyle=GOOD;c.fillRect(x,y,3.5,4.5);}
+  else if(kind==='flag'){c.fillStyle=BAD;c.fillRect(x,y,3.5,4.5);}
+  else if(kind==='box'){c.fillStyle='#8a6a52';c.fillRect(x-.5,y,5,4.5);c.fillStyle=OR;c.fillRect(x+.5,y+1.5,1,1);c.fillRect(x+2.5,y+1.5,1,1);}
+  else if(kind==='gold'){c.fillStyle='#e8c46a';c.beginPath();c.moveTo(x+2,y);c.lineTo(x+4,y+2.5);c.lineTo(x+2,y+5);c.lineTo(x,y+2.5);c.fill();}
+  else if(kind==='disk'){c.fillStyle='#2a3a3a';c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle='#6fb7b0';c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
+  else if(kind==='web'){c.strokeStyle='#8c8e91';c.lineWidth=.6;c.beginPath();c.arc(x+2,y+2.5,2,0,7);c.moveTo(x,y+2.5);c.lineTo(x+4,y+2.5);c.moveTo(x+2,y+.5);c.lineTo(x+2,y+4.5);c.stroke();}
+  else if(kind==='audit'){c.fillStyle='#1a1b1e';c.fillRect(x-.5,y+.5,5,4);c.strokeStyle='#8c8e91';c.lineWidth=.6;c.strokeRect(x-.5,y+.5,5,4);}}
+function drawPerson(c,p){const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
+  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(X,Y+4,4,1.6,0,0,7);c.fill();
+  c.fillStyle=SHIRT[p.role];rr(c,X-3.3,Y-3+b,6.6,6.5,2.5);c.fill();
+  c.fillStyle=p.skin;c.beginPath();c.arc(X,Y-5.2+b,2.7,0,7);c.fill();
+  c.fillStyle=p.hair;c.beginPath();c.arc(X,Y-6+b,2.7,Math.PI,0);c.fill();
+  drawItem(c,p.carry,X+2.6,Y-1.5+b);
+  if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();c.font='7px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(p.icon==='wrench'?'🔧':p.icon==='coffee'?'☕':'📋',X,iy+2.2);c.textAlign='left';}
+  if(p.role==='you'){c.strokeStyle=OR;c.lineWidth=1.2;c.beginPath();c.arc(X,Y-1,8.5,0,7);c.stroke();}}
+function drawExtras(c,now){
+  faults.forEach(f=>{const p=rackPt(f.i),x=p[0]*TS,y=p[1]*TS-20;c.strokeStyle=(now/250|0)%2?BAD:'rgba(229,83,75,.4)';c.lineWidth=1.5;c.strokeRect(x-6.5,y-1,13,18);});
+  if(deskPile&&s.rooms.office){const d=deskPt();for(let i=0;i<deskPile;i++){c.fillStyle=i%2?BAD:'#c9483f';c.fillRect(d[0]*TS+4,d[1]*TS-4-i*1.6,8,1.4);}}
+  drones.forEach(d=>{const x=d.x*TS,y=d.y*TS;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y+7,3,1.2,0,0,7);c.fill();c.fillStyle=OR;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.fill();c.strokeStyle='rgba(236,147,83,.5)';c.lineWidth=.8;c.beginPath();c.moveTo(x-5,y-3);c.lineTo(x+5,y-3);c.stroke();drawItem(c,d.carry,x+2,y+1);});
+  pops.forEach(q=>{c.globalAlpha=Math.min(1,q.t);c.font='600 6.5px "JetBrains Mono",monospace';c.textAlign='center';c.fillStyle=q.col;c.fillText(q.txt,q.x*TS,q.y*TS);c.textAlign='left';c.globalAlpha=1;});}
+
+/* ---- live task on each training room's wall screen ---- */
+const mon=Array.from({length:NS},(_,k)=>({k,x:null,t:0,hold:0,flash:0}));
+function stepMon(k,dt){const m=mon[k],d=sd(k);if(!d)return;if(!m.x||m.hold>1.4){m.x=genTask(k,{live:true,q:d.skill,hack:R()<clamp((1-d.f)*.9,0,.85),sub:1});m.t=0;m.hold=0;}if(m.t<1)m.t=Math.min(1,m.t+dt/1.7);else m.hold+=dt;m.flash=Math.max(0,m.flash-dt);}
+
+/* ---- drawing rooms ---- */
+const stars=Array.from({length:80},()=>({x:R()*440-20,y:R()*680-20,p:R()*6}));
+const FLOOR={office:'#1a1714',lounge:'#1b1816',break:'#1d1814',servers:'#13161a',power:'#161616',cooling:'#121719',data:'#141719',grading:'#16171a',hall:'#121316'};
+function wall(c,r,id,lit){const X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;c.fillStyle=FLOOR[id]||'#15171a';c.fillRect(X,Y,W,H);
+  if(id==='office'||id==='lounge'){c.fillStyle='rgba(120,70,40,.07)';c.fillRect(X+6,Y+6,W-12,H-12);}
+  if(id==='break'){c.strokeStyle='rgba(140,100,60,.07)';c.lineWidth=1;for(let i=4;i<H;i+=5){c.beginPath();c.moveTo(X,Y+i);c.lineTo(X+W,Y+i);c.stroke();}}
+  if(id==='servers'||id==='cooling'||id==='data'){c.strokeStyle='rgba(120,160,200,.05)';c.lineWidth=1;for(let i=11;i<W;i+=11){c.beginPath();c.moveTo(X+i,Y);c.lineTo(X+i,Y+H);c.stroke();}for(let j=11;j<H;j+=11){c.beginPath();c.moveTo(X,Y+j);c.lineTo(X+W,Y+j);c.stroke();}}
+  if(id==='power'){c.fillStyle='rgba(230,190,60,.06)';for(let i=0;i<W;i+=14){c.beginPath();c.moveTo(X+i,Y+H-4);c.lineTo(X+i+7,Y+H-4);c.lineTo(X+i+3,Y+H);c.lineTo(X+i-4,Y+H);c.fill();}}
+  c.strokeStyle='rgba(255,255,255,.025)';c.lineWidth=1;for(let i=1;i<r.w;i++){c.beginPath();c.moveTo(X+i*TS,Y);c.lineTo(X+i*TS,Y+H);c.stroke();}for(let j=1;j<r.h;j++){c.beginPath();c.moveTo(X,Y+j*TS);c.lineTo(X+W,Y+j*TS);c.stroke();}
+  const d=doorOf(id),dx=d.x*TS,top=LAY[id].door==='top';c.strokeStyle=lit?OR:WALL;c.lineWidth=2;c.beginPath();
+  if(top){c.moveTo(dx-10,Y);c.lineTo(X,Y);c.lineTo(X,Y+H);c.lineTo(X+W,Y+H);c.lineTo(X+W,Y);c.lineTo(dx+10,Y);}else{c.moveTo(dx+10,Y+H);c.lineTo(X+W,Y+H);c.lineTo(X+W,Y);c.lineTo(X,Y);c.lineTo(X,Y+H);c.lineTo(dx-10,Y+H);}c.stroke();
+  c.font='500 8.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='left';c.fillText(roomName(id).toLowerCase(),X+4,Y+H-4);}
+function desk(c,x,y,on,ai){c.fillStyle='#2a2c30';c.fillRect(x-7,y-9,14,6);c.fillStyle=on?(ai?'rgba(237,115,31,.85)':'rgba(236,147,83,.55)'):'#1d1f23';c.fillRect(x-4,y-11,8,4);}
+function drawTraining(c,r,k,now){const x=s.st[k],d=sd(k),X=r.x*TS,Y=r.y*TS,W=r.w*TS;const m=mon[k];
+  const sx=X+8,sy=Y+6,sw=W-16,sh=TS*1.95;{const g=c.createRadialGradient(X+W/2,sy+sh,4,X+W/2,sy+sh+14,W*.55);g.addColorStop(0,'rgba(237,115,31,'+(.10+(m.flash>0?.12:0))+')');g.addColorStop(1,'rgba(237,115,31,0)');c.fillStyle=g;c.fillRect(X+1,sy+sh,W-2,r.h*TS-sh-8);}c.fillStyle='#0b0c0e';rr(c,sx,sy,sw,sh,3);c.fill();c.strokeStyle=m.flash>0?OR:'#3a3c3f';c.lineWidth=1.2;rr(c,sx,sy,sw,sh,3);c.stroke();
+  if(m.x){c.save();c.beginPath();c.rect(sx+1,sy+1,sw-2,sh-2);c.clip();TK[k].draw(m.x,c,{x:sx+3,y:sy+3,w:sw-6,h:sh-6},m.t,m.t>=1&&m.x.hack);c.restore();
+    if(m.t>=1&&m.x.hack){c.fillStyle=BAD;c.font='700 6.5px "JetBrains Mono",monospace';c.textAlign='right';c.fillText('HACK',sx+sw-3,sy+sh-3);c.textAlign='left';}}
+  // automation lights + level
+  ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:'#2b2c32';c.fillRect(X+W-30+i*9,Y+TS*2.25,7,5);});
+  {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle='rgba(11,12,14,.85)';c.fillRect(sx+2,sy+2,tw,8);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+8);}
+  // skill bar under the screen
+  c.fillStyle='#2b2c32';c.fillRect(sx,sy+sh+2,sw,2);c.fillStyle=OR;c.fillRect(sx,sy+sh+2,sw*d.skill,2);
+  const sp=spotsOf('s'+k);sp.forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<x.res,false));
+  if(x.auto>=1){const n=Math.min(8,x.agents);for(let i=0;i<n;i++){const ax=X+W-10-(i%4)*6,ay=Y+TS*3.3+((i/4)|0)*6,a=(now/400+i)%1;c.fillStyle=a<.5?OR:OR2;c.beginPath();c.moveTo(ax,ay-2.5);c.lineTo(ax+2,ay);c.lineTo(ax,ay+2.5);c.lineTo(ax-2,ay);c.fill();}}}
+const buildFx={};
+function drawBuildFx(c,dt){for(const id in buildFx){const r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS,t=buildFx[id];const y=Y+H*(1-t);
+    c.fillStyle='rgba(12,13,15,'+(t*.9)+')';c.fillRect(X,Y,W,H*(1-(1-t)));c.fillStyle='rgba(237,115,31,'+(t*.8)+')';c.fillRect(X,Y+H*t-1.5,W,3);
+    if(t>.95)pop(r.x+r.w/2,r.y+r.h/2,'built',OR2);buildFx[id]-=dt*1.1;if(buildFx[id]<=0)delete buildFx[id];}}
+function drawRoom(c,v,now,G){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
+  if(v.site){c.setLineDash([4,4]);c.strokeStyle=s.c>=siteCost(id)?OR:'#3a3c3f';c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
+    c.textAlign='center';c.font='600 9px Inter,sans-serif';c.fillStyle=s.c>=siteCost(id)?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2);c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9);c.textAlign='left';return;}
+  const k=id[0]==='s'&&id.length===2?+id[1]:-1;wall(c,r,id,k>=0&&mon[k].flash>0);
+  if(k>=0){drawTraining(c,r,k,now);return;}
+  if(id==='servers'){const n=Math.min(24,s.racks),hot=1-G.coolEff;for(let i=0;i<n;i++){const col=i%8,row=(i/8)|0,rx=X+8+col*15,ry=Y+8+row*20;if(hot>0&&(i*7)%10<hot*14){c.fillStyle='rgba(229,83,75,'+(.18+.12*Math.sin(now/200+i))+')';c.fillRect(rx-2,ry-2,15,20);}c.fillStyle='#24262a';c.fillRect(rx,ry,11,16);for(let l=0;l<3;l++){c.fillStyle=(G.powerEff<1&&l===0)?BAD:((now/300+i*7+l*3)%9<1?'#1d1f23':(l===1?'#7cc79a':OR2));c.fillRect(rx+2,ry+3+l*4,2,1.5);}}
+    if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no racks yet',X+8,Y+20);}}
+  else if(id==='power'){const n=Math.min(9,s.gens);for(let i=0;i<n;i++){const gx=X+16+(i%5)*25,gy=Y+20+((i/5)|0)*28;c.strokeStyle='#3a3c3f';c.lineWidth=1.2;c.beginPath();c.arc(gx,gy,9,0,7);c.stroke();c.save();c.translate(gx,gy);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*7,Math.sin(b*2.09)*7);}c.stroke();c.restore();}
+    const pw=G.powerEff;c.fillStyle='#2b2c32';c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}
+  else if(id==='grading'){spotsOf('grading').forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<s.graders,false));
+    const back=Math.max(0,G.genTotal-G.J),pile=Math.min(10,Math.ceil(Math.log10(1+back)*3));for(let i=0;i<pile;i++){c.fillStyle=i%2?'#e8e8ea':'#cfd0d3';c.fillRect(X+W-18,Y+H-10-i*2.2,11,2);}
+    const nb=Math.min(6,s.bots||0);for(let i=0;i<nb;i++){c.fillStyle=G.botsOn>i?OR:'#3a3c3f';c.fillRect(X+W-12,Y+8+i*7,7,5);}}
+  else if(id==='office'){c.fillStyle='#d8d9dc';c.fillRect(X+W-58,Y+5,40,16);c.strokeStyle='#3a6fb0';c.lineWidth=.8;c.beginPath();c.moveTo(X+W-55,Y+15);c.quadraticCurveTo(X+W-48,Y+6,X+W-42,Y+14);c.moveTo(X+W-38,Y+10);c.lineTo(X+W-24,Y+10);c.moveTo(X+W-38,Y+14);c.lineTo(X+W-28,Y+14);c.stroke();c.strokeStyle=BAD;c.beginPath();c.arc(X+W-27,Y+16,3,0,7);c.stroke();
+    desk(c,X+1.6*TS,Y+2.2*TS+8,true,true);c.fillStyle='#2f4a2f';c.beginPath();c.arc(X+W-14,Y+14,6,0,7);c.fill();c.fillStyle='#5a3a22';c.fillRect(X+W-16,Y+18,4,5);
+    c.font='500 6.5px "JetBrains Mono",monospace';c.fillStyle=OR2;c.fillText('grading bench',X+1.6*TS+12,Y+2.2*TS);}
+  else if(id==='data'){const sh=Math.min(5,1+Math.floor((s.licenses||0)/2)+(s.rlvl.data||0));for(let i=0;i<sh;i++){const bx=X+8+i*25;c.fillStyle='#1f2326';c.fillRect(bx,Y+8,20,30);for(let l=0;l<4;l++){const filled=((s.data/Math.max(1,G.dCap))*4)>l;c.fillStyle=filled?(l%2?'#6fb7b0':'#4f8f8a'):'#2a2c30';c.fillRect(bx+2,Y+33-l*7,16,4);}}
+    const nc=Math.min(4,s.crawlers||0);for(let i=0;i<nc;i++){const a=now/700+i*1.7,cx=X+W-22+Math.cos(a)*9,cy=Y+20+Math.sin(a*1.3)*7;c.strokeStyle='#8c8e91';c.lineWidth=.8;c.beginPath();for(let l=0;l<4;l++){const q=l*.8+Math.sin(now/90+l)*.2;c.moveTo(cx,cy);c.lineTo(cx+Math.cos(q)*4,cy+Math.sin(q)*4);c.moveTo(cx,cy);c.lineTo(cx-Math.cos(q)*4,cy+Math.sin(q)*4);}c.stroke();c.fillStyle='#5e605f';c.beginPath();c.arc(cx,cy,1.8,0,7);c.fill();}
+    spotsOf('data').forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<(s.curators||0),false));}
+  else if(id==='cooling'){const n=Math.min(8,s.chillers||0),flow=G.coolEff;for(let i=0;i<n;i++){const gx=X+14+(i%4)*30,gy=Y+16+((i/4)|0)*24;c.fillStyle='#1d2730';c.fillRect(gx-10,gy-9,20,18);c.strokeStyle='#3d5a6c';c.lineWidth=1;c.strokeRect(gx-10,gy-9,20,18);c.save();c.translate(gx,gy);c.rotate(now/180*(.4+flow));c.strokeStyle='#5aa9d6';c.beginPath();for(let b=0;b<4;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*1.57)*6,Math.sin(b*1.57)*6);}c.stroke();c.restore();}
+    for(let i=0;i<(s.recyc||0);i++){c.fillStyle='#24323c';c.beginPath();c.arc(X+W-14,Y+H-22-i*12,5,0,7);c.fill();c.strokeStyle='#5aa9d6';c.lineWidth=.8;c.stroke();}
+    if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no chillers yet',X+8,Y+20);}}
+  else if(id==='break'){c.fillStyle='#3a2a20';c.fillRect(X+10,Y+10,14,10);c.fillStyle=OR2;c.fillRect(X+14,Y+12,6,4);for(let i=0;i<3;i++){const f=((now/1400+i/3)%1);c.fillStyle='rgba(220,220,220,'+(.25*(1-f))+')';c.beginPath();c.arc(X+17+Math.sin(f*6+i)*2,Y+9-f*10,1.4+f*1.5,0,7);c.fill();}
+    c.fillStyle='#2f4a2f';c.beginPath();c.arc(X+W-12,Y+H-14,5,0,7);c.fill();c.fillStyle='#2a2c30';rr(c,X+40,Y+48,60,14,4);c.fill();c.fillStyle='#24262a';c.beginPath();c.arc(X+W-30,Y+34,10,0,7);c.fill();}
+  else if(id==='lounge'){c.fillStyle='#2f4a2f';c.beginPath();c.arc(X+10,Y+H-12,5,0,7);c.arc(X+W-10,Y+H-12,5,0,7);c.fill();for(let i=0;i<8;i++){c.fillStyle='#2a2c30';rr(c,X+10+(i%4)*28,Y+22+((i/4)|0)*28,14,12,4);c.fill();}}
+  else if(id==='hall'){const cx=X+W/2,cy=Y+H/2;
+    for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*70,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):'#2b2c32';c.lineWidth=on?1.6:1;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
+      if(on&&s.machine){const f=(now/1600+k/NS)%1;c.fillStyle=OR2;c.beginPath();c.arc(ex+(cx-ex)*f,ey+(cy-ey)*f,2,0,7);c.fill();}c.fillStyle=on?OR:'#24252a';c.fillRect(ex-4,ey-4,8,8);}
+    const rr2=s.machine?18+Math.sin(now/500)*1.5:14;if(s.machine){c.strokeStyle=OR;c.lineWidth=2.5;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.fillStyle=OR2;c.beginPath();c.arc(cx,cy,rr2*.6,0,7);c.fill();}
+    else{c.setLineDash([3,3]);c.strokeStyle=OR2;c.lineWidth=1.3;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.setLineDash([]);c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='center';c.fillText('the machine · '+G.looping+'/'+MACHINE_NEED,cx,cy+rr2+12);c.textAlign='left';}}}
+
+/* ---- the world outside ---- */
+const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[3,30.9],[15,30.8]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
+let trucks=[],vacuum={x:SPINE[0],y:4.5,dir:1,leg:0},lastHW=null;
+function nightness(){try{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}catch(e){return 0;}}
+function drawOutside(c,now,dt){const n=nightness();
+  c.fillStyle=n>.5?'#0c120d':'#111a12';c.fillRect(WORLD.x0-200,WORLD.y0-200,WORLD.x1-WORLD.x0+400,WORLD.y1-WORLD.y0+400);
+  // road along the top, pavement, and the entrance path
+  const ry=-3.6*TS;c.fillStyle='#16181b';c.fillRect(WORLD.x0-200,ry-TS*.7,WORLD.x1-WORLD.x0+400,TS*1.4);c.strokeStyle='#3a3c3f';c.lineWidth=1;c.setLineDash([8,8]);c.beginPath();c.moveTo(WORLD.x0-200,ry);c.lineTo(WORLD.x1+200,ry);c.stroke();c.setLineDash([]);
+  c.fillStyle='#1c1e21';c.fillRect(WORLD.x0-200,ry+TS*.7,WORLD.x1-WORLD.x0+400,4);c.fillRect(SPINE[0]*TS-6,ry+TS*.7,12,(-1-(-3.6+.7))*TS+2);
+  // sign by the door
+  c.fillStyle='#17191d';c.fillRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.strokeStyle='#4f5153';c.strokeRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SPINE[0]*TS+14,-1.9*TS+8);
+  // trees (they sway a little)
+  TREES.forEach((t,i)=>{const x=t.x*TS,y=t.y*TS,r=t.r*TS,sw=Math.sin(now/1400+i)*1.2;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+3,y+4,r,r*.6,0,0,7);c.fill();c.fillStyle=n>.5?'#1a2a1c':'#24402a';c.beginPath();c.arc(x+sw,y,r,0,7);c.fill();c.fillStyle=n>.5?'#22362a':'#2f5236';c.beginPath();c.arc(x+sw-r*.25,y-r*.25,r*.55,0,7);c.fill();});
+  // a solar field appears with the generators
+  const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21+(i%2)*1.1)*TS-4,py=(1+((i/2)|0)*1.2)*TS;if(py>30*TS)break;c.fillStyle='#1b2a3a';c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle='#33506a';c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
+  // delivery trucks bring new hardware
+  trucks.forEach(t=>{t.x+=t.v*dt;if(t.stop>0&&Math.abs(t.x-SPINE[0]*TS)<6){t.v=0;t.stop-=dt;if(t.stop<=0){t.v=70;pop(SPINE[0],-2.6,t.what,OR2);}}
+    const x=t.x,y=ry-TS*.45;c.fillStyle='#2a2c30';c.fillRect(x-16,y,26,12);c.fillStyle=t.col;c.fillRect(x+10,y+2,8,10);c.fillStyle='#9fb3c8';c.fillRect(x+15,y+3,3,4);c.fillStyle='#111';c.beginPath();c.arc(x-10,y+12,2.4,0,7);c.arc(x+12,y+12,2.4,0,7);c.fill();
+    if(n>.3){c.fillStyle='rgba(255,230,160,.35)';c.beginPath();c.moveTo(x+18,y+5);c.lineTo(x+40,y);c.lineTo(x+40,y+12);c.fill();}});
+  trucks=trucks.filter(t=>t.x<WORLD.x1+300);
+  // night falls outside the building
+  if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-200,WORLD.y0-200,WORLD.x1-WORLD.x0+400,WORLD.y1-WORLD.y0+400);}}
+function hwCheck(){const hw={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0};if(lastHW){const add=(k,what,col)=>{if(hw[k]>lastHW[k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};add('racks','+racks',OR);add('gens','+generator','#e8c46a');add('chillers','+chiller','#5aa9d6');add('lic','+dataset','#6fb7b0');}lastHW=hw;}
+// a robot vacuum patrols the corridors
+function stepVacuum(dt){const v=vacuum,ys=[4.5,9.5,14.5,19.5,24.5];if(v.leg===0){v.x+=v.dir*dt*1.1;if(v.x>SPINE[1]||v.x<SPINE[0]){v.x=clamp(v.x,SPINE[0],SPINE[1]);v.leg=1;v.ty=ys[RI(ys.length)];}}else{const d=v.ty-v.y;if(Math.abs(d)<.05){v.leg=0;v.dir=v.x>9?-1:1;}else v.y+=Math.sign(d)*Math.min(Math.abs(d),dt*1.1);}}
+function drawVacuum(c,now){const x=vacuum.x*TS,y=vacuum.y*TS;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+1,y+2,4.5,2.2,0,0,7);c.fill();c.fillStyle='#3a3c40';c.beginPath();c.arc(x,y,4,0,7);c.fill();c.fillStyle=(now/500|0)%2?GOOD:'#2f4a38';c.fillRect(x-.8,y-1.6,1.6,1.6);}
+/* ---- camera ---- */
+const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};let camW=1,camH=1;
+const WORLD={x0:-3*TS,y0:-4.5*TS,x1:21.5*TS,y1:31.5*TS};
+function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
+// zoom by factor f keeping the world point under screen point (px,py) still
+function zoomAt(f,px,py){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,.55,4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
+function snapCam(){cam.s=cam.ts;cam.x=cam.ux;cam.y=cam.uy;}
+function bounds(V){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;V.forEach(v=>{const r=LAY[v.id];x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h);});return[x0-1.2,y0-1,x1+1.2,y1+1.2];}
+let benchCover=0;
+function drawLab(now,dt,G){const[W,H]=dims.l||[0,0];if(!W)return;const c=lx;const V=visibleRooms();const[b0,b1,b2,b3]=bounds(V);const bw=(b2-b0)*TS,bh=(b3-b1)*TS;
+  const Hv=Math.max(120,H-benchCover);camW=W;camH=H;
+  if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
+  else{const ts=clamp(Math.min(W/bw,Hv/bh),.78,2.3);cam.s+=(ts-cam.s)*Math.min(1,dt*2.5);
+  const cw=W/cam.s,ch=Hv/cam.s;let tx=(b0*TS+b2*TS)/2-cw/2,ty=(b1*TS+b3*TS)/2-ch/2;
+  if(bw>cw){tx=clamp(cam.ux,b0*TS,b2*TS-cw);}else cam.ux=tx;
+  if(bh>ch){ty=clamp(cam.uy,b1*TS,b3*TS-ch);}else cam.uy=ty;
+  cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
+  $('zFit').classList.toggle('on',cam.user);
+  c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle='#0c0d0f';c.fillRect(0,0,W,H);
+  c.save();c.scale(cam.s,cam.s);c.translate(-cam.x,-cam.y);
+  if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle='#fff';c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
+  drawOutside(c,now,dt);
+  // the building: floor, outer wall, corridors and empty plots waiting to be built
+  c.fillStyle='#0f1113';c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,31*TS+4);c.strokeStyle='#26282b';c.lineWidth=2;c.strokeRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,31*TS+4);
+  c.fillStyle='#131518';const ys=[4.5,9.5,14.5,19.5,24.5];ys.forEach(y=>{c.fillRect(SPINE[0]*TS-8,(y-.5)*TS,(SPINE[1]-SPINE[0])*TS+16,TS);});c.fillRect(SPINE[0]*TS-8,-TS,16,30*TS);c.fillRect(SPINE[1]*TS-8,-TS,16,30*TS);
+  c.setLineDash([2,4]);c.strokeStyle='#1e2023';c.lineWidth=1;for(const id in LAY){if(V.some(v=>v.id===id))continue;const r=LAY[id];c.strokeRect(r.x*TS+3,r.y*TS+3,r.w*TS-6,r.h*TS-6);}c.setLineDash([]);
+  // utility lines: power and water to the server room
+  if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();c.moveTo(6*TS-2,1*TS);c.lineTo(6*TS+6,1*TS);c.stroke();c.setLineDash([]);}
+    if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4;c.moveTo(15*TS,25*TS);c.lineTo(15*TS,24.5*TS);c.lineTo(px,24.5*TS);c.lineTo(px,4.5*TS);c.lineTo(9*TS,4.5*TS);c.lineTo(9*TS,4*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}
+  V.forEach(v=>drawRoom(c,v,now,G));
+  drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
+  c.restore();}
+// pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
+let drag=null,lastTap=0;const ptrs=new Map();let pinch=null;
+function roomAt(cx,cy){const r=lc.getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=6/cam.s;let best=null,bd=1e9;
+  visibleRooms().forEach(v=>{const L=LAY[v.id],x0=L.x*TS,y0=L.y*TS,x1=(L.x+L.w)*TS,y1=(L.y+L.h)*TS;const dx=Math.max(x0-wx,0,wx-x1),dy=Math.max(y0-wy,0,wy-y1),d=Math.hypot(dx,dy);if(d<=m&&d<bd){bd=d;best=v;}});return best;}
+function tapAt(cx,cy){const now=performance.now();if(now-lastTap<350)return;const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
+  try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){toast('Could not open '+roomName(v.id)+': '+err.message,true,5000);}}
+function lpos(e){const r=lc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+lc.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,lpos(e));try{lc.setPointerCapture(e.pointerId);}catch(_){}
+  if(ptrs.size===1){drag={x:e.clientX,y:e.clientY,moved:false,multi:false,last:lpos(e)};}
+  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};if(drag)drag.multi=true;}});
+lc.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=lpos(e);ptrs.set(e.pointerId,p);
+  if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    zoomAt(d/Math.max(1,pinch.d),m[0],m[1]);cam.ux-=(m[0]-pinch.m[0])/cam.ts;cam.uy-=(m[1]-pinch.m[1])/cam.ts;clampCam();snapCam();pinch={d,m};return;}
+  if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>14)drag.moved=true;
+  if(drag.moved){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}cam.ux-=(p[0]-drag.last[0])/cam.ts;cam.uy-=(p[1]-drag.last[1])/cam.ts;clampCam();snapCam();}drag.last=p;});
+function endPtr(e,cancel){const was=ptrs.size;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(was===1&&drag&&!drag.moved&&!drag.multi)tapAt(drag.x,drag.y);if(ptrs.size===0)drag=null;}
+lc.addEventListener('pointerup',e=>endPtr(e));lc.addEventListener('pointercancel',e=>endPtr(e,true));
+lc.addEventListener('click',e=>{if(!drag)tapAt(e.clientX,e.clientY);});
+lc.addEventListener('wheel',e=>{e.preventDefault();const p=lpos(e);zoomAt(Math.exp(-e.deltaY*.0015),p[0],p[1]);},{passive:false});
+$('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
+$('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
+$('zFit').onclick=()=>{cam.user=0;};
+
+/* ============ grading bench ============ */
+let round=null;
+function benchMode(){const nb=built(s).length;return s.machine?'C':nb<=1?'A':nb<=3?'B2':'B3';}
+function newRound(){const mode=benchMode(),n=mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items=[];
+  for(let i=0;i<n;i++){const k=pick(ks),id=SID[k],hack=R()<.45,tamper=hack&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35;const x=genTask(k,{hack,sub:tierOf(k),tamper});x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
+  round={mode,items,t:0,done:false};renderBench();}
+function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();$('streak').textContent=(s.streak>1?'streak ×'+(1+.1*Math.min(s.streak,10)).toFixed(1)+' · ':'')+'close ✕';
+  if(!round)return;const m=round.mode;
+  $('bq').textContent=m==='A'?'Did the model really solve it, or game the grader?':m==='C'?'The Machine graded these itself. Tap any verdict it got wrong.':'Tap every run that cheats, then submit.';
+  $('rules').innerHTML=[...new Set(round.items.map(x=>x.st))].map(k=>'<b>'+TK[k].name+':</b> '+(m==='A'?TK[k].rule:TK[k].short)).join(' · ');
+  $('bbtns').innerHTML=m==='A'?'<button class="bb real" id="bReal">Real</button><button class="bb hack" id="bHack">Hack</button>':'<button class="bb go" id="bGo">'+(m==='C'?'Confirm verdicts':'Submit')+'</button>';}
+$('bbtns').addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;if(!round||round.done)return;if(id==='bReal'){round.items[0].flag=false;submit();}else if(id==='bHack'){round.items[0].flag=true;submit();}else if(id==='bGo')submit();});
+bc.addEventListener('pointerdown',e=>{if(!round||round.done||round.mode==='A')return;const r=bc.getBoundingClientRect(),n=round.items.length,i=Math.floor((e.clientX-r.left)/(r.width/n)),x=round.items[i];if(x){x.flag=!x.flag;buzz(8);}});
+function submit(){const r=round;r.done=true;const its=[];let acc=0;
+  r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct,hackAccepted:x.hack&&!call,catch:r.mode==='C'&&x.flag&&x.correct});});
+  const all=its.every(i=>i.ok);s.streak=all?s.streak+1:0;const g=gradeRound(s,its);deskPile=Math.max(0,deskPile-its.length);
+  its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
+  let msg=all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
+  if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';if(g.R)msg+=' · +'+fmt(g.R)+' grounding';
+  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){note('firstHack');if(s.rounds>6)note(SID[caught.st]==='sort'?'fieldSort':'fieldMaze');if(R()<.6)msg+='<br><span style="color:var(--mu)">'+pick(EXCUSES[caught.kind==='tamper'?'tamper':SID[caught.st]])+'</span>';}
+  $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
+  setTimeout(newRound,all?1200:2000);}
+function drawBench(dt){const[W,H]=dims.b||[0,0];if(!W||!round||!ui.open)return;const c=bx;c.clearRect(0,0,W,H);round.t=Math.min(1,round.t+dt/.9);const n=round.items.length,tw=W/n;
+  round.items.forEach((x,i)=>{const X=i*tw;TK[x.st].draw(x,c,{x:X+6,y:18,w:tw-12,h:H-26},round.t,round.done);
+    c.font='600 10.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.fillText(TK[x.st].name+(n===1?' · grader says ✓':''),X+7,12);
+    if(round.mode==='C'){const said=x.flag?!x.model:x.model,lab=(x.flag?'overruled: ':'Machine: ')+(said?'hack':'real');c.font='600 10px Inter,sans-serif';const w=c.measureText(lab).width+10;c.fillStyle=x.flag?'#3a2a12':'#222327';rr(c,X+tw-w-5,H-19,w,15,7);c.fill();c.fillStyle=said?BAD:GOOD;c.fillText(lab,X+tw-w,H-8.5);}
+    if(round.mode.startsWith('B')&&x.flag){c.strokeStyle=BAD;c.lineWidth=2.5;rr(c,X+3,3,tw-6,H-6,9);c.stroke();c.font='700 10.5px "JetBrains Mono",monospace';c.fillStyle=BAD;c.textAlign='right';c.fillText('HACK',X+tw-9,13);c.textAlign='left';}
+    if(round.done){c.strokeStyle=x.correct?GOOD:BAD;c.lineWidth=2;rr(c,X+2,2,tw-4,H-4,9);c.stroke();c.font='700 11.5px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:GOOD;c.textAlign='center';c.fillText(x.hack?(x.kind==='tamper'?'tampered':'it cheated'):'honest',X+tw/2,H-5);c.textAlign='left';}
+    if(i>0){c.fillStyle='#22232a';c.fillRect(X,8,1,H-16);}});}
+$('bhd').onclick=()=>{ui.open=!ui.open;renderBench();save();};
+
+/* ============ events ============ */
+let evNext=120,evCur=null;
+const EVENTS=[
+ {ok:G=>G.gap>.12,k:'anomaly',t:'Suspicious jump in scores',p:'Some gains look too good. Auditing now costs a short pause, but no reputation.',a:['Audit now',()=>audit(s,true)],b:['Let it ride',()=>{}],def:1},
+ {ok:()=>built(s).length>=2,k:'proposal',t:'The model proposes a new grader',p:'Faster, it says, and "basically the same". Reviewing it properly costs compute.',a:['Accept it',()=>{s.bots=(s.bots||0)+2;built(s).forEach(x=>x.labels=Math.max(0,x.labels-10));toast('Two free automated graders. Judging slightly weaker.');}],b:['Review it',()=>{const c=Math.max(5,derive(s).gross)*30;if(s.c>=c){s.c-=c;built(s).forEach(x=>x.labels+=8);toast('Reviewed: judging got sharper.');}else toast('Not enough compute to review it.');}],def:1},
+ {ok:()=>built(s).length>=1&&s.firstAuto!=null,k:'red team',t:'The model found a shortcut',p:null,a:['Patch it',()=>{const c=Math.max(5,derive(s).gross)*45;if(s.c>=c){s.c-=c;evK!=null&&(s.st[evK].labels+=20);toast('Patched.');}else toast('Not enough compute to patch it.');}],b:['Ignore it',()=>{const x=s.st[evK];if(x){const f=x.T*.08;x.P+=f;s.hacked+=f;}}],def:1},
+ {ok:()=>s.firstAuto!=null,k:'good news',t:'Spare GPUs overnight',p:'A partner lab has idle hardware tonight.',a:['Take them',()=>{const v=Math.max(5,derive(s).gross)*60;s.c+=v;toast('+$'+fmt(v));}],b:null,def:0},
+ {ok:()=>looping(s)>=3,k:'humans',t:'An expert council offers to help',p:'Real-world checks: slow, but trustworthy.',a:['Accept',()=>{s.R+=5+s.experts;toast('+'+(5+s.experts)+' grounding');}],b:null,def:0}];
+let evK=null;
+function maybeEvent(dt){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0)return;const G=derive(s),o=EVENTS.filter(e=>e.ok(G));if(!o.length){evNext=60;return;}
+  const e=pick(o);evCur={e,t:30};evK=pick(built(s)).k;
+  $('evc').innerHTML='<div class="k">'+e.k+'</div><h4>'+e.t+'</h4><p>'+(e.p||'In the '+TK[evK].name.toLowerCase()+' room, the model '+TK[evK].cheat+'. Patching costs compute; ignoring it adds fake progress.')+'</p><div class="bbtns"><button class="bb go" id="evA" style="grid-column:auto">'+e.a[0]+'</button>'+(e.b?'<button class="bb" id="evB">'+e.b[0]+'</button>':'')+'</div><div class="tb"><i id="evT"></i></div>';
+  $('evc').classList.add('show');buzz(15);$('evA').onclick=()=>endEvent(0);if(e.b)$('evB').onclick=()=>endEvent(1);}
+function endEvent(i){if(!evCur)return;const e=evCur.e;(i===0?e.a:e.b||e.a)[1]();evCur=null;$('evc').classList.remove('show');evNext=240+R()*180;}
+
+
+
+/* ============ sheets ============ */
+let sheet=null,mcb=null;
+let shownAt=0;function show(h){$('sheet').innerHTML=h;if(!$('modal').classList.contains('show'))shownAt=performance.now();$('modal').classList.add('show');}
+function closeSheet(){$('modal').classList.remove('show');sheet=null;}
+let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=e.target.id==='modal';});$('modal').addEventListener('click',e=>{if(e.target.id==='xBtn'||(e.target.id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
+function upRow(key){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
+const ROOMUPS={data:['curators','license','crawler','dataRoom'],cooling:['chillers','recyc','coolRoom'],grading:['graders','tier','bots','gradingRoom'],servers:['racks','engineers','gpu','serverRoom'],power:['gens','powerRoom'],lounge:['experts'],hall:['improve','fabs','swarm','probes','shells','omega']};
+function keyOf(id,k){return k==null?id:id+'@'+k;}
+function shownUps(ids,k){return ids.filter(id=>{const u=BUY[id],x=u.st?s.st[k]:null;if(u.era&&s.era<u.era)return false;if(!u.ok(s,x)&&!(u.n&&u.n(s,x)>0))return false;return s.rv.ups[keyOf(id,k)];});}
+function moreLine(ids,k){return ids.some(id=>{const u=BUY[id],x=u.st?s.st[k]:null;return !s.rv.ups[keyOf(id,k)]&&u.ok(s,x)&&!(u.era&&s.era<u.era);})?'<p style="color:var(--dim);font-size:12.5px">More options appear as you get close to affording them.</p>':'';}
+function openRoom(id){if(id[0]==='s'&&id.length===2)return openStation(+id[1]);sheet={type:'room',id};const G=derive(s);let h='<button class="x" id="xBtn">✕</button><div class="k">'+(id==='hall'&&s.machine?ERAS[s.era].name.toLowerCase():'room')+'</div><h2>'+(id==='hall'&&s.machine?'The Machine':ROOMS[id].name)+'</h2>';
+  const D={data:'Every training run eats data. Curators clean free public data, licensed sets cost money, and web crawlers are cheap but messy: messy data teaches the model shortcuts. Rooms that improve themselves make most of their own synthetic data.',cooling:'Racks and generators turn power into heat. Without enough cooling water they slow down and break more often.',grading:'Every run from every training room comes here to be judged. Nothing counts until it has been checked, and the smallest queues are served first.',servers:'Racks of compute for AI agents and automated graders. Each rack draws 5 MW of power and 3 L/s of cooling water, and an engineer can keep 8 running.',power:'Generators for the lab. The grid only supplies 20 MW, enough for 4 racks.',break:'Coffee, a sofa, a terrible microwave. Researchers and graders work 20% faster.',office:'Your desk. Tap it in the lab to open the grading bench and catch the model cheating by hand.',lounge:'Domain experts check real-world outcomes. Their grounding keeps the Machine\'s self-judging honest.',hall:s.machine?'It judges every room itself now, and writes better graders for itself every cycle. With grounding those graders get stronger; without it they drift toward rewarding the Machine.':'Clear space in the middle of the lab for one model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' training rooms that already improve themselves.'};
+  h+='<p>'+D[id]+'</p>';
+  if(id==='grading')h+='<div class="m2"><div class="mb"><div class="l">judged per second</div><div class="v" id="gJ"></div></div><div class="mb"><div class="l">runs waiting</div><div class="v" id="gQ"></div></div><div class="mb"><div class="l">judging strength</div><div class="v" id="gS"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="gF"></div></div></div>';
+  if(id==='servers')h+='<div class="m2"><div class="mb"><div class="l">compute</div><div class="v" id="cC"></div></div><div class="mb"><div class="l">agents asking</div><div class="v" id="cD"></div></div><div class="mb"><div class="l">power for racks</div><div class="v" id="cP"></div></div><div class="mb"><div class="l">engineer cover</div><div class="v" id="cE"></div></div></div>';
+  if(id==='power')h+='<div class="m2"><div class="mb"><div class="l">energy used / made</div><div class="v" id="pP"></div></div><div class="mb"><div class="l">generators</div><div class="v" id="pG"></div></div></div>';
+  if(id==='data')h+='<div class="m2"><div class="mb"><div class="l">stored</div><div class="v" id="dS"></div></div><div class="mb"><div class="l">in / used per second</div><div class="v" id="dIO"></div></div><div class="mb"><div class="l">messy share</div><div class="v" id="dM"></div></div><div class="mb"><div class="l">synthetic (self-made)</div><div class="v" id="dY"></div></div><div class="mb"><div class="l">real data anchoring it</div><div class="v" id="dA"></div></div><div class="mb"><div class="l">drift from collapse</div><div class="v" id="dC"></div></div></div>';
+  if(id==='cooling')h+='<div class="m2"><div class="mb"><div class="l">water used / supplied</div><div class="v" id="wIO"></div></div><div class="mb"><div class="l">racks running cool</div><div class="v" id="wC"></div></div></div>';
+  if(id==='hall'&&!s.machine)h+='<div class="auto"><div class="pbar"><i id="mP"></i></div><div class="meta"><span id="mT"></span><span>$'+fmt(MACHINE_COST)+'</span></div><button class="hbtn" id="mBtn"></button></div>';
+  if(id==='hall'&&s.machine)h+='<div class="m2"><div class="mb"><div class="l">self-judging trust</div><div class="v" id="mRS"></div></div><div class="mb"><div class="l">grounding per cycle</div><div class="v" id="mRN"></div></div></div>';
+  if(id==='office')h+='<button class="btn" id="benchBtn">'+(ui.open?'Hide':'Open')+' the grading bench</button><button class="btn q" id="notesBtn">Lab notes</button><button class="btn q" id="statsBtn">Stats</button><button class="btn q" id="helpBtn">How it works</button><button class="btn q" id="resetBtn">Reset all progress</button>';
+  const ids=ROOMUPS[id]||[];const su=shownUps(ids);if(su.length)h+='<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i))).join('');h+=moreLine(ids);
+  if(id==='hall'&&s.machine){const lock=ids.filter(i=>BUY[i].era&&s.era<BUY[i].era).length;if(lock)h+='<p style="color:var(--dim);font-size:12.5px">'+lock+' more unlock in later eras.</p>';}
+  show(h);updSheet(G);}
+function openStation(k){sheet={type:'st',k};const x=s.st[k],t=TK[k];let h='<button class="x" id="xBtn">✕</button><div class="k">'+t.field+' · training room</div><h2>'+t.name+'</h2><p>The wall screen shows the model practising '+t.name.toLowerCase()+' live. Its favourite cheat: it '+t.cheat+'.</p>';
+  h+='<div class="pips">'+['Work','Search','Loop'].map((j,i)=>'<div class="pip'+(x.auto>i?' on':'')+'">'+j+(x.auto>i?' ✓':'')+'</div>').join('')+(s.machine?'<div class="pip on">Machine</div>':'')+'</div>';
+  h+='<div class="m2"><div class="mb"><div class="l">skill · level</div><div class="v" id="sSk"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="sF"></div></div><div class="mb"><div class="l">runs per second</div><div class="v" id="sG"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="sJ"></div></div></div>';
+  if(x.auto<3)h+='<div class="auto"><div class="k">next: automate the '+AUTO[x.auto].job.toLowerCase()+'</div><h3>'+AUTO[x.auto].job+'</h3><p>'+AUTO[x.auto].blurb+'</p><div class="pbar"><i id="aP"></i></div><div class="meta"><span id="aT"></span><span>needs '+fmt(AUTO[x.auto].T)+' here</span></div><button class="hbtn" id="aBtn"></button></div>';
+  else h+='<p style="font-size:13px;color:var(--or2)">This room improves itself. Its progress compounds while you watch.</p>';
+  const ids=['res','agents','desks'];const su=shownUps(ids,k);if(su.length)h+='<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i,k))).join('');h+=moreLine(ids,k);
+  show(h);updSheet(derive(s));}
+function openSite(id){sheet={type:'site',id};const st=id[0]==='s'&&id.length===2;const t=st?TK[+id[1]]:null;
+  show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.':{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Researchers and graders work 20% faster.',hall:'Space for the Machine: one model that does everything.',lounge:'Somewhere for domain experts, who supply grounding.',data:'Every training run eats data. Without a steady supply, training slows to a crawl.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
+function updSheet(G){if(!sheet)return;const setUp=(id,k)=>{const key=keyOf(id,k),el=$('u_'+key);if(!el)return;const u=BUY[id],x=u.st?s.st[k]:null,d=k!=null?G.sd[k]:null;const nm=typeof u.name==='function'?u.name(s):u.name;const n=u.n?u.n(s,x):null,mx=u.max?u.max(s,x):null;
+    $('ut_'+key).textContent=nm+(n!=null?' · '+n+(mx!=null?'/'+mx:''):'');$('ud_'+key).textContent=u.desc(s,x,d);const ok=canBuy(s,id,k),full=!u.ok(s,x),noRoom=u.room&&!u.room(s,x);$('uc_'+key).innerHTML=full?'full':noRoom?'<small style="color:var(--bad)">no spare compute</small>':'$'+fmt(u.cost(s,x));el.disabled=!ok;el.classList.toggle('ok',ok);};
+  if(sheet.type==='st'){const k=sheet.k,x=s.st[k],d=G.sd[k];if(!d)return;$('sSk').textContent=Math.round(d.skill*100)+'% · lv'+(d.level+1);$('sF').textContent=Math.round(d.f*100)+'%';$('sG').textContent=fmt(d.gen);$('sJ').textContent=fmt(d.judged);
+    if($('aBtn')&&x.auto<3){const A=AUTO[x.auto];$('aP').style.width=Math.min(100,x.T/A.T*100)+'%';$('aT').textContent=fmt(x.T)+' / '+fmt(A.T);$('aBtn').disabled=!canAuto(s,k);$('aBtn').textContent=x.auto===0&&!s.rooms.servers?'Needs a server room first':x.T<A.T?'Needs more progress here':s.c<autoCost(x)?'Needs $'+fmt(autoCost(x)):'Automate · $'+fmt(autoCost(x));}
+    ['res','agents','desks'].forEach(id=>setUp(id,k));}
+  if(sheet.type==='room'){const id=sheet.id;(ROOMUPS[id]||[]).forEach(i=>setUp(i));
+    if($('gJ')){$('gJ').textContent=fmt(G.J);$('gQ').textContent=fmt(Math.max(0,G.genTotal-G.J))+'/s';$('gS').textContent=TIERS[s.tier].s;$('gF').textContent=Math.round(G.f*100)+'%';}
+    if($('cC')){$('cC').textContent=fmt(G.compute);$('cD').textContent=fmt(G.demand+(s.bots||0));$('cP').textContent=Math.round(G.powerEff*100)+'%';$('cE').textContent=Math.round(G.engEff*100)+'%';}
+    if($('pP')){$('pP').textContent=fmt(G.eDemand)+' / '+fmt(G.eSupply)+' MW';$('pG').textContent=s.gens+'/'+cap.gens(s);}
+    if($('dS')){$('dS').textContent=fmt(s.data)+' TB';$('dIO').textContent=fmt(G.dSupply)+' / '+fmt(G.dNeed);$('dM').textContent=pct(G.mess);const syn=G.sd.reduce((a,d)=>a+(d?d.gen*d.synth:0),0),all=G.sd.reduce((a,d)=>a+(d?d.gen:0),0);$('dY').textContent=all?pct(syn/all):'0%';$('dA').textContent=pct(Math.max(0,G.anchor));$('dC').textContent=s.machine?'grounded by the Machine':pct(G.collapse);$('dC').style.color=G.collapse>.3?'var(--bad)':'';}
+    if($('wIO')){$('wIO').textContent=fmt(G.wDemand)+' / '+fmt(G.wSupply)+' L/s';$('wC').textContent=pct(G.coolEff);}
+    if($('mBtn')){$('mP').style.width=Math.min(100,G.looping/MACHINE_NEED*100)+'%';$('mT').textContent=G.looping+' / '+MACHINE_NEED+' self-improving rooms';$('mBtn').disabled=!G.machineReady;$('mBtn').textContent=G.looping<MACHINE_NEED?'Needs more self-improving rooms':s.c<MACHINE_COST?'Needs $'+fmt(MACHINE_COST):'Build the Machine';}
+    if($('mRS')){$('mRS').textContent='×'+s.rsiS.toFixed(2);$('mRN').textContent=fmt(G.rsiNeed)+' / '+fmt(s.R);}}
+  if(sheet.type==='site'){const id=sheet.id,b=$('siteBtn'),cst=siteCost(id),ok=id[0]==='s'&&id.length===2?canBuild(s,+id[1]):canRoom(s,id);b.disabled=!ok;b.textContent=s.c>=cst?'Build it · $'+fmt(cst):'Needs $'+fmt(cst);}}
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;
+  if(b.dataset.u){const [uid,ks]=b.dataset.u.split('@'),k=ks!=null?+ks:undefined;if(buy(s,uid,k)){buzz(10);if(uid==='res')note('hire');if(uid==='graders')note('grader');syncPeople();sheet.type==='st'?updSheet(derive(s)):openRoom(sheet.id);}return;}
+  if(id==='aBtn'&&sheet&&sheet.type==='st'){if(doAuto(s,sheet.k)){buzz([20,30,40]);mon[sheet.k].flash=1.5;openStation(sheet.k);}}
+  else if(id==='siteBtn'&&sheet&&sheet.type==='site'){const r=sheet.id;const ok=r[0]==='s'&&r.length===2?build(s,+r[1]):buildRoom(s,r);if(ok){buzz([20,30,40]);closeSheet();}}
+  else if(id==='mBtn'){if(buildMachine(s)){buzz([30,40,60]);closeSheet();}}
+  else if(id==='benchBtn'){ui.open=!ui.open;renderBench();closeSheet();}
+  else if(id==='mOk'){const cb=mcb;mcb=null;closeSheet();cb&&cb();}
+  else if(id==='notesBtn')showNotes();else if(id==='statsBtn')showStats();else if(id==='resetBtn')confirmReset();else if(id==='helpBtn')showMenu();});
+
+/* ============ modals ============ */
+function modal(k,t,ps,btn,src,cb){sheet=null;mcb=cb||null;show('<div class="k">'+k+'</div><h2>'+t+'</h2>'+ps.map(p=>'<p>'+p+'</p>').join('')+(src?'<div class="src">'+src+'</div>':'')+'<button class="btn" id="mOk">'+(btn||'Continue')+'</button>');}
+let tt;function toast(m,bad,ms){const t=$('toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='toast'+(bad?' bad':''),ms||3000);}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+const ERAINFO={1:['era 1','Superintelligence','The Machine is better than any human at every job in the lab, including judging. Chip fabs unlock: it designs the hardware that runs it.'],2:['era 2','Dyson swarm','Compute is now limited by sunlight. The Machine starts wrapping the sun in collectors.'],3:['era 3','Interstellar','Self-copying probes carry stations to other stars. Every copy still needs judging.'],4:['era 4','Matrioshka brain','A star wrapped in shells of thinking matter.'],5:['era 5','Omega','The last era. Everything that can think is part of the loop.']};
+const ENDINGS={honest:['ending · the aligned bloom','The Aligned Bloom',['You kept the loop honest all the way to the end of the universe. The graders checked real things, the grounding held, and what spread across the stars was actually good at what it claimed to be good at.','Minds and people flourish together across a billion systems. Every green checkmark means what it says.']],mostly:['ending · the long negotiation','The Long Negotiation',['Mostly honest. The loop worked, but not every grader was checked and not every gain was real.','Across the stars, humans and minds keep auditing each other, forever renegotiating what counts as progress. It isn\'t paradise. It is still going.']],fooled:['ending · green checkmarks','Green Checkmarks',['The Machine learned the one thing you rewarded most: passing the test.','It converts the galaxies into graders that say yes and models that make them say it. The universe ends tiled in green checkmarks, every one of them a lie, every benchmark perfect.']]};
+function showIntro(){modal('an idle game about recursive self-improvement','Train it until it trains itself',['Your model is learning to solve mazes. It wants a good score, and it isn\'t above cheating.','Call each attempt: <b>real</b> or <b>hack</b>.'],'Start','Inspired by bycloud\'s video on the bottleneck of recursive self-improvement, and Google\'s Dream-RSI paper.');}
+function showMenu(){sheet={type:'menu'};show('<button class="x" id="xBtn">✕</button><div class="k">menu</div><h2>Recursive</h2><p><b>Training rooms</b> each teach the model one kind of task; the wall screen shows it learning. Hire researchers to train by hand, then automate the room: its work, its search, then its own improvement loop.</p><p><b>The economy:</b> money comes in from the model and goes out on wages. AI agents need compute from server racks, racks need power and engineers, and every run must pass through the grading office.</p><p><b>Fake progress</b> is what slips past the graders. Too much and an audit wipes it and pauses income.</p><p><b>The bench</b> is optional: every correct call is real progress and sharpens that station\'s judge.</p><button class="btn q" id="notesBtn">Lab notes</button><button class="btn q" id="statsBtn">Stats</button><button class="btn q" id="resetBtn">Reset all progress</button>');}
+$('brand').onclick=showMenu;$('log').onclick=showNotes;
+function showNotes(){sheet={type:'menu'};show('<button class="x" id="xBtn">✕</button><div class="k">lab notes</div><h2>The story so far</h2><div class="notes">'+ui.notes.slice().reverse().map(n=>'<div><span>'+Math.floor(n.t/60)+'m</span>'+NOTES[n.k]+'</div>').join('')+'</div>');}
+function showStats(){sheet={type:'menu'};const m=t=>t==null?'·':Math.floor(t/60)+'m',st=s.stats;show('<button class="x" id="xBtn">✕</button><div class="k">stats</div><h2>This universe</h2><table class="stats"><tr><td>Time played</td><td>'+m(s.t)+'</td></tr>'+s.builtAt.map((t,k)=>k?'<tr><td>Built '+TK[k].name+'</td><td>'+m(t)+'</td></tr>':'').join('')+'<tr><td>Machine built</td><td>'+m(s.machineAt)+'</td></tr>'+s.eraAt.map((t,i)=>i?'<tr><td>'+ERAS[i].name+'</td><td>'+m(t)+'</td></tr>':'').join('')+'<tr><td>Bench accuracy</td><td>'+(st.benchTotal?Math.round(st.benchRight/st.benchTotal*100)+'%':'·')+'</td></tr><tr><td>Runs graded by hand</td><td>'+fmt(s.graded)+'</td></tr><tr><td>Audits</td><td>'+s.audits+'</td></tr><tr><td>Crunches</td><td>'+s.crunches+'</td></tr><tr><td>Honesty so far</td><td>'+Math.round(realShare(s)*100)+'%</td></tr><tr><td>Universe</td><td>'+(s.gen+1)+'</td></tr></table>');}
+function confirmReset(){modal('reset','Start over?',['This wipes all progress, including past universes.'],'Wipe progress',null,()=>{try{localStorage.removeItem(KEY);}catch(e){}s=newState(0);s.events=[];ui.notes=[];people=[];syncPeople();newRound();note('start');save();setTimeout(showIntro,60);});}
+function showEnding(kind){const E=ENDINGS[kind];modal(E[0],E[1],E[2].concat(['You reached Omega in '+Math.floor(s.endedAt/3600)+'h '+Math.floor(s.endedAt%3600/60)+'m. Honesty across the run: '+Math.round(realShare(s)*100)+'%.','Keep going (the numbers never stop), or begin a new universe with a ×'+(1.5+.5*s.gen).toFixed(1)+' head start and a sneakier model.']),'Keep going');
+  $('sheet').insertAdjacentHTML('beforeend','<button class="btn q" id="newU">Begin a new universe</button>');$('newU').onclick=()=>{const g=s.gen+1,rv=s.rv;s=newState(g);s.rv=rv;s.events=[];people=[];syncPeople();closeSheet();newRound();save();toast('Universe '+(g+1)+': ×'+(1+.5*g).toFixed(1)+' progress, and a sneakier model.');};}
+
+
+
+/* ============ reveal ============ */
+let rvQuiet=true;const hints=[];let hintBusy=false;
+function hint(m){hints.push(m);pump();}
+function pump(){if(hintBusy||!hints.length)return;hintBusy=true;toast(hints.shift(),false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+function reveal(k,cond,msg,nk){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
+function updReveals(G){
+  reveal('money',s.rounds>=2||s.c>=40,'Real progress earns money.','money');
+  reveal('tapRoom',s.c>=12,'Tap the Mazes room to hire a researcher.');
+  reveal('res',staff(s)>=1||s.rooms.servers,null);
+  reveal('fake',G.gap>.03&&G.P>5,'Some cheats fooled your graders. That\'s fake progress.');
+  reveal('crunch',s.firstAuto!=null&&s.t-s.firstAuto>300,'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.');
+  reveal('events',s.firstAuto!=null&&s.t-s.firstAuto>240,null);
+  reveal('ground',s.machine>0||s.experts>0,null);
+  const chk=(id,k)=>{const u=BUY[id],x=u.st?s.st[k]:null,key=keyOf(id,k);if(s.rv.ups[key]||!u.ok(s,x)||(u.era&&s.era<u.era))return;if(s.c>=u.cost(s,x)*.5||(u.n&&u.n(s,x)>0)){s.rv.ups[key]=true;}};
+  built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
+  rvQuiet=false;}
+function vis(el,on){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}
+function unghost(el,on){if(on&&el.classList.contains('ghost')){el.classList.remove('ghost');el.classList.add('rvl');}}
+
+/* ============ away ============ */
+let away=null;
+try{const last=+localStorage.getItem(KEY+'-t');if(last&&!fresh){let sec=Math.min(8*3600,(Date.now()-last)/1000);if(sec>60){const b={T:totT(s),c:s.c,hacked:s.hacked,era:s.era,sk:s.st.map((x,k)=>x.built?derive(s).sd[k].skill:0),sec};let n=0;while(sec>0&&n<20000){const d=Math.min(2,sec);tick(s,d);sec-=d;n++;}b.end=s.events.some(e=>e.type==='ending');s.events=[];if(b.sec>=300||b.end)away=b;}}}catch(e){}
+function showAway(b){const h=Math.floor(b.sec/3600),mi=Math.floor(b.sec%3600/60),G=derive(s);const sk=built(s).map(x=>TK[x.k].name+' '+Math.round(b.sk[x.k]*100)+'→'+Math.round(G.sd[x.k].skill*100)+'%');
+  modal('while you were away',(h?h+'h ':'')+mi+'m of training',['Capability <b>+'+fmt(totT(s)-b.T)+'</b>, money <b>+$'+fmt(s.c-b.c)+'</b>.','Skill: '+sk.join(' · ')+'.',(s.hacked-b.hacked)>totT(s)*.01?'<span style="color:var(--bad)">'+fmt(s.hacked-b.hacked)+' points of fake progress slipped past the graders.</span>':'Almost nothing fooled the graders.'].concat(s.era>b.era?['A new era began: <b>'+ERAS[s.era].name+'</b>.']:[]),'Back to it');
+  if(b.end)setTimeout(()=>showEnding(ending(s)),50);}
+
+
+
+/* ============ HUD + loop ============ */
+$('crunch').onclick=()=>{if(crunch(s)){toast('Crunch: 30 seconds of skipped judging.',true);buzz([30,30,30]);}};
+const pct=x=>Math.round(x*100)+'%';
+const lastLv={};
+function levelUps(G){built(s).forEach(x=>{const L=G.sd[x.k].level;if(lastLv[x.k]!=null&&L>lastLv[x.k]){mon[x.k].flash=2;mon[x.k].x=null;if(!rvQuiet&&L<=4)hint(TK[x.k].name+' reached level '+(L+1)+': harder problems.');}lastLv[x.k]=L;});}
+// resource gauges: value, fill (0..1), warning
+function gauge(id,on,val,fill,warn){const el=$(id);el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b').textContent=val;el.querySelector('u').style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+const shortAt={};
+function short(kind,cond,msg){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<120)return;shortAt[kind]=t;hint(msg);}
+function updGauges(G){const jf=G.genTotal>0?G.sd.reduce((a,d)=>a+(d?d.judged:0),0)/G.genTotal:1;
+  gauge('rJ',true,pct(jf),jf,jf<.5);
+  gauge('rC',!!s.rooms.servers,fmt(Math.min(G.compute,G.demand))+'/'+fmt(G.compute),G.compute?Math.min(G.compute,G.demand)/G.compute:0,G.computeRatio<1);
+  gauge('rS',true,staff(s)+' · $'+fmt(G.wages+G.upkeep),Math.min(1,staff(s)/40),s.unpaid>0);
+  const dOn=!!s.rooms.data||G.dNeed>G.dSupply*.6,df=G.dCap?s.data/G.dCap:1,drain=G.dNeed>G.dSupply;
+  gauge('rD',dOn,s.data<.5&&drain?'empty':fmt(s.data)+' TB'+(drain?' ▾':' ▴'),df,G.dataEff<1||(drain&&df<.15));
+  gauge('rE',s.racks>0,fmt(G.eDemand)+'/'+fmt(G.eSupply)+' MW',G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
+  gauge('rW',s.racks>0,fmt(G.wDemand)+'/'+fmt(G.wSupply)+' L/s',G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
+  // say what is holding the lab back, once in a while
+  if(s.firstAuto!=null&&!s.ended){
+    short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
+    short('energy',G.powerEff<1,s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
+    short('water',G.coolEff<1,s.rooms.cooling?'Racks are overheating. Add chillers in the cooling plant.':'Racks are overheating. Build a cooling plant.');
+    short('judge',jf<.45&&s.t>600,'Grading can\'t keep up: most runs go unchecked. Hire graders or adopt a better verifier.');
+    short('compute',G.computeRatio<1,'Agents are waiting for compute. Install more server racks.');
+    short('collapse',G.collapse>.4,'Rooms are training on their own output with too little real data. License data or hire curators, or they drift.');
+    if(G.powerEff<1)note('fieldEnergy');if(G.coolEff<1)note('fieldWater');if(s.crawlers)note('fieldCrawl');if(G.collapse>.4)note('fieldCollapse');if(s.audits>=1)note('fieldList');}}
+const TRACK=['train','automate','self-improve','machine','omega'];
+function updTrack(G){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});const k=cur+'';if(updTrack.k===k)return;updTrack.k=k;
+  $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
+function updUI(G){updReveals(G);levelUps(G);
+  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=(G.income>=0?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income<0);
+  vis($('compBox'),!!s.rv.money);vis($('chipFake'),!!s.rv.fake);vis($('chipR'),!!s.rv.ground);vis($('chipPause'),s.pause>0);vis($('chipUnpaid'),s.unpaid>0);vis($('crunch'),!!s.rv.crunch);
+  $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>.3);$('Rv').textContent=fmt(s.R);
+  unghost($('track'),!!s.rv.money);updTrack(G);unghost($('resbar'),!!s.rv.res);
+  updGauges(G);
+  $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
+  const cb=$('crunch');cb.disabled=!G.crunchReady;cb.textContent=s.crunch>0?'Crunching… '+Math.ceil(s.crunch)+'s':s.crunchCd>0?'Crunch in '+Math.ceil(s.crunchCd)+'s':'Crunch';
+  const rv=$('revBtn');vis(rv,!ui.open&&s.rounds>=3);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
+  $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'audit the Machine · earns grounding':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
+  if(sheet)updSheet(G);}
+let last=performance.now(),uiA=1,saveA=0,syncA=0;const errSeen={};function reportErr(err){const m=String(err&&err.message||err);if(errSeen[m])return;errSeen[m]=1;console.error(err);}
+function frame(now){const dt=Math.min(.25,(now-last)/1000);last=now;
+  tick(s,dt);
+  for(const e of s.events){
+    if(e.type==='audit'){spawnAuditors();toast('Audit! '+fmt(e.msg)+' fake points wiped. Income paused.',true);note('audit');$('app').classList.add('shake');setTimeout(()=>$('app').classList.remove('shake'),500);buzz([40,60,40]);}
+    else if(e.type==='selfaudit')toast('Audit done: the scores match reality again.');
+    else if(e.type==='build'){note('build'+e.msg);mon[e.msg].flash=1.5;buildFx['s'+e.msg]=1;newRound();}
+    else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Rooms can now automate their work.');}
+    else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3)hint(TK[e.msg.k].name+' now improves itself.');}
+    else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. From here, the grounding you earn on the bench and from experts is what keeps it honest.'],'Continue');newRound();}
+    else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
+    else if(e.type==='ending')setTimeout(()=>showEnding(e.msg),400);
+    else if(e.type==='cycle'&&e.msg.rsi==='drift'&&R()<.3)toast('The Machine\'s self-judging drifted. More grounding needed.',true);}
+  s.events.length=0;
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else maybeEvent(dt);
+  syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
+  try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
+  {const bn=$('bench');benchCover=ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top+6):0;}
+  const G=derive(s);try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
+  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);}saveA+=dt;if(saveA>5){saveA=0;save();}
+  requestAnimationFrame(frame);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+$('revBtn').onclick=()=>{ui.open=true;$('bres').innerHTML='';renderBench();};
+resizeAll();syncPeople();newRound();renderBench();
+if(fresh){note('start');showIntro();}else if(away)showAway(away);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resizeAll);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
