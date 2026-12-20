@@ -23,7 +23,7 @@ test('automation frees researchers into every open role', () => {
 
 test('the roles change the numbers', () => {
   const s = lab(); for (const k of [0, 1, 2]) s.st[k].auto = 3;
-  const G = L.derive(s), base = L.newState(0, 1); Object.assign(base, JSON.parse(JSON.stringify(s)));
+  const G = L.derive(s), base = L.newState(0, 1); Object.assign(base, JSON.parse(JSON.stringify(s))); L.reviveNums(base);
   for (const x of base.st) x.res = 0; const B = L.derive(base);
   assert.ok(G.J > B.J, 'grading adds judged runs'); assert.ok(G.expertS > B.expertS, 'evals strengthen judging');
   assert.ok(G.sd[0]!.pressure < B.sd[0]!.pressure, 'red-teaming lowers pressure'); assert.ok(G.curTB > B.curTB, 'curating adds data');

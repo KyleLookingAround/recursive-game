@@ -34,7 +34,7 @@ export const KNOBS: Record<string, Patch> = {
   anchorK: { find: /\(0\.25 \* G\.synthRuns\)/, to: v => `(${v} * G.synthRuns)`, help: 'real data needed per synthetic run (collapse anchor)', def: 0.25 },
   dBuffer: res('storeSec', 600, 'data storage, in seconds of supply'),
   // new-room catch-up: a room behind the leader trains ×(1 + v·log10(leader/T)); 0 = today
-  catchup: { find: /D\.g = \(x\.auto >= 2 \? 3 : 1\)/, to: v => `D.g = (1 + ${v} * Math.max(0, Math.log10((1 + Math.max(...s.st.filter(y => y.built).map(y => y.T))) / (1 + x.T)))) * (x.auto >= 2 ? 3 : 1)`, help: 'catch-up for rooms behind the leader (0 = today)', def: 0 },
+  catchup: { find: /D\.g = \(x\.auto >= 2 \? 3 : 1\)/, to: v => `D.g = (1 + ${v} * Math.max(0, Math.max(...s.st.filter(y => y.built).map(y => y.T.add(1).log10())) - x.T.add(1).log10())) * (x.auto >= 2 ? 3 : 1)`, help: 'catch-up for rooms behind the leader (0 = today)', def: 0 },
 };
 
 const cache = new Map<string, Promise<{ L: typeof import('../../src/sim/logic.ts'); S: typeof import('../../src/sim/sim.ts') }>>();
@@ -50,8 +50,10 @@ export function load(knobs: Knobs = {}) {
       src = src.replace(p.find, p.to(v)); }
     const dir = join(tmpdir(), 'recursive-balance', createHash('sha1').update(key + src).digest('hex').slice(0, 12));
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'logic.ts'), src);
-    writeFileSync(join(dir, 'sim.ts'), readFileSync(join(ROOT, 'src/sim/sim.ts'), 'utf8'));
+    // the copies use the real num.ts, so there is one Decimal class (and break_infinity.js resolves from the repo)
+    const num = (code: string) => code.replaceAll("from './num.ts'", "from '" + pathToFileURL(join(ROOT, 'src/sim/num.ts')).href + "'");
+    writeFileSync(join(dir, 'logic.ts'), num(src));
+    writeFileSync(join(dir, 'sim.ts'), num(readFileSync(join(ROOT, 'src/sim/sim.ts'), 'utf8')));
     return { L: await import(pathToFileURL(join(dir, 'logic.ts')).href), S: await import(pathToFileURL(join(dir, 'sim.ts')).href) };
   })());
   return cache.get(key)!;

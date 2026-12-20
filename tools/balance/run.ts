@@ -48,7 +48,7 @@ async function parity() {
     // the sim's idle/cheater profiles still grade for the first 4 minutes
     if (!st.bench) st.bench = { policy: 'acc', acc: 0.8, window: 0 };
     const a = S.run(name, 12, { seed }), b = play(L, S, { seed, hours: 12, strategy: st }).final;
-    const same = a.machineAt === b.machineAt && a.endedAt === b.endedAt && a.audits === b.audits && L.totT(a) === L.totT(b) && a.rng === b.rng;
+    const same = a.machineAt === b.machineAt && a.endedAt === b.endedAt && a.audits === b.audits && L.totT(a).eq(L.totT(b)) && a.rng === b.rng;
     if (!same) bad++;
     console.log((same ? 'same ' : 'DIFF ') + name.padEnd(8) + ' seed ' + seed + ' ' + policy.padEnd(5) + ' machine ' + m(a.machineAt) + '/' + m(b.machineAt) + ' end ' + m(a.endedAt) + '/' + m(b.endedAt));
   }

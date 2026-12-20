@@ -20,7 +20,7 @@ import asyncio, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
-SAVES = [6, 12, 90, 200]  # minutes into a simulated run
+SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on past the ending ("Keep going")
 SIM, STATE = 'src/sim/sim.ts', 'src/sim/state.ts'
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '05-machine-power', '07-free-crunches', '08-speedrun']
@@ -63,6 +63,12 @@ def balance():
             print(line)
     print('exploit guards: ' + ('ok' if gd.returncode == 0 else 'FAIL'))
     ok &= gd.returncode == 0
+    # keep going: every profile plays on past the ending to 600 min, and every number stays finite (seeds in parallel)
+    kg = [subprocess.Popen(['node', SIM, '--keep-going', '--seed', str(seed)], cwd=HERE, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for seed in (1, 2, 3)]
+    for p in kg:
+        out = p.communicate()[0]
+        print(out.rstrip())
+        ok &= p.returncode == 0
     a, b = sh('node', SIM, '--seed', '1'), sh('node', SIM, '--seed', '1')
     print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))
     return ok and a == b
@@ -76,6 +82,12 @@ def build():
     sh('npm', 'run', '--silent', 'build')
     os.makedirs(OUT, exist_ok=True)
     return 'file://' + os.path.join(HERE, 'dist', 'index.html')
+
+
+# every number in the state and in derive() after the page has ticked: none may be NaN or Infinity (a Decimal is {mantissa, exponent})
+FINITE = """()=>{const g=__g(),bad=[];const walk=(v,p)=>{if(typeof v==='number'){if(!Number.isFinite(v))bad.push(p+'='+v);}
+  else if(v&&typeof v==='object'){if('mantissa' in v&&'exponent' in v){if(!Number.isFinite(v.mantissa)||!Number.isFinite(v.exponent))bad.push(p+'='+v);}
+  else for(const k in v)walk(v[k],p+'.'+k);}};walk(Object.assign({},g.s,{events:[]}),'s');walk(g.derive(g.s),'G');return bad;}"""
 
 
 async def check(browser, url, name, save=None, fresh=False):
@@ -111,6 +123,9 @@ async def check(browser, url, name, save=None, fresh=False):
     t1 = await page.evaluate("()=>__g().s.t")
     if t1 <= t0 + 1:
         errors.append('game clock is stuck')
+    bad = await page.evaluate(FINITE)
+    if bad:
+        errors.append('not finite: ' + ', '.join(bad[:5]))
     await page.screenshot(path=os.path.join(OUT, name + '.png'))
     await ctx.close()
     status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
@@ -302,7 +317,7 @@ async def main():
         browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
         ok &= await check(browser, url, 'fresh', fresh=True)
         for m in SAVES:
-            save = sh('node', STATE, str(m)).strip()
+            save = sh('node', STATE, str(m).rstrip('k'), *(['--keep-going'] if str(m).endswith('k') else [])).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
             if m == 90:
                 ok &= await save_codes(browser, url, save)

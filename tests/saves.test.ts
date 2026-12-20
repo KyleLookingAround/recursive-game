@@ -8,12 +8,15 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
+import { isFiniteNum } from '../src/sim/num.ts';
+import { nonFinite } from '../src/sim/sim.ts';
+import type { Num } from '../src/sim/num.ts';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'saves');
 const files = readdirSync(DIR).filter(f => f.endsWith('.json')).sort();
 
 test('there are fixture saves', () => assert.ok(files.length >= 2));
-const finite = (v: number, what: string) => assert.ok(Number.isFinite(v), what + ' is ' + v);
+const finite = (v: Num, what: string) => assert.ok(isFiniteNum(v), what + ' is ' + v);
 for (const f of files) {
   test('loads ' + f, () => {
     const o = JSON.parse(readFileSync(join(DIR, f), 'utf8')) as { s: L.State };
@@ -29,5 +32,6 @@ for (const f of files) {
     for (const k of ['c', 'data', 'R', 'hacked'] as const) finite(s[k], k);
     for (const k of ['income', 'compute', 'realRate', 'share', 'dSupply', 'dNeed'] as const) finite(G[k], k);
     s.st.forEach(x => { finite(x.T, 'T'); finite(x.P, 'P'); });
+    assert.deepStrictEqual(nonFinite(s), [], 'every number in the state and in derive() is finite'); // v12-600m-keepgoing: 335 min past the ending
   });
 }

@@ -2,24 +2,26 @@
 // node src/sim/sim.ts [profile|all] [traceEverySecs] [--seed N] [--json]
 import * as L from './logic.ts';
 import type { State } from './logic.ts';
+import { D, Decimal, isFiniteNum } from './num.ts';
+import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 
 // which wage each hire pays (for the wage check before hiring)
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
 export function shop(s: State) {
   for (let n = 0; n < 150; n++) {
-    const G = L.derive(s); let best: (() => unknown) | null = null, bv = Infinity;
-    const consider = (v: number, fn: () => unknown) => { if (v < bv && isFinite(v)) { bv = v; best = fn; } };
+    const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
+    const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
     if (G.machineReady) { L.buildMachine(s); continue; }
     if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break; // save up for the Machine
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     const nb = G.nextBuild; if (nb > 0 && s.st[nb - 1].built) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
-    const wageOk = (w: number) => G.income > w * 1.5 || G.gross > 50 * (G.wages + w);
+    const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider(L.autoCost(x) * 0.4, () => L.doAuto(s, k));
-      if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider(L.costOf(s, 'res', k) * (x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
-      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && !d!.gradingFull && !d!.agentsMoot) consider(L.costOf(s, 'agents', k) * (G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
-      if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider(L.costOf(s, 'desks', k) * 1.2, () => L.buy(s, 'desks', k)); });
+      if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider(L.costOf(s, 'res', k).mul(x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
+      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && !d!.gradingFull && !d!.agentsMoot) consider(L.costOf(s, 'agents', k).mul(G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
+      if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider(L.costOf(s, 'desks', k).mul(1.2), () => L.buy(s, 'desks', k)); });
     // a rack with no power or water to run on would sit idle: buy the power or the cooling first
     const rackWant = G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6, powerFull = G.eDemand + L.RES.rackMW > G.eSupply, waterFull = G.wDemand + L.RES.rackL > G.wSupply, full = powerFull || waterFull;
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
@@ -30,7 +32,7 @@ export function shop(s: State) {
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
       experts: s.machine ? 0.5 : 3, improve: 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
-    for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(u.cost(s, none) * w[id], () => L.buy(s, id)); }
+    for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(u.cost(s, none).mul(w[id]), () => L.buy(s, id)); }
     if (!best || (best as () => unknown)() === false) break;
   }
 }
@@ -44,7 +46,8 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
   careless: { every: 60, bench: 0, acc: 0.5, always: true } }; // taps the bench without looking: right half the time. Must not end honest
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][] }) {
+// keepGoing: play on past the ending (the "Keep going" button) instead of stopping there
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; keepGoing?: boolean }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed); let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
@@ -56,10 +59,22 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }
     s.events.length = 0;
     if (opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
-    if (s.ended) break;
+    if (s.ended && !opts.keepGoing) break;
   }
   return s;
 }
+/** Every number in the state and in derive() that is not finite (NaN or ±Infinity), by path. The keep-going guard wants none. */
+export function nonFinite(s: State): string[] {
+  const bad: string[] = [];
+  const walk = (v: unknown, path: string) => {
+    if (typeof v === 'number') { if (!Number.isFinite(v)) bad.push(path + ' = ' + v); }
+    else if (v instanceof Decimal) { if (!isFiniteNum(v)) bad.push(path + ' = ' + v); }
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path + '.' + k);
+  };
+  walk({ ...s, events: [] }, 's'); walk(L.derive(s), 'G');
+  return bad;
+}
+export const KEEP_GOING = { minutes: 600 };
 export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45 };
 /** The reveal-gap check: early on (first earlyMin minutes) no two reveals within minGap seconds; and no stretch
  *  longer than maxGapMin minutes without one, from the start until `until` (game seconds). Returns the problems. */
@@ -80,13 +95,23 @@ export function seedArg(argv: string[]): [number, string[]] { const a = argv.sli
   return [seed, a]; }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const [seed, rest] = seedArg(process.argv.slice(2)), json = rest.includes('--json'), args = rest.filter(a => a !== '--json' && a !== '--reveals');
+  const [seed, rest] = seedArg(process.argv.slice(2)), json = rest.includes('--json'), args = rest.filter(a => a !== '--json' && a !== '--reveals' && a !== '--keep-going');
   if (rest.includes('--reveals')) { // the casual player's reveal timeline and the reveal-gap check; exits 1 on a problem
     const list: [number, string][] = [], s = run(args[0] || 'casual', 12, { seed, reveals: list });
     for (const [t, what] of list) if (t < 3600 * 6) console.log((t / 60).toFixed(1).padStart(6) + ' min  ' + what);
     const bad = revealProblems(list, s.machineAt ?? s.t);
     console.log(bad.length ? 'reveal gaps: FAIL\n  ' + bad.join('\n  ') : 'reveal gaps: ok (one at a time early on, never ' + REVEAL_RULES.maxGapMin + ' min without something new before the Machine)');
     process.exit(bad.length ? 1 : 0);
+  }
+  if (rest.includes('--keep-going')) { // the keep-going guard: every profile plays on past the ending to 600 min; every number must stay finite. Exits 1 if not
+    let bad = 0;
+    for (const name of args[0] && args[0] !== 'all' ? [args[0]] : Object.keys(PROFILES)) {
+      const s = run(name, KEEP_GOING.minutes / 60, { seed, keepGoing: true }), nf = nonFinite(s), G = L.derive(s);
+      bad += nf.length;
+      console.log(name.padEnd(8), String(seed).padStart(4), ' end', s.ended ? (s.endedAt / 60).toFixed(0) : '-', ' at', (s.t / 60).toFixed(0), 'min: T', L.fmt(G.T), '$' + L.fmt(s.c), '+' + L.fmt(G.realRate) + '/s',
+        'machine', s.machine, nf.length ? ' FAIL not finite: ' + nf.slice(0, 5).join(', ') : ' finite ok');
+    }
+    process.exit(bad ? 1 : 0);
   }
   const which = args[0] || 'all', tr = +args[1] || 0, rows: object[] = [];
   const m = (t: number | null | undefined) => t == null ? '-' : (t / 60).toFixed(0);
