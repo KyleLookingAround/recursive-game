@@ -26,7 +26,7 @@ export interface State {
   graders: number; tier: number; racks: number; gens: number; engineers: number; experts: number; bots?: number;
   machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
-  endLv?: Record<PastId, number>; // the Machine and era buildings at the ending (lv())
+  endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
   pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
@@ -146,6 +146,12 @@ export type PastId = typeof PAST_IDS[number];
 export function lv(s: State, id: PastId): number { const n = s[id] || 0, n0 = s.endLv ? s.endLv[id] : n; return n <= n0 ? n : n0 + Math.log2(1 + n - n0); }
 /** What the next one multiplies by, for a purchase whose each level is ×m. */
 export function nextMult(s: State, id: PastId, m: number): number { const now = lv(s, id); s[id]++; const after = lv(s, id); s[id]--; return Math.pow(m, after - now); }
+/**
+ * Past the ending each order of magnitude also takes longer than the last: progress is ×(L_end / L), where L is
+ * log10 of the lab's capability and L_end what it was at the ending. Twice the digits, half the speed. Capability
+ * keeps rising (its digits grow like a square root of time), and what the player buys still speeds it up.
+ */
+export function pastSlow(s: State, T: Decimal): number { if (!s.endL) return 1; const L = T.log10(); return L > s.endL ? s.endL / L : 1; }
 const pastNote = (s: State, id: PastId, m: number) => s.endLv && s[id] >= s.endLv[id] ? ' Past Omega each one adds less: the next is ×' + fmt(nextMult(s, id, m)) + '.' : '';
 export const built = (s: State) => s.st.filter(x => x.built);
 export const totT = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.T) : a, ZERO);
@@ -211,6 +217,7 @@ export function upgrade(s: State): State { reviveNums(s);
   if (!(s.ver >= 10)) { s.rv = s.rv || { ups: {} }; for (let again = true; again;) { again = false; const G = derive(s); for (const b of BEATS) if (!s.rv[b.id] && b.when(s, G)) { s.rv[b.id] = true; again = true; } } s.ver = 10; }
   // a lab that ended before lv() existed keeps its levels at the ending as they are now
   if (s.ended && !s.endLv) s.endLv = endLevels(s);
+  if (s.ended && !s.endL) s.endL = Math.max(1, totT(s).log10());
   // v11: the record counts the player's calls
   if (!(s.ver >= 11)) { s.stats = Object.assign({ benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, s.stats); s.ver = 11; }
   if (!(s.ver >= 12)) s.ver = 12;
@@ -310,13 +317,13 @@ export function derive(s: State): Derived {
   const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a]!.gen - pre[b]!.gen);
   let left = G.J, n = order.length; G.alloc = [];
   order.forEach(k => { const give = Math.min(pre[k]!.gen, left / n); G.alloc[k] = give; left -= give; n--; });
-  let real = ZERO, prox = ZERO, inc = ZERO;
+  let real = ZERO, prox = ZERO, inc = ZERO; const slow = pastSlow(s, totT(s));
   pre.forEach((D, k) => { if (!D) return; const x = s.st[k];
     D.J = G.alloc[k] + (s.machine ? D.gen * Math.min(0.8, 0.1 + 0.01 * s.rsiCycles) : 0);
     D.judged = Math.min(D.gen, D.J); D.gradingFull = D.judged < D.gen * 0.999;
-    const self = x.T.mul(D.selfRate);
-    D.realRate = self.add(D.judged * D.g).mul(D.f);
-    real = real.add(D.realRate); prox = prox.add(self.add(D.judged * D.g)); inc = inc.add(D.income); });
+    const self = x.T.mul(D.selfRate), all = self.add(D.judged * D.g).mul(slow);
+    D.realRate = all.mul(D.f);
+    real = real.add(D.realRate); prox = prox.add(all); inc = inc.add(D.income); });
   G.sd = pre;
   G.T = totT(s); G.P = totP(s); G.gap = G.P.gt(0) ? G.P.sub(G.T).div(G.P).toNumber() : 0;
   G.realRate = real; G.f = prox.gt(0) ? real.div(prox).toNumber() : 1;
@@ -520,11 +527,12 @@ export function tick(s: State, dt: number) {
   const G = derive(s);
   s.t += dt; s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
-  let real = ZERO, prox = ZERO;
+  let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
     const runs = cr ? d.gen : d.judged, fr = cr ? d.f * CRUNCH.real : d.f;
     let r: Decimal = big(runs * dt * d.g * fr), p: Decimal = big(runs * dt * d.g);
     if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? CRUNCH.self : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
+    if (slow < 1) { r = r.mul(slow); p = p.mul(slow); }
     x.T = x.T.add(r); x.P = x.P.add(p); real = real.add(r); prox = prox.add(p); });
   s.hacked = s.hacked.add(prox.sub(real));
   s.c = s.c.add(G.income.mul(dt));
@@ -539,7 +547,7 @@ export function tick(s: State, dt: number) {
       else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
       s.rsiCycles++; ev(s, 'cycle', r); } }
   if (s.machine && s.era < ERAS.length - 1 && T.gte(ERAS[s.era + 1].T)) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
-  if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; s.endLv = endLevels(s); ev(s, 'ending', ending(s)); }
+  if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; s.endLv = endLevels(s); s.endL = Math.max(1, T.log10()); ev(s, 'ending', ending(s)); }
   revealStep(s, G);
 }
 // ---- the record and the ending ----

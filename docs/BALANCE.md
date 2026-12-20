@@ -53,7 +53,9 @@ The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs hon
 
 "Keep going" after Omega has no length target either, but it must not hit a wall. Before the ending, Machine levels and era buildings multiply every room and the self-improvement rate, so the last eras sprint. Past the ending that compounds without end: each level raises the very rate that pays for the next (seed 1 casual reached capability 1e258 at 300 min and money overflowed at 301 min).
 
-The rule (`lv()` in `src/sim/logic.ts`): the Machine levels and era buildings held at the ending (`s.endLv`) count in full; the ones bought after count as the base-2 logarithm of how many (1 extra counts as 1, 3 as 2, 7 as 3). Every purchase still helps, by less each time, and the purchase's text says what the next one adds. Capability then grows by a steady few orders of magnitude a minute instead of a double exponential. Nothing before the ending changes.
+The rule (`lv()` in `src/sim/logic.ts`): the Machine levels and era buildings held at the ending (`s.endLv`) count in full; the ones bought after count as the base-2 logarithm of how many (1 extra counts as 1, 3 as 2, 7 as 3). Every purchase still helps, by less each time, and the purchase's text says what the next one adds.
+
+That alone still left capability gaining several orders of magnitude a minute (seed 1 casual at 1e1815 by 600 min), too fast to read. So each order of magnitude past the ending also takes longer than the last (`pastSlow()`): progress is ×(L_end / L), where L is log10 of the lab's capability and L_end its value at the ending. Twice the digits, half the speed. The digits then grow roughly like the square root of time, and buying still speeds them up. Nothing before the ending changes.
 
 ## Reveals
 
