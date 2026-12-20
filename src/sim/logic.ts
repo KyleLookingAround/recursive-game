@@ -205,9 +205,11 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
  * - Arithmetic (2) invents number systems to test itself: a sum in a base it made up is harder to fake (+3% judging
  *   strength per depth in its room), but each new system needs examples (+3% data per depth for its runs); the bench
  *   shows sums in its own base.
+ * - Circuits (4) designs the chips it runs on: +2% compute lab-wide per depth, but it tunes the chip to its own
+ *   benchmark (+5% pressure per depth in its room); the bench shows its chip and the truth table it was tested on.
  */
 export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
-  arithS: 0.03, arithData: 0.03 };
+  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05 };
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
@@ -264,7 +266,8 @@ export function derive(s: State): Derived {
   G.wDemand = s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL;
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
-  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB); // fabs: chips designed by the Machine
+  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB) // fabs: chips designed by the Machine
+    * (1 + LOOP.circCompute * loopDepth(s.st[4])); // and chips designed by the Circuits room's loop
   // data: clean public data, curators, licensed sets and (messy) crawled data
   const RL = roles(s), RC = G.roles = roleCount(s, RL), F = ROLE_FX, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
@@ -295,7 +298,7 @@ export function derive(s: State): Derived {
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1);
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
-      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1);
+      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1) * (x.k === 4 ? 1 + LOOP.circPress * dl[4] : 1);
     D.f = D.S / (D.S + D.pressure);
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);

@@ -28,6 +28,14 @@ test('Arithmetic invents number systems: harder to fake, hungrier for data', () 
   assert.ok(L.loopDepth(on.st[2]) > 0 && G.loops[2] === L.loopDepth(on.st[2]));
 });
 
+test('Circuits designs its own chips: more compute, more pressure in its room', () => {
+  const off = lab(3), on = lab(3); for (const s of [off, on]) { s.st[4].built = true; s.st[4].T = D(1e12); s.rooms.servers = 1; s.racks = 6; s.engineers = 1; s.st[4].agents = 4; }
+  off.st[4].auto = 2; on.st[4].auto = 3;
+  const Go = L.derive(off), G = L.derive(on);
+  assert.ok(G.compute > Go.compute, 'its chips add compute');
+  assert.ok(G.sd[4]!.pressure / Go.sd[4]!.pressure > 1.4 * 1.1, 'it tunes them to its own benchmark');
+});
+
 test('the echo fires when the loop starts', () => {
   const s = lab(2), t = { on: 'roomLoop', room: 'maze' } as const;
   assert.ok(!triggered(t, s, L.derive(s), {})); s.st[0].auto = 3; assert.ok(triggered(t, s, L.derive(s), {}));
