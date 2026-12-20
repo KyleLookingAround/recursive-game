@@ -100,5 +100,6 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 
 ## Next
 
-- **E4 (lean build) is not cheap.** Raising era buys alone does not get there: fabs ×3 money passes seeds 1 and 3 (active ending 218 → 215) but seed 2 stays at 4.6% (lean 227 vs full 219), because on seed 2 the full shopper reaches the Machine *later* than the lean one (153 vs 150 min): researchers, desks, curators and the break room cost more than they return before the Machine. The fix is pre-Machine value for those purchases, then re-run `04-lean-build.json` and add it to `GUARDS` in test.py.
+- E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.
+- The sim's shoppers never graduate a room. A graduation scenario (and whether the shoppers should) is next, once the map shows it.
 - Past the ending the frequent shoppers buy far more (the sim's shopper buys at most 150 things per visit), so active reaches 1e1348 by 600 min while casual is at 1e334. If "keep going" gets content (universes, lessons), tune `pastSlow()` against it.

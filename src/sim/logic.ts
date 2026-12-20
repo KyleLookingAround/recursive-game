@@ -183,6 +183,9 @@ export type Role = 'runs' | 'grading' | 'redteam' | 'evals' | 'curating' | 'inte
 export const FREE = [0, 0.5, 0.75, 0.9];
 export const ROLE_ORDER: Exclude<Role, 'runs'>[] = ['grading', 'redteam', 'evals', 'curating', 'interp', 'mentoring', 'watching'];
 export const ROLE_FX = { grading: 0.5, redteam: 0.02, redteamMax: 0.2, evals: 0.04, evalsMax: 0.4, curating: 0.5, interp: 0.05, mentoring: 0.05, mentoringMax: 0.5, watching: 0.02 };
+/** What staff add before the Machine (exploit E4): each researcher hired into a room makes its runs teach more
+ *  (they choose what to try, whatever their role; the break room's morale helps), and clean data teaches more per run. */
+export const STAFF_FX = { insight: 0.02, clean: 0.5 };
 export const ROLE_INFO: Record<Role, string> = {
   runs: 'running training by hand', grading: 'grading runs (+0.5 judged/s each)', redteam: 'red-teaming the graders (−2% pressure each, up to −20%)',
   evals: 'writing evals (+4% judging strength each, up to +40%)', curating: 'curating data (+' + 0.5 + '× a curator\'s TB/s each)',
@@ -361,7 +364,8 @@ export function derive(s: State): Derived {
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
     D.aiShare = D.ai / D.gen;
-    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort);
+    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort)
+      * (1 + STAFF_FX.insight * x.res * G.morale) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1)
       * (gr(2) && GRAD.proofRooms.includes(x.k) ? 1 + GRAD.proofS : 1); // the proof checker
@@ -520,7 +524,7 @@ export function shortages(s: State, G: Derived): Shortage[] {
 // ---- buying ----
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
-  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand (+0.5 runs/s), and picks better experiments: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
@@ -535,7 +539,7 @@ export const BUY: Record<string, Upgrade> = {
   gens: { name: 'Add a generator', desc: () => '+' + RES.genMW + ' MW, enough for 6 racks. Fuel 0.25/s, and it needs cooling.', cost: s => big(120 * Math.pow(1.3, s.gens)), ok: s => s.gens < cap.gens(s), buy: s => s.gens++, n: s => s.gens, max: s => cap.gens(s) },
   powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => big(1500 * Math.pow(4, s.rlvl.power) * crew(s)), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
   experts: { name: 'Hire a domain expert', desc: () => '+15% judging strength everywhere and +0.3 grounding/s: humans checking real outcomes. Wage ' + WAGE.expert + '/s.', cost: s => big(1e9 * Math.pow(1.6, s.experts)), ok: s => s.experts < cap.experts(s), buy: s => s.experts++, n: s => s.experts, max: s => cap.experts(s) },
-  curators: { name: 'Hire a data curator', desc: s => '+' + RES.curatorTB + ' TB/s of cleaned public data, and cleaner data teaches fewer shortcuts (−3% pressure each, up to −30%; now −' + Math.round(derive(s).clean * 100) + '%). Wage ' + WAGE.curator + '/s.', cost: s => big(25 * Math.pow(1.22, s.curators || 0)), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
+  curators: { name: 'Hire a data curator', desc: s => '+' + RES.curatorTB + ' TB/s of cleaned public data, and cleaner data teaches fewer shortcuts and more per run (each: −3% pressure and +' + Math.round(3 * STAFF_FX.clean * 10) / 10 + '% progress, up to 30% and ' + Math.round(30 * STAFF_FX.clean) + '%; now −' + Math.round(derive(s).clean * 100) + '%). Wage ' + WAGE.curator + '/s.', cost: s => big(25 * Math.pow(1.22, s.curators || 0)), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
   license: { name: 'License a dataset', desc: s => '+' + fmt(RES.licTB * Math.pow(RES.licG, s.licenses || 0)) + ' TB/s of clean, licensed data.', cost: s => big(300 * Math.pow(2.6, s.licenses || 0)), ok: s => !!s.rooms.data && (s.licenses || 0) < RES.licMax, buy: s => s.licenses = (s.licenses || 0) + 1, n: s => s.licenses || 0, max: () => RES.licMax },
   crawler: { name: 'Run a web crawler', desc: s => '+' + fmt(RES.crawlTB * Math.pow(RES.crawlG, s.crawlers || 0)) + ' TB/s scraped from the web. Cheap, but messy data teaches the model shortcuts.', cost: s => big(80 * Math.pow(1.9, s.crawlers || 0)), ok: s => !!s.rooms.data && (s.crawlers || 0) < RES.crawlMax, buy: s => s.crawlers = (s.crawlers || 0) + 1, n: s => s.crawlers || 0, max: () => RES.crawlMax },
   dataRoom: { name: 'Expand the archive', desc: () => '+3 curator desks, more storage', cost: s => big(600 * Math.pow(8, s.rlvl.data || 0) * crew(s)), ok: s => !!s.rooms.data && (s.rlvl.data || 0) < 30, buy: s => s.rlvl.data = (s.rlvl.data || 0) + 1, n: s => s.rlvl.data || 0 },
