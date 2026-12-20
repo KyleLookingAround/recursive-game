@@ -222,6 +222,8 @@ export const cap = {
   chillers: (s: State) => s.rooms.cooling ? 3 + 3 * (s.rlvl.cooling || 0) : 0,
 };
 
+/** Capability past which a room's agents and its loop multiplier stop getting faster (rooms end the first run near 1e32). Past it only self-improvement grows, so the rates stay plain numbers however far "keep going" runs. */
+export const T_FAST = 1e100;
 export function derive(s: State): Derived {
   const G = {} as Derived;
   G.genMult = 1 + 0.5 * s.gen;
@@ -264,13 +266,13 @@ export function derive(s: State): Derived {
   G.loops = s.st.map(loopDepth);
   const pre = s.st.map(x => {
     if (!x.built) return null;
-    const lt = Math.log10(1 + x.T), D = { lt } as StationDerived;
-    D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, PR);
+    const lt = Math.log10(1 + x.T), D = { lt } as StationDerived, Tc = Math.min(x.T, T_FAST); // agents and the room multiplier stop speeding up at T_FAST
+    D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR);
     D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1) * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
     D.aiShare = D.ai / D.gen;
-    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + x.T, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort);
+    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort);
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1);
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
