@@ -13,8 +13,9 @@ Usage:  python3 tools/golden.py               compare; writes tests/out/golden.h
         python3 tools/golden.py --only NAME   one view
 
 The references are made with the Chrome for Testing build in tools/chrome-version (tools/chrome.sh fetches it;
-CI uses it). Symbols outside the page's own fonts fall back to system fonts, so CI installs the same Ubuntu font
-packages as the machine that made the references (see .github/workflows/check.yml).
+CI uses it) and with the repo's own font configuration, tools/golden-fonts/fonts.conf: rendering settings and
+fallback order come from fontconfig and differ between machines, so the browser gets this file instead of the
+system's. It reads six Ubuntu 24.04 font packages (FONT_DIRS); CI installs them.
 
 Covers: src/** (how the game looks; renders the Vite build in dist/)
 """
@@ -27,6 +28,9 @@ NEW = os.path.join(OUT, 'golden')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SEED = 1
 NOON, NIGHT = '2026-06-01T12:00:00Z', '2026-06-01T01:00:00Z'  # the lab's clock (night falls by the hour)
+FONTS = os.path.join(HERE, 'tools', 'golden-fonts', 'fonts.conf')
+FONT_DIRS = ['/usr/share/fonts/opentype/inter', '/usr/share/fonts/truetype/jetbrains-mono', '/usr/share/fonts/truetype/dejavu',
+             '/usr/share/fonts/truetype/noto', '/usr/share/fonts/truetype/freefont', '/usr/share/fonts/truetype/liberation']
 PIX_TOL = 8          # a pixel counts as changed if any channel moves by more than this
 FAIL_SHARE = 0.001   # a view fails if more than this share of its pixels changed
 
@@ -162,7 +166,11 @@ async def main():
     rows, failed = [], 0
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}
-        browser = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], **opts)
+        missing = [d for d in FONT_DIRS if not os.path.isdir(d)]
+        if missing:
+            print('golden fonts missing (renders will differ): ' + ', '.join(missing) + '\n  sudo apt-get install -y fonts-inter '
+                  'fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation')
+        browser = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], env={**os.environ, 'FONTCONFIG_FILE': FONTS}, **opts)
         pinned = open(os.path.join(HERE, 'tools', 'chrome-version')).read().strip()
         print(f'golden browser {browser.version}' + ('' if browser.version == pinned else
               f' (references were made with {pinned}: run with CHROME=$(tools/chrome.sh) for a fair comparison)'))

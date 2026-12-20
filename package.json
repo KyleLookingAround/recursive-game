@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node --input-type=module -e \"import { copyFileSync } from 'node:fs'; copyFileSync('dist/index.html', 'index.html')\"",
+    "build": "vite build",
     "check": "tsc --noEmit -p .",
     "test": "python3 test.py",
     "sim": "node src/sim/sim.ts",

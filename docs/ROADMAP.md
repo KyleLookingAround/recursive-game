@@ -15,7 +15,7 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 
 - **No length targets.** The game gets longer only as quality content is added. `docs/BALANCE.md` records the current pacing as a guard against accidental change, not as a goal.
 - **Switch to TypeScript with Vite, strict settings.** This is the first job, done together with the playbook's Phase 1 and the split of `ui.html` into modules. It does **not** need to be a single self-contained file.
-- **GitHub Pages is on**, currently deploying from `main` at the repo root (it serves the committed `index.html`). `.github/workflows/pages.yml` now builds with Vite and deploys to Pages from `main`; **ask the owner to switch Pages' Source to "GitHub Actions"** (it's a repo setting, so it's the owner's job). Until then `npm run build` keeps the root `index.html` in step and CI fails if it's stale. Only after the switch remove the built output from git.
+- **GitHub Pages is on** and deploys from `main` through `.github/workflows/pages.yml` (Source: GitHub Actions, switched by the owner on 20 Dec 2026). The built `index.html` is no longer committed: `dist/` and the old root `index.html` are git-ignored.
 - **Streams:** one session for Phase 1 (including the TypeScript switch). Then two streams: balance and content, and lab visuals. The coordinator does review and QA at first.
 - **The lab manager auto-buyer is allowed.** No need to ask before building it.
 - **Pillow is approved for tests only** (image diffs in the golden screens and test reports). It never ships in the game.
