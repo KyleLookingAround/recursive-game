@@ -395,6 +395,21 @@ async def inspector(browser, saves):
     return out
 
 
+async def crawler(browser, saves):
+    """The crawler dishes stand with the crawlers and turn only while they run."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    a = await p.ev("()=>__crawler()"); await p.step(60); b = await p.ev("()=>__crawler()")
+    crawlers = await p.ev("()=>__g().s.crawlers")
+    if crawlers and not a['dishes']: out.append(f'crawler: {crawlers} crawlers but no dish')
+    if a['dishes'] and abs(b['angle'] - a['angle']) < 0.05: out.append('crawler: the dish does not turn while crawlers run')
+    await p.ev("()=>{__g().s.crawlers=0}"); await p.step(2); a = await p.ev("()=>__crawler()"); await p.step(60); b = await p.ev("()=>__crawler()")
+    if a['dishes'] or b['angle'] != a['angle']: out.append('crawler: a dish stands or turns with no crawlers')
+    await p.ctx.close()
+    print('ui crawler   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def plant(browser, saves):
     """The water tower's level follows supply against use, and the cooling towers steam only with compute in use."""
     out = []
@@ -444,6 +459,7 @@ async def run(browser, url=None):
     problems += await plant(browser, saves)
     problems += await bus(browser, saves)
     problems += await inspector(browser, saves)
+    problems += await crawler(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:

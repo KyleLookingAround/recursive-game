@@ -115,6 +115,15 @@ the visible lab or over the room it announces.
 - `ui_check` (`ui inspector`): no car without an audit, the car parks with two auditors out, leaves, and stays longer
   at a dishonest lab (35 s against 53 s on the 200 minute save). Shots: `sketches/shots/inspector-car*.png`.
 
+### Crawler dishes (20 Dec 2026)
+
+- Web crawlers now show (`src/ui/crawler.ts`): dishes on the strip under the data archive, outside the south wall,
+  one with the first crawler, two at 8, three at 30, each cabled into the archive. They turn while crawlers run,
+  faster with more (`0.35 + 0.25·log2(1 + crawlers)` rad/s). In the default view they sit low, partly under the zoom
+  pill; they read when the player pans down to the campus.
+- `ui_check` (`ui crawler`): dishes with crawlers, turning; none and still without. Shot:
+  `sketches/shots/crawler-dishes.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
