@@ -68,7 +68,7 @@ flowchart LR
 | 29 | **Six rooms**: Games, Robot hand, Translation, Lab science, Theorem proving, Forecasting (one drop each) | L | balance and content | C | | Grows the first run to 16 rooms; each brings real cheats. |
 | 30 | **Interpretability lab**: bench highlights for studied rooms, costing compute | M | balance and content | C | | A lever for the late-grading worry (Round 4) and a pillar fit. |
 | 31 | **Red team room** | M | balance and content | C | | Turns shortcut events into a managed system. |
-| 32 | **Compute threshold and inspector visits** | M | balance and content | C | ⚑ real law as a mechanic, or fictional? | Ties the Epoch counter to a real-world line; gives honesty a payoff before the ending. |
+| 32 | **Compute threshold and inspector visits** | M | balance and content | C | fictional regulator (owner decision) | Ties the Epoch counter to a regulatory line; gives honesty a payoff before the ending. |
 | 33 | **Machine needs 10 looping rooms**; Act IV to V pacing pass | M | balance and content | C | | Makes the new rooms matter; locks R2 budgets. |
 | 34 | **Late-game grading check** (Round 4): with items 30 to 31 in, re-measure judged share from 3.5 h | S | review and QA | C | | Round 4 asked whether it feels hopeless; the levers should answer it. |
 | 35 | **Wall screens for the six rooms** | M | lab visuals | C | | Screens show live training: a pillar. |

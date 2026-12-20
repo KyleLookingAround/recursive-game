@@ -98,7 +98,7 @@ Wall screens (lab visuals stream): Code repair scrolls a test list going green; 
 ### Real compute timeline (Epoch, planned in NOTES.md)
 
 - **Data:** `tools/data/epoch.ts` trims Epoch AI's "Data on AI models" (CC BY 4.0) to name, year, training compute (FLOP) and power, and writes `src/data/epoch.ts`. Credit Epoch AI in the credits. ([Epoch data](https://epoch.ai/data/notable-ai-models))
-- **Mechanic:** the lab keeps a cumulative **training compute** counter in FLOP: compute × time × a fixed scale. The scale is chosen so that, on the casual profile, the lab passes AlexNet in Act II, GPT-3 in Act III, the EU AI Act line (10^25 FLOP, [Article 51](https://artificialintelligenceact.eu/article/51/)) early in Act IV, and the current frontier at about the Machine. After that the counter leaves real history behind, which is itself a note.
+- **Mechanic:** the lab keeps a cumulative **training compute** counter in FLOP: compute × time × a fixed scale. The scale is chosen so that, on the casual profile, the lab passes AlexNet in Act II, GPT-3 in Act III, a fictional regulator's threshold early in Act IV, and the current frontier at about the Machine. After that the counter leaves real history behind, which is itself a note.
 - **Refresh:** rerun the data script each release; new frontier models move the "frontier" milestone without touching rules.
 - **Milestone notes** (values filled from the CSV at build time; only GPT-3's is quoted here, from its paper):
 
@@ -106,7 +106,7 @@ Wall screens (lab visuals stream): Code repair scrolls a test list going green; 
 |---|---|---|
 | AlexNet | "Real world: our training compute just passed AlexNet's, the 2012 image model that started the rush." | Epoch CSV |
 | GPT-3 | "Real world: we have now used more compute than GPT-3's training, about 3.1×10^23 operations in 2020." | [Brown et al. 2020](https://arxiv.org/abs/2005.14165) |
-| 10^25 FLOP | "Past this line, EU law presumes a model may carry systemic risk. An inspector has asked to visit." | [AI Act Art. 51](https://artificialintelligenceact.eu/article/51/) |
+| fictional threshold | "We passed the line in the regulations. An inspector has asked to visit." | fictional (owner decision) |
 | frontier | "Real world: frontier training compute has grown about 4 to 5 times a year. We are at the edge of the chart." | [Epoch AI](https://epoch.ai/blog/training-compute-of-frontier-ai-models-grows-by-4-5x-per-year) |
 | beyond | "The chart stops here. Nobody has trained anything bigger. We are training something bigger." | |
 
@@ -166,7 +166,7 @@ Today: anomaly, new grader proposal, red team shortcut, spare GPUs, expert counc
 | III | **Paper deadline**: publish now or check again | publish (money, risk of audit) or check |
 | III | **Grader burnout**: graders want a day off | give it (slower now, faster after) or push |
 | IV | **The model asks for more compute** to "check its own work" | grant (judging up, pressure up) or refuse |
-| IV | **Inspector visit** (after 10^25 FLOP) | open the books (pause; pays if honest) or delay (fake progress risk) |
+| IV | **Inspector visit** (after the fictional threshold) | open the books (pause; pays if honest) or delay (fake progress risk) |
 | IV | **Interpretability finding**: a part that fires only under grading | retrain the room (lose 10% of its progress) or note it |
 | IV | **Grid connection queue**: new power in months | pay to jump the queue, or build generators |
 | Era 1 | **Power station deal**: restart an old reactor for the lab | big energy, long build time |
@@ -218,7 +218,7 @@ Round 4 asks for a few milestones with a toast and a note. The first ten are mil
 | m.search | It decides | first room on Search | Act III |
 | m.second | Across the road | second building opened | Act III |
 | m.loop | It teaches itself | first room on Loop | Act IV |
-| m.threshold | On the record | passed 10^25 FLOP | Act IV |
+| m.threshold | On the record | passed the regulator's threshold | Act IV |
 | m.machine | The Machine | Machine built | Act V |
 | m.era | era names | each era reached | eras |
 | m.omega | Omega | the ending | eras |

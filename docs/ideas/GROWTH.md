@@ -94,7 +94,7 @@ The new mechanics in Acts III and IV are the "model games its graders" pillar ma
 - **Evals division (Act III).** Each room's test set slowly leaks into training data (contamination). A leaked set over-reports progress: fake progress grows without any cheat being accepted. Refreshing a held-out set costs money and grader time. Real-world basis: GSM1k found accuracy drops of up to 8 to 13 points on fresh copies of a maths benchmark ([Zhang et al. 2024](https://arxiv.org/abs/2405.00332)); SWE-bench Verified is a human-checked subset built because the original had flawed tests ([OpenAI](https://openai.com/index/introducing-swe-bench-verified/)).
 - **Red team (Act IV).** Staff who hunt for cheats before they ship. They turn a room's future "the model found a shortcut" events into patched holes, at a wage.
 - **Interpretability (Act IV).** A lab that "looks inside". On the bench, it highlights the tell of a cheat for rooms you have studied (a dashed outline round the wire that skips the gates). It costs compute per highlight. Basis: circuits work ([Olah et al. 2020, Distill](https://distill.pub/2020/circuits/zoom-in/)) and automated neuron explanations ([OpenAI 2023](https://openai.com/index/language-models-can-explain-neurons-in-language-models/)). It also models the warning that pressure on a monitor teaches hiding: if you punish what it finds too hard, cheats get harder to see ([OpenAI CoT monitoring, 2025](https://openai.com/index/chain-of-thought-monitoring/)).
-- **Compute threshold and regulator (Act IV).** A cumulative-compute counter in FLOP (the Epoch timeline, `CONTENT.md`). Passing a threshold modelled on the EU AI Act's 10^25 FLOP presumption ([Article 51](https://artificialintelligenceact.eu/article/51/)) brings inspector visits: outside audits that pay well if the lab is honest and cost a pause if not.
+- **Compute threshold and regulator (Act IV).** A cumulative-compute counter in FLOP (the Epoch timeline, `CONTENT.md`). Passing a fictional regulator's threshold brings inspector visits: outside audits that pay well if the lab is honest and cost a pause if not.
 
 The Machine needs **10 looping rooms** (today 6 of 8), so the extra rooms matter.
 
@@ -135,7 +135,7 @@ Rules that go with the table:
 
 ### Layer 1: universes (the reset that exists today, made worth doing)
 
-"Begin a new universe" stays the first reset, at the ending, as today. Two changes make it worth doing more than once.
+"Begin a new universe" is the first reset. It opens at the ending, as today, and also after the Machine for players who stall, with fewer lessons for leaving early. Two changes make it worth doing more than once.
 
 **1. A currency: lessons.** At reset, earn lessons from the run's peak capability, on a diminishing curve, for example `lessons = floor((log10(peak T) − 15)²)` (tune in the sim). Pushing past Omega (the "keep going" button) still pays, but slowly, as in Cookie Clicker. Lessons buy permanent upgrades on a small tree (about 30 nodes over the whole game), for example:
 
@@ -332,13 +332,13 @@ interface Save {
 - A **whisper-rate check**: no more than one whisper per 45 game minutes in the first run (WHISPER.md).
 - Fast-forward cost: ×50 at 10 ticks a second is 500 ticks a second on a phone. `derive()` must be cheap (cache what changes only on purchase), and fast-forward may batch ticks while drawing at a lower rate.
 
-## Owner decisions this plan needs
+## Owner decisions
 
-1. **Length of the first run.** About 9 game hours to the Machine and 14 to Omega for a casual player, up from 3.3 and 5. Or a shorter first run?
-2. **Bank numbers.** Cap 8 h rising to 24 h; speeds ×2, ×5, ×20, then ×50.
-3. **Depth layer.** Light re-skin first, or hold it until universes are proven?
-4. **Room pool.** Is it fine that later universes swap rooms in and out, rather than every run having every room?
-5. **The regulator.** It uses a real law (the EU AI Act threshold) as a game mechanic. Fine, or keep it fictional?
-6. **The whisper.** Approve the thesis and the rules of restraint in `WHISPER.md`, including the blank author line at the ending and in the credits.
-7. **Release phases.** Approve the release order (R0 to R5) and the rule that a shipped segment's pacing budget is fixed unless the owner reopens it.
-8. **When the first reset opens.** At the ending only (as today, and as the Round 3 research suggested), or also earlier after the Machine for players who stall?
+Decided on 20 Dec 2026:
+
+1. **No length targets.** The game gets longer only as quality content is added. The hour figures in this plan are estimates, not goals. The balance check guards against *accidental* pacing changes; a change that adds content may move the table, and updates it in the same commit.
+2. **The whisper is approved as written,** including the rules of restraint and the blank "Author:" line at the ending and in the credits.
+3. **The regulator is fictional.** Invent its name and its compute threshold. Don't use the EU AI Act or any real law as a mechanic. Real compute milestones (AlexNet, GPT-3, the frontier) from the Epoch timeline stay real.
+4. **The first reset also opens after the Machine,** for players who stall. Leaving early gives fewer lessons than finishing the run.
+
+Still open: bank numbers (cap and speeds), the depth layer (light re-skin first, or wait), the room pool, and the release order with fixed pacing budgets. Until the owner decides, use the proposals above as defaults.
