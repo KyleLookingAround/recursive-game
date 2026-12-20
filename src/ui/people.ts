@@ -7,6 +7,7 @@ import { COL } from './colours.ts';
 import { LAY, SPINE, TS, doorOf, spotsOf } from './layout.ts';
 import { isIn } from './lights.ts';
 import { mon } from './rooms.ts';
+import { stepCampus } from './campus.ts';
 import { owed, queueEnd, setOnRun, stepTraffic, takeDropped } from './traffic.ts';
 import { BAD, CR, CRI, DIM, GOOD, OR, OR2, cpick, s } from './state.ts';
 /* ---- people: everyone moves for a reason ---- */
@@ -90,7 +91,7 @@ export function dispatch(dt: number,G: Derived){lastG=G;
     const arrive=()=>{pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:COL.mu);afterGrading(x.k,real,caught);};
     if(res)go(res,'grading',ib[0]-.3+CR()*.3,ib[1]-.2,'paper',()=>act(res,1.2,null,()=>{arrive();goHome(res);}));
     else if(x.auto>=1)owed[x.k]=Math.min(3,owed[x.k]+1);});  // the room's next run cart brings the verdict
-  stepTraffic(dt,G);if(takeDropped()){const r=LAY.grading;pop(queueEnd(),r.y+r.h+.2,'unjudged',DIM);}
+  stepTraffic(dt,G);stepCampus(dt,G);if(takeDropped()){const r=LAY.grading;pop(queueEnd(),r.y+r.h+.2,'unjudged',DIM);}
   // data: curators carry drives from the archive to training rooms; crawlers fetch from outside
   if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room='s'+x.k,r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+3.4,c=idle('cur');
       if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data',COL.data);goHome(c);}));}
