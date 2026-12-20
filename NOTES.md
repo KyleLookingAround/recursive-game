@@ -8,7 +8,7 @@ These notes are for whoever works on it next, a person or a session. Read them b
 
 The user's instruction to the next session is "go". That means **continue the playtest-and-improve loop**:
 
-1. **Set up** (once): `pip install playwright && python3 -m playwright install chromium` (skip if Chrome is at `/usr/bin/google-chrome`, or set `CHROME=/path/to/chrome`). Node 18+ is needed for `sim.js`.
+1. **Set up** (once): `pip install playwright && python3 -m playwright install chromium` (skip if Chrome is at `/usr/bin/google-chrome`, or set `CHROME=/path/to/chrome`). Node 18+ is needed for `sim.js`. Switch on the commit-message hook with `git config core.hooksPath .githooks`: `.githooks/commit-msg` rejects messages that mention AI tools or carry `Co-authored-by` or "Generated with" lines.
 2. **Baseline:** run `python3 test.py --sims`. Everything should pass, and the sims must match `docs/BALANCE.md` within its tolerance.
 3. **Play a round.** Use `tools/playtest/` (see "Playtest tools") to play a fresh game for 5 to 10 minutes and a couple of saved states (`node state.js <minutes>`). Look at the screenshots yourself: judge how it looks and feels as well as whether it works.
 4. **Write findings** under a new "Round N" heading in the playtest log below, then pick the most valuable fixes and improvements. Prefer the user's backlog priorities.
