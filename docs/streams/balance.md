@@ -58,3 +58,11 @@ Replace the last argument of `modal(...)` in `showIntro` with `INTRO_CREDIT` fro
 ### R8. Fixed-step rules in the page loop (platform: `src/ui/main.ts`). Done, at platform's request
 
 Architecture decision 1 is in the rules: `advance(s, ms)` in `src/sim/logic.ts` runs whole 0.1 s ticks (`TICK`) and carries the remainder in `s.acc`; it runs at most `MAX_TICKS` (a minute) per call and returns the ticks run. The sim, the balance runner and now the frame loop use it: platform's adapter in `src/ui/main.ts` is replaced by the import (the call `advance(s, spend(ui.bank, dt, liveSpeed())*1000)` is unchanged). `liveSpeed()` also returns 1 while `s.crunch > 0`, so a crunch's 30 s are real seconds under fast-forward. `tests/advance.test.ts` checks that 60 fps frames, uneven frames and whole seconds give the same game. `src/ui/away.ts` is deleted (banked time replaced it).
+
+### R9. Swipe bench: the playtest helper (platform: `tools/playtest/helpers.py`)
+
+The bench is a stack of cards now, one run per card, in every mode. `#bReal` passes the top card and `#bHack` catches it (in mode C the call is about the run; disagreeing with the Machine's verdict counts as an overrule). `__g().round.i` is the index of the top card, and the round scores itself when the last card goes. `#bGo` is no longer rendered (its handler still passes every remaining card if a `#bGo` is clicked). Please change `play()` so every mode answers card by card: `for h in st['r'][i:]: click('#bHack' if call else '#bReal'); wait 120 ms`, and drop the canvas taps and the `#bGo` click.
+
+### R10. Swipe bench: the look (lab visuals)
+
+Please review the card stack in `src/ui/bench.ts` (`drawCard`, `stamp`, `verdict`, the result chips). It draws only inside `#bc`, so nothing else moves. Two things are on your side: `#bc` gets `touch-action:none` inline from bench.ts (the bench owns sideways drags; you may prefer to move it into `.bc` in styles.css), and the stamp words PASS and CATCH plus the button labels `‹ Hack` and `Real ›` are open to your wording. Later "which is better?" items (docs/ideas/CONTENT.md) will be a card with two answers side by side that the player swipes toward the better one; it needs a frame that is plainly different from a run card (for example a split card in a different edge colour).
