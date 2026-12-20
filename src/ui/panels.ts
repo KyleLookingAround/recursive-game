@@ -6,7 +6,7 @@ import * as logic from '../sim/logic.ts';
    before and after they land: without them it keeps its own reveals, hints and gauges. */
 type Beat = { id: string; hint?: string; note?: string };
 type Hud = { money: boolean; track: boolean; resbar: boolean; fake: boolean; crunch: boolean; ground: boolean; gauges: Record<string, boolean> };
-const RULES=logic as unknown as { BEATS?: Beat[]; hudShown?: (s: unknown) => Hud; shortages?: (s: unknown, G: Derived) => { kind: string; msg: string }[] };
+const RULES=logic as unknown as { takeToast?: (s: unknown) => string | null; BEATS?: Beat[]; hudShown?: (s: unknown) => Hud; shortages?: (s: unknown, G: Derived) => { kind: string; msg: string }[] };
 const hinted: Record<string, boolean>={};
 import { renderBench } from './bench.ts';
 import { roomName, siteCost } from './layout.ts';
@@ -135,6 +135,7 @@ export const TRACK=['train','automate','self-improve','machine','omega'];
 export function updTrack(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});const k=cur+'',memo=updTrack as { k?: string };if(memo.k===k)return;memo.k=k;
   $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
 export function updUI(G: Derived){updReveals(G);levelUps(G);
+  if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
   $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income>=0?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income<0||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake,crunch:!!s.rv.crunch,ground:!!s.rv.ground};
   vis($('compBox'),H.money);vis($('chipFake'),H.fake);vis($('chipR'),H.ground);vis($('crunch'),H.crunch);
