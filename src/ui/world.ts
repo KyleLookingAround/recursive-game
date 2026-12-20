@@ -11,7 +11,7 @@ import type { Visible } from './layout.ts';
 import { buzz, toast } from './modals.ts';
 import { openRoom, openSite } from './panels.ts';
 import { drawExtras, drawPerson, people, pop } from './people.ts';
-import { drawBuildFx, drawRoom, stars } from './rooms.ts';
+import { buildFx, drawBuildFx, drawRoom, mon, stars } from './rooms.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[3,30.9],[15,30.8]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
@@ -53,14 +53,34 @@ export function bounds(V: Visible[]){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;V.forEach
 export let benchCover=0;
 export function setBenchCover(v: number){benchCover=v;}
 
-export function drawLab(now: number,dt: number,G: Derived){const[W,H]=dims.l||[0,0];if(!W)return;const c=lx;const V=visibleRooms();const[b0,b1,b2,b3]=bounds(V);const bw=(b2-b0)*TS,bh=(b3-b1)*TS;
+/* The auto camera never rescales as the lab grows: its scale fits the whole building's width (every plot is a slot
+   that was already on screen). It shows the building from the top, or all of it when it fits, and only pans to bring
+   a room being built out from under the bench. Hint toasts sit at the edge of the visible lab away from the room
+   that is announcing something (being built, or its screen glowing after a level or an automation). */
+export const FULLW=(SPINE[1]-SPINE[0])*TS+2*1.2*TS,TOPY=-2.3*TS;
+export let autoY=TOPY,focus: string | null=null;
+let toastKey='';
+/** The visible lab's top and bottom in world px (the bench covers the rest). */
+export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
+function placeToast(W: number,H: number,Hv: number){const lab=$('lab').getBoundingClientRect();let low=false;
+  for(const id in buildFx){const r=LAY[id];if((r.y+r.h/2)*TS>cam.y+Hv/cam.s/2)low=true;}
+  for(let k=0;k<mon.length;k++){if(mon[k].flash<=0)continue;const r=LAY['s'+k];if(r&&(r.y+r.h/2)*TS>cam.y+Hv/cam.s/2)low=true;}
+  const key=W+','+Hv+','+low+','+Math.round(lab.top);if(key===toastKey)return;toastKey=key;const t=$('toast');
+  t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
+  if(low){t.style.top=(lab.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+Math.min(H,Hv)+1.5)+8)+'px';}}
+export function drawLab(now: number,dt: number,G: Derived){const[W,H]=dims.l||[0,0];if(!W)return;const c=lx;const V=visibleRooms();const[,b1,,b3]=bounds(V);
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;
-  if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
-  else{const ts=clamp(Math.min(W/bw,Hv/bh),.78,2.3);cam.s+=(ts-cam.s)*Math.min(1,dt*2.5);
-  const cw=W/cam.s,ch=Hv/cam.s;let tx=(b0*TS+b2*TS)/2-cw/2,ty=(b1*TS+b3*TS)/2-ch/2;
-  if(bw>cw){tx=clamp(cam.ux,b0*TS,b2*TS-cw);}else cam.ux=tx;
-  if(bh>ch){ty=clamp(cam.uy,b1*TS,b3*TS-ch);}else cam.uy=ty;
-  cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
+  for(const id in buildFx)if(buildFx[id]>.9)focus=id;
+  if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
+    if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,ch=Hv/cam.ts;if(y1>cam.uy+ch)cam.uy=y1-ch;if(y0<cam.uy)cam.uy=y0;focus=null;}
+    clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
+  else{const ts=clamp(W/FULLW,.55,2.3),cw=W/ts,ch=Hv/ts,wh=WORLD.y1-WORLD.y0;cam.s=ts;
+    if(wh<=ch)autoY=WORLD.y0-(ch-wh)/2;
+    else{if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>autoY+ch)autoY=y1-ch;if(y0<autoY)autoY=y0;focus=null;}
+      const lo=b3*TS-ch,hi=b1*TS;autoY=lo<=hi?clamp(autoY,lo,hi):clamp(autoY,hi,lo);}
+    const tx=((SPINE[0]+SPINE[1])/2)*TS-cw/2;cam.ux=tx;cam.uy=autoY;
+    cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(autoY-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
+  placeToast(W,H,Hv);
   $('zFit').classList.toggle('on',!!cam.user);
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,W,H);
   c.save();c.scale(cam.s,cam.s);c.translate(-cam.x,-cam.y);

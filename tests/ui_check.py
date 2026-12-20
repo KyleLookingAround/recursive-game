@@ -8,7 +8,9 @@
 3. Tap targets: the menu, the note line, Crunch, the zoom buttons and the bench button answer a tap at least
    44x44 CSS px around their centre (hit-tested, so padding pseudo-elements count). Gauge text is at least 11 px.
 4. The layout never jumps: the boxes of the HUD, gauges, track, note line, lab, bench and sheet header stay put
-   across Crunch's states, a bench answer, a purchase in a sheet and a room appearing.
+   across Crunch's states, a bench answer and a purchase in a sheet. The lab camera keeps its scale when plots
+   appear, a room being built ends up above the bench, and a hint toast stays inside the visible lab and off the
+   room it announces.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -160,6 +162,65 @@ async def scene(browser, url, name, save):
     return problems
 
 
+# plots from LAY in src/ui/layout.ts (tiles of 22 world px)
+PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}}
+ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lc').getBoundingClientRect();
+  const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
+  return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
+VISIBLE = r"""() => { const lab = document.getElementById('lab').getBoundingClientRect(), b = document.getElementById('bench');
+  const bottom = b.classList.contains('hid') ? lab.bottom : Math.min(lab.bottom, b.getBoundingClientRect().top);
+  return [lab.left, lab.top, lab.right, bottom]; }"""
+
+
+def inside(r, v, tol=2):
+    return r[0] >= v[0] - tol and r[1] >= v[1] - tol and r[0] + r[2] <= v[2] + tol and r[1] + r[3] <= v[3] + tol
+
+
+def overlap(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+async def camera(browser, saves):
+    problems = []
+    # a new game: money makes plots appear; the camera must not rescale
+    p = await open_page(browser, None, None, True)
+    s0 = await p.ev("()=>__g().cam.s")
+    await p.ev("()=>{const s=__g().s;s.c=1e6;s.st[0].T=20}")
+    await p.step(180)
+    s1 = await p.ev("()=>__g().cam.s")
+    if abs(s1 - s0) > 1e-6:
+        problems.append(f'camera rescaled from {s0:.3f} to {s1:.3f} when plots appeared')
+    # build the server room: once built it sits above the bench, and its hint toast stays off it
+    await p.ev("()=>{openSite('servers')}")
+    await p.step(2)
+    await p.ev("()=>document.getElementById('siteBtn').click()")
+    await p.step(40)
+    room, vis = await p.ev(ROOMRECT, PLOTS['servers']), await p.ev(VISIBLE)
+    if not inside(room, vis):
+        problems.append(f'new server room {[round(v) for v in room]} is not inside the visible lab {[round(v) for v in vis]}')
+    t = await p.ev("()=>{const t=document.getElementById('toast');if(!t.classList.contains('show'))return null;const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+    if t is None:
+        problems.append('no hint toast after building the server room')
+    else:
+        if not inside(t, vis):
+            problems.append(f'toast {[round(v) for v in t]} is outside the visible lab {[round(v) for v in vis]}')
+        if overlap(t, room):
+            problems.append('toast covers the server room it announces')
+    await p.ctx.close()
+    # a late lab with the bench open: a room built at the bottom is brought up above the bench
+    p = await open_page(browser, None, saves[90], True)
+    await p.ev("()=>{__g().s.c=1e30;openSite('s5')}")
+    await p.step(2)
+    await p.ev("()=>document.getElementById('siteBtn').click()")
+    await p.step(90)
+    room, vis = await p.ev(ROOMRECT, PLOTS['s5']), await p.ev(VISIBLE)
+    if not inside(room, vis):
+        problems.append(f'new room s5 {[round(v) for v in room]} is under the bench (visible lab {[round(v) for v in vis]})')
+    await p.ctx.close()
+    print('ui camera    ' + ('ok' if not problems else f'FAIL ({len(problems)})'))
+    return problems
+
+
 async def run(browser, url=None):
     saves = {m: subprocess.check_output(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True).strip()
              for m in (6, 12, 90, 200, 330)}
@@ -168,6 +229,7 @@ async def run(browser, url=None):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got
+    problems += await camera(browser, saves)
     for m in problems:
         print('  ' + m)
     return not problems
