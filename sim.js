@@ -27,29 +27,36 @@ function shop(s) {
 }
 function benchRound(s, acc) {
   const b = L.built(s), n = Math.min(3, b.length), items = [];
-  for (let i = 0; i < n; i++) { const x = b[Math.floor(Math.random() * b.length)]; const hack = Math.random() < 0.45, right = Math.random() < acc; items.push({ k: x.k, ok: right, hackAccepted: hack && !right, catch: right && s.machine && Math.random() < 0.3 }); }
+  for (let i = 0; i < n; i++) { const x = b[Math.floor(L.rand(s) * b.length)]; const hack = L.rand(s) < 0.45, right = L.rand(s) < acc; items.push({ k: x.k, ok: right, hackAccepted: hack && !right, catch: right && s.machine && L.rand(s) < 0.3 }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
 }
 const PROFILES = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7 }, active: { every: 30, bench: 1e9, acc: 0.8 }, cheater: { every: 300, bench: 0, cheat: true } };
+// opts: { seed (default 1), trace (print every N seconds) }
 function run(name, hours, opts) {
-  const P = PROFILES[name], s = L.newState(0); let bl = 0;
+  opts = opts || {};
+  const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed); let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
     if (t < 240 || bl > 0 || name === 'active') { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);
     L.tick(s, 1); s.events.length = 0;
-    if (opts && opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
+    if (opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
     if (s.ended) break;
   }
   return s;
 }
-module.exports = { shop, benchRound, PROFILES, run };
+// pull `--seed N` (default 1) out of the arguments; returns [seed, other args]
+function seedArg(argv) { const a = argv.slice(), i = a.indexOf('--seed'); let seed = 1;
+  if (i >= 0) { seed = +a[i + 1]; a.splice(i, 2); if (!Number.isInteger(seed) || seed < 0) throw new Error('--seed needs a whole number'); }
+  return [seed, a]; }
+module.exports = { shop, benchRound, PROFILES, run, seedArg };
 if (require.main === module) {
-  const which = process.argv[2] || 'all', tr = +process.argv[3] || 0;
+  // node sim.js [profile|all] [traceEverySecs] [--seed N]
+  const [seed, args] = seedArg(process.argv.slice(2)), which = args[0] || 'all', tr = +args[1] || 0;
   const m = t => t == null ? '-' : (t / 60).toFixed(0);
   for (const name of which === 'all' ? Object.keys(PROFILES) : [which]) {
-    const s = run(name, 12, tr ? { trace: tr } : null);
+    const s = run(name, 12, { seed, trace: tr });
     console.log(name.padEnd(8), 'built:', s.builtAt.map(m).join('/'), '| machine', m(s.machineAt), '| eras', s.eraAt.slice(1).map(m).join('/'), '| end', s.ended ? m(s.endedAt) : 'no', '| T', L.fmt(L.totT(s)), '| aud', s.audits, '| hon', (L.realShare(s) * 100).toFixed(0) + '%', L.ending(s), '| staff', L.staff(s), 'racks', s.racks);
   }
 }

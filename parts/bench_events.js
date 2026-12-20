@@ -17,7 +17,7 @@ function submit(){const r=round;r.done=true;const its=[];let acc=0;
   its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
   let msg=all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
   if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';if(g.R)msg+=' · +'+fmt(g.R)+' grounding';
-  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){note('firstHack');if(s.rounds>6)note(SID[caught.st]==='sort'?'fieldSort':'fieldMaze');if(R()<.6)msg+='<br><span style="color:var(--mu)">'+pick(EXCUSES[caught.kind==='tamper'?'tamper':SID[caught.st]])+'</span>';}
+  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){note('firstHack');if(s.rounds>6)note(SID[caught.st]==='sort'?'fieldSort':'fieldMaze');if(CR()<.6)msg+='<br><span style="color:var(--mu)">'+cpick(EXCUSES[caught.kind==='tamper'?'tamper':SID[caught.st]])+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
   setTimeout(newRound,all?1200:2000);}
 function drawBench(dt){const[W,H]=dims.b||[0,0];if(!W||!round||!ui.open)return;const c=bx;c.clearRect(0,0,W,H);round.t=Math.min(1,round.t+dt/.9);const n=round.items.length,tw=W/n;

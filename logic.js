@@ -37,17 +37,25 @@ const RES = { gridMW: 20, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL
 const licSupply = n => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
 const crawlSupply = n => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
 const WAGE = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
-function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+// seeded randomness: every draw that can change the game comes from s.rng, so the same seed plays out the same
+function freshSeed() { return (Math.random() * 0x100000000) >>> 0; } // the one Math.random in the rules
+function rand(s) {                       // advances s.rng; returns [0, 1)
+  let t = (s.rng = (s.rng + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function gauss(s) { let u = 0; while (!u) u = rand(s); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand(s)); }
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 const CS = k => Math.pow(15, k);
 const VAL = k => Math.pow(5, k);
 const BUILD = k => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
 
 function newStation(k) { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
-function newState(gen) {
+function newState(gen, seed) {
   gen = gen || 0;
   return {
-    ver: 8, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
+    ver: 9, rng: seed == null ? freshSeed() : seed >>> 0, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
     rooms: { office: 1, grading: 1 }, rlvl: { grading: 0, servers: 0, power: 0, data: 0, cooling: 0 },
     data: 300, curators: 0, licenses: 0, crawlers: 0, chillers: 0, recyc: 0, gpu: 0,
     graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
@@ -63,10 +71,11 @@ const totP = s => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
 const looping = s => s.st.filter(x => x.built && x.auto >= 3).length;
 const researchers = s => s.st.reduce((a, x) => a + x.res, 0);
 const staff = s => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
-// older saves: add the resource fields
+// older saves: v8 adds the resource fields, v9 the random seed
 function upgrade(s) { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
   if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
-  if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; } return s; }
+  if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; }
+  if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; } return s; }
 // capacities: desks, racks and generators per room level
 const cap = {
   res: x => 2 + 2 * x.lvl,
@@ -250,10 +259,10 @@ function tick(s, dt) {
   s.R += G.groundRate * dt;
   if (s.firstAuto != null && !s.ended) { s.hon += (prox > 0 ? real / prox : 1) * dt; s.honT += dt; }
   const T = totT(s), P = totP(s), gap = P > 0 ? (P - T) / P : 0;
-  if (P > 60 && s.grace <= 0 && gap > 0.4 && Math.random() < (gap - 0.4) * 0.4 * dt) audit(s, false);
+  if (P > 60 && s.grace <= 0 && gap > 0.4 && rand(s) < (gap - 0.4) * 0.4 * dt) audit(s, false);
   if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r = {};
       if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
-      else if (Math.random() < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
+      else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
       s.rsiCycles++; ev(s, 'cycle', r); } }
   if (s.machine && s.era < ERAS.length - 1 && T >= ERAS[s.era + 1].T) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
   if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
@@ -270,4 +279,4 @@ function fmt(n) {
   const e = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)), v = n / Math.pow(1000, e);
   return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + SUF[e];
 }
-if (typeof module !== 'undefined') module.exports = { RES, upgrade, licSupply, crawlSupply, NS, TIERS, AUTO, ERAS, ROOMS, WAGE, MACHINE_NEED, MACHINE_COST, CS, VAL, BUILD, cap, newState, derive, BUY, canBuy, buy, costOf, autoCost, canAuto, doAuto, canBuild, build, roomAvail, canRoom, buildRoom, buildMachine, crunch, audit, gradeRound, tick, realShare, ending, fmt, clamp, totT, totP, looping, built, researchers, staff };
+if (typeof module !== 'undefined') module.exports = { RES, rand, freshSeed, gauss, upgrade, licSupply, crawlSupply, NS, TIERS, AUTO, ERAS, ROOMS, WAGE, MACHINE_NEED, MACHINE_COST, CS, VAL, BUILD, cap, newState, derive, BUY, canBuy, buy, costOf, autoCost, canAuto, doAuto, canBuild, build, roomAvail, canRoom, buildRoom, buildMachine, crunch, audit, gradeRound, tick, realShare, ending, fmt, clamp, totT, totP, looping, built, researchers, staff };

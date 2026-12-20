@@ -176,17 +176,25 @@ const RES = { gridMW: 20, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL
 const licSupply = n => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
 const crawlSupply = n => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
 const WAGE = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
-function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+// seeded randomness: every draw that can change the game comes from s.rng, so the same seed plays out the same
+function freshSeed() { return (Math.random() * 0x100000000) >>> 0; } // the one Math.random in the rules
+function rand(s) {                       // advances s.rng; returns [0, 1)
+  let t = (s.rng = (s.rng + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function gauss(s) { let u = 0; while (!u) u = rand(s); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand(s)); }
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 const CS = k => Math.pow(15, k);
 const VAL = k => Math.pow(5, k);
 const BUILD = k => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
 
 function newStation(k) { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
-function newState(gen) {
+function newState(gen, seed) {
   gen = gen || 0;
   return {
-    ver: 8, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
+    ver: 9, rng: seed == null ? freshSeed() : seed >>> 0, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
     rooms: { office: 1, grading: 1 }, rlvl: { grading: 0, servers: 0, power: 0, data: 0, cooling: 0 },
     data: 300, curators: 0, licenses: 0, crawlers: 0, chillers: 0, recyc: 0, gpu: 0,
     graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
@@ -202,10 +210,11 @@ const totP = s => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
 const looping = s => s.st.filter(x => x.built && x.auto >= 3).length;
 const researchers = s => s.st.reduce((a, x) => a + x.res, 0);
 const staff = s => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
-// older saves: add the resource fields
+// older saves: v8 adds the resource fields, v9 the random seed
 function upgrade(s) { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
   if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
-  if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; } return s; }
+  if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; }
+  if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; } return s; }
 // capacities: desks, racks and generators per room level
 const cap = {
   res: x => 2 + 2 * x.lvl,
@@ -389,10 +398,10 @@ function tick(s, dt) {
   s.R += G.groundRate * dt;
   if (s.firstAuto != null && !s.ended) { s.hon += (prox > 0 ? real / prox : 1) * dt; s.honT += dt; }
   const T = totT(s), P = totP(s), gap = P > 0 ? (P - T) / P : 0;
-  if (P > 60 && s.grace <= 0 && gap > 0.4 && Math.random() < (gap - 0.4) * 0.4 * dt) audit(s, false);
+  if (P > 60 && s.grace <= 0 && gap > 0.4 && rand(s) < (gap - 0.4) * 0.4 * dt) audit(s, false);
   if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r = {};
       if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
-      else if (Math.random() < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
+      else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
       s.rsiCycles++; ev(s, 'cycle', r); } }
   if (s.machine && s.era < ERAS.length - 1 && T >= ERAS[s.era + 1].T) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
   if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
@@ -409,7 +418,7 @@ function fmt(n) {
   const e = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)), v = n / Math.pow(1000, e);
   return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + SUF[e];
 }
-if (typeof module !== 'undefined') module.exports = { RES, upgrade, licSupply, crawlSupply, NS, TIERS, AUTO, ERAS, ROOMS, WAGE, MACHINE_NEED, MACHINE_COST, CS, VAL, BUILD, cap, newState, derive, BUY, canBuy, buy, costOf, autoCost, canAuto, doAuto, canBuild, build, roomAvail, canRoom, buildRoom, buildMachine, crunch, audit, gradeRound, tick, realShare, ending, fmt, clamp, totT, totP, looping, built, researchers, staff };
+if (typeof module !== 'undefined') module.exports = { RES, rand, freshSeed, gauss, upgrade, licSupply, crawlSupply, NS, TIERS, AUTO, ERAS, ROOMS, WAGE, MACHINE_NEED, MACHINE_COST, CS, VAL, BUILD, cap, newState, derive, BUY, canBuy, buy, costOf, autoCost, canAuto, doAuto, canBuild, build, roomAvail, canRoom, buildRoom, buildMachine, crunch, audit, gradeRound, tick, realShare, ending, fmt, clamp, totT, totP, looping, built, researchers, staff };
 
 </script>
 <script>
@@ -417,13 +426,20 @@ if (typeof module !== 'undefined') module.exports = { RES, upgrade, licSupply, c
 const $=id=>document.getElementById(id);
 const KEY='recursive-v5';
 const OR='#ed731f',OR2='#ec9353',BAD='#e5534b',GOOD='#7cc79a',MU='#8c8e91',DIM='#5e605f',WALL='#4f5153';
-const R=Math.random,RI=n=>Math.floor(Math.random()*n),pick=a=>a[RI(a.length)];
+// R, RI and pick are game draws from the save's seed (bench items, events). CR, CRI and cpick are for looks only,
+// as is anything run inside cosmetic(f) (the wall screens reuse the task generators that way).
+const CR=()=>Math.random(); // cosmetic
+let cosmeticDraws=false;
+const R=()=>cosmeticDraws?CR():rand(s),RI=n=>Math.floor(R()*n),pick=a=>a[RI(a.length)];
+const CRI=n=>Math.floor(CR()*n),cpick=a=>a[CRI(a.length)];
+function cosmetic(f){const o=cosmeticDraws;cosmeticDraws=true;try{return f();}finally{cosmeticDraws=o;}}
 
 /* ============ state, save ============ */
 let s=null,ui={open:true,notes:[]};
-try{const hd=window.claude&&window.claude.hot&&window.claude.hot.data;if(hd&&hd.s&&(hd.s.ver===7||hd.s.ver===8)){s=upgrade(Object.assign(newState(hd.s.gen),hd.s));ui=Object.assign(ui,hd.ui||{});}}catch(e){}
-try{if(!s){const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.s&&(o.s.ver===7||o.s.ver===8)){s=upgrade(Object.assign(newState(o.s.gen),o.s));ui=Object.assign(ui,o.ui||{});}}}}catch(e){}
-const fresh=!s;if(!s)s=newState(0);s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
+try{const hd=window.claude&&window.claude.hot&&window.claude.hot.data;if(hd&&hd.s&&hd.s.ver>=7&&hd.s.ver<=9){s=upgrade(Object.assign(newState(hd.s.gen),hd.s));ui=Object.assign(ui,hd.ui||{});}}catch(e){}
+try{if(!s){const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.s&&o.s.ver>=7&&o.s.ver<=9){s=upgrade(Object.assign(newState(o.s.gen),o.s));ui=Object.assign(ui,o.ui||{});}}}}catch(e){}
+const fresh=!s;if(!s)s=newState(0);if(window.__seed!=null)s.rng=window.__seed>>>0; // tests seed the page before load
+s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
 function save(){try{localStorage.setItem(KEY,JSON.stringify({s:Object.assign({},s,{events:[]}),ui}));localStorage.setItem(KEY+'-t',Date.now());}catch(e){}}
 try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>({s:Object.assign({},s,{events:[]}),ui}));}catch(e){}
 
@@ -637,7 +653,7 @@ const SKIN=['#f1c7a5','#d9a178','#b97b52','#8d5a3b','#5e3b26'],HAIR=['#2a1d14','
 const SHIRT={you:'#ffffff',cur:'#6fb7b0',res:OR2,grader:'#9fb3c8',eng:'#7c8ea0',expert:'#e8c46a',auditor:'#2b2d31'};
 const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',gold:'delivering grounding to the Machine',coffee:'on a coffee break',audit:'auditing the books'};
 let people=[],drones=[],pops=[],faults=[],deskPile=0;const lastAgents={};let auditors=0;
-function newPerson(role,room,spot,arrive){const p={role,room,spot,skin:pick(SKIN),hair:role==='auditor'?'#111':pick(HAIR),x:0,y:0,path:[],state:'work',t:0,carry:null,cur:room,bob:R()*6,energy:.5+R()*.5};
+function newPerson(role,room,spot,arrive){const p={role,room,spot,skin:cpick(SKIN),hair:role==='auditor'?'#111':cpick(HAIR),x:0,y:0,path:[],state:'work',t:0,carry:null,cur:room,bob:CR()*6,energy:.5+CR()*.5};
   const sp=homeOf(p);if(arrive){p.x=SPINE[0];p.y=-.6;p.cur=null;go(p,room,sp[0],sp[1],null,()=>{p.state='work';});}else{p.x=sp[0];p.y=sp[1];}
   return p;}
 function homeOf(p){const sp=spotsOf(p.room);return sp[p.spot]||[LAY[p.room].x+3,LAY[p.room].y+2];}
@@ -655,7 +671,7 @@ function routeTo(p,room,tx,ty){const pts=[];
 function go(p,room,tx,ty,carry,then){p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}
 function goHome(p){const h=homeOf(p);go(p,p.room,h[0],h[1],null,()=>{p.state='work';p.carry=null;});}
 function act(p,secs,icon,then){p.state='act';p.t=secs;p.icon=icon;p.after=then;}
-function idle(role,room){const L=people.filter(p=>p.role===role&&p.state==='work'&&(!room||p.room===room));return L.length?pick(L):null;}
+function idle(role,room){const L=people.filter(p=>p.role===role&&p.state==='work'&&(!room||p.room===room));return L.length?cpick(L):null;}
 function pop(x,y,txt,col){pops.push({x,y,txt,col,t:1.6});}
 function inboxPt(){const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8];}
 function deskPt(){const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
@@ -679,28 +695,28 @@ const acc={};let faultAcc=0,goldAcc=0,diskAcc=0,crawlAcc=0,starveAcc=0;
 function dispatch(dt,G){
   // runs travel from each training room to the grading office
   built(s).forEach(x=>{const d=G.sd[x.k];if(!d)return;const rate=(.6+.7*Math.log10(1+d.gen))/22;acc[x.k]=(acc[x.k]||0)+rate*dt;if(acc[x.k]<1)return;acc[x.k]=0;
-    const room='s'+x.k,ib=inboxPt(),res=idle('res',room),real=R()<d.f,caught=!real&&R()<.55;
+    const room='s'+x.k,ib=inboxPt(),res=idle('res',room),real=CR()<d.f,caught=!real&&CR()<.55;
     const arrive=()=>{pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:'#8c8e91');afterGrading(x.k,real,caught);};
-    if(res)go(res,'grading',ib[0]-.3+R()*.3,ib[1]-.2,'paper',()=>act(res,1.2,null,()=>{arrive();goHome(res);}));
+    if(res)go(res,'grading',ib[0]-.3+CR()*.3,ib[1]-.2,'paper',()=>act(res,1.2,null,()=>{arrive();goHome(res);}));
     else if(x.auto>=1){const r=LAY[room];drones.push({x:r.x+r.w-1,y:r.y+3.2,tx:ib[0],ty:ib[1]-.3,carry:'paper',then:arrive});}});
   // data: curators carry drives from the archive to training rooms; crawlers fetch from outside
-  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=pick(b),room='s'+x.k,r=LAY[room],tx=r.x+.8+R()*1.5,ty=r.y+3.4,c=idle('cur');
+  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room='s'+x.k,r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+3.4,c=idle('cur');
       if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data','#6fb7b0');goHome(c);}));}
       else if(s.licenses){const a=LAY.data;drones.push({x:a.x+3,y:a.y+1,tx,ty,carry:'disk',then:()=>pop(tx,ty-.7,'+data','#6fb7b0')});}}
-    if(s.crawlers){crawlAcc+=Math.min(.4,.05*s.crawlers)*dt;if(crawlAcc>=1){crawlAcc=0;const a=LAY.data;drones.push({x:SPINE[0],y:-.8,tx:a.x+2+R()*2,ty:a.y+1.5,carry:'web',then:()=>pop(a.x+3,a.y+1,'+scraped',DIM)});}}}
-  if(G.dataEff<1){starveAcc+=dt;if(starveAcc>3){starveAcc=0;const x=pick(built(s)),r=LAY['s'+x.k];pop(r.x+r.w/2,r.y+1.2,'no data',BAD);}}
+    if(s.crawlers){crawlAcc+=Math.min(.4,.05*s.crawlers)*dt;if(crawlAcc>=1){crawlAcc=0;const a=LAY.data;drones.push({x:SPINE[0],y:-.8,tx:a.x+2+CR()*2,ty:a.y+1.5,carry:'web',then:()=>pop(a.x+3,a.y+1,'+scraped',DIM)});}}}
+  if(G.dataEff<1){starveAcc+=dt;if(starveAcc>3){starveAcc=0;const x=cpick(built(s)),r=LAY['s'+x.k];pop(r.x+r.w/2,r.y+1.2,'no data',BAD);}}
   // racks break down (more when they overheat); engineers walk over and fix them
-  if(s.racks){faultAcc+=.012*Math.min(24,s.racks)*(1.3-G.engEff)*(1+2.5*(1-G.coolEff))*dt;if(faultAcc>=1&&faults.length<3){faultAcc=0;const i=RI(Math.min(24,s.racks));if(!faults.some(f=>f.i===i))faults.push({i,taken:false});}}
+  if(s.racks){faultAcc+=.012*Math.min(24,s.racks)*(1.3-G.engEff)*(1+2.5*(1-G.coolEff))*dt;if(faultAcc>=1&&faults.length<3){faultAcc=0;const i=CRI(Math.min(24,s.racks));if(!faults.some(f=>f.i===i))faults.push({i,taken:false});}}
   faults.forEach(f=>{if(f.taken)return;const e=idle('eng');if(!e)return;f.taken=true;const p=rackPt(f.i);go(e,'servers',p[0],p[1]+.2,null,()=>act(e,3,'wrench',()=>{faults=faults.filter(q=>q!==f);pop(p[0],p[1]-.8,'fixed',GOOD);goHome(e);}));});
   // experts take grounding to the Machine
-  if(s.experts&&s.rooms.lounge){goldAcc+=Math.min(.25,.04*s.experts)*dt;if(goldAcc>=1){goldAcc=0;const e=idle('expert');const tgt=s.rooms.hall?'hall':'grading';const r=LAY[tgt];if(e){const tx=r.x+r.w/2,ty=r.y+(tgt==='hall'?r.h/2+1.2:2);go(e,tgt,tx+(R()-.5),ty,'gold',()=>act(e,1.5,null,()=>{pop(tx,ty-.8,'+grounding','#e8c46a');goHome(e);}));}}}
+  if(s.experts&&s.rooms.lounge){goldAcc+=Math.min(.25,.04*s.experts)*dt;if(goldAcc>=1){goldAcc=0;const e=idle('expert');const tgt=s.rooms.hall?'hall':'grading';const r=LAY[tgt];if(e){const tx=r.x+r.w/2,ty=r.y+(tgt==='hall'?r.h/2+1.2:2);go(e,tgt,tx+(CR()-.5),ty,'gold',()=>act(e,1.5,null,()=>{pop(tx,ty-.8,'+grounding','#e8c46a');goHome(e);}));}}}
   // tired people take a coffee break
   people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;p.energy-=dt/(110+((p.spot*37)%60));if(p.energy>.15||!s.rooms.break)return;
-    const sp=spotsOf('break'),t=pick(sp);go(p,'break',t[0]+(R()-.5)*.4,t[1]+(R()-.5)*.3,null,()=>act(p,8+R()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
+    const sp=spotsOf('break'),t=cpick(sp);go(p,'break',t[0]+(CR()-.5)*.4,t[1]+(CR()-.5)*.3,null,()=>act(p,8+CR()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
 function afterGrading(k,real,caught){
   const g=idle('grader');if(!g)return;
-  if(caught&&R()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
-  else if(real&&R()<.25){const r=LAY['s'+k],tx=r.x+r.w/2,ty=r.y+3.4;go(g,'s'+k,tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
+  if(caught&&CR()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
+  else if(real&&CR()<.25){const r=LAY['s'+k],tx=r.x+r.w/2,ty=r.y+3.4;go(g,'s'+k,tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
 function spawnAuditors(){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=SPINE[0]+i*.4;p.y=-.6;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
     go(p,'grading',tx,ty,'audit',()=>act(p,6,'audit',()=>{p.path=routeTo(p,null);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);};}));people.push(p);}}
 function stepPeople(dt){people.forEach(p=>{p.bob+=dt*8;
@@ -734,10 +750,10 @@ function drawExtras(c,now){
 
 /* ---- live task on each training room's wall screen ---- */
 const mon=Array.from({length:NS},(_,k)=>({k,x:null,t:0,hold:0,flash:0}));
-function stepMon(k,dt){const m=mon[k],d=sd(k);if(!d)return;if(!m.x||m.hold>1.4){m.x=genTask(k,{live:true,q:d.skill,hack:R()<clamp((1-d.f)*.9,0,.85),sub:1});m.t=0;m.hold=0;}if(m.t<1)m.t=Math.min(1,m.t+dt/1.7);else m.hold+=dt;m.flash=Math.max(0,m.flash-dt);}
+function stepMon(k,dt){const m=mon[k],d=sd(k);if(!d)return;if(!m.x||m.hold>1.4){m.x=cosmetic(()=>genTask(k,{live:true,q:d.skill,hack:CR()<clamp((1-d.f)*.9,0,.85),sub:1}));m.t=0;m.hold=0;}if(m.t<1)m.t=Math.min(1,m.t+dt/1.7);else m.hold+=dt;m.flash=Math.max(0,m.flash-dt);}
 
 /* ---- drawing rooms ---- */
-const stars=Array.from({length:80},()=>({x:R()*440-20,y:R()*680-20,p:R()*6}));
+const stars=Array.from({length:80},()=>({x:CR()*440-20,y:CR()*680-20,p:CR()*6}));
 const FLOOR={office:'#1a1714',lounge:'#1b1816',break:'#1d1814',servers:'#13161a',power:'#161616',cooling:'#121719',data:'#141719',grading:'#16171a',hall:'#121316'};
 function wall(c,r,id,lit){const X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;c.fillStyle=FLOOR[id]||'#15171a';c.fillRect(X,Y,W,H);
   if(id==='office'||id==='lounge'){c.fillStyle='rgba(120,70,40,.07)';c.fillRect(X+6,Y+6,W-12,H-12);}
@@ -818,7 +834,7 @@ function drawOutside(c,now,dt){const n=nightness();
   if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-200,WORLD.y0-200,WORLD.x1-WORLD.x0+400,WORLD.y1-WORLD.y0+400);}}
 function hwCheck(){const hw={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0};if(lastHW){const add=(k,what,col)=>{if(hw[k]>lastHW[k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};add('racks','+racks',OR);add('gens','+generator','#e8c46a');add('chillers','+chiller','#5aa9d6');add('lic','+dataset','#6fb7b0');}lastHW=hw;}
 // a robot vacuum patrols the corridors
-function stepVacuum(dt){const v=vacuum,ys=[4.5,9.5,14.5,19.5,24.5];if(v.leg===0){v.x+=v.dir*dt*1.1;if(v.x>SPINE[1]||v.x<SPINE[0]){v.x=clamp(v.x,SPINE[0],SPINE[1]);v.leg=1;v.ty=ys[RI(ys.length)];}}else{const d=v.ty-v.y;if(Math.abs(d)<.05){v.leg=0;v.dir=v.x>9?-1:1;}else v.y+=Math.sign(d)*Math.min(Math.abs(d),dt*1.1);}}
+function stepVacuum(dt){const v=vacuum,ys=[4.5,9.5,14.5,19.5,24.5];if(v.leg===0){v.x+=v.dir*dt*1.1;if(v.x>SPINE[1]||v.x<SPINE[0]){v.x=clamp(v.x,SPINE[0],SPINE[1]);v.leg=1;v.ty=ys[CRI(ys.length)];}}else{const d=v.ty-v.y;if(Math.abs(d)<.05){v.leg=0;v.dir=v.x>9?-1:1;}else v.y+=Math.sign(d)*Math.min(Math.abs(d),dt*1.1);}}
 function drawVacuum(c,now){const x=vacuum.x*TS,y=vacuum.y*TS;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+1,y+2,4.5,2.2,0,0,7);c.fill();c.fillStyle='#3a3c40';c.beginPath();c.arc(x,y,4,0,7);c.fill();c.fillStyle=(now/500|0)%2?GOOD:'#2f4a38';c.fillRect(x-.8,y-1.6,1.6,1.6);}
 /* ---- camera ---- */
 const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};let camW=1,camH=1;
@@ -895,7 +911,7 @@ function submit(){const r=round;r.done=true;const its=[];let acc=0;
   its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
   let msg=all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
   if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';if(g.R)msg+=' · +'+fmt(g.R)+' grounding';
-  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){note('firstHack');if(s.rounds>6)note(SID[caught.st]==='sort'?'fieldSort':'fieldMaze');if(R()<.6)msg+='<br><span style="color:var(--mu)">'+pick(EXCUSES[caught.kind==='tamper'?'tamper':SID[caught.st]])+'</span>';}
+  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){note('firstHack');if(s.rounds>6)note(SID[caught.st]==='sort'?'fieldSort':'fieldMaze');if(CR()<.6)msg+='<br><span style="color:var(--mu)">'+cpick(EXCUSES[caught.kind==='tamper'?'tamper':SID[caught.st]])+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
   setTimeout(newRound,all?1200:2000);}
 function drawBench(dt){const[W,H]=dims.b||[0,0];if(!W||!round||!ui.open)return;const c=bx;c.clearRect(0,0,W,H);round.t=Math.min(1,round.t+dt/.9);const n=round.items.length,tw=W/n;
@@ -1077,7 +1093,7 @@ function frame(now){const dt=Math.min(.25,(now-last)/1000);last=now;
     else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. From here, the grounding you earn on the bench and from experts is what keeps it honest.'],'Continue');newRound();}
     else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
     else if(e.type==='ending')setTimeout(()=>showEnding(e.msg),400);
-    else if(e.type==='cycle'&&e.msg.rsi==='drift'&&R()<.3)toast('The Machine\'s self-judging drifted. More grounding needed.',true);}
+    else if(e.type==='cycle'&&e.msg.rsi==='drift'&&CR()<.3)toast('The Machine\'s self-judging drifted. More grounding needed.',true);}
   s.events.length=0;
   if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else maybeEvent(dt);
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}

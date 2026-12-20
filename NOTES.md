@@ -114,11 +114,11 @@ Bake all data into the game at build time with small download-and-trim scripts i
 | `parts/tasks_core.js` | Maze, sorting, block-tower and GPU-kernel task generators and drawers. `build.py` patches a few lines of it. |
 | `build.py` | Builds `index.html` from all of the above. |
 | `test.py` | One-command smoke test: build, syntax check, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
-| `sim.js` | Headless balance sim. `node sim.js` runs the four player profiles; `node sim.js idle` runs one. |
-| `state.js` | `node state.js <minutes>` prints a save at that point in a sim run. Use it for screenshot tests. |
+| `sim.js` | Headless balance sim. `node sim.js` runs the four player profiles; `node sim.js idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. |
+| `state.js` | `node state.js <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
 | `index.html` | The build output. This is what gets published. |
 
-The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 8`, and `upgrade()` migrates v7 saves.
+The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 9` (v9 added the random seed `rng`), and `upgrade()` migrates v7 and v8 saves.
 
 ## Code map
 
@@ -145,6 +145,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 - Everything in `ui.html`'s main script sits inside a `{ ... }` block. `let` and `const` names (`s`, `ui`, `cam`, `LAY`...) are **not global**, so tests reach them through the injected `window.__g()`. Function declarations *are* reachable (sloppy-mode hoisting), so `openRoom()`, `roomAt()`, `derive()` and `closeSheet()` work from tests.
 - `build.py` patches text in `parts/*.js` and `parts/tasks_core.js` with asserts. If you edit text a patch matches, the build stops: update the patch too.
 - When patching by string, check the match is unique. One bug came from `else if(id==='break')` existing in both `spotsOf` and `drawRoom`.
+- **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.
 - New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
 - After changing the economy, run `node sim.js`. A purchase the sim never makes can hide a trap: check that it isn't a trap for real players too (wasted buys were found twice).
 
@@ -182,10 +183,12 @@ Minutes to reach each point:
 
 | Profile | Machine | Ending | Notes |
 |---|---|---|---|
-| idle (checks in every 20 min) | 220 | 347 | |
-| casual | 200 | 296 | |
-| active | 155 | 233 | |
+| idle (checks in every 20 min) | 220 | 346 | |
+| casual | 190 | 288 | |
+| active | 154 | 233 | |
 | cheater (spams Crunch) | 210 | 318 | Should end "fooled". |
+
+These are seed 1 (`node sim.js --seed 1`, the default).
 
 The first era should come about 50 minutes after the Machine. If it comes at the same moment, pre-Machine progress has got too fast.
 
