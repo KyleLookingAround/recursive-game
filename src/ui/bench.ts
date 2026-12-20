@@ -32,7 +32,7 @@ export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.
   showRule();
   $('bbtns').innerHTML='<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
 /** The rule for the card on top of the stack (the last card's rule stays while the round's results show). */
-function showRule(){if(!round)return;const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+TK[x.st].rule;}
+function showRule(){if(!round)return;const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+(x.loop&&TK[x.st].loopRule?TK[x.st].loopRule:TK[x.st].rule);} // a run the room made for itself has its own rule
 /** The player's call on the top card: hack (caught, swiped left) or real (passed, swiped right). In mode C the call
  * is about the run, and disagreeing with the Machine's verdict is an overrule. The last card scores the round. */
 export function decide(hack: boolean,dx=0,dy=0){const r=round;if(!r||r.done)return;const x=r.items[r.i];if(!x)return;

@@ -51,6 +51,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `trainingRoomBuilt` | `room` | a training room is built (`maze`, `sort`, `arith`, `tower`, `circuit`, `fold`, `draw`, `kernel`, `code`, `arc`, `games`, `hand`, `translate`, `labsci`, `proof`, `forecast`) | `e.type==='build'` |
 | `trainingRooms` | `gte` | training rooms built | `built(s).length` |
 | `roomsAtTier` | `tier`, `gte` | rooms at automation tier or higher: 1 work, 2 search, 3 loop | `auto` events, `looping(s)` |
+| `roomLoop` | `room`, `gte` | a training room's loop depth (0 until it improves itself, then one step per level; docs/ideas/ROOM-LOOPS.md) | `loopDepth(s.st[k])` |
 | `roomLevel` | `room`, `gte` | a room's level (one level per 100× progress, or upgrade level for non-training rooms) | `G.sd[k].level` |
 | `buildingOpened` | `building` | a building is opened (`east` is the second building) | |
 | `act` | `gte` | the current act (1 to 5) | |
