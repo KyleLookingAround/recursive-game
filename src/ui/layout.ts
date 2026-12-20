@@ -1,5 +1,6 @@
 // The lab's floor plan: plots on the tile grid, doors, corridors, which rooms are visible, and the spots inside them.
 import { BUILD, ROOMS, cap, roomAvail } from '../sim/logic.ts';
+import * as logic from '../sim/logic.ts';
 import { s } from './state.ts';
 import { TK } from './tasks/index.ts';
 export const TS=22; // world px per tile
@@ -12,7 +13,8 @@ export function doorOf(id: string){const r=LAY[id],top=r.door==='top';const dx=r
 export function roomName(id: string){return id[0]==='s'&&id.length===2?TK[+id[1]].name:ROOMS[id].name;}
 export function isBuilt(id: string){return id[0]==='s'&&id.length===2?s.st[+id[1]].built:!!s.rooms[id];}
 export function siteCost(id: string){return id[0]==='s'&&id.length===2?BUILD(+id[1]):ROOMS[id].cost;}
-export function siteAvail(id: string){if(id[0]==='s'&&id.length===2){const k=+id[1];return !s.st[k].built&&(k===0||s.st[k-1].built);}return roomAvail(s,id);}
+const siteOpen=(logic as unknown as { siteOpen?: (s: unknown, id: string) => boolean }).siteOpen; // the rules' plot gate, once it lands (balance R1)
+export function siteAvail(id: string){if(siteOpen)return siteOpen(s,id);if(id[0]==='s'&&id.length===2){const k=+id[1];return !s.st[k].built&&(k===0||s.st[k-1].built);}return roomAvail(s,id);}
 export function visibleRooms(): Visible[] {const L: Visible[]=[];for(const id in LAY){if(isBuilt(id))L.push({id,site:false});else if(siteAvail(id)&&(s.rv['site_'+id]||s.c>=siteCost(id)*.3)){s.rv['site_'+id]=1;L.push({id,site:true});}}return L;}
 
 /* ---- spots inside rooms ---- */

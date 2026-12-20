@@ -8,3 +8,6 @@ export function fit(c: HTMLCanvasElement,ctx: Ctx,k: string){const d=Math.min(2,
 export function resizeAll(){fit(lc,lx,'l');fit(bc,bx,'b');}
 export const ro=new ResizeObserver(resizeAll);[lc,bc].forEach(c=>ro.observe(c));
 export function rr(c: Ctx,x: number,y: number,w: number,h: number,r: number){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+// The canvases draw symbols from src/fonts/symbols.woff2: load it up front (document.fonts.ready then covers it).
+try{for(const f of ['10px "JetBrains Mono"','600 10px Inter'])void document.fonts.load(f,'\u2192\u221E\u2264\u2265\u258D\u25B4\u25BE\u2713\u2715\u2922');}catch(e){}

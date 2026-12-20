@@ -5,6 +5,7 @@ import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LAY, SPINE, TS, doorOf, spotsOf } from './layout.ts';
+import { isIn } from './lights.ts';
 import { mon } from './rooms.ts';
 import { BAD, CR, CRI, DIM, GOOD, OR, OR2, cpick, s } from './state.ts';
 /* ---- people: everyone moves for a reason ---- */
@@ -14,7 +15,7 @@ export type Pt = [number, number];
 export interface Person {
   role: string; room: string; spot: number; skin: string; hair: string; x: number; y: number; path: Pt[]; state: 'work' | 'walk' | 'act'; t: number;
   carry: string | null; cur: string | null; bob: number; energy: number;
-  dest?: string | null; then?: (() => void) | null; icon?: string | null; after?: (() => void) | null;
+  dest?: string | null; then?: (() => void) | null; icon?: string | null; after?: (() => void) | null; leaving?: boolean;
 }
 /** A delivery drone: flies to (tx, ty) with something, then calls then(). */
 export interface Drone { x: number; y: number; tx: number; ty: number; carry: string; then?: () => void; done?: boolean; }
@@ -52,6 +53,14 @@ export function pop(x: number,y: number,txt: string,col: string){pops.push({x,y,
 export function inboxPt(): Pt {const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8];}
 export function deskPt(): Pt {const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
 export function rackPt(i: number): Pt {const r=LAY.servers,col=i%8,row=(i/8)|0;return[(r.x*TS+8+col*15+5.5)/TS,(r.y*TS+8+row*20+20)/TS];}
+/** The hour on the player's clock (shifts and night follow it). */
+export function clockHour(){try{const d=new Date();return d.getHours()+d.getMinutes()/60;}catch(e){return 12;}}
+const ROLES=['you','res','cur','grader','eng','expert'];
+/** A stable id per desk, so the same desk keeps the same shift whatever else is built. */
+export function deskId(role: string,room: string,spot: number){const r=room[0]==='s'&&room.length===2?+room[1]:8+['office','data','grading','servers','lounge'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
+/** People at work right now (the car park shows one car each), and everyone on the books. */
+export let atWork=1,onBooks=1;
+export function sendHome(p: Person){p.leaving=true;p.state='walk';p.carry=null;p.path=routeTo(p,null);p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
 export function syncPeople(){const want: [string, string, number][]=[];
   want.push(['you','office',0]);
   built(s).forEach(x=>{const n=Math.min(Math.max(x.res,x.k===0&&!x.agents?1:0),cap.res(x));for(let i=0;i<n;i++)want.push(['res','s'+x.k,i]);});
@@ -59,9 +68,14 @@ export function syncPeople(){const want: [string, string, number][]=[];
   for(let i=0;i<Math.min(s.graders,15);i++)want.push(['grader','grading',i]);
   if(s.rooms.servers)for(let i=0;i<Math.min(s.engineers,6);i++)want.push(['eng','servers',i]);
   if(s.rooms.lounge)for(let i=0;i<Math.min(s.experts,8);i++)want.push(['expert','lounge',i]);
-  const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor').map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor');
-  want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot;if(have.has(k)){next.push(have.get(k)!);have.delete(k);}else next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
-  people=next;
+  // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
+  const hour=clockHour(),total=want.length;let inN=0;
+  const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.leaving);
+  want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot,on=isIn(deskId(role,room,spot),Infinity,hour,0);if(on)inN++;
+    if(have.has(k)){const p=have.get(k)!;have.delete(k);if(!on&&p.state!=='act'&&!p.carry){sendHome(p);}next.push(p);}
+    else if(on)next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
+  have.forEach(p=>{sendHome(p);next.push(p);});
+  people=next;atWork=inN;onBooks=total;
   // a new AI agent means a new server unit to carry into that room
   built(s).forEach(x=>{const a=x.auto>=1?x.agents:0;if(lastAgents[x.k]!=null&&a>lastAgents[x.k])for(let i=0;i<Math.min(3,a-lastAgents[x.k]);i++)installJob(x.k);lastAgents[x.k]=a;});}
 export function installJob(k: number){const room='s'+k,r=LAY[room],tx=r.x+r.w-.7,ty=r.y+3.3;const e=s.rooms.servers?idle('eng'):null;
@@ -110,13 +124,18 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
   else if(kind==='disk'){c.fillStyle=COL.diskBody;c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle=COL.data;c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
   else if(kind==='web'){c.strokeStyle=COL.mu;c.lineWidth=.6;c.beginPath();c.arc(x+2,y+2.5,2,0,7);c.moveTo(x,y+2.5);c.lineTo(x+4,y+2.5);c.moveTo(x+2,y+.5);c.lineTo(x+2,y+4.5);c.stroke();}
   else if(kind==='audit'){c.fillStyle=COL.folder;c.fillRect(x-.5,y+.5,5,4);c.strokeStyle=COL.mu;c.lineWidth=.6;c.strokeRect(x-.5,y+.5,5,4);}}
+/** Small drawn icons over someone who is busy (no emoji: they would come from a system font). */
+export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9;
+  if(icon==='wrench'){c.strokeStyle=COL.metalLight;c.beginPath();c.moveTo(x-2.4,y+2.4);c.lineTo(x+1,y-1);c.stroke();c.beginPath();c.arc(x+1.6,y-1.6,1.4,0,7);c.stroke();}
+  else if(icon==='coffee'){c.fillStyle=COL.paper;c.fillRect(x-2.2,y-1.4,3.6,3.4);c.strokeStyle=COL.paper;c.beginPath();c.arc(x+1.9,y+.3,1,-1.6,1.6);c.stroke();c.fillStyle=COL.brown;c.fillRect(x-1.8,y-1,2.8,.9);}
+  else{c.fillStyle=COL.walnut;c.fillRect(x-2.2,y-2.6,4.4,5.4);c.fillStyle=COL.paper;c.fillRect(x-1.6,y-1.8,3.2,4.2);c.fillStyle=COL.mu;c.fillRect(x-1,y-.8,2,.5);c.fillRect(x-1,y+.6,2,.5);}}
 export function drawPerson(c: Ctx,p: Person){const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(X,Y+4,4,1.6,0,0,7);c.fill();
   c.fillStyle=SHIRT[p.role];rr(c,X-3.3,Y-3+b,6.6,6.5,2.5);c.fill();
   c.fillStyle=p.skin;c.beginPath();c.arc(X,Y-5.2+b,2.7,0,7);c.fill();
   c.fillStyle=p.hair;c.beginPath();c.arc(X,Y-6+b,2.7,Math.PI,0);c.fill();
   drawItem(c,p.carry,X+2.6,Y-1.5+b);
-  if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();c.font='7px sans-serif';c.textAlign='center';c.fillStyle=COL.white;c.fillText(p.icon==='wrench'?'🔧':p.icon==='coffee'?'☕':'📋',X,iy+2.2);c.textAlign='left';}
+  if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();drawIcon(c,p.icon,X,iy-.5);}
   if(p.role==='you'){c.strokeStyle=OR;c.lineWidth=1.2;c.beginPath();c.arc(X,Y-1,8.5,0,7);c.stroke();}}
 export function drawExtras(c: Ctx,now: number){
   faults.forEach(f=>{const p=rackPt(f.i),x=p[0]*TS,y=p[1]*TS-20;c.strokeStyle=(now/250|0)%2?BAD:'rgba(229,83,75,.4)';c.lineWidth=1.5;c.strokeRect(x-6.5,y-1,13,18);});
