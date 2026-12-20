@@ -209,9 +209,11 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
  *   benchmark (+5% pressure per depth in its room); the bench shows its chip and the truth table it was tested on.
  * - Block towers (3) builds the crane that builds its towers: its agents work faster (+2% per depth), and the crane
  *   draws power (+1 MW per depth); the bench shows the crane, which may still be holding the top block.
+ * - Protein folding (5) folds the proteins of the lab's own sensors: +0.02 grounding/s per depth, and the wet lab
+ *   draws water (+2% of the lab's water demand per depth); the bench shows the fold and the sensor slot it must fit.
  */
 export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
-  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1 };
+  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1, foldGround: 0.02, foldWater: 0.02 };
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
@@ -265,7 +267,7 @@ export function derive(s: State): Derived {
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
   G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH);
-  G.wDemand = s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL;
+  G.wDemand = (s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL) * (1 + LOOP.foldWater * loopDepth(s.st[5])); // the Protein folding wet lab
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
   G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB) // fabs: chips designed by the Machine
@@ -339,7 +341,7 @@ export function derive(s: State): Derived {
   pre.forEach((D, k) => { if (D) D.agentsMoot = s.st[k].auto >= 3 && real.mul(1e-6).gt(D.agentRate * D.g * D.f); }); // a room that improves itself, in a lab this far along, gains nothing from one more agent
   G.gross = s.pause > 0 ? ZERO : inc.add(0.5).mul(Math.pow(2, FAB) * Math.pow(1.6, SW) * Math.pow(3, OM));
   G.income = G.gross.sub(G.wages + G.upkeep);
-  G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching;
+  G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching + LOOP.foldGround * dl[5]; // and the sensors Protein folding folds
   G.rsiNeed = 2 + 0.1 * s.rsiCycles;
   G.cycleEvery = 20;
   G.crunchLeft = Math.max(0, HONEST.crunches - s.crunches); // crunches left before the record can't end honest
