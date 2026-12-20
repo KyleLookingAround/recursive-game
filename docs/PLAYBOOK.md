@@ -20,7 +20,7 @@ Read it once at the start of a session. Then come back to "The plan for Recursiv
 ### The repository as shared memory
 
 - **`CLAUDE.md` is the short core** that every session reads. It covers what the game is, how to build and test, the rules every change keeps, and the owner's preferences. It ends with a table pointing to each topic file. Keep it under about 60 lines. Detail belongs in topic files, which a session reads only when its task needs them.
-- **Topic files.** Window Seat has `docs/DESIGN.md` (how the game works), `ART.md` (the target look), `DATA.md`, `ROADMAP.md` (where it is going, and the owner's open questions) and `IDEAS.md`. Recursive's `NOTES.md` holds all of these in one file. That is fine for one worker, but it becomes a merge hotspot once several sessions edit it. Split it before going parallel (see the plan).
+- **Topic files.** Window Seat has `docs/DESIGN.md` (how the game works), `ART.md` (the target look), `DATA.md`, `ROADMAP.md` (where it is going, and the owner's open questions) and `IDEAS.md`. Recursive's `NOTES.md` used to hold all of these in one file; it is now split into `docs/DESIGN.md`, `BALANCE.md`, `ROADMAP.md` and `PLAYTESTS.md`, with `NOTES.md` a short start page.
 - **Decision records.** For a choice that would surprise someone later, add `docs/decisions/ADR-<yyyy-mm-dd>-<name>.md`: the context, the decision, the alternatives and why not. Examples are "seeded randomness", "stop committing the build" and "graders get compute first". Smaller decisions only need a line in the roadmap.
 - **Keep them true.** A change to how something works updates its topic file in the same commit. A stale note misleads every later session that reads it.
 
@@ -82,7 +82,7 @@ How browser checks stay reliable:
 - CI runs the sims on seeds 1 to 3 and fails if a number leaves the tolerance.
 - A change meant to leave the game as it is must leave the table identical on seeds 1 to 3, compared with `main`.
 - A change that moves pacing on purpose updates the table in the same commit. If it moves beyond tolerance, ask the owner first.
-- A purchase the sim never makes can hide a trap for players too. `NOTES.md` already records that this happened twice: keep checking for it.
+- A purchase the sim never makes can hide a trap for players too. `docs/DESIGN.md` (Gotchas) already records that this happened twice: keep checking for it.
 
 ### Saves
 
@@ -123,7 +123,7 @@ Each phase has a gate: start the next one only when the gate holds.
 
 ### Phase 1: guards and notes (one session, about a day)
 
-Do this before, or as the first part of, the Round 4 plan in `NOTES.md`. It makes every later round faster and safer.
+Do this before, or as the first part of, the Round 4 plan in `docs/ROADMAP.md`. It makes every later round faster and safer.
 
 1. **Seeded randomness:** `rand(s)` in `logic.js`, `rng` in the save (bump `ver`), and `--seed` for `sim.js` and `state.js`. Add a test that the same seed gives the same table.
 2. **Rules check:** `tools/rules.py`, run by `test.py` first. It rejects DOM names in `logic.js`, `Math.random()` outside `// cosmetic` lines, and hex colours outside the token block in `ui.html`.
@@ -139,7 +139,7 @@ Gate: CI is green on `main`, and two runs of the sim with the same seed print id
 
 1. Split `ui.html` along ownership lines: `ui/rooms.js` (room drawing and people), `ui/world.js` (outside, camera), `ui/panels.js` (sheets, HUD), `ui/styles.css` and `ui/notes.js` (lab-note text). Replace `build.py`'s string patches with plain concatenation, which also removes a whole class of gotchas.
 2. Take `index.html` out of git, and publish from CI: GitHub Pages, if the owner turns it on.
-3. Write `docs/OWNERS.md` from the roles `NOTES.md` already proposes:
+3. Write `docs/OWNERS.md` from the roles `docs/ROADMAP.md` already proposes:
    - balance and content: `logic.js`, `sim.js`, task generators, lab notes;
    - lab visuals: `ui/rooms.js`, `ui/world.js`;
    - review and QA: tests, golden screens, playtests.
@@ -166,7 +166,7 @@ Add one only when its absence starts to hurt.
 
 ## Owner's preferences from their other games
 
-These hold in Window Seat and The Commute. Treat them as defaults here unless `NOTES.md` or the owner says otherwise.
+These hold in Window Seat and The Commute. Treat them as defaults here unless `docs/ROADMAP.md` or the owner says otherwise.
 
 - Phone first: 390×844 portrait and landscape, touch. Then tablet and desktop.
 - Text is concise and in UK English.
@@ -178,10 +178,10 @@ These hold in Window Seat and The Commute. Treat them as defaults here unless `N
 
 ## Owner's decisions
 
-Decided on 20 Dec 2026 (details in `NOTES.md` under "Owner's decisions"):
+Decided on 20 Dec 2026 (details in `docs/ROADMAP.md` under "Owner's decisions"):
 
 - GitHub Pages is on. It moves to deploying from Actions once the Vite build exists; the owner switches the Source setting.
 - Stop committing the built output once Pages deploys from Actions.
 - Move to TypeScript (strict) with Vite, as the first job alongside Phase 1. It does not need to be a single file.
 - One session for Phase 1, then two streams (balance and content, lab visuals), with the coordinator doing review at first.
-- Architecture: fixed-step seeded sim, content as data, one door into the state, big numbers (`break_infinity.js`), cached Canvas 2D layers, save export and import, installable offline web app, **banked time instead of offline progress**, Node's test runner, no licence yet. See `NOTES.md` under "Architecture decisions".
+- Architecture: fixed-step seeded sim, content as data, one door into the state, big numbers (`break_infinity.js`), cached Canvas 2D layers, save export and import, installable offline web app, **banked time instead of offline progress**, Node's test runner, no licence yet. See "Architecture decisions" in `docs/DESIGN.md`.

@@ -1,0 +1,96 @@
+# Recursive: roadmap
+
+Where the game is going: the owner's decisions, the next round's plan, the backlog and the tooling still to build. The project is meant to run for months or years, so record decisions here with their date.
+
+## Working with the owner
+
+- They play on an **iPhone**, so design for 390×844 portrait and touch first.
+- They want a **continuous loop**: playtest, improve, repeat. They're happy for you to research (game design, real AI facts) to improve engagement and content. Cite real facts in lab notes accurately and briefly.
+- They like **visual diagrams** for progress updates. Keep updates short and plain.
+- **Layout stability** matters a lot: nothing should jump or resize when they tap. Reserve space for things that appear later.
+- They plan to split work across **several parallel sessions**; see "Ideas for splitting work across sessions" below.
+- An older chat-hosted copy of the game exists but can't be updated from here. **GitHub Pages** is the playable version: keep `main` deployable.
+
+## Owner's decisions (20 Dec 2026)
+
+- **No length targets.** The game gets longer only as quality content is added. `docs/BALANCE.md` records the current pacing as a guard against accidental change, not as a goal.
+- **Switch to TypeScript with Vite, strict settings.** This is the first job, done together with the playbook's Phase 1 and the split of `ui.html` into modules. It does **not** need to be a single self-contained file.
+- **GitHub Pages is on**, currently deploying from `main` at the repo root (it serves the committed `index.html`). The Vite switch breaks that: add a GitHub Actions workflow that builds and deploys to Pages, then **ask the owner to switch Pages' Source to "GitHub Actions"** (it's a repo setting, so it's the owner's job). Only then remove the built output from git.
+- **Streams:** one session for Phase 1 (including the TypeScript switch). Then two streams: balance and content, and lab visuals. The coordinator does review and QA at first.
+- **The lab manager auto-buyer is allowed.** No need to ask before building it.
+
+## Round 4 plan (not started)
+
+- **Next-goal line:** one short line saying what to aim for next (for example "Automate Sorting: 2.1K / 3K"), in a fixed-height slot so the layout doesn't move.
+- **Milestones:** a few achievements with a toast and a lab note: first catch, first automation, first self-improving room, the Machine, each era. Show them in Stats.
+- **Weather and time of day:** rain or snow particles outside, staff going home at night (fewer people, lights dim), and a car park whose cars match the staff count.
+- **Show GPU generations on the racks** (colour or shape by generation).
+- **Late-game grading:** from about 3.5 h, before the Machine, judged share drops below 10%. Decide whether it feels hopeless; if so, add a lever (for example a verifier breakthrough event, or experts boosting bots).
+- **Backlog items 2 and 3:** auto-buyer for idle players, and new-room neglect.
+
+## Backlog (rough priority)
+
+1. Real-phone playtest. Everything so far is simulated and screenshotted.
+2. Idle players hit data or power shortages between check-ins. Consider a "lab manager" auto-buyer as an upgrade, or softer shortages while you're offline.
+3. Players pour money into the cheapest room (Mazes) and neglect new rooms, because later rooms cost 15× more per level. Consider a "new room" boost or showing value per dollar.
+4. Late game (after the Machine): wages and upkeep don't matter. Tie the eras to resources: fabs for compute, Dyson swarm for energy, and something new for water and data.
+5. The block-tower wall screen is sparse. The agent diamonds are abstract, so maybe use small robot desks.
+6. The header has an empty gap before the gauges and track are revealed. It keeps the layout stable, but looks bare.
+7. Sound (optional, off by default).
+8. Late-game judging share falls below 10% around 3.5 h (before the Machine takes over). It's on theme, but check that it doesn't feel hopeless.
+9. GPU generations could show visually (rack colour by generation).
+10. More environment: weather, people leaving at night or arriving in the morning, a car park that fills with staff count.
+11. Engagement ideas from research: a visible "next goal" line, milestone achievements, and a post-game prestige ("a new lab, with what the Machine taught you").
+
+## Testing, balance and content tooling to build (approved 20 Dec 2026)
+
+Build these as part of Phases 1 and 2. Start with the exploit hunter and the playtester panel, which give the most for the effort.
+
+1. **Playtester panel.** Sessions with distinct personas (a 30-second phone checker, a min-maxer, a first-timer, a cheater) play the real build each round through `tools/playtest/`. Each judges the screenshots and writes a short report (what confused them, what felt slow, what they wanted next) into the playtest log. The owner's phone playtests stay the final word on taste.
+2. **Exploit hunter.** A session tries to game the economy the way the in-game model games its graders: the cheapest path to the Machine, wasted purchases, loops, a dishonest run scored as honest. Each exploit found becomes a balance fix plus a guard in the automated checks.
+3. **Balance search.** Sessions sweep numbers in the fixed-seed sim and propose settings that keep the four profiles well paced as content grows (there are no length targets), presenting the trade-offs rather than hand-tuning one number at a time.
+4. **Content with a reviewer.** A writer session adds tasks (each with its own cheats), lab notes, events and excuses as data. A second session reviews tone, difficulty, and whether each cheat is actually spottable. A research session keeps the real-world field notes current, with a source for every fact.
+5. **Art director.** A session compares new screenshots against a reference board (the bycloud video's look and the design pillars) and flags drift: off-palette colours, cramped text, layout jumps.
+6. **Coordinator digest.** A scheduled sweep merges green work and sends the owner one short update with a diagram. The owner only weighs in on real decisions.
+
+There is no live model inside the game (that would need a server and paid calls). Instead, generate at build time a large, varied library of model attempts, cheats, excuses and notes, and ship them as data.
+
+## Third-party data and tools in the game (20 Dec 2026)
+
+Bake all data into the game at build time with small download-and-trim scripts in `tools/data/`. The game never needs the network, and a site changing can't break it. Keep a `CREDITS.md` plus an in-game credits screen: CC BY needs attribution, and Apache 2.0 needs its licence notice kept. Any new dependency still needs the owner's OK.
+
+1. **Real compute timeline (build first).** Epoch AI's "Data on AI models" (CC BY 4.0, CSV at epoch.ai) gives training compute, parameters, data size, hardware and power for notable models since 1950. Use it for milestones measured against real history: a lab note when the lab's compute passes AlexNet, then GPT-3, then the current frontier. Our World in Data republishes the same series; credit Epoch either way.
+2. **An "Abstraction" training room from ARC-AGI (build first).** ARC-AGI-1 and ARC-AGI-2 (Apache 2.0, GitHub `fchollet/ARC-AGI` and `arcprize/ARC-AGI-2`) are real grid reasoning puzzles. Show real tasks on the room's wall screen and the bench, with cheats suited to grids.
+3. **Real reward-hacking stories** for events and lab notes, from DeepMind's specification gaming examples list. Paraphrase each story with a source; don't copy the spreadsheet (licence not checked).
+4. **Energy and water facts** for the resource gauges' lab notes (UN University, IEA, Berkeley Lab reports), each with a source.
+5. **Sound with ZzFX:** a tiny generator, under 1 KB, that makes effects in code with no audio files. Check its licence first. Use CC0 libraries (for example on OpenGameArt) for anything it can't make. Sound is off by default.
+6. **Fonts:** Inter and JetBrains Mono (open licences), hosted in the repo for offline play.
+
+## Tools for the sessions building the game
+
+- **Browser driving:** Playwright plus `tools/playtest/`. Sessions judge screenshots by eye against the design pillars, as well as checking that things work.
+- **The sim as a command-line tool:** `node src/sim/sim.ts --seed N --profile P --json` prints machine-readable results. Add scenario runs (start from a save and apply a scripted strategy) for the balance search and the exploit hunter.
+- **Replays:** record the seed plus the player's actions to a file, and replay it exactly. Any bug or exploit then becomes a file the next session can reproduce, and a regression test.
+- **Golden screens:** a pixel-diff library plus an HTML side-by-side report (the dependency needs approval).
+- **Performance, installability and accessibility checks:** Lighthouse and axe-core in CI (dependencies need approval).
+- **Research:** web search and fetch for content. Every fact shipped in the game carries a source URL in a data file (for example `src/data/sources.ts`), so a reviewer session can check it.
+- **Data scripts:** `tools/data/` fetches and trims the Epoch and ARC files into typed data files, and is rerun to refresh them.
+- **Work queue:** once there are parallel streams, GitHub issues labelled by stream can serve as the shared task list, with CI artifacts (screenshots, reports) linked from each.
+- **Repeatable jobs as scripts:** `npm run playtest`, `npm run balance`, `npm run golden`, `npm run data`, so every session runs them the same way.
+
+## Notes for the TypeScript switch
+
+- Start from the **built** `index.html`, not `ui.html`: it has every `build.py` string patch already applied. Its second `<script>` is the whole UI, and its first is the rules.
+- `logic.js` becomes `src/sim/logic.ts`, typed in strict mode with a `State` interface and a `Derived` type for what `derive()` returns.
+- The UI is one big closure sharing `s`, `ui`, `round`, `people`, `cam`, `sheet` and the rest. Move that shared state into one module (for example `src/ui/state.ts`) before splitting rooms, world, panels, bench, modals and notes into their own files.
+- The task generators (`parts/tasks_core.js`, `tasks_new.js`) only need small helpers (`R`, `RI`, `pick`, the colours and drawing helpers). Give them a `util.ts`.
+- Tests and `tools/playtest` call page functions by name (`openRoom`, `openSite`, `closeSheet`, `visibleRooms`, `roomAt`, `derive`, `fmt`, `built`) and read state through `window.__g()`. In modules these aren't global, so expose them on `window` only when a test flag is set (for example `window.__test = true`, set by the test's init script). Then update `test.py` and `tools/playtest/helpers.py`.
+- Node 22.18+ runs `.ts` files directly (type stripping), so `sim.ts` and `state.ts` need no extra tools. Use explicit `.ts` import extensions with `allowImportingTsExtensions` and `noEmit`.
+- New dev dependencies (`vite`, `typescript`) are approved as part of this switch.
+
+## Ideas for splitting work across sessions
+
+- **Balance session:** owns `logic.js` and `sim.js`. Change one number, rerun sims, report the table.
+- **Lab visuals session:** owns the `drawRoom`, `drawPerson` and `drawExtras` parts of `ui.html`, and checks with screenshots.
+- **Content session:** owns the task generators (new tasks, harder hacks) and lab-note and event writing.
+- **QA session:** owns `test.py`, the golden screens and `docs/PLAYTESTS.md`. Plays saved states and files findings there.

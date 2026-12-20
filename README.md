@@ -7,4 +7,4 @@ It was inspired by bycloud's video *The Fundamental Bottleneck of Recursive Self
 - **Play:** open `index.html` in a browser. It's designed for a phone screen.
 - **Build:** `python3 build.py`
 - **Test:** `python3 test.py` (add `--sims` for the balance sims)
-- **Dev notes:** see [NOTES.md](NOTES.md) for architecture, the economy, balance targets, the playtest log and the backlog.
+- **Dev notes:** start at [NOTES.md](NOTES.md); the topic files in [docs/](docs/) cover the design, balance targets, roadmap and playtest log.
