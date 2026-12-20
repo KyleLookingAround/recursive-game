@@ -113,8 +113,8 @@ function event(L: L, s: State, ch: NonNullable<Strategy['events']>): number {
   const G = L.derive(s), b = L.built(s);
   const all = [
     { k: 'anomaly', ok: G.gap > 0.12, go: () => { if (ch.anomaly === 'audit') L.audit(s, true); } },
-    { k: 'proposal', ok: b.length >= 2 && G.compute > 0, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
-      else { s.bots = (s.bots || 0) + 2; b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } } }, // "accept": two free automated graders, weaker labels
+    { k: 'proposal', ok: b.length >= 2 && !!s.rooms.servers, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
+      else { s.bots = (s.bots || 0) + 2 * b.length; b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } } }, // "accept": two free automated graders per room (content/events.json), weaker labels
     { k: 'redteam', ok: b.length >= 1 && s.firstAuto != null, go: () => { const x = b[Math.floor(L.rand(s) * b.length)];
       if (ch.redTeam === 'patch') { const c = Math.max(5, G.gross) * 45; if (s.c >= c) { s.c -= c; x.labels += 20; L.caughtCheat(s); } } else { const f = x.T * 0.08; x.P += f; s.hacked += f; L.passedCheat(s); } } },
     { k: 'gpus', ok: s.firstAuto != null, go: () => { s.c += Math.max(5, G.gross) * 60; } },

@@ -33,3 +33,24 @@ const top = shortages(s, G)[0]; if (top) short(top.kind, true, top.msg);
 ### R3. "Grading full" on the agent row (lab visuals: `src/ui/panels.ts`, styles)
 
 `derive(s).sd[k].gradingFull` is true when station k's runs already go partly unjudged, so another agent adds nothing. The agent row's description already switches to "Grading full: runs here already go unjudged…" from the rules. Please give that state a look of its own in the same fixed-height row (for example the row's cost in the dim colour and a small `grading full` tag), and the same on the room's agent count if it shows one. No layout change.
+
+### R4. The player's record on screen (lab visuals: `src/ui/panels.ts`, `src/ui/modals.ts`)
+
+The ending now reads the player's calls. `record(s)` in `src/sim/logic.ts` returns each number beside its honest limit: `honesty`/`honestyMin` (0.85), `passRate`/`passRateMax` (0.4, the share of cheats shown that were passed), `audits`/`auditsMax` (5), `crunches`/`crunchesMax` (2), and `ending` (what it would be now). `derive(s).crunchLeft` is how many crunches are left before the record can't end honest; `derive(s).tired` is true while researchers are worn out after a crunch.
+
+1. Crunch button: once `crunchLeft` is 0, its label reads `Crunch · record` in the bad colour (fixed width, as Round 4 fix 5 asks), so the limit is visible before the third press.
+2. A small honesty line in the HUD slot beside the fake chip (reserved, no jump): `honest 92%`, bad colour below `honestyMin`. Reveal it with the `fake` beat.
+3. `modals.ts`: Stats already shows `realShare(s)`, which now includes passed cheats. Add rows "Cheats caught" (`record(s).catches` of `hacksShown`) and "Cheats passed" (`passRate`, as a percentage).
+4. People: while `derive(s).tired`, researchers walk slower or sit at the break room (motion with a reason).
+
+### R5. Milestone toasts (lab visuals; platform for the frame loop)
+
+`src/ui/notes.ts` now checks note and milestone triggers from `content/*.json` (inside `drawLog`, twice a second). A reached milestone is queued: `takeMilestone()` returns `{ id, toast, note }` or `undefined`. Please show one at a time as a short toast (≤ 48 characters) in the hint strip, e.g. in `updUI`: `const m = takeMilestone(); if (m) hint(m.toast);`. Its note is already added to the log.
+
+### R6. The intro credit (lab visuals: `src/ui/modals.ts`, `showIntro`)
+
+Replace the last argument of `modal(...)` in `showIntro` with `INTRO_CREDIT` from `src/data/content.ts` ("Inspired by bycloud's video on the bottleneck of recursive self-improvement."). The "Google's Dream-RSI paper" clause could not be matched to a real paper, so it is dropped (founder brief 5).
+
+### R7. The notes log reads from content (lab visuals: `src/ui/modals.ts`)
+
+`NOTES` in `src/ui/notes.ts` is now every note's text from `content/notes.json` (record notes included). `showNotes()` keeps working unchanged. Two field notes have new, fact-checked text (`fieldEnergy`, `fieldWater`); several R1 notes can now appear (`fieldBitter`, `fieldScale`, `fieldChinchilla`, `fieldIEA`, `fieldUSA`, `fieldThirst`, `fieldDataStock`, `fieldGoodhart`), so the log needs to read well past the first line (backlog 63). Whispers are loaded (`whispersFile`) but not shown anywhere yet.

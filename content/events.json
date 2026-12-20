@@ -28,7 +28,7 @@
        {"label": "Let it ride", "effects": []}
      ], "default": 1},
     {"id": "proposal", "since": "R0", "label": "proposal", "title": "The model proposes a new grader",
-     "when": {"on": "trainingRooms", "gte": 2},
+     "when": {"all": [{"on": "trainingRooms", "gte": 2}, {"on": "roomBuilt", "room": "servers"}]}, "comment": "Automated graders run on the servers, so the offer waits for them (exploit E9).",
      "body": "Faster, it says, and \"basically the same\". Reviewing it properly costs compute.",
      "choices": [
        {"label": "Accept it", "effects": [{"do": "graders", "perRoom": 2}, {"do": "labels", "perRoom": -10, "min": 0}],

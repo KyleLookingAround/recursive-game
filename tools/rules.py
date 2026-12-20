@@ -3,6 +3,7 @@
 
 1. src/sim/ and src/data/ name no DOM or browser globals (document, window, localStorage and the like). The rules stay pure.
 2. src/sim/ and src/data/ import only files in their own folder and node: modules: they never depend on the screen.
+   Two pure exceptions: src/data/ may load content/*.json, and src/sim/ may import src/data/ (content types and data).
 3. No Math.random outside a line ending `// cosmetic`, in any game source (in src/sim/ and src/data/, not even there). Game-changing
    draws use rand(s) (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in src/sim/logic.ts.
 4. No hex colour outside the colour token block in src/ui/colours.ts, in any screen source (src/**/*.ts, *.css,
@@ -95,7 +96,10 @@ def check_imports():
         src = read(path)
         for m in re.finditer(r"^\s*(?:(?:import|export)\b[^;'\"]*?\bfrom\s+|import\s+)'([^']+)'", src, re.M):
             spec = m.group(1)
-            if not (spec.startswith('node:') or (spec.startswith('./') and '/' not in spec[2:])):
+            own = spec.startswith('./') and '/' not in spec[2:]
+            pure = (path.startswith('src/data/') and re.fullmatch(r'\.\./\.\./content/\w+\.json', spec)) or \
+                   (path.startswith('src/sim/') and re.fullmatch(r'\.\./data/\w+\.ts', spec))
+            if not (spec.startswith('node:') or own or pure):
                 ln = src.count('\n', 0, m.start(1)) + 1
                 problems.append(f"{path}:{ln}: imports '{spec}'; {os.path.dirname(path)} may import only its own files and node: modules")
 
