@@ -1,0 +1,185 @@
+# How we build games
+
+This is the working method from the owner's two larger games, Window Seat (a first-person train journey simulator) and The Commute (a transport tycoon). Both are built by several long-running sessions in parallel, with checks that machines enforce. `NOTES.md` says what Recursive is and what to do next. This file says how to work so that the game stays safe to change as it grows, and how to split the work across sessions when the owner asks.
+
+Read it once at the start of a session. Then come back to "The plan for Recursive" when choosing work.
+
+## The short version
+
+1. **The repository is the memory.** Sessions forget and the repo does not. Keep a short core file and one file per topic. Update the topic file in the same commit as the change it describes.
+2. **A rule a machine checks holds; a rule only written down drifts.** Every rule worth keeping becomes a check that fails the build.
+3. **The same seed gives the same game.** Every random draw that can change the game comes from a seeded generator kept in the save. A bug, a balance run or a screenshot can then be repeated exactly.
+4. **Look at it.** Screenshots at phone size, judged by eye, every time the look changes. Tests prove it works; only looking proves it is good.
+5. **Measure balance, don't guess.** The sim on fixed seeds, against a table of targets, before and after any change to the numbers.
+6. **Small steps, always green.** One change per commit. `main` is always playable. Never skip, disable or loosen a test to get green: fix the cause.
+7. **Each lesson leaves a guard.** A bug that reached the player gets the check that would have caught it. A job done by hand three times becomes a tool.
+8. **Ask the owner only real decisions.** Money, publishing, new dependencies, repo settings, anything outward-facing. For everything else, pick the sensible default and say what you picked.
+
+## Principles in detail
+
+### The repository as shared memory
+
+- **`CLAUDE.md` is the short core** that every session reads. It covers what the game is, how to build and test, the rules every change keeps, and the owner's preferences. It ends with a table pointing to each topic file. Keep it under about 60 lines. Detail belongs in topic files, which a session reads only when its task needs them.
+- **Topic files.** Window Seat has `docs/DESIGN.md` (how the game works), `ART.md` (the target look), `DATA.md`, `ROADMAP.md` (where it is going, and the owner's open questions) and `IDEAS.md`. Recursive's `NOTES.md` holds all of these in one file. That is fine for one worker, but it becomes a merge hotspot once several sessions edit it. Split it before going parallel (see the plan).
+- **Decision records.** For a choice that would surprise someone later, add `docs/decisions/ADR-<yyyy-mm-dd>-<name>.md`: the context, the decision, the alternatives and why not. Examples are "seeded randomness", "stop committing the build" and "graders get compute first". Smaller decisions only need a line in the roadmap.
+- **Keep them true.** A change to how something works updates its topic file in the same commit. A stale note misleads every later session that reads it.
+
+### Layers
+
+- Keep the rules pure. `logic.js` already has no DOM: keep it that way and make a check enforce it.
+- The view (canvas, panels) reads the state and sends commands. It never changes the rules' numbers directly. Nothing drawn changes the game.
+- Window Seat and The Commute both use four layers: sim (pure), data (plain JSON), app (clock, storage, preferences) and view. The build refuses to run if the sim imports the view or names the DOM.
+
+### Seeded randomness
+
+The game draws from `Math.random()` in `logic.js` (audits, self-improvement drift, `gauss`) and in `sim.js`, so the same save can play out differently. Window Seat uses mulberry32, with its state kept in the save:
+
+```js
+// logic.js
+function freshSeed() { return (Math.random() * 0x100000000) >>> 0; } // the one Math.random in the rules
+function rand(s) {                       // advances s.rng; returns [0, 1)
+  let t = (s.rng = (s.rng + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+```
+
+- `newState()` sets `rng: freshSeed()`. `upgrade()` adds it to old saves, with a `ver` bump.
+- Every game-changing draw calls `rand(s)`: audits, drift, bench items, events and the sim's choices.
+- Purely visual randomness (tree sway, steam, people's wobble) may keep `Math.random()` on a line ending `// cosmetic`. The rules check rejects any other use.
+- `sim.js` and `state.js` take `--seed N`. Two runs with the same seed must print identical tables. That is a test.
+- Pages under test take a seed too: `window.__seed = N` before load. Window Seat seeds every page this way, so a failure repeats.
+
+### Checks that machines enforce
+
+| Guard | What it stops | Recursive today |
+|---|---|---|
+| Rules check (`tools/rules.py`) | DOM names in `logic.js`; `Math.random()` outside `// cosmetic` lines; colours outside one token block; a string patch in `build.py` that matches more than once | Missing |
+| Build | A syntax error in any part | `build.py` plus the syntax check in `test.py` |
+| Smoke test | A page that fails to load, freezes, or has a room sheet that won't open | `test.py` |
+| Balance check | Pacing moving by accident | `sim.js` exists, but nothing compares its output automatically |
+| Golden screens | The look drifting unnoticed | Screenshots are taken but never compared |
+| CI | All of the above being forgotten | Missing: no GitHub Actions |
+
+How browser checks stay reliable:
+
+- **Count, don't time.** Assert that `s.t` advanced, that N sheets opened, that the state reached X. Don't assert that something happened within so many milliseconds. Machines differ, and timing checks fail at random.
+- **Seed every page.**
+- **One retry at most.** A check that needs more retries is broken, so fix it.
+- Each check states what it covers. In Window Seat every check file ends its opening comment with a `Covers:` line listing the paths it covers. CI then runs only the checks a change can break. Recursive's whole suite runs in minutes, so it can run everything every time. Add `Covers:` lines anyway, as they double as documentation.
+
+### Golden screens
+
+- Pick 6 to 10 key views: a fresh game, the saves at 6, 12, 90 and 200 minutes, a room sheet open, night, and the ending. Render each at 390×844 with DPR 2, seeded, at a fixed clock.
+- Keep the references in `tests/golden/`. A script compares each new render with its reference and writes a side-by-side HTML report, sorted by how much changed.
+- An intended change is accepted with `--accept`, which makes the new render the reference, in the same commit as the change. An unintended change is a bug.
+- Judge looks by eye, against the design pillars (the dark background, the orange accent and the fonts from the video), not only by pixel difference. Window Seat accepted a broken gorge once because the diff looked "expected". The fix was to compare against the real thing, not only against the last render.
+
+### Balance
+
+- `docs/BALANCE.md` holds the targets table (Machine and ending minutes per profile) and the tolerance, for example ±10%.
+- CI runs the sims on seeds 1 to 3 and fails if a number leaves the tolerance.
+- A change meant to leave the game as it is must leave the table identical on seeds 1 to 3, compared with `main`.
+- A change that moves pacing on purpose updates the table in the same commit. If it moves beyond tolerance, ask the owner first.
+- A purchase the sim never makes can hide a trap for players too. `NOTES.md` already records that this happened twice: keep checking for it.
+
+### Saves
+
+- Saves stay on the device.
+- Bump `ver` when the shape changes, put defaults in `newState()` and add a migration step in `upgrade()`. This is already the practice: keep it.
+- Keep a small set of fixture saves (`tests/saves/v8-*.json`) and a test that loads each one through `upgrade()` without errors. A save from any released version must load.
+
+### Commits and branches
+
+- One change per commit. The subject is a short imperative in plain words, for example "Seed the audit and drift draws". Add a body when the reason isn't obvious.
+- Commits are authored `KyleLookingAround <KyleMck10@hotmail.com>`. Messages, code comments and docs don't mention Claude, Anthropic or AI tools, and carry no `Co-authored-by` or "Generated with" lines. Window Seat enforces this with a `commit-msg` hook in `.githooks/`, switched on with `git config core.hooksPath .githooks`. Copy that hook here when setting up CI.
+- Never commit build outputs. Once CI builds `index.html`, take it out of git and add it to `.gitignore`. Until then, rebuild it in the same commit as the change to its sources, so that it never lags behind.
+- Before every push, run the fast checks (rules, build, `test.py`). After the push, report only once CI is green.
+
+### Performance on a phone
+
+- No allocations in the frame loop (no new arrays, objects or closures per frame). Reuse buffers.
+- Text in the panels is refreshed on a timer (for example 4 times a second), not every frame.
+- Keep a frame-time budget. A check plays 60 s on the late-game save and fails if the median frame time is over budget.
+- Layout stability is a check, not only a wish. Record the bounding boxes of the HUD and the sheet headers before and after a tap, and fail on any change.
+
+## Working in parallel (when the owner asks for it)
+
+This is how Window Seat runs. Recursive needs only part of it: see the plan.
+
+- **Owner:** decides, and answers open questions. Approves new dependencies, publishing, repo settings, spending and deletions.
+- **Coordinator:** one long-running session. It keeps the order of work and carries the owner's preferences into each stream's brief. It sweeps on a schedule (Window Seat: every 2 hours), merges green branches, and handles a red `main`. It also tells the owner only what matters. Its runbook lives in `docs/COORDINATOR.md`, so another session can take the job over.
+- **Streams:** one session per area, each on branch `stream/<name>`. Each owns the paths listed for it in `docs/OWNERS.md` and never edits another stream's files. Each writes status, findings and suggestions in `docs/streams/<name>.md`, and reports with the CI verdict for its commit.
+- **Review:** one stream plays and judges. It holds the golden screens and the playtest log, and rates the game against the pillars.
+- **Ideas:** the only stream that edits the roadmap. It folds every stream's suggestions in.
+- **Flow:** a stream pushes its branch, and CI runs. If the branch is green and merges cleanly, the coordinator (or a Land workflow) merges it onto `main`, and CI runs again on `main`. If `main` goes red, the change that caused it is reverted at once and its stream fixes it on its branch.
+- **Limits:** about four streams at once. Beyond that, branches drift apart faster than they can be merged.
+- **Shared files are the enemy.** One 79 KB `ui.html` edited by three streams means conflicts every day. Split files along ownership lines before going parallel.
+
+## The plan for Recursive
+
+Each phase has a gate: start the next one only when the gate holds.
+
+### Phase 1: guards and notes (one session, about a day)
+
+Do this before, or as the first part of, the Round 4 plan in `NOTES.md`. It makes every later round faster and safer.
+
+1. **Seeded randomness:** `rand(s)` in `logic.js`, `rng` in the save (bump `ver`), and `--seed` for `sim.js` and `state.js`. Add a test that the same seed gives the same table.
+2. **Rules check:** `tools/rules.py`, run by `test.py` first. It rejects DOM names in `logic.js`, `Math.random()` outside `// cosmetic` lines, and hex colours outside the token block in `ui.html`.
+3. **Balance file:** move the targets to `docs/BALANCE.md`, with a tolerance. `test.py --sims` compares the sims against it and fails outside the tolerance.
+4. **CI:** `.github/workflows/check.yml` runs the rules, the build, `test.py --sims` and the golden comparison on every push. Upload the screenshots and the golden report as artifacts.
+5. **Golden screens**, as above.
+6. **Split `NOTES.md`** into `docs/DESIGN.md` (pillars, economy map, code map, gotchas), `docs/BALANCE.md`, `docs/ROADMAP.md` (backlog, ideas, the next round's plan) and `docs/PLAYTESTS.md` (the log). Then shorten `CLAUDE.md` to the core plus a topic table.
+7. Copy the `commit-msg` hook.
+
+Gate: CI is green on `main`, and two runs of the sim with the same seed print identical tables.
+
+### Phase 2: two or three streams
+
+1. Split `ui.html` along ownership lines: `ui/rooms.js` (room drawing and people), `ui/world.js` (outside, camera), `ui/panels.js` (sheets, HUD), `ui/styles.css` and `ui/notes.js` (lab-note text). Replace `build.py`'s string patches with plain concatenation, which also removes a whole class of gotchas.
+2. Take `index.html` out of git, and publish from CI: GitHub Pages, if the owner turns it on.
+3. Write `docs/OWNERS.md` from the roles `NOTES.md` already proposes:
+   - balance and content: `logic.js`, `sim.js`, task generators, lab notes;
+   - lab visuals: `ui/rooms.js`, `ui/world.js`;
+   - review and QA: tests, golden screens, playtests.
+4. Start the coordinator and two or three streams, each with a brief, a branch and a notes file. At first the coordinator merges green branches by hand. A Land workflow is only worth writing if merging becomes a daily chore.
+
+Gate: a week with no conflict on a shared file and no red `main` lasting past one sweep.
+
+### Phase 3: running on its own
+
+1. The coordinator sweeps on a schedule and writes a short digest for the owner, with a diagram (the owner likes them).
+2. The playable build is republished only from a green `main`.
+3. An ideas round once a day.
+
+### Left out on purpose
+
+Window Seat has these because its check takes over an hour; Recursive's takes minutes:
+
+- shards and check plans;
+- CI minute budgets;
+- an automatic revert bot;
+- a data pipeline.
+
+Add one only when its absence starts to hurt.
+
+## Owner's preferences from their other games
+
+These hold in Window Seat and The Commute. Treat them as defaults here unless `NOTES.md` or the owner says otherwise.
+
+- Phone first: 390×844 portrait and landscape, touch. Then tablet and desktop.
+- Text is concise and in UK English.
+- Saves stay on the device.
+- No new dependency without asking.
+- The owner likes short, plain progress updates with a visual diagram.
+- Show impacts in the world (the map, the lab) rather than as text events.
+- Hide locked things rather than greying them out, unless seeing what is ahead is the point.
+- In The Commute the owner chose no managers or recommended buys: the player makes every choice. Recursive's backlog suggests a "lab manager" auto-buyer, so check with the owner before building one.
+
+## Open decisions for the owner
+
+- Turn on GitHub Pages, so that `main` is playable on the phone without republishing the artifact.
+- Stop committing `index.html` once CI builds it.
+- Stay in plain JavaScript, or move to TypeScript (stricter checks, one more build step). Window Seat and The Commute are TypeScript with strict settings.
+- How many parallel streams, and when. Each is a long-running session, and the cost grows with each one.
