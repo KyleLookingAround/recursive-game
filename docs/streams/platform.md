@@ -64,3 +64,7 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 4. **Balance: fixed-step `advance(s, ms)`** in `src/sim/logic.ts` (decision 1). When it lands I swap the adapter for it.
 5. **Balance/visuals: crunch during fast-forward.** `banked-time.md` says crunch should be off while fast-forwarding, or count its 30 s and cooldown in real seconds. Crunch lives in `logic.ts` and `panels.ts`; `liveSpeed()` (exported from `src/ui/main.ts`) tells you the current speed.
 6. ~~Toast queue~~: done in `modals.ts` (approved). One toast at a time; up to 3 wait, repeats dropped; a waiting toast shortens the current one to 1.5 s.
+
+## Decision: goldens block locally, report in CI (20 Dec 2026)
+
+With the pinned Chrome and the copied font configuration, CI still differs by exactly the same amounts as before (0.9 to 2.4% on every view), so the cause is the runner's machine (most likely the CPU's drawing code paths), not fonts or the browser. The golden screens stay non-blocking in CI and keep uploading renders and the report as artifacts. Locally, `python3 test.py` (and `npm run golden`) is the blocking golden check that every session runs before committing. Revisit once the game's own fonts cover every character it draws.
