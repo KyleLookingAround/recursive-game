@@ -1,5 +1,5 @@
 // People and drones: who works where, why they walk (runs, results, flags, faults, data, grounding, coffee), and drawing them.
-import { built, cap } from '../sim/logic.ts';
+import { built, cap, roles } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
@@ -18,6 +18,8 @@ export interface Person {
   role: string; room: string; spot: number; skin: string; hair: string; x: number; y: number; path: Pt[]; state: 'work' | 'walk' | 'act'; t: number;
   carry: string | null; cur: string | null; bob: number; energy: number;
   dest?: string | null; then?: (() => void) | null; icon?: string | null; after?: (() => void) | null; leaving?: boolean;
+  /** A researcher's job (roles(s)) and where it is done; absent for everyone else. */
+  job?: string; jobRoom?: string; jobPt?: Pt;
 }
 /** A delivery drone: flies to (tx, ty) with something, then calls then(). */
 export interface Drone { x: number; y: number; tx: number; ty: number; carry: string; then?: () => void; done?: boolean; }
@@ -35,7 +37,7 @@ export const lastAgents: Record<number, number>={};export let auditors=0;
 export function newPerson(role: string,room: string,spot: number,arrive: boolean){const p: Person={role,room,spot,skin:cpick(SKIN),hair:role==='auditor'?COL.ink:cpick(HAIR),x:0,y:0,path:[],state:'work',t:0,carry:null,cur:room,bob:CR()*6,energy:.5+CR()*.5};
   const sp=homeOf(p);if(arrive){p.x=SPINE[0];p.y=-.6;p.cur=null;go(p,room,sp[0],sp[1],null,()=>{p.state='work';});}else{p.x=sp[0];p.y=sp[1];}
   return p;}
-export function homeOf(p: Person): Pt {const sp=spotsOf(p.room);return sp[p.spot]||[LAY[p.room].x+3,LAY[p.room].y+2];}
+export function homeOf(p: Person): Pt {if(p.jobPt)return p.jobPt;const sp=spotsOf(p.room);return sp[p.spot]||[LAY[p.room].x+3,LAY[p.room].y+2];}
 export function corY(id: string){return doorOf(id).yCor;}
 export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {const pts: Pt[]=[];
   if(p.cur&&p.cur!==room){const d=doorOf(p.cur);pts.push([d.x,d.yIn],[d.x,d.yCor]);}
@@ -48,9 +50,9 @@ export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): 
   pts.push([tx!,ty!]);return pts;}
 // send a person somewhere with something, and do something on arrival
 export function go(p: Person,room: string,tx: number,ty: number,carry: string | null,then: () => void){p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}
-export function goHome(p: Person){const h=homeOf(p);go(p,p.room,h[0],h[1],null,()=>{p.state='work';p.carry=null;});}
+export function goHome(p: Person){const h=homeOf(p);go(p,p.jobRoom||p.room,h[0],h[1],null,()=>{p.state='work';p.carry=null;});}
 export function act(p: Person,secs: number,icon: string | null,then: () => void){p.state='act';p.t=secs;p.icon=icon;p.after=then;}
-export function idle(role: string,room?: string){const L=people.filter(p=>p.role===role&&p.state==='work'&&(!room||p.room===room));return L.length?cpick(L):null;}
+export function idle(role: string,room?: string){const L=people.filter(p=>p.role===role&&p.state==='work'&&(!room||p.room===room)&&(!p.job||p.job==='runs'));return L.length?cpick(L):null;}
 export function pop(x: number,y: number,txt: string,col: string){pops.push({x,y,txt,col,t:1.6});}
 export function inboxPt(): Pt {const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8];}
 export function deskPt(): Pt {const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
@@ -78,8 +80,27 @@ export function syncPeople(){const want: [string, string, number][]=[];
     else if(on)next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
   have.forEach(p=>{sendHome(p);next.push(p);});
   people=next;atWork=inN;onBooks=total;
+  assignJobs();
   // a new AI agent means a new server unit to carry into that room
   built(s).forEach(x=>{const a=x.auto>=1?x.agents:0;if(lastAgents[x.k]!=null&&a>lastAgents[x.k])for(let i=0;i<Math.min(3,a-lastAgents[x.k]);i++)installJob(x.k);lastAgents[x.k]=a;});}
+/* ---- researchers' jobs (roles(s)): each walks to where the job is, and only when it changes ---- */
+const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, number] | null>={
+  grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*.9,r.y+r.h-1.05];},
+  curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+2.2]:null,
+  interp:(k,j)=>s.rooms.servers?['servers',LAY.servers.x+.9+(j%5)*1.05,LAY.servers.y+3.45]:null,
+  watching:(k,j)=>s.rooms.hall?['hall',LAY.hall.x+1+(j%6)*.8,LAY.hall.y+LAY.hall.h-2.2]:null,
+  mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY['s'+o];return['s'+o,r.x+.6+(j%3)*.55,r.y+2.4];}};
+const jobN: Record<string, number>={};
+function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
+  for(const k in jobN)jobN[k]=0;
+  for(const p of people){if(p.role!=='res'||p.leaving)continue;const k=+p.room[1],e=start[k]!=null?list[start[k]+p.spot]:null;
+    const role=e&&e.k===k?e.role:'runs';let room=p.room,pt: Pt | undefined;
+    if(role!=='runs'&&ROLE_SPOT[role]){const key=role+(role==='mentoring'?k:'');const j=jobN[key]=(jobN[key]||0)+1;const sp=ROLE_SPOT[role](k,j-1);if(sp){room=sp[0];pt=[sp[1],sp[2]];}}
+    const was=p.job;if(was===role&&p.jobRoom===room)continue;p.job=role;p.jobRoom=room;p.jobPt=pt;
+    if(was===undefined&&p.state!=='walk'){const h=homeOf(p);p.x=h[0];p.y=h[1];p.cur=room;}
+    else if(p.state!=='act')goHome(p);}}
+/** Small laptop in front of a researcher testing their own room (red-teaming or writing evals). */
+function laptop(c: Ctx,X: number,Y: number){c.fillStyle=COL.panel;c.fillRect(X-3.5,Y+1,7,1.2);c.fillStyle=COL.slate;c.fillRect(X-3,Y-2.6,6,3.6);}
 export function installJob(k: number){const room='s'+k,r=LAY[room],tx=r.x+r.w-.7,ty=r.y+3.3;const e=s.rooms.servers?idle('eng'):null;
   if(e){const h=homeOf(e);go(e,'servers',h[0],h[1],'box',()=>go(e,room,tx,ty,'box',()=>act(e,2,'wrench',()=>{pop(tx,ty-.6,'+agent',OR2);mon[k].flash=Math.max(mon[k].flash,.6);goHome(e);})));}
   else if(s.rooms.servers){const a=rackPt(0);drones.push({x:a[0],y:a[1],tx,ty,carry:'box',then:()=>pop(tx,ty-.6,'+agent',OR2)});}}
@@ -142,6 +163,7 @@ export function drawPerson(c: Ctx,p: Person){const X=p.x*TS,Y=p.y*TS,walking=p.s
   c.fillStyle=p.skin;c.beginPath();c.arc(X,Y-5.2+b,2.7,0,7);c.fill();
   c.fillStyle=p.hair;c.beginPath();c.arc(X,Y-6+b,2.7,Math.PI,0);c.fill();
   drawItem(c,p.carry,X+2.6,Y-1.5+b);
+  if((p.job==='redteam'||p.job==='evals')&&p.state==='work')laptop(c,X,Y+1.5);
   if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();drawIcon(c,p.icon,X,iy-.5);}
   if(p.role==='you'){c.strokeStyle=OR;c.lineWidth=1.2;c.beginPath();c.arc(X,Y-1,8.5,0,7);c.stroke();}}
 export function drawExtras(c: Ctx,now: number){
