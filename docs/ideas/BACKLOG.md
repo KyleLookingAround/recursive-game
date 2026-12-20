@@ -35,9 +35,9 @@ flowchart LR
 | 6 | **Save fixtures per release** in `tests/saves/`, all loaded by CI | S | review and QA | F | | Turns "saves keep loading" from a hope into a check, for years. |
 | 7 | **Big numbers** (`break_infinity.js`) and `fmt()` for them | M | Phase 1 code | F | approved | Depths and later universes pass 1e308. Retrofitting big numbers later touches every formula. |
 | 8 | **Rooms as a list, not `NS = 8`**; map plots (`LAY`) as data with reserved plots for the second building and era sites | M | Phase 1 code | F | | R1 to R2 add 8 rooms and a building. Without this, each room is a code change in several places. |
-| 9 | **Banked time** replacing `away.js`: bank, 8 h cap, ×2/×5/×20 speeds, fixed HUD slot, auto-pause on events and bench rounds; rework the `idle` sim profile | M | Phase 1 code | F | ⚑ confirm cap and speeds (`GROWTH.md`) | Architecture decision 8. Also fixes backlog 2 (idle shortages between check-ins). |
+| 9 | **Banked time** replacing `away.js`: bank, 8 h cap, ×2/×5/×20 speeds, fixed HUD slot, auto-pause on events and bench rounds; rework the `idle` sim profile | M | Phase 1 code | F | adopted (owner decision 5) | Architecture decision 8. Also fixes backlog 2 (idle shortages between check-ins). |
 | 10 | **Sim profiles `daily` and `twice-daily`**, a multi-run sim, and a calendar report | M | balance and content | F | | "Weeks" can only be planned if the sim measures calendar days, not only game minutes. |
-| 11 | **Segment budgets in `BALANCE.md`** (per act, era, universe, depth), checked by CI on seeds 1 to 3, plus a reveal-gap check (no gap over 45 casual minutes) | M | review and QA | F | ⚑ approve the rule that shipped budgets are fixed | The rule that lets new layers append without rebalancing old ones. |
+| 11 | **Segment budgets in `BALANCE.md`** (per act, era, universe, depth), checked by CI on seeds 1 to 3, plus a reveal-gap check (no gap over 45 casual minutes) | M | review and QA | F | settled: guards from measured pacing, not targets (owner decisions 1 and 6) | The rule that lets new layers append without rebalancing old ones. |
 | 12 | **Extension points**: `layers.ts`, condition vocabulary for content, task interface, data-driven menu tabs, reserved HUD slots (bank, next goal, one spare) | M | Phase 1 code | F | | Room for ideas not yet had, without layout jumps or rule rewrites. |
 | 13 | **Exploit hunter and playtester panel** sessions | M | review and QA | F | approved | Highest value for effort among the approved tools; each exploit leaves a guard. |
 | 14 | **Real-phone playtest** of the current build | S | review and QA | C | ⚑ only the owner has the iPhone | Everything so far is simulated. Taste is the owner's call. |
@@ -48,7 +48,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | 15 | **Next-goal line** in a fixed-height slot (Round 4) | S | lab visuals | C | | The cheapest engagement gain the research found; tells the player what to aim for. |
 | 16 | **Milestones and achievements framework**, Stats tab, toasts for milestones (Round 4) | M | balance and content | F | | Collections carry across every reset; the framework is reused by every release. |
-| 17 | **Whisper track and scheduler**: data track, rarity and gap rules, reserved slots (Stats row, ending "Author:", note ticks), denylist check, rate check in the sim | M | balance and content | F | ⚑ approve `WHISPER.md` | The owner's top direction. Building the scheduler early means every release can add lines as data. |
+| 17 | **Whisper track and scheduler**: data track, rarity and gap rules, reserved slots (Stats row, ending "Author:", note ticks), denylist check, rate check in the sim | M | balance and content | F | approved (owner decision 2) | The owner's top direction. Building the scheduler early means every release can add lines as data. |
 | 18 | **First whispers** (Acts I to III, about 6 lines) | S | balance and content | C | | Starts the thread from minute one, as the owner asked. |
 | 19 | **Credits screen and `CREDITS.md`** | S | balance and content | F | | Needed for CC BY (Epoch) and Apache 2.0 (ARC); also carries a whisper. |
 | 20 | **Epoch data script and the training-compute counter**, with milestone notes | M | balance and content | C | | Real history as milestones; planned and approved in `NOTES.md`. |
@@ -110,7 +110,7 @@ flowchart LR
 | 51 | **Header gap** before gauges appear (backlog 6) | S | lab visuals | C | | Looks bare; fill without moving anything. |
 | 52 | **Installable offline app**, fonts in the repo (decision 7) | M | Phase 1 code | F | | Playing offline on a phone suits banked time. |
 | 53 | **Replays**: seed plus actions to a file | M | review and QA | F | | Every bug and exploit becomes a repeatable test. |
-| 54 | **Golden screens** with a pixel-diff library | M | review and QA | F | ⚑ new dependency | Catches look drift across years of changes. |
+| 54 | **Golden screens** | M | review and QA | F | done: `tools/golden.py` with Pillow (test-only, owner approved) | Catches look drift across years of changes. Next: make it a failing check once CI fonts match. |
 | 55 | **Lighthouse and axe in CI** | S | review and QA | F | ⚑ new dependencies | Performance and accessibility on a phone. |
 | 56 | **Sound with ZzFX**, off by default (backlog 7) | S | lab visuals | C | ⚑ new dependency; licence check | Optional polish. |
 | 57 | **More events** from the `CONTENT.md` slate | S each | balance and content | C | | Steady drops between releases. |
