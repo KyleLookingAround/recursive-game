@@ -50,6 +50,29 @@ Build these as part of Phases 1 and 2. Start with the exploit hunter and the pla
 
 There is no live model inside the game (that would need a server and paid calls). Instead, generate at build time a large, varied library of model attempts, cheats, excuses and notes, and ship them as data.
 
+### Third-party data and tools in the game (20 Dec 2026)
+
+Bake all data into the game at build time with small download-and-trim scripts in `tools/data/`. The game never needs the network, and a site changing can't break it. Keep a `CREDITS.md` plus an in-game credits screen: CC BY needs attribution, and Apache 2.0 needs its licence notice kept. Any new dependency still needs the owner's OK.
+
+1. **Real compute timeline (build first).** Epoch AI's "Data on AI models" (CC BY 4.0, CSV at epoch.ai) gives training compute, parameters, data size, hardware and power for notable models since 1950. Use it for milestones measured against real history: a lab note when the lab's compute passes AlexNet, then GPT-3, then the current frontier. Our World in Data republishes the same series; credit Epoch either way.
+2. **An "Abstraction" training room from ARC-AGI (build first).** ARC-AGI-1 and ARC-AGI-2 (Apache 2.0, GitHub `fchollet/ARC-AGI` and `arcprize/ARC-AGI-2`) are real grid reasoning puzzles. Show real tasks on the room's wall screen and the bench, with cheats suited to grids.
+3. **Real reward-hacking stories** for events and lab notes, from DeepMind's specification gaming examples list. Paraphrase each story with a source; don't copy the spreadsheet (licence not checked).
+4. **Energy and water facts** for the resource gauges' lab notes (UN University, IEA, Berkeley Lab reports), each with a source.
+5. **Sound with ZzFX:** a tiny generator, under 1 KB, that makes effects in code with no audio files. Check its licence first. Use CC0 libraries (for example on OpenGameArt) for anything it can't make. Sound is off by default.
+6. **Fonts:** Inter and JetBrains Mono (open licences), hosted in the repo for offline play.
+
+### Tools for the sessions building the game
+
+- **Browser driving:** Playwright plus `tools/playtest/`. Sessions judge screenshots by eye against the design pillars, as well as checking that things work.
+- **The sim as a command-line tool:** `node src/sim/sim.ts --seed N --profile P --json` prints machine-readable results. Add scenario runs (start from a save and apply a scripted strategy) for the balance search and the exploit hunter.
+- **Replays:** record the seed plus the player's actions to a file, and replay it exactly. Any bug or exploit then becomes a file the next session can reproduce, and a regression test.
+- **Golden screens:** a pixel-diff library plus an HTML side-by-side report (the dependency needs approval).
+- **Performance, installability and accessibility checks:** Lighthouse and axe-core in CI (dependencies need approval).
+- **Research:** web search and fetch for content. Every fact shipped in the game carries a source URL in a data file (for example `src/data/sources.ts`), so a reviewer session can check it.
+- **Data scripts:** `tools/data/` fetches and trims the Epoch and ARC files into typed data files, and is rerun to refresh them.
+- **Work queue:** once there are parallel streams, GitHub issues labelled by stream can serve as the shared task list, with CI artifacts (screenshots, reports) linked from each.
+- **Repeatable jobs as scripts:** `npm run playtest`, `npm run balance`, `npm run golden`, `npm run data`, so every session runs them the same way.
+
 ### Notes for the TypeScript switch
 
 - Start from the **built** `index.html`, not `ui.html`: it has every `build.py` string patch already applied. Its second `<script>` is the whole UI, and its first is the rules.
