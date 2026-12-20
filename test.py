@@ -101,6 +101,51 @@ async def check(browser, url, name, save=None, fresh=False):
     return not errors
 
 
+async def save_codes(browser, url, save):
+    """Menu, Export save, then Import save: a bad paste is refused in place (the sheet doesn't move), the code loads."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    t_saved = await page.evaluate("()=>__g().s.t")
+    await page.click('#brand')
+    await page.click('#expBtn')
+    code = await page.input_value('#saveCode')
+    if not code.startswith('RCS1.'):
+        errors.append('export gave no code')
+    await page.evaluate("()=>closeSheet()")
+    await page.click('#brand')
+    await page.click('#impBtn')
+    await page.wait_for_timeout(400)  # the sheet's fade-in
+    box = await page.locator('#sheet').bounding_box()
+    await page.fill('#saveCode', code[:-3])
+    await page.click('#loadBtn')
+    msg = await page.text_content('#saveMsg')
+    if not msg or 'missing or changed' not in msg:
+        errors.append(f'bad paste message was {msg!r}')
+    box2 = await page.locator('#sheet').bounding_box()
+    if box2 != box:
+        errors.append(f'the import sheet moved when it refused a paste ({box} -> {box2})')
+    await page.wait_for_timeout(1500)  # the lab plays on, then the code takes it back
+    await page.fill('#saveCode', code)
+    await page.click('#loadBtn')
+    if await page.evaluate("()=>document.getElementById('modal').classList.contains('show')"):
+        errors.append('the import sheet stayed open after a good code')
+    t_loaded = await page.evaluate("()=>__g().s.t")
+    if not (t_saved - 1 <= t_loaded <= t_saved + 3):
+        errors.append(f'loaded clock {t_loaded:.1f}, exported near {t_saved:.1f}')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'save code  export, refuse, import  {status}')
+    return not errors
+
+
 async def main():
     from playwright.async_api import async_playwright
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
@@ -114,7 +159,7 @@ async def main():
         print(unit.stdout + unit.stderr)
         print('node tests: FAIL')
         sys.exit(1)
-    print('node tests: ok (fixture saves load, content matches its types)')
+    print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
     typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
     if typed.returncode:
         print(typed.stdout + typed.stderr)
@@ -133,6 +178,8 @@ async def main():
         for m in SAVES:
             save = sh('node', STATE, str(m)).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
+            if m == 90:
+                ok &= await save_codes(browser, url, save)
         await browser.close()
     golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
     ok &= subprocess.run(golden, cwd=HERE).returncode == 0
