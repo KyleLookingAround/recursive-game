@@ -67,6 +67,8 @@ Ids are permanent. A shipped id is never renamed or reused, because saves, the c
 - Does any text wrap or overflow its slot? (layout never jumps)
 - Is every real fact sourced, and does the note say only what the source says?
 - Is the voice right: short, dry, lowercase mono labels, UK English?
+- Is it shown in the lab? A new room, mechanic or event shows as something in the world (a screen, a light, people walking somewhere for a reason), not only as buttons in a sheet (`docs/founder/DIRECTION.md`, principle 3).
+- Does the screenshot look like the video? Dark background, the orange accent, JetBrains Mono plus Inter; no clipped or truncated text at 390×844.
 - Is anything a whisper by accident? If a line reads as being about the player or the game's making, either log it as a whisper (with the reviewer's OK) or reword it.
 
 ## The first slate
