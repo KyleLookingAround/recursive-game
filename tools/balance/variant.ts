@@ -15,6 +15,7 @@ const res = (key: string, def: number, help: string): Patch => ({ find: new RegE
 /** Every number the balance search can turn. Each patch must match exactly once. */
 export const KNOBS: Record<string, Patch> = {
   csBase: { find: /Math\.pow\(15, k\)/, to: v => `Math.pow(${v}, k)`, help: 'per-room cost growth (researchers, agents, desks, automation)', def: 15 },
+  autoBase: { find: /AUTO\[x\.auto\]\.cost \* CS\(x\.k\)/, to: v => `AUTO[x.auto].cost * Math.pow(${v}, x.k)`, help: 'per-room growth of automation costs only', def: 15 },
   valBase: { find: /Math\.pow\(5, k\)/, to: v => `Math.pow(${v}, k)`, help: 'per-room income growth', def: 5 },
   buildBase: { find: /50 \* Math\.pow\(40, k - 1\)/, to: v => `50 * Math.pow(${v}, k - 1)`, help: 'cost growth to build the next room', def: 40 },
   botJ: { find: /BOT_J = 0\.6/, to: v => `BOT_J = ${v}`, help: 'runs judged per automated grader', def: 0.6 },
