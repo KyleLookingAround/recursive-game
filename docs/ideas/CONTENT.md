@@ -283,3 +283,7 @@ Tied to the release phases in `GROWTH.md`, "Development horizon".
 | Between releases | one drop every one to two weeks: a pool room, events, notes, a trait or an eval |
 
 Each drop ships with its sources, its screenshots, and an unchanged (or deliberately updated) balance table.
+
+## Owner input: motion needs a reason (20 Dec 2026)
+
+The owner likes to see things moving on screen, but only when there's a reason, like the people moving around. Every new piece of content that moves must say what in the game's state makes it move. Examples of good reasons: a person carries a finished run to the grading office; a truck delivers GPUs just bought; cars arrive with new hires and leave as the work stops needing people; a rack blinks harder when its compute is in use. Weather is only worth drawing if it is tied to the game: for example, rain tops up the water supply and heat waves strain the chillers, so the sky tells the player something. Ambient motion with no cause (idle drift, decoration spinning) is cut.
