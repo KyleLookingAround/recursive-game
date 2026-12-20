@@ -124,7 +124,7 @@ Each era adds one bench task suited to its scarce resource (`GROWTH.md`).
 | 4 Matrioshka brain | **Heat budget** | heat moved to an unmonitored shell (outlined); efficiency over 100%; the radiator drawn but not connected |
 | 5 Omega | **Pairwise taste** | two correct answers, "which is better?" No cheat; that is the point (also a whisper, `WHISPER.md`) |
 
-From the Machine on, every room's bench can also show **pairwise items** ("which is better?") beside right-or-wrong ones. It is a real grading method, and it carries the whisper's "taste" thread.
+From the Machine on, every room's bench can also show **pairwise items** ("which is better?") beside right-or-wrong ones. It is a real grading method, and it carries the whisper's "taste" thread. On the swipe bench (owner, 20 Dec 2026) a pairwise card shows two answers side by side and the player swipes toward the better one: the gesture that used to catch cheats now only picks. The card must look plainly different (two halves, no catch or pass marks) so nobody swipes left out of habit to "catch" one.
 
 ### Room pool for later universes
 
