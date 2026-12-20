@@ -1,0 +1,7 @@
+{
+  "name": "G2 an unchanged casual player stays honest in later universes",
+  "about": "Pressure grows 1.3x per universe while judging does not, so audits creep in. Universe 7 (gen 6) still ends honest today; universe 9 does not (7 audits, 'mostly'). Watch this once resets open after the Machine.",
+  "seeds": [1, 2, 3], "hours": 12, "start": { "gen": 6 },
+  "strategy": { "shop": { "every": 600 }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
+  "guard": "r.outcome === 'honest'"
+}

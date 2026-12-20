@@ -1,0 +1,8 @@
+{
+  "name": "E5 improving the Machine silently overloads the grid",
+  "about": "From the 200-minute fixture save (the Machine is built), the casual shopper keeps buying 'Let the Machine improve itself'. Each level adds 200 MW and 60 L/s that the description never mentions, so compute is power-starved for most of the rest of the run.",
+  "start": { "save": "tests/saves/v9-200m.json" },
+  "seeds": [1, 2, 3], "hours": 4,
+  "strategy": { "shop": { "every": 600, "intro": 0 }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
+  "guard": "r.shortage.power < 0.05"
+}

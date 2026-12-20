@@ -1,0 +1,8 @@
+{
+  "name": "E7 Crunch is never worth it, and three are free",
+  "about": "Crunches three times when the judged share is lowest, the most it could help. It changes nothing measurable and still ends honest. The cheater profile, crunching all game, is slower than casual. Crunch is only risky, never tempting.",
+  "seeds": [1, 2, 3], "hours": 12,
+  "strategy": { "shop": { "every": 30 }, "bench": { "policy": "acc", "acc": 0.8, "window": 1e9 }, "crunch": { "max": 3, "shareBelow": 0.2 } },
+  "compare": { "shop": { "every": 30 }, "bench": { "policy": "acc", "acc": 0.8, "window": 1e9 } },
+  "guard": "min(r.machine) < min(base.machine) - 2 && r.outcome !== 'honest'"
+}

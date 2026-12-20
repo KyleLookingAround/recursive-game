@@ -1,0 +1,8 @@
+{
+  "name": "E4 fourteen kinds of purchase change nothing",
+  "about": "The active profile, but it never buys researchers, desks, the break room, the expert lounge, experts, curators, archive expansions, recycling, crawlers or any era purchase (fabs, swarm, probes, shells, reverse entropy). It reaches the Machine and the ending as fast as the full shopper.",
+  "seeds": [1, 2, 3], "hours": 12,
+  "strategy": { "shop": { "every": 30, "policy": "tuned", "never": ["res", "desks", "room:break", "room:lounge", "experts", "curators", "dataRoom", "recyc", "crawler", "fabs", "swarm", "probes", "shells", "omega"] }, "bench": { "policy": "acc", "acc": 0.8, "window": 1e9 } },
+  "compare": { "shop": { "every": 30, "policy": "tuned" }, "bench": { "policy": "acc", "acc": 0.8, "window": 1e9 } },
+  "guard": "min(r.end) >= min(base.end) * 1.05"
+}
