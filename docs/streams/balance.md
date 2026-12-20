@@ -108,5 +108,6 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 ## Next
 
 - E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.
+- Sorting's bench: the older cheats are drawn plain while honest runs use the loop style, a tell by style. Draw half the honest runs plain, as Circuits does.
 - The sim's shoppers never graduate a room. A graduation scenario (and whether the shoppers should) is next, once the map shows it.
 - Past the ending the frequent shoppers buy far more (the sim's shopper buys at most 150 things per visit), so active reaches 1e1348 by 600 min while casual is at 1e334. If "keep going" gets content (universes, lessons), tune `pastSlow()` against it.
