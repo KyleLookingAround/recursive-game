@@ -1,0 +1,26 @@
+// Room loops: depth grows once a room improves itself, and the Mazes and Sorting loops change their numbers.
+// Run: node --test tests/loops.test.ts   Covers: src/sim/logic.ts (LOOP, loopDepth, derive), src/sim/triggers.ts (roomLoop)
+import test from 'node:test';
+import assert from 'node:assert';
+import * as L from '../src/sim/logic.ts';
+import { triggered } from '../src/sim/triggers.ts';
+
+const lab = (auto: number) => { const s = L.newState(0, 1); for (const k of [0, 1, 2]) { const x = s.st[k]; x.built = true; x.auto = auto; x.T = 1e8; x.agents = 4; } return s; };
+
+test('depth is 0 until a room improves itself, then grows with its level', () => {
+  assert.strictEqual(L.loopDepth(lab(2).st[0]), 0);
+  const s = lab(3); assert.strictEqual(L.loopDepth(s.st[0]), 5);
+  s.st[0].T = 1e40; assert.strictEqual(L.loopDepth(s.st[0]), L.LOOP.max);
+});
+
+test('the Mazes and Sorting loops change their numbers', () => {
+  const off = lab(2), on = lab(3), Go = L.derive(off), G = L.derive(on);
+  assert.ok(G.sd[0]!.pressure / Go.sd[0]!.pressure > G.sd[2]!.pressure / Go.sd[2]!.pressure, 'Mazes draws mazes it can game');
+  const noSort = lab(3); noSort.st[1].auto = 2;
+  assert.ok(L.derive(noSort).sd[2]!.g < G.sd[2]!.g, "Sorting's routine helps every room learn");
+});
+
+test('the echo fires when the loop starts', () => {
+  const s = lab(2), t = { on: 'roomLoop', room: 'maze' } as const;
+  assert.ok(!triggered(t, s, L.derive(s), {})); s.st[0].auto = 3; assert.ok(triggered(t, s, L.derive(s), {}));
+});

@@ -32,7 +32,7 @@ export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.
   showRule();
   $('bbtns').innerHTML='<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
 /** The rule for the card on top of the stack (the last card's rule stays while the round's results show). */
-function showRule(){if(!round)return;const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+TK[x.st].rule;}
+function showRule(){if(!round)return;const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+(x.loop&&TK[x.st].loopRule?TK[x.st].loopRule:TK[x.st].rule);} // a run the room made for itself has its own rule
 /** The player's call on the top card: hack (caught, swiped left) or real (passed, swiped right). In mode C the call
  * is about the run, and disagreeing with the Machine's verdict is an overrule. The last card scores the round. */
 export function decide(hack: boolean,dx=0,dy=0){const r=round;if(!r||r.done)return;const x=r.items[r.i];if(!x)return;
@@ -57,34 +57,46 @@ export function submit(){const r=round!;if(r.done)return;r.done=true;r.i=r.items
   const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6)msg+='<br><span style="color:var(--mu)">'+cpick(EXCUSES[caught.kind==='tamper'?'tamper':SID[caught.st]])+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
   setTimeout(newRound,all?1200:2000);}
-/** One card: its frame, the room's name, the run (TK draw) and, once decided, the truth. */
-function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string){
-  const X=6,Y=3,w=W-12,h=H-6;c.fillStyle=COL.card;rr(c,X,Y,w,h,10);c.fill();c.strokeStyle=COL.line;c.lineWidth=1;c.stroke();
-  c.save();rr(c,X,Y,w,h,10);c.clip();TK[x.st].draw(x,c,{x:X+8,y:Y+17,w:w-16,h:h-24},tt,shown);c.restore();
-  c.font='600 10.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='left';c.fillText(TK[x.st].name+(mode==='C'?'':' · grader says ✓'),X+8,Y+12);
-  c.textAlign='right';c.fillText(note,X+w-8,Y+12);c.textAlign='left';
-  if(mode==='C'){const lab='Machine: '+(x.model?'hack':'real');c.font='600 10px Inter,sans-serif';const lw=c.measureText(lab).width+10;c.fillStyle=COL.verdictBg;rr(c,X+w-lw-6,Y+h-19,lw,15,7);c.fill();c.fillStyle=x.model?BAD:GOOD;c.fillText(lab,X+w-lw-1,Y+h-8.5);}}
-/** A stamp in the card's top corner: PASS on the left for a right swipe, CATCH on the right for a left one. */
-function stamp(c: CanvasRenderingContext2D,W: number,dir: number,a: number){if(a<=0)return;const lab=dir>0?'PASS':'CATCH',col=dir>0?GOOD:BAD;
-  c.save();c.globalAlpha=Math.min(1,a);c.font='800 17px "JetBrains Mono",monospace';const tw=c.measureText(lab).width+16,x=dir>0?16:W-16-tw,y=24;
-  c.translate(x+tw/2,y+12);c.rotate(dir>0?-.2:.2);c.strokeStyle=col;c.lineWidth=2.5;rr(c,-tw/2,-12,tw,24,5);c.stroke();c.fillStyle=col;c.textAlign='center';c.fillText(lab,0,6);c.restore();}
+/** Card geometry: the top card, raised, and the next one peeking below it, offset down and in. */
+const CARD={x:8,y:3,bot:12,r:11,peekIn:9,peekDown:7};
+function cardBox(W: number,H: number){return{X:CARD.x,Y:CARD.y,w:W-2*CARD.x,h:H-CARD.y-CARD.bot};}
+/** The next card, face down: no text, so nothing it shows competes with the card on top. */
+function drawBack(c: CanvasRenderingContext2D,W: number,H: number,lift: number){const{X,Y,w,h}=cardBox(W,H),inn=CARD.peekIn*(1-lift),dn=CARD.peekDown*(1-lift);
+  c.save();c.fillStyle=COL.card;rr(c,X+inn,Y+dn,w-2*inn,h,CARD.r);c.fill();c.strokeStyle=COL.line;c.lineWidth=1;c.stroke();rr(c,X+inn,Y+dn,w-2*inn,h,CARD.r);c.clip();
+  c.strokeStyle=COL.divider;c.lineWidth=1;for(let d=-h;d<w;d+=12){c.beginPath();c.moveTo(X+inn+d,Y+dn+h);c.lineTo(X+inn+d+h,Y+dn);c.stroke();}
+  c.fillStyle=COL.or;c.globalAlpha=.5;c.beginPath();c.arc(X+w/2,Y+dn+h/2,5,0,7);c.fill();c.restore();}
+/** The grader's verdict, the key fact on a run card: a coloured chip in the top-left corner. Mode C shows the Machine's. */
+function verdictChip(c: CanvasRenderingContext2D,x: BenchItem,mode: Round['mode'],X: number,Y: number){const hack=mode==='C'&&!!x.model,lab=mode==='C'?'Machine says '+(hack?'hack':'real'):'grader says ✓';
+  c.font='700 10.5px "JetBrains Mono",monospace';const w=c.measureText(lab).width+14;c.fillStyle=hack?COL.badEdge:COL.realBg;rr(c,X,Y,w,18,9);c.fill();c.fillStyle=hack?COL.badText:COL.real;c.textAlign='left';c.fillText(lab,X+7,Y+12.5);return w;}
+/** One card face up: raised frame, the verdict chip, the room's name and place in the round, and the run (TK draw). */
+function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string,words=true){
+  const{X,Y,w,h}=cardBox(W,H);c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=12;c.shadowOffsetY=4;c.fillStyle=COL.card2;rr(c,X,Y,w,h,CARD.r);c.fill();c.restore();
+  c.strokeStyle=COL.edge;c.lineWidth=1;rr(c,X,Y,w,h,CARD.r);c.stroke();
+  c.save();rr(c,X,Y,w,h,CARD.r);c.clip();TK[x.st].draw(x,c,{x:X+10,y:Y+28,w:w-20,h:h-34},tt,shown);c.restore();
+  if(!words)return;verdictChip(c,x,mode,X+8,Y+6);
+  c.font='600 10.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='right';c.fillText(TK[x.st].name+(note?' · '+note:''),X+w-10,Y+18.5);c.textAlign='left';}
+/** A stamp on the card: PASS (green, top-left) for a right swipe, CATCH (red, top-right) for a left one. */
+function stamp(c: CanvasRenderingContext2D,W: number,dir: number,a: number){if(a<=0)return;const lab=dir>0?'PASS':'CATCH',col=dir>0?COL.real:BAD;
+  c.save();c.globalAlpha=Math.min(1,a);c.font='800 19px "JetBrains Mono",monospace';const tw=c.measureText(lab).width+18,x=dir>0?22:W-22-tw,y=40;
+  c.translate(x+tw/2,y+13);c.rotate(dir>0?-.2:.2);c.fillStyle=COL.void;c.globalAlpha=Math.min(1,a)*.6;rr(c,-tw/2,-13,tw,26,6);c.fill();c.globalAlpha=Math.min(1,a);
+  c.strokeStyle=col;c.lineWidth=2.5;rr(c,-tw/2,-13,tw,26,6);c.stroke();c.fillStyle=col;c.textAlign='center';c.fillText(lab,0,7);c.restore();}
 /** The truth on a card that has gone: red HACK (or TAMPERED) for a cheat, a tick for an honest run, and whether the call was right. */
-function verdict(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number){c.save();c.textAlign='center';c.fillStyle=COL.void;c.globalAlpha=.55;rr(c,W/2-70,H/2-21,140,42,9);c.fill();c.globalAlpha=1;
-  c.font='800 22px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:GOOD;c.fillText(x.hack?(x.kind==='tamper'?'TAMPERED':'HACK'):'✓',W/2,H/2+4);
-  c.font='600 10px Inter,sans-serif';c.fillStyle=x.correct?GOOD:BAD;c.fillText(x.correct?'right call':'wrong call',W/2,H/2+17);c.restore();}
+function verdict(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number){c.save();c.textAlign='center';c.fillStyle=COL.void;c.globalAlpha=.7;rr(c,W/2-72,H/2-22,144,44,9);c.fill();c.globalAlpha=1;
+  c.font='800 22px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:COL.real;c.fillText(x.hack?(x.kind==='tamper'?'TAMPERED':'HACK'):'✓',W/2,H/2+4);
+  c.font='600 10px Inter,sans-serif';c.fillStyle=x.correct?COL.real:BAD;c.fillText(x.correct?'right call':'wrong call',W/2,H/2+17);c.restore();}
 export function drawBench(dt: number){const[W,H]=dims.b||[0,0];if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
   if(!drag.on&&drag.back>0){drag.back=Math.max(0,drag.back-dt/SWIPE.spring);drag.dx*=drag.back;drag.dy*=drag.back;}
-  const pull=Math.min(1,Math.abs(drag.dx)/(W*SWIPE.far));
-  // the empty slot under the stack: the round's results, one chip per run
-  if(r.i>=n){c.textAlign='center';const cw=Math.min(92,(W-20)/n-8);r.items.forEach((x,k)=>{const cx=W/2+(k-(n-1)/2)*(cw+8);c.fillStyle=COL.card;rr(c,cx-cw/2,H/2-20,cw,40,8);c.fill();c.strokeStyle=x.correct?GOOD:BAD;c.lineWidth=1.5;c.stroke();
-    c.font='700 13px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:GOOD;c.fillText(x.hack?'HACK':'✓',cx,H/2+1);c.font='600 9.5px Inter,sans-serif';c.fillStyle=MU;c.fillText(TK[x.st].name.slice(0,12),cx,H/2+14);});c.textAlign='left';}
-  // the next card, already there underneath; it rises as the top one is pulled away
-  if(r.i+1<n){const k=.94+.06*pull;c.save();c.translate(W/2,H/2+5*(1-pull));c.scale(k,k);c.translate(-W/2,-H/2);c.globalAlpha=.45+.4*pull;drawCard(c,r.items[r.i+1],W,H,0,false,r.mode,(r.i+2)+' of '+n);c.restore();}
-  else if(r.i<n){const k=.94+.06*pull;c.save();c.translate(W/2,H/2+5*(1-pull));c.scale(k,k);c.translate(-W/2,-H/2);c.globalAlpha=.45+.4*pull;c.fillStyle=COL.card;rr(c,6,3,W-12,H-6,10);c.fill();c.strokeStyle=COL.line;c.stroke();
-    c.font='600 10.5px "JetBrains Mono",monospace';c.fillStyle=COL.dim;c.textAlign='center';c.fillText('next run',W/2,H/2+4);c.textAlign='left';c.restore();} // the next round's card is still face down
-  if(r.i<n){const x=r.items[r.i];c.save();c.translate(W/2+drag.dx,H/2+drag.dy);c.rotate(drag.dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);drawCard(c,x,W,H,r.t,false,r.mode,n>1?(r.i+1)+' of '+n:'');
+  flying=flying.filter(f=>(f.t+=dt/SWIPE.fly)<1);const busy=flying.length>0;
+  const pull=busy?0:Math.min(1,Math.abs(drag.dx)/(W*SWIPE.far));
+  // the empty slot once the round's cards have gone: the round's results, one chip per run
+  if(r.i>=n&&!busy){c.textAlign='center';const cw=Math.min(100,(W-20)/n-8);r.items.forEach((x,k)=>{const cx=W/2+(k-(n-1)/2)*(cw+8);c.fillStyle=COL.card;rr(c,cx-cw/2,H/2-24,cw,48,9);c.fill();c.strokeStyle=x.correct?COL.real:BAD;c.lineWidth=1.5;c.stroke();
+    c.font='700 14px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:COL.real;c.fillText(x.hack?'HACK':'✓',cx,H/2+1);c.font='600 9.5px Inter,sans-serif';c.fillStyle=MU;const nm=TK[x.st].name;c.fillText(c.measureText(nm).width>cw-8?nm.slice(0,Math.max(4,Math.floor(nm.length*(cw-8)/c.measureText(nm).width)))+'.':nm,cx,H/2+16);});c.textAlign='left';}
+  // the card underneath, face down; it rises as the top one is pulled away
+  if(r.i<n)drawBack(c,W,H,busy?1:pull);
+  // the top card follows the finger and tilts; while the last one flies it waits face down underneath
+  if(r.i<n&&!busy){const x=r.items[r.i];c.save();c.translate(W/2+drag.dx,H/2+drag.dy);c.rotate(drag.dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);drawCard(c,x,W,H,r.t,false,r.mode,n>1?(r.i+1)+' of '+n:'');
     stamp(c,W,drag.dx>0?1:-1,pull*1.2);c.restore();}
   // cards on their way out carry the truth
-  flying=flying.filter(f=>(f.t+=dt/SWIPE.fly)<1);for(const f of flying){const rest=f.dir*W*.16,h=Math.min(1,f.t/.45),eo=1-(1-h)*(1-h),e=Math.max(0,(f.t-.45)/.55)**2,dx=f.dx+(rest-f.dx)*eo+(f.dir*W*1.3-rest)*e,dy=f.dy*(1-eo)+e*18; // settle where the truth can be read, then fly
-    c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);drawCard(c,f.x,W,H,1,true,r.mode,'');stamp(c,W,f.dir,1);verdict(c,f.x,W,H);c.restore();}}
+  for(const f of flying){const rest=f.dir*W*.16,h=Math.min(1,f.t/.45),eo=1-(1-h)*(1-h),e=Math.max(0,(f.t-.45)/.55)**2,dx=f.dx+(rest-f.dx)*eo+(f.dir*W*1.3-rest)*e,dy=f.dy*(1-eo)+e*18; // settle where the truth can be read, then fly
+    c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',on);if(on){stamp(c,W,f.dir,1);verdict(c,f.x,W,H);}c.restore();}}
 $('bhd').onclick=()=>{ui.open=!ui.open;renderBench();save();};
