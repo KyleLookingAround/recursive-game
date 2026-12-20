@@ -57,6 +57,16 @@ The rule (`lv()` in `src/sim/logic.ts`): the Machine levels and era buildings he
 
 That alone still left capability gaining several orders of magnitude a minute (seed 1 casual at 1e1815 by 600 min), too fast to read. So each order of magnitude past the ending also takes longer than the last (`pastSlow()`): progress is ×(L_end / L), where L is log10 of the lab's capability and L_end its value at the ending. Twice the digits, half the speed. The digits then grow roughly like the square root of time, and buying still speeds them up. Nothing before the ending changes.
 
+**Guard (test.py --sims):** `node src/sim/sim.ts --keep-going --seed N` plays every profile on past the ending to 600 min on seeds 1 to 3 and fails if any number in the state or in `derive()` is NaN or infinite. The page smoke test also loads a 600-minute keep-going save (`node src/sim/state.ts 600 --keep-going`), lets it tick and checks the same, and `tests/saves/v12-600m-keepgoing.json` does it in Node. Where the profiles stand at 600 min (seed 1; not targets, the shoppers buy at most 150 things per visit, so the frequent shoppers buy far more):
+
+| Profile | Ending | Capability at 600 min | Money |
+|---|---|---|---|
+| idle | 303 | 1.6e204 | 5.1e181 |
+| casual | 265 | 1.1e334 | 2.2e294 |
+| active | 218 | 8.4e1347 | 1.1e1161 |
+| cheater | 214 | 2.5e508 | 2.3e443 |
+| careless | 229 | 5.0e1091 | 3.3e942 |
+
 ## Reveals
 
 A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the lab floor, or a button. The order and the conditions are `BEATS` in `src/sim/logic.ts`; at most one is released every 120 game seconds, and one whose thing is already short (power, water, data) jumps the queue. Buttons and plots behind a beat can't be used until it is released, so the sim plays the same opening as the page.
