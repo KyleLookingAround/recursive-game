@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Smoke test for Recursive.
 
-Runs the rules check (tools/rules.py), builds the game, syntax-checks it, then loads it in headless Chrome at phone
+Runs the rules check (tools/rules.py) and the Node tests (tests/*.test.js, including the
+fixture saves in tests/saves/), builds the game, syntax-checks it, then loads it in headless Chrome at phone
 size: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors, and every
 room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
@@ -111,6 +112,14 @@ async def main():
     print(rules.stdout.strip())
     if rules.returncode:
         sys.exit(1)
+    import glob
+    unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.js'))),
+                          cwd=HERE, text=True, capture_output=True)
+    if unit.returncode:
+        print(unit.stdout + unit.stderr)
+        print('node tests: FAIL')
+        sys.exit(1)
+    print('node tests: ok (fixture saves load)')
     url = build()
     print('build + syntax: ok')
     ok = True

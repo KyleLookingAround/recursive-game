@@ -149,7 +149,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 - `build.py` patches text in `parts/*.js` and `parts/tasks_core.js` with asserts. If you edit text a patch matches, the build stops: update the patch too.
 - When patching by string, check the match is unique. One bug came from `else if(id==='break')` existing in both `spotsOf` and `drawRoom`.
 - **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.
-- New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
+- New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. Saves from every release must load forever: add a fixture from the old version to `tests/saves/` (`v<ver>-<what>.json`); `tests/saves.test.js` loads each through `upgrade()` and plays it for a minute. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
 - After changing the economy, run `node sim.js`. A purchase the sim never makes can hide a trap: check that it isn't a trap for real players too (wasted buys were found twice).
 
 ## How to test
