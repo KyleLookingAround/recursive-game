@@ -49,3 +49,7 @@ Status: founder, 20 Dec 2026. Collects the owner's map ideas (traffic between ro
 | Three whisper details | `WHISPER.md` slots; placed by its rules, never as scenery |
 
 Sound effects (owner, a possible next ask) follow the same rules: off by default, each sound has a cause, and none before the first-hour work is done.
+
+## Owner decision: the servers get their own buildings (20 Dec 2026)
+
+First outside thing: the servers move out of the lab into data-centre buildings of their own. The server room starts inside the lab as today. As racks grow, data halls appear on reserved plots beside the lab, each one filling with racks you can see (GPU generations show on them), joined to the lab by power lines from the substation, water from the cooling plant and fibre to the training rooms, all carrying traffic only when the rates say so. Tapping a hall opens the servers sheet. The halls' plots are part of the campus from the start (drawn empty), so the camera's fit never jumps when one is built. The substation comes with them, since it feeds them.
