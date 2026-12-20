@@ -341,4 +341,4 @@ Decided on 20 Dec 2026:
 3. **The regulator is fictional.** Invent its name and its compute threshold. Don't use the EU AI Act or any real law as a mechanic. Real compute milestones (AlexNet, GPT-3, the frontier) from the Epoch timeline stay real.
 4. **The first reset also opens after the Machine,** for players who stall. Leaving early gives fewer lessons than finishing the run.
 
-Still open: bank numbers (cap and speeds), the depth layer (light re-skin first, or wait), the room pool, and the release order with fixed pacing budgets. Until the owner decides, use the proposals above as defaults.
+5. **The proposals are adopted as defaults** for the rest: banked time capped at 8 h rising to 24 h through lessons, speeds ×2, ×5 and ×20 (×50 later); the depth layer starts as a light re-skin; later universes may swap rooms in and out from a pool; releases go in the order R0 to R5, and a released segment's pacing budget stays fixed unless the owner reopens it.
