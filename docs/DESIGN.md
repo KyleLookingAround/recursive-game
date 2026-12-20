@@ -32,6 +32,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one self-contained page, `dist/index.html` (`npm run build`). |
 | `src/ui/` | The screen, as strict TypeScript modules (see Code map). `colours.ts` holds the colour tokens; `state.ts` the shared UI state, saving and the seeded UI random draws. |
 | `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw), `util.ts` shared helpers, `index.ts` the task table and `genTask`. |
+| `src/data/` | Types for the game content in `content/*.json` (`types.ts`, matching `content/README.md`) and a checker (`check.ts`) that `tests/content.test.ts` runs on every file. The game doesn't load content yet. Like `src/sim/`, no DOM and no imports from outside the folder. |
 | `src/types/` | Hand-written declarations: the few Node APIs used (`node.d.ts`) and the test hooks on `window` (`window.d.ts`). |
 | `ui.html`, `parts/*.js`, `tasks_new.js`, `build.py` | The old sources, still building the committed root `index.html` until the Pages workflow takes over; they will be removed. Don't edit them: edit `src/`. |
 | `test.py` | One-command smoke test: rules, node tests, strict type check, Vite build, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
@@ -40,7 +41,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `tools/rules.py` | The rules check (see Gotchas). `test.py` runs it first. |
 | `src/sim/sim.ts` | Headless balance sim. `node src/sim/sim.ts` (or `npm run sim`) runs the four player profiles; `node src/sim/sim.ts idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
 | `src/sim/state.ts` | `node src/sim/state.ts <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
-| `tests/*.test.ts` | Node's test runner (`node --test tests/*.test.ts`). `saves.test.ts` loads every fixture save in `tests/saves/` through `upgrade()`. |
+| `tests/*.test.ts` | Node's test runner (`node --test tests/*.test.ts`). `saves.test.ts` loads every fixture save in `tests/saves/` through `upgrade()`; `content.test.ts` checks every `content/*.json` against `src/data/types.ts`. |
 | `package.json`, `tsconfig.json`, `vite.config.ts` | Scripts (`npm run check` is the strict type check), TypeScript settings, and the Vite build. `src/types/node.d.ts` declares the few Node APIs used, so no extra type package is needed. |
 | `index.html` | The build output. This is what gets published. |
 
@@ -74,7 +75,7 @@ Modules share state through ES module bindings. A module can't assign to another
 ## Gotchas
 
 - **Test hooks**: when the page loads with `window.__test` set (test.py, golden.py and the playtest server set it), `main.ts` puts `__g()` (returns `{s, ui, derive, cam, round}`) and a few functions (`openRoom`, `openSite`, `closeSheet`, `visibleRooms`, `roomAt`, `tapAt`, `derive`, `fmt`, `built`, `ending`, `showEnding`) on `window`. Players never get them.
-- **Colours live in one token block** in `src/ui/colours.ts` (`COL`, which also sets the CSS custom properties). CSS uses `var(--name)`, canvas code `COL.name`. `tools/rules.py` rejects a hex colour anywhere else, `Math.random` outside `// cosmetic` lines, DOM names in `src/sim/`, and imports from `src/sim/` into anything but `src/sim/` and `node:`. `test.py` runs it first.
+- **Colours live in one token block** in `src/ui/colours.ts` (`COL`, which also sets the CSS custom properties). CSS uses `var(--name)`, canvas code `COL.name`. `tools/rules.py` rejects a hex colour anywhere else, `Math.random` outside `// cosmetic` lines, DOM names in `src/sim/` and `src/data/`, and imports into those folders from anywhere but the folder itself and `node:`. `test.py` runs it first.
 - When patching by string, check the match is unique. One bug came from `else if(id==='break')` existing in both `spotsOf` and `drawRoom`.
 - **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.
 - New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. Saves from every release must load forever: add a fixture from the old version to `tests/saves/` (`v<ver>-<what>.json`); `tests/saves.test.ts` loads each through `upgrade()` and plays it for a minute. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.

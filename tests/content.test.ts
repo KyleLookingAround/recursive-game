@@ -1,0 +1,42 @@
+// Every content file loads against the types in src/data/types.ts and keeps the rules in content/README.md.
+// The game doesn't load content yet; this keeps the files and the types in step until it does.
+// Run: node --test tests/content.test.ts   (npm test and test.py run every tests/*.test.ts)
+// Covers: content/*.json, src/data/types.ts, src/data/check.ts
+import test from 'node:test';
+import assert from 'node:assert';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FILES, crossCheck, trigger } from '../src/data/check.ts';
+import type { Content } from '../src/data/types.ts';
+
+const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'content');
+const names = Object.keys(FILES) as (keyof Content)[];
+const loaded: Record<string, unknown> = {};
+
+test('every content/*.json has a type', () => {
+  const json = readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => f.replace(/\.json$/, '')).sort();
+  assert.deepStrictEqual(json, [...names].sort());
+});
+for (const k of names) {
+  test(`content/${k}.json matches its type`, () => {
+    loaded[k] = JSON.parse(readFileSync(join(DIR, k + '.json'), 'utf8'));
+    const out: string[] = [];
+    FILES[k](loaded[k], k, out);
+    assert.deepStrictEqual(out, []);
+  });
+}
+test('content keeps the rules across items and files', () => {
+  assert.strictEqual(Object.keys(loaded).length, names.length, 'every file loaded');
+  assert.deepStrictEqual(crossCheck(loaded as unknown as Content), []);
+});
+test('the checker rejects bad content', () => {
+  const bad = (v: unknown) => { const out: string[] = []; trigger(v, 'when', out); return out; };
+  assert.deepStrictEqual(bad({ on: 'money', gte: 40 }), []);
+  assert.deepStrictEqual(bad({ all: [{ on: 'machine' }, { not: { on: 'audits', gte: 1 } }] }), []);
+  assert.ok(bad({ on: 'moneyy', gte: 40 }).length, 'unknown trigger');
+  assert.ok(bad({ on: 'hired', gte: 1 }).length, 'missing field');
+  assert.ok(bad({ on: 'money', gte: '40' }).length, 'wrong type');
+  assert.ok(bad({ on: 'roomBuilt', room: 'maze' }).length, 'a training room is not a room');
+  assert.ok(bad({ any: [{ on: 'machine', extra: 1 }] }).length, 'unknown field, nested');
+});

@@ -114,7 +114,7 @@ async def main():
         print(unit.stdout + unit.stderr)
         print('node tests: FAIL')
         sys.exit(1)
-    print('node tests: ok (fixture saves load)')
+    print('node tests: ok (fixture saves load, content matches its types)')
     typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
     if typed.returncode:
         print(typed.stdout + typed.stderr)

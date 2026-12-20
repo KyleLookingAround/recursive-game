@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Rules check: house rules a machine can enforce. test.py runs it first; it exits 1 on any breach.
 
-1. src/sim/ names no DOM or browser globals (document, window, localStorage and the like). The rules stay pure.
-2. src/sim/ imports only other src/sim/ files and node: modules: the rules never depend on the screen.
-3. No Math.random outside a line ending `// cosmetic`, in any game source (in src/sim/, not even there). Game-changing
+1. src/sim/ and src/data/ name no DOM or browser globals (document, window, localStorage and the like). The rules stay pure.
+2. src/sim/ and src/data/ import only files in their own folder and node: modules: they never depend on the screen.
+3. No Math.random outside a line ending `// cosmetic`, in any game source (in src/sim/ and src/data/, not even there). Game-changing
    draws use rand(s) (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in src/sim/logic.ts.
 4. No hex colour outside the colour token block in src/ui/colours.ts, in any screen source (src/**/*.ts, *.css,
    *.html). Add a token to the block and use var(--name) in CSS or COL.name in code.
@@ -22,6 +22,7 @@ def files(*pats):
 
 
 SIM = files('src/sim/*.ts')
+PURE = SIM + files('src/data/*.ts')  # no DOM, no Math.random, imports only from their own folder
 SRC = files('src/**/*.ts', 'src/**/*.css', 'src/**/*.html')
 LEGACY = [p for p in ['ui.html', 'tasks_new.js', 'build.py'] if os.path.exists(os.path.join(HERE, p))] + files('parts/*.js')
 GAME = [p for p in SRC if p.endswith('.ts')] + [p for p in LEGACY if p != 'build.py']
@@ -66,7 +67,7 @@ def code_only(src):
 
 
 def check_dom():
-    for path in SIM:
+    for path in PURE:
         code = code_only(read(path))
         for ln, line in enumerate(code.split('\n'), 1):
             for name in DOM:
@@ -81,7 +82,7 @@ def check_random():
         for ln, line in enumerate(src.split('\n'), 1):
             if 'Math.random' not in code[ln - 1]:
                 continue
-            if line.rstrip().endswith('// cosmetic') and path not in SIM:  # the sim has no looks
+            if line.rstrip().endswith('// cosmetic') and path not in PURE:  # the rules and the data have no looks
                 continue
             if path == os.path.join('src', 'sim', 'logic.ts') and line.startswith('export function freshSeed()'):
                 continue
@@ -89,11 +90,13 @@ def check_random():
 
 
 def check_imports():
-    for path in SIM:
-        for ln, line in enumerate(read(path).split('\n'), 1):
-            m = re.match(r"\s*import\b.*?from\s+'([^']+)'", line)
-            if m and not (m.group(1).startswith('node:') or (m.group(1).startswith('./') and '/' not in m.group(1)[2:])):
-                problems.append(f"{path}:{ln}: imports '{m.group(1)}'; src/sim may import only src/sim files and node: modules")
+    for path in PURE:
+        src = read(path)
+        for m in re.finditer(r"^\s*(?:(?:import|export)\b[^;'\"]*?\bfrom\s+|import\s+)'([^']+)'", src, re.M):
+            spec = m.group(1)
+            if not (spec.startswith('node:') or (spec.startswith('./') and '/' not in spec[2:])):
+                ln = src.count('\n', 0, m.start(1)) + 1
+                problems.append(f"{path}:{ln}: imports '{spec}'; {os.path.dirname(path)} may import only its own files and node: modules")
 
 
 def check_colours():
