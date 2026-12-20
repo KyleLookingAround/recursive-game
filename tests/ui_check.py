@@ -374,6 +374,27 @@ async def bus(browser, saves):
     return out
 
 
+async def inspector(browser, saves):
+    """An audit brings the Compute Registry's car, which leaves when its auditors are back, and stays longer at a dishonest lab."""
+    out, took = [], []
+    for audits in (0, 8):
+        p = await open_page(browser, None, saves[200], False)
+        if (await p.ev("()=>__inspector()"))['car']: out.append('inspector: the car is out with no audit')
+        await p.ev("(a)=>{const s=__g().s;s.audits=a;s.events.push({type:'audit',msg:s.c})}", audits)
+        await p.step(240)
+        got = await p.ev("()=>__inspector()")
+        if got['car'] != 2 or got['out'] != 2: out.append(f'inspector: an audit did not park the car with two auditors out ({got})')
+        n = 0
+        while n < 120 and (await p.ev("()=>__inspector()"))['car']:
+            await p.step(60); n += 1
+        if n >= 120: out.append('inspector: the car never left')
+        took.append(n)
+        await p.ctx.close()
+    if took[1] <= took[0] + 5: out.append(f'inspector: the car stayed {took[1]} s at a dishonest lab, not longer than {took[0]} s at an honest one')
+    print(f'ui inspector {took[0]} s honest, {took[1]} s dishonest ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def plant(browser, saves):
     """The water tower's level follows supply against use, and the cooling towers steam only with compute in use."""
     out = []
@@ -422,6 +443,7 @@ async def run(browser, url=None):
     problems += await trains(browser, saves)
     problems += await plant(browser, saves)
     problems += await bus(browser, saves)
+    problems += await inspector(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:

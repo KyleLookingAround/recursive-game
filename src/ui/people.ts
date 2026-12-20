@@ -1,5 +1,5 @@
 // People and drones: who works where, why they walk (runs, results, flags, faults, data, grounding, coffee), and drawing them.
-import { built, cap, roles } from '../sim/logic.ts';
+import { HONEST, built, cap, realShare, roles } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
@@ -8,6 +8,7 @@ import { LAY, SPINE, TS, doorOf, spotsOf } from './layout.ts';
 import { isIn } from './lights.ts';
 import { mon } from './rooms.ts';
 import { stepCampus } from './campus.ts';
+import { PARK_X, inspectorArrive, inspectorBack } from './inspector.ts';
 import { owed, queueEnd, setOnRun, stepTraffic, takeDropped } from './traffic.ts';
 import { BAD, CR, CRI, DIM, GOOD, OR, OR2, cpick, s } from './state.ts';
 /* ---- people: everyone moves for a reason ---- */
@@ -135,8 +136,13 @@ export function afterGrading(k: number,real: boolean,caught: boolean){
   const g=idle('grader');if(!g)return;
   if(caught&&CR()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
   else if(real&&CR()<.25){const r=LAY['s'+k],tx=r.x+r.w/2,ty=r.y+3.4;go(g,'s'+k,tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
-export function spawnAuditors(){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=SPINE[0]+i*.4;p.y=-.6;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
-    go(p,'grading',tx,ty,'audit',()=>act(p,6,'audit',()=>{p.path=routeTo(p,null);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);};}));people.push(p);}}
+/** How dishonest the lab's record looks to an auditor, 0..1: honesty under the honest line, or audits piling up. */
+export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share-realShare(s))/.2,(s.audits-1)/HONEST.audits)));}
+/** An audit: the Compute Registry's car drives up, two auditors walk in and go through the grading office's books
+    (longer when the record looks dishonest), then walk back out to the car. */
+export function spawnAuditors(){const secs=6+18*dishonesty();inspectorArrive(2,()=>{pop(PARK_X/TS+.6,-2.2,'Compute Registry',DIM);
+  for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=PARK_X/TS+.3+i*.3;p.y=-1.5;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
+    go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([SPINE[0],-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
 export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;
   if(p.state==='walk'){if(!p.path.length){p.cur=p.dest as string | null;const f=p.then;p.then=null;p.state='work';f&&f();return;}
     const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:2.8)*dt;if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}

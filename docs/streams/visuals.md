@@ -104,6 +104,17 @@ the visible lab or over the room it announces.
 - `ui_check` (`ui bus`): no bus on load, a bus when the graders go home and when they come back. Shot:
   `sketches/shots/bus-stop.png`.
 
+### The inspector's car (20 Dec 2026)
+
+- An audit brings a white car with a blue stripe from the Compute Registry (fictional; `src/ui/inspector.ts`). It
+  drives along the road, turns into a visitor bay on the lawn west of the entrance path (at the left edge of the
+  default view), and a "Compute Registry" pop marks it. The two auditors step out, walk to the grading office, audit,
+  and walk back; the car backs out and leaves once both are aboard. A second audit while it is parked adds auditors.
+- How long they audit is `6 + 18·dishonesty()` seconds (`people.ts`): dishonesty is how far honesty sits under the
+  honest line (0.85, over 0.2) or how many audits have piled up, whichever is worse.
+- `ui_check` (`ui inspector`): no car without an audit, the car parks with two auditors out, leaves, and stays longer
+  at a dishonest lab (35 s against 53 s on the 200 minute save). Shots: `sketches/shots/inspector-car*.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
