@@ -30,6 +30,8 @@ export interface State {
 export interface StationDerived {
   lt: number; agentRate: number; human: number; ai: number; gen: number; aiShare: number; g: number; labelMult: number; S: number;
   pressure: number; f: number; income: number; level: number; skill: number; selfRate: number; synth: number; J: number; judged: number; realRate: number;
+  /** The grading office can't check every run here: another agent adds only unjudged runs, which count for nothing. */
+  gradingFull: boolean;
 }
 /** Every rate the lab has right now, from derive(). */
 export interface Derived {
@@ -217,7 +219,7 @@ export function derive(s: State): Derived {
   let real = 0, prox = 0, inc = 0;
   pre.forEach((D, k) => { if (!D) return; const x = s.st[k];
     D.J = G.alloc[k] + (s.machine ? D.gen * Math.min(0.8, 0.1 + 0.01 * s.rsiCycles) : 0);
-    D.judged = Math.min(D.gen, D.J);
+    D.judged = Math.min(D.gen, D.J); D.gradingFull = D.judged < D.gen * 0.999;
     D.realRate = D.judged * D.g * D.f + x.T * D.selfRate * D.f;
     real += D.realRate; prox += D.judged * D.g + x.T * D.selfRate; inc += D.income; });
   G.sd = pre;
@@ -335,7 +337,7 @@ export function shortages(s: State, G: Derived): Shortage[] {
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
   res: { name: 'Hire a researcher', st: true, desc: () => 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s.', cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x), buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
-  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
+  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => 120 * CS(x.k) * Math.pow(6, x.lvl), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => 20 * Math.pow(1.2, s.graders), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },

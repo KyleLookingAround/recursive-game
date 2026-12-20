@@ -20,6 +20,8 @@ OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200]  # minutes into a simulated run
 SIM, STATE = 'src/sim/sim.ts', 'src/sim/state.ts'
+# exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
+GUARDS = ['03-agents-past-grading']
 
 
 def balance():
@@ -52,6 +54,13 @@ def balance():
         ok &= rv.returncode == 0
         if rv.returncode:
             print(rv.stdout)
+    files = [os.path.join('tools', 'balance', 'scenarios', g + '.json') for g in GUARDS]
+    gd = subprocess.run(['node', 'tools/balance/run.ts', '--strict'] + files, cwd=HERE, text=True, capture_output=True)
+    for line in gd.stdout.splitlines():
+        if line.startswith(('guarded', 'EXPLOIT')):
+            print(line)
+    print('exploit guards: ' + ('ok' if gd.returncode == 0 else 'FAIL'))
+    ok &= gd.returncode == 0
     a, b = sh('node', SIM, '--seed', '1'), sh('node', SIM, '--seed', '1')
     print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))
     return ok and a == b

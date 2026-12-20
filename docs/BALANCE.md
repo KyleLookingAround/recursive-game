@@ -18,18 +18,18 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 240 | 351 | honest |
-| idle | 2 | 240 | 351 | honest |
-| idle | 3 | 240 | 351 | honest |
-| casual | 1 | 200 | 294 | honest |
-| casual | 2 | 200 | 294 | honest |
-| casual | 3 | 200 | 294 | honest |
-| active | 1 | 156 | 235 | honest |
-| active | 2 | 156 | 235 | honest |
-| active | 3 | 156 | 235 | honest |
-| cheater | 1 | 215 | 319 | fooled |
-| cheater | 2 | 210 | 318 | fooled |
-| cheater | 3 | 210 | 318 | fooled |
+| idle | 1 | 240 | 329 | honest |
+| idle | 2 | 240 | 329 | honest |
+| idle | 3 | 220 | 322 | honest |
+| casual | 1 | 190 | 274 | honest |
+| casual | 2 | 190 | 274 | honest |
+| casual | 3 | 190 | 274 | honest |
+| active | 1 | 152 | 229 | honest |
+| active | 2 | 152 | 229 | honest |
+| active | 3 | 152 | 229 | honest |
+| cheater | 1 | 205 | 307 | fooled |
+| cheater | 2 | 205 | 307 | fooled |
+| cheater | 3 | 205 | 307 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -57,3 +57,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - v5.4 seeded (state ver 9): the table above. The numbers moved by at most 10 minutes from the unseeded runs, from the seeding alone.
 - Slower opening (state ver 10): reveals one at a time, every 2 minutes at most, and gate what they reveal. The Machine moved +10 to +20 min (idle 220 → 240, casual 190–200 → 210, active 154 → 167), the ending +8 to +20 min.
 - Balance set S1 (`docs/balance/search.md`): grid 30 MW, data storage for 10 minutes of supply, automated graders ×1.15 per GPU generation; the data archive's plot opens with 6 minutes of free data left, and the sim's shopper stops buying racks that would sit without power or water. Machine idle 240, casual 210 → 200, active 167 → 156; ending −1 to −15 min.
+- S0: the agent row says "grading full" and the sim's shopper skips agents past grading capacity (exploit E3). Machine idle 240, casual 200 → 190, active 156 → 152, cheater 215 → 205; ending −6 to −22 min.

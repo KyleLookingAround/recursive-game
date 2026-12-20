@@ -1,8 +1,8 @@
 {
   "name": "E3 AI agents past the grading office's capacity are dead buys",
-  "about": "The casual profile, but it never deploys an agent at a station whose runs are not all being judged. Unjudged runs count for nothing and still burn data. Skipping them is faster and keeps the judged share far higher (backlog 8).",
+  "about": "Fixed (S0): the agent row says 'grading full' when a station's runs already go unjudged, and the shopper skips them. Guard: at most 25% of the casual shopper's agent buys change no rate, and it is no slower than the old shopper that bought agents past grading (compare).",
   "seeds": [1, 2, 3], "hours": 12,
-  "strategy": { "shop": { "every": 600, "policy": "tuned", "agentsIfJudged": true }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
-  "compare": { "shop": { "every": 600, "policy": "tuned" }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
-  "guard": "min(r.end) >= min(base.end) * 0.97 && base.spend.agents.dead <= 0.25 * base.spend.agents.n"
+  "strategy": { "shop": { "every": 600, "policy": "tuned" }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
+  "compare": { "shop": { "every": 600, "policy": "tuned", "agentsPastGrading": true }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
+  "guard": "r.spend.agents.dead <= 0.25 * r.spend.agents.n && min(r.end) <= min(base.end) * 1.03"
 }

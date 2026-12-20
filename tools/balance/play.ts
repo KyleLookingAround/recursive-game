@@ -6,7 +6,7 @@ type L = typeof LT; type S = typeof ST; type State = LT.State;
 
 export interface Strategy {
   /** Shopping: every `every` game seconds (and every second for the first `intro` seconds, like the sim). */
-  shop?: { every: number; policy?: 'sim' | 'tuned' | 'cheapest' | 'none'; weights?: Record<string, number>; never?: string[]; intro?: number; agentsIfJudged?: boolean };
+  shop?: { every: number; policy?: 'sim' | 'tuned' | 'cheapest' | 'none'; weights?: Record<string, number>; never?: string[]; intro?: number; agentsIfJudged?: boolean; agentsPastGrading?: boolean }; // skipping agents past grading is now the default; agentsPastGrading buys them anyway (the old shopper)
   /** Bench grading: a round every `every` s, for `window` s after each shop (Infinity = always). */
   bench?: { every?: number; window?: number; policy: 'acc' | 'blind' | 'perfect'; acc?: number };
   /** Crunch: never, whenever ready, at most `max` times, and only when the judged share is below `shareBelow`. */
@@ -47,7 +47,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
       const n0 = new Map(Object.keys(L.BUY).map(id => [id, 0]));
       const before = snapshot(s); S.shop(s); diffLog(before, s, spend, n0); return; }
     if (sh.policy === 'cheapest') return cheapest(L, s, log, sh.never || []);
-    tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsIfJudged);
+    tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading);
   };
   let bl = 0, crunches = 0, evNext = 120, evRevealed = -1;
   const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }, shortPre = { data: 0, power: 0, water: 0 }; let shareMin: number | null = null, shareLow = 0;
@@ -144,7 +144,7 @@ function cheapest(L: L, s: State, log: Log, never: string[]) {
 }
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
 /** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
-function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], agentsIfJudged = false) {
+function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
   const W = (id: string, v: number) => v * (wm[id] ?? 1);
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: [string, () => boolean] | null = null, bv = Infinity;
@@ -157,7 +157,7 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));
       if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider('res', L.costOf(s, 'res', k) * (x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
-      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && (!agentsIfJudged || d!.judged >= d!.gen * 0.999)) consider('agents', L.costOf(s, 'agents', k) * (G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
+      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && (pastGrading || !d!.gradingFull)) consider('agents', L.costOf(s, 'agents', k) * (G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
       if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider('desks', L.costOf(s, 'desks', k) * 1.2, () => L.buy(s, 'desks', k)); });
     // a rack with no power or water to run on would sit idle: buy the power or the cooling first
     const rackWant = G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6, powerFull = G.eDemand + L.RES.rackMW > G.eSupply, waterFull = G.wDemand + L.RES.rackL > G.wSupply, full = powerFull || waterFull;

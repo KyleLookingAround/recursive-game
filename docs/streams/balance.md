@@ -29,3 +29,7 @@ const top = shortages(s, G)[0]; if (top) short(top.kind, true, top.msg);
 ```
 
 (Keep `short()`'s 2-minute repeat guard and the `note('field...')` lines.) Also in `openRoom`'s room text: the power room's "The grid only supplies 20 MW, enough for 4 racks." should read from the rules, since the grid is now 30 MW: `'Generators for the lab. The grid only supplies ' + RES.gridMW + ' MW, enough for ' + Math.floor(RES.gridMW / RES.rackMW) + ' racks.'`
+
+### R3. "Grading full" on the agent row (lab visuals: `src/ui/panels.ts`, styles)
+
+`derive(s).sd[k].gradingFull` is true when station k's runs already go partly unjudged, so another agent adds nothing. The agent row's description already switches to "Grading full: runs here already go unjudged…" from the rules. Please give that state a look of its own in the same fixed-height row (for example the row's cost in the dim colour and a small `grading full` tag), and the same on the room's agent count if it shows one. No layout change.
