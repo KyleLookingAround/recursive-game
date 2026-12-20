@@ -19,3 +19,13 @@ The rules now decide what is revealed and when (`BEATS`, `revealStep`, `hudShown
 3. `panels.ts`, `updGauges`: the `on` argument of each gauge becomes `H.gauges.rJ`, `rC`, `rS`, `rD`, `rE`, `rW` (the slot stays reserved while off). This removes `compute 0.00/0.00`: compute shows once agents exist.
 4. `layout.ts`, `siteAvail(id)`: `return siteOpen(s, id);` (from `../sim/logic.ts`). The second training room's plot is now behind a beat; without this its plot shows but can't be built.
 5. `main.ts` (platform) may drop the "Server room built. Rooms can now automate their work." hint: the `auto` beat says it when automation actually opens.
+
+### R2. One shortage hint at a time, always with an action (lab visuals: `src/ui/panels.ts`)
+
+`shortages(s, G)` in `src/sim/logic.ts` lists what is holding the lab back, most urgent first, each with an action the player can take now (unlocked, with its price; a plot is named only once it is open). It replaces the six `short(...)` calls in `updGauges`:
+
+```ts
+const top = shortages(s, G)[0]; if (top) short(top.kind, true, top.msg);
+```
+
+(Keep `short()`'s 2-minute repeat guard and the `note('field...')` lines.) Also in `openRoom`'s room text: the power room's "The grid only supplies 20 MW, enough for 4 racks." should read from the rules, since the grid is now 30 MW: `'Generators for the lab. The grid only supplies ' + RES.gridMW + ' MW, enough for ' + Math.floor(RES.gridMW / RES.rackMW) + ' racks.'`

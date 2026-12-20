@@ -67,7 +67,7 @@ export const AUTO = [
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
   { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
-export const MACHINE_NEED = 6, MACHINE_COST = 3e12, BOT_J = 0.6;
+export const MACHINE_NEED = 6, MACHINE_COST = 3e12, BOT_J = 0.6, BOT_GPU = 1.15; // automated graders judge ×1.15 per GPU generation
 export const ERAS = [
   { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e18 }, { name: 'Dyson swarm', T: 1e21 },
   { name: 'Interstellar', T: 1e24 }, { name: 'Matrioshka brain', T: 1e27 }, { name: 'Omega', T: 1e30 },
@@ -81,12 +81,12 @@ export const ROOMS: Record<string, Room> = {
   break: { name: 'Break room', cost: 400, need: s => staff(s) >= 4 },
   hall: { name: 'Machine hall', cost: 1e10, need: s => looping(s) >= 2 },
   lounge: { name: 'Expert lounge', cost: 2e9, need: s => looping(s) >= 3 },
-  data: { name: 'Data archive', cost: 250, need: s => s.firstAuto != null },
+  data: { name: 'Data archive', cost: 250 }, // its plot opens with the 'data' beat
   cooling: { name: 'Cooling plant', cost: 600, need: s => s.racks >= 4 || s.gens >= 1 },
 };
 // resources: energy (MW), water for cooling (L/s), data (TB, a stockpile that training drains)
-export const RES = { gridMW: 20, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL: 18, chillerL: 20, rackL: 3, genL: 2, machineL: 60, recyc: 1.4,
-  publicTB: 3, curatorTB: 3, licTB: 16, licG: 1.6, crawlTB: 8, crawlG: 1.45 };
+export const RES = { gridMW: 30, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL: 18, chillerL: 20, rackL: 3, genL: 2, machineL: 60, recyc: 1.4,
+  storeSec: 600, publicTB: 3, curatorTB: 3, licTB: 16, licG: 1.6, crawlTB: 8, crawlG: 1.45 };
 export const licSupply = (n: number) => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
 export const crawlSupply = (n: number) => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
 export const WAGE: Record<string, number> = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
@@ -203,12 +203,12 @@ export function derive(s: State): Derived {
   G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns)) : 1;
   G.collapse = s.machine ? 0 : Math.max(0, 1 - Math.max(0, G.anchor));
   if (G.collapse > 0) pre.forEach(d => { if (d && d.synth > 0) { d.pressure *= 1 + 0.6 * G.collapse; d.f = d.S / (d.S + d.pressure); } });
-  G.dCap = 300 * (1 + (s.rlvl.data || 0)) + 90 * Math.max(G.dSupply, G.dNeed);
+  G.dCap = 300 * (1 + (s.rlvl.data || 0)) + RES.storeSec * Math.max(G.dSupply, G.dNeed); // room for 10 minutes of supply
   G.dataEff = (s.data || 0) > 0.5 || G.dNeed <= G.dSupply ? 1 : Math.max(0.05, G.dSupply / G.dNeed);
   if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
   // the grading office is shared by every station
   G.genTotal = pre.reduce((a, d) => a + (d ? d.gen : 0), 0);
-  G.J = (0.7 + s.graders * 0.8 * G.morale * G.payEff + G.botsOn * BOT_J) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
+  G.J = (0.7 + s.graders * 0.8 * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
   G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
   // the grading office serves the smallest queues first, so new stations are never starved
   const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a]!.gen - pre[b]!.gen);
@@ -253,17 +253,14 @@ export const BEATS: Beat[] = [
   { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'tapRoom') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
   { id: 'servers', when: s => s.st[0].T >= 15 || !!s.rooms.servers, hint: 'A plot for a server room opened. Racks let AI agents train for you.' },
   { id: 'auto', when: s => !!s.rooms.servers && (s.racks >= 1 || s.firstAuto != null), hint: 'Rooms can automate now. Open Mazes to put AI agents to work.' },
-  { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0, urgent: () => true }, // agents use it at once // the compute gauge
+  { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'tapRoom') && G.gap > 0.03 && G.P > 5, hint: 'Some cheats fooled your graders. That\'s fake progress.' },
   { id: 'track', when: s => s.firstAuto != null },
-  { id: 'energy', when: (s, G) => s.gens > 0 || rv(s, 'compute') && G.eDemand >= 0.6 * G.eSupply, urgent: (s, G) => G.powerEff < 1 },
+  { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
   { id: 'build1', when: s => s.c >= BUILD(1) * 0.3 || s.st[1].built },
-  { id: 'data', when: s => s.firstAuto != null || !!s.rooms.data, urgent: (s, G) => G.dNeed > G.dSupply, hint: 'A plot for a data archive opened. Every run eats data.' },
-  { id: 'dataGauge', when: (s, G) => !!s.rooms.data || s.data < 240 || G.dataEff < 1, urgent: (s, G) => s.data < 0.3 * G.dCap },
-  { id: 'power', when: s => !!s.rooms.power || rv(s, 'energy') && s.racks >= 3, urgent: (s, G) => G.powerEff < 1 },
+  { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
-  { id: 'water', when: (s, G) => (s.chillers || 0) > 0 || rv(s, 'compute') && G.wDemand >= 0.6 * G.wSupply, urgent: (s, G) => G.coolEff < 1 },
-  { id: 'cooling', when: s => !!s.rooms.cooling || rv(s, 'water') && (s.racks >= 4 || s.gens >= 1), urgent: (s, G) => G.coolEff < 1 },
+  { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
   { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.' },
   { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
   { id: 'search', when: s => autoAt(s, 1), hint: 'A room is ready to choose its own experiments.' },
@@ -273,7 +270,7 @@ export const BEATS: Beat[] = [
   { id: 'ground', when: s => s.machine > 0 || s.experts > 0 },
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
-export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'power', cooling: 'cooling', break: 'break', hall: 'hall', lounge: 'lounge' };
+export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge' };
 export const AUTO_BEAT = ['auto', 'search', 'loop'];
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
@@ -287,7 +284,51 @@ export function revealStep(s: State, G: Derived) {
 /** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
 export function hudShown(s: State) {
   return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
-    gauges: { rJ: rv(s, 'graders'), rC: rv(s, 'compute'), rS: rv(s, 'res'), rD: rv(s, 'dataGauge'), rE: rv(s, 'energy'), rW: rv(s, 'water') } };
+    gauges: { rJ: rv(s, 'graders'), rC: rv(s, 'compute'), rS: rv(s, 'res'), rD: rv(s, 'data'), rE: rv(s, 'energy'), rW: rv(s, 'water') } };
+}
+
+
+// ---- shortages: what is holding the lab back, and what to do about it now ----
+/** One shortage and an action the player can take now (unlocked; with its price). Most urgent first. */
+export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'compute' | 'collapse'; msg: string; }
+export function shortages(s: State, G: Derived): Shortage[] {
+  const out: Shortage[] = [], none = null as unknown as Station;
+  const can = (id: string) => !!BUY[id].ok(s, none) && (!BUY[id].room || BUY[id].room!(s, none));
+  const price = (id: string) => '$' + fmt(costOf(s, id));
+  const first = (...opts: [boolean, string][]) => { for (const [ok, m] of opts) if (ok) return m; return null; };
+  const bench = 'Grade on the bench meanwhile: it trains without data.';
+  if (G.dataEff < 1 || (G.dNeed > G.dSupply && (s.data || 0) < (G.dNeed - G.dSupply) * 60)) {
+    const m = s.rooms.data ? first([can('license'), 'License a dataset (' + price('license') + ') in the data archive.'], [can('curators'), 'Hire a data curator (' + price('curators') + ') in the data archive.'],
+      [can('crawler'), 'Run a web crawler (' + price('crawler') + '): cheap, but messy.'], [can('dataRoom'), 'Expand the archive (' + price('dataRoom') + ') for more curators.'])
+      : first([roomAvail(s, 'data'), 'Build the data archive ($' + fmt(ROOMS.data.cost) + ') on its new plot.']);
+    out.push({ kind: 'data', msg: (G.dataEff < 1 ? 'Out of data: training is starved. ' : 'Data is running out. ') + (m || bench) });
+  }
+  if (G.powerEff < 1) {
+    const m = s.rooms.power ? first([can('gens'), 'Add a generator (' + price('gens') + ') in the power room.'], [can('powerRoom'), 'Expand the power room (' + price('powerRoom') + ') for more generators.'])
+      : first([roomAvail(s, 'power'), 'Build a power room ($' + fmt(ROOMS.power.cost) + ') on its new plot.']);
+    out.push({ kind: 'energy', msg: 'Not enough energy: racks are throttled. ' + (m || 'Hold off on new racks until there is power for them.') });
+  }
+  if (G.coolEff < 1) {
+    const m = s.rooms.cooling ? first([can('chillers'), 'Install a chiller (' + price('chillers') + ') in the cooling plant.'], [can('recyc'), 'Add a water recycling loop (' + price('recyc') + ').'], [can('coolRoom'), 'Expand the cooling plant (' + price('coolRoom') + ').'])
+      : first([roomAvail(s, 'cooling'), 'Build a cooling plant ($' + fmt(ROOMS.cooling.cost) + ') on its new plot.']);
+    out.push({ kind: 'water', msg: 'Racks are overheating. ' + (m || 'Hold off on new racks until there is water for them.') });
+  }
+  if (G.computeRatio < 1) {
+    const m = first([G.engEff < 1 && can('engineers'), 'Hire an engineer (' + price('engineers') + '): racks are idle without one.'], [can('racks'), 'Install a server rack (' + price('racks') + ').'],
+      [can('serverRoom'), 'Expand the server room (' + price('serverRoom') + ') for more racks.'], [can('gpu'), 'Buy newer GPUs (' + price('gpu') + ').']);
+    out.push({ kind: 'compute', msg: 'Agents are waiting for compute. ' + (m || 'Deploy fewer agents until there is compute for them.') });
+  }
+  const jf = G.genTotal > 0 ? G.sd.reduce((a, d) => a + (d ? d.judged : 0), 0) / G.genTotal : 1;
+  if (jf < 0.45 && s.t > 600) {
+    const m = first([can('graders'), 'Hire a grader (' + price('graders') + ').'], [can('bots'), 'Deploy an automated grader (' + price('bots') + ').'], [can('tier'), 'Adopt ' + TIERS[s.tier + 1]?.name + ' (' + price('tier') + ').'],
+      [can('gradingRoom'), 'Expand the grading office (' + price('gradingRoom') + ').']);
+    out.push({ kind: 'judge', msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
+  }
+  if (G.collapse > 0.4) {
+    const m = first([can('license'), 'License a dataset (' + price('license') + ').'], [can('curators'), 'Hire a data curator (' + price('curators') + ').']);
+    out.push({ kind: 'collapse', msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
+  }
+  return out;
 }
 
 // ---- buying ----
@@ -299,7 +340,7 @@ export const BUY: Record<string, Upgrade> = {
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => 20 * Math.pow(1.2, s.graders), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
   tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity, ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
-  bots: { name: 'Deploy an automated grader', desc: (s) => { const G = derive(s); return 'An LLM judge on your servers: +' + BOT_J + ' judged/s, no wage. Uses 1 compute, ahead of AI agents. Running: ' + fmt(G.botsOn) + '/' + fmt(s.bots || 0) + '.'; }, cost: s => 300 * Math.pow(1.16, s.bots || 0), ok: s => s.tier >= 2 && s.rooms.servers, room: s => { const G = derive(s); return (s.bots || 0) < G.compute; }, buy: s => s.bots = (s.bots || 0) + 1, n: s => s.bots || 0 },
+  bots: { name: 'Deploy an automated grader', desc: (s) => { const G = derive(s); return 'An LLM judge on your servers: +' + fmt(BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) + ' judged/s (faster with newer GPUs), no wage. Uses 1 compute, ahead of AI agents. Running: ' + fmt(G.botsOn) + '/' + fmt(s.bots || 0) + '.'; }, cost: s => 300 * Math.pow(1.16, s.bots || 0), ok: s => s.tier >= 2 && s.rooms.servers, room: s => { const G = derive(s); return (s.bots || 0) < G.compute; }, buy: s => s.bots = (s.bots || 0) + 1, n: s => s.bots || 0 },
   gradingRoom: { name: 'Expand the grading office', desc: () => '+3 grader desks', cost: s => 200 * Math.pow(8, s.rlvl.grading), ok: s => s.rlvl.grading < 30, buy: s => s.rlvl.grading++, n: s => s.rlvl.grading },
   racks: { name: 'Install a server rack', desc: () => '+4 compute for AI agents. Draws ' + RES.rackMW + ' MW and ' + RES.rackL + ' L/s of cooling water.', cost: s => 60 * Math.pow(1.17, s.racks), ok: s => s.racks < cap.racks(s), buy: s => s.racks++, n: s => s.racks, max: s => cap.racks(s) },
   engineers: { name: 'Hire an engineer', desc: () => 'Keeps 8 racks running. Wage ' + WAGE.eng + '/s.', cost: s => 50 * Math.pow(1.3, s.engineers), ok: s => s.engineers < cap.engineers(s), buy: s => s.engineers++, n: s => s.engineers, max: s => cap.engineers(s) },
