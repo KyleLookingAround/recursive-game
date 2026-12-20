@@ -2,7 +2,7 @@
 
 An idle game about recursive self-improvement (RSI): train an AI in a lab until it can train itself. It was inspired by bycloud's video "The Fundamental Bottleneck of Recursive Self-Improvement". It runs in the browser, phone first. It does not need to be a single self-contained file: split it into separate files, modules or a proper build (for example Vite) whenever that helps. Builds have also been shown as a claude.ai artifact.
 
-These notes are for whoever works on it next, a person or an agent. Read them before you change anything.
+These notes are for whoever works on it next, a person or a session. Read them before you change anything.
 
 ## Start here (next session)
 
@@ -37,18 +37,18 @@ Build these in from the start of the TypeScript switch:
 9. **Tests.** Node's built-in test runner for the rules (no new dependency); Playwright for browser tests.
 10. **Licence.** None chosen yet, so the repo stays "all rights reserved" by default. Ask the owner before adding a licence file.
 
-### AI tooling to build (approved 20 Dec 2026)
+### Testing, balance and content tooling to build (approved 20 Dec 2026)
 
 Build these as part of Phases 1 and 2. Start with the exploit hunter and the playtester panel, which give the most for the effort.
 
-1. **Playtester panel.** Agents with distinct personas (a 30-second phone checker, a min-maxer, a first-timer, a cheater) play the real build each round through `tools/playtest/`. Each judges the screenshots and writes a short report (what confused them, what felt slow, what they wanted next) into the playtest log. The owner's phone playtests stay the final word on taste.
-2. **Exploit hunter.** An agent tries to game the economy the way the in-game model games its graders: the cheapest path to the Machine, wasted purchases, loops, a dishonest run scored as honest. Each exploit found becomes a balance fix plus a guard in the automated checks.
-3. **Balance search.** Agents sweep numbers in the fixed-seed sim and propose settings that hit the targets for all four profiles, presenting the trade-offs rather than hand-tuning one number at a time.
-4. **Content with a reviewer.** A writer agent adds tasks (each with its own cheats), lab notes, events and excuses as data. A second agent reviews tone, difficulty, and whether each cheat is actually spottable. A research agent keeps the real-world field notes current, with a source for every fact.
-5. **Art director.** An agent compares new screenshots against a reference board (the bycloud video's look and the design pillars) and flags drift: off-palette colours, cramped text, layout jumps.
+1. **Playtester panel.** Sessions with distinct personas (a 30-second phone checker, a min-maxer, a first-timer, a cheater) play the real build each round through `tools/playtest/`. Each judges the screenshots and writes a short report (what confused them, what felt slow, what they wanted next) into the playtest log. The owner's phone playtests stay the final word on taste.
+2. **Exploit hunter.** A session tries to game the economy the way the in-game model games its graders: the cheapest path to the Machine, wasted purchases, loops, a dishonest run scored as honest. Each exploit found becomes a balance fix plus a guard in the automated checks.
+3. **Balance search.** Sessions sweep numbers in the fixed-seed sim and propose settings that hit the targets for all four profiles, presenting the trade-offs rather than hand-tuning one number at a time.
+4. **Content with a reviewer.** A writer session adds tasks (each with its own cheats), lab notes, events and excuses as data. A second session reviews tone, difficulty, and whether each cheat is actually spottable. A research session keeps the real-world field notes current, with a source for every fact.
+5. **Art director.** A session compares new screenshots against a reference board (the bycloud video's look and the design pillars) and flags drift: off-palette colours, cramped text, layout jumps.
 6. **Coordinator digest.** A scheduled sweep merges green work and sends the owner one short update with a diagram. The owner only weighs in on real decisions.
 
-There is no live AI model inside the game (that would need a server and paid calls). Instead, use AI at build time to generate a large, varied library of model attempts, cheats, excuses and notes, and ship them as data.
+There is no live model inside the game (that would need a server and paid calls). Instead, generate at build time a large, varied library of model attempts, cheats, excuses and notes, and ship them as data.
 
 ### Notes for the TypeScript switch
 
@@ -71,12 +71,12 @@ There is no live AI model inside the game (that would need a server and paid cal
 
 ## Working with the user
 
-- They play on the **Claude iPhone app**, so design for 390×844 portrait and touch first.
+- They play on an **iPhone**, so design for 390×844 portrait and touch first.
 - They want a **continuous loop**: playtest, improve, repeat. They're happy for you to research (game design, real AI facts) to improve engagement and content. Cite real facts in lab notes accurately and briefly.
 - They like **visual diagrams** for progress updates. Keep updates short and plain.
 - **Layout stability** matters a lot: nothing should jump or resize when they tap. Reserve space for things that appear later.
-- They plan to split work across **multiple agents**; see "Ideas for splitting work across agents" at the end.
-- The claude.ai artifact (the playable version on their phone) can only be updated from a claude.ai chat, not from Claude Code. From Claude Code, push to GitHub. Optionally, suggest that the user turns on **GitHub Pages** for `main` so they can play `index.html` on their phone straight from the repo. That is the user's call; don't change repo settings yourself.
+- They plan to split work across **several parallel sessions**; see "Ideas for splitting work across sessions" at the end.
+- An older chat-hosted copy of the game exists but can't be updated from here. **GitHub Pages** is the playable version: keep `main` deployable.
 
 ## Where things are
 
@@ -234,9 +234,9 @@ Fixed in v5.3:
 10. More environment: weather, people leaving at night or arriving in the morning, a car park that fills with staff count.
 11. Engagement ideas from research: a visible "next goal" line, milestone achievements, and a post-game prestige ("a new lab, with what the Machine taught you").
 
-## Ideas for splitting work across agents
+## Ideas for splitting work across sessions
 
-- **Balance agent:** owns `logic.js` and `sim.js`. Change one number, rerun sims, report the table.
-- **Lab visuals agent:** owns the `drawRoom`, `drawPerson` and `drawExtras` parts of `ui.html`, and checks with screenshots.
-- **Content agent:** owns the task generators (new tasks, harder hacks) and lab-note and event writing.
-- **QA agent:** owns `test.py` and the playtest log. Plays saved states and files findings here.
+- **Balance session:** owns `logic.js` and `sim.js`. Change one number, rerun sims, report the table.
+- **Lab visuals session:** owns the `drawRoom`, `drawPerson` and `drawExtras` parts of `ui.html`, and checks with screenshots.
+- **Content session:** owns the task generators (new tasks, harder hacks) and lab-note and event writing.
+- **QA session:** owns `test.py` and the playtest log. Plays saved states and files findings here.
