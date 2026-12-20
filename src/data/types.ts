@@ -43,6 +43,7 @@ export type TriggerLeaf =
   | { on: 'trainingRooms'; gte?: number }
   | { on: 'roomsAtTier'; tier: 1 | 2 | 3; gte?: number }
   | { on: 'roomLevel'; room: RoomId; gte?: number }
+  | { on: 'roomLoop'; room: TrainingRoom; gte?: number }
   | { on: 'buildingOpened'; building: string }
   | { on: 'act'; gte?: number }
   | { on: 'audits'; gte?: number }

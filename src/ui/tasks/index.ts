@@ -1,5 +1,6 @@
 // The task list: which task each training room teaches, the model's excuses, and making an attempt at a room's level.
-import { sd } from '../state.ts';
+import { loopDepth } from '../../sim/logic.ts';
+import { s, sd } from '../state.ts';
 import { arith } from './arith.ts';
 import { circuit } from './circuit.ts';
 import { draw } from './draw.ts';
@@ -19,5 +20,7 @@ export function lvOf(k: number){const d=sd(k);return d?d.level:0;}
 export function tierOf(k: number){const l=lvOf(k);return l<1?0:l<3?1:2;}
 export function sizeOpt(id: string,lv: number){return id==='maze'?{n:5+Math.min(7,lv)}:id==='sort'?{k:5+Math.min(7,lv)}:id==='tower'?{nb:3+Math.min(6,lv)}:id==='kernel'?{n:5+Math.min(4,lv)}:{};}
 /** An attempt at room k's task, at the room's skill and level. Bench and wall screens add their own fields. */
-export function genTask(k: number,o: Partial<GenOpts>): any {const sk=skOf(k),lv=lvOf(k),t=TK[k];const x=t.gen(Object.assign(sizeOpt(t.id,lv),{sk,lv},o) as GenOpts);x.st=k;return x;}
+/** Rooms whose own loop is built so far (the rest share the generic self-improvement look). */
+export const LOOPED=new Set(['maze','sort']);
+export function genTask(k: number,o: Partial<GenOpts>): any {const sk=skOf(k),lv=lvOf(k),t=TK[k],loop=LOOPED.has(t.id)&&s.st[k]?loopDepth(s.st[k]):0;const x=t.gen(Object.assign(sizeOpt(t.id,lv),{sk,lv,loop},o) as GenOpts);x.st=k;return x;}
 

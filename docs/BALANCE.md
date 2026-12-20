@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 220 | 322 | honest |
-| idle | 2 | 220 | 325 | honest |
-| idle | 3 | 220 | 325 | honest |
-| casual | 1 | 190 | 275 | honest |
-| casual | 2 | 190 | 272 | honest |
-| casual | 3 | 190 | 272 | honest |
-| active | 1 | 150 | 221 | honest |
-| active | 2 | 154 | 225 | honest |
-| active | 3 | 150 | 222 | honest |
-| cheater | 1 | 160 | 219 | fooled |
-| cheater | 2 | 165 | 225 | fooled |
-| cheater | 3 | 160 | 218 | fooled |
-| careless | 1 | 162 | 234 | fooled |
-| careless | 2 | 165 | 237 | fooled |
-| careless | 3 | 162 | 234 | fooled |
+| idle | 1 | 220 | 303 | honest |
+| idle | 2 | 220 | 313 | honest |
+| idle | 3 | 220 | 313 | honest |
+| casual | 1 | 190 | 265 | honest |
+| casual | 2 | 190 | 265 | honest |
+| casual | 3 | 190 | 265 | honest |
+| active | 1 | 149 | 218 | honest |
+| active | 2 | 153 | 222 | honest |
+| active | 3 | 149 | 218 | honest |
+| cheater | 1 | 160 | 214 | fooled |
+| cheater | 2 | 160 | 215 | fooled |
+| cheater | 3 | 160 | 214 | fooled |
+| careless | 1 | 159 | 229 | fooled |
+| careless | 2 | 164 | 234 | fooled |
+| careless | 3 | 160 | 230 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -68,3 +68,5 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Wasted purchases get a job (E4, E5, E9): curators lower pressure, experts raise judging, fabs ×2 compute, swarm ×2 energy, probes ×1.3 self-improvement; power-room levels ×4; the Machine's power and water draw shown before buying. Idle Machine 240 → 220; endings −1 to −7 min.
 - Fixed step (architecture decision 1): the rules advance in 0.1 s ticks everywhere through `advance(s, ms)` (the sim, the balance runner, the page loop). Re-baselined once: seeds 1 and 3 within 1 minute of the 1 s step; seed 2 draws its randomness at different moments and moves up to +5 min (active Machine 150 → 154, cheater 160 → 165).
 - Talent pool (owner idea 5): researcher hires are capped by `talent(s)`: 4 + 1.5 per training room + 0.5 per facility room + 0.25 per automation level + 4 per Machine, times min(1, 0.15 + honesty). Honest players hire at the cap for most of a run (casual 10 of 10 at 20 min, 23 of 23 at 2.5 h); the cheater's pool is 2 to 4 smaller. Pacing +0 to +3 min.
+- Researcher roles (owner idea 4): in a room at automation level 1/2/3, half / three quarters / nine tenths of its researchers leave the hand runs (all of them after the Machine) and take roles in turn as they open: grading (+0.5 judged/s), red-teaming (−2% pressure, up to −20%), writing evals (+4% judging strength, up to +40%), curating (+half a curator), interpretability (+0.05 grounding/s), mentoring (+5% hand runs, up to +50%), watching (after the Machine, +0.02 grounding/s). Casual at 90 min: 1 on runs, 3 grading, 3 red-teaming, 3 on evals, 3 curating, 2 on interpretability, 2 mentoring. Pacing within a minute; the cheater's ending on seed 2 is 5 min sooner.
+- Room loops, Mazes and Sorting (docs/ideas/ROOM-LOOPS.md): at automation 3 each room's loop deepens one step per level (to 10). Mazes draws its own curriculum (+1% self-improvement, +6% pressure per depth); Sorting orders the lab's data (+0.5% progress in every room, −2% data need, +6% pressure in Sorting per depth). Loops alone: endings −1 to −4 min. With one looping room far ahead, more agents in looping rooms change nothing: the agent row says so (`agentsMoot`) and the shoppers skip those buys (casual 386 agents, not 637; E3 stays guarded). The money saved moves endings a further −3 to −10 min (idle 322 → 303, casual 272 → 265); Machine unchanged.

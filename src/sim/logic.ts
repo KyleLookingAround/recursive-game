@@ -35,6 +35,8 @@ export interface StationDerived {
   pressure: number; f: number; income: number; level: number; skill: number; selfRate: number; synth: number; J: number; judged: number; realRate: number;
   /** The grading office can't check every run here: another agent adds only unjudged runs, which count for nothing. */
   gradingFull: boolean;
+  /** Self-improvement does the lab's work: one more agent here would add under a millionth of the lab's real progress. */
+  agentsMoot: boolean;
 }
 /** Every rate the lab has right now, from derive(). */
 export interface Derived {
@@ -45,7 +47,7 @@ export interface Derived {
   dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
   genTotal: number; J: number; share: number; alloc: number[];
   sd: (StationDerived | null)[]; T: number; P: number; gap: number; realRate: number; f: number; gross: number; income: number;
-  groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; tired: boolean; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
+  groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; tired: boolean; roles: Record<Role, number>; loops: number[]; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
 }
 /** A bench item handed to gradeRound(). */
 /** ok: the player's call was right. hack: the run cheated. hackAccepted: a cheat the player passed. catch: in Machine mode, a wrong verdict overruled. */
@@ -142,6 +144,42 @@ export function talent(s: State): { cap: number; hired: number; mult: number } {
   const mult = Math.min(1, T.hon0 + T.hon * realShare(s));
   return { cap: Math.floor((T.base + T.room * rooms + T.facility * fac + T.auto * autos + T.machine * (s.machine || 0)) * mult), hired: researchers(s), mult };
 }
+/**
+ * Researchers find other work as agents take their runs (owner idea 4). In a room with automation level a, FREE[a]
+ * of its researchers leave the hand runs; each freed person takes the next open role in turn (ROLE_ORDER), and every
+ * role does something real. `roles(s)` lists every researcher's room and job, so the lab can show where they walk.
+ */
+export type Role = 'runs' | 'grading' | 'redteam' | 'evals' | 'curating' | 'interp' | 'mentoring' | 'watching';
+export const FREE = [0, 0.5, 0.75, 0.9];
+export const ROLE_ORDER: Exclude<Role, 'runs'>[] = ['grading', 'redteam', 'evals', 'curating', 'interp', 'mentoring', 'watching'];
+export const ROLE_FX = { grading: 0.5, redteam: 0.02, redteamMax: 0.2, evals: 0.04, evalsMax: 0.4, curating: 0.5, interp: 0.05, mentoring: 0.05, mentoringMax: 0.5, watching: 0.02 };
+export const ROLE_INFO: Record<Role, string> = {
+  runs: 'running training by hand', grading: 'grading runs (+0.5 judged/s each)', redteam: 'red-teaming the graders (−2% pressure each, up to −20%)',
+  evals: 'writing evals (+4% judging strength each, up to +40%)', curating: 'curating data (+' + 0.5 + '× a curator\'s TB/s each)',
+  interp: 'reading the model\'s insides (+0.05 grounding/s each)', mentoring: 'mentoring (+5% hand runs each, up to +50%)', watching: 'watching the Machine (+0.02 grounding/s each)' };
+function roleOpen(s: State, r: Role): boolean { switch (r) {
+  case 'grading': return true; case 'redteam': return !!s.rv.fake; case 'evals': return s.st.filter(x => x.built).length >= 3;
+  case 'curating': return !!s.rooms.data; case 'interp': return s.st.some(x => x.built && x.auto >= 3); case 'mentoring': return !!s.rooms.break;
+  case 'watching': return !!s.machine; default: return true; } }
+/** Each researcher's room (k) and job, in hiring order: the ones still on hand runs first, then the freed ones. */
+export function roles(s: State): { k: number; role: Role }[] {
+  const open = ROLE_ORDER.filter(r => roleOpen(s, r)), out: { k: number; role: Role }[] = []; let i = 0;
+  for (const x of s.st) { if (!x.res) continue; const free = s.machine ? x.res : Math.round(x.res * FREE[Math.min(3, x.auto)]);
+    for (let n = 0; n < x.res; n++) out.push({ k: x.k, role: n < x.res - free ? 'runs' : open[i++ % open.length] }); }
+  return out; }
+export function roleCount(s: State, list = roles(s)): Record<Role, number> { const c = { runs: 0, grading: 0, redteam: 0, evals: 0, curating: 0, interp: 0, mentoring: 0, watching: 0 } as Record<Role, number>;
+  for (const r of list) c[r.role]++; return c; }
+/**
+ * Room loops (docs/ideas/ROOM-LOOPS.md): once a room improves itself (automation 3), the way it does so is its own idea.
+ * Its depth grows one step per room level (100x progress), up to LOOP.max. Built so far:
+ * - Mazes (0) writes its own curriculum: harder mazes make it improve faster (+1% self-improvement per depth), but it
+ *   writes some it can game (+6% pressure per depth); the bench shows its self-made mazes.
+ * - Sorting (1) writes the routine that orders the lab's training data: every room learns a little more per run
+ *   (+0.5% per depth) and needs less data (−2% per depth, at most −20%), but it can skip the hard examples (+6% pressure
+ *   per depth in its own room); the bench shows its routine at work.
+ */
+export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06 };
+export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(Math.log10(1 + x.T) / 2) + 1) : 0; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record
 export function upgrade(s: State): State { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
@@ -187,41 +225,45 @@ export function derive(s: State): Derived {
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
   G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, s.shells) * Math.pow(2, s.fabs); // fabs: chips designed by the Machine
   // data: clean public data, curators, licensed sets and (messy) crawled data
+  const RL = roles(s), RC = G.roles = roleCount(s, RL), F = ROLE_FX, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
-  G.curTB = (s.curators || 0) * RES.curatorTB * G.morale * G.payEff;
+  G.curTB = ((s.curators || 0) + F.curating * RC.curating) * RES.curatorTB * G.morale * G.payEff;
   G.dSupply = RES.publicTB + G.curTB + G.licTB + G.crawlTB;
   G.mess = G.crawlTB / G.dSupply;
   // curators clean what the lab trains on: fewer shortcuts to learn (up to −30% pressure)
   G.clean = Math.min(0.3, 0.03 * (s.curators || 0) * G.morale * G.payEff);
   // domain experts check real outcomes: stronger judging everywhere (+15% each)
-  G.expertS = 1 + 0.15 * s.experts;
+  G.expertS = (1 + 0.15 * s.experts) * (1 + Math.min(F.evalsMax, F.evals * RC.evals)); // and researchers writing evals
   G.demandAgents = s.st.reduce((a, x) => a + (x.built && x.auto >= 1 ? x.agents : 0), 0);
   // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
   G.botsOn = Math.min(s.bots || 0, G.compute);
   G.agentCompute = Math.max(0, G.compute - G.botsOn);
   G.demand = G.demandAgents; G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1;
-  // stations
+  // stations (room loops: Mazes and Sorting so far)
+  const dMaze = loopDepth(s.st[0]), dSort = loopDepth(s.st[1]);
+  G.loops = s.st.map(loopDepth);
   const pre = s.st.map(x => {
     if (!x.built) return null;
     const lt = Math.log10(1 + x.T), D = { lt } as StationDerived;
     D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, s.probes);
-    D.human = ((x.k === 0 ? 0.3 : 0) + x.res * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1);
+    D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1) * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
     D.aiShare = D.ai / D.gen;
-    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + x.T, 0.12) : 1) * G.transfer * G.mMult * G.genMult;
+    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + x.T, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort);
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1);
-    D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, s.machine) : 1);
+    D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, s.machine) : 1)
+      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1);
     D.f = D.S / (D.S + D.pressure);
     D.income = 0.05 * Math.pow(x.T, 0.85) * VAL(x.k);
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
-    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * s.machine : 1) * Math.pow(1.3, s.probes) : 0; // probes: copies of the lab improving in parallel
+    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * s.machine : 1) * Math.pow(1.3, s.probes) * (x.k === 0 ? 1 + LOOP.mazeSelf * dMaze : 1) : 0; // probes: copies of the lab improving in parallel
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
-  G.dNeed = pre.reduce((a, d) => a + (d ? d.gen * (1 - d.synth) : 0), 0);
+  G.dNeed = pre.reduce((a, d) => a + (d ? d.gen * (1 - d.synth) : 0), 0) * (1 - Math.min(LOOP.sortDataMax, LOOP.sortData * dSort));
   // model collapse: synthetic data needs real data to anchor it, or the rooms drift (the Machine relies on grounding instead)
   G.synthRuns = pre.reduce((a, d) => a + (d ? d.gen * d.synth : 0), 0);
   G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns)) : 1;
@@ -232,7 +274,7 @@ export function derive(s: State): Derived {
   if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
   // the grading office is shared by every station
   G.genTotal = pre.reduce((a, d) => a + (d ? d.gen : 0), 0);
-  G.J = (0.7 + s.graders * 0.8 * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
+  G.J = (0.7 + (s.graders * 0.8 + F.grading * RC.grading) * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
   G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
   // the grading office serves the smallest queues first, so new stations are never starved
   const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a]!.gen - pre[b]!.gen);
@@ -247,9 +289,10 @@ export function derive(s: State): Derived {
   G.sd = pre;
   G.T = totT(s); G.P = totP(s); G.gap = G.P > 0 ? (G.P - G.T) / G.P : 0;
   G.realRate = real; G.f = prox > 0 ? real / prox : 1;
+  pre.forEach((D, k) => { if (D) D.agentsMoot = s.st[k].auto >= 3 && D.agentRate * D.g * D.f < 1e-6 * real; }); // a room that improves itself, in a lab this far along, gains nothing from one more agent
   G.gross = s.pause > 0 ? 0 : (0.5 + inc) * Math.pow(2, s.fabs) * Math.pow(1.6, s.swarm) * Math.pow(3, s.omega);
   G.income = G.gross - G.wages - G.upkeep;
-  G.groundRate = s.experts * 0.3;
+  G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching;
   G.rsiNeed = 2 + 0.1 * s.rsiCycles;
   G.cycleEvery = 20;
   G.crunchLeft = Math.max(0, HONEST.crunches - s.crunches); // crunches left before the record can't end honest
@@ -360,7 +403,7 @@ export function shortages(s: State, G: Derived): Shortage[] {
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
   res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
-  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
+  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => 120 * CS(x.k) * Math.pow(6, x.lvl), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => 20 * Math.pow(1.2, s.graders), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
