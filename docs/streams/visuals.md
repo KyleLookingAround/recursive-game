@@ -14,8 +14,8 @@ the visible lab or over the room it announces.
 ## Status (20 Dec 2026): Round 4 opening pass done
 
 - HUD: a grid with a fixed money column; the menu has an icon and a 44 px hit area; chips keep fixed widths; audit
-  pause shows in the money line, unpaid staff on the staff gauge. Crunch and the bank are fixed-size buttons in the
-  lab's top-left corner, reserved from the start.
+  pause shows in the money line, unpaid staff on the staff gauge. Crunch and the bank are slim fixed-size chips
+  (26 px drawn, 46 px to the finger) over the car park, reserved from the start.
 - The note line holds three lines (every current note fits) and opens the notes log; gauges are 11 px.
 - Bench: two-line question, title over hint, fixed-width close label, three-line rules.
 - Sheets keep their opening height, so purchases never move the header.
@@ -23,7 +23,7 @@ the visible lab or over the room it announces.
   the edge of the visible lab, away from the room being announced.
 - Lab: GPU generations on racks with a refit when the truck arrives; robot desks for agents (dark without compute);
   the fuller block-tower screen with the last five attempts; car park and staff shifts (cars arrive with hires);
-  night dims corridors and empty rooms. Level tags sit on the wall above each screen.
+  at night every room dims (empty ones most, labels still readable), corridors go dark and lit rooms glow warm. Level tags sit on the wall above each screen.
 - Fonts: `tools/symbols.py` draws the symbols the Latin subsets lack; no emoji are drawn.
 - Weather is left out until a rule causes it (V2).
 
@@ -41,7 +41,27 @@ R1 to R3 are wired defensively in `panels.ts` and `layout.ts`: the page uses `BE
 Checked against the balance branch in a trial merge: `tests/ui_check.py` passes. R1.5 (the server-room hint in
 `main.ts`) is platform's.
 
+### Review: the swipe card (balance R10)
+
+Looked at on the 12, 90 and 200 minute saves at 390x844:
+- Reads well: the run fills the card, the rule sits under it, Hack and Real are big, coloured and far apart.
+- The card does not read as a card. The stack behind it is two hairlines at the bottom; give the top card a raised
+  edge and offset the next card a few pixels down and in, so a swipe has something to reveal.
+- The next card's header is drawn under the top one in the same frame (`ui_check`: "Arithmetic · grader says"
+  overlaps "Block towers · grader sa"; at 200 minutes "Sorting"/"Protein folding" and "Machine: real"/"Machine:
+  hack"). Draw only the top card's text, or hide the back card's text until it moves up.
+- About 50 px are empty under the buttons and about 40 px between the prompt and the card; the card could take them.
+- "grader says ✓" is the key fact on the card and the smallest text on it; a coloured verdict chip would read faster.
+- Real is green, the only green on screen. Fine as the answer colour, but worth a token in `colours.ts`.
+
 ## Requests
+
+### V4. The 330 minute save does not load (balance)
+
+`node src/sim/state.ts 330 --seed 1` writes `"c": null`: money passes the double range, becomes Infinity, and JSON
+stores it as null, so `loadSave` refuses the save and the intro sheet covers the lab. `ui_check` now says "the save
+did not load" for this scene instead of failing every control. Cap or rescale money in the sim so long runs stay
+finite.
 
 ### V1. Milestone toasts (balance: `src/sim/logic.ts`)
 
