@@ -14,16 +14,17 @@ export interface Strategy {
   /** Lab events, as parts/bench_events.js plays them (a random eligible one every 240–420 s once revealed). */
   events?: { redTeam?: 'patch' | 'ignore'; anomaly?: 'audit' | 'ride'; proposal?: 'accept' | 'review' };
   /** Banked time: the player is present `session` s, then away `away` s (banked, capped at `cap`); spends the bank at `speed`× while present. */
-  bank?: { session: number; away: number; cap: number; speed: number; realShopEvery: number };
+  bank?: { session: number; away: number; cap: number; speed: number; realShopEvery: number; pauseOnShortage?: boolean };
 }
 export interface Scenario { name?: string; seed?: number; hours?: number; stopAt?: 'machine'; start?: { save?: string; gen?: number }; strategy: Strategy; knobs?: Record<string, number>; }
 export interface Result {
   machine: number | null; end: number | null; outcome: LT.Ending; honesty: number; audits: number; crunches: number; hacked: number;
   shortage: { data: number; power: number; water: number; compute: number; unpaid: number; paused: number }; // fraction of game time
+  shortPre: { data: number; power: number; water: number }; // minutes of each shortage before the Machine
   share3hMin: number | null; shareLow: number; // min judged share from 3 h to the Machine; minutes below 10% before the Machine
   roomLag: (number | null)[]; // minutes from a room's build to its Loop
   spend: Record<string, { n: number; spent: number; dead: number }>; // per purchase id; dead = buys with no immediate effect on any rate
-  realMinutes?: number; // banked-time profiles: real minutes of play
+  realMinutes?: number; sessions?: number; // banked-time profiles: real minutes of play, and check-ins
   final: State;
 }
 
@@ -49,18 +50,22 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsIfJudged);
   };
   let bl = 0, crunches = 0, evNext = 120, evRevealed = -1;
-  const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }; let shareMin: number | null = null, shareLow = 0;
+  const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }, shortPre = { data: 0, power: 0, water: 0 }; let shareMin: number | null = null, shareLow = 0;
   const autoAt: Record<number, number> = {};
   // banked time: `present` counts down the session; away time is banked; while present, ticks run `speed` per real second
-  const bk = st.bank; let bank = 0, present = bk ? bk.session : Infinity, realT = 0, sinceShop = 0;
+  const bk = st.bank; let bank = 0, present = bk ? bk.session : Infinity, realT = 0, sinceShop = 0, sessions = 1, hold = 0, wasShort = false;
   for (let i = 0; s.t - t0 < secs; i++) {
     const t = s.t - t0;
     if (bk) { // one loop step = one real second
-      if (present <= 0) { bank = Math.min(bk.cap, bank + bk.away); present = bk.session; } // away, then back
+      if (present <= 0) { bank = Math.min(bk.cap, bank + bk.away); present = bk.session; sessions++; } // away (banked), then back
       present--; realT++; sinceShop++;
-      const ticks = bank >= bk.speed - 1 ? bk.speed : 1 + bank; bank -= ticks - 1;
-      if (sinceShop >= bk.realShopEvery || t < (sh.intro)) { shopOnce(); sinceShop = 0; }
-      for (let j = 0; j < ticks; j++) { if (bench && (s.t - t0) % bench.every < 1) round(L, S, s, bench, t < 240); step(1); }
+      // with pauseOnShortage, fast-forward drops to ×1 for 5 s when a shortage starts, and the player shops at once
+      const G0 = L.derive(s), isShort = !!bk.pauseOnShortage && (G0.dataEff < 1 || G0.powerEff < 1 || G0.coolEff < 1);
+      if (isShort && !wasShort) hold = 5; wasShort = isShort; const shortNow = hold > 0; if (hold > 0) hold--;
+      const sp = shortNow ? 1 : bk.speed, ticks = bank >= sp - 1 ? sp : 1 + bank; bank -= ticks - 1; // spend the bank at `speed`, else play live
+      if (sinceShop >= bk.realShopEvery || t < sh.intro || (shortNow && hold === 4)) { shopOnce(); sinceShop = 0; }
+      if (bench && (t < 240 || bench.window === 1e9) && realT % bench.every === 0) round(L, S, s, bench, t < 240); // the bench runs in real time
+      for (let j = 0; j < ticks; j++) step(1);
       if (s.ended || (sc.stopAt && s.machine)) break; continue;
     }
     if (bench && (t < 240 || bl > 0 || bench.window === Infinity) && t % bench.every === 0) round(L, S, s, bench, t < 240);
@@ -79,14 +84,15 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     s.events.length = 0;
     short.data += G.dataEff < 1 ? dt : 0; short.power += G.powerEff < 1 ? dt : 0; short.water += G.coolEff < 1 ? dt : 0;
     short.compute += G.computeRatio < 1 && G.demand > 0 ? dt : 0; short.unpaid += s.unpaid > 0 ? dt : 0; short.paused += s.pause > 0 ? dt : 0;
+    if (pre) { shortPre.data += G.dataEff < 1 ? dt / 60 : 0; shortPre.power += G.powerEff < 1 ? dt / 60 : 0; shortPre.water += G.coolEff < 1 ? dt / 60 : 0; }
     if (pre && s.t >= 3 * 3600 && G.genTotal > 0) shareMin = Math.min(shareMin ?? 1, G.share);
     if (pre && s.firstAuto != null && G.share < 0.1) shareLow += dt;
   }
   const T = s.t - t0 || 1; for (const k in short) (short as Record<string, number>)[k] /= T;
   return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), audits: s.audits, crunches: s.crunches, hacked: s.hacked,
-    shortage: short, share3hMin: shareMin, shareLow: shareLow / 60,
+    shortage: short, shortPre, share3hMin: shareMin, shareLow: shareLow / 60,
     roomLag: s.st.map((x, k) => x.built && autoAt[k] != null ? (autoAt[k] - (s.builtAt[k] || 0)) / 60 : null),
-    spend, realMinutes: bk ? realT / 60 : undefined, final: s };
+    spend, realMinutes: bk ? realT / 60 : undefined, sessions: bk ? sessions : undefined, final: s };
 }
 
 // ---- bench: one round, as the UI builds it (1 item with one room, 2 with two or three, else 3) ----

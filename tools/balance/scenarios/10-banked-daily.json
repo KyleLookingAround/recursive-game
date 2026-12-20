@@ -1,0 +1,7 @@
+{
+  "name": "B1 banked time: a daily player spends the bank without shortages",
+  "about": "Architecture decision 8. One 25-minute session a day; time away banks up to 8 h and is spent at x50 with a check-in every 30 real seconds. Fast-forward drops to x1 for 5 s when a shortage starts. Guard: under 10 game minutes of shortage before the Machine (today's 20-minute idle profile has 9-25). Drop pauseOnShortage to see the shortages come back.",
+  "seeds": [1, 2, 3], "hours": 12,
+  "strategy": { "bank": { "session": 1500, "away": 84900, "cap": 28800, "speed": 50, "realShopEvery": 30, "pauseOnShortage": true }, "bench": { "policy": "acc", "acc": 0.8, "window": 0 } },
+  "guard": "r.shortPre.data + r.shortPre.power + r.shortPre.water < 10"
+}
