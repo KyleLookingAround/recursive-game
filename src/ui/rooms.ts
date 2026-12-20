@@ -39,7 +39,7 @@ export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number)
     if(m.t>=1&&m.x.hack){c.fillStyle=BAD;c.font='700 6.5px "JetBrains Mono",monospace';c.textAlign='right';c.fillText('HACK',sx+sw-3,sy+sh-3);c.textAlign='left';}}
   // automation lights + level
   ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:COL.track;c.fillRect(X+W-30+i*9,Y+TS*2.25,7,5);});
-  {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle='rgba(11,12,14,.85)';c.fillRect(sx+2,sy+2,tw,8);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+8);}
+  {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle=COL.screen;c.fillRect(sx+2,sy-5,tw,7.5);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+.5);}
   // skill bar under the screen
   c.fillStyle=COL.track;c.fillRect(sx,sy+sh+2,sw,2);c.fillStyle=OR;c.fillRect(sx,sy+sh+2,sw*d.skill,2);
   const sp=spotsOf('s'+k);sp.forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<x.res,false));

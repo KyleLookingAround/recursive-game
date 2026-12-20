@@ -11,6 +11,9 @@
    across Crunch's states, a bench answer and a purchase in a sheet. The lab camera keeps its scale when plots
    appear, a room being built ends up above the bench, and a hint toast stays inside the visible lab and off the
    room it announces.
+5. Canvas text: text drawn on the lab and bench canvases is not cut by its screen's clip, stays on the bench card,
+   and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
+6. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -79,6 +82,61 @@ HEADER = r"""() => { const b = document.getElementById('bench'); if (b.classList
 HUD = ['.top', '#resbar', '#track', '#log', '.lab', '#bench']
 
 
+# Before the virtual clock: keep the real clock (for frame times) and record canvas text while __crec is set,
+# with its box in device pixels and the rectangle it was clipped to, if any.
+CANVAS_SPY = r"""(() => {
+  window.__realNow = performance.now.bind(performance); window.__ctext = []; window.__crec = false;
+  const P = CanvasRenderingContext2D.prototype, st = new WeakMap();
+  const S = c => { let o = st.get(c); if (!o) { o = { clip: null, stack: [], rect: null }; st.set(c, o); } return o; };
+  const box = (t, x, y, w, h) => { const xs = [], ys = []; for (const [a, b] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+      xs.push(t.a * a + t.c * b + t.e); ys.push(t.b * a + t.d * b + t.f); }
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const meet = (a, b) => a ? [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])] : b;
+  const o = { rect: P.rect, clip: P.clip, save: P.save, restore: P.restore, begin: P.beginPath, fill: P.fillText };
+  P.beginPath = function () { S(this).rect = null; return o.begin.apply(this, arguments); };
+  P.rect = function (x, y, w, h) { const q = S(this); q.rect = q.rect ? null : box(this.getTransform(), x, y, w, h); return o.rect.apply(this, arguments); };
+  P.clip = function () { const q = S(this); if (q.rect) q.clip = meet(q.clip, q.rect); return o.clip.apply(this, arguments); };
+  P.save = function () { const q = S(this); q.stack.push(q.clip); return o.save.apply(this, arguments); };
+  P.restore = function () { const q = S(this); q.clip = q.stack.length ? q.stack.pop() : null; return o.restore.apply(this, arguments); };
+  P.fillText = function (txt, x, y) {
+    if (window.__crec && String(txt).trim() && this.globalAlpha > 0.05) {
+      const m = this.measureText(txt), w = m.width, al = this.textAlign;
+      const x0 = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x;
+      window.__ctext.push({ t: String(txt), c: this.canvas.id, font: this.font, clip: S(this).clip,
+        b: box(this.getTransform(), x0, y - m.actualBoundingBoxAscent, w, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent),
+        W: this.canvas.width, H: this.canvas.height });
+    }
+    return o.fill.apply(this, arguments);
+  };
+})();"""
+
+# Pop-up words (rising "+data", "fixed") fade over people and rooms on purpose; they are not checked for overlap.
+POP_FONT = '600 6.5px'
+CANVAS_TEXT = r"""() => { const all = []; for (let f = 0; f < 10; f++) { __step(29, 1000/60); window.__ctext.length = 0; window.__crec = true;
+  __step(1, 1000/60); window.__crec = false; all.push(...window.__ctext.map(t => Object.assign(t, { f }))); } return all; }"""
+
+
+def canvas_problems(texts):
+    out = []
+    for i, a in enumerate(texts):
+        b = a['b']
+        if a['clip'] and (b[0] < a['clip'][0] - 1 or b[2] > a['clip'][2] + 1 or b[1] < a['clip'][1] - 1 or b[3] > a['clip'][3] + 1):
+            out.append(f'canvas text "{a["t"][:30]}" is clipped by its screen')
+        if a['c'] == 'bc' and (b[0] < 0 or b[1] < 0 or b[2] > a['W'] or b[3] > a['H']):
+            out.append(f'bench text "{a["t"][:30]}" runs off the bench card')
+        if POP_FONT in a['font']:
+            continue
+        on = b[2] > 0 and b[3] > 0 and b[0] < a['W'] and b[1] < a['H']
+        for c in texts[i + 1:]:
+            d = c['b']
+            if c['c'] != a['c'] or c['f'] != a['f'] or POP_FONT in c['font'] or not on:
+                continue
+            ox, oy = min(b[2], d[2]) - max(b[0], d[0]), min(b[3], d[3]) - max(b[1], d[1])
+            if ox > 2 and oy > 2:
+                out.append(f'canvas text "{a["t"][:24]}" overlaps "{c["t"][:24]}"')
+    return out
+
+
 class Page:
     def __init__(self, ctx, page):
         self.ctx, self.page = ctx, page
@@ -96,6 +154,7 @@ async def open_page(browser, url, save, bench=None):
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + ");localStorage.setItem('recursive-v5-t',String(T0));")
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True,
                                     is_mobile=True, timezone_id='UTC', locale='en-GB')
+    await ctx.add_init_script(CANVAS_SPY)
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save': s})
     page = await ctx.new_page()
     await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html'))
@@ -125,6 +184,7 @@ async def scene(browser, url, name, save):
         await p.ev("()=>{const s=__g().s;s.rv.crunch=true}")
         await p.step(20)
         problems += [f'{where}: {m}' for m in await p.ev(CLIP, HUD)]
+        problems += [f'{where}: {m}' for m in sorted(set(canvas_problems(await p.ev(CANVAS_TEXT))))]
         problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'zIn', 'zOut', 'zFit', 'revBtn'])]
         gap = await p.ev(HEADER)
         if gap is not None and gap < 8:
@@ -221,6 +281,22 @@ async def camera(browser, saves):
     return problems
 
 
+# Frame-time budget: the median cost of one whole frame (rules tick, people, drawing, HUD) on the late-game lab,
+# over 60 s of play. Half of a 60 Hz frame leaves room for a slower phone than the test machine.
+FRAME_BUDGET_MS = 8.0
+FRAMES = r"""() => { const t = []; for (let i = 0; i < 3600; i++) { const a = __realNow(); __step(1, 1000/60); t.push(__realNow() - a); }
+  t.sort((a, b) => a - b); return [t[t.length >> 1], t[Math.floor(t.length * .95)]]; }"""
+
+
+async def frame_time(browser, saves):
+    p = await open_page(browser, None, saves[330], True)
+    med, p95 = await p.ev(FRAMES)
+    await p.ctx.close()
+    ok = med <= FRAME_BUDGET_MS
+    print(f'ui frames    median {med:.2f} ms, 95th {p95:.2f} ms (budget {FRAME_BUDGET_MS:.0f} ms median) ' + ('ok' if ok else 'FAIL'))
+    return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
+
+
 async def run(browser, url=None):
     saves = {m: subprocess.check_output(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True).strip()
              for m in (6, 12, 90, 200, 330)}
@@ -230,6 +306,7 @@ async def run(browser, url=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got
     problems += await camera(browser, saves)
+    problems += await frame_time(browser, saves)
     for m in problems:
         print('  ' + m)
     return not problems
