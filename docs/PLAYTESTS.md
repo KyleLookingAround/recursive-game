@@ -63,3 +63,10 @@ Fixed in v5.3:
 - Camera: pinch, scroll wheel, drag, and + / − / fit buttons. Taps still open rooms when zoomed in.
 - Environment: floors per room type, an outside world (road, sign, entrance, swaying trees), delivery trucks for new hardware, a solar field that grows with generators, a robot vacuum in the corridors, coffee steam, whiteboards and plants. Night falls outside following the player's clock.
 - Vendored the old tasks into `parts/tasks_core.js` and added `test.py`.
+
+### Big numbers and keep going (20 Dec 2026)
+
+- A casual run kept going to 600 min (`node src/sim/state.ts 600 --keep-going`) loads, ticks and reads well at phone size: `1.29e334` capability, `$2.56e294`, `+3.66e332/s`. The HUD slots hold the longer numbers without moving.
+- Before the post-ending rule, money hit Infinity at 301 min. With it, capability gains about one order of magnitude a minute at 600 min for the casual player, and each Machine level or era building says what the next one adds.
+- The data gauge's `17.1Oc TB` reads like "17.10c": the octillion suffix `Oc` looks like a zero in JetBrains Mono. Backlog.
+

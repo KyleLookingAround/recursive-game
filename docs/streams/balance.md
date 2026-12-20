@@ -75,13 +75,21 @@ Please review the card stack in `src/ui/bench.ts` (`drawCard`, `stamp`, `verdict
 
 `roles(s)` in `src/sim/logic.ts` returns one `{ k, role }` per researcher (k is the training room they were hired into; role is `runs`, `grading`, `redteam`, `evals`, `curating`, `interp`, `mentoring` or `watching`), in a stable order, so person n keeps a role until automation or a new room moves them. `ROLE_INFO[role]` is a short line for a tooltip or the room sheet. `derive(s).roles` has the counts. Please send each person where the job is: runs at their room's desks; grading to the grading office; red-teaming and evals to the room they test (k) with a laptop; curating to the data archive; interpretability to the server room; mentoring between training rooms; watching to the machine hall. A walk happens only when a role changes (motion with a reason). The room sheet could list "8 researchers: 2 on runs, 6 moved on (3 grading, …)".
 
-## Next: big numbers (architecture decision 4)
+## Done: big numbers (architecture decision 4)
 
-Findings (seed 1, casual shopper kept playing after the ending): capability is 1e33 at the ending (270 min), 1e258 at 300 min, and money overflows to Infinity at 301 min. The growth after the ending is super-exponential: the shopper keeps buying Machines (15 → 28, each ×1.8 to every room and +50% self-improvement) and Omega (0 → 9, each ×3 money). A Decimal type alone keeps it finite but the numbers would reach e1000 within minutes, so the switch comes with a pacing decision for "keep going".
+Findings that started it (seed 1, casual kept playing after the ending): capability 1e33 at the ending, 1e258 at 300 min, money Infinity at 301 min. Machines and era buildings compounded the very rate that paid for the next one.
 
-Plan, one commit each:
-1. Add `break_infinity.js` (approved) and a thin `src/sim/num.ts` (Decimal helpers: add, mul, pow, log10, cmp, fromJSON) so the rules never import the library directly.
-2. Move the quantities that can grow without bound to Decimal: `c`, each station's `T` and `P`, `data`, `hacked`, costs (`costOf`, `BUILD`, `machineCost`, era prices) and the derived rates that multiply them (`realRate`, `income`, `gross`, `T`, `P`, `gap`). Keep counts, levels, shares, effs and times as numbers. Saves store Decimals as strings; with saves allowed to break, bump `SAVE_VER` and refresh the fixtures.
-3. `fmt()` accepts a Decimal (suffixes up to No, then `1.2e345`); the UI keeps calling `fmt()`.
-4. Guard (test.py): a sim run to 600+ min that keeps going past the ending, then a save at that point that loads through `loadSave()`, ticks for a minute, and has every quantity finite (`num.ts` exposes `isFinite`).
-5. Then the pacing decision for after the ending: Machines past the Omega beat stop compounding self-improvement (or cost ×10 each), so "keep going" grows like an idle game (a steady exponent), not a wall.
+What landed, one commit each:
+1. Machine levels and era buildings bought past the ending count as log2 of how many (`lv()`, `s.endLv`); each purchase's text says what the next adds.
+2. Dataset licences capped at 100 and crawlers at 150 (the shoppers buy at most 60 and 91 before the ending), so data stays a plain number.
+3. Agent speed and the loop multiplier stop growing at capability 1e100 (`T_FAST`), so per-room rates stay plain numbers.
+4. `break_infinity.js` behind `src/sim/num.ts`. Decimals: `c`, each room's `T` and `P`, `hacked`, growing costs (`BUY[id].cost`, `costOf`), `realRate`, `income`, `gross`, `G.T`, `G.P`. `fmt()` takes a Decimal (`1.23e1234` past 1e300). Saves store strings; `upgrade()` revives them on every load (`SAVE_VER` 12; older saves still load). Pacing identical on seeds 1 to 3. The sims run about 2.5× slower.
+5. Each order of magnitude past the ending is slower than the last: progress ×(L_end / L) (`pastSlow()`, `s.endL`).
+6. Guard: `node src/sim/sim.ts --keep-going --seed N` (every profile to 600 min, seeds 1 to 3, every number finite), a 600-minute keep-going save in the page smoke test, and `tests/saves/v12-600m-keepgoing.json`.
+
+UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/layout.ts`, `src/ui/rooms.ts`, `src/ui/savecode.ts` (finite check and the trial tick revive Decimals), plus `src/ui/events.ts` (this stream's). Test helpers: `tests/ui_check.py` and `tools/playtest/helpers.py` make Decimals from `s.c.constructor`.
+
+## Next
+
+- **E4 (lean build) is not cheap.** Raising era buys alone does not get there: fabs ×3 money passes seeds 1 and 3 (active ending 218 → 215) but seed 2 stays at 4.6% (lean 227 vs full 219), because on seed 2 the full shopper reaches the Machine *later* than the lean one (153 vs 150 min): researchers, desks, curators and the break room cost more than they return before the Machine. The fix is pre-Machine value for those purchases, then re-run `04-lean-build.json` and add it to `GUARDS` in test.py.
+- Past the ending the frequent shoppers buy far more (the sim's shopper buys at most 150 things per visit), so active reaches 1e1348 by 600 min while casual is at 1e334. If "keep going" gets content (universes, lessons), tune `pastSlow()` against it.

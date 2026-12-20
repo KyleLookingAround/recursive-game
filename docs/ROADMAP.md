@@ -44,6 +44,8 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 9. GPU generations could show visually (rack colour by generation).
 10. More environment: weather, people leaving at night or arriving in the morning, a car park that fills with staff count.
 11. Engagement ideas from research: a visible "next goal" line, milestone achievements, and a post-game prestige ("a new lab, with what the Machine taught you").
+12. Number suffixes past trillions (`Oc` octillion reads like `0c` in JetBrains Mono): consider switching to scientific notation from 1e15, or a player setting.
+13. "Keep going" after the ending grows on its own rule (`docs/BALANCE.md`, "After the ending") but has no content: it is the place for universes and lessons (`docs/ideas/GROWTH.md`, layer 1).
 
 ## Testing, balance and content tooling to build (approved 20 Dec 2026)
 
