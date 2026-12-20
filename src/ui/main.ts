@@ -18,8 +18,8 @@ export let last=performance.now(),uiA=1,saveA=0,syncA=0;export const errSeen: Re
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
 export let speed=1;export function setSpeed(v: number){speed=v;}let hold=0,wasShort=false,lastG: Derived | null=null;
-/** What the lab is running at right now: ×1 during a hold (a shortage just started, an audit), while a story sheet or lab event is up, or with an empty bank. */
-export function liveSpeed(){return hold>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
+/** What the lab is running at right now: ×1 during a hold (a shortage just started, an audit), during a crunch (its 30 s are real seconds), while a story sheet or lab event is up, or with an empty bank. */
+export function liveSpeed(){return hold>0||s.crunch>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
 function bankShown(){return s.st.some(x=>x.auto>0);} // revealed at the first automation (silent until then)
 let bankEl: HTMLButtonElement | null=null;
 /** The bank in the HUD. Visuals reserve #bankSlot; until it exists, a chip floats in the lab's corner (out of the layout flow, so nothing moves). */
