@@ -18,18 +18,18 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 220 | 346 | honest |
-| idle | 2 | 220 | 347 | honest |
-| idle | 3 | 220 | 347 | honest |
-| casual | 1 | 190 | 288 | honest |
-| casual | 2 | 200 | 294 | honest |
-| casual | 3 | 200 | 296 | honest |
-| active | 1 | 154 | 233 | honest |
-| active | 2 | 154 | 232 | honest |
-| active | 3 | 154 | 232 | honest |
-| cheater | 1 | 210 | 318 | fooled |
-| cheater | 2 | 210 | 318 | fooled |
-| cheater | 3 | 210 | 318 | fooled |
+| idle | 1 | 240 | 366 | honest |
+| idle | 2 | 240 | 367 | honest |
+| idle | 3 | 240 | 367 | honest |
+| casual | 1 | 210 | 306 | honest |
+| casual | 2 | 210 | 303 | honest |
+| casual | 3 | 210 | 306 | honest |
+| active | 1 | 167 | 245 | honest |
+| active | 2 | 167 | 245 | honest |
+| active | 3 | 167 | 246 | honest |
+| cheater | 1 | 225 | 329 | fooled |
+| cheater | 2 | 225 | 329 | fooled |
+| cheater | 3 | 225 | 329 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -43,7 +43,16 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 
 All profiles grade for the first 4 minutes, as the intro asks.
 
+## Reveals
+
+A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the lab floor, or a button. The order and the conditions are `BEATS` in `src/sim/logic.ts`; at most one is released every 120 game seconds, and one whose thing is already short (power, water, data) jumps the queue. Buttons and plots behind a beat can't be used until it is released, so the sim plays the same opening as the page.
+
+`node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, or if more than 45 minutes pass before the Machine with nothing new (a beat, a training room built, a room starting its loop).
+
+`node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
+
 ## History
 
 - v5.4 (unseeded, Math.random): idle 220/347, casual 200/296, active 155/233, cheater 210/318.
 - v5.4 seeded (state ver 9): the table above. The numbers moved by at most 10 minutes from the unseeded runs, from the seeding alone.
+- Slower opening (state ver 10): reveals one at a time, every 2 minutes at most, and gate what they reveal. The Machine moved +10 to +20 min (idle 220 → 240, casual 190–200 → 210, active 154 → 167), the ending +8 to +20 min.

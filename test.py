@@ -46,6 +46,12 @@ def balance():
             ok &= not bad
             print(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
                   f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
+    for seed in (1, 2, 3):  # the opening reveals one thing at a time, and nothing new is never far away
+        rv = subprocess.run(['node', SIM, 'casual', '--reveals', '--seed', str(seed)], cwd=HERE, text=True, capture_output=True)
+        print(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
+        ok &= rv.returncode == 0
+        if rv.returncode:
+            print(rv.stdout)
     a, b = sh('node', SIM, '--seed', '1'), sh('node', SIM, '--seed', '1')
     print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))
     return ok and a == b

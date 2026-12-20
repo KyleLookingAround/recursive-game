@@ -20,7 +20,7 @@ for (const f of files) {
     assert.ok(o.s && o.s.ver >= 7, 'has a state from v7 or later');
     // the same steps the page takes on load
     const s = L.upgrade(Object.assign(L.newState(o.s.gen), o.s));
-    assert.strictEqual(s.ver, 9);
+    assert.strictEqual(s.ver, L.SAVE_VER);
     assert.ok(Number.isInteger(s.rng) && s.rng >= 0 && s.rng < 2 ** 32, 'has a 32-bit seed');
     const t0 = s.t;
     for (let i = 0; i < 120; i++) { L.tick(s, 0.5); s.events.length = 0; }

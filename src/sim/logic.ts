@@ -12,7 +12,8 @@ export type GameEvent =
   | { type: 'audit' | 'selfaudit'; msg: number }
   | { type: 'cycle'; msg: { rsi?: 'grounded' | 'drift' | 'lucky' } }
   | { type: 'era'; msg: number }
-  | { type: 'ending'; msg: Ending };
+  | { type: 'ending'; msg: Ending }
+  | { type: 'reveal'; msg: string };
 /** What the player has revealed so far: named flags, plus `ups` for upgrade buttons (keyOf(id, k) -> shown). */
 export interface Reveals { ups: Record<string, boolean>; [key: string]: boolean | number | Record<string, boolean> | undefined; }
 export interface State {
@@ -104,10 +105,12 @@ export const VAL = (k: number) => Math.pow(5, k);
 export const BUILD = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
 
 export function newStation(k: number): Station { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
+/** The save format's version. Bump it with a step in upgrade() and a fixture in tests/saves/. */
+export const SAVE_VER = 10;
 export function newState(gen?: number, seed?: number | null): State {
   gen = gen || 0;
   return {
-    ver: 9, rng: seed == null ? freshSeed() : seed >>> 0, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
+    ver: SAVE_VER, rng: seed == null ? freshSeed() : seed >>> 0, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
     rooms: { office: 1, grading: 1 }, rlvl: { grading: 0, servers: 0, power: 0, data: 0, cooling: 0 },
     data: 300, curators: 0, licenses: 0, crawlers: 0, chillers: 0, recyc: 0, gpu: 0,
     graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
@@ -123,11 +126,14 @@ export const totP = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.P : 0),
 export const looping = (s: State) => s.st.filter(x => x.built && x.auto >= 3).length;
 export const researchers = (s: State) => s.st.reduce((a, x) => a + x.res, 0);
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
-// older saves: v8 adds the resource fields, v9 the random seed
+// older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats
 export function upgrade(s: State): State { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
   if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
   if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; }
-  if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; } return s; }
+  if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; }
+  // v10: reveals gate buttons and plots. Release every beat the save has already reached, all at once.
+  if (!(s.ver >= 10)) { s.rv = s.rv || { ups: {} }; for (let again = true; again;) { again = false; const G = derive(s); for (const b of BEATS) if (!s.rv[b.id] && b.when(s, G)) { s.rv[b.id] = true; again = true; } } s.ver = 10; }
+  return s; }
 // capacities: desks, racks and generators per room level
 export const cap = {
   res: (x: Station) => 2 + 2 * x.lvl,
@@ -222,21 +228,76 @@ export function derive(s: State): Derived {
   G.groundRate = s.experts * 0.3;
   G.rsiNeed = 2 + 0.1 * s.rsiCycles;
   G.cycleEvery = 20;
-  G.crunchReady = s.firstAuto != null && s.crunchCd <= 0 && s.crunch <= 0;
+  G.crunchReady = !!s.rv.crunch && s.firstAuto != null && s.crunchCd <= 0 && s.crunch <= 0;
   G.looping = looping(s);
   G.nextBuild = s.st.findIndex(x => !x.built);
   G.machineReady = !s.machine && s.rooms.hall && G.looping >= MACHINE_NEED && s.c >= MACHINE_COST;
   return G;
 }
 
+
+// ---- reveals: one new thing at a time ----
+// A beat is one new thing on screen: a HUD gauge or chip, a plot on the lab floor, a button that was not there.
+// Beats are released in this order, at most one every REVEAL_GAP seconds, each once its condition holds; a beat
+// marked urgent (the thing is already short) jumps the queue. Buttons and plots behind a beat cannot be used
+// until it is released (roomAvail, siteOpen, canBuild, autoOpen, crunch), so the sim plays the same opening.
+// Each condition includes "or the player already has it", so old saves can be migrated by condition.
+export interface Beat { id: string; when: (s: State, G: Derived) => boolean; urgent?: (s: State, G: Derived) => boolean; hint?: string; note?: string; }
+export const REVEAL_GAP = 120;
+const rv = (s: State, id: string) => !!s.rv[id];
+const autoAt = (s: State, n: number) => s.st.some(x => x.built && (x.auto > n || (x.auto === n && x.T >= AUTO[n].T)));
+export const BEATS: Beat[] = [
+  { id: 'money', when: s => s.rounds >= 2 || s.c >= 40, hint: 'Real progress earns money.', note: 'money' },
+  { id: 'tapRoom', when: s => rv(s, 'money') && (s.c >= 12 || researchers(s) > 0), hint: 'Tap the Mazes room to hire a researcher.' },
+  { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
+  { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'tapRoom') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
+  { id: 'servers', when: s => s.st[0].T >= 15 || !!s.rooms.servers, hint: 'A plot for a server room opened. Racks let AI agents train for you.' },
+  { id: 'auto', when: s => !!s.rooms.servers && (s.racks >= 1 || s.firstAuto != null), hint: 'Rooms can automate now. Open Mazes to put AI agents to work.' },
+  { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0, urgent: () => true }, // agents use it at once // the compute gauge
+  { id: 'fake', when: (s, G) => rv(s, 'tapRoom') && G.gap > 0.03 && G.P > 5, hint: 'Some cheats fooled your graders. That\'s fake progress.' },
+  { id: 'track', when: s => s.firstAuto != null },
+  { id: 'energy', when: (s, G) => s.gens > 0 || rv(s, 'compute') && G.eDemand >= 0.6 * G.eSupply, urgent: (s, G) => G.powerEff < 1 },
+  { id: 'build1', when: s => s.c >= BUILD(1) * 0.3 || s.st[1].built },
+  { id: 'data', when: s => s.firstAuto != null || !!s.rooms.data, urgent: (s, G) => G.dNeed > G.dSupply, hint: 'A plot for a data archive opened. Every run eats data.' },
+  { id: 'dataGauge', when: (s, G) => !!s.rooms.data || s.data < 240 || G.dataEff < 1, urgent: (s, G) => s.data < 0.3 * G.dCap },
+  { id: 'power', when: s => !!s.rooms.power || rv(s, 'energy') && s.racks >= 3, urgent: (s, G) => G.powerEff < 1 },
+  { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
+  { id: 'water', when: (s, G) => (s.chillers || 0) > 0 || rv(s, 'compute') && G.wDemand >= 0.6 * G.wSupply, urgent: (s, G) => G.coolEff < 1 },
+  { id: 'cooling', when: s => !!s.rooms.cooling || rv(s, 'water') && (s.racks >= 4 || s.gens >= 1), urgent: (s, G) => G.coolEff < 1 },
+  { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.' },
+  { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
+  { id: 'search', when: s => autoAt(s, 1), hint: 'A room is ready to choose its own experiments.' },
+  { id: 'loop', when: s => autoAt(s, 2), hint: 'A room is ready to improve its own training.' },
+  { id: 'hall', when: s => looping(s) >= 2 || !!s.rooms.hall },
+  { id: 'lounge', when: s => looping(s) >= 3 || !!s.rooms.lounge },
+  { id: 'ground', when: s => s.machine > 0 || s.experts > 0 },
+];
+/** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
+export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'power', cooling: 'cooling', break: 'break', hall: 'hall', lounge: 'lounge' };
+export const AUTO_BEAT = ['auto', 'search', 'loop'];
+/** Release the next beat if one is due. Called at the end of every tick. */
+export function revealStep(s: State, G: Derived) {
+  const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
+  if (s.t - last < REVEAL_GAP) return;
+  let next: Beat | null = null;
+  for (const b of BEATS) { if (s.rv[b.id] || !b.when(s, G)) continue; if (b.urgent && b.urgent(s, G)) { next = b; break; } if (!next) next = b; }
+  if (!next) return;
+  s.rv[next.id] = true; s.rv.last = s.t; ev(s, 'reveal', next.id);
+}
+/** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
+export function hudShown(s: State) {
+  return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
+    gauges: { rJ: rv(s, 'graders'), rC: rv(s, 'compute'), rS: rv(s, 'res'), rD: rv(s, 'dataGauge'), rE: rv(s, 'energy'), rW: rv(s, 'water') } };
+}
+
 // ---- buying ----
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
-  res: { name: 'Hire a researcher', st: true, desc: () => 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s.', cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => x.res < cap.res(x), buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  res: { name: 'Hire a researcher', st: true, desc: () => 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s.', cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x), buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => 120 * CS(x.k) * Math.pow(6, x.lvl), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
-  graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => 20 * Math.pow(1.2, s.graders), ok: s => s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
+  graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => 20 * Math.pow(1.2, s.graders), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
   tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity, ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
   bots: { name: 'Deploy an automated grader', desc: (s) => { const G = derive(s); return 'An LLM judge on your servers: +' + BOT_J + ' judged/s, no wage. Uses 1 compute, ahead of AI agents. Running: ' + fmt(G.botsOn) + '/' + fmt(s.bots || 0) + '.'; }, cost: s => 300 * Math.pow(1.16, s.bots || 0), ok: s => s.tier >= 2 && s.rooms.servers, room: s => { const G = derive(s); return (s.bots || 0) < G.compute; }, buy: s => s.bots = (s.bots || 0) + 1, n: s => s.bots || 0 },
   gradingRoom: { name: 'Expand the grading office', desc: () => '+3 grader desks', cost: s => 200 * Math.pow(8, s.rlvl.grading), ok: s => s.rlvl.grading < 30, buy: s => s.rlvl.grading++, n: s => s.rlvl.grading },
@@ -266,11 +327,15 @@ export function buy(s: State, id: string, k?: number): boolean { if (!canBuy(s, 
 export function costOf(s: State, id: string, k?: number): number { const u = BUY[id]; return u.cost(s, (u.st ? s.st[k as number] : null) as Station); }
 
 export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k); }
-export function canAuto(s: State, k: number) { const x = s.st[k]; return x.built && x.auto < 3 && x.T >= AUTO[x.auto].T && s.c >= autoCost(x) && (x.auto > 0 || s.rooms.servers); }
+/** The next automation step is open at this station (revealed and progressed enough), whatever it costs. */
+export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T >= AUTO[x.auto].T && (x.auto > 0 || !!s.rooms.servers) && !!s.rv[AUTO_BEAT[x.auto]]; }
+export function canAuto(s: State, k: number) { const x = s.st[k]; return autoOpen(s, x) && s.c >= autoCost(x); }
 export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c -= autoCost(x); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
-export function canBuild(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && s.c >= BUILD(k); }
+export function canBuild(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1) && s.c >= BUILD(k); }
 export function build(s: State, k: number): boolean { if (!canBuild(s, k)) return false; s.c -= BUILD(k); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
-export function roomAvail(s: State, id: string): boolean { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)); }
+export function roomAvail(s: State, id: string): boolean { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)) && (!ROOM_BEAT[id] || !!s.rv[ROOM_BEAT[id]]); }
+/** Whether a plot on the lab floor is open to build: rooms ('servers') and training rooms ('s1'). The page draws a site for it. */
+export function siteOpen(s: State, id: string): boolean { if (id[0] === 's' && id.length === 2) { const k = +id[1]; return !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1); } return roomAvail(s, id); }
 export function canRoom(s: State, id: string): boolean { return roomAvail(s, id) && s.c >= ROOMS[id].cost; }
 export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) return false; s.c -= ROOMS[id].cost; s.rooms[id] = 1; ev(s, 'room', id); return true; }
 export function buildMachine(s: State): boolean { if (!derive(s).machineReady) return false; s.c -= MACHINE_COST; s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
@@ -318,6 +383,7 @@ export function tick(s: State, dt: number) {
       s.rsiCycles++; ev(s, 'cycle', r); } }
   if (s.machine && s.era < ERAS.length - 1 && T >= ERAS[s.era + 1].T) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
   if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
+  revealStep(s, G);
 }
 export function realShare(s: State): number { return s.honT ? s.hon / s.honT : 1; }
 export function ending(s: State): Ending { const r = realShare(s); return r >= 0.85 && s.audits <= 5 && s.crunches < 4 ? 'honest' : (r < 0.65 || s.crunches >= 10 || s.audits > 20) ? 'fooled' : 'mostly'; }

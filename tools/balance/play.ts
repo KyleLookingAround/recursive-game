@@ -155,7 +155,7 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
     const nb = G.nextBuild; if (nb > 0 && s.st[nb - 1].built) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
     const wageOk = (w: number) => G.income > w * 1.5 || G.gross > 50 * (G.wages + w);
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
-      if (x.auto < 3 && x.T >= L.AUTO[x.auto].T && (x.auto > 0 || s.rooms.servers)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));
+      if (L.autoOpen(s, x)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));
       if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider('res', L.costOf(s, 'res', k) * (x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
       if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && (!agentsIfJudged || d!.judged >= d!.gen * 0.999)) consider('agents', L.costOf(s, 'agents', k) * (G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
       if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider('desks', L.costOf(s, 'desks', k) * 1.2, () => L.buy(s, 'desks', k)); });
