@@ -4,3 +4,4 @@ node_modules/
 *.v5*.html
 __pycache__/
 tools/playtest/cmd/
+.claude/
