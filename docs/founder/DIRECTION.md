@@ -27,9 +27,12 @@ Recursive is a calm, dark, orange-lit lab on your phone where you train a model 
 
 ## Current bets, in priority order
 
-1. **Land the TypeScript and Vite port at parity**: same golden screens, same sim table, saves load. No features ride on the port.
-2. **Make the first hour excellent** (Round 4 plus an opening pass): slower reveals, no clipped text, readable notes, the next-goal line, milestones. The playtester panel is the gate (the owner won't do milestone phone checks).
-3. **Content as data with one agreed schema**, then the first two rooms (Code repair, Abstraction) as the model drop: every cheat screenshotted and judged.
-4. **The whisper's instruments**: a readable notes log, reserved slots, the scheduler. Few lines, placed well.
-5. **Banked time**, so a daily check-in is a good way to play.
-6. Everything after (acts IV and V, eras, universes, depth) is horizon. Re-rank it at each review from what the game teaches us.
+The TypeScript and Vite port landed at parity on 20 Dec 2026.
+
+1. **Make the first hour excellent**: Round 4's ten fixes and the opening pass (slower reveals, the data drought, no clipped text, no jumps, tap targets, readable notes, the next-goal line). The playtester panel is the gate (the owner won't do milestone phone checks).
+2. **Your checking counts**: the ending counts your calls, catches pay more than passes, then the swipe bench. Until a careful player beats a blind one, the game's core promise is false (`docs/balance/exploits.md`, E1 and E2).
+3. **The lab shows the economy**: traffic between rooms and things outside, in `docs/ideas/MAP.md`'s order, first-hour things first, each with a cause, under a frame-time check.
+4. **Content as data**, then the first two rooms (Code repair, Abstraction) as the model drop: every cheat screenshotted and judged.
+5. **Banked time and save export**, so a daily check-in is a good way to play and a save survives a cleared browser.
+6. **The whisper's instruments**: a readable notes log, reserved slots, the scheduler. Few lines, placed well.
+7. Everything after (acts IV and V, eras, universes, depth, sound) is horizon. Re-rank it at each review from what the game teaches us.
