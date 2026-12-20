@@ -27,6 +27,23 @@ the visible lab or over the room it announces.
 - Fonts: `tools/symbols.py` draws the symbols the Latin subsets lack; no emoji are drawn.
 - Weather is left out until a rule causes it (V2).
 
+### MAP "Now" (20 Dec 2026)
+
+- Data packets (`src/ui/traffic.ts`): teal squares from the data archive's door (from the entrance before the archive
+  exists) to each training room, one stream per room sized by its runs, scaled by `dataEff`, so they thin out and stop
+  in a drought before the gauge goes red.
+- Run carts: from rooms with agents to the grading office, sized by the room's agent runs. A cart that reaches a full
+  office (`gradingFull`) parks in a queue of up to six in the corridor; the queue moves every 6 s while any room is
+  full and every 1.2 s once none is; a cart reaching a full queue is turned away and "unjudged" pops (every 5 s at
+  most). Carts replace the drone that carried agent runs; the room's verdict pop rides on its next cart.
+- Routes keep to corridors and spines and never cross the machine hall's plot (it sits over the middle corridor).
+- Fixed pools (48 packets, 20 carts); the first step plays 20 s so a loaded lab is already busy. `ui_check` checks
+  packets and carts on the 90 minute lab and the queue at a full office. Frame median on the 90 minute lab with the
+  office full: about 1 ms.
+- The grading office has glass walls: a pale pane, steel posts each tile, a glint inside.
+- Cars, shifts and night were already in; weather still waits for a rule (V2). The heatwave event is a candidate.
+- The frame check now fails plainly when the 330 minute save does not load, instead of timing the intro sheet.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
