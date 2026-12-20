@@ -18,18 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 220 | 346 | honest |
-| idle | 2 | 220 | 347 | honest |
-| idle | 3 | 220 | 347 | honest |
-| casual | 1 | 190 | 288 | honest |
-| casual | 2 | 200 | 294 | honest |
-| casual | 3 | 200 | 296 | honest |
-| active | 1 | 154 | 233 | honest |
-| active | 2 | 154 | 232 | honest |
-| active | 3 | 154 | 232 | honest |
-| cheater | 1 | 210 | 318 | fooled |
-| cheater | 2 | 210 | 318 | fooled |
-| cheater | 3 | 210 | 318 | fooled |
+| idle | 1 | 220 | 322 | honest |
+| idle | 2 | 220 | 325 | honest |
+| idle | 3 | 220 | 325 | honest |
+| casual | 1 | 190 | 275 | honest |
+| casual | 2 | 190 | 272 | honest |
+| casual | 3 | 190 | 272 | honest |
+| active | 1 | 150 | 221 | honest |
+| active | 2 | 154 | 225 | honest |
+| active | 3 | 150 | 222 | honest |
+| cheater | 1 | 160 | 219 | fooled |
+| cheater | 2 | 165 | 225 | fooled |
+| cheater | 3 | 160 | 218 | fooled |
+| careless | 1 | 162 | 234 | fooled |
+| careless | 2 | 165 | 237 | fooled |
+| careless | 3 | 162 | 234 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -40,10 +43,28 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | casual | Shops every 10 minutes, then grades for a minute at 70%. |
 | active | Shops every 30 seconds and grades all the time at 80%. |
 | cheater | Shops every 5 minutes and spams Crunch. Should end "fooled". |
+| careless | Shops every minute and taps the bench without looking (right half the time). Must not end "honest". |
 
 All profiles grade for the first 4 minutes, as the intro asks.
+
+The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
+
+## Reveals
+
+A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the lab floor, or a button. The order and the conditions are `BEATS` in `src/sim/logic.ts`; at most one is released every 120 game seconds, and one whose thing is already short (power, water, data) jumps the queue. Buttons and plots behind a beat can't be used until it is released, so the sim plays the same opening as the page.
+
+`node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, or if more than 45 minutes pass before the Machine with nothing new (a beat, a training room built, a room starting its loop).
+
+`node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
 
 ## History
 
 - v5.4 (unseeded, Math.random): idle 220/347, casual 200/296, active 155/233, cheater 210/318.
 - v5.4 seeded (state ver 9): the table above. The numbers moved by at most 10 minutes from the unseeded runs, from the seeding alone.
+- Slower opening (state ver 10): reveals one at a time, every 2 minutes at most, and gate what they reveal. The Machine moved +10 to +20 min (idle 220 → 240, casual 190–200 → 210, active 154 → 167), the ending +8 to +20 min.
+- Balance set S1 (`docs/balance/search.md`): grid 30 MW, data storage for 10 minutes of supply, automated graders ×1.15 per GPU generation; the data archive's plot opens with 6 minutes of free data left, and the sim's shopper stops buying racks that would sit without power or water. Machine idle 240, casual 210 → 200, active 167 → 156; ending −1 to −15 min.
+- S0: the agent row says "grading full" and the sim's shopper skips agents past grading capacity (exploit E3). Machine idle 240, casual 200 → 190, active 156 → 152, cheater 215 → 205; ending −6 to −22 min.
+- The record counts the player's calls (state ver 11; exploits E1, E2, E7, E8): a catch pays ×2 and a correct pass ×0.5, passed cheats lower honesty and past 40% risk audits, Crunch is a real burst with a visible limit of two. New careless profile (ends fooled). Honest profiles move 0 to −2 min; the cheater, whose crunches now help, reaches the Machine 40 min and the ending 85 min sooner (still fooled, with 24 audits).
+- Wasted purchases get a job (E4, E5, E9): curators lower pressure, experts raise judging, fabs ×2 compute, swarm ×2 energy, probes ×1.3 self-improvement; power-room levels ×4; the Machine's power and water draw shown before buying. Idle Machine 240 → 220; endings −1 to −7 min.
+- Fixed step (architecture decision 1): the rules advance in 0.1 s ticks everywhere through `advance(s, ms)` (the sim, the balance runner, the page loop). Re-baselined once: seeds 1 and 3 within 1 minute of the 1 s step; seed 2 draws its randomness at different moments and moves up to +5 min (active Machine 150 → 154, cheater 160 → 165).
+- Talent pool (owner idea 5): researcher hires are capped by `talent(s)`: 4 + 1.5 per training room + 0.5 per facility room + 0.25 per automation level + 4 per Machine, times min(1, 0.15 + honesty). Honest players hire at the cap for most of a run (casual 10 of 10 at 20 min, 23 of 23 at 2.5 h); the cheater's pool is 2 to 4 smaller. Pacing +0 to +3 min.

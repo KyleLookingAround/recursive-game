@@ -1,0 +1,52 @@
+// Content triggers (content/README.md, "Triggers"): one getter per name, read from the rules' state. Pure, no DOM.
+// A getter the game doesn't have yet is false, so content for later releases stays dormant instead of firing.
+import { built, derive, ending, looping, researchers } from './logic.ts';
+import type { Derived, State } from './logic.ts';
+import type { Trigger, TriggerLeaf } from '../data/types.ts';
+import { TRAINING_ROOMS } from '../data/types.ts';
+
+/** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice. */
+export interface TriggerCtx { catchK?: number; event?: string; choice?: number; }
+const cmp = (v: number, t: { gte?: number; gt?: number }) => (t.gte == null || v >= t.gte) && (t.gt == null || v > t.gt) && (t.gte != null || t.gt != null || v > 0);
+const roomK = (r: string) => (TRAINING_ROOMS as readonly string[]).indexOf(r);
+
+/** The trigger names the game implements; every other name is false until its feature exists. */
+export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
+  'roomsAtTier', 'roomLevel', 'audits', 'fakeShare', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe']);
+export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
+  if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
+  if ('any' in t) return t.any.some(x => triggered(x, s, G, ctx));
+  if ('not' in t) return !triggered(t.not, s, G, ctx);
+  return leaf(t, s, G, ctx);
+}
+function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
+  switch (t.on) {
+    case 'start': return true;
+    case 'roundsGraded': return cmp(s.rounds, t);
+    case 'handGraded': return cmp(s.graded, t);
+    case 'benchCatch': return ctx.catchK != null && (!t.room || roomK(t.room) === ctx.catchK) && s.rounds >= (t.roundsGte ?? 0) && cmp(s.stats.catches, t);
+    case 'money': return cmp(s.c, t);
+    case 'hired': return cmp(t.staff === 'res' ? researchers(s) : (s[t.staff] || 0), t);
+    case 'roomBuilt': return !!s.rooms[t.room];
+    case 'trainingRoomBuilt': { const k = roomK(t.room); return k >= 0 && k < s.st.length && s.st[k].built; }
+    case 'trainingRooms': return cmp(built(s).length, t);
+    case 'roomsAtTier': return cmp(t.tier === 3 ? looping(s) : s.st.filter(x => x.built && x.auto >= t.tier).length, t);
+    case 'roomLevel': { const k = roomK(t.room); if (k >= 0) return k < s.st.length && !!G.sd[k] && cmp(G.sd[k]!.level + 1, t);
+      const lv = (s.rlvl as Record<string, number | undefined>)[t.room]; return lv != null && !!s.rooms[t.room] && cmp(lv, t); }
+    case 'audits': return cmp(s.audits, t);
+    case 'fakeShare': return cmp(G.gap, t);
+    case 'shortage': return t.res === 'power' ? G.powerEff < 1 : t.res === 'water' ? G.coolEff < 1 : (s.data || 0) < 0.5 && G.dNeed > G.dSupply;
+    case 'crawlers': return cmp(s.crawlers || 0, t);
+    case 'collapse': return cmp(G.collapse, t);
+    case 'generators': return cmp(s.gens, t);
+    case 'chillers': return cmp(s.chillers || 0, t);
+    case 'eventChosen': return ctx.event === t.event && ctx.choice === t.choice;
+    case 'machine': return s.machine > 0;
+    case 'era': return cmp(s.era, t);
+    case 'ending': return s.ended && (!t.kind || ending(s) === t.kind);
+    case 'universe': return cmp(s.gen + 1, t);
+    default: return false; // not in the game yet
+  }
+}
+/** Shorthand for callers without a Derived at hand. */
+export const holds = (t: Trigger, s: State, ctx?: TriggerCtx) => triggered(t, s, derive(s), ctx);

@@ -22,6 +22,8 @@ OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200]  # minutes into a simulated run
 SIM, STATE = 'src/sim/sim.ts', 'src/sim/state.ts'
+# exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '05-machine-power', '07-free-crunches', '08-speedrun']
 
 
 def balance():
@@ -48,6 +50,19 @@ def balance():
             ok &= not bad
             print(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
                   f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
+    for seed in (1, 2, 3):  # the opening reveals one thing at a time, and nothing new is never far away
+        rv = subprocess.run(['node', SIM, 'casual', '--reveals', '--seed', str(seed)], cwd=HERE, text=True, capture_output=True)
+        print(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
+        ok &= rv.returncode == 0
+        if rv.returncode:
+            print(rv.stdout)
+    files = [os.path.join('tools', 'balance', 'scenarios', g + '.json') for g in GUARDS]
+    gd = subprocess.run(['node', 'tools/balance/run.ts', '--strict'] + files, cwd=HERE, text=True, capture_output=True)
+    for line in gd.stdout.splitlines():
+        if line.startswith(('guarded', 'EXPLOIT')):
+            print(line)
+    print('exploit guards: ' + ('ok' if gd.returncode == 0 else 'FAIL'))
+    ok &= gd.returncode == 0
     a, b = sh('node', SIM, '--seed', '1'), sh('node', SIM, '--seed', '1')
     print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))
     return ok and a == b

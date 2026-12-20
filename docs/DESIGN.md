@@ -67,7 +67,6 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
 | `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
-| `away.ts` | offline progress (capped at 8 h); the "while you were away" sheet only shows after 5+ minutes |
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 

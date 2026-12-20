@@ -23,16 +23,16 @@ export const KNOBS: Record<string, Patch> = {
   graderJ: { find: /s\.graders \* 0\.8 \*/, to: v => `s.graders * ${v} *`, help: 'runs judged per human grader', def: 0.8 },
   tierJ: { find: /Math\.pow\(1\.7, s\.tier\)/, to: v => `Math.pow(${v}, s.tier)`, help: 'judging speed per verifier tier', def: 1.7 },
   // judging that grows with the GPU generation (a late-game lever; 1 = off)
-  botGpu: { find: /G\.botsOn \* BOT_J\)/, to: v => `G.botsOn * BOT_J * Math.pow(${v}, s.gpu || 0))`, help: 'automated graders judge ×v per GPU generation (1 = today)', def: 1 },
+  botGpu: { find: /BOT_GPU = [\d.]+/, to: v => `BOT_GPU = ${v}`, help: 'automated graders judge ×v per GPU generation (1 = off)', def: 1.15 },
   publicTB: res('publicTB', 3, 'free public data, TB/s'),
   curatorTB: res('curatorTB', 3, 'data per curator, TB/s'),
   licTB: res('licTB', 16, 'first licensed set, TB/s'),
-  gridMW: res('gridMW', 20, 'grid energy, MW'),
+  gridMW: res('gridMW', 30, 'grid energy, MW'),
   genMW: res('genMW', 30, 'energy per generator, MW'),
   mainsL: res('mainsL', 18, 'mains water, L/s'),
   chillerL: res('chillerL', 20, 'water per chiller, L/s'),
   anchorK: { find: /\(0\.25 \* G\.synthRuns\)/, to: v => `(${v} * G.synthRuns)`, help: 'real data needed per synthetic run (collapse anchor)', def: 0.25 },
-  dBuffer: { find: /\+ 90 \* Math\.max\(G\.dSupply, G\.dNeed\)/, to: v => `+ ${v} * Math.max(G.dSupply, G.dNeed)`, help: 'data storage, in seconds of supply', def: 90 },
+  dBuffer: res('storeSec', 600, 'data storage, in seconds of supply'),
   // new-room catch-up: a room behind the leader trains ×(1 + v·log10(leader/T)); 0 = today
   catchup: { find: /D\.g = \(x\.auto >= 2 \? 3 : 1\)/, to: v => `D.g = (1 + ${v} * Math.max(0, Math.log10((1 + Math.max(...s.st.filter(y => y.built).map(y => y.T))) / (1 + x.T)))) * (x.auto >= 2 ? 3 : 1)`, help: 'catch-up for rooms behind the leader (0 = today)', def: 0 },
 };

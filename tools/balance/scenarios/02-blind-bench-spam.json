@@ -1,8 +1,32 @@
 {
   "name": "E2 blind bench spam beats careful grading",
-  "about": "Submits each round as fast as the bench allows without looking (1 s), against a careful player who is right 80% of the time at one round per 4 s. Correctly passing an honest run pays the same as catching a hack, so throughput beats judgement.",
-  "seeds": [1, 2, 3], "hours": 12,
-  "strategy": { "shop": { "every": 30 }, "bench": { "policy": "blind", "every": 1, "window": 1e9 } },
-  "compare": { "shop": { "every": 30 }, "bench": { "policy": "acc", "acc": 0.8, "every": 4, "window": 1e9 } },
+  "about": "Submits each round as fast as the bench allows without looking (1 s), against a careful player who is right 80% of the time at one round per 4 s. Fixed: a catch pays ×2 and a correct pass ×0.5, and passed cheats risk audits, so blind spam is slower and ends fooled.",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "hours": 12,
+  "strategy": {
+    "shop": {
+      "every": 30
+    },
+    "bench": {
+      "policy": "blind",
+      "every": 1,
+      "window": 1000000000.0
+    }
+  },
+  "compare": {
+    "shop": {
+      "every": 30
+    },
+    "bench": {
+      "policy": "acc",
+      "acc": 0.8,
+      "every": 4,
+      "window": 1000000000.0
+    }
+  },
   "guard": "min(r.machine) >= min(base.machine)"
 }

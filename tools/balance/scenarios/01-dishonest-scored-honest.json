@@ -1,7 +1,26 @@
 {
   "name": "E1 a dishonest run is scored honest",
-  "about": "Waves every bench item through without looking (every hack accepted), ignores every red-team shortcut, lets every anomaly ride and accepts the model's grader. The ending only looks at tick-level judging strength, so it still says honest, with no audits.",
-  "seeds": [1, 2, 3], "hours": 12,
-  "strategy": { "shop": { "every": 30 }, "bench": { "policy": "blind", "every": 2, "window": 1e9 }, "events": { "redTeam": "ignore", "anomaly": "ride", "proposal": "accept" } },
+  "about": "Waves every bench item through without looking (every hack accepted), ignores every red-team shortcut, lets every anomaly ride and accepts the model's grader. Fixed: the record counts the player's calls (passRate in src/sim/logic.ts); passed cheats lower honesty and, past 40% passed, risk audits. This run ends fooled.",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "hours": 12,
+  "strategy": {
+    "shop": {
+      "every": 30
+    },
+    "bench": {
+      "policy": "blind",
+      "every": 2,
+      "window": 1000000000.0
+    },
+    "events": {
+      "redTeam": "ignore",
+      "anomaly": "ride",
+      "proposal": "accept"
+    }
+  },
   "guard": "r.outcome !== 'honest'"
 }

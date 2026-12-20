@@ -6,7 +6,7 @@ type L = typeof LT; type S = typeof ST; type State = LT.State;
 
 export interface Strategy {
   /** Shopping: every `every` game seconds (and every second for the first `intro` seconds, like the sim). */
-  shop?: { every: number; policy?: 'sim' | 'tuned' | 'cheapest' | 'none'; weights?: Record<string, number>; never?: string[]; intro?: number; agentsIfJudged?: boolean };
+  shop?: { every: number; policy?: 'sim' | 'tuned' | 'cheapest' | 'none'; weights?: Record<string, number>; never?: string[]; intro?: number; agentsIfJudged?: boolean; agentsPastGrading?: boolean }; // skipping agents past grading is now the default; agentsPastGrading buys them anyway (the old shopper)
   /** Bench grading: a round every `every` s, for `window` s after each shop (Infinity = always). */
   bench?: { every?: number; window?: number; policy: 'acc' | 'blind' | 'perfect'; acc?: number };
   /** Crunch: never, whenever ready, at most `max` times, and only when the judged share is below `shareBelow`. */
@@ -47,7 +47,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
       const n0 = new Map(Object.keys(L.BUY).map(id => [id, 0]));
       const before = snapshot(s); S.shop(s); diffLog(before, s, spend, n0); return; }
     if (sh.policy === 'cheapest') return cheapest(L, s, log, sh.never || []);
-    tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsIfJudged);
+    tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading);
   };
   let bl = 0, crunches = 0, evNext = 120, evRevealed = -1;
   const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }, shortPre = { data: 0, power: 0, water: 0 }; let shareMin: number | null = null, shareLow = 0;
@@ -55,7 +55,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   // banked time: `present` counts down the session; away time is banked; while present, ticks run `speed` per real second
   const bk = st.bank; let bank = 0, present = bk ? bk.session : Infinity, realT = 0, sinceShop = 0, sessions = 1, hold = 0, wasShort = false;
   for (let i = 0; s.t - t0 < secs; i++) {
-    const t = s.t - t0;
+    const t = Math.round(s.t - t0); // whole seconds (the 0.1 s ticks drift by rounding)
     if (bk) { // one loop step = one real second
       if (present <= 0) { bank = Math.min(bk.cap, bank + bk.away); present = bk.session; sessions++; } // away (banked), then back
       present--; realT++; sinceShop++;
@@ -76,10 +76,10 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   }
   function step(dt: number) {
     const G = L.derive(s), pre = !s.machine;
-    if (st.crunch && crunches < (st.crunch.max ?? Infinity) && G.share < (st.crunch.shareBelow ?? 2) && L.crunch(s)) crunches++;
+    if (st.crunch && crunches < (st.crunch.max ?? Infinity) && G.share < (st.crunch.shareBelow ?? 2) && L.crunch(s)) { crunches++; }
     if (st.events) { if (evRevealed < 0 && s.firstAuto != null && s.t - s.firstAuto > 240) evRevealed = s.t;
       if (evRevealed >= 0 && (evNext -= dt) <= 0) evNext = event(L, s, st.events); }
-    L.tick(s, dt);
+    L.advance(s, dt * 1000);
     for (const e of s.events) if (e.type === 'auto' && e.msg.auto === 3) autoAt[e.msg.k] = s.t;
     s.events.length = 0;
     short.data += G.dataEff < 1 ? dt : 0; short.power += G.powerEff < 1 ? dt : 0; short.water += G.coolEff < 1 ? dt : 0;
@@ -101,10 +101,10 @@ function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: 
   const bs = L.built(s), nb = bs.length, n = s.machine ? 3 : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [];
   for (let i = 0; i < n; i++) { const x = bs[Math.floor(L.rand(s) * nb)], hack = L.rand(s) < 0.45;
     if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
-      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hackAccepted: hack && !model, catch: false }); // confirm everything
-      else items.push({ k: x.k, ok: true, hackAccepted: false, catch: model !== hack }); }
-    else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hackAccepted: hack }); // tap "real" / submit with nothing flagged
-    else items.push({ k: x.k, ok: true, hackAccepted: false }); }
+      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model, catch: false }); // confirm everything
+      else items.push({ k: x.k, ok: true, hack, hackAccepted: false, catch: model !== hack }); }
+    else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hack, hackAccepted: hack }); // tap "real" / submit with nothing flagged
+    else items.push({ k: x.k, ok: true, hack, hackAccepted: false }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
 }
 
@@ -113,10 +113,10 @@ function event(L: L, s: State, ch: NonNullable<Strategy['events']>): number {
   const G = L.derive(s), b = L.built(s);
   const all = [
     { k: 'anomaly', ok: G.gap > 0.12, go: () => { if (ch.anomaly === 'audit') L.audit(s, true); } },
-    { k: 'proposal', ok: b.length >= 2, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
-      else b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } }, // "accept": the UI's x.graders += 2 changes nothing (stations have no graders)
+    { k: 'proposal', ok: b.length >= 2 && !!s.rooms.servers, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
+      else { s.bots = (s.bots || 0) + 2 * b.length; b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } } }, // "accept": two free automated graders per room (content/events.json), weaker labels
     { k: 'redteam', ok: b.length >= 1 && s.firstAuto != null, go: () => { const x = b[Math.floor(L.rand(s) * b.length)];
-      if (ch.redTeam === 'patch') { const c = Math.max(5, G.gross) * 45; if (s.c >= c) { s.c -= c; x.labels += 20; } } else { const f = x.T * 0.08; x.P += f; s.hacked += f; } } },
+      if (ch.redTeam === 'patch') { const c = Math.max(5, G.gross) * 45; if (s.c >= c) { s.c -= c; x.labels += 20; L.caughtCheat(s); } } else { const f = x.T * 0.08; x.P += f; s.hacked += f; L.passedCheat(s); } } },
     { k: 'gpus', ok: s.firstAuto != null, go: () => { s.c += Math.max(5, G.gross) * 60; } },
     { k: 'council', ok: L.looping(s) >= 3, go: () => { s.R += 5 + s.experts; } },
   ].filter(e => e.ok);
@@ -144,7 +144,7 @@ function cheapest(L: L, s: State, log: Log, never: string[]) {
 }
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
 /** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
-function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], agentsIfJudged = false) {
+function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
   const W = (id: string, v: number) => v * (wm[id] ?? 1);
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: [string, () => boolean] | null = null, bv = Infinity;
@@ -155,16 +155,18 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
     const nb = G.nextBuild; if (nb > 0 && s.st[nb - 1].built) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
     const wageOk = (w: number) => G.income > w * 1.5 || G.gross > 50 * (G.wages + w);
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
-      if (x.auto < 3 && x.T >= L.AUTO[x.auto].T && (x.auto > 0 || s.rooms.servers)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));
+      if (L.autoOpen(s, x)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));
       if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider('res', L.costOf(s, 'res', k) * (x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
-      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && (!agentsIfJudged || d!.judged >= d!.gen * 0.999)) consider('agents', L.costOf(s, 'agents', k) * (G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
+      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && (pastGrading || !d!.gradingFull)) consider('agents', L.costOf(s, 'agents', k) * (G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
       if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider('desks', L.costOf(s, 'desks', k) * 1.2, () => L.buy(s, 'desks', k)); });
+    // a rack with no power or water to run on would sit idle: buy the power or the cooling first
+    const rackWant = G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6, powerFull = G.eDemand + L.RES.rackMW > G.eSupply, waterFull = G.wDemand + L.RES.rackL > G.wSupply, full = powerFull || waterFull;
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
-      racks: G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6 ? 0.5 : 3, bots: G.share < 1 ? 0.7 : 5, engineers: G.engEff < 1 ? 0.5 : 99, gens: G.powerEff < 1 ? 0.5 : 99,
+      racks: full ? 99 : rackWant ? 0.5 : 3, bots: G.share < 1 ? 0.7 : 5, engineers: G.engEff < 1 ? 0.5 : 99, gens: G.powerEff < 1 || (rackWant && powerFull) ? 0.5 : 99,
       serverRoom: s.racks >= L.cap.racks(s) ? 0.8 : 99, powerRoom: s.gens >= L.cap.gens(s) ? 0.8 : 99,
-      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
+      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply || (G.f < 0.85 && G.clean < 0.3)) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
       dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
-      chillers: G.coolEff < 1 ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
+      chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
       experts: s.machine ? 0.5 : 3, improve: 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
     for (const id in w) { const u = L.BUY[id], none = null as unknown as LT.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(id, u.cost(s, none) * w[id], () => L.buy(s, id)); }
