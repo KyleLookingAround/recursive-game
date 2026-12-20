@@ -132,6 +132,17 @@ the visible lab or over the room it announces.
   by truck: "+dataset by fibre" pops at the archive's wall.
 - `ui_check` (`ui fibre`): a pulsing fibre with licences, none without. Shot: `sketches/shots/licence-fibre.png`.
 
+### Trains in the default view: the glimpse (20 Dec 2026)
+
+- The railway stays where it is, south of the campus. While a train runs on the stretch below the visible map and the
+  line itself is off screen, a slim band (`drawGlimpse` in `src/ui/trains.ts`, about 16 px) slides up at the foot of
+  the lab's window and shows that stretch of track, lined up with the map above (same x and scale), with the train
+  passing along it. It sits above the zoom pill and bench button, or right on the bench's top edge when the bench is
+  open, and fades out when the train has gone. Panned so the line shows, there is no band. Trains are rare (racks past
+  the server room, a crowd starting work), so the band is a moment, not a fixture, and the run carts keep the lab.
+- `ui_check` (`ui trains`): no glimpse with no train or before it reaches the view; a glimpse while a freight passes.
+  Shots: `sketches/shots/train-glimpse.png`, `train-glimpse-bench.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless

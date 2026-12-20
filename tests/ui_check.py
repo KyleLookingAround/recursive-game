@@ -325,11 +325,16 @@ async def trains(browser, saves):
     """Trains run on their causes: racks for the data halls come by freight, a crowd starting work by commuter train."""
     out = []
     p = await open_page(browser, None, saves[200], False)
-    if (await p.ev("()=>__trains()"))['freight']: out.append('trains: a freight train runs with nothing to deliver')
+    got = await p.ev("()=>__trains()")
+    if got['freight']: out.append('trains: a freight train runs with nothing to deliver')
+    if got['glimpse']: out.append('trains: the glimpse of the line shows with no train out')
     await p.ev("()=>{__g().s.racks+=14}"); await p.step(60)
     got = await p.ev("()=>__trains()")
     if not got['freight']: out.append('trains: racks for the data halls did not send a freight train')
     if got['commuter']: out.append('trains: a commuter train ran with nobody starting work')
+    if got['glimpse'] > 0: out.append('trains: the glimpse of the line shows before the train reaches the view')
+    await p.step(180)
+    if (await p.ev("()=>__trains()"))['glimpse'] < 0.9: out.append('trains: a freight train passing south of the view shows no glimpse at the window foot')
     n = await p.ev("()=>{const s=__g().s,n=s.graders;s.graders=0;return n}"); await p.step(60)  # the graders go home
     await p.ev("(n)=>{__g().s.graders=n}", n); await p.step(60)  # and start work again together
     if not (await p.ev("()=>__trains()"))['commuter']: out.append(f'trains: {n} staff starting work did not bring a commuter train')
