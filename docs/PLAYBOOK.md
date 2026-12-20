@@ -175,7 +175,6 @@ These hold in Window Seat and The Commute. Treat them as defaults here unless `N
 - The owner likes short, plain progress updates with a visual diagram.
 - Show impacts in the world (the map, the lab) rather than as text events.
 - Hide locked things rather than greying them out, unless seeing what is ahead is the point.
-- In The Commute the owner chose no managers or recommended buys: the player makes every choice. Recursive's backlog suggests a "lab manager" auto-buyer, so check with the owner before building one.
 
 ## Open decisions for the owner
 
