@@ -2,6 +2,7 @@
 // A getter the game doesn't have yet is false, so content for later releases stays dormant instead of firing.
 import { built, derive, ending, loopDepth, looping, researchers } from './logic.ts';
 import type { Derived, State } from './logic.ts';
+import { toNum } from './num.ts';
 import type { Trigger, TriggerLeaf } from '../data/types.ts';
 import { TRAINING_ROOMS } from '../data/types.ts';
 
@@ -25,7 +26,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'roundsGraded': return cmp(s.rounds, t);
     case 'handGraded': return cmp(s.graded, t);
     case 'benchCatch': return ctx.catchK != null && (!t.room || roomK(t.room) === ctx.catchK) && s.rounds >= (t.roundsGte ?? 0) && cmp(s.stats.catches, t);
-    case 'money': return cmp(s.c, t);
+    case 'money': return cmp(toNum(s.c), t); // a plain number is enough to compare with a threshold (Infinity past 1e308)
     case 'hired': return cmp(t.staff === 'res' ? researchers(s) : (s[t.staff] || 0), t);
     case 'roomBuilt': return !!s.rooms[t.room];
     case 'trainingRoomBuilt': { const k = roomK(t.room); return k >= 0 && k < s.st.length && s.st[k].built; }

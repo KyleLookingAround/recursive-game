@@ -5,6 +5,7 @@
 // Covers: src/ui/savecode.ts, src/ui/state.ts (the same loader), tests/savecode.test.ts
 import { newState, tick, upgrade } from '../sim/logic.ts';
 import type { State } from '../sim/logic.ts';
+import { isFiniteNum } from '../sim/num.ts';
 
 /** The oldest save version that still loads. The newest is whatever newState() writes. */
 export const MIN_VER = 7;
@@ -51,10 +52,10 @@ export function loadSave(o: unknown): Decoded {
   try {
     const s = upgrade(Object.assign(newState(typeof raw.s.gen === 'number' ? raw.s.gen : 0), raw.s) as State);
     s.events = [];
-    if (!Array.isArray(s.st) || !Number.isFinite(s.t) || !Number.isFinite(s.c)) throw new Error('bad shape');
-    const trial = JSON.parse(JSON.stringify(s)) as State;
+    if (!Array.isArray(s.st) || !Number.isFinite(s.t) || !isFiniteNum(s.c)) throw new Error('bad shape');
+    const trial = upgrade(JSON.parse(JSON.stringify(s)) as State); // big numbers come back as strings until upgrade() revives them
     tick(trial, 1);
-    if (!Number.isFinite(trial.t) || !Number.isFinite(trial.c)) throw new Error('does not play');
+    if (!Number.isFinite(trial.t) || !isFiniteNum(trial.c)) throw new Error('does not play');
     const ui: SaveUi = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
     return { ok: true, save: { s, ui: { open: ui.open !== false, notes: Array.isArray(ui.notes) ? ui.notes : [], bank: ui.bank } } };
   } catch {

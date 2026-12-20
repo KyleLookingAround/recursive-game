@@ -26,12 +26,12 @@ async def shop():
     for rid,site in rooms:
         await pg.evaluate(f"()=>{{const id='{rid}';{'openSite(id)' if site else 'openRoom(id)'}}}"); await pg.wait_for_timeout(100)
         btns=await pg.evaluate("""()=>[...document.querySelectorAll('#sheet button')].map((b,i)=>{b.dataset.pt=i;return b}).filter(b=>!b.disabled&&!b.classList.contains('x')&&!/Reset|notes|Stats|How it works|bench|crawler/i.test(b.textContent)).map(b=>{const t=b.innerText.replace(/\\n/g,' ');const m=t.match(/\\$([0-9.]+)([KMBT]|Qa)?/);const mult={'':1,K:1e3,M:1e6,B:1e9,T:1e12,Qa:1e15}[m&&m[2]?m[2]:''];return {i:b.dataset.pt,t:t.slice(0,50),cost:m?parseFloat(m[1])*mult:0}})""")
-        money=await pg.evaluate("()=>__g().s.c")
+        money=await pg.evaluate("()=>__g().s.c.toNumber()")
         aff=[b for b in btns if 0<b['cost']<=money]
         if aff:
             b=min(aff,key=lambda b:b['cost'])
             await pg.click(f"#sheet button[data-pt='{b['i']}']"); await pg.wait_for_timeout(120)
-            if await pg.evaluate("()=>__g().s.c")<money: bought.append(f"{rid}: {b['t']}")
+            if await pg.evaluate("()=>__g().s.c.toNumber()")<money: bought.append(f"{rid}: {b['t']}")
         await pg.evaluate("()=>closeSheet()"); await pg.wait_for_timeout(60)
     return bought
 async def status():

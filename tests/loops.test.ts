@@ -3,14 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
+import { D } from '../src/sim/num.ts';
 import { triggered } from '../src/sim/triggers.ts';
 
-const lab = (auto: number) => { const s = L.newState(0, 1); for (const k of [0, 1, 2]) { const x = s.st[k]; x.built = true; x.auto = auto; x.T = 1e8; x.agents = 4; } return s; };
+const lab = (auto: number) => { const s = L.newState(0, 1); for (const k of [0, 1, 2]) { const x = s.st[k]; x.built = true; x.auto = auto; x.T = D(1e8); x.agents = 4; } return s; };
 
 test('depth is 0 until a room improves itself, then grows with its level', () => {
   assert.strictEqual(L.loopDepth(lab(2).st[0]), 0);
   const s = lab(3); assert.strictEqual(L.loopDepth(s.st[0]), 5);
-  s.st[0].T = 1e40; assert.strictEqual(L.loopDepth(s.st[0]), L.LOOP.max);
+  s.st[0].T = D(1e40); assert.strictEqual(L.loopDepth(s.st[0]), L.LOOP.max);
 });
 
 test('the Mazes and Sorting loops change their numbers', () => {

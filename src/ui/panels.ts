@@ -1,6 +1,7 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
 import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROOMS, TIERS, autoCost, build, buildMachine, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, staff } from '../sim/logic.ts';
 import type { Derived, Station, StationDerived } from '../sim/logic.ts';
+import { toNum } from '../sim/num.ts';
 import * as logic from '../sim/logic.ts';
 /* Hooks the rules stream is adding (docs/streams/balance.md, R1 to R3). Read defensively, so the page works
    before and after they land: without them it keeps its own reveals, hints and gauges. */
@@ -60,7 +61,7 @@ export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?
     $('ut_'+key).textContent=nm+(n!=null?' · '+n+(mx!=null?'/'+mx:''):'');$('ud_'+key).textContent=u.desc(s,x,d);const ok=canBuy(s,id,k),full=!u.ok(s,x),noRoom=u.room&&!u.room(s,x);const gFull=id==='agents'&&!!d&&!!(d as StationDerived & { gradingFull?: boolean }).gradingFull;el.classList.toggle('gfull',gFull);
     $('uc_'+key).innerHTML=full?'full':gFull?'<small class="gf">grading full</small>$'+fmt(u.cost(s,x)):noRoom?'<small style="color:var(--bad)">no spare compute</small>':'$'+fmt(u.cost(s,x));el.disabled=!ok;el.classList.toggle('ok',!!ok);};
   if(sheet.type==='st'){const k=sheet.k!,x=s.st[k],d=G.sd[k];if(!d)return;$('sSk').textContent=Math.round(d.skill*100)+'% · lv'+(d.level+1);$('sF').textContent=Math.round(d.f*100)+'%';$('sG').textContent=fmt(d.gen);$('sJ').textContent=fmt(d.judged);
-    if($('aBtn')&&x.auto<3){const A=AUTO[x.auto];$('aP').style.width=Math.min(100,x.T/A.T*100)+'%';$('aT').textContent=fmt(x.T)+' / '+fmt(A.T);$<HTMLButtonElement>('aBtn').disabled=!canAuto(s,k);$('aBtn').textContent=x.auto===0&&!s.rooms.servers?'Needs a server room first':x.T<A.T?'Needs more progress here':s.c<autoCost(x)?'Needs $'+fmt(autoCost(x)):'Automate · $'+fmt(autoCost(x));}
+    if($('aBtn')&&x.auto<3){const A=AUTO[x.auto];$('aP').style.width=Math.min(100,toNum(x.T)/A.T*100)+'%';$('aT').textContent=fmt(x.T)+' / '+fmt(A.T);$<HTMLButtonElement>('aBtn').disabled=!canAuto(s,k);$('aBtn').textContent=x.auto===0&&!s.rooms.servers?'Needs a server room first':x.T.lt(A.T)?'Needs more progress here':s.c.lt(autoCost(x))?'Needs $'+fmt(autoCost(x)):'Automate · $'+fmt(autoCost(x));}
     ['res','agents','desks'].forEach(id=>setUp(id,k));}
   if(sheet.type==='room'){const id=sheet.id!;(ROOMUPS[id]||[]).forEach(i=>setUp(i));
     if($('gJ')){$('gJ').textContent=fmt(G.J);$('gQ').textContent=fmt(Math.max(0,G.genTotal-G.J))+'/s';$('gS').textContent=String(TIERS[s.tier].s);$('gF').textContent=Math.round(G.f*100)+'%';}
@@ -68,9 +69,9 @@ export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?
     if($('pP')){$('pP').textContent=fmt(G.eDemand)+' / '+fmt(G.eSupply)+' MW';$('pG').textContent=s.gens+'/'+cap.gens(s);}
     if($('dS')){$('dS').textContent=fmt(s.data)+' TB';$('dIO').textContent=fmt(G.dSupply)+' / '+fmt(G.dNeed);$('dM').textContent=pct(G.mess);const syn=G.sd.reduce((a,d)=>a+(d?d.gen*d.synth:0),0),all=G.sd.reduce((a,d)=>a+(d?d.gen:0),0);$('dY').textContent=all?pct(syn/all):'0%';$('dA').textContent=pct(Math.max(0,G.anchor));$('dC').textContent=s.machine?'grounded by the Machine':pct(G.collapse);$('dC').style.color=G.collapse>.3?'var(--bad)':'';}
     if($('wIO')){$('wIO').textContent=fmt(G.wDemand)+' / '+fmt(G.wSupply)+' L/s';$('wC').textContent=pct(G.coolEff);}
-    if($('mBtn')){$('mP').style.width=Math.min(100,G.looping/MACHINE_NEED*100)+'%';$('mT').textContent=G.looping+' / '+MACHINE_NEED+' self-improving rooms';$<HTMLButtonElement>('mBtn').disabled=!G.machineReady;$('mBtn').textContent=G.looping<MACHINE_NEED?'Needs more self-improving rooms':s.c<MACHINE_COST?'Needs $'+fmt(MACHINE_COST):'Build the Machine';}
+    if($('mBtn')){$('mP').style.width=Math.min(100,G.looping/MACHINE_NEED*100)+'%';$('mT').textContent=G.looping+' / '+MACHINE_NEED+' self-improving rooms';$<HTMLButtonElement>('mBtn').disabled=!G.machineReady;$('mBtn').textContent=G.looping<MACHINE_NEED?'Needs more self-improving rooms':s.c.lt(MACHINE_COST)?'Needs $'+fmt(MACHINE_COST):'Build the Machine';}
     if($('mRS')){$('mRS').textContent='×'+s.rsiS.toFixed(2);$('mRN').textContent=fmt(G.rsiNeed)+' / '+fmt(s.R);}}
-  if(sheet.type==='site'){const id=sheet.id!,b=$<HTMLButtonElement>('siteBtn'),cst=siteCost(id),ok=id[0]==='s'&&id.length===2?canBuild(s,+id[1]):canRoom(s,id);b.disabled=!ok;b.textContent=s.c>=cst?'Build it · $'+fmt(cst):'Needs $'+fmt(cst);}}
+  if(sheet.type==='site'){const id=sheet.id!,b=$<HTMLButtonElement>('siteBtn'),cst=siteCost(id),ok=id[0]==='s'&&id.length===2?canBuild(s,+id[1]):canRoom(s,id);b.disabled=!ok;b.textContent=s.c.gte(cst)?'Build it · $'+fmt(cst):'Needs $'+fmt(cst);}}
 $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;const id=b.id;
   if(b.dataset.u){const [uid,ks]=b.dataset.u.split('@'),k=ks!=null?+ks:undefined;if(buy(s,uid,k)){buzz(10);if(uid==='res')note('hire');if(uid==='graders')note('grader');syncPeople();sheet!.type==='st'?updSheet(derive(s)):openRoom(sheet!.id!);}return;}
   if(id==='aBtn'&&sheet&&sheet.type==='st'){if(doAuto(s,sheet.k!)){buzz([20,30,40]);mon[sheet.k!].flash=1.5;openStation(sheet.k!);}}
@@ -89,14 +90,14 @@ export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;toast(hin
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{
-  reveal('money',s.rounds>=2||s.c>=40,'Real progress earns money.','money');
-  reveal('tapRoom',s.c>=12,'Tap the Mazes room to hire a researcher.');
+  reveal('money',s.rounds>=2||s.c.gte(40),'Real progress earns money.','money');
+  reveal('tapRoom',s.c.gte(12),'Tap the Mazes room to hire a researcher.');
   reveal('res',staff(s)>=1||s.rooms.servers,null);
-  reveal('fake',G.gap>.03&&G.P>5,'Some cheats fooled your graders. That\'s fake progress.');
+  reveal('fake',G.gap>.03&&G.P.gt(5),'Some cheats fooled your graders. That\'s fake progress.');
   reveal('crunch',s.firstAuto!=null&&s.t-s.firstAuto>300,'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.');
   reveal('events',s.firstAuto!=null&&s.t-s.firstAuto>240,null);
   reveal('ground',s.machine>0||s.experts>0,null);}
-  const chk=(id: string,k?: number)=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,key=keyOf(id,k);if(s.rv.ups[key]||!u.ok(s,x)||(u.era&&s.era<u.era))return;if(s.c>=u.cost(s,x)*.5||(u.n&&u.n(s,x)>0)){s.rv.ups[key]=true;}};
+  const chk=(id: string,k?: number)=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,key=keyOf(id,k);if(s.rv.ups[key]||!u.ok(s,x)||(u.era&&s.era<u.era))return;if(s.c.gte(u.cost(s,x).mul(.5))||(u.n&&u.n(s,x)>0)){s.rv.ups[key]=true;}};
   built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
   rvQuiet=false;}
 export function vis(el: HTMLElement,on: boolean){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}
@@ -136,7 +137,7 @@ export function updTrack(G: Derived){const reached=[true,s.firstAuto!=null,G.loo
   $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
-  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income>=0?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income<0||s.pause>0);
+  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake,crunch:!!s.rv.crunch,ground:!!s.rv.ground};
   vis($('compBox'),H.money);vis($('chipFake'),H.fake);vis($('chipR'),H.ground);vis($('crunch'),H.crunch);
   $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>.3);$('Rv').textContent=fmt(s.R);

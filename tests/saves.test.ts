@@ -8,12 +8,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
+import { isFiniteNum } from '../src/sim/num.ts';
+import type { Num } from '../src/sim/num.ts';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'saves');
 const files = readdirSync(DIR).filter(f => f.endsWith('.json')).sort();
 
 test('there are fixture saves', () => assert.ok(files.length >= 2));
-const finite = (v: number, what: string) => assert.ok(Number.isFinite(v), what + ' is ' + v);
+const finite = (v: Num, what: string) => assert.ok(isFiniteNum(v), what + ' is ' + v);
 for (const f of files) {
   test('loads ' + f, () => {
     const o = JSON.parse(readFileSync(join(DIR, f), 'utf8')) as { s: L.State };
