@@ -115,6 +115,7 @@ Bake all data into the game at build time with small download-and-trim scripts i
 | `build.py` | Builds `index.html` from all of the above. |
 | `test.py` | One-command smoke test: build, syntax check, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
 | `tools/golden.py` | Golden screens: 9 key views rendered at 390×844, DPR 2, seeded, on a virtual clock, compared with `tests/golden/`. Writes a side-by-side report to `tests/out/golden.html`. `--accept` makes the new renders the references: do it in the same commit as an intended change, after looking at them. `test.py` runs it last. |
+| `.github/workflows/check.yml` | CI on every push and pull request: rules, build (fails if the committed `index.html` is stale), `test.py --sims` and the golden screens. Goldens are report-only in CI, because the runner's fonts differ; the screenshots and `golden.html` are uploaded as the `test-output` artifact. |
 | `tools/rules.py` | The rules check (see Gotchas). `test.py` runs it first. |
 | `sim.js` | Headless balance sim. `node sim.js` runs the four player profiles; `node sim.js idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
 | `state.js` | `node state.js <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |

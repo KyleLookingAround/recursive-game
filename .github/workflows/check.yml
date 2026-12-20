@@ -1,0 +1,42 @@
+# Rules, build, smoke tests, balance sims and golden screens on every push and pull request.
+# Golden screens are report-only here: the runner's fonts differ from the machine that made the
+# references, so pixels differ. Look at the golden report in the uploaded artifact instead.
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Python packages and fonts
+        run: |
+          pip install playwright pillow
+          sudo apt-get update && sudo apt-get install -y fonts-inter fonts-jetbrains-mono || true
+      - name: Find Chrome
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV";
+          else python -m playwright install --with-deps chromium; echo "CHROME=none" >> "$GITHUB_ENV"; fi
+      - name: Rules
+        run: python3 tools/rules.py
+      - name: Build, and check the committed index.html is up to date
+        run: |
+          python3 build.py
+          git diff --exit-code index.html || { echo "index.html is stale: run python3 build.py and commit it"; exit 1; }
+      - name: Tests, sims and golden screens
+        run: python3 test.py --sims --golden-report-only
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: tests/out/
+          if-no-files-found: warn
