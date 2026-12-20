@@ -30,6 +30,7 @@ export interface State {
   endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
   pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
+  wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   grad: number[]; subT: Decimal; calmAt: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed (graduation())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
@@ -51,7 +52,9 @@ export interface Derived {
   licTB: number; crawlTB: number; curTB: number; dSupply: number; mess: number; clean: number; expertS: number; demandAgents: number;
   botsOn: number; agentCompute: number; demand: number; computeRatio: number;
   dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
-  genTotal: number; J: number; gradPress: number; share: number; alloc: number[];
+  genTotal: number; J: number; gradPress: number;
+  /** Weather (weather()): rain and heat 0..1, the L/s rain adds, and the share of chiller water a heatwave takes now. */
+  rain: number; heat: number; rainL: number; heatLoss: number; share: number; alloc: number[];
   sd: (StationDerived | null)[]; T: Decimal; P: Decimal; gap: number; realRate: Decimal; f: number; gross: Decimal; income: Decimal;
   groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; tired: boolean; roles: Record<Role, number>; loops: number[]; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
   /** The Mazes sub-lab once Mazes has graduated: its capability and its real progress per second (a share flows up to Mazes). */
@@ -114,6 +117,22 @@ export function rand(s: State): number {                       // advances s.rng
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+/** A 32-bit hash (for the weather, which must not draw from s.rng: it would shift every other draw). */
+export function mix32(x: number): number { x = Math.imul((x >>> 0) ^ 0x9E3779B9, 0x85EBCA6B); x ^= x >>> 13; x = Math.imul(x, 0xC2B2AE35); x ^= x >>> 16; return x >>> 0; }
+/**
+ * Weather (so the map can draw it honestly). Game time is cut into spells of WEATHER.spell seconds; each spell is
+ * clear, rain or a heatwave, from a hash of the lab's weather seed and the spell's number (never the first spell).
+ * Within a spell the weather swells and fades. Rain tops up the water supply (WEATHER.rainL L/s at full strength);
+ * a heatwave strains the chillers (up to WEATHER.heatChill of their water lost) unless a tanker is on site (the
+ * heatwave event, `s.tanker`). rain and heat are 0..1.
+ */
+export const WEATHER = { spell: 600, rainP: 0.3, heatP: 0.12, rainL: 12, heatChill: 0.3 };
+export function weather(s: State): { rain: number; heat: number; spell: number; left: number } {
+  const W = WEATHER, i = Math.floor(s.t / W.spell), ph = (s.t - i * W.spell) / W.spell, left = W.spell * (1 - ph);
+  if (i < 1) return { rain: 0, heat: 0, spell: i, left };
+  const h = mix32((s.wseed || 0) ^ Math.imul(i, 0x27D4EB2F)) / 4294967296, swell = Math.sqrt(Math.sin(Math.PI * ph));
+  return { rain: h < W.rainP ? swell * (0.5 + h / W.rainP * 0.5) : 0, heat: h > 1 - W.heatP ? swell : 0, spell: i, left };
+}
 export function gauss(s: State): number { let u = 0; while (!u) u = rand(s); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand(s)); }
 export function clamp(x: number, a: number, b: number): number { return Math.max(a, Math.min(b, x)); }
 export const CS = (k: number) => Math.pow(15, k);
@@ -124,16 +143,16 @@ export function newStation(k: number): Station { return { k, T: big(1), P: big(1
 /** The save format's version. Bump it with a step in upgrade() and a fixture in tests/saves/. */
 export const SAVE_VER = 13;
 export function newState(gen?: number, seed?: number | null): State {
-  gen = gen || 0;
+  gen = gen || 0; const rng = seed == null ? freshSeed() : seed >>> 0;
   return {
-    ver: SAVE_VER, rng: seed == null ? freshSeed() : seed >>> 0, t: 0, gen, c: big(20), st: Array.from({ length: NS }, (_, k) => newStation(k)),
+    ver: SAVE_VER, rng, t: 0, gen, c: big(20), st: Array.from({ length: NS }, (_, k) => newStation(k)),
     rooms: { office: 1, grading: 1 }, rlvl: { grading: 0, servers: 0, power: 0, data: 0, cooling: 0 },
     data: 300, curators: 0, licenses: 0, crawlers: 0, chillers: 0, recyc: 0, gpu: 0,
     graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
     machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
     pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
-    grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
+    wseed: mix32(rng), tanker: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
 }
@@ -291,6 +310,7 @@ export function upgrade(s: State): State { reviveNums(s);
   if (!(s.ver >= 11)) { s.stats = Object.assign({ benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, s.stats); s.ver = 11; }
   if (!(s.ver >= 12)) s.ver = 12;
   // v13: graduation (room loops that leave their room)
+  if (s.wseed == null) { s.wseed = mix32(s.rng); s.tanker = 0; }
   if (!(s.ver >= 13)) { s.grad = Array.from({ length: NS }, () => 0); s.subT = ZERO; s.calmAt = s.t; s.ver = 13; }
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
@@ -328,7 +348,9 @@ export function derive(s: State): Derived {
     + (s.grad && s.grad[4] ? GRAD.fabMW : 0); // the Circuits fab
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
-  G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH);
+  const wx = weather(s); G.rain = wx.rain; G.heat = wx.heat; G.rainL = WEATHER.rainL * wx.rain;
+  G.heatLoss = s.tanker > 0 ? 0 : WEATHER.heatChill * wx.heat; // a heatwave strains the chillers, unless a tanker is on site
+  G.wSupply = (RES.mainsL + G.rainL + (s.chillers || 0) * RES.chillerL * (1 - G.heatLoss)) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH); // rain tops up the supply
   G.wDemand = (s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL) * (1 + LOOP.foldWater * loopDepth(s.st[5])) + (s.grad && s.grad[5] ? GRAD.wetL : 0); // the Protein folding wet lab, and the one it graduated into
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
@@ -612,7 +634,7 @@ export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++;
 
 export function tick(s: State, dt: number) {
   const G = derive(s);
-  s.t += dt; s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
+  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
   let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;

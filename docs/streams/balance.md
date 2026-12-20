@@ -84,6 +84,13 @@ The rules side of owner idea 6 is in (`GRAD`, `GRAD_INFO`, `graduation(s)`, `can
 3. The zoom (Mazes): tapping a graduated Mazes room zooms into a small lab drawn like the player's own (one training room, a bench, two people), with the room's camera move, HUD and bench slots unchanged. Its numbers: `derive(s).sub` = `{ T, rate, up }` (the sub-lab's capability, its real progress per second, and the share flowing up to Mazes). The sub-lab is a single number for now, not a nested `State`; its own bench cards come later.
 4. The `graduated` note fires on the first graduation (content trigger `roomGraduated`).
 
+### R14. Weather from the rules (lab visuals: the weather sketch, `src/ui/world.ts`/`carpark.ts`; answers V2)
+
+`weather(s)` in `src/sim/logic.ts` gives `{ rain, heat, spell, left }` (0..1 each, the spell's number and seconds left); `derive(s)` has `G.rain`, `G.heat`, `G.rainL` (the L/s rain adds to the water supply) and `G.heatLoss` (the share of chiller water a heatwave takes now; 0 while a tanker is on site, `s.tanker` seconds). Game time runs in 10-minute spells (never the first): about 3 in 10 rain, about 1 in 8 a heatwave, swelling and fading inside the spell, from the lab's own weather seed (`s.wseed`), so the same save has the same sky.
+
+1. Rain: draw it while `G.rain > 0`, as hard as `G.rain`; the water gauge rises by `G.rainL` at the same moment (that is the reason it falls). Puddles or a darker lawn are welcome; the cooling plant's tanks could fill.
+2. Heat: a heat shimmer over the campus and the chillers working hard while `G.heat > 0`; while `G.heatLoss > 0` the chillers' water halo dims by that share. The heatwave event (`content/events.json`) now fires on `{on: 'weather', is: 'heat', gt: 0.3}` once the cooling plant exists; "Pay for a tanker" sets `s.tanker = 600`, so a water truck parked at the cooling plant for that long is motion with a reason.
+
 ## Done: big numbers (architecture decision 4)
 
 Findings that started it (seed 1, casual kept playing after the ending): capability 1e33 at the ending, 1e258 at 300 min, money Infinity at 301 min. Machines and era buildings compounded the very rate that paid for the next one.

@@ -13,7 +13,7 @@ const roomK = (r: string) => (TRAINING_ROOMS as readonly string[]).indexOf(r);
 
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
-  'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'audits', 'fakeShare', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe']);
+  'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe']);
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
   if ('any' in t) return t.any.some(x => triggered(x, s, G, ctx));
@@ -40,6 +40,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'fakeShare': return cmp(G.gap, t);
     case 'shortage': return t.res === 'power' ? G.powerEff < 1 : t.res === 'water' ? G.coolEff < 1 : (s.data || 0) < 0.5 && G.dNeed > G.dSupply;
     case 'crawlers': return cmp(s.crawlers || 0, t);
+    case 'weather': return (t.is === 'rain' ? G.rain : G.heat) > (t.gt ?? 0);
     case 'collapse': return cmp(G.collapse, t);
     case 'generators': return cmp(s.gens, t);
     case 'chillers': return cmp(s.chillers || 0, t);
