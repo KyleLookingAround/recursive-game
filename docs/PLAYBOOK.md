@@ -55,12 +55,14 @@ function rand(s) {                       // advances s.rng; returns [0, 1)
 
 | Guard | What it stops | Recursive today |
 |---|---|---|
-| Rules check (`tools/rules.py`) | DOM names in `logic.js`; `Math.random()` outside `// cosmetic` lines; colours outside one token block; a string patch in `build.py` that matches more than once | Missing |
+| Rules check (`tools/rules.py`) | DOM names in `logic.js`; `Math.random()` outside `// cosmetic` lines; colours outside one token block; a string patch in `build.py` that matches more than once | In, run first by `test.py` |
 | Build | A syntax error in any part | `build.py` plus the syntax check in `test.py` |
 | Smoke test | A page that fails to load, freezes, or has a room sheet that won't open | `test.py` |
-| Balance check | Pacing moving by accident | `sim.js` exists, but nothing compares its output automatically |
-| Golden screens | The look drifting unnoticed | Screenshots are taken but never compared |
-| CI | All of the above being forgotten | Missing: no GitHub Actions |
+| Balance check | Pacing moving by accident | `test.py --sims` against `docs/BALANCE.md`, seeds 1 to 3 |
+| Golden screens | The look drifting unnoticed | `tools/golden.py`; report-only in CI (fonts differ) |
+| Fixture saves | An old save failing to load | `tests/saves.test.js` |
+| CI | All of the above being forgotten | `.github/workflows/check.yml` |
+| Text overflow | Labels clipped or cut off on a phone (seen: bench header, late-game gauges) | Missing: see the founder's review of 20 Dec 2026 |
 
 How browser checks stay reliable:
 
