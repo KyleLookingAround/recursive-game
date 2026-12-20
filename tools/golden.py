@@ -9,10 +9,10 @@ Inter and JetBrains Mono are used (or the fallbacks, where they are missing).
 Usage:  python3 tools/golden.py               compare; writes tests/out/golden.html; exit 1 on a change
         python3 tools/golden.py --accept      make the new renders the references (commit them with the change)
         python3 tools/golden.py --report-only compare and write the report, but always exit 0
-        python3 tools/golden.py --no-build    skip python3 build.py (test.py has just built)
+        python3 tools/golden.py --no-build    skip npm run build (test.py has just built)
         python3 tools/golden.py --only NAME   one view
 
-Covers: ui.html, parts/*.js, tasks_new.js, src/sim/logic.ts, build.py (how the game looks)
+Covers: src/** (how the game looks; renders the Vite build in dist/)
 """
 import asyncio, html, json, os, shutil, subprocess, sys
 
@@ -42,7 +42,7 @@ VIEWS = {
 CLOCK = r"""
 (() => {
   const SEED = %(seed)d, T0 = %(t0)d;
-  window.__seed = SEED;
+  window.__seed = SEED; window.__test = true;
   let a = (SEED ^ 0x9E3779B9) >>> 0;
   Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -76,13 +76,7 @@ def sh(*cmd):
 
 
 def page_file():
-    html_ = open(os.path.join(HERE, 'index.html')).read()
-    html_ = html_.replace("let s=null,ui={open:true,notes:[]};",
-                          "let s=null,ui={open:true,notes:[]};window.__g=()=>({s,ui,derive,cam,round});", 1)
-    os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, 'golden_game.html')
-    open(path, 'w').write(html_)
-    return 'file://' + path
+    return 'file://' + os.path.join(HERE, 'dist', 'index.html')  # the Vite build: one self-contained page
 
 
 def ms(iso):
@@ -158,7 +152,7 @@ async def main():
     accept, report_only = '--accept' in args, '--report-only' in args
     names = [args[args.index('--only') + 1]] if '--only' in args else list(VIEWS)
     if '--no-build' not in args:
-        sh('python3', 'build.py')
+        sh('npm', 'run', '--silent', 'build')
     url = page_file()
     os.makedirs(NEW, exist_ok=True)
     saves = {m: sh('node', 'src/sim/state.ts', str(m), '--seed', str(SEED)).strip()

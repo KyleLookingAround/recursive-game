@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Smoke test for Recursive.
 
-Runs the rules check (tools/rules.py) and the Node tests (tests/*.test.ts, including the
-fixture saves in tests/saves/), builds the game, syntax-checks it, then loads it in headless Chrome at phone
-size: a fresh game plus saves from several points in a simulated run. For each
+Runs the rules check (tools/rules.py), the strict type check (npm run check) and the Node tests
+(tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html,
+one self-contained page), then loads it in headless Chrome at phone size, with window.__test set so the page
+exposes its state and test functions: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors, and every
 room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
 (tools/golden.py; report in tests/out/golden.html).
 
-Usage:  python3 test.py            (needs node, playwright and google-chrome)
+Usage:  python3 test.py            (needs node with `npm ci` done, playwright and google-chrome)
         python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
 """
@@ -55,23 +56,15 @@ def sh(*cmd):
 
 
 def build():
-    sh('python3', 'build.py')
-    check = ("const h=require('fs').readFileSync('index.html','utf8');"
-             "[...h.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].forEach(x=>new Function(x[1]));")
-    sh('node', '-e', check)
-    html = open(os.path.join(HERE, 'index.html')).read()
-    # expose state for tests only
-    html = html.replace("let s=null,ui={open:true,notes:[]};",
-                        "let s=null,ui={open:true,notes:[]};window.__g=()=>({s,ui,derive,cam,round});", 1)
+    sh('npm', 'run', '--silent', 'build')
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, 'game.html')
-    open(path, 'w').write(html)
-    return 'file://' + path
+    return 'file://' + os.path.join(HERE, 'dist', 'index.html')
 
 
 async def check(browser, url, name, save=None, fresh=False):
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
                                     has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')  # the page exposes __g() and its test functions
     if save:
         await ctx.add_init_script(
             "if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
@@ -122,8 +115,14 @@ async def main():
         print('node tests: FAIL')
         sys.exit(1)
     print('node tests: ok (fixture saves load)')
+    typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
+    if typed.returncode:
+        print(typed.stdout + typed.stderr)
+        print('type check: FAIL')
+        sys.exit(1)
+    print('type check: ok (strict)')
     url = build()
-    print('build + syntax: ok')
+    print('build: ok')
     ok = True
     if '--sims' in sys.argv:
         ok &= balance()

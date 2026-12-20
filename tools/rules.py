@@ -2,23 +2,31 @@
 """Rules check: house rules a machine can enforce. test.py runs it first; it exits 1 on any breach.
 
 1. src/sim/ names no DOM or browser globals (document, window, localStorage and the like). The rules stay pure.
-2. No Math.random outside a line ending `// cosmetic`, in any game source (in src/sim/, not even there). Game-changing draws use rand(s)
-   (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in src/sim/logic.ts, which makes a new seed.
-3. No hex colour outside the colour token block in ui.html, in any screen source (ui.html, parts/*.js,
-   tasks_new.js, build.py). Add a token to the block and use var(--name) in CSS or COL.name in code.
-4. Every string patch build.py makes matches at most once. (Edit the part itself, or patch a unique string.)
+2. src/sim/ imports only other src/sim/ files and node: modules: the rules never depend on the screen.
+3. No Math.random outside a line ending `// cosmetic`, in any game source (in src/sim/, not even there). Game-changing
+   draws use rand(s) (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in src/sim/logic.ts.
+4. No hex colour outside the colour token block in src/ui/colours.ts, in any screen source (src/**/*.ts, *.css,
+   *.html). Add a token to the block and use var(--name) in CSS or COL.name in code.
+5. (Until build.py goes) the old sources keep their rules too, and every string patch build.py makes matches at
+   most once.
 
 Usage:  python3 tools/rules.py
 
-Covers: src/sim/*.ts, ui.html, parts/*.js, tasks_new.js, build.py
+Covers: src/**, ui.html, parts/*.js, tasks_new.js, build.py
 """
 import glob, io, os, re, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIM = sorted(os.path.relpath(p, HERE) for p in glob.glob(os.path.join(HERE, 'src', 'sim', '*.ts')))
-GAME = SIM + ['ui.html', 'tasks_new.js'] + sorted(
-    os.path.relpath(p, HERE) for p in glob.glob(os.path.join(HERE, 'parts', '*.js')))
-SCREEN = ['ui.html', 'tasks_new.js', 'build.py'] + [p for p in GAME if p.startswith('parts')]
+def files(*pats):
+    return sorted({os.path.relpath(p, HERE) for pat in pats for p in glob.glob(os.path.join(HERE, pat), recursive=True)})
+
+
+SIM = files('src/sim/*.ts')
+SRC = files('src/**/*.ts', 'src/**/*.css', 'src/**/*.html')
+LEGACY = [p for p in ['ui.html', 'tasks_new.js', 'build.py'] if os.path.exists(os.path.join(HERE, p))] + files('parts/*.js')
+GAME = [p for p in SRC if p.endswith('.ts')] + [p for p in LEGACY if p != 'build.py']
+SCREEN = [p for p in SRC if not p.startswith(os.path.join('src', 'sim'))] + LEGACY
+TOKENS = os.path.join('src', 'ui', 'colours.ts')
 DOM = ('document window globalThis localStorage sessionStorage indexedDB navigator location history alert '
        'confirm prompt requestAnimationFrame cancelAnimationFrame setTimeout setInterval performance fetch '
        'XMLHttpRequest getElementById querySelector querySelectorAll addEventListener innerHTML HTMLElement '
@@ -80,20 +88,28 @@ def check_random():
             problems.append(f'{path}:{ln}: Math.random outside a `// cosmetic` line; use rand(s) or R() for anything that changes the game')
 
 
+def check_imports():
+    for path in SIM:
+        for ln, line in enumerate(read(path).split('\n'), 1):
+            m = re.match(r"\s*import\b.*?from\s+'([^']+)'", line)
+            if m and not (m.group(1).startswith('node:') or (m.group(1).startswith('./') and '/' not in m.group(1)[2:])):
+                problems.append(f"{path}:{ln}: imports '{m.group(1)}'; src/sim may import only src/sim files and node: modules")
+
+
 def check_colours():
     for path in SCREEN:
         src = read(path)
         lo = hi = -1
-        if path == 'ui.html':
+        if path in (TOKENS, 'ui.html'):
             if src.count(TOK_START) != 1 or src.count(TOK_END) != 1:
-                problems.append('ui.html: needs exactly one colour token block, marked by its start and end comments')
+                problems.append(f'{path}: needs exactly one colour token block, marked by its start and end comments')
             else:
                 lo, hi = src.index(TOK_START), src.index(TOK_END)
         for m in HEX.finditer(src):
             if lo <= m.start() < hi:
                 continue
             ln = src.count('\n', 0, m.start()) + 1
-            problems.append(f'{path}:{ln}: hex colour {m.group(0)} outside the token block in ui.html')
+            problems.append(f'{path}:{ln}: hex colour {m.group(0)} outside the token block in {TOKENS}')
 
 
 class PStr(str):
@@ -152,9 +168,11 @@ def check_patches():
 
 def main():
     check_dom()
+    check_imports()
     check_random()
     check_colours()
-    check_patches()
+    if 'build.py' in LEGACY:
+        check_patches()
     if problems:
         print('rules: FAIL')
         for p in problems:

@@ -14,7 +14,7 @@ export type GameEvent =
   | { type: 'era'; msg: number }
   | { type: 'ending'; msg: Ending };
 /** What the player has revealed so far: named flags, plus `ups` for upgrade buttons (keyOf(id, k) -> shown). */
-export interface Reveals { ups: Record<string, boolean>; [key: string]: boolean | Record<string, boolean> | undefined; }
+export interface Reveals { ups: Record<string, boolean>; [key: string]: boolean | number | Record<string, boolean> | undefined; }
 export interface State {
   ver: number; rng: number; t: number; gen: number; c: number; st: Station[];
   rooms: Record<string, number>; rlvl: { grading: number; servers: number; power: number; data: number; cooling: number; lounge?: number };

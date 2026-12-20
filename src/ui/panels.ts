@@ -1,0 +1,136 @@
+// Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
+import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROOMS, TIERS, autoCost, build, buildMachine, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, staff } from '../sim/logic.ts';
+import type { Derived, Station, StationDerived } from '../sim/logic.ts';
+import { renderBench } from './bench.ts';
+import { roomName, siteCost } from './layout.ts';
+import { buzz, confirmReset, showMenu, showNotes, showStats, toast } from './modals.ts';
+import { note } from './notes.ts';
+import { deskPile, syncPeople } from './people.ts';
+import { mon } from './rooms.ts';
+import { $, s, ui } from './state.ts';
+import { TK } from './tasks/index.ts';
+import type { TaskDef } from './tasks/util.ts';
+/* ============ sheets ============ */
+/** The open sheet: a room, a training room (st, k), a construction site, or a menu. */
+export interface Sheet { type: 'room' | 'st' | 'site' | 'menu'; id?: string; k?: number; }
+export let sheet: Sheet | null=null,mcb: (() => void) | null=null;
+export function setSheet(v: Sheet | null){sheet=v;}
+export function setMcb(v: (() => void) | null){mcb=v;}
+
+export let shownAt=0;export function show(h: string){$('sheet').innerHTML=h;if(!$('modal').classList.contains('show'))shownAt=performance.now();$('modal').classList.add('show');}
+export function closeSheet(){$('modal').classList.remove('show');sheet=null;}
+export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
+export function upRow(key: string){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
+export const ROOMUPS: Record<string, string[]>={data:['curators','license','crawler','dataRoom'],cooling:['chillers','recyc','coolRoom'],grading:['graders','tier','bots','gradingRoom'],servers:['racks','engineers','gpu','serverRoom'],power:['gens','powerRoom'],lounge:['experts'],hall:['improve','fabs','swarm','probes','shells','omega']};
+export function keyOf(id: string,k?: number){return k==null?id:id+'@'+k;}
+export function shownUps(ids: string[],k?: number){return ids.filter(id=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station;if(u.era&&s.era<u.era)return false;if(!u.ok(s,x)&&!(u.n&&u.n(s,x)>0))return false;return s.rv.ups[keyOf(id,k)];});}
+export function moreLine(ids: string[],k?: number){return ids.some(id=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station;return !s.rv.ups[keyOf(id,k)]&&u.ok(s,x)&&!(u.era&&s.era<u.era);})?'<p style="color:var(--dim);font-size:12.5px">More options appear as you get close to affording them.</p>':'';}
+export function openRoom(id: string){if(id[0]==='s'&&id.length===2)return openStation(+id[1]);sheet={type:'room',id};const G=derive(s);let h='<button class="x" id="xBtn">✕</button><div class="k">'+(id==='hall'&&s.machine?ERAS[s.era].name.toLowerCase():'room')+'</div><h2>'+(id==='hall'&&s.machine?'The Machine':ROOMS[id].name)+'</h2>';
+  const D: Record<string, string>={data:'Every training run eats data. Curators clean free public data, licensed sets cost money, and web crawlers are cheap but messy: messy data teaches the model shortcuts. Rooms that improve themselves make most of their own synthetic data.',cooling:'Racks and generators turn power into heat. Without enough cooling water they slow down and break more often.',grading:'Every run from every training room comes here to be judged. Nothing counts until it has been checked, and the smallest queues are served first.',servers:'Racks of compute for AI agents and automated graders. Each rack draws 5 MW of power and 3 L/s of cooling water, and an engineer can keep 8 running.',power:'Generators for the lab. The grid only supplies 20 MW, enough for 4 racks.',break:'Coffee, a sofa, a terrible microwave. Researchers and graders work 20% faster.',office:'Your desk. Tap it in the lab to open the grading bench and catch the model cheating by hand.',lounge:'Domain experts check real-world outcomes. Their grounding keeps the Machine\'s self-judging honest.',hall:s.machine?'It judges every room itself now, and writes better graders for itself every cycle. With grounding those graders get stronger; without it they drift toward rewarding the Machine.':'Clear space in the middle of the lab for one model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' training rooms that already improve themselves.'};
+  h+='<p>'+D[id]+'</p>';
+  if(id==='grading')h+='<div class="m2"><div class="mb"><div class="l">judged per second</div><div class="v" id="gJ"></div></div><div class="mb"><div class="l">runs waiting</div><div class="v" id="gQ"></div></div><div class="mb"><div class="l">judging strength</div><div class="v" id="gS"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="gF"></div></div></div>';
+  if(id==='servers')h+='<div class="m2"><div class="mb"><div class="l">compute</div><div class="v" id="cC"></div></div><div class="mb"><div class="l">agents asking</div><div class="v" id="cD"></div></div><div class="mb"><div class="l">power for racks</div><div class="v" id="cP"></div></div><div class="mb"><div class="l">engineer cover</div><div class="v" id="cE"></div></div></div>';
+  if(id==='power')h+='<div class="m2"><div class="mb"><div class="l">energy used / made</div><div class="v" id="pP"></div></div><div class="mb"><div class="l">generators</div><div class="v" id="pG"></div></div></div>';
+  if(id==='data')h+='<div class="m2"><div class="mb"><div class="l">stored</div><div class="v" id="dS"></div></div><div class="mb"><div class="l">in / used per second</div><div class="v" id="dIO"></div></div><div class="mb"><div class="l">messy share</div><div class="v" id="dM"></div></div><div class="mb"><div class="l">synthetic (self-made)</div><div class="v" id="dY"></div></div><div class="mb"><div class="l">real data anchoring it</div><div class="v" id="dA"></div></div><div class="mb"><div class="l">drift from collapse</div><div class="v" id="dC"></div></div></div>';
+  if(id==='cooling')h+='<div class="m2"><div class="mb"><div class="l">water used / supplied</div><div class="v" id="wIO"></div></div><div class="mb"><div class="l">racks running cool</div><div class="v" id="wC"></div></div></div>';
+  if(id==='hall'&&!s.machine)h+='<div class="auto"><div class="pbar"><i id="mP"></i></div><div class="meta"><span id="mT"></span><span>$'+fmt(MACHINE_COST)+'</span></div><button class="hbtn" id="mBtn"></button></div>';
+  if(id==='hall'&&s.machine)h+='<div class="m2"><div class="mb"><div class="l">self-judging trust</div><div class="v" id="mRS"></div></div><div class="mb"><div class="l">grounding per cycle</div><div class="v" id="mRN"></div></div></div>';
+  if(id==='office')h+='<button class="btn" id="benchBtn">'+(ui.open?'Hide':'Open')+' the grading bench</button><button class="btn q" id="notesBtn">Lab notes</button><button class="btn q" id="statsBtn">Stats</button><button class="btn q" id="helpBtn">How it works</button><button class="btn q" id="resetBtn">Reset all progress</button>';
+  const ids=ROOMUPS[id]||[];const su=shownUps(ids);if(su.length)h+='<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i))).join('');h+=moreLine(ids);
+  if(id==='hall'&&s.machine){const lock=ids.filter(i=>BUY[i].era&&s.era<BUY[i].era).length;if(lock)h+='<p style="color:var(--dim);font-size:12.5px">'+lock+' more unlock in later eras.</p>';}
+  show(h);updSheet(G);}
+export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[k];let h='<button class="x" id="xBtn">✕</button><div class="k">'+t.field+' · training room</div><h2>'+t.name+'</h2><p>The wall screen shows the model practising '+t.name.toLowerCase()+' live. Its favourite cheat: it '+t.cheat+'.</p>';
+  h+='<div class="pips">'+['Work','Search','Loop'].map((j,i)=>'<div class="pip'+(x.auto>i?' on':'')+'">'+j+(x.auto>i?' ✓':'')+'</div>').join('')+(s.machine?'<div class="pip on">Machine</div>':'')+'</div>';
+  h+='<div class="m2"><div class="mb"><div class="l">skill · level</div><div class="v" id="sSk"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="sF"></div></div><div class="mb"><div class="l">runs per second</div><div class="v" id="sG"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="sJ"></div></div></div>';
+  if(x.auto<3)h+='<div class="auto"><div class="k">next: automate the '+AUTO[x.auto].job.toLowerCase()+'</div><h3>'+AUTO[x.auto].job+'</h3><p>'+AUTO[x.auto].blurb+'</p><div class="pbar"><i id="aP"></i></div><div class="meta"><span id="aT"></span><span>needs '+fmt(AUTO[x.auto].T)+' here</span></div><button class="hbtn" id="aBtn"></button></div>';
+  else h+='<p style="font-size:13px;color:var(--or2)">This room improves itself. Its progress compounds while you watch.</p>';
+  const ids=['res','agents','desks'];const su=shownUps(ids,k);if(su.length)h+='<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i,k))).join('');h+=moreLine(ids,k);
+  show(h);updSheet(derive(s));}
+export function openSite(id: string){sheet={type:'site',id};const st=id[0]==='s'&&id.length===2;const t=(st?TK[+id[1]]:null) as TaskDef;
+  show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.':{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Researchers and graders work 20% faster.',hall:'Space for the Machine: one model that does everything.',lounge:'Somewhere for domain experts, who supply grounding.',data:'Every training run eats data. Without a steady supply, training slows to a crawl.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
+export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?: number)=>{const key=keyOf(id,k),el=$<HTMLButtonElement>('u_'+key);if(!el)return;const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,d=(k!=null?G.sd[k]:null) as StationDerived;const nm=typeof u.name==='function'?u.name(s):u.name;const n=u.n?u.n(s,x):null,mx=u.max?u.max(s,x):null;
+    $('ut_'+key).textContent=nm+(n!=null?' · '+n+(mx!=null?'/'+mx:''):'');$('ud_'+key).textContent=u.desc(s,x,d);const ok=canBuy(s,id,k),full=!u.ok(s,x),noRoom=u.room&&!u.room(s,x);$('uc_'+key).innerHTML=full?'full':noRoom?'<small style="color:var(--bad)">no spare compute</small>':'$'+fmt(u.cost(s,x));el.disabled=!ok;el.classList.toggle('ok',!!ok);};
+  if(sheet.type==='st'){const k=sheet.k!,x=s.st[k],d=G.sd[k];if(!d)return;$('sSk').textContent=Math.round(d.skill*100)+'% · lv'+(d.level+1);$('sF').textContent=Math.round(d.f*100)+'%';$('sG').textContent=fmt(d.gen);$('sJ').textContent=fmt(d.judged);
+    if($('aBtn')&&x.auto<3){const A=AUTO[x.auto];$('aP').style.width=Math.min(100,x.T/A.T*100)+'%';$('aT').textContent=fmt(x.T)+' / '+fmt(A.T);$<HTMLButtonElement>('aBtn').disabled=!canAuto(s,k);$('aBtn').textContent=x.auto===0&&!s.rooms.servers?'Needs a server room first':x.T<A.T?'Needs more progress here':s.c<autoCost(x)?'Needs $'+fmt(autoCost(x)):'Automate · $'+fmt(autoCost(x));}
+    ['res','agents','desks'].forEach(id=>setUp(id,k));}
+  if(sheet.type==='room'){const id=sheet.id!;(ROOMUPS[id]||[]).forEach(i=>setUp(i));
+    if($('gJ')){$('gJ').textContent=fmt(G.J);$('gQ').textContent=fmt(Math.max(0,G.genTotal-G.J))+'/s';$('gS').textContent=String(TIERS[s.tier].s);$('gF').textContent=Math.round(G.f*100)+'%';}
+    if($('cC')){$('cC').textContent=fmt(G.compute);$('cD').textContent=fmt(G.demand+(s.bots||0));$('cP').textContent=Math.round(G.powerEff*100)+'%';$('cE').textContent=Math.round(G.engEff*100)+'%';}
+    if($('pP')){$('pP').textContent=fmt(G.eDemand)+' / '+fmt(G.eSupply)+' MW';$('pG').textContent=s.gens+'/'+cap.gens(s);}
+    if($('dS')){$('dS').textContent=fmt(s.data)+' TB';$('dIO').textContent=fmt(G.dSupply)+' / '+fmt(G.dNeed);$('dM').textContent=pct(G.mess);const syn=G.sd.reduce((a,d)=>a+(d?d.gen*d.synth:0),0),all=G.sd.reduce((a,d)=>a+(d?d.gen:0),0);$('dY').textContent=all?pct(syn/all):'0%';$('dA').textContent=pct(Math.max(0,G.anchor));$('dC').textContent=s.machine?'grounded by the Machine':pct(G.collapse);$('dC').style.color=G.collapse>.3?'var(--bad)':'';}
+    if($('wIO')){$('wIO').textContent=fmt(G.wDemand)+' / '+fmt(G.wSupply)+' L/s';$('wC').textContent=pct(G.coolEff);}
+    if($('mBtn')){$('mP').style.width=Math.min(100,G.looping/MACHINE_NEED*100)+'%';$('mT').textContent=G.looping+' / '+MACHINE_NEED+' self-improving rooms';$<HTMLButtonElement>('mBtn').disabled=!G.machineReady;$('mBtn').textContent=G.looping<MACHINE_NEED?'Needs more self-improving rooms':s.c<MACHINE_COST?'Needs $'+fmt(MACHINE_COST):'Build the Machine';}
+    if($('mRS')){$('mRS').textContent='×'+s.rsiS.toFixed(2);$('mRN').textContent=fmt(G.rsiNeed)+' / '+fmt(s.R);}}
+  if(sheet.type==='site'){const id=sheet.id!,b=$<HTMLButtonElement>('siteBtn'),cst=siteCost(id),ok=id[0]==='s'&&id.length===2?canBuild(s,+id[1]):canRoom(s,id);b.disabled=!ok;b.textContent=s.c>=cst?'Build it · $'+fmt(cst):'Needs $'+fmt(cst);}}
+$('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;const id=b.id;
+  if(b.dataset.u){const [uid,ks]=b.dataset.u.split('@'),k=ks!=null?+ks:undefined;if(buy(s,uid,k)){buzz(10);if(uid==='res')note('hire');if(uid==='graders')note('grader');syncPeople();sheet!.type==='st'?updSheet(derive(s)):openRoom(sheet!.id!);}return;}
+  if(id==='aBtn'&&sheet&&sheet.type==='st'){if(doAuto(s,sheet.k!)){buzz([20,30,40]);mon[sheet.k!].flash=1.5;openStation(sheet.k!);}}
+  else if(id==='siteBtn'&&sheet&&sheet.type==='site'){const r=sheet.id!;const ok=r[0]==='s'&&r.length===2?build(s,+r[1]):buildRoom(s,r);if(ok){buzz([20,30,40]);closeSheet();}}
+  else if(id==='mBtn'){if(buildMachine(s)){buzz([30,40,60]);closeSheet();}}
+  else if(id==='benchBtn'){ui.open=!ui.open;renderBench();closeSheet();}
+  else if(id==='mOk'){const cb=mcb;mcb=null;closeSheet();cb&&cb();}
+  else if(id==='notesBtn')showNotes();else if(id==='statsBtn')showStats();else if(id==='resetBtn')confirmReset();else if(id==='helpBtn')showMenu();});
+
+
+
+/* ============ reveal ============ */
+export let rvQuiet=true;export const hints: string[]=[];export let hintBusy=false;
+export function hint(m: string){hints.push(m);pump();}
+export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;toast(hints.shift()!,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
+export function updReveals(G: Derived){
+  reveal('money',s.rounds>=2||s.c>=40,'Real progress earns money.','money');
+  reveal('tapRoom',s.c>=12,'Tap the Mazes room to hire a researcher.');
+  reveal('res',staff(s)>=1||s.rooms.servers,null);
+  reveal('fake',G.gap>.03&&G.P>5,'Some cheats fooled your graders. That\'s fake progress.');
+  reveal('crunch',s.firstAuto!=null&&s.t-s.firstAuto>300,'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.');
+  reveal('events',s.firstAuto!=null&&s.t-s.firstAuto>240,null);
+  reveal('ground',s.machine>0||s.experts>0,null);
+  const chk=(id: string,k?: number)=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,key=keyOf(id,k);if(s.rv.ups[key]||!u.ok(s,x)||(u.era&&s.era<u.era))return;if(s.c>=u.cost(s,x)*.5||(u.n&&u.n(s,x)>0)){s.rv.ups[key]=true;}};
+  built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
+  rvQuiet=false;}
+export function vis(el: HTMLElement,on: boolean){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}
+export function unghost(el: HTMLElement,on: boolean){if(on&&el.classList.contains('ghost')){el.classList.remove('ghost');el.classList.add('rvl');}}
+
+
+
+/* ============ HUD ============ */
+$('crunch').onclick=()=>{if(crunch(s)){toast('Crunch: 30 seconds of skipped judging.',true);buzz([30,30,30]);}};
+export const pct=(x: number)=>Math.round(x*100)+'%';
+export const lastLv: Record<number, number>={};
+export function levelUps(G: Derived){built(s).forEach(x=>{const L=G.sd[x.k]!.level;if(lastLv[x.k]!=null&&L>lastLv[x.k]){mon[x.k].flash=2;mon[x.k].x=null;if(!rvQuiet&&L<=4)hint(TK[x.k].name+' reached level '+(L+1)+': harder problems.');}lastLv[x.k]=L;});}
+// resource gauges: value, fill (0..1), warning
+export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean){const el=$(id);el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+export const shortAt: Record<string, number>={};
+export function short(kind: string,cond: unknown,msg: string){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<120)return;shortAt[kind]=t;hint(msg);}
+export function updGauges(G: Derived){const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
+  gauge('rJ',true,pct(jf),jf,jf<.5);
+  gauge('rC',!!s.rooms.servers,fmt(Math.min(G.compute,G.demand))+'/'+fmt(G.compute),G.compute?Math.min(G.compute,G.demand)/G.compute:0,G.computeRatio<1);
+  gauge('rS',true,staff(s)+' · $'+fmt(G.wages+G.upkeep),Math.min(1,staff(s)/40),s.unpaid>0);
+  const dOn=!!s.rooms.data||G.dNeed>G.dSupply*.6,df=G.dCap?s.data/G.dCap:1,drain=G.dNeed>G.dSupply;
+  gauge('rD',dOn,s.data<.5&&drain?'empty':fmt(s.data)+' TB'+(drain?' ▾':' ▴'),df,G.dataEff<1||(drain&&df<.15));
+  gauge('rE',s.racks>0,fmt(G.eDemand)+'/'+fmt(G.eSupply)+' MW',G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
+  gauge('rW',s.racks>0,fmt(G.wDemand)+'/'+fmt(G.wSupply)+' L/s',G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
+  // say what is holding the lab back, once in a while
+  if(s.firstAuto!=null&&!s.ended){
+    short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
+    short('energy',G.powerEff<1,s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
+    short('water',G.coolEff<1,s.rooms.cooling?'Racks are overheating. Add chillers in the cooling plant.':'Racks are overheating. Build a cooling plant.');
+    short('judge',jf<.45&&s.t>600,'Grading can\'t keep up: most runs go unchecked. Hire graders or adopt a better verifier.');
+    short('compute',G.computeRatio<1,'Agents are waiting for compute. Install more server racks.');
+    short('collapse',G.collapse>.4,'Rooms are training on their own output with too little real data. License data or hire curators, or they drift.');
+    if(G.powerEff<1)note('fieldEnergy');if(G.coolEff<1)note('fieldWater');if(s.crawlers)note('fieldCrawl');if(G.collapse>.4)note('fieldCollapse');if(s.audits>=1)note('fieldList');}}
+export const TRACK=['train','automate','self-improve','machine','omega'];
+export function updTrack(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});const k=cur+'',memo=updTrack as { k?: string };if(memo.k===k)return;memo.k=k;
+  $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
+export function updUI(G: Derived){updReveals(G);levelUps(G);
+  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=(G.income>=0?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income<0);
+  vis($('compBox'),!!s.rv.money);vis($('chipFake'),!!s.rv.fake);vis($('chipR'),!!s.rv.ground);vis($('chipPause'),s.pause>0);vis($('chipUnpaid'),s.unpaid>0);vis($('crunch'),!!s.rv.crunch);
+  $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>.3);$('Rv').textContent=fmt(s.R);
+  unghost($('track'),!!s.rv.money);updTrack(G);unghost($('resbar'),!!s.rv.res);
+  updGauges(G);
+  $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
+  const cb=$<HTMLButtonElement>('crunch');cb.disabled=!G.crunchReady;cb.textContent=s.crunch>0?'Crunching… '+Math.ceil(s.crunch)+'s':s.crunchCd>0?'Crunch in '+Math.ceil(s.crunchCd)+'s':'Crunch';
+  const rv=$('revBtn');vis(rv,!ui.open&&s.rounds>=3);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
+  $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'audit the Machine · earns grounding':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
+  if(sheet)updSheet(G);}

@@ -7,8 +7,8 @@ How to play the real build from a script, and what each round found. Add a "Roun
 `tools/playtest/` keeps one phone-size page open so you can play across many steps:
 
 ```
-python3 test.py                                   # builds tests/out/game.html (with the __g test hook)
-python3 tools/playtest/srv.py tests/out/game.html &
+npm run build                                     # builds dist/index.html (one self-contained page)
+python3 tools/playtest/srv.py &                   # opens it with window.__test set, so __g() and the test functions exist
 tools/playtest/run.sh <<'PY'
 exec(open('tools/playtest/helpers.py').read(), globals())
 await pg.get_by_text('Start', exact=True).click()

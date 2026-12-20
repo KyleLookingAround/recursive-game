@@ -28,15 +28,13 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 
 | File | What it is |
 |---|---|
-| `src/sim/logic.ts` | All game rules. Strict TypeScript with no DOM: the `State` interface, `newState`/`upgrade`, `derive()` (every rate, typed `Derived`), buying, `tick()` and endings. Node runs it directly (type stripping), so it stays erasable TypeScript (no enums or namespaces). `build.py` strips its types and inlines it into the page. |
-| `ui.html` | Layout, CSS, the lab canvas, people, sheets and the HUD. It has placeholders that `build.py` fills. |
-| `parts/bench_events.js` | Grading bench rounds and random lab events. |
-| `parts/modals.js` | Intro, notes, stats, menu, ending and reset modals. |
-| `parts/away.js` | Offline progress (capped at 8 h). The "while you were away" sheet only shows after 5+ minutes. |
-| `tasks_new.js` | Arithmetic, circuit, protein-folding and drawing task generators and drawers. |
-| `parts/tasks_core.js` | Maze, sorting, block-tower and GPU-kernel task generators and drawers. `build.py` patches a few lines of it. |
-| `build.py` | Builds `index.html` from all of the above. |
-| `test.py` | One-command smoke test: build, syntax check, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
+| `src/sim/logic.ts` | All game rules. Strict TypeScript with no DOM: the `State` interface, `newState`/`upgrade`, `derive()` (every rate, typed `Derived`), buying, `tick()` and endings. Node runs it directly (type stripping), so it stays erasable TypeScript (no enums or namespaces). The UI imports it as a module. |
+| `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one self-contained page, `dist/index.html` (`npm run build`). |
+| `src/ui/` | The screen, as strict TypeScript modules (see Code map). `colours.ts` holds the colour tokens; `state.ts` the shared UI state, saving and the seeded UI random draws. |
+| `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw), `util.ts` shared helpers, `index.ts` the task table and `genTask`. |
+| `src/types/` | Hand-written declarations: the few Node APIs used (`node.d.ts`) and the test hooks on `window` (`window.d.ts`). |
+| `ui.html`, `parts/*.js`, `tasks_new.js`, `build.py` | The old sources, still building the committed root `index.html` until the Pages workflow takes over; they will be removed. Don't edit them: edit `src/`. |
+| `test.py` | One-command smoke test: rules, node tests, strict type check, Vite build, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
 | `tools/golden.py` | Golden screens: 9 key views rendered at 390×844, DPR 2, seeded, on a virtual clock, compared with `tests/golden/`. Writes a side-by-side report to `tests/out/golden.html`. `--accept` makes the new renders the references: do it in the same commit as an intended change, after looking at them. `test.py` runs it last. |
 | `.github/workflows/check.yml` | CI on every push and pull request: rules, build (fails if the committed `index.html` is stale), `test.py --sims` and the golden screens. Goldens are report-only in CI, because the runner's fonts differ; the screenshots and `golden.html` are uploaded as the `test-output` artifact. |
 | `tools/rules.py` | The rules check (see Gotchas). `test.py` runs it first. |
@@ -50,39 +48,43 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 
 ## Code map
 
-`ui.html` (one big file; search for these names):
+`src/ui/` (one module per area; each starts with a comment saying what it holds):
 
-| Area | Functions |
+| Module | What it holds |
 |---|---|
-| Save and load | `save`, `upgrade()` (in logic) is applied on load |
-| Lab notes (text) | `NOTES` table, `note(key)`, `drawLog` |
-| Layout and rooms | `LAY` (tile grid, `TS`=22 px per tile), `SPINE` (corridor x), `spotsOf`, `visibleRooms` |
-| People | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move: runs, results, flags, faults, disks, gold, coffee), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem` |
-| Room drawing | `wall` (floors), `drawTraining` (wall screens), `drawRoom` (per room), `drawBuildFx`, `drawExtras` |
-| Outside world | `TREES`, `drawOutside` (road, trees, solar, trucks, night), `hwCheck` (trucks), `stepVacuum`/`drawVacuum`, `nightness` |
-| Camera | `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab` (auto-fit unless `cam.user`), pointer handlers after `roomAt`/`tapAt` |
-| Sheets (menus) | `openRoom`, `openStation`, `openSite`, `updSheet`, `ROOMUPS` (which upgrades a room shows), `upRow` |
-| Reveal and hints | `updReveals`/`reveal`, `hint`/`pump` (toast queue), `short(kind, cond, msg)` (shortage hints, at most every 2 min) |
-| HUD | `updUI`, `updGauges`/`gauge` (6 resource gauges), `updTrack` |
-| Main loop | `frame` (tick, events, people, draw; wrapped in try/catch) |
+| `main.ts` | `frame` (tick, events, people, draw; wrapped in try/catch), start-up, and the test hooks |
+| `state.ts` | `s` (the game state; replace it with `setS`), `ui`, `KEY`, `save`, `fresh`, seeded UI draws `R`/`RI`/`pick`, looks-only `CR`/`CRI`/`cpick`/`cosmetic`, `$` |
+| `colours.ts` | `COL`, the colour tokens; it also sets the CSS custom properties |
+| `canvas.ts` | canvas contexts, `fit`/`resizeAll`, `rr` (rounded rect) |
+| `layout.ts` | `LAY` (tile grid, `TS`=22 px per tile), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
+| `notes.ts` | `NOTES` table, `note(key)`, `drawLog` |
+| `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
+| `rooms.ts` | `wall` (floors), `drawTraining` (wall screens), `drawRoom` (per room), `drawBuildFx` |
+| `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
+| `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |
+| `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
+| `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
+| `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
+| `away.ts` | offline progress (capped at 8 h); the "while you were away" sheet only shows after 5+ minutes |
+
+Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 
 `src/sim/logic.ts`: `RES` (resource numbers), `ROOMS`, `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
 
 ## Gotchas
 
-- Everything in `ui.html`'s main script sits inside a `{ ... }` block. `let` and `const` names (`s`, `ui`, `cam`, `LAY`...) are **not global**, so tests reach them through the injected `window.__g()`. Function declarations *are* reachable (sloppy-mode hoisting), so `openRoom()`, `roomAt()`, `derive()` and `closeSheet()` work from tests.
-- **Colours live in one token block** at the top of `ui.html` (`COL`, which also sets the CSS custom properties). CSS uses `var(--name)`, canvas code `COL.name`. `tools/rules.py` rejects a hex colour anywhere else, `Math.random` outside `// cosmetic` lines, DOM names in `logic.js`, and a `build.py` patch that matches more than once. `test.py` runs it first.
-- `build.py` patches text in `parts/*.js` and `parts/tasks_core.js` with asserts. If you edit text a patch matches, the build stops: update the patch too.
+- **Test hooks**: when the page loads with `window.__test` set (test.py, golden.py and the playtest server set it), `main.ts` puts `__g()` (returns `{s, ui, derive, cam, round}`) and a few functions (`openRoom`, `openSite`, `closeSheet`, `visibleRooms`, `roomAt`, `tapAt`, `derive`, `fmt`, `built`, `ending`, `showEnding`) on `window`. Players never get them.
+- **Colours live in one token block** in `src/ui/colours.ts` (`COL`, which also sets the CSS custom properties). CSS uses `var(--name)`, canvas code `COL.name`. `tools/rules.py` rejects a hex colour anywhere else, `Math.random` outside `// cosmetic` lines, DOM names in `src/sim/`, and imports from `src/sim/` into anything but `src/sim/` and `node:`. `test.py` runs it first.
 - When patching by string, check the match is unique. One bug came from `else if(id==='break')` existing in both `spotsOf` and `drawRoom`.
 - **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.
-- New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. Saves from every release must load forever: add a fixture from the old version to `tests/saves/` (`v<ver>-<what>.json`); `tests/saves.test.js` loads each through `upgrade()` and plays it for a minute. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
+- New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. Saves from every release must load forever: add a fixture from the old version to `tests/saves/` (`v<ver>-<what>.json`); `tests/saves.test.ts` loads each through `upgrade()` and plays it for a minute. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
 - After changing the economy, run `node src/sim/sim.ts`. A purchase the sim never makes can hide a trap: check that it isn't a trap for real players too (wasted buys were found twice).
 
 ## How to test
 
-1. Run `python3 build.py`, then syntax-check every `<script>` with `new Function`.
+1. Run `npm run check` (strict types) and `npm run build` (writes `dist/index.html`).
 2. Run `python3 test.py --sims`: it compares the sims on seeds 1 to 3 with `docs/BALANCE.md`.
-3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. To expose state for tests, inject `window.__g=()=>({s,ui,derive,cam,round})` into a copy of the page.
+3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. Set `window.__test=true` in an init script to get the test hooks (see Gotchas).
 4. Load saves from `src/sim/state.ts` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
 5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
 6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off, and Google Fonts are blocked, so the installed Inter and JetBrains Mono are used. Two runs give identical images.

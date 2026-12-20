@@ -1,0 +1,10 @@
+// The two canvases (lab and bench), sizing them for the device pixel ratio, and the rounded-rectangle helper.
+import { $ } from './state.ts';
+export type Ctx = CanvasRenderingContext2D;
+export const lc=$<HTMLCanvasElement>('lc'),lx=lc.getContext('2d')!,bc=$<HTMLCanvasElement>('bc'),bx=bc.getContext('2d')!;
+/** Each canvas's CSS size and pixel ratio: [width, height, dpr], keyed 'l' (lab) and 'b' (bench). */
+export const dims: Record<string, [number, number, number]>={};
+export function fit(c: HTMLCanvasElement,ctx: Ctx,k: string){const d=Math.min(2,devicePixelRatio||1);const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);dims[k]=[w,h,d];}
+export function resizeAll(){fit(lc,lx,'l');fit(bc,bx,'b');}
+export const ro=new ResizeObserver(resizeAll);[lc,bc].forEach(c=>ro.observe(c));
+export function rr(c: Ctx,x: number,y: number,w: number,h: number,r: number){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
