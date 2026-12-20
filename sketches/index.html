@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursive · lab sketches</title>
+<!-- Preview page for sketches/: build with `tsc -p sketches` (or run sketches/shoot.py), then serve the repo root and open /sketches/. -->
+<style>
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.4 Inter,system-ui,sans-serif}
+main{max-width:410px;margin:0 auto;padding:10px}
+h1{font:600 14px "JetBrains Mono",monospace;color:var(--or);margin:8px 0 2px}
+.card{margin:14px 0 26px}.card.shot{margin:0;width:390px}
+h2{font:500 12px "JetBrains Mono",monospace;color:var(--tx);margin:0 0 4px}
+p{color:var(--mu);font-size:12px;margin:0 0 8px}
+canvas{display:block}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+button{font:11px "JetBrains Mono",monospace;background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:4px 8px}
+.controls label{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:6px;font:11px "JetBrains Mono",monospace;color:var(--mu)}
+.controls b{color:var(--or2);font-weight:500;text-align:right}
+input[type=range]{accent-color:var(--or)}
+</style>
+<script type="module">
+import { COL } from './dist/palette.js';
+for (const k in COL) document.documentElement.style.setProperty('--' + k, COL[k]);
+</script>
+</head>
+<body>
+<main>
+<h1 id="title">lab sketches</h1>
+<div id="cards"></div>
+</main>
+<script type="module">
+if (new URLSearchParams(location.search).get('shot')) { document.getElementById('title').remove(); document.querySelector('main').style.padding = '0'; }
+import('./dist/preview/main.js');
+</script>
+</body>
+</html>
