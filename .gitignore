@@ -5,3 +5,4 @@ node_modules/
 __pycache__/
 tools/playtest/cmd/
 .claude/
+dist/
