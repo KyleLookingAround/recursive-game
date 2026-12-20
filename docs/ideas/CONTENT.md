@@ -30,7 +30,7 @@ The unit of new content, so drops are the same size and easy to review:
 | Achievements | 2 to 3 | |
 | Whisper | 0 or 1 | only if the reviewer agrees it is quiet enough |
 
-A drop lands where it does not move shipped pacing (`GROWTH.md`, "Development horizon"): a new room for a shipped act replaces or joins the **room pool**, not the first run, unless that act's pacing budget is reopened on purpose.
+A drop may lengthen the first run if it makes it better: the owner wants the game before the Machine to grow. It then updates the balance table in the same commit and says how far pacing moved. Rooms meant for variety across universes go to the **room pool** instead (`GROWTH.md`, "Development horizon").
 
 ### Data shape for a training room
 
