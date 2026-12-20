@@ -11,6 +11,8 @@
      "text": "The Mazes room draws its own mazes now. Each one a little harder. Each one drawn by the thing it tests."},
     {"id": "loopSort", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "sort"},
      "text": "Sorting wrote the routine that orders everyone's training data. It decides what the lab learns first."},
+    {"id": "loopArith", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "arith"},
+     "text": "Arithmetic writes its sums in numbers it invented. I had to learn base 7 to check it."},
     {"id": "money", "kind": "story", "since": "R0", "when": {"any": [{"on": "roundsGraded", "gte": 2}, {"on": "money", "gte": 40}]},
      "text": "Real progress pays. The lab has a little money now."},
     {"id": "hire", "kind": "story", "since": "R0", "when": {"on": "hired", "staff": "res", "gte": 1},

@@ -21,6 +21,13 @@ test('the Mazes and Sorting loops change their numbers', () => {
   assert.ok(L.derive(noSort).sd[2]!.g < G.sd[2]!.g, "Sorting's routine helps every room learn");
 });
 
+test('Arithmetic invents number systems: harder to fake, hungrier for data', () => {
+  const off = lab(3), on = lab(3); off.st[2].auto = 2; on.st[2].T = off.st[2].T = D(1e12);
+  const Go = L.derive(off), G = L.derive(on);
+  assert.ok(G.sd[2]!.S > Go.sd[2]!.S, 'a sum in its own base is harder to fake');
+  assert.ok(L.loopDepth(on.st[2]) > 0 && G.loops[2] === L.loopDepth(on.st[2]));
+});
+
 test('the echo fires when the loop starts', () => {
   const s = lab(2), t = { on: 'roomLoop', room: 'maze' } as const;
   assert.ok(!triggered(t, s, L.derive(s), {})); s.st[0].auto = 3; assert.ok(triggered(t, s, L.derive(s), {}));

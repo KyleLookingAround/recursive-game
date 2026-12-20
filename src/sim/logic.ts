@@ -202,8 +202,12 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
  * - Sorting (1) writes the routine that orders the lab's training data: every room learns a little more per run
  *   (+0.5% per depth) and needs less data (−2% per depth, at most −20%), but it can skip the hard examples (+6% pressure
  *   per depth in its own room); the bench shows its routine at work.
+ * - Arithmetic (2) invents number systems to test itself: a sum in a base it made up is harder to fake (+3% judging
+ *   strength per depth in its room), but each new system needs examples (+3% data per depth for its runs); the bench
+ *   shows sums in its own base.
  */
-export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06 };
+export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
+  arithS: 0.03, arithData: 0.03 };
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
@@ -276,9 +280,9 @@ export function derive(s: State): Derived {
   G.botsOn = Math.min(s.bots || 0, G.compute);
   G.agentCompute = Math.max(0, G.compute - G.botsOn);
   G.demand = G.demandAgents; G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1;
-  // stations (room loops: Mazes and Sorting so far)
-  const dMaze = loopDepth(s.st[0]), dSort = loopDepth(s.st[1]);
-  G.loops = s.st.map(loopDepth);
+  // stations, and each room's own loop (LOOP): dl[k] is room k's depth
+  const dl = G.loops = s.st.map(loopDepth), dMaze = dl[0], dSort = dl[1];
+  const dataNeed = (k: number) => k === 2 ? 1 + LOOP.arithData * dl[2] : 1; // a room's data per run, from its loop
   const pre = s.st.map(x => {
     if (!x.built) return null;
     const lt = x.T.add(1).log10(), D = { lt } as StationDerived, Tc = Math.min(toNum(x.T), T_FAST); // agents and the room multiplier stop speeding up at T_FAST
@@ -289,7 +293,7 @@ export function derive(s: State): Derived {
     D.aiShare = D.ai / D.gen;
     D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort);
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
-    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1);
+    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1);
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
       * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1);
     D.f = D.S / (D.S + D.pressure);
@@ -300,7 +304,7 @@ export function derive(s: State): Derived {
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
-  G.dNeed = pre.reduce((a, d) => a + (d ? d.gen * (1 - d.synth) : 0), 0) * (1 - Math.min(LOOP.sortDataMax, LOOP.sortData * dSort));
+  G.dNeed = pre.reduce((a, d, k) => a + (d ? d.gen * (1 - d.synth) * dataNeed(k) : 0), 0) * (1 - Math.min(LOOP.sortDataMax, LOOP.sortData * dSort));
   // model collapse: synthetic data needs real data to anchor it, or the rooms drift (the Machine relies on grounding instead)
   G.synthRuns = pre.reduce((a, d) => a + (d ? d.gen * d.synth : 0), 0);
   G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns)) : 1;
