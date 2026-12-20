@@ -26,10 +26,11 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .chips{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap;height:22px}
 .chip{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:5px;background:var(--panel);border:1px solid transparent;color:var(--mu);white-space:nowrap}
 #chipFake{min-width:78px;text-align:right}#chipR{min-width:126px;text-align:right}.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.hot{border-color:var(--hotEdge);color:var(--or2)}
-.crunch{position:absolute;left:8px;top:8px;z-index:2;width:150px;height:44px;padding:0;border-radius:9px;font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;border:1.5px solid var(--badEdge);background:var(--crunchBg);color:var(--crunchText);white-space:nowrap}.crunch:disabled{opacity:.7}
+.crunch{position:absolute;left:8px;top:10px;z-index:2;width:112px;height:26px;padding:0;border-radius:7px;font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--badEdge);background:var(--crunchBg);color:var(--crunchText);white-space:nowrap;opacity:.94}.crunch:disabled{opacity:.7}
+.crunch:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
 /* the bank (platform fills it at the first automation): reserved under Crunch from the start, so nothing moves */
-.bankslot{position:absolute;left:8px;top:58px;z-index:2;width:150px;height:44px;pointer-events:none}
-#bankBtn{pointer-events:auto;width:100%;height:44px;padding:0 10px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap;overflow:hidden}
+.bankslot{position:absolute;left:126px;top:10px;z-index:2;width:164px;height:26px;pointer-events:none}
+#bankBtn{position:relative;pointer-events:auto;width:100%;height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap;opacity:.94}
 .resbar{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px;height:37px;flex:none;font-family:var(--mono);font-size:11px;letter-spacing:-.03em;color:var(--mu)}
 .rc{position:relative;height:17px;line-height:13px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
 .rc b{color:var(--tx);font-weight:500}.rc.warn b,.rc.warn span{color:var(--bad)}
