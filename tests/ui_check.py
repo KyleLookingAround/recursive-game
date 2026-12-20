@@ -410,6 +410,20 @@ async def crawler(browser, saves):
     return out
 
 
+async def fibre(browser, saves):
+    """Licensed data comes down a fibre: laid with the first licence, pulsing while licences supply data, absent without."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    got = await p.ev("()=>__fibre()")
+    if await p.ev("()=>__g().s.licenses") and not (got['laid'] and got['pulses']): out.append(f'fibre: licences but no pulsing fibre ({got})')
+    await p.ev("()=>{__g().s.licenses=0}"); await p.step(600)
+    got = await p.ev("()=>__fibre()")
+    if got['laid'] or got['pulses']: out.append(f'fibre: a fibre with no licences ({got})')
+    await p.ctx.close()
+    print('ui fibre     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def plant(browser, saves):
     """The water tower's level follows supply against use, and the cooling towers steam only with compute in use."""
     out = []
@@ -460,6 +474,7 @@ async def run(browser, url=None):
     problems += await bus(browser, saves)
     problems += await inspector(browser, saves)
     problems += await crawler(browser, saves)
+    problems += await fibre(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:

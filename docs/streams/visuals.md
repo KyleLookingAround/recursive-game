@@ -124,6 +124,14 @@ the visible lab or over the room it announces.
 - `ui_check` (`ui crawler`): dishes with crawlers, turning; none and still without. Shot:
   `sketches/shots/crawler-dishes.png`.
 
+### Fibre for licensed data (20 Dec 2026)
+
+- The first licensed dataset lays a fibre (`src/ui/fibre.ts`) from the far west along the railway and up the west
+  lawn (inside the default view's left edge) into the data archive. Teal pulses run up it at
+  `0.5 + min(2.5, 0.3·log10(1 + licTB/16))` per second; the line thickens with more licences. Datasets no longer come
+  by truck: "+dataset by fibre" pops at the archive's wall.
+- `ui_check` (`ui fibre`): a pulsing fibre with licences, none without. Shot: `sketches/shots/licence-fibre.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
