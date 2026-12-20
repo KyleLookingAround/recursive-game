@@ -207,9 +207,11 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
  *   shows sums in its own base.
  * - Circuits (4) designs the chips it runs on: +2% compute lab-wide per depth, but it tunes the chip to its own
  *   benchmark (+5% pressure per depth in its room); the bench shows its chip and the truth table it was tested on.
+ * - Block towers (3) builds the crane that builds its towers: its agents work faster (+2% per depth), and the crane
+ *   draws power (+1 MW per depth); the bench shows the crane, which may still be holding the top block.
  */
 export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
-  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05 };
+  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1 };
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
@@ -259,7 +261,7 @@ export function derive(s: State): Derived {
   // compute: racks need power and engineers
   G.engCap = 2 + s.engineers * 8;
   G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, SH) * Math.pow(2, SW); // a swarm segment doubles the lab's energy
-  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW;
+  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW + LOOP.towerMW * loopDepth(s.st[3]); // the Block towers crane
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
   G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH);
@@ -289,7 +291,7 @@ export function derive(s: State): Derived {
   const pre = s.st.map(x => {
     if (!x.built) return null;
     const lt = x.T.add(1).log10(), D = { lt } as StationDerived, Tc = Math.min(toNum(x.T), T_FAST); // agents and the room multiplier stop speeding up at T_FAST
-    D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR);
+    D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR) * (x.k === 3 ? 1 + LOOP.towerAgent * dl[3] : 1);
     D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1) * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);

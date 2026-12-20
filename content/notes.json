@@ -15,6 +15,8 @@
      "text": "Arithmetic writes its sums in numbers it invented. I had to learn base 7 to check it."},
     {"id": "loopCircuit", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "circuit"},
      "text": "Circuits drew a chip. We made it. It runs Circuits faster than anything we bought."},
+    {"id": "loopTower", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "tower"},
+     "text": "Block towers built a crane to build its towers. The crane is better at towers than the towers are."},
     {"id": "money", "kind": "story", "since": "R0", "when": {"any": [{"on": "roundsGraded", "gte": 2}, {"on": "money", "gte": 40}]},
      "text": "Real progress pays. The lab has a little money now."},
     {"id": "hire", "kind": "story", "since": "R0", "when": {"on": "hired", "staff": "res", "gte": 1},

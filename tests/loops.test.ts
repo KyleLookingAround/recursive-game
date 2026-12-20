@@ -36,6 +36,14 @@ test('Circuits designs its own chips: more compute, more pressure in its room', 
   assert.ok(G.sd[4]!.pressure / Go.sd[4]!.pressure > 1.4 * 1.1, 'it tunes them to its own benchmark');
 });
 
+test('Block towers builds a crane: faster agents, more power drawn', () => {
+  const off = lab(3), on = lab(3); for (const s of [off, on]) { s.st[3].built = true; s.st[3].T = D(1e12); s.st[3].agents = 4; }
+  off.st[3].auto = 2; on.st[3].auto = 3;
+  const Go = L.derive(off), G = L.derive(on);
+  assert.ok(G.sd[3]!.agentRate > Go.sd[3]!.agentRate, 'the crane speeds its agents');
+  assert.strictEqual(G.eDemand - Go.eDemand, L.LOOP.towerMW * L.loopDepth(on.st[3]), 'the crane draws power');
+});
+
 test('the echo fires when the loop starts', () => {
   const s = lab(2), t = { on: 'roomLoop', room: 'maze' } as const;
   assert.ok(!triggered(t, s, L.derive(s), {})); s.st[0].auto = 3; assert.ok(triggered(t, s, L.derive(s), {}));

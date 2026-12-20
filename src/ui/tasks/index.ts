@@ -21,6 +21,6 @@ export function tierOf(k: number){const l=lvOf(k);return l<1?0:l<3?1:2;}
 export function sizeOpt(id: string,lv: number){return id==='maze'?{n:5+Math.min(7,lv)}:id==='sort'?{k:5+Math.min(7,lv)}:id==='tower'?{nb:3+Math.min(6,lv)}:id==='kernel'?{n:5+Math.min(4,lv)}:{};}
 /** An attempt at room k's task, at the room's skill and level. Bench and wall screens add their own fields. */
 /** Rooms whose own loop is built so far (the rest share the generic self-improvement look). */
-export const LOOPED=new Set(['maze','sort','arith','circuit']);
+export const LOOPED=new Set(['maze','sort','arith','circuit','tower']);
 export function genTask(k: number,o: Partial<GenOpts>): any {const sk=skOf(k),lv=lvOf(k),t=TK[k],loop=LOOPED.has(t.id)&&s.st[k]?loopDepth(s.st[k]):0;const x=t.gen(Object.assign(sizeOpt(t.id,lv),{sk,lv,loop},o) as GenOpts);x.st=k;return x;}
 
