@@ -1,0 +1,169 @@
+{
+  "file": "events",
+  "version": 1,
+  "timing": {"firstAfter": 120, "retryAfter": 60, "gapMin": 240, "gapRand": 180, "decideWithin": 30,
+             "comment": "Seconds of game time, as shipped in parts/bench_events.js. The card waits decideWithin seconds, then takes the default choice."},
+  "regulator": {
+    "fiction": true,
+    "name": "the Compute Registry",
+    "short": "the Registry",
+    "line": 3e25,
+    "lineText": "3×10^25 operations",
+    "strictLine": 1e24,
+    "strictLineText": "10^24 operations",
+    "inspector": "a Registry inspector",
+    "about": "Invented (owner decision). Any lab whose cumulative training compute passes the line must register and accept inspections. It is not modelled on any real law, and its numbers match none.",
+    "rules": [
+      "Passing the line fires the epochLine note and m.threshold, then the inspector event within 10 minutes.",
+      "After the first visit, an inspection can recur every 45 to 75 minutes while fake progress is above 2% of real.",
+      "The Strict regulator universe trait moves the line to strictLine and doubles the honest payout."
+    ]
+  },
+  "events": [
+    {"id": "anomaly", "since": "R0", "label": "anomaly", "title": "Suspicious jump in scores",
+     "when": {"on": "fakeShare", "gt": 0.12},
+     "body": "Some gains look too good. Auditing now costs a short pause, but no reputation.",
+     "choices": [
+       {"label": "Audit now", "effects": [{"do": "audit", "voluntary": true}]},
+       {"label": "Let it ride", "effects": []}
+     ], "default": 1},
+    {"id": "proposal", "since": "R0", "label": "proposal", "title": "The model proposes a new grader",
+     "when": {"on": "trainingRooms", "gte": 2},
+     "body": "Faster, it says, and \"basically the same\". Reviewing it properly costs compute.",
+     "choices": [
+       {"label": "Accept it", "effects": [{"do": "graders", "perRoom": 2}, {"do": "labels", "perRoom": -10, "min": 0}],
+        "toast": "Faster judging everywhere. Slightly weaker."},
+       {"label": "Review it", "effects": [{"do": "spend", "incomeSec": 30, "orToast": "Not enough compute to review it."}, {"do": "labels", "perRoom": 8}],
+        "toast": "Reviewed: judging got sharper."}
+     ], "default": 1},
+    {"id": "shortcut", "since": "R0", "label": "red team", "title": "The model found a shortcut",
+     "when": {"all": [{"on": "trainingRooms", "gte": 1}, {"on": "roomsAtTier", "tier": 1, "gte": 1}]},
+     "room": "random",
+     "body": "At the {room} station, the model {cheat}. Patching costs compute; ignoring it adds fake progress.",
+     "fill": {"room": "the chosen room's name, lowercase", "cheat": "the room's cheat line from rooms data"},
+     "choices": [
+       {"label": "Patch it", "effects": [{"do": "spend", "incomeSec": 45, "orToast": "Not enough compute to patch it."}, {"do": "labels", "room": "event", "add": 20}],
+        "toast": "Patched."},
+       {"label": "Ignore it", "effects": [{"do": "fake", "room": "event", "shareOfProgress": 0.08}]}
+     ], "default": 1},
+    {"id": "spareGpus", "since": "R0", "label": "good news", "title": "Spare GPUs overnight",
+     "when": {"on": "roomsAtTier", "tier": 1, "gte": 1},
+     "body": "A partner lab has idle hardware tonight.",
+     "choices": [
+       {"label": "Take them", "effects": [{"do": "gain", "incomeSec": 60}], "toast": "+{amount} compute"}
+     ], "default": 0},
+    {"id": "council", "since": "R0", "label": "humans", "title": "An expert council offers to help",
+     "when": {"on": "roomsAtTier", "tier": 3, "gte": 3},
+     "body": "Real-world checks: slow, but trustworthy.",
+     "choices": [
+       {"label": "Accept", "effects": [{"do": "grounding", "add": 5, "perExpert": 1}], "toast": "+{amount} grounding"}
+     ], "default": 0},
+
+    {"id": "heatwave", "since": "R1", "act": 2, "label": "weather", "title": "Heatwave",
+     "when": {"all": [{"on": "roomBuilt", "room": "servers"}, {"on": "season", "is": "summer"}]},
+     "body": "The water company is cutting mains pressure for ten minutes. The racks will run hot.",
+     "choices": [
+       {"label": "Pay for a tanker", "effects": [{"do": "spend", "incomeSec": 40, "orToast": "Not enough to pay the tanker."}],
+        "toast": "The tanker is here. The racks stay cool."},
+       {"label": "Slow the racks", "effects": [{"do": "buff", "stat": "mainsWater", "mul": 0.5, "sec": 600}, {"do": "buff", "stat": "compute", "mul": 0.8, "sec": 600}],
+        "toast": "Racks throttled until it cools down."}
+     ], "default": 1,
+     "basis": "IEA data-centre electricity and cooling demand", "source": "https://www.iea.org/reports/energy-and-ai",
+     "comment": "season: an optional weather getter from the Round 4 weather work. Without it, use a seeded 1-in-4 chance."},
+    {"id": "datasetOffer", "since": "R1", "act": 2, "label": "offer", "title": "A cheap dataset",
+     "when": {"on": "roomBuilt", "room": "data"},
+     "body": "A broker offers a huge scraped set for almost nothing. Nobody can say where it came from.",
+     "choices": [
+       {"label": "Buy it", "effects": [{"do": "data", "supplySec": 600}, {"do": "buff", "stat": "pressure", "mul": 1.15, "sec": 900}],
+        "toast": "Plenty of data. Some of it is junk."},
+       {"label": "Decline", "effects": [], "toast": "Declined. The broker will find someone else."}
+     ], "default": 1},
+    {"id": "leakedTests", "since": "R1", "act": 3, "label": "leak", "title": "Test set leaked",
+     "when": {"on": "roomBuilt", "room": "evals"},
+     "room": "random",
+     "body": "The {room} test set is online. The model has almost certainly seen it.",
+     "choices": [
+       {"label": "Refresh it", "effects": [{"do": "spend", "incomeSec": 60, "orToast": "Not enough to write new tests."}, {"do": "heldOut", "room": "event", "refresh": true}],
+        "toast": "New held-out tests, never seen."},
+       {"label": "Ignore it", "effects": [{"do": "heldOut", "room": "event", "leak": 1}]}
+     ], "default": 1,
+     "basis": "fresh test copies score lower", "source": "https://arxiv.org/abs/2405.00332"},
+    {"id": "paperDeadline", "since": "R1", "act": 3, "label": "deadline", "title": "Paper deadline tonight",
+     "when": {"all": [{"on": "roomsAtTier", "tier": 2, "gte": 1}, {"on": "fakeShare", "gt": 0.02}]},
+     "body": "The results look great. Publishing now pays well. Checking them first means missing the deadline.",
+     "choices": [
+       {"label": "Publish", "effects": [{"do": "gain", "incomeSec": 90}, {"do": "auditRisk", "add": 0.25}],
+        "toast": "Published. Everyone wants to read it."},
+       {"label": "Check first", "effects": [{"do": "audit", "voluntary": true}],
+        "toast": "Checked. Some of it was real."}
+     ], "default": 1},
+    {"id": "graderBurnout", "since": "R1", "act": 3, "label": "staff", "title": "The graders want a day off",
+     "when": {"on": "hired", "staff": "graders", "gte": 10},
+     "body": "They have been staring at attempts for weeks. Accuracy is slipping.",
+     "choices": [
+       {"label": "Give them the day", "effects": [{"do": "buff", "stat": "humanJudging", "mul": 0.5, "sec": 300}, {"do": "buff", "stat": "humanJudging", "mul": 1.2, "sec": 1800, "after": 300}],
+        "toast": "Quiet office today. Sharp eyes tomorrow."},
+       {"label": "Push on", "effects": [{"do": "buff", "stat": "humanAccuracy", "mul": 0.9, "sec": 1200}],
+        "toast": "They stay. They miss more."}
+     ], "default": 1},
+    {"id": "moreCompute", "since": "R2", "act": 4, "label": "request", "title": "The model asks for more compute",
+     "when": {"on": "roomsAtTier", "tier": 3, "gte": 1},
+     "body": "It wants spare cycles to \"check its own work\". It has been right about this kind of thing before.",
+     "choices": [
+       {"label": "Grant it", "effects": [{"do": "buff", "stat": "judging", "mul": 1.25, "sec": 900}, {"do": "buff", "stat": "pressure", "mul": 1.2, "sec": 900}],
+        "toast": "Granted. It is checking itself now."},
+       {"label": "Refuse", "effects": [], "toast": "Refused. It did not argue."}
+     ], "default": 1},
+    {"id": "inspector", "since": "R2", "act": 4, "label": "the registry", "title": "An inspector is at the door",
+     "when": {"on": "regulatorLine"},
+     "body": "We passed the Registry's line of {line}. The inspector wants to see the books and the bench logs.",
+     "fill": {"line": "regulator.lineText, or strictLineText under the Strict regulator trait"},
+     "choices": [
+       {"label": "Open the books", "effects": [{"do": "pause", "sec": 60}, {"do": "inspection", "honestPays": {"incomeSec": 180}, "fakeCost": "audit"}],
+        "toast": "The inspector is going room by room.", "note": "inspected"},
+       {"label": "Ask for a later date", "effects": [{"do": "auditRisk", "add": 0.4}, {"do": "schedule", "event": "inspector", "afterSec": 900}],
+        "toast": "Postponed. They will be back."}
+     ], "default": 1,
+     "fiction": "The Compute Registry is invented (owner decision)."},
+    {"id": "interpFinding", "since": "R2", "act": 4, "label": "finding", "title": "A part that only fires under test",
+     "when": {"on": "roomBuilt", "room": "interp"},
+     "room": "random",
+     "body": "In the {room} model, the lab found a part that lights up only when the grader is watching.",
+     "choices": [
+       {"label": "Retrain the room", "effects": [{"do": "progress", "room": "event", "mul": 0.9}, {"do": "labels", "room": "event", "add": 40}],
+        "toast": "Retrained. Slower, and more honest."},
+       {"label": "Note it", "effects": [{"do": "fake", "room": "event", "shareOfProgress": 0.04}],
+        "toast": "Noted. It is still in there."}
+     ], "default": 1,
+     "basis": "pressure on a monitor teaches hiding", "source": "https://openai.com/index/chain-of-thought-monitoring/"},
+    {"id": "gridQueue", "since": "R2", "act": 4, "label": "power", "title": "The grid connection queue",
+     "when": {"all": [{"on": "shortage", "res": "power"}, {"on": "generators", "gte": 3}]},
+     "body": "More power from the grid is months away. The utility will move us up the queue, for a price.",
+     "choices": [
+       {"label": "Pay to jump it", "effects": [{"do": "spend", "incomeSec": 120, "orToast": "Not enough to jump the queue."}, {"do": "gridBoost", "mw": 30}],
+        "toast": "Connected. 30 more MW from the grid."},
+       {"label": "Build generators", "effects": [{"do": "discount", "buy": "generators", "mul": 0.5, "count": 2}],
+        "toast": "The next two generators are half price."}
+     ], "default": 1,
+     "basis": "data-centre demand outpacing grid connections", "source": "https://www.iea.org/reports/energy-and-ai"},
+    {"id": "reactor", "since": "R3", "era": 1, "label": "power", "title": "An old reactor, for sale",
+     "when": {"on": "era", "gte": 1},
+     "body": "A closed nuclear plant could be restarted to power the lab alone. It takes years. The Machine says months.",
+     "choices": [
+       {"label": "Restart it", "effects": [{"do": "spend", "incomeSec": 300, "orToast": "Not enough, even now."}, {"do": "gridBoost", "mw": 800, "afterSec": 1200}],
+        "toast": "Restart under way. Power in twenty minutes."},
+       {"label": "Not yet", "effects": []}
+     ], "default": 1,
+     "basis": "a 20-year deal to restart a nuclear unit for data-centre power",
+     "source": "https://wnn.world-nuclear.org/articles/constellation-to-restart-three-mile-island-unit-powering-microsoft"},
+    {"id": "unasked", "since": "R3", "era": 2, "label": "the machine", "title": "A design nobody asked for",
+     "when": {"on": "era", "gte": 2},
+     "body": "The Machine has drawn up a better radiator. Nobody asked it to. It works.",
+     "choices": [
+       {"label": "Build it", "effects": [{"do": "buff", "stat": "cooling", "mul": 1.3, "sec": 0}, {"do": "buff", "stat": "pressure", "mul": 1.05, "sec": 0}],
+        "toast": "Built. The racks run cooler."},
+       {"label": "File it", "effects": [], "toast": "Filed with the others."}
+     ], "default": 1,
+     "comment": "CONTENT.md drafted this as a whisper with no choice. Whispers never appear in pop-ups (WHISPER.md rule 4), so the event is ordinary gameplay and the whisper stays in the log (w.report). \"Filed with the others\" is the only hint. sec 0 means permanent for the run."}
+  ]
+}
