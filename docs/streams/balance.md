@@ -70,3 +70,7 @@ Please review the card stack in `src/ui/bench.ts` (`drawCard`, `stamp`, `verdict
 ### R11. The talent pool on screen (lab visuals: `src/ui/panels.ts`)
 
 `talent(s)` in `src/sim/logic.ts` returns `{ cap, hired, mult }`: researchers will only join up to `cap`; `mult` < 1 means fake progress is shrinking the pool. The researcher row's description already says "Talent pool: 9 of 11 hired" or, when full, why no one is left. Please show `hired/cap` in the staff gauge (for example `staff 9/11 · $…`), with the cap in the bad colour while `mult < 1`. No layout change.
+
+### R12. Researchers' roles, per person (lab visuals: `src/ui/people.ts`)
+
+`roles(s)` in `src/sim/logic.ts` returns one `{ k, role }` per researcher (k is the training room they were hired into; role is `runs`, `grading`, `redteam`, `evals`, `curating`, `interp`, `mentoring` or `watching`), in a stable order, so person n keeps a role until automation or a new room moves them. `ROLE_INFO[role]` is a short line for a tooltip or the room sheet. `derive(s).roles` has the counts. Please send each person where the job is: runs at their room's desks; grading to the grading office; red-teaming and evals to the room they test (k) with a laptop; curating to the data archive; interpretability to the server room; mentoring between training rooms; watching to the machine hall. A walk happens only when a role changes (motion with a reason). The room sheet could list "8 researchers: 2 on runs, 6 moved on (3 grading, …)".
