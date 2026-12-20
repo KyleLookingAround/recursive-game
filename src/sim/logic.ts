@@ -583,8 +583,13 @@ export function record(s: State) {
     audits: s.audits, auditsMax: HONEST.audits, crunches: s.crunches, crunchesMax: HONEST.crunches, ending: ending(s) };
 }
 
-export const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
-/** A number for the screen: 2.50K, 1.23Qa, then 1.23e36 and up (a Decimal past 1e308 too: 4.56e1234). */
+/** Suffixes for thousands to septillions. Past them numbers switch to e-notation: the octillion suffix "Oc"
+ *  read as cents ("$52.10c", Round 5), so no suffix may end in a lowercase c or hold a letter that reads as a
+ *  digit (tests/fmt.test.ts). tools/playtest/helpers.py reads prices with this same table. */
+export const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp'];
+/** Where e-notation starts: 1e27, one step past the last suffix. */
+export const SUF_END = Math.pow(1000, SUF.length);
+/** A number for the screen: 2.50K, 1.23Qa, 4.56Sp, then 5.21e28 and up (a Decimal past 1e308 too: 4.56e1234). */
 export function fmt(val: Num): string {
   if (typeof val !== 'number') { const d = big(val); if (!Number.isFinite(d.mantissa) || !Number.isFinite(d.exponent)) return d.mantissa < 0 ? '-∞' : '∞';
     if (d.exponent < 300) return fmt(d.toNumber()); if (d.mantissa < 0) return '-' + fmt(d.neg());
@@ -593,7 +598,7 @@ export function fmt(val: Num): string {
   if (!isFinite(n)) return '∞'; if (n < 0) return '-' + fmt(-n);
   if (n < 10) return n.toFixed(n < 1 ? 2 : 1).replace(/\.0$/, '');
   if (n < 1000) return Math.floor(n).toString();
-  if (n >= 1e36) return n.toExponential(2).replace('+', '');
   const e = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)), v = n / Math.pow(1000, e);
+  if (n >= SUF_END || Math.floor(v) >= 1000) return n.toExponential(2).replace('+', '');
   return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + SUF[e];
 }

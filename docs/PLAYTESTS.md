@@ -75,3 +75,4 @@ Fixed in v5.3:
 The Round 5 panel and summary are in `docs/playtests/round5-panel.md` and `round5-summary.md`.
 
 - An early return now shows that time passed: the 12 min save (server room built, nothing automated) opened after 3 h away shows "Welcome back. 3h 00m banked: about 9m at ×20 once a room runs itself." and the chip "bank 3h 00m · locked" above the lab. Nothing else moves. Fast-forward stays locked until a room runs itself, because before that a fast hour buys almost nothing.
+- The ending's HUD now reads `$4.73e28`, `+1.03e27/s` and `1.05e30` capability, where it read `$47.30c` and `1.05No`. It fits the money slot at 390 px (the `ui save330m` clip check and the `ending` golden, re-accepted after looking).

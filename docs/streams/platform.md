@@ -48,6 +48,11 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 - Fast-forward unlocks at the first automation (`s.st.some(x => x.auto > 0)`): before it the lab only moves when the player does, so ×20 would buy almost nothing (3 h at ×20 on the 12 min save gives about $1K). Time away is never silent, though (Round 5's blocker): from the first return the welcome-back toast says how much was banked and what it buys ("3h 00m banked: about 9m at ×20 once a room runs itself."), and the chip shows "bank 3h 00m · locked" in its reserved slot (tap: why). `tests/ui_check.py` (`ui return`) opens the 12 min save after 3 h away and fails without both, or if anything else moves.
 - The "while you were away" sheet is gone: `src/ui/main.ts` no longer imports `src/ui/away.ts`, so its offline simulation never runs.
 
+### Round 5 fixes
+
+- **Early return** (fix 1): see Banked time above.
+- **Number suffixes** (fix 6): `SUF` in `src/sim/logic.ts` ends at `Sp`; from `SUF_END` (1e27) `fmt()` writes e-notation. `tests/fmt.test.ts` guards the table (no trailing lowercase c, no letter that reads as a digit) and checks every power of ten up to 1e40.
+
 ### One-command entry points
 
 `npm run playtest`, `npm run golden`, `npm run balance` (and `npm run icons`); `docs/PLAYTESTS.md` lists them.

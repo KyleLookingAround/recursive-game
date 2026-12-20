@@ -36,6 +36,7 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 From `docs/playtests/round5-summary.md`:
 
 - Fix 1 (blocker), an early return shows nothing: done. The welcome-back line and a locked bank chip show from the first return; guard `ui return` in `tests/ui_check.py`.
+- Fix 6, the octillion suffix reads as cents: done. Suffixes end at `Sp`; e-notation from 1e27 (`$4.73e28`). `tests/fmt.test.ts` fails on a suffix ending in a lowercase c or holding a letter that reads as a digit.
 
 ## Backlog (rough priority)
 
@@ -50,7 +51,7 @@ From `docs/playtests/round5-summary.md`:
 9. GPU generations could show visually (rack colour by generation).
 10. More environment: weather, people leaving at night or arriving in the morning, a car park that fills with staff count.
 11. Engagement ideas from research: a visible "next goal" line, milestone achievements, and a post-game prestige ("a new lab, with what the Machine taught you").
-12. Number suffixes past trillions (`Oc` octillion reads like `0c` in JetBrains Mono): consider switching to scientific notation from 1e15, or a player setting.
+12. ~~Number suffixes past trillions~~: done in Round 5's fixes. Suffixes stop at `Sp` (septillions); from 1e27 numbers read in e-notation (`5.21e28`), so `Oc` no longer reads as cents. A player setting for e-notation earlier is still open.
 13. "Keep going" after the ending grows on its own rule (`docs/BALANCE.md`, "After the ending") but has no content: it is the place for universes and lessons (`docs/ideas/GROWTH.md`, layer 1).
 
 ## Testing, balance and content tooling to build (approved 20 Dec 2026)
