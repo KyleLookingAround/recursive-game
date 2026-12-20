@@ -3,7 +3,8 @@
 
 1. src/sim/ and src/data/ name no DOM or browser globals (document, window, localStorage and the like). The rules stay pure.
 2. src/sim/ and src/data/ import only files in their own folder and node: modules: they never depend on the screen.
-   Two pure exceptions: src/data/ may load content/*.json, and src/sim/ may import src/data/ (content types and data).
+   Three pure exceptions: src/data/ may load content/*.json, src/sim/ may import src/data/ (content types and data),
+   and src/sim/num.ts, alone, imports break_infinity.js (big numbers, architecture decision 4).
 3. No Math.random outside a line ending `// cosmetic`, in any game source (in src/sim/ and src/data/, not even there). Game-changing
    draws use rand(s) (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in src/sim/logic.ts.
 4. No hex colour outside the colour token block in src/ui/colours.ts, in any screen source (src/**/*.ts, *.css,
@@ -98,7 +99,8 @@ def check_imports():
             spec = m.group(1)
             own = spec.startswith('./') and '/' not in spec[2:]
             pure = (path.startswith('src/data/') and re.fullmatch(r'\.\./\.\./content/\w+\.json', spec)) or \
-                   (path.startswith('src/sim/') and re.fullmatch(r'\.\./data/\w+\.ts', spec))
+                   (path.startswith('src/sim/') and re.fullmatch(r'\.\./data/\w+\.ts', spec)) or \
+                   (path == 'src/sim/num.ts' and spec == 'break_infinity.js')
             if not (spec.startswith('node:') or own or pure):
                 ln = src.count('\n', 0, m.start(1)) + 1
                 problems.append(f"{path}:{ln}: imports '{spec}'; {os.path.dirname(path)} may import only its own files and node: modules")

@@ -216,7 +216,7 @@ async def scene(browser, url, name, save):
                 await p.step(4)
                 problems += [f'{name} sheet {rid}: {m}' for m in await p.ev(CLIP, ['#sheet'])]
                 before = await p.ev(BOXES)
-                await p.ev("()=>{__g().s.c=1e300;}")
+                await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e300);}")  # money is a Decimal: make one from its class
                 await p.step(14)
                 await p.ev("()=>{const b=[...document.querySelectorAll('#sheet button.up')].find(b=>!b.disabled);b&&b.click()}")
                 await p.step(14)
@@ -250,7 +250,7 @@ async def camera(browser, saves):
     # a new game: money makes plots appear; the camera must not rescale
     p = await open_page(browser, None, None, True)
     s0 = await p.ev("()=>__g().cam.s")
-    await p.ev("()=>{const s=__g().s;s.c=1e6;s.st[0].T=20;s.rv.servers=true}")
+    await p.ev("()=>{const s=__g().s,N=s.c.constructor;s.c=new N(1e6);s.st[0].T=new N(20);s.rv.servers=true}")
     await p.step(180)
     s1 = await p.ev("()=>__g().cam.s")
     if abs(s1 - s0) > 1e-6:
@@ -274,7 +274,7 @@ async def camera(browser, saves):
     await p.ctx.close()
     # a late lab with the bench open: a room built at the bottom is brought up above the bench
     p = await open_page(browser, None, saves[90], True)
-    await p.ev("()=>{__g().s.c=1e30;openSite('s5')}")
+    await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30);openSite('s5')}")
     await p.step(2)
     await p.ev("()=>document.getElementById('siteBtn').click()")
     await p.step(90)

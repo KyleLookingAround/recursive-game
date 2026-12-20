@@ -2,6 +2,7 @@
 // An event whose effects the game doesn't support yet is not offered (content for later releases stays dormant).
 import { audit, built, caughtCheat, clamp, derive, fmt, passedCheat } from '../sim/logic.ts';
 import { triggered } from '../sim/triggers.ts';
+import { Decimal } from '../sim/num.ts';
 import { EVENT_DEFS, EVENT_TIMING, REGULATOR } from '../data/content.ts';
 import type { Effect, LabEventDef } from '../data/types.ts';
 import { buzz, toast } from './modals.ts';
@@ -20,17 +21,17 @@ export function maybeEvent(dt: number){if(evCur||document.hidden||!s.rv.events)r
   $('evc').innerHTML='<div class="k">'+e.label+'</div><h4>'+fill(e.title)+'</h4><p>'+fill(e.body)+'</p><div class="bbtns"><button class="bb go" id="evA" style="grid-column:auto">'+e.choices[0].label+'</button>'+(e.choices[1]?'<button class="bb" id="evB">'+e.choices[1].label+'</button>':'')+'</div><div class="tb"><i id="evT"></i></div>';
   $('evc').classList.add('show');buzz(15);$('evA').onclick=()=>endEvent(0);if(e.choices[1])$('evB').onclick=()=>endEvent(1);}
 /** Apply a choice's effects in order. Returns the {amount} for its toast, or null if a spend failed (its orToast shown). */
-function apply(e: LabEventDef,effects: Effect[]): string | null {let amount='';const G=derive(s),inc=(sec: number)=>Math.max(5,G.gross)*sec;
+function apply(e: LabEventDef,effects: Effect[]): string | null {let amount='';const G=derive(s),inc=(sec: number)=>Decimal.max(5,G.gross).mul(sec);
   const room=(r: string)=>r==='event'?(evK!=null?s.st[evK]:null):s.st[TK.findIndex(t=>t.id===r)]||null;
   for(const f of effects){switch(f.do){
-    case 'spend':{const c=inc(f.incomeSec);if(s.c<c){if(f.orToast)toast(f.orToast);return null;}s.c-=c;break;}
-    case 'gain':{const v=inc(f.incomeSec);s.c+=v;amount=fmt(v);break;}
+    case 'spend':{const c=inc(f.incomeSec);if(s.c.lt(c)){if(f.orToast)toast(f.orToast);return null;}s.c=s.c.sub(c);break;}
+    case 'gain':{const v=inc(f.incomeSec);s.c=s.c.add(v);amount=fmt(v);break;}
     case 'audit':audit(s,!!f.voluntary);break;
     case 'pause':s.pause=Math.max(s.pause,f.sec);break;
     case 'graders':s.bots=(s.bots||0)+f.perRoom*built(s).length;break; // automated graders, per training room
     case 'labels':if(f.perRoom!=null)built(s).forEach(x=>{x.labels=Math.max(f.min??0,x.labels+f.perRoom!);});else{const x=f.room?room(f.room):null;if(x)x.labels=Math.max(f.min??0,x.labels+(f.add||0));}break;
-    case 'fake':{const x=room(f.room);if(x){const v=x.T*f.shareOfProgress;x.P+=v;s.hacked+=v;}passedCheat(s);break;} // a cheat let through
-    case 'progress':{const x=room(f.room);if(x){const lost=x.T*(1-f.mul);x.T-=lost;x.P=Math.max(x.T,x.P-lost);}break;}
+    case 'fake':{const x=room(f.room);if(x){const v=x.T.mul(f.shareOfProgress);x.P=x.P.add(v);s.hacked=s.hacked.add(v);}passedCheat(s);break;} // a cheat let through
+    case 'progress':{const x=room(f.room);if(x){const lost=x.T.mul(1-f.mul);x.T=x.T.sub(lost);x.P=Decimal.max(x.T,x.P.sub(lost));}break;}
     case 'grounding':{const v=f.add+(f.perExpert||0)*s.experts;s.R+=v;amount=fmt(v);break;}
     case 'data':s.data=clamp((s.data||0)+G.dSupply*f.supplySec,0,G.dCap);break;
     default:break;}}
