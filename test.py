@@ -146,6 +146,52 @@ async def save_codes(browser, url, save):
     return not errors
 
 
+async def offline(browser):
+    """Installable and offline: serve the build under /recursive-game/ (as GitHub Pages does), let the service
+    worker install, then go offline and reload: the game must load and play. Also checks the manifest parses."""
+    import functools, http.server, shutil, tempfile, threading
+    root = tempfile.mkdtemp()
+    shutil.copytree(os.path.join(HERE, 'dist'), os.path.join(root, 'recursive-game'))
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    handler = functools.partial(Quiet, directory=root)
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{srv.server_address[1]}/recursive-game/'
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    try:
+        await page.goto(url)
+        await page.evaluate("()=>navigator.serviceWorker.ready")
+        await page.reload()  # now the worker controls the page and has cached it
+        if not await page.evaluate("()=>!!navigator.serviceWorker.controller"):
+            errors.append('no service worker controls the page')
+        cdp = await ctx.new_cdp_session(page)
+        man = await cdp.send('Page.getAppManifest')
+        if man.get('errors') or '"Recursive"' not in man.get('data', ''):
+            errors.append(f"manifest: {man.get('errors') or 'not found'}")
+        await ctx.set_offline(True)
+        await page.reload()
+        await page.wait_for_timeout(1000)
+        await page.evaluate("()=>closeSheet()")
+        t0 = await page.evaluate("()=>__g().s.t")
+        await page.wait_for_timeout(2000)
+        if await page.evaluate("()=>__g().s.t") <= t0 + 1:
+            errors.append('offline, the game clock is stuck')
+    except Exception as e:  # a failed load offline shows up here
+        errors.append(str(e).splitlines()[0])
+    await ctx.close()
+    srv.shutdown()
+    shutil.rmtree(root, ignore_errors=True)
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'offline    under /recursive-game/, service worker, manifest  {status}')
+    return not errors
+
+
 async def main():
     from playwright.async_api import async_playwright
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
@@ -168,6 +214,10 @@ async def main():
     print('type check: ok (strict)')
     url = build()
     print('build: ok')
+    icons = subprocess.run(['python3', 'tools/icons.py', '--check'], cwd=HERE, text=True, capture_output=True)
+    print(icons.stdout.strip())
+    if icons.returncode:
+        sys.exit(1)
     ok = True
     if '--sims' in sys.argv:
         ok &= balance()
@@ -180,6 +230,7 @@ async def main():
             ok &= await check(browser, url, f'save{m}m', save=save)
             if m == 90:
                 ok &= await save_codes(browser, url, save)
+        ok &= await offline(browser)
         await browser.close()
     golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
     ok &= subprocess.run(golden, cwd=HERE).returncode == 0
