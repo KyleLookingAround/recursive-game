@@ -44,6 +44,19 @@ the visible lab or over the room it announces.
 - Cars, shifts and night were already in; weather still waits for a rule (V2). The heatwave event is a candidate.
 - The frame check now fails plainly when the 330 minute save does not load, instead of timing the intro sheet.
 
+### Data halls and the substation (20 Dec 2026)
+
+- The campus sits south of the lab: three hall plots (6x6 tiles) and the substation's yard below them, drawn as empty
+  pads from the start. The auto camera fits the lab as before (`FIT`); the pan limit (`WORLD`) now reaches the campus,
+  so nothing jumps when a hall comes online. A toast says so ("Data hall 2 is online, south of the lab.").
+- A hall fills with racks of the current generation, 8 per row, with the server room's blink, heat halo and red power
+  lights. Tapping a hall opens the servers sheet.
+- Lines, each moving only with its rate: power from the substation up the west lawn (pylons) to the power room and
+  along a busbar to each hall (orange dashes, red and still when power is short); cooling water from the cooling plant
+  to each hall (blue, red and still when cooling is short); fibre up the east side with a teal pulse rate set by the
+  compute in use.
+- `ui_check` checks that a hall coming online leaves the camera where it was and that tapping a hall answers servers.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
@@ -93,8 +106,8 @@ The owner's rule is that rain falls only when it tops up the water supply. There
 stays out. If a rain mechanic is wanted, expose `G.rain` (0..1, how hard) and the water it adds; the sketch in
 `sketches/weather.ts` is ready to draw against it.
 
-### V3. Data halls (balance, later)
+### V3. Data halls (balance, optional)
 
-The owner wants the servers in their own buildings as racks grow. The page needs, from the rules: how many data
-halls exist (`s.halls` or derived from racks), racks per hall, and whether a hall's plot is open. The plots will be
-drawn empty from the start so the camera never moves.
+Built from the racks alone for now (`src/ui/campus.ts`): the server room shows 24 racks and hall i comes online when
+racks pass 24 + 40·i. If balance wants halls to be bought or to change the rules (a hall's own cooling, a cap), export
+`hallsOpen(s)` and `HALL_RACKS` from `src/sim/logic.ts` and the page will use them.
