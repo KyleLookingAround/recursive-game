@@ -1,6 +1,6 @@
 # Recursive: dev notes
 
-An idle game about recursive self-improvement (RSI): train an AI in a lab until it can train itself. It was inspired by bycloud's video "The Fundamental Bottleneck of Recursive Self-Improvement". It runs in the browser, phone first. It does not need to be a single self-contained file: split it into separate files, modules or a proper build (for example Vite) whenever that helps. Builds have also been shown as a claude.ai artifact.
+An idle game about recursive self-improvement (RSI): train an AI in a lab until it can train itself. It was inspired by bycloud's video "The Fundamental Bottleneck of Recursive Self-Improvement". It runs in the browser, phone first. It does not need to be a single self-contained file: split it into separate files, modules or a proper build (for example Vite) whenever that helps.
 
 These notes are for whoever works on it next, a person or a session. Read them before you change anything.
 
