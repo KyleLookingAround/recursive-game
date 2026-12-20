@@ -1,0 +1,188 @@
+# content/
+
+Game content as plain JSON, kept apart from the rules (architecture decision 2). The TypeScript port loads these files and wraps them in types; a content drop edits only this folder and never touches rule code.
+
+| File | What it holds | Count |
+|---|---|---|
+| `notes.json` | lab notes: the shipped story notes, sourced "real world" field notes, notes for new rooms, the compute counter, and the one-line records shown for achievements | 93 |
+| `whispers.json` | the whisper track (`docs/ideas/WHISPER.md`), its rules, and a reserve held back for later releases | 23 + 10 reserve |
+| `milestones.json` | milestones (toast, note, Stats row) and achievements (Stats tab) | 13 + 18 |
+| `events.json` | lab events with their choices and effects, and the fictional regulator | 16 |
+| `tasks.md` | spec for the bench task of every new room, era, pool room and depth task (for the code stream; not loaded) | 8 + 5 + 10 + 4 |
+| `arc.json` | 40 ARC-AGI-1 tasks with every grid 10 × 10 or smaller, made by `tools/data/arc.py` | 40 |
+| `CREDITS.md` | every outside source and licence | |
+
+## Rules for every file
+
+- **Ids are permanent.** Once an id ships, it is never renamed, reused or deleted, because saves, the notes log, the cheat log and achievements refer to it. To retire something, set `"retired": "R3"` (the release that retired it); the game hides it but keeps loading saves that point at it.
+- **Id style.** Notes: camelCase (`fieldBoat`). Whispers: `w.` + name. Milestones: `m.` + name. Achievements: `a.` + name. Events: camelCase. Room ids (used inside triggers): short lowercase (`code`, `arc`, `labsci`), matching the task ids in the code.
+- **`since`** is the release that adds the item: `R0` for content moved over from the shipped game, `R1` to `R6` as in `docs/ideas/GROWTH.md`. The port ignores items whose `since` is later than the current release, so content can be drafted ahead.
+- **Text.** Plain UK English, short, no markup. Notes are at most 140 characters (`maxLength` in `notes.json`) so they fit the log slot without wrapping past two lines. Toasts are at most 48. Placeholders are `{name}`, and each item that uses one lists what fills it in `fill`.
+- **Real facts** carry a `source` with `url`, `title`, `by`, `year`, and `checked` (the date someone confirmed the line says only what the source says). `supports` paraphrases the part of the source the line relies on; `resolved` records a fact check; `check` flags anything not confirmed first-hand.
+- **Fiction** that could be mistaken for fact carries a `fiction` field saying so.
+- **Comments** go in a `comment` field; JSON has no comments.
+- **Never** mention the tools used to make the game in any file here.
+
+## Triggers
+
+Every `when` is a trigger: one condition object, or a combination. Content never contains code. Each name is a getter the port implements once.
+
+```json
+{"on": "roomsAtTier", "tier": 3, "gte": 3}
+{"all": [{"on": "machine"}, {"not": {"on": "audits", "gte": 1}}]}
+{"any": [{"on": "roundsGraded", "gte": 2}, {"on": "money", "gte": 40}]}
+```
+
+- **Combinators:** `all` (every condition), `any` (at least one), `not` (one condition, negated).
+- **Comparisons:** `gte`, `gt`, `eq`, `is`. A trigger with no comparison is true once the thing has happened.
+- **Edge:** content fires the first time its trigger becomes true, once per save (notes, whispers, milestones) or whenever true and due (events, which also wait for the event timer).
+
+| Trigger | Fields | True when | Shipped equivalent |
+|---|---|---|---|
+| `start` | | a new game or universe begins | `note('start')` |
+| `roundsGraded` | `gte` | bench rounds submitted this run | `s.rounds` |
+| `benchRounds` | `gte` | bench rounds at the current depth | |
+| `handGraded` | `gte` | runs graded by hand, all time | `s.graded` |
+| `benchCatch` | `gte`, `room`, `roundsGte` | cheats caught on the bench (in `room`, if given; after `roundsGte` rounds, if given) | caught in `submit()`, `s.rounds>6` |
+| `catchStreak` | `gte` | cheats caught in a row without a miss | |
+| `money` | `gte` | money (shipped as `s.c`) | `s.c>=40` |
+| `hired` | `staff`, `gte` | staff of a kind hired (`res`, `graders`, `engineers`, `curators`, `experts`) | buy `res`, `graders` |
+| `roomBuilt` | `room` | a non-training room is built (`servers`, `power`, `break`, `data`, `cooling`, `hall`, `lounge`, `evals`, `redteam`, `interp`) | `e.type==='room'` |
+| `trainingRoomBuilt` | `room` | a training room is built (`maze`, `sort`, `arith`, `tower`, `circuit`, `fold`, `draw`, `kernel`, `code`, `arc`, `games`, `hand`, `translate`, `labsci`, `proof`, `forecast`) | `e.type==='build'` |
+| `trainingRooms` | `gte` | training rooms built | `built(s).length` |
+| `roomsAtTier` | `tier`, `gte` | rooms at automation tier or higher: 1 work, 2 search, 3 loop | `auto` events, `looping(s)` |
+| `roomLevel` | `room`, `gte` | a room's level (one level per 100× progress, or upgrade level for non-training rooms) | `G.sd[k].level` |
+| `buildingOpened` | `building` | a building is opened (`east` is the second building) | |
+| `act` | `gte` | the current act (1 to 5) | |
+| `audits` | `gte` | audits so far this run | `s.audits` |
+| `fakeShare` | `gt` | fake progress as a share of the total | `G.gap` |
+| `shortage` | `res` | a resource is short right now: `power` (`powerEff<1`), `water` (`coolEff<1`), `data` (stockpile empty) | `G.powerEff`, `G.coolEff` |
+| `crawlers` | `gte` | crawlers owned | `s.crawlers` |
+| `collapse` | `gt` | model collapse level | `G.collapse` |
+| `generators` | `gte` | generators owned | |
+| `chillers` | `gte` | chillers owned | |
+| `fullComputeNoChiller` | `gte` | minutes in a row at full compute with no chiller | |
+| `loopNoCollapse` | `gte` | minutes a looping room has run with anchor ≥ 1 | |
+| `heldOutLeak` | `gte` | held-out test sets that have leaked (evals division) | |
+| `heldOutRefreshed` | `gte` | held-out test sets refreshed | |
+| `interpStudies` | `gte` | interpretability studies run | |
+| `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | |
+| `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | |
+| `eventChosen` | `event`, `choice` | the player picked that choice of that event | |
+| `machine` | | the Machine is built | `s.machine` |
+| `era` | `gte` | the current era (5 is Omega) | `e.type==='era'` |
+| `ending` | `kind` | the ending is shown (`honest`, `mostly`, `fooled`, or any) | `showEnding` |
+| `benchMode` | `mode` | the bench is in a mode (`pairwise` once "which is better?" items start) | `benchMode()` |
+| `season` | `is` | the weather season, if the weather work exists (`summer`...) | |
+| `sinceNote` | `note`, `gte` | game minutes since a note was shown | |
+| `cheatLogComplete` | `rooms` | every cheat of the `core` rooms (the first run's 16) caught at least once | |
+| `universe` | `gte` | the current universe (1 is the first) | `s.gen + 1` |
+| `lessonsUnlocked` | `branch`, `gte` | lesson nodes bought in a branch | |
+| `evalPassed` | `eval`, `gte` | a named eval passed, or the number passed | |
+| `depth` | `gte` | the current recursion depth (1 is the first; `"last"` means the deepest that exists) | |
+| `creditsOpened` | | the credits screen is opened | |
+| `tapped` | `slot` | the player taps a reserved slot (`ending.author`) | |
+
+## notes.json
+
+```json
+{"id": "fieldBoat", "kind": "field", "since": "R2",
+ "when": {"on": "benchCatch", "room": "games", "gte": 1},
+ "text": "Real world: …",
+ "source": {"url": "…", "title": "…", "by": "OpenAI", "year": 2016, "checked": "2026-12-20"}}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | string | permanent |
+| `kind` | `story` \| `field` \| `lab` \| `record` | `story`: the director's first person. `field`: a "Real world:" fact, needs `source`. `lab`: the lab's voice citing research. `record`: the line shown beside an achievement in Stats, never in the log, so it has no `when` |
+| `since` | release | |
+| `when` | trigger | absent for `record` |
+| `text` | string | ≤ 140 characters |
+| `source` | object | required for `field` |
+| `was` | string | the shipped text, when a fact check changed a shipped note (`fieldEnergy`, `fieldWater`). The port shows `text`; `was` is for review |
+| `fiction` | string | set when the line is invented but could read as fact |
+
+The 36 shipped notes keep their ids and text exactly, except the two with `was`.
+
+## whispers.json
+
+`rules` restates `docs/ideas/WHISPER.md`'s rules of restraint and the numbers the checks enforce: `minGapDefault` (game minutes between whispers), `firstRunMin`/`firstRunMax` (8 to 16 in a first run), `perUniverseMax`. `places` lists where a whisper may appear; `never` lists where it may not. `threads` names the six threads.
+
+Each entry in `whispers`:
+
+| Field | Notes |
+|---|---|
+| `id` | `w.` + name, permanent |
+| `since` | release |
+| `layer` | `act1`…`act5`, `machine`, `era1`…`era4`, `omega`, `universe`, `depth`, `any` |
+| `thread` | a key of `threads` |
+| `place` | one of `rules.places`; `also` for a second place |
+| `slot` | the reserved slot it uses (`excuse`, `task`, `slowestRoom`, `pairwise`, `author`, `machineHall`, `lessonNode`) |
+| `when` | trigger |
+| `after` | a whisper id that must have been shown first |
+| `minGap` | game minutes since the last whisper (default `rules.minGapDefault`) |
+| `text` | the line, or `draw` (a drawer id for pictures), or `lines` (credits rows), or `byUniverse` (a map from universe number to text) |
+| `fill`, `fallback` | placeholder sources, and the text to use if they cannot be filled |
+| `detail` | how a non-text whisper looks or behaves |
+| `plain` | how the whisper reads to a player who never notices: the deniability check |
+| `countsTowardRate` | `false` for whispers outside the hourly rate (credits rows, the intro's drift) |
+| `replaces` | a note id this whisper stands in for |
+
+`reserve` holds threads not yet spent: `id`, `earliest` release, `thread`, `place`, `draft`, and `held` (why it waits) or `basis`. Move an entry into `whispers` (same id) when a release spends it, and record the release in `since`.
+
+## milestones.json
+
+Milestones toast, add their note to the log, and get a Stats row. Achievements are earned quietly into the Stats tab with a small toast; hidden ones show as `???` until earned, and whisper-adjacent ones have `"toast": null`.
+
+| Field | Notes |
+|---|---|
+| `id` | `m.`/`a.` + name, permanent |
+| `name` | Stats label |
+| `layer` (milestones) | act or era it belongs to |
+| `when` | trigger |
+| `toast` | ≤ 48 characters, or `null` |
+| `note` | a note id in `notes.json`. Milestones point at the story note shown at that moment, so a milestone never adds a second note; achievements point at a `record` note |
+| `hidden` | achievements only |
+
+## events.json
+
+`timing` holds the shipped event clock. `regulator` defines the fictional Compute Registry (name, line, strict line, rules).
+
+| Field | Notes |
+|---|---|
+| `id` | permanent |
+| `label` | the small lowercase kicker on the card (`anomaly`, `red team`) |
+| `title`, `body` | the card text; `body` may use `{room}`, `{cheat}`, `{line}` (see `fill`) |
+| `when` | trigger, checked when the event timer is due |
+| `room` | `random`: pick a built training room for `{room}` and for effects with `"room": "event"` |
+| `act` / `era` | where the event belongs in the run |
+| `choices` | one or two: `label`, `effects` (applied in order), optional `toast` (may use `{amount}`) and `note` (a note id to add) |
+| `default` | index of the choice taken when the timer runs out |
+| `basis`, `source` | the real-world background, if any |
+
+### Effects
+
+| Effect | Fields | Does |
+|---|---|---|
+| `spend` | `incomeSec`, `orToast` | pay N seconds of current income; if the lab can't, show `orToast` and skip the rest of the choice |
+| `gain` | `incomeSec` | gain N seconds of current income |
+| `audit` | `voluntary` | run an audit now (voluntary audits cost a pause, no reputation) |
+| `auditRisk` | `add` | add to the chance of an audit at the next check |
+| `pause` | `sec` | pause income for N seconds |
+| `inspection` | `honestPays`, `fakeCost` | the Registry's inspection: pays `honestPays` if fake progress is under 2% of real, otherwise applies `fakeCost` |
+| `graders` | `perRoom` | add automated graders to every built room |
+| `labels` | `perRoom` or `room`, `add`, `min` | change judge labels (judging sharpness) |
+| `fake` | `room`, `shareOfProgress` | add fake progress equal to a share of the room's progress |
+| `progress` | `room`, `mul` | multiply the room's real progress |
+| `grounding` | `add`, `perExpert` | add grounding, plus some per expert |
+| `data` | `supplySec` | add N seconds of current data supply to the stockpile |
+| `heldOut` | `room`, `refresh` or `leak` | refresh a room's held-out test set, or leak it further |
+| `buff` | `stat`, `mul`, `sec`, `after` | multiply a stat for `sec` seconds (0 = rest of the run), starting `after` seconds from now. Stats: `compute`, `pressure`, `judging`, `humanJudging`, `humanAccuracy`, `mainsWater`, `cooling` |
+| `gridBoost` | `mw`, `afterSec` | add grid power, after a delay |
+| `discount` | `buy`, `mul`, `count` | the next `count` purchases of `buy` cost `mul` as much |
+| `schedule` | `event`, `afterSec` | bring an event back after a delay |
+
+## arc.json
+
+Made by `python3 -I tools/data/arc.py` (seeded; rerun to refresh). Top level: `source`, `licence`, `notice` (the Apache 2.0 notice, which must be shown on the credits screen), `rules`, `counts`, and `tasks`. Each task: `id` (ARC's own id, permanent), `tier` (1 easier, 2 harder: used by the Abstraction room's level ladder), `kind` (`same`, `grow` or `shrink`: how the output's size relates to the input's), `train` (2 or 3 pairs of `input` and `output` grids) and `test` (one pair). Grids are arrays of rows of colour indices 0 to 9; 0 is the background.
