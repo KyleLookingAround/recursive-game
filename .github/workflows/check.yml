@@ -1,9 +1,10 @@
 # Rules, build, smoke tests, balance sims and golden screens on every push and pull request.
-# Golden screens: CI renders with the exact Chrome for Testing build that made the references
-# (tools/chrome-version, fetched by tools/chrome.sh) and installs the Ubuntu font packages the references
-# fall back to for symbols outside the page's own fonts (→ ✕ ∞ emoji and the like). Still report-only until
-# a CI run shows 0.000% on every view: the runner image carries extra fonts that could win a fallback.
-# See docs/streams/platform.md. Look at the golden report in the uploaded artifact.
+# Golden screens render with the exact Chrome for Testing build that made the references (tools/chrome-version,
+# fetched by tools/chrome.sh) and the repo's own font configuration (tools/golden-fonts/), which limits the
+# browser to six Ubuntu font packages installed below, so the runner's other fonts and settings can't change a
+# glyph. They run as their own step, marked continue-on-error until one run shows 0.000% on every view: then
+# delete that line and the step blocks. Locally, `npm run golden` (and test.py) always block.
+# See docs/streams/platform.md. The golden report is in the uploaded artifact.
 name: check
 on:
   push:
@@ -20,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Python packages and the fallback fonts the references use
+      - name: Install Python packages and the six font packages the golden screens read
         run: |
           pip install playwright==1.66.1 pillow
           sudo apt-get update
@@ -42,8 +43,11 @@ jobs:
         run: python3 tools/rules.py
       - name: Build
         run: npm run build
-      - name: Tests, sims and golden screens
-        run: python3 test.py --sims --golden-report-only
+      - name: Tests and sims
+        run: python3 test.py --sims --no-golden
+      - name: Golden screens
+        continue-on-error: true
+        run: python3 tools/golden.py --no-build
       - name: Upload screenshots and reports
         if: always()
         uses: actions/upload-artifact@v4

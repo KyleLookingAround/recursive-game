@@ -6,9 +6,25 @@ Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `s
 
 ### Golden screens in CI
 
-- The references are made with **Chrome for Testing 158.0.8127.88** (the build this machine runs as `/usr/bin/google-chrome`; its folder is named `chromium-1243`, but no Playwright release pins that exact build: 1.63.0 pins 1243 as 153.0.8010.12, 1.65.0 pins 158.0.8127.18). The version lives in one place, `tools/chrome-version`. `tools/chrome.sh` downloads that build from Google's Chrome for Testing bucket and prints its path. Rendering with the downloaded build gives **0.000% on all nine views** here, the same as the local Chrome. `tools/golden.py` prints the browser version and warns if it isn't the pinned one.
-- **Fallback fonts matter too.** The page's own Inter and JetBrains Mono cover Latin only (their `unicode-range`). Glyphs outside it (`→` in upgrade rows, `✕`, `∞`, `⤢`, emoji) fall back to system fonts. Experiments here: hiding the system Inter and JetBrains Mono changes `sheet-servers` by 0.22%; keeping only Inter, JetBrains Mono, DejaVu and Noto Color Emoji changes every view by 0.01–0.02%; FreeSerif and Liberation Sans are also used. So CI installs exactly those Ubuntu 24.04 packages: `fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation`.
-- **Still report-only.** The runner image has fonts this machine doesn't, and one of them could win a fallback. Drop `--golden-report-only` in `check.yml` once one CI run shows 0.000% on every view. The lasting fix is to stop depending on system fonts: see Requests.
+**What we know.** CI with the pinned Chrome 158.0.8127.88 and the apt fonts still differed 0.9–2.4% on all nine views, so the browser build isn't the cause. Experiments here:
+
+| Change here | Goldens |
+|---|---|
+| The downloaded Chrome for Testing build instead of the local one | 0.000% |
+| `--disable-gpu`, `--disable-gpu-rasterization`, SwiftShader ANGLE | 0.000% (headless already rasterises on the CPU) |
+| Only the six font packages, the stock rules and this machine's `conf.d` | 0.000% |
+| Only DejaVu, or no system rules | 2–4% on every view, like CI |
+| No system Inter and JetBrains Mono | 0.22% on `sheet-servers` |
+
+So what CI sees is **fontconfig**: which fonts exist and the order they're tried in. The page's own fonts cover Latin only, and anything else (`→ ✕ ∞ ⤢`, emoji, the `system-ui` part of the font stacks) is matched against the system. This machine also has a local "prefer Inter" rule. The runner image has many more fonts and different rules.
+
+**Done.** `tools/golden-fonts/fonts.conf` (plus `conf.d/`, copied from this machine's Ubuntu 24.04 configuration) is the golden screens' own font configuration. `tools/golden.py` launches the browser with `FONTCONFIG_FILE` pointing at it, so only six font packages are visible: `fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation`. CI installs those packages. With it, local renders are still 0.000% against the references, so nothing was re-accepted. `golden.py` warns if a package is missing.
+
+**Recommendation.**
+1. Push and look at the CI step "Golden screens". It runs on its own, with `continue-on-error: true`. If it shows 0.000% on every view, delete that one line and goldens block in CI.
+2. If it still differs, the next suspect is the CPU. Skia picks SIMD code paths by CPU, and this machine is a Xeon with AVX-512. That can't be pinned without a new tool, so keep the CI step non-blocking. `npm run golden` (and `test.py`) stay the blocking check, run by every session before it commits. CI keeps uploading the renders and `golden.html` as artifacts for review.
+3. Not recommended for now: rendering goldens inside the `mcr.microsoft.com/playwright` image. This machine has the docker client but no daemon, so sessions couldn't make or check references the same way. The image would become the only place goldens can be accepted, and it's a new outside dependency for the owner to approve.
+4. The lasting fix is still request 1 below: once the game's own fonts carry every glyph it draws, the system font set stops mattering for its text.
 
 ### Save export and import (decision 6)
 
