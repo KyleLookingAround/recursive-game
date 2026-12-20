@@ -1,6 +1,6 @@
 # Balance: current pacing
 
-There are no length targets. The game gets longer only as quality content is added (owner's decision, 20 Dec 2026). This table records the **current pacing**, measured by the headless sim (`node sim.js --seed N`), as a guard against changing it by accident.
+There are no length targets. The game gets longer only as quality content is added (owner's decision, 20 Dec 2026). This table records the **current pacing**, measured by the headless sim (`node src/sim/sim.ts --seed N`), as a guard against changing it by accident.
 
 `python3 test.py --sims` runs seeds 1 to 3, compares every number with this table, and fails if one is outside the tolerance or the outcome differs. It also runs seed 1 twice and fails unless both print the same.
 

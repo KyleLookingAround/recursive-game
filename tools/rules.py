@@ -7,14 +7,14 @@
    draws use rand(s) (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in src/sim/logic.ts.
 4. No hex colour outside the colour token block in src/ui/colours.ts, in any screen source (src/**/*.ts, *.css,
    *.html). Add a token to the block and use var(--name) in CSS or COL.name in code.
-5. (Until build.py goes) the old sources keep their rules too, and every string patch build.py makes matches at
-   most once.
+5. No CommonJS (`require(`, `module.exports`) in any .js or .ts file: package.json says "type": "module", so Node
+   would fail on it. Use import/export (or name a file .cjs if it truly must be CommonJS).
 
 Usage:  python3 tools/rules.py
 
-Covers: src/**, ui.html, parts/*.js, tasks_new.js, build.py
+Covers: src/**, and every .js and .ts file in the repo (rule 5)
 """
-import glob, io, os, re, sys
+import glob, os, re, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def files(*pats):
@@ -24,9 +24,10 @@ def files(*pats):
 SIM = files('src/sim/*.ts')
 PURE = SIM + files('src/data/*.ts')  # no DOM, no Math.random, imports only from their own folder
 SRC = files('src/**/*.ts', 'src/**/*.css', 'src/**/*.html')
-LEGACY = [p for p in ['ui.html', 'tasks_new.js', 'build.py'] if os.path.exists(os.path.join(HERE, p))] + files('parts/*.js')
-GAME = [p for p in SRC if p.endswith('.ts')] + [p for p in LEGACY if p != 'build.py']
-SCREEN = [p for p in SRC if not p.startswith(os.path.join('src', 'sim'))] + LEGACY
+GAME = [p for p in SRC if p.endswith('.ts')]
+SCREEN = [p for p in SRC if not p.startswith(os.path.join('src', 'sim'))]
+SKIP = ('node_modules', 'dist', '.git', '.claude', os.path.join('tests', 'out'))
+SCRIPTS = [p for p in files('**/*.js', '**/*.ts') if not p.startswith(SKIP)]
 TOKENS = os.path.join('src', 'ui', 'colours.ts')
 DOM = ('document window globalThis localStorage sessionStorage indexedDB navigator location history alert '
        'confirm prompt requestAnimationFrame cancelAnimationFrame setTimeout setInterval performance fetch '
@@ -103,7 +104,7 @@ def check_colours():
     for path in SCREEN:
         src = read(path)
         lo = hi = -1
-        if path in (TOKENS, 'ui.html'):
+        if path == TOKENS:
             if src.count(TOK_START) != 1 or src.count(TOK_END) != 1:
                 problems.append(f'{path}: needs exactly one colour token block, marked by its start and end comments')
             else:
@@ -115,58 +116,12 @@ def check_colours():
             problems.append(f'{path}:{ln}: hex colour {m.group(0)} outside the token block in {TOKENS}')
 
 
-class PStr(str):
-    """A string that records any replace() whose search text occurs more than once."""
-    hits = []
-
-    def replace(self, old, new, count=-1):
-        n = str.count(self, old)
-        if n > 1:
-            f, lines = sys._getframe(1), []
-            while f:
-                if f.f_code.co_filename == 'build.py':
-                    lines.append(f.f_lineno)
-                f = f.f_back
-            PStr.hits.append((lines[-1] if lines else 0, n, old))
-        return PStr(str.replace(self, old, new, count))
-
-    def __add__(self, o):
-        return PStr(str.__add__(self, o))
-
-    def __radd__(self, o):
-        return PStr(str.__add__(o, self))
-
-    def __getitem__(self, k):
-        return PStr(str.__getitem__(self, k))
-
-
-def check_patches():
-    """Run build.py's patches on the real sources, without writing anything."""
-    def fake_open(path, mode='r', *a, **k):
-        if 'w' in mode or 'a' in mode:
-            return io.StringIO()
-        f = open(os.path.join(HERE, path), mode, *a, **k)
-        text = f.read()
-        f.close()
-        return io.StringIO(text) if 'b' in mode else _Reader(text)
-
-    class _Reader:
-        def __init__(self, text):
-            self.text = text
-
-        def read(self):
-            return PStr(self.text)
-
-    cwd = os.getcwd()
-    os.chdir(HERE)
-    try:
-        exec(compile(read('build.py'), 'build.py', 'exec'), {'open': fake_open, '__name__': '__main__'})
-    except AssertionError as e:
-        problems.append(f'build.py: a patch no longer matches: {str(e)[:80]}')
-    finally:
-        os.chdir(cwd)
-    for ln, n, old in PStr.hits:
-        problems.append(f'build.py:{ln}: patch matches {n} times: {old[:60]!r}')
+def check_modules():
+    for path in SCRIPTS:
+        code = code_only(read(path))
+        for ln, line in enumerate(code.split('\n'), 1):
+            if re.search(r'(?<![\w.$])require\s*\(|\bmodule\.exports\b', line):
+                problems.append(f'{path}:{ln}: CommonJS; the repo is ES modules, so use import/export')
 
 
 def main():
@@ -174,8 +129,7 @@ def main():
     check_imports()
     check_random()
     check_colours()
-    if 'build.py' in LEGACY:
-        check_patches()
+    check_modules()
     if problems:
         print('rules: FAIL')
         for p in problems:

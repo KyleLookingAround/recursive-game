@@ -55,8 +55,8 @@ function rand(s) {                       // advances s.rng; returns [0, 1)
 
 | Guard | What it stops | Recursive today |
 |---|---|---|
-| Rules check (`tools/rules.py`) | DOM names in `logic.js`; `Math.random()` outside `// cosmetic` lines; colours outside one token block; a string patch in `build.py` that matches more than once | In, run first by `test.py` |
-| Build | A syntax error in any part | `build.py` plus the syntax check in `test.py` |
+| Rules check (`tools/rules.py`) | DOM names in `src/sim/` and `src/data/`; imports into them from outside; `Math.random()` outside `// cosmetic` lines; colours outside the token block in `src/ui/colours.ts`; CommonJS anywhere | In, run first by `test.py` |
+| Build | A type error or syntax error anywhere | `npm run check` (strict `tsc`) and `npm run build` (Vite), both run by `test.py` |
 | Smoke test | A page that fails to load, freezes, or has a room sheet that won't open | `test.py` |
 | Balance check | Pacing moving by accident | `test.py --sims` against `docs/BALANCE.md`, seeds 1 to 3 |
 | Golden screens | The look drifting unnoticed | `tools/golden.py`; report-only in CI (fonts differ) |
