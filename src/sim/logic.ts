@@ -131,6 +131,17 @@ export const totT = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.T : 0),
 export const totP = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
 export const looping = (s: State) => s.st.filter(x => x.built && x.auto >= 3).length;
 export const researchers = (s: State) => s.st.reduce((a, x) => a + x.res, 0);
+/**
+ * The talent pool: how many researchers will work for the lab. Each milestone the lab reaches (a training room, a
+ * facility room, an automation level, the Machine) draws a few more, and the record scales it: researchers read the
+ * lab's numbers, so fake progress and passed cheats shrink the pool (honesty 0.85 keeps it whole; each point below costs a point of the pool, so 0.5 leaves 65%).
+ */
+export const TALENT = { base: 4, room: 1.5, facility: 0.5, auto: 0.25, machine: 4, hon0: 0.15, hon: 1 };
+export function talent(s: State): { cap: number; hired: number; mult: number } {
+  const T = TALENT, rooms = s.st.filter(x => x.built).length, fac = Object.keys(s.rooms).filter(k => s.rooms[k]).length, autos = s.st.reduce((a, x) => a + x.auto, 0);
+  const mult = Math.min(1, T.hon0 + T.hon * realShare(s));
+  return { cap: Math.floor((T.base + T.room * rooms + T.facility * fac + T.auto * autos + T.machine * (s.machine || 0)) * mult), hired: researchers(s), mult };
+}
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record
 export function upgrade(s: State): State { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
@@ -348,7 +359,7 @@ export function shortages(s: State, G: Derived): Shortage[] {
 // ---- buying ----
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
-  res: { name: 'Hire a researcher', st: true, desc: () => 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s.', cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x), buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => 120 * CS(x.k) * Math.pow(6, x.lvl), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global

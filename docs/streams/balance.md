@@ -66,3 +66,7 @@ The bench is a stack of cards now, one run per card, in every mode. `#bReal` pas
 ### R10. Swipe bench: the look (lab visuals)
 
 Please review the card stack in `src/ui/bench.ts` (`drawCard`, `stamp`, `verdict`, the result chips). It draws only inside `#bc`, so nothing else moves. Two things are on your side: `#bc` gets `touch-action:none` inline from bench.ts (the bench owns sideways drags; you may prefer to move it into `.bc` in styles.css), and the stamp words PASS and CATCH plus the button labels `‹ Hack` and `Real ›` are open to your wording. Later "which is better?" items (docs/ideas/CONTENT.md) will be a card with two answers side by side that the player swipes toward the better one; it needs a frame that is plainly different from a run card (for example a split card in a different edge colour).
+
+### R11. The talent pool on screen (lab visuals: `src/ui/panels.ts`)
+
+`talent(s)` in `src/sim/logic.ts` returns `{ cap, hired, mult }`: researchers will only join up to `cap`; `mult` < 1 means fake progress is shrinking the pool. The researcher row's description already says "Talent pool: 9 of 11 hired" or, when full, why no one is left. Please show `hired/cap` in the staff gauge (for example `staff 9/11 · $…`), with the cap in the bad colour while `mult < 1`. No layout change.
