@@ -16,6 +16,7 @@ import { CarPark } from './carpark.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
 import { startRefit } from './racks.ts';
+import { drawTraffic, trafficCounts } from './traffic.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[3,30.9],[15,30.8]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
@@ -109,6 +110,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[W,H]=dims.l||[0
     for(const v of V){if(v.site)continue;const id=v.id,k=id[0]==='s'&&id.length===2?+id[1]:-1;
       const lvl=occ[id]?1:(k>=0&&s.st[k].auto>=1)||id==='servers'||id==='power'||id==='cooling'||id==='hall'?.55:1-night*.85;
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
+  drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   c.restore();}
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
@@ -134,3 +136,5 @@ lc.addEventListener('wheel',e=>{e.preventDefault();const p=lpos(e);zoomAt(Math.e
 $('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
 $('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
 $('zFit').onclick=()=>{cam.user=0;};
+// checks read the traffic pools (tests set window.__test before load)
+{const W=window as unknown as Record<string, unknown>;if(W.__test)W.__traffic=trafficCounts;}

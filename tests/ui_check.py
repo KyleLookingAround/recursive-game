@@ -295,11 +295,32 @@ FRAMES = r"""() => { const t = []; for (let i = 0; i < 3600; i++) { const a = __
 
 async def frame_time(browser, saves):
     p = await open_page(browser, None, saves[330], True)
+    if await p.ev("()=>document.getElementById('modal').classList.contains('show')"):
+        await p.ctx.close()
+        print('ui frames    FAIL (the 330 minute save did not load, so there is no busy lab to time)')
+        return ['frame check: the 330 minute save did not load']
     med, p95 = await p.ev(FRAMES)
     await p.ctx.close()
     ok = med <= FRAME_BUDGET_MS
     print(f'ui frames    median {med:.2f} ms, 95th {p95:.2f} ms (budget {FRAME_BUDGET_MS:.0f} ms median) ' + ('ok' if ok else 'FAIL'))
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
+
+
+async def traffic(browser, saves):
+    """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    n = await p.ev("()=>__traffic()")
+    if n['packets'] < 1: out.append('traffic: no data packets on the 90 minute lab')
+    if n['carts'] < 1: out.append('traffic: no run carts on the 90 minute lab')
+    full = await p.ev("()=>{const g=__g();for(const x of g.s.st)if(x.built&&x.auto>=1)x.agents+=60;const G=g.derive(g.s);return G.sd.some(d=>d&&d.gradingFull)}")
+    await p.step(1800)
+    q = (await p.ev("()=>__traffic()"))['queued']
+    if full and q < 1: out.append('traffic: the grading office is full but no carts queue outside it')
+    if not full: out.append('traffic: could not fill the grading office to test the queue')
+    await p.ctx.close()
+    print(f"ui traffic   {n['packets']} packets, {n['carts']} carts, {q} queued when full " + ('ok' if not out else 'FAIL'))
+    return out
 
 
 async def run(browser, url=None):
@@ -311,6 +332,7 @@ async def run(browser, url=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got
     problems += await camera(browser, saves)
+    problems += await traffic(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:
         print('  ' + m)

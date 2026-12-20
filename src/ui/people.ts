@@ -7,6 +7,7 @@ import { COL } from './colours.ts';
 import { LAY, SPINE, TS, doorOf, spotsOf } from './layout.ts';
 import { isIn } from './lights.ts';
 import { mon } from './rooms.ts';
+import { owed, queueEnd, setOnRun, stepTraffic, takeDropped } from './traffic.ts';
 import { BAD, CR, CRI, DIM, GOOD, OR, OR2, cpick, s } from './state.ts';
 /* ---- people: everyone moves for a reason ---- */
 /** A point in tile units. */
@@ -59,7 +60,7 @@ const ROLES=['you','res','cur','grader','eng','expert'];
 /** A stable id per desk, so the same desk keeps the same shift whatever else is built. */
 export function deskId(role: string,room: string,spot: number){const r=room[0]==='s'&&room.length===2?+room[1]:8+['office','data','grading','servers','lounge'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
 /** People at work right now (the car park shows one car each), and everyone on the books. */
-export let atWork=1,onBooks=1;
+export let atWork=1,onBooks=1;let lastG: Derived | null=null;
 export function sendHome(p: Person){p.leaving=true;p.state='walk';p.carry=null;p.path=routeTo(p,null);p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
 export function syncPeople(){const want: [string, string, number][]=[];
   want.push(['you','office',0]);
@@ -82,13 +83,14 @@ export function installJob(k: number){const room='s'+k,r=LAY[room],tx=r.x+r.w-.7
   if(e){const h=homeOf(e);go(e,'servers',h[0],h[1],'box',()=>go(e,room,tx,ty,'box',()=>act(e,2,'wrench',()=>{pop(tx,ty-.6,'+agent',OR2);mon[k].flash=Math.max(mon[k].flash,.6);goHome(e);})));}
   else if(s.rooms.servers){const a=rackPt(0);drones.push({x:a[0],y:a[1],tx,ty,carry:'box',then:()=>pop(tx,ty-.6,'+agent',OR2)});}}
 export const acc: Record<number, number>={};export let faultAcc=0,goldAcc=0,diskAcc=0,crawlAcc=0,starveAcc=0;
-export function dispatch(dt: number,G: Derived){
+export function dispatch(dt: number,G: Derived){lastG=G;
   // runs travel from each training room to the grading office
   built(s).forEach(x=>{const d=G.sd[x.k];if(!d)return;const rate=(.6+.7*Math.log10(1+d.gen))/22;acc[x.k]=(acc[x.k]||0)+rate*dt;if(acc[x.k]<1)return;acc[x.k]=0;
     const room='s'+x.k,ib=inboxPt(),res=idle('res',room),real=CR()<d.f,caught=!real&&CR()<.55;
     const arrive=()=>{pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:COL.mu);afterGrading(x.k,real,caught);};
     if(res)go(res,'grading',ib[0]-.3+CR()*.3,ib[1]-.2,'paper',()=>act(res,1.2,null,()=>{arrive();goHome(res);}));
-    else if(x.auto>=1){const r=LAY[room];drones.push({x:r.x+r.w-1,y:r.y+3.2,tx:ib[0],ty:ib[1]-.3,carry:'paper',then:arrive});}});
+    else if(x.auto>=1)owed[x.k]=Math.min(3,owed[x.k]+1);});  // the room's next run cart brings the verdict
+  stepTraffic(dt,G);if(takeDropped()){const r=LAY.grading;pop(queueEnd(),r.y+r.h+.2,'unjudged',DIM);}
   // data: curators carry drives from the archive to training rooms; crawlers fetch from outside
   if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room='s'+x.k,r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+3.4,c=idle('cur');
       if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data',COL.data);goHome(c);}));}
@@ -103,6 +105,10 @@ export function dispatch(dt: number,G: Derived){
   // tired people take a coffee break
   people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;p.energy-=dt/(110+((p.spot*37)%60));if(p.energy>.15||!s.rooms.break)return;
     const sp=spotsOf('break'),t=cpick(sp);go(p,'break',t[0]+(CR()-.5)*.4,t[1]+(CR()-.5)*.3,null,()=>act(p,8+CR()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
+/** A run cart from room k reached the grading office: show its verdict, as a researcher's paper would. */
+export function cartVerdict(k: number){const d=lastG?.sd[k];if(!d)return;const ib=inboxPt(),real=CR()<d.f,caught=!real&&CR()<.55;
+  pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:COL.mu);afterGrading(k,real,caught);}
+setOnRun(cartVerdict);
 export function afterGrading(k: number,real: boolean,caught: boolean){
   const g=idle('grader');if(!g)return;
   if(caught&&CR()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
