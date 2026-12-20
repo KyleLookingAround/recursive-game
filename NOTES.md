@@ -22,6 +22,21 @@ The user's instruction to the next session is "go". That means **continue the pl
 - **Streams:** one session for Phase 1 (including the TypeScript switch). Then two streams: balance and content, and lab visuals. The coordinator does review and QA at first.
 - **The lab manager auto-buyer is allowed.** No need to ask before building it.
 
+### Architecture decisions (20 Dec 2026)
+
+Build these in from the start of the TypeScript switch:
+
+1. **Fixed-step simulation.** The rules advance at a fixed 10 ticks a second, separate from drawing, using the seeded `rand(s)`. The same save and seed play out identically on any device, during fast-forward, and in `sim.ts`.
+2. **Content as data.** Rooms, upgrades, lab notes, events and tasks live in typed data files (for example `src/data/*.ts`), separate from the rules code, so content and balance changes don't touch rule code.
+3. **One door into the state.** Only named actions (buy, build, automate, grade, and so on) change the state. The view reads state and calls actions; it never changes numbers itself.
+4. **Big numbers.** Use a big-number library for the quantities that grow without limit: capability, fake progress, money, costs, data and the like. `break_infinity.js` (fast, up to about 1e9e15) is the default choice; `break_eternity.js` only if the design ever needs more. Keep plain numbers for counts, ratios and rates that stay small. This dependency is approved. `fmt()` must format the library's values.
+5. **Drawing.** Plain Canvas 2D, no PixiJS. Draw what doesn't move (floors, walls, the outside) once into cached layers, and redraw them only when the lab changes.
+6. **Saves.** On the device, versioned with `upgrade()` migrations, plus **export and import as a text string** (backups, moving devices, test fixtures).
+7. **Installable and offline.** An installable web app (manifest plus service worker) that plays offline, with fonts hosted in the repo instead of Google Fonts.
+8. **Banked time instead of offline progress.** Time away is *not* simulated. It is banked, and the player spends it later as fast-forward (more ticks per frame, at a few speed settings). Decide a sensible cap and show the bank in the HUD. This replaces `away.js`'s offline simulation and the "while you were away" sheet. It also removes the idle player's shortages between check-ins (backlog). The `idle` sim profile must be reworked to bank and spend time.
+9. **Tests.** Node's built-in test runner for the rules (no new dependency); Playwright for browser tests.
+10. **Licence.** None chosen yet, so the repo stays "all rights reserved" by default. Ask the owner before adding a licence file.
+
 ### Notes for the TypeScript switch
 
 - Start from the **built** `index.html`, not `ui.html`: it has every `build.py` string patch already applied. Its second `<script>` is the whole UI, and its first is the rules.

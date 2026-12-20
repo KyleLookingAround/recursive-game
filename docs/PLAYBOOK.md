@@ -184,3 +184,4 @@ Decided on 20 Dec 2026 (details in `NOTES.md` under "Owner's decisions"):
 - Stop committing the built output once Pages deploys from Actions.
 - Move to TypeScript (strict) with Vite, as the first job alongside Phase 1. It does not need to be a single file.
 - One session for Phase 1, then two streams (balance and content, lab visuals), with the coordinator doing review at first.
+- Architecture: fixed-step seeded sim, content as data, one door into the state, big numbers (`break_infinity.js`), cached Canvas 2D layers, save export and import, installable offline web app, **banked time instead of offline progress**, Node's test runner, no licence yet. See `NOTES.md` under "Architecture decisions".
