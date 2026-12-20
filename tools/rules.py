@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """Rules check: house rules a machine can enforce. test.py runs it first; it exits 1 on any breach.
 
-1. logic.js names no DOM or browser globals (document, window, localStorage and the like). The rules stay pure.
-2. No Math.random outside a line ending `// cosmetic`, in any game source. Game-changing draws use rand(s)
-   (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in logic.js, which makes a new seed.
+1. src/sim/ names no DOM or browser globals (document, window, localStorage and the like). The rules stay pure.
+2. No Math.random outside a line ending `// cosmetic`, in any game source (in src/sim/, not even there). Game-changing draws use rand(s)
+   (logic, sim) or R/RI/pick (UI). The one exception is freshSeed() in src/sim/logic.ts, which makes a new seed.
 3. No hex colour outside the colour token block in ui.html, in any screen source (ui.html, parts/*.js,
    tasks_new.js, build.py). Add a token to the block and use var(--name) in CSS or COL.name in code.
 4. Every string patch build.py makes matches at most once. (Edit the part itself, or patch a unique string.)
 
 Usage:  python3 tools/rules.py
 
-Covers: logic.js, sim.js, state.js, ui.html, parts/*.js, tasks_new.js, build.py
+Covers: src/sim/*.ts, ui.html, parts/*.js, tasks_new.js, build.py
 """
 import glob, io, os, re, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME = ['logic.js', 'sim.js', 'state.js', 'ui.html', 'tasks_new.js'] + sorted(
+SIM = sorted(os.path.relpath(p, HERE) for p in glob.glob(os.path.join(HERE, 'src', 'sim', '*.ts')))
+GAME = SIM + ['ui.html', 'tasks_new.js'] + sorted(
     os.path.relpath(p, HERE) for p in glob.glob(os.path.join(HERE, 'parts', '*.js')))
 SCREEN = ['ui.html', 'tasks_new.js', 'build.py'] + [p for p in GAME if p.startswith('parts')]
 DOM = ('document window globalThis localStorage sessionStorage indexedDB navigator location history alert '
@@ -57,11 +58,12 @@ def code_only(src):
 
 
 def check_dom():
-    code = code_only(read('logic.js'))
-    for ln, line in enumerate(code.split('\n'), 1):
-        for name in DOM:
-            if re.search(r'(?<![\w.$])' + name + r'\b', line):
-                problems.append(f'logic.js:{ln}: names `{name}`; the rules must not touch the DOM or the browser')
+    for path in SIM:
+        code = code_only(read(path))
+        for ln, line in enumerate(code.split('\n'), 1):
+            for name in DOM:
+                if re.search(r'(?<![\w.$])' + name + r'\b', line):
+                    problems.append(f'{path}:{ln}: names `{name}`; the rules must not touch the DOM or the browser')
 
 
 def check_random():
@@ -71,9 +73,9 @@ def check_random():
         for ln, line in enumerate(src.split('\n'), 1):
             if 'Math.random' not in code[ln - 1]:
                 continue
-            if line.rstrip().endswith('// cosmetic'):
+            if line.rstrip().endswith('// cosmetic') and path not in SIM:  # the sim has no looks
                 continue
-            if path == 'logic.js' and line.startswith('function freshSeed()'):
+            if path == os.path.join('src', 'sim', 'logic.ts') and line.startswith('export function freshSeed()'):
                 continue
             problems.append(f'{path}:{ln}: Math.random outside a `// cosmetic` line; use rand(s) or R() for anything that changes the game')
 

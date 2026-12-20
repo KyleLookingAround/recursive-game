@@ -1,3 +1,7 @@
+import re, subprocess
+# the rules are TypeScript (src/sim/logic.ts): Node strips the types, and the exports go, for a plain <script>
+_js=subprocess.check_output(['node','--no-warnings','-e',"process.stdout.write(require('node:module').stripTypeScriptTypes(require('fs').readFileSync('src/sim/logic.ts','utf8')))"],text=True)
+logic=re.sub(r'\n{3,}','\n\n','\n'.join(l.rstrip() for l in re.sub(r'^export ','',_js,flags=re.M).split('\n')))
 be=open('parts/bench_events.js').read(); mo=open('parts/modals.js').read(); aw=open('parts/away.js').read()
 def rp(t,a,b):
     assert a in t,a[:70]; return t.replace(a,b)
@@ -28,5 +32,5 @@ a="const h=hh*v/(x.k+1),X=ox+i*(bw+gap),Y=b.y+b.h-h;c.fillStyle=col(v);c.fillRec
 assert a in block
 block=block.replace(a,a+"if(bw>=13){c.font='600 8px \"JetBrains Mono\",monospace';c.fillStyle=COL.soft;c.textAlign='center';c.fillText(v,X+bw/2,Y-2);c.textAlign='left';}")
 u=open('ui.html').read()
-u=u.replace('/*TASKS*/',block).replace('/*BENCH_EVENTS*/',be).replace('/*MODALS*/',mo).replace('/*AWAY*/',aw).replace('/*LOGIC*/',open('logic.js').read())
+u=u.replace('/*TASKS*/',block).replace('/*BENCH_EVENTS*/',be).replace('/*MODALS*/',mo).replace('/*AWAY*/',aw).replace('/*LOGIC*/',logic)
 open('index.html','w').write(u)

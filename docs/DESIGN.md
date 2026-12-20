@@ -28,7 +28,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 
 | File | What it is |
 |---|---|
-| `logic.js` | All game rules. Pure JS with no DOM. Holds state, `derive()` (every rate), buying, `tick()` and endings. Node can load it via `module.exports`. |
+| `src/sim/logic.ts` | All game rules. Strict TypeScript with no DOM: the `State` interface, `newState`/`upgrade`, `derive()` (every rate, typed `Derived`), buying, `tick()` and endings. Node runs it directly (type stripping), so it stays erasable TypeScript (no enums or namespaces). `build.py` strips its types and inlines it into the page. |
 | `ui.html` | Layout, CSS, the lab canvas, people, sheets and the HUD. It has placeholders that `build.py` fills. |
 | `parts/bench_events.js` | Grading bench rounds and random lab events. |
 | `parts/modals.js` | Intro, notes, stats, menu, ending and reset modals. |
@@ -40,8 +40,10 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `tools/golden.py` | Golden screens: 9 key views rendered at 390×844, DPR 2, seeded, on a virtual clock, compared with `tests/golden/`. Writes a side-by-side report to `tests/out/golden.html`. `--accept` makes the new renders the references: do it in the same commit as an intended change, after looking at them. `test.py` runs it last. |
 | `.github/workflows/check.yml` | CI on every push and pull request: rules, build (fails if the committed `index.html` is stale), `test.py --sims` and the golden screens. Goldens are report-only in CI, because the runner's fonts differ; the screenshots and `golden.html` are uploaded as the `test-output` artifact. |
 | `tools/rules.py` | The rules check (see Gotchas). `test.py` runs it first. |
-| `sim.js` | Headless balance sim. `node sim.js` runs the four player profiles; `node sim.js idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
-| `state.js` | `node state.js <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
+| `src/sim/sim.ts` | Headless balance sim. `node src/sim/sim.ts` (or `npm run sim`) runs the four player profiles; `node src/sim/sim.ts idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
+| `src/sim/state.ts` | `node src/sim/state.ts <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
+| `tests/*.test.ts` | Node's test runner (`node --test tests/*.test.ts`). `saves.test.ts` loads every fixture save in `tests/saves/` through `upgrade()`. |
+| `package.json`, `tsconfig.json`, `vite.config.ts` | Scripts (`npm run check` is the strict type check), TypeScript settings, and the Vite build. `src/types/node.d.ts` declares the few Node APIs used, so no extra type package is needed. |
 | `index.html` | The build output. This is what gets published. |
 
 The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 9` (v9 added the random seed `rng`), and `upgrade()` migrates v7 and v8 saves.
@@ -64,7 +66,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | HUD | `updUI`, `updGauges`/`gauge` (6 resource gauges), `updTrack` |
 | Main loop | `frame` (tick, events, people, draw; wrapped in try/catch) |
 
-`logic.js`: `RES` (resource numbers), `ROOMS`, `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
+`src/sim/logic.ts`: `RES` (resource numbers), `ROOMS`, `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
 
 ## Gotchas
 
@@ -74,14 +76,14 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 - When patching by string, check the match is unique. One bug came from `else if(id==='break')` existing in both `spotsOf` and `drawRoom`.
 - **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.
 - New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. Saves from every release must load forever: add a fixture from the old version to `tests/saves/` (`v<ver>-<what>.json`); `tests/saves.test.js` loads each through `upgrade()` and plays it for a minute. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
-- After changing the economy, run `node sim.js`. A purchase the sim never makes can hide a trap: check that it isn't a trap for real players too (wasted buys were found twice).
+- After changing the economy, run `node src/sim/sim.ts`. A purchase the sim never makes can hide a trap: check that it isn't a trap for real players too (wasted buys were found twice).
 
 ## How to test
 
 1. Run `python3 build.py`, then syntax-check every `<script>` with `new Function`.
 2. Run `python3 test.py --sims`: it compares the sims on seeds 1 to 3 with `docs/BALANCE.md`.
 3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. To expose state for tests, inject `window.__g=()=>({s,ui,derive,cam,round})` into a copy of the page.
-4. Load saves from `state.js` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
+4. Load saves from `src/sim/state.ts` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
 5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
 6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off, and Google Fonts are blocked, so the installed Inter and JetBrains Mono are used. Two runs give identical images.
 7. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.

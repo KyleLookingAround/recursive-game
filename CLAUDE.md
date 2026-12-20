@@ -4,7 +4,7 @@ An idle browser game about recursive self-improvement, phone first. It is a long
 
 - Read `NOTES.md` first, starting with **"Start here (next session)"**. If the user just says "go", continue the playtest-and-improve loop described there, starting with the Round 4 plan in `docs/ROADMAP.md`.
 - Then read `docs/PLAYBOOK.md` once per session: how the owner's games are built (seeded randomness, checks machines enforce, golden screens, balance baselines, working in parallel) and the phased plan for this repo. Its Phase 1 comes before, or as the first part of, the Round 4 plan.
-- Never edit `index.html` by hand; it's built. Edit `logic.js` (rules), `ui.html` (screen), `parts/*.js` and `tasks_new.js`, then run `python3 build.py`.
+- Never edit `index.html` by hand; it's built. Edit `src/sim/logic.ts` (rules, strict TypeScript), `ui.html` (screen), `parts/*.js` and `tasks_new.js`, then run `python3 build.py`.
 - After any change, run `python3 test.py`. After any balance or content change, run `python3 test.py --sims`, which compares the sims with the current pacing in `docs/BALANCE.md`. There are no length targets: the game grows only as quality content is added, and a change that moves pacing on purpose updates that table in the same commit.
 - Play the game yourself with `tools/playtest/` and look at screenshots before you call a round done.
 - Keep the layout from jumping or resizing when the player acts. Design for a phone (390×844, touch). Keep the look of the video: dark background, orange accent, JetBrains Mono plus Inter.

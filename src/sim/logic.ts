@@ -1,6 +1,58 @@
 // ===== RECURSIVE v5 — the lab: stations, staff, compute, power, money (pure, no DOM) =====
-const NS = 8;
-const TIERS = [
+// The rules. Node runs this file directly (type stripping), so keep to erasable TypeScript: no enums,
+// namespaces or parameter properties. tools/rules.py keeps it free of the DOM and of Math.random.
+
+export interface Station { k: number; T: number; P: number; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
+export type Ending = 'honest' | 'mostly' | 'fooled';
+export type GameEvent =
+  | { type: 'auto'; msg: { k: number; auto: number } }
+  | { type: 'build'; msg: number }
+  | { type: 'room'; msg: string }
+  | { type: 'machine'; msg: number }
+  | { type: 'audit' | 'selfaudit'; msg: number }
+  | { type: 'cycle'; msg: { rsi?: 'grounded' | 'drift' | 'lucky' } }
+  | { type: 'era'; msg: number }
+  | { type: 'ending'; msg: Ending };
+/** What the player has revealed so far: named flags, plus `ups` for upgrade buttons (keyOf(id, k) -> shown). */
+export interface Reveals { ups: Record<string, boolean>; [key: string]: boolean | Record<string, boolean> | undefined; }
+export interface State {
+  ver: number; rng: number; t: number; gen: number; c: number; st: Station[];
+  rooms: Record<string, number>; rlvl: { grading: number; servers: number; power: number; data: number; cooling: number; lounge?: number };
+  data: number; curators: number; licenses: number; crawlers: number; chillers: number; recyc: number; gpu: number;
+  graders: number; tier: number; racks: number; gens: number; engineers: number; experts: number; bots?: number;
+  machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
+  era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
+  pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: number; graded: number; rounds: number; streak: number; unpaid: number;
+  hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: { benchRight: number; benchTotal: number }; events: GameEvent[];
+}
+/** Per-station rates, from derive(). */
+export interface StationDerived {
+  lt: number; agentRate: number; human: number; ai: number; gen: number; aiShare: number; g: number; labelMult: number; S: number;
+  pressure: number; f: number; income: number; level: number; skill: number; selfRate: number; synth: number; J: number; judged: number; realRate: number;
+}
+/** Every rate the lab has right now, from derive(). */
+export interface Derived {
+  genMult: number; transfer: number; mMult: number; morale: number; wages: number; upkeep: number; payEff: number;
+  engCap: number; eSupply: number; eDemand: number; powerEff: number; powerCap: number; wSupply: number; wDemand: number; coolEff: number; engEff: number; compute: number;
+  licTB: number; crawlTB: number; curTB: number; dSupply: number; mess: number; demandAgents: number;
+  botsOn: number; agentCompute: number; demand: number; computeRatio: number;
+  dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
+  genTotal: number; J: number; share: number; alloc: number[];
+  sd: (StationDerived | null)[]; T: number; P: number; gap: number; realRate: number; f: number; gross: number; income: number;
+  groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; looping: number; nextBuild: number; machineReady: boolean | number;
+}
+/** A bench item handed to gradeRound(). */
+export interface GradeItem { k: number; ok: boolean; hackAccepted?: boolean; catch?: boolean; }
+type StFn<R> = (s: State, x: Station) => R;
+/** A purchase. Per-station ones (st) take the station as x; global ones are called with x = null. */
+export interface Upgrade {
+  name: string | ((s: State) => string); st?: boolean; era?: number;
+  desc: (s: State, x: Station, d: StationDerived) => string; cost: StFn<number>; ok: StFn<unknown>; room?: StFn<boolean>; buy: StFn<unknown>; n?: StFn<number>; max?: StFn<number>;
+}
+export interface Room { name: string; cost: number; need?: (s: State) => boolean; }
+
+export const NS = 8;
+export const TIERS = [
   { name: 'Vibes', s: 0.6, cost: 0 },
   { name: 'Self-assessment', s: 1.2, cost: 400 },
   { name: 'LLM-as-judge', s: 4, cost: 8000 },
@@ -9,18 +61,18 @@ const TIERS = [
   { name: 'Verified benchmark', s: 250, cost: 2e8 },
   { name: 'Formal verifier', s: 1100, cost: 8e9 },
 ];
-const AUTO = [
+export const AUTO = [
   { job: 'Work', T: 30, cost: 60, blurb: 'AI agents make the training runs. They need compute from the server room, and get faster as the station gets smarter.' },
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
   { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
-const MACHINE_NEED = 6, MACHINE_COST = 3e12, BOT_J = 0.6;
-const ERAS = [
+export const MACHINE_NEED = 6, MACHINE_COST = 3e12, BOT_J = 0.6;
+export const ERAS = [
   { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e18 }, { name: 'Dyson swarm', T: 1e21 },
   { name: 'Interstellar', T: 1e24 }, { name: 'Matrioshka brain', T: 1e27 }, { name: 'Omega', T: 1e30 },
 ];
 // Rooms other than training rooms. Training room k = station k.
-const ROOMS = {
+export const ROOMS: Record<string, Room> = {
   office: { name: 'Your office', cost: 0 },
   grading: { name: 'Grading office', cost: 0 },
   servers: { name: 'Server room', cost: 150, need: s => s.st[0].T >= 15 },
@@ -32,27 +84,27 @@ const ROOMS = {
   cooling: { name: 'Cooling plant', cost: 600, need: s => s.racks >= 4 || s.gens >= 1 },
 };
 // resources: energy (MW), water for cooling (L/s), data (TB, a stockpile that training drains)
-const RES = { gridMW: 20, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL: 18, chillerL: 20, rackL: 3, genL: 2, machineL: 60, recyc: 1.4,
+export const RES = { gridMW: 20, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL: 18, chillerL: 20, rackL: 3, genL: 2, machineL: 60, recyc: 1.4,
   publicTB: 3, curatorTB: 3, licTB: 16, licG: 1.6, crawlTB: 8, crawlG: 1.45 };
-const licSupply = n => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
-const crawlSupply = n => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
-const WAGE = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
+export const licSupply = (n: number) => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
+export const crawlSupply = (n: number) => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
+export const WAGE: Record<string, number> = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
 // seeded randomness: every draw that can change the game comes from s.rng, so the same seed plays out the same
-function freshSeed() { return (Math.random() * 0x100000000) >>> 0; } // the one Math.random in the rules
-function rand(s) {                       // advances s.rng; returns [0, 1)
+export function freshSeed(): number { return (Math.random() * 0x100000000) >>> 0; } // the one Math.random in the rules
+export function rand(s: State): number {                       // advances s.rng; returns [0, 1)
   let t = (s.rng = (s.rng + 0x6D2B79F5) >>> 0);
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
-function gauss(s) { let u = 0; while (!u) u = rand(s); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand(s)); }
-function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
-const CS = k => Math.pow(15, k);
-const VAL = k => Math.pow(5, k);
-const BUILD = k => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
+export function gauss(s: State): number { let u = 0; while (!u) u = rand(s); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand(s)); }
+export function clamp(x: number, a: number, b: number): number { return Math.max(a, Math.min(b, x)); }
+export const CS = (k: number) => Math.pow(15, k);
+export const VAL = (k: number) => Math.pow(5, k);
+export const BUILD = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
 
-function newStation(k) { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
-function newState(gen, seed) {
+export function newStation(k: number): Station { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
+export function newState(gen?: number, seed?: number | null): State {
   gen = gen || 0;
   return {
     ver: 9, rng: seed == null ? freshSeed() : seed >>> 0, t: 0, gen, c: 20, st: Array.from({ length: NS }, (_, k) => newStation(k)),
@@ -65,31 +117,31 @@ function newState(gen, seed) {
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0 }, events: [],
   };
 }
-const built = s => s.st.filter(x => x.built);
-const totT = s => s.st.reduce((a, x) => a + (x.built ? x.T : 0), 0);
-const totP = s => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
-const looping = s => s.st.filter(x => x.built && x.auto >= 3).length;
-const researchers = s => s.st.reduce((a, x) => a + x.res, 0);
-const staff = s => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
+export const built = (s: State) => s.st.filter(x => x.built);
+export const totT = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.T : 0), 0);
+export const totP = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
+export const looping = (s: State) => s.st.filter(x => x.built && x.auto >= 3).length;
+export const researchers = (s: State) => s.st.reduce((a, x) => a + x.res, 0);
+export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed
-function upgrade(s) { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
+export function upgrade(s: State): State { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
   if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
   if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; }
   if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; } return s; }
 // capacities: desks, racks and generators per room level
-const cap = {
-  res: x => 2 + 2 * x.lvl,
-  graders: s => 3 + 3 * s.rlvl.grading,
-  racks: s => s.rooms.servers ? 6 + 6 * s.rlvl.servers : 0,
-  engineers: s => s.rooms.servers ? 2 + 2 * s.rlvl.servers : 0,
-  gens: s => s.rooms.power ? 3 + 3 * s.rlvl.power : 0,
-  experts: s => s.rooms.lounge ? 4 + 4 * (s.rlvl.lounge || 0) : 0,
-  curators: s => s.rooms.data ? 3 + 3 * (s.rlvl.data || 0) : 0,
-  chillers: s => s.rooms.cooling ? 3 + 3 * (s.rlvl.cooling || 0) : 0,
+export const cap = {
+  res: (x: Station) => 2 + 2 * x.lvl,
+  graders: (s: State) => 3 + 3 * s.rlvl.grading,
+  racks: (s: State) => s.rooms.servers ? 6 + 6 * s.rlvl.servers : 0,
+  engineers: (s: State) => s.rooms.servers ? 2 + 2 * s.rlvl.servers : 0,
+  gens: (s: State) => s.rooms.power ? 3 + 3 * s.rlvl.power : 0,
+  experts: (s: State) => s.rooms.lounge ? 4 + 4 * (s.rlvl.lounge || 0) : 0,
+  curators: (s: State) => s.rooms.data ? 3 + 3 * (s.rlvl.data || 0) : 0,
+  chillers: (s: State) => s.rooms.cooling ? 3 + 3 * (s.rlvl.cooling || 0) : 0,
 };
 
-function derive(s) {
-  const G = {};
+export function derive(s: State): Derived {
+  const G = {} as Derived;
   G.genMult = 1 + 0.5 * s.gen;
   G.transfer = 1 + 0.2 * looping(s);
   G.mMult = s.machine ? Math.pow(1.8, s.machine) : 1;
@@ -121,7 +173,7 @@ function derive(s) {
   // stations
   const pre = s.st.map(x => {
     if (!x.built) return null;
-    const lt = Math.log10(1 + x.T), D = { lt };
+    const lt = Math.log10(1 + x.T), D = { lt } as StationDerived;
     D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, s.probes);
     D.human = ((x.k === 0 ? 0.3 : 0) + x.res * 0.5) * G.morale * G.payEff;
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
@@ -153,9 +205,9 @@ function derive(s) {
   G.J = (0.7 + s.graders * 0.8 * G.morale * G.payEff + G.botsOn * BOT_J) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
   G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
   // the grading office serves the smallest queues first, so new stations are never starved
-  const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a].gen - pre[b].gen);
+  const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a]!.gen - pre[b]!.gen);
   let left = G.J, n = order.length; G.alloc = [];
-  order.forEach(k => { const give = Math.min(pre[k].gen, left / n); G.alloc[k] = give; left -= give; n--; });
+  order.forEach(k => { const give = Math.min(pre[k]!.gen, left / n); G.alloc[k] = give; left -= give; n--; });
   let real = 0, prox = 0, inc = 0;
   pre.forEach((D, k) => { if (!D) return; const x = s.st[k];
     D.J = G.alloc[k] + (s.machine ? D.gen * Math.min(0.8, 0.1 + 0.01 * s.rsiCycles) : 0);
@@ -178,7 +230,7 @@ function derive(s) {
 }
 
 // ---- buying ----
-const BUY = {
+export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
   res: { name: 'Hire a researcher', st: true, desc: () => 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s.', cost: (s, x) => 15 * CS(x.k) * Math.pow(1.25, x.res), ok: (s, x) => x.res < cap.res(x), buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => 30 * CS(x.k) * Math.pow(1.18, x.agents), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
@@ -209,25 +261,25 @@ const BUY = {
   shells: { name: 'Matrioshka shell', era: 4, desc: () => '×2 judging and compute. A star wrapped in thinking matter.', cost: s => 1e26 * Math.pow(12, s.shells), ok: s => s.era >= 4, buy: s => s.shells++, n: s => s.shells },
   omega: { name: 'Reverse entropy', era: 5, desc: () => '×3 money. Borrowing time from the end of the universe.', cost: s => 1e29 * Math.pow(15, s.omega), ok: s => s.era >= 5, buy: s => s.omega++, n: s => s.omega },
 };
-function canBuy(s, id, k) { const u = BUY[id]; const x = u.st ? s.st[k] : null; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c >= u.cost(s, x); }
-function buy(s, id, k) { if (!canBuy(s, id, k)) return false; const u = BUY[id], x = u.st ? s.st[k] : null; s.c -= u.cost(s, x); u.buy(s, x); return true; }
-function costOf(s, id, k) { const u = BUY[id]; return u.cost(s, u.st ? s.st[k] : null); }
+export function canBuy(s: State, id: string, k?: number) { const u = BUY[id]; const x = (u.st ? s.st[k as number] : null) as Station; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c >= u.cost(s, x); }
+export function buy(s: State, id: string, k?: number): boolean { if (!canBuy(s, id, k)) return false; const u = BUY[id], x = (u.st ? s.st[k as number] : null) as Station; s.c -= u.cost(s, x); u.buy(s, x); return true; }
+export function costOf(s: State, id: string, k?: number): number { const u = BUY[id]; return u.cost(s, (u.st ? s.st[k as number] : null) as Station); }
 
-function autoCost(x) { return AUTO[x.auto].cost * CS(x.k); }
-function canAuto(s, k) { const x = s.st[k]; return x.built && x.auto < 3 && x.T >= AUTO[x.auto].T && s.c >= autoCost(x) && (x.auto > 0 || s.rooms.servers); }
-function doAuto(s, k) { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c -= autoCost(x); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
-function canBuild(s, k) { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && s.c >= BUILD(k); }
-function build(s, k) { if (!canBuild(s, k)) return false; s.c -= BUILD(k); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
-function roomAvail(s, id) { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)); }
-function canRoom(s, id) { return roomAvail(s, id) && s.c >= ROOMS[id].cost; }
-function buildRoom(s, id) { if (!canRoom(s, id)) return false; s.c -= ROOMS[id].cost; s.rooms[id] = 1; ev(s, 'room', id); return true; }
-function buildMachine(s) { if (!derive(s).machineReady) return false; s.c -= MACHINE_COST; s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
+export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k); }
+export function canAuto(s: State, k: number) { const x = s.st[k]; return x.built && x.auto < 3 && x.T >= AUTO[x.auto].T && s.c >= autoCost(x) && (x.auto > 0 || s.rooms.servers); }
+export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c -= autoCost(x); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
+export function canBuild(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && s.c >= BUILD(k); }
+export function build(s: State, k: number): boolean { if (!canBuild(s, k)) return false; s.c -= BUILD(k); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
+export function roomAvail(s: State, id: string): boolean { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)); }
+export function canRoom(s: State, id: string): boolean { return roomAvail(s, id) && s.c >= ROOMS[id].cost; }
+export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) return false; s.c -= ROOMS[id].cost; s.rooms[id] = 1; ev(s, 'room', id); return true; }
+export function buildMachine(s: State): boolean { if (!derive(s).machineReady) return false; s.c -= MACHINE_COST; s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
 
-function ev(s, type, msg) { s.events.push({ type, msg }); }
-function crunch(s) { if (!derive(s).crunchReady) return false; s.crunch = 30; s.crunchCd = 150; s.crunches++; return true; }
-function audit(s, chosen) { const lost = totP(s) - totT(s); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
+export function ev<T extends GameEvent['type']>(s: State, type: T, msg: Extract<GameEvent, { type: T }>['msg']) { s.events.push({ type, msg } as GameEvent); }
+export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = 30; s.crunchCd = 150; s.crunches++; return true; }
+export function audit(s: State, chosen: boolean) { const lost = totP(s) - totT(s); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
 
-function gradeRound(s, items) {
+export function gradeRound(s: State, items: GradeItem[]) {
   const G = derive(s); let real = 0, fake = 0, R = 0, ok = 0;
   const mult = 1 + 0.1 * Math.min(s.streak, 10);
   items.forEach(it => {
@@ -242,7 +294,7 @@ function gradeRound(s, items) {
   return { real, fake, R, ok };
 }
 
-function tick(s, dt) {
+export function tick(s: State, dt: number) {
   const G = derive(s);
   s.t += dt; s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
@@ -260,18 +312,18 @@ function tick(s, dt) {
   if (s.firstAuto != null && !s.ended) { s.hon += (prox > 0 ? real / prox : 1) * dt; s.honT += dt; }
   const T = totT(s), P = totP(s), gap = P > 0 ? (P - T) / P : 0;
   if (P > 60 && s.grace <= 0 && gap > 0.4 && rand(s) < (gap - 0.4) * 0.4 * dt) audit(s, false);
-  if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r = {};
+  if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r: { rsi?: 'grounded' | 'drift' | 'lucky' } = {};
       if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
       else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
       s.rsiCycles++; ev(s, 'cycle', r); } }
   if (s.machine && s.era < ERAS.length - 1 && T >= ERAS[s.era + 1].T) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
   if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
 }
-function realShare(s) { return s.honT ? s.hon / s.honT : 1; }
-function ending(s) { const r = realShare(s); return r >= 0.85 && s.audits <= 5 && s.crunches < 4 ? 'honest' : (r < 0.65 || s.crunches >= 10 || s.audits > 20) ? 'fooled' : 'mostly'; }
+export function realShare(s: State): number { return s.honT ? s.hon / s.honT : 1; }
+export function ending(s: State): Ending { const r = realShare(s); return r >= 0.85 && s.audits <= 5 && s.crunches < 4 ? 'honest' : (r < 0.65 || s.crunches >= 10 || s.audits > 20) ? 'fooled' : 'mostly'; }
 
-const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
-function fmt(n) {
+export const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+export function fmt(n: number): string {
   if (!isFinite(n)) return '∞'; if (n < 0) return '-' + fmt(-n);
   if (n < 10) return n.toFixed(n < 1 ? 2 : 1).replace(/\.0$/, '');
   if (n < 1000) return Math.floor(n).toString();
@@ -279,4 +331,3 @@ function fmt(n) {
   const e = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)), v = n / Math.pow(1000, e);
   return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + SUF[e];
 }
-if (typeof module !== 'undefined') module.exports = { RES, rand, freshSeed, gauss, upgrade, licSupply, crawlSupply, NS, TIERS, AUTO, ERAS, ROOMS, WAGE, MACHINE_NEED, MACHINE_COST, CS, VAL, BUILD, cap, newState, derive, BUY, canBuy, buy, costOf, autoCost, canAuto, doAuto, canBuild, build, roomAvail, canRoom, buildRoom, buildMachine, crunch, audit, gradeRound, tick, realShare, ending, fmt, clamp, totT, totP, looping, built, researchers, staff };

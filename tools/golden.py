@@ -12,7 +12,7 @@ Usage:  python3 tools/golden.py               compare; writes tests/out/golden.h
         python3 tools/golden.py --no-build    skip python3 build.py (test.py has just built)
         python3 tools/golden.py --only NAME   one view
 
-Covers: ui.html, parts/*.js, tasks_new.js, logic.js, build.py (how the game looks)
+Covers: ui.html, parts/*.js, tasks_new.js, src/sim/logic.ts, build.py (how the game looks)
 """
 import asyncio, html, json, os, shutil, subprocess, sys
 
@@ -161,7 +161,7 @@ async def main():
         sh('python3', 'build.py')
     url = page_file()
     os.makedirs(NEW, exist_ok=True)
-    saves = {m: sh('node', 'state.js', str(m), '--seed', str(SEED)).strip()
+    saves = {m: sh('node', 'src/sim/state.ts', str(m), '--seed', str(SEED)).strip()
              for m in sorted({VIEWS[n][0] for n in names if VIEWS[n][0] is not None})}
     rows, failed = [], 0
     async with async_playwright() as p:

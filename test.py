@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Smoke test for Recursive.
 
-Runs the rules check (tools/rules.py) and the Node tests (tests/*.test.js, including the
+Runs the rules check (tools/rules.py) and the Node tests (tests/*.test.ts, including the
 fixture saves in tests/saves/), builds the game, syntax-checks it, then loads it in headless Chrome at phone
 size: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors, and every
@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200]  # minutes into a simulated run
+SIM, STATE = 'src/sim/sim.ts', 'src/sim/state.ts'
 
 
 def balance():
@@ -33,7 +34,7 @@ def balance():
     print('pacing vs docs/BALANCE.md (update it in the same commit if the change is meant to move pacing)')
     print('profile  seed  machine          ending           outcome')
     for seed in sorted({k[1] for k in targets}):
-        for r in json.loads(sh('node', 'sim.js', '--seed', str(seed), '--json')):
+        for r in json.loads(sh('node', SIM, '--seed', str(seed), '--json')):
             want = targets.get((r['profile'], seed))
             if not want:
                 print(f"{r['profile']:8} {seed:4}  not in docs/BALANCE.md  FAIL"); ok = False; continue
@@ -44,7 +45,7 @@ def balance():
             ok &= not bad
             print(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
                   f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
-    a, b = sh('node', 'sim.js', '--seed', '1'), sh('node', 'sim.js', '--seed', '1')
+    a, b = sh('node', SIM, '--seed', '1'), sh('node', SIM, '--seed', '1')
     print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))
     return ok and a == b
 
@@ -114,7 +115,7 @@ async def main():
     if rules.returncode:
         sys.exit(1)
     import glob
-    unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.js'))),
+    unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
                           cwd=HERE, text=True, capture_output=True)
     if unit.returncode:
         print(unit.stdout + unit.stderr)
@@ -131,7 +132,7 @@ async def main():
         browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
         ok &= await check(browser, url, 'fresh', fresh=True)
         for m in SAVES:
-            save = sh('node', 'state.js', str(m)).strip()
+            save = sh('node', STATE, str(m)).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
         await browser.close()
     golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
