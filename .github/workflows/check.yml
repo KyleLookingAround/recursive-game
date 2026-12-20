@@ -1,6 +1,8 @@
 # Rules, build, smoke tests, balance sims and golden screens on every push and pull request.
-# Golden screens are report-only here: the runner's fonts differ from the machine that made the
-# references, so pixels differ. Look at the golden report in the uploaded artifact instead.
+# Golden screens are report-only here. The page now carries its own Inter and JetBrains Mono, but the
+# runner's Chrome build and its fallback fonts (for symbols such as ✕ → ∞ and emoji) can still differ from
+# the machine that made the references, and that hasn't been checked on a runner yet. Look at the golden
+# report in the uploaded artifact; make the step blocking once a runner's renders match the references.
 name: check
 on:
   push:
@@ -17,10 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Python packages and fonts
-        run: |
-          pip install playwright pillow
-          sudo apt-get update && sudo apt-get install -y fonts-inter fonts-jetbrains-mono || true
+      - name: Install Python packages
+        run: pip install playwright pillow
       - name: Find Chrome
         run: |
           if [ -x /usr/bin/google-chrome ]; then echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV";
