@@ -200,6 +200,13 @@ The owner's rule is that rain falls only when it tops up the water supply. There
 stays out. If a rain mechanic is wanted, expose `G.rain` (0..1, how hard) and the water it adds; the sketch in
 `sketches/weather.ts` is ready to draw against it.
 
+### V5. Graduated rooms (balance)
+
+Waiting on the graduation rule (OWNER-IDEAS 6, ROOM-LOOPS.md). To draw the zoom into a graduated room (a small lab
+inside it, drawn like the player's own), the page needs `graduated(s): number[]` (rooms whose loop has left the
+room) and, per graduated room, what its inner lab holds (rooms built, people, a level) so the drawing has a cause.
+Weather stays on V2. Neither had landed on 20 Dec 2026, so neither is drawn.
+
 ### V3. Data halls (balance, optional)
 
 Built from the racks alone for now (`src/ui/campus.ts`): the server room shows 24 racks and hall i comes online when
