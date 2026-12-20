@@ -214,9 +214,11 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
  * - Drawing (6) draws its own training images: its runs need less data (−4% per depth), but its pictures drift toward
  *   its own style and teach shortcuts (+5% pressure per depth, so collapse shows there sooner); the bench shows its
  *   last image beside the new one.
+ * - GPU kernels (7) rewrites its own kernels: every agent in the lab uses less compute (−2% per depth), but a rare
+ *   kernel gives wrong results (+4% pressure per depth in its room); the bench shows the kernel's time and its output.
  */
 export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
-  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1, foldGround: 0.02, foldWater: 0.02, drawData: 0.04, drawPress: 0.05 };
+  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1, foldGround: 0.02, foldWater: 0.02, drawData: 0.04, drawPress: 0.05, kernCompute: 0.02, kernPress: 0.04 };
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
@@ -289,7 +291,7 @@ export function derive(s: State): Derived {
   // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
   G.botsOn = Math.min(s.bots || 0, G.compute);
   G.agentCompute = Math.max(0, G.compute - G.botsOn);
-  G.demand = G.demandAgents; G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1;
+  G.demand = G.demandAgents * (1 - LOOP.kernCompute * loopDepth(s.st[7])); G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1; // the GPU kernels loop: faster kernels, less compute per agent
   // stations, and each room's own loop (LOOP): dl[k] is room k's depth
   const dl = G.loops = s.st.map(loopDepth), dMaze = dl[0], dSort = dl[1];
   const dataNeed = (k: number) => k === 2 ? 1 + LOOP.arithData * dl[2] : k === 6 ? 1 - LOOP.drawData * dl[6] : 1; // a room's data per run, from its loop
@@ -305,7 +307,7 @@ export function derive(s: State): Derived {
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1);
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
-      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1) * (x.k === 4 ? 1 + LOOP.circPress * dl[4] : 1) * (x.k === 6 ? 1 + LOOP.drawPress * dl[6] : 1);
+      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1) * (x.k === 4 ? 1 + LOOP.circPress * dl[4] : 1) * (x.k === 6 ? 1 + LOOP.drawPress * dl[6] : 1) * (x.k === 7 ? 1 + LOOP.kernPress * dl[7] : 1);
     D.f = D.S / (D.S + D.pressure);
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);
@@ -455,7 +457,7 @@ export function shortages(s: State, G: Derived): Shortage[] {
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
   res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
-  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
+  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => big(20 * Math.pow(1.2, s.graders)), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },

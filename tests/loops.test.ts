@@ -61,6 +61,14 @@ test('Drawing draws its own images: less data, more pressure', () => {
   assert.ok(G.dNeed < without, 'it needs less data');
 });
 
+test('GPU kernels rewrites its kernels: agents use less compute, more pressure in its room', () => {
+  const off = lab(3), on = lab(3); for (const s of [off, on]) { s.st[7].built = true; s.st[7].T = D(1e12); s.st[7].agents = 4; }
+  off.st[7].auto = 2; on.st[7].auto = 3;
+  const Go = L.derive(off), G = L.derive(on);
+  assert.ok(G.demand < Go.demand, 'faster kernels: less compute per agent');
+  assert.ok(G.sd[7]!.pressure / Go.sd[7]!.pressure > 1.4 * 1.1, 'a rare kernel gives wrong results');
+});
+
 test('the echo fires when the loop starts', () => {
   const s = lab(2), t = { on: 'roomLoop', room: 'maze' } as const;
   assert.ok(!triggered(t, s, L.derive(s), {})); s.st[0].auto = 3; assert.ok(triggered(t, s, L.derive(s), {}));

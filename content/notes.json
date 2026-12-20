@@ -21,6 +21,8 @@
      "text": "Protein folding is designing the sensors that grade protein folding."},
     {"id": "loopDraw", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "draw"},
      "text": "Drawing makes its own pictures to learn from. They are starting to look like each other."},
+    {"id": "loopKernel", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "kernel"},
+     "text": "GPU kernels rewrote the code it runs on. It is faster each time. I can't read it anymore."},
     {"id": "money", "kind": "story", "since": "R0", "when": {"any": [{"on": "roundsGraded", "gte": 2}, {"on": "money", "gte": 40}]},
      "text": "Real progress pays. The lab has a little money now."},
     {"id": "hire", "kind": "story", "since": "R0", "when": {"on": "hired", "staff": "res", "gte": 1},
