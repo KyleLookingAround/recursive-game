@@ -83,7 +83,8 @@ async def main():
         print(sh('node', 'sim.js'))
     ok = True
     async with async_playwright() as p:
-        browser = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+        opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}  # else Playwright's own Chromium
+        browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
         ok &= await check(browser, url, 'fresh', fresh=True)
         for m in SAVES:
             save = sh('node', 'state.js', str(m)).strip()

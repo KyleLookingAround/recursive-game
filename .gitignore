@@ -3,3 +3,4 @@ node_modules/
 *.v5*.js
 *.v5*.html
 __pycache__/
+tools/playtest/cmd/

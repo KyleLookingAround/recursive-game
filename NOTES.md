@@ -4,6 +4,35 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 
 These notes are for whoever works on it next, a person or an agent. Read them before you change anything.
 
+## Start here (next session)
+
+The user's instruction to the next session is "go". That means **continue the playtest-and-improve loop**:
+
+1. **Set up** (once): `pip install playwright && python3 -m playwright install chromium` (skip if Chrome is at `/usr/bin/google-chrome`, or set `CHROME=/path/to/chrome`). Node 18+ is needed for `sim.js`.
+2. **Baseline:** run `python3 test.py --sims`. Everything should pass, and the sim table should roughly match the balance targets below.
+3. **Play a round.** Use `tools/playtest/` (see "Playtest tools") to play a fresh game for 5 to 10 minutes and a couple of saved states (`node state.js <minutes>`). Look at the screenshots yourself: judge how it looks and feels as well as whether it works.
+4. **Write findings** under a new "Round N" heading in the playtest log below, then pick the most valuable fixes and improvements. Prefer the user's backlog priorities.
+5. **Build, test, sim, commit.** Make small commits with clear messages on a branch, then merge to `main` when a round is green. Update the balance table if numbers move.
+6. **Report each round to the user** with a short plain-language summary and a **visual progress diagram** (they like diagrams). Then start the next round.
+
+### Round 4 plan (not started)
+
+- **Next-goal line:** one short line saying what to aim for next (for example "Automate Sorting: 2.1K / 3K"), in a fixed-height slot so the layout doesn't move.
+- **Milestones:** a few achievements with a toast and a lab note: first catch, first automation, first self-improving room, the Machine, each era. Show them in Stats.
+- **Weather and time of day:** rain or snow particles outside, staff going home at night (fewer people, lights dim), and a car park whose cars match the staff count.
+- **Show GPU generations on the racks** (colour or shape by generation).
+- **Late-game grading:** from about 3.5 h, before the Machine, judged share drops below 10%. Decide whether it feels hopeless; if so, add a lever (for example a verifier breakthrough event, or experts boosting bots).
+- **Backlog items 2 and 3:** auto-buyer for idle players, and new-room neglect.
+
+## Working with the user
+
+- They play on the **Claude iPhone app**, so design for 390×844 portrait and touch first.
+- They want a **continuous loop**: playtest, improve, repeat. They're happy for you to research (game design, real AI facts) to improve engagement and content. Cite real facts in lab notes accurately and briefly.
+- They like **visual diagrams** for progress updates. Keep updates short and plain.
+- **Layout stability** matters a lot: nothing should jump or resize when they tap. Reserve space for things that appear later.
+- They plan to split work across **multiple agents**; see "Ideas for splitting work across agents" at the end.
+- The claude.ai artifact (the playable version on their phone) can only be updated from a claude.ai chat, not from Claude Code. From Claude Code, push to GitHub. Optionally, suggest that the user turns on **GitHub Pages** for `main` so they can play `index.html` on their phone straight from the repo. That is the user's call; don't change repo settings yourself.
+
 ## Where things are
 
 | File | What it is |
@@ -23,6 +52,34 @@ These notes are for whoever works on it next, a person or an agent. Read them be
 
 The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 8`, and `upgrade()` migrates v7 saves.
 
+## Code map
+
+`ui.html` (one big file; search for these names):
+
+| Area | Functions |
+|---|---|
+| Save and load | `save`, `upgrade()` (in logic) is applied on load |
+| Lab notes (text) | `NOTES` table, `note(key)`, `drawLog` |
+| Layout and rooms | `LAY` (tile grid, `TS`=22 px per tile), `SPINE` (corridor x), `spotsOf`, `visibleRooms` |
+| People | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move: runs, results, flags, faults, disks, gold, coffee), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem` |
+| Room drawing | `wall` (floors), `drawTraining` (wall screens), `drawRoom` (per room), `drawBuildFx`, `drawExtras` |
+| Outside world | `TREES`, `drawOutside` (road, trees, solar, trucks, night), `hwCheck` (trucks), `stepVacuum`/`drawVacuum`, `nightness` |
+| Camera | `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab` (auto-fit unless `cam.user`), pointer handlers after `roomAt`/`tapAt` |
+| Sheets (menus) | `openRoom`, `openStation`, `openSite`, `updSheet`, `ROOMUPS` (which upgrades a room shows), `upRow` |
+| Reveal and hints | `updReveals`/`reveal`, `hint`/`pump` (toast queue), `short(kind, cond, msg)` (shortage hints, at most every 2 min) |
+| HUD | `updUI`, `updGauges`/`gauge` (6 resource gauges), `updTrack` |
+| Main loop | `frame` (tick, events, people, draw; wrapped in try/catch) |
+
+`logic.js`: `RES` (resource numbers), `ROOMS`, `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
+
+## Gotchas
+
+- Everything in `ui.html`'s main script sits inside a `{ ... }` block. `let` and `const` names (`s`, `ui`, `cam`, `LAY`...) are **not global**, so tests reach them through the injected `window.__g()`. Function declarations *are* reachable (sloppy-mode hoisting), so `openRoom()`, `roomAt()`, `derive()` and `closeSheet()` work from tests.
+- `build.py` patches text in `parts/*.js` and `parts/tasks_core.js` with asserts. If you edit text a patch matches, the build stops: update the patch too.
+- When patching by string, check the match is unique. One bug came from `else if(id==='break')` existing in both `spotsOf` and `drawRoom`.
+- New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
+- After changing the economy, run `node sim.js`. A purchase the sim never makes can hide a trap: check that it isn't a trap for real players too (wasted buys were found twice).
+
 ## How to test
 
 1. Run `python3 build.py`, then syntax-check every `<script>` with `new Function`.
@@ -31,6 +88,25 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 4. Load saves from `state.js` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
 5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
 6. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
+
+## Playtest tools
+
+`tools/playtest/` keeps one phone-size page open so you can play across many steps:
+
+```
+python3 test.py                                   # builds tests/out/game.html (with the __g test hook)
+python3 tools/playtest/srv.py tests/out/game.html &
+tools/playtest/run.sh <<'PY'
+exec(open('tools/playtest/helpers.py').read(), globals())
+await pg.get_by_text('Start', exact=True).click()
+await play(60)            # grade for a minute at 85% accuracy
+print(await shop())       # buy like a sensible player
+print(await status())
+await pg.screenshot(path='tests/out/shot.png')
+PY
+```
+
+To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save.
 
 ## Balance targets (latest, v5.4)
 
@@ -55,7 +131,7 @@ The first era should come about 50 minutes after the Machine. If it comes at the
 - Resources: **data, energy and water** (added in v5.2).
 - The user likes visual diagrams for progress.
 
-## Economy map (v5.2)
+## Economy map (v5.4)
 
 - Money comes from real progress. It pays wages (researchers, graders, engineers, curators, experts) and upkeep (generators, chillers).
 - Runs are made by researchers by hand, or by AI agents (which need compute). Every run needs **data**. The grading office judges runs, and only judged runs count. Cheats that slip through become fake progress, and big fake progress brings audits.
@@ -106,13 +182,12 @@ Fixed in v5.3:
 3. Players pour money into the cheapest room (Mazes) and neglect new rooms, because later rooms cost 15× more per level. Consider a "new room" boost or showing value per dollar.
 4. Late game (after the Machine): wages and upkeep don't matter. Tie the eras to resources: fabs for compute, Dyson swarm for energy, and something new for water and data.
 5. The block-tower wall screen is sparse. The agent diamonds are abstract, so maybe use small robot desks.
-6. Toasts cover the progress track. Consider a toast lane inside the lab panel.
-7. The header has an empty gap before the gauges and track are revealed. It keeps the layout stable, but looks bare.
-8. Sound (optional, off by default).
-9. Late-game judging share falls below 10% around 3.5 h (before the Machine takes over). It's on theme, but check that it doesn't feel hopeless.
-10. GPU generations could show visually (rack colour by generation).
-11. More environment: weather, people leaving at night or arriving in the morning, a car park that fills with staff count.
-12. Engagement ideas from research: a visible "next goal" line, milestone achievements, and a post-game prestige ("a new lab, with what the Machine taught you").
+6. The header has an empty gap before the gauges and track are revealed. It keeps the layout stable, but looks bare.
+7. Sound (optional, off by default).
+8. Late-game judging share falls below 10% around 3.5 h (before the Machine takes over). It's on theme, but check that it doesn't feel hopeless.
+9. GPU generations could show visually (rack colour by generation).
+10. More environment: weather, people leaving at night or arriving in the morning, a car park that fills with staff count.
+11. Engagement ideas from research: a visible "next goal" line, milestone achievements, and a post-game prestige ("a new lab, with what the Machine taught you").
 
 ## Ideas for splitting work across agents
 
