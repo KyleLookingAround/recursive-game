@@ -82,6 +82,17 @@ the visible lab or over the room it announces.
   taller; the 200 minute lab now fits whole. Crunch and the bank sit under it. The zoom buttons are a slim pill at the
   bottom left (28 px drawn, 48 px to the finger), lifted above the bench when it is open.
 
+### Water tower and cooling towers (20 Dec 2026)
+
+- The cooling plant's yard (`src/ui/plant.ts`) sits on the campus east of the substation, a pad from the start. With
+  the cooling plant come a water tower and one cooling tower per three chillers (up to three; the others show their
+  footings). A pipe runs from the plant down the east side to the yard.
+- The tower's tank is cut away: its level eases toward `1.15 - wDemand/wSupply` (full with headroom, low near supply,
+  red and nearly empty in a shortage). Steam puffs (a pool of 36) rise from the cooling towers at a rate and size set
+  by the compute in use (log scale); none with no compute running.
+- `ui_check` (`ui plant`) checks the level on the 200 minute lab, that it drains in a shortage, and that the steam
+  stops with no compute. Shots: `sketches/shots/campus-plant.png`, `campus-plant-dry.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless

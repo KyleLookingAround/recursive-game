@@ -358,6 +358,23 @@ async def campus(browser, saves):
     return out
 
 
+async def plant(browser, saves):
+    """The water tower's level follows supply against use, and the cooling towers steam only with compute in use."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    full = await p.ev("()=>__plant()")
+    if full['level'] < 0.6: out.append(f"plant: the water tower shows {full['level']:.2f} with water to spare")
+    if full['puffs'] < 1: out.append('plant: no steam from the cooling towers with compute in use')
+    await p.ev("()=>{const s=__g().s;s.chillers=0;s.recyc=0}"); await p.step(600)
+    dry = await p.ev("()=>__plant()")
+    if dry['level'] > 0.2: out.append(f"plant: the water tower still shows {dry['level']:.2f} in a water shortage")
+    await p.ev("()=>{const s=__g().s;s.racks=0;s.bots=0}"); await p.step(600)
+    if (await p.ev("()=>__plant()"))['puffs'] > 0: out.append('plant: the cooling towers steam with no compute in use')
+    await p.ctx.close()
+    print(f"ui plant     level {full['level']:.2f} -> {dry['level']:.2f} dry " + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -387,6 +404,7 @@ async def run(browser, url=None):
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
     problems += await trains(browser, saves)
+    problems += await plant(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:
