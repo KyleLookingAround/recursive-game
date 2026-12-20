@@ -185,7 +185,7 @@ async def camera(browser, saves):
     # a new game: money makes plots appear; the camera must not rescale
     p = await open_page(browser, None, None, True)
     s0 = await p.ev("()=>__g().cam.s")
-    await p.ev("()=>{const s=__g().s;s.c=1e6;s.st[0].T=20}")
+    await p.ev("()=>{const s=__g().s;s.c=1e6;s.st[0].T=20;s.rv.servers=true}")
     await p.step(180)
     s1 = await p.ev("()=>__g().cam.s")
     if abs(s1 - s0) > 1e-6:
