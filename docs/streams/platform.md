@@ -6,9 +6,25 @@ Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `s
 
 ### Golden screens in CI
 
-- The references are made with **Chrome for Testing 158.0.8127.88** (the build this machine runs as `/usr/bin/google-chrome`; its folder is named `chromium-1243`, but no Playwright release pins that exact build: 1.63.0 pins 1243 as 153.0.8010.12, 1.65.0 pins 158.0.8127.18). The version lives in one place, `tools/chrome-version`. `tools/chrome.sh` downloads that build from Google's Chrome for Testing bucket and prints its path. Rendering with the downloaded build gives **0.000% on all nine views** here, the same as the local Chrome. `tools/golden.py` prints the browser version and warns if it isn't the pinned one.
-- **Fallback fonts matter too.** The page's own Inter and JetBrains Mono cover Latin only (their `unicode-range`). Glyphs outside it (`→` in upgrade rows, `✕`, `∞`, `⤢`, emoji) fall back to system fonts. Experiments here: hiding the system Inter and JetBrains Mono changes `sheet-servers` by 0.22%; keeping only Inter, JetBrains Mono, DejaVu and Noto Color Emoji changes every view by 0.01–0.02%; FreeSerif and Liberation Sans are also used. So CI installs exactly those Ubuntu 24.04 packages: `fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation`.
-- **Still report-only.** The runner image has fonts this machine doesn't, and one of them could win a fallback. Drop `--golden-report-only` in `check.yml` once one CI run shows 0.000% on every view. The lasting fix is to stop depending on system fonts: see Requests.
+**What we know.** CI with the pinned Chrome 158.0.8127.88 and the apt fonts still differed 0.9–2.4% on all nine views, so the browser build isn't the cause. Experiments here:
+
+| Change here | Goldens |
+|---|---|
+| The downloaded Chrome for Testing build instead of the local one | 0.000% |
+| `--disable-gpu`, `--disable-gpu-rasterization`, SwiftShader ANGLE | 0.000% (headless already rasterises on the CPU) |
+| Only the six font packages, the stock rules and this machine's `conf.d` | 0.000% |
+| Only DejaVu, or no system rules | 2–4% on every view, like CI |
+| No system Inter and JetBrains Mono | 0.22% on `sheet-servers` |
+
+So what CI sees is **fontconfig**: which fonts exist and the order they're tried in. The page's own fonts cover Latin only, and anything else (`→ ✕ ∞ ⤢`, emoji, the `system-ui` part of the font stacks) is matched against the system. This machine also has a local "prefer Inter" rule. The runner image has many more fonts and different rules.
+
+**Done.** `tools/golden-fonts/fonts.conf` (plus `conf.d/`, copied from this machine's Ubuntu 24.04 configuration) is the golden screens' own font configuration. `tools/golden.py` launches the browser with `FONTCONFIG_FILE` pointing at it, so only six font packages are visible: `fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation`. CI installs those packages. With it, local renders are still 0.000% against the references, so nothing was re-accepted. `golden.py` warns if a package is missing.
+
+**Recommendation.**
+1. Push and look at the CI step "Golden screens". It runs on its own, with `continue-on-error: true`. If it shows 0.000% on every view, delete that one line and goldens block in CI.
+2. If it still differs, the next suspect is the CPU. Skia picks SIMD code paths by CPU, and this machine is a Xeon with AVX-512. That can't be pinned without a new tool, so keep the CI step non-blocking. `npm run golden` (and `test.py`) stay the blocking check, run by every session before it commits. CI keeps uploading the renders and `golden.html` as artifacts for review.
+3. Not recommended for now: rendering goldens inside the `mcr.microsoft.com/playwright` image. This machine has the docker client but no daemon, so sessions couldn't make or check references the same way. The image would become the only place goldens can be accepted, and it's a new outside dependency for the owner to approve.
+4. The lasting fix is still request 1 below: once the game's own fonts carry every glyph it draws, the system font set stops mattering for its text.
 
 ### Save export and import (decision 6)
 
@@ -36,15 +52,19 @@ Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `s
 
 `npm run playtest`, `npm run golden`, `npm run balance` (and `npm run icons`); `docs/PLAYTESTS.md` lists them.
 
-## Not done
+### Build output out of git
 
-- Removing the committed root `index.html` (its copy step and the staleness check, plus `.gitignore` for `index.html` and `dist/`): waits until a Pages deploy from `main` by the Actions workflow is confirmed, as the coordinator asked. One commit when it happens.
+- Done after the first Actions deploy from `main`: the root `index.html`, its copy step in `npm run build` and CI's staleness check are gone; `/index.html` and `dist/` are git-ignored (the leading slash keeps `src/index.html` tracked).
 
 ## Requests
 
 1. **Visuals: carry every glyph the page draws in its own fonts.** Extend the `unicode-range` and subsets in `src/fonts/` (or add a small symbol font) to cover `→ ✕ ∞ ⤢ −` and whatever else falls back, and avoid emoji in drawn text. Then re-accept the goldens once, and CI no longer depends on the runner's fonts.
 2. **Visuals: a reserved HUD slot for the bank**, `<div id="bankSlot">`, present from the start (empty and invisible until revealed), sized for about 18 characters of mono text (e.g. "bank 7h 59m · ×20 (×1)"). `updBank()` in `src/ui/main.ts` puts its button there when the slot exists; until then a chip floats at the lab's bottom-left (absolute, so nothing moves). Style `#bankBtn` in `styles.css` as you like; the code only sets its text, its colour (`var(--or)` while fast-forwarding) and visibility.
-3. **Balance: delete `src/ui/away.ts`** (nothing imports it now) and its row in `docs/DESIGN.md`'s code map; update `docs/balance/banked-time.md`'s E10 rule to "lastSeen never moves backwards" (see above) if you agree.
+3. **Balance: delete `src/ui/away.ts`** (nothing imports it now) and its row in `docs/DESIGN.md`'s code map; update `docs/balance/banked-time.md`'s E10 rule to "lastSeen never moves backwards" (approved by the coordinator, 20 Dec 2026).
 4. **Balance: fixed-step `advance(s, ms)`** in `src/sim/logic.ts` (decision 1). When it lands I swap the adapter for it.
 5. **Balance/visuals: crunch during fast-forward.** `banked-time.md` says crunch should be off while fast-forwarding, or count its 30 s and cooldown in real seconds. Crunch lives in `logic.ts` and `panels.ts`; `liveSpeed()` (exported from `src/ui/main.ts`) tells you the current speed.
-6. **Visuals: the hint toast and the welcome-back toast share `#toast`**, so a shortage hint right after load hides the welcome-back line. A second toast slot, or a queue in `toast()`, would fix it (`toast` is in my `modals.ts`; I can add a queue if you'd rather not).
+6. ~~Toast queue~~: done in `modals.ts` (approved). One toast at a time; up to 3 wait, repeats dropped; a waiting toast shortens the current one to 1.5 s.
+
+## Decision: goldens block locally, report in CI (20 Dec 2026)
+
+With the pinned Chrome and the copied font configuration, CI still differs by exactly the same amounts as before (0.9 to 2.4% on every view), so the cause is the runner's machine (most likely the CPU's drawing code paths), not fonts or the browser. The golden screens stay non-blocking in CI and keep uploading renders and the report as artifacts. Locally, `python3 test.py` (and `npm run golden`) is the blocking golden check that every session runs before committing. Revisit once the game's own fonts cover every character it draws.

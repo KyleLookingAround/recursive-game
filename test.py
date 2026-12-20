@@ -12,6 +12,7 @@ room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden s
 Usage:  python3 test.py            (needs node with `npm ci` done, playwright and google-chrome)
         python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
+        python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
 import asyncio, json, os, subprocess, sys
@@ -296,8 +297,9 @@ async def main():
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
         ok &= await ui_check.run(browser)
         await browser.close()
-    golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
-    ok &= subprocess.run(golden, cwd=HERE).returncode == 0
+    if '--no-golden' not in sys.argv:
+        golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
+        ok &= subprocess.run(golden, cwd=HERE).returncode == 0
     print('ALL OK' if ok else 'FAILURES')
     sys.exit(0 if ok else 1)
 
