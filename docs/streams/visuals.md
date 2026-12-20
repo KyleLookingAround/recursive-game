@@ -82,6 +82,75 @@ the visible lab or over the room it announces.
   taller; the 200 minute lab now fits whole. Crunch and the bank sit under it. The zoom buttons are a slim pill at the
   bottom left (28 px drawn, 48 px to the finger), lifted above the bench when it is open.
 
+### Water tower and cooling towers (20 Dec 2026)
+
+- The cooling plant's yard (`src/ui/plant.ts`) sits on the campus east of the substation, a pad from the start. With
+  the cooling plant come a water tower and one cooling tower per three chillers (up to three; the others show their
+  footings). A pipe runs from the plant down the east side to the yard.
+- The tower's tank is cut away: its level eases toward `1.15 - wDemand/wSupply` (full with headroom, low near supply,
+  red and nearly empty in a shortage). Steam puffs (a pool of 36) rise from the cooling towers at a rate and size set
+  by the compute in use (log scale); none with no compute running.
+- `ui_check` (`ui plant`) checks the level on the 200 minute lab, that it drains in a shortage, and that the steam
+  stops with no compute. Shots: `sketches/shots/campus-plant.png`, `campus-plant-dry.png`.
+
+### The bus stop (20 Dec 2026)
+
+- Staff past the car park's 30 bays come by bus (`src/ui/busstop.ts`), replacing the shuttle that faded in at the lot's
+  end. The shelter stands west of the entrance path once the lab has more staff than bays. When more of them start
+  work, a bus pulls in and they walk from the stop up the path to the door; when they go home they walk out to the
+  shelter, wait, and board. Nobody arrives on load. Pool of ten riders.
+- In the default view the road sits under the note line, so what shows is the riders on the path at the left edge;
+  the bus shows when panned to the top. A crowd of four or more also still sends the commuter train in the south.
+- `ui_check` (`ui bus`): no bus on load, a bus when the graders go home and when they come back. Shot:
+  `sketches/shots/bus-stop.png`.
+
+### The inspector's car (20 Dec 2026)
+
+- An audit brings a white car with a blue stripe from the Compute Registry (fictional; `src/ui/inspector.ts`). It
+  drives along the road, turns into a visitor bay on the lawn west of the entrance path (at the left edge of the
+  default view), and a "Compute Registry" pop marks it. The two auditors step out, walk to the grading office, audit,
+  and walk back; the car backs out and leaves once both are aboard. A second audit while it is parked adds auditors.
+- How long they audit is `6 + 18·dishonesty()` seconds (`people.ts`): dishonesty is how far honesty sits under the
+  honest line (0.85, over 0.2) or how many audits have piled up, whichever is worse.
+- `ui_check` (`ui inspector`): no car without an audit, the car parks with two auditors out, leaves, and stays longer
+  at a dishonest lab (35 s against 53 s on the 200 minute save). Shots: `sketches/shots/inspector-car*.png`.
+
+### Crawler dishes (20 Dec 2026)
+
+- Web crawlers now show (`src/ui/crawler.ts`): dishes on the strip under the data archive, outside the south wall,
+  one with the first crawler, two at 8, three at 30, each cabled into the archive. They turn while crawlers run,
+  faster with more (`0.35 + 0.25·log2(1 + crawlers)` rad/s). In the default view they sit low, partly under the zoom
+  pill; they read when the player pans down to the campus.
+- `ui_check` (`ui crawler`): dishes with crawlers, turning; none and still without. Shot:
+  `sketches/shots/crawler-dishes.png`.
+
+### Fibre for licensed data (20 Dec 2026)
+
+- The first licensed dataset lays a fibre (`src/ui/fibre.ts`) from the far west along the railway and up the west
+  lawn (inside the default view's left edge) into the data archive. Teal pulses run up it at
+  `0.5 + min(2.5, 0.3·log10(1 + licTB/16))` per second; the line thickens with more licences. Datasets no longer come
+  by truck: "+dataset by fibre" pops at the archive's wall.
+- `ui_check` (`ui fibre`): a pulsing fibre with licences, none without. Shot: `sketches/shots/licence-fibre.png`.
+
+### Trains in the default view: the glimpse (20 Dec 2026)
+
+- The railway stays where it is, south of the campus. While a train runs on the stretch below the visible map and the
+  line itself is off screen, a slim band (`drawGlimpse` in `src/ui/trains.ts`, about 16 px) slides up at the foot of
+  the lab's window and shows that stretch of track, lined up with the map above (same x and scale), with the train
+  passing along it. It sits above the zoom pill and bench button, or right on the bench's top edge when the bench is
+  open, and fades out when the train has gone. Panned so the line shows, there is no band. Trains are rare (racks past
+  the server room, a crowd starting work), so the band is a moment, not a fixture, and the run carts keep the lab.
+- `ui_check` (`ui trains`): no glimpse with no train or before it reaches the view; a glimpse while a freight passes.
+  Shots: `sketches/shots/train-glimpse.png`, `train-glimpse-bench.png`.
+
+### Where a room's researchers are (20 Dec 2026)
+
+- A training room's sheet has a fixed three-line slot under its numbers (`crewLine` in `panels.ts`, `.crew` in
+  `styles.css`): "8 researchers: 2 grading, 1 red-teaming, 1 writing evals, 1 curating, 1 reading the model,
+  1 mentoring, 1 watching." or "4 researchers, all on runs." It counts `roles(s)` for the room they were hired into
+  and updates with the sheet. The longest case on the 330 minute save (116 characters) fits the slot; `ui_check`'s
+  clipped-text check guards it. Shot: `sketches/shots/room-sheet-crew.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
@@ -130,6 +199,13 @@ your call). Nothing else is needed on the page.
 The owner's rule is that rain falls only when it tops up the water supply. There is no rain in the rules, so weather
 stays out. If a rain mechanic is wanted, expose `G.rain` (0..1, how hard) and the water it adds; the sketch in
 `sketches/weather.ts` is ready to draw against it.
+
+### V5. Graduated rooms (balance)
+
+Waiting on the graduation rule (OWNER-IDEAS 6, ROOM-LOOPS.md). To draw the zoom into a graduated room (a small lab
+inside it, drawn like the player's own), the page needs `graduated(s): number[]` (rooms whose loop has left the
+room) and, per graduated room, what its inner lab holds (rooms built, people, a level) so the drawing has a cause.
+Weather stays on V2. Neither had landed on 20 Dec 2026, so neither is drawn.
 
 ### V3. Data halls (balance, optional)
 

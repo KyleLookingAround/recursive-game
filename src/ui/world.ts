@@ -11,18 +11,23 @@ import { LAY, SPINE, TS, roomName, visibleRooms } from './layout.ts';
 import type { Visible } from './layout.ts';
 import { buzz, toast } from './modals.ts';
 import { openRoom, openSite } from './panels.ts';
-import { atWork, drawExtras, drawPerson, people, pop } from './people.ts';
+import { atWork, onBooks, drawExtras, drawPerson, people, pop } from './people.ts';
 import { CarPark } from './carpark.ts';
+import { busState, drawBus, stepBus } from './busstop.ts';
+import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
 import { startRefit } from './racks.ts';
 import { drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
-import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
+import { drawPlant, plantState, stepPlant } from './plant.ts';
+import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
+import { drawFibre, fibreState, stepFibre } from './fibre.ts';
+import { RAIL_Y, STOP_X, drawGlimpse, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
-export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[9.2,40.6],[15.6,40.9],[19.6,36.5]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
+export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[19.5,39.6],[19.3,42.9],[19.6,36.5]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
 /** A delivery truck on the road: it stops at the entrance for `stop` seconds, then announces `what`. */
 export interface Truck { x: number; v: number; stop: number; what: string; col: string; gen?: number; }
 type Hardware = { racks: number; gens: number; chillers: number; lic: number; gpu: number };
@@ -36,7 +41,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   // sign by the door
   c.fillStyle=COL.card;c.fillRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.strokeStyle=COL.edge;c.strokeRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SPINE[0]*TS+14,-1.9*TS+8);
   // the campus south of the lab: data halls, the substation and the lines (under the trees)
-  drawCampus(c,G,now);stepTrains(dt);drawRail(c,n);
+  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);
   // trees (they sway a little)
   TREES.forEach((t,i)=>{const x=t.x*TS,y=t.y*TS,r=t.r*TS,sw=Math.sin(now/1400+i)*1.2;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+3,y+4,r,r*.6,0,0,7);c.fill();c.fillStyle=n>.5?COL.treeNight:COL.tree;c.beginPath();c.arc(x+sw,y,r,0,7);c.fill();c.fillStyle=n>.5?COL.leafNight:COL.leaf;c.beginPath();c.arc(x+sw-r*.25,y-r*.25,r*.55,0,7);c.fill();});
   // a solar field appears with the generators
@@ -47,11 +52,12 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
     if(n>.3){c.fillStyle='rgba(255,230,160,.35)';c.beginPath();c.moveTo(x+18,y+5);c.lineTo(x+40,y);c.lineTo(x+40,y+12);c.fill();}});
   trucks=trucks.filter(t=>t.x<WORLD.x1+300);
   // the car park: one car per person at work, so hires drive in and shifts drive home
-  CarPark.drawLot(c);if(!parkReady){park.set(atWork);parkReady=true;}else park.step(atWork,dt);park.draw(c,n,0,now);
+  CarPark.drawLot(c);if(!parkReady){park.set(atWork);parkReady=true;}else park.step(atWork,dt);park.draw(c,n,0,now);stepBus(atWork,dt);drawBus(c,onBooks,n);stepInspector(dt);drawInspector(c,n,now);
   // night falls outside the building
   if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);}}
 export const park=new CarPark();let parkReady=false;
-export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);add('lic','+dataset',COL.data);if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
+export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(SPINE[0]-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
+  if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
   if(lastCrew>=0&&atWork-lastCrew>=4){if(sendCommuter(Math.ceil((atWork-lastCrew)/4)))lastCrew=atWork;}else if(lastCrew<0||atWork<lastCrew)lastCrew=atWork;
   const h=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0));if(lastHalls>=0&&h>lastHalls)toast('Data hall '+h+' is online, south of the lab.');lastHalls=h;}
 // a robot vacuum patrols the corridors
@@ -126,7 +132,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
-  c.restore();}
+  c.restore();
+  drawGlimpse(c,view.x,W,view.y+Hv-(benchCover?1:64),cam.x,cam.y,cam.s,Hv,dt,night);} // a train on the line south of the campus, seen at the window's foot
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
 export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=6/cam.s;let best: Visible | null=null,bd=1e9;
@@ -152,4 +159,4 @@ $('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
 $('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
 $('zFit').onclick=()=>{cam.user=0;};
 // checks read the traffic pools (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;}}

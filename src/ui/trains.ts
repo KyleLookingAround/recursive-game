@@ -68,5 +68,29 @@ export function drawRail(c: Ctx, night: number) {
   train(c, freight, RAIL_Y, night);
   train(c, commuter, RAIL_Y, night);
 }
+/* ---- the glimpse: the line is south of the campus, out of the default view. While a train runs there and the line is
+   off screen, a slim band at the bottom of the lab's window shows that stretch of track, lined up with the map above
+   (same x and scale), so the train is seen passing without panning. It fades in and out with the train. ---- */
+let glimpse = 0;
+/** Whether any train is on the stretch of line between world x0 and x1 (px). */
+function onStretch(x0: number, x1: number) {
+  for (const t of [freight, commuter]) { if (!t.on) continue; const dir = t.v < 0 || !t.freight ? -1 : 1, a = t.x * TS, b = (t.x - dir * (t.cars + 1) * CAR) * TS;
+    if (Math.max(a, b) > x0 && Math.min(a, b) < x1) return true; }
+  return false;
+}
+/** Draw the band in screen px: the window's left (vx) and width (vw), the band's bottom (by), the camera's x and scale. */
+export function drawGlimpse(c: Ctx, vx: number, vw: number, by: number, camX: number, camY: number, camS: number, hv: number, dt: number, night: number) {
+  const ry = RAIL_Y * TS, seen = ry > camY && ry < camY + hv / camS;
+  const want = !seen && onStretch(camX - 40, camX + vw / camS + 40) ? 1 : 0;
+  glimpse += (want - glimpse) * Math.min(1, dt * 5); if (glimpse < 0.02) { glimpse = want ? glimpse : 0; if (!want) return; }
+  const h = Math.max(14, 0.9 * TS * camS), top = by - h * glimpse;
+  c.save(); c.beginPath(); c.rect(vx, top, vw, h * glimpse); c.clip();
+  c.fillStyle = alpha('void', 0.85); c.fillRect(vx, top, vw, h); c.fillStyle = COL.line; c.fillRect(vx, top, vw, 1);
+  c.translate(vx - camX * camS, top + h / 2); c.scale(camS, camS); c.translate(0, -ry);
+  const x0 = camX / TS - 2, x1 = camX / TS + vw / camS / TS + 2;
+  track(c, RAIL_Y, x0, x1); train(c, freight, RAIL_Y, night); train(c, commuter, RAIL_Y, night);
+  c.restore();
+}
+export function glimpseShown() { return glimpse; }
 /** For checks: whether each train is out. */
-export function trainsOut() { return { freight: freight.on, commuter: commuter.on }; }
+export function trainsOut() { return { freight: freight.on, commuter: commuter.on, glimpse }; }

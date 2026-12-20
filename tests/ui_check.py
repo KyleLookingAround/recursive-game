@@ -325,11 +325,16 @@ async def trains(browser, saves):
     """Trains run on their causes: racks for the data halls come by freight, a crowd starting work by commuter train."""
     out = []
     p = await open_page(browser, None, saves[200], False)
-    if (await p.ev("()=>__trains()"))['freight']: out.append('trains: a freight train runs with nothing to deliver')
+    got = await p.ev("()=>__trains()")
+    if got['freight']: out.append('trains: a freight train runs with nothing to deliver')
+    if got['glimpse']: out.append('trains: the glimpse of the line shows with no train out')
     await p.ev("()=>{__g().s.racks+=14}"); await p.step(60)
     got = await p.ev("()=>__trains()")
     if not got['freight']: out.append('trains: racks for the data halls did not send a freight train')
     if got['commuter']: out.append('trains: a commuter train ran with nobody starting work')
+    if got['glimpse'] > 0: out.append('trains: the glimpse of the line shows before the train reaches the view')
+    await p.step(180)
+    if (await p.ev("()=>__trains()"))['glimpse'] < 0.9: out.append('trains: a freight train passing south of the view shows no glimpse at the window foot')
     n = await p.ev("()=>{const s=__g().s,n=s.graders;s.graders=0;return n}"); await p.step(60)  # the graders go home
     await p.ev("(n)=>{__g().s.graders=n}", n); await p.step(60)  # and start work again together
     if not (await p.ev("()=>__trains()"))['commuter']: out.append(f'trains: {n} staff starting work did not bring a commuter train')
@@ -355,6 +360,89 @@ async def campus(browser, saves):
     if hit != 'servers': out.append(f'campus: tapping data hall 1 answers {hit!r}, not the servers')
     await p.ctx.close()
     print('ui campus    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def bus(browser, saves):
+    """Staff past the car park's bays come and go by bus: none on load, one when they go home, one when they come back."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    if (await p.ev("()=>__bus()"))['bus']: out.append('bus: a bus runs on load with nobody arriving')
+    n = await p.ev("()=>{const s=__g().s,n=s.graders;s.graders=0;return n}"); await p.step(120)
+    got = await p.ev("()=>__bus()")
+    if not got['bus'] or not got['walking']: out.append(f'bus: graders going home brought no bus to take them ({got})')
+    await p.step(900); await p.ev("(n)=>{__g().s.graders=n}", n); await p.step(240)
+    got = await p.ev("()=>__bus()")
+    if not got['bus']: out.append('bus: graders starting work came by no bus')
+    await p.ctx.close()
+    print('ui bus       ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def inspector(browser, saves):
+    """An audit brings the Compute Registry's car, which leaves when its auditors are back, and stays longer at a dishonest lab."""
+    out, took = [], []
+    for audits in (0, 8):
+        p = await open_page(browser, None, saves[200], False)
+        if (await p.ev("()=>__inspector()"))['car']: out.append('inspector: the car is out with no audit')
+        await p.ev("(a)=>{const s=__g().s;s.audits=a;s.events.push({type:'audit',msg:s.c})}", audits)
+        await p.step(240)
+        got = await p.ev("()=>__inspector()")
+        if got['car'] != 2 or got['out'] != 2: out.append(f'inspector: an audit did not park the car with two auditors out ({got})')
+        n = 0
+        while n < 120 and (await p.ev("()=>__inspector()"))['car']:
+            await p.step(60); n += 1
+        if n >= 120: out.append('inspector: the car never left')
+        took.append(n)
+        await p.ctx.close()
+    if took[1] <= took[0] + 5: out.append(f'inspector: the car stayed {took[1]} s at a dishonest lab, not longer than {took[0]} s at an honest one')
+    print(f'ui inspector {took[0]} s honest, {took[1]} s dishonest ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def crawler(browser, saves):
+    """The crawler dishes stand with the crawlers and turn only while they run."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    a = await p.ev("()=>__crawler()"); await p.step(60); b = await p.ev("()=>__crawler()")
+    crawlers = await p.ev("()=>__g().s.crawlers")
+    if crawlers and not a['dishes']: out.append(f'crawler: {crawlers} crawlers but no dish')
+    if a['dishes'] and abs(b['angle'] - a['angle']) < 0.05: out.append('crawler: the dish does not turn while crawlers run')
+    await p.ev("()=>{__g().s.crawlers=0}"); await p.step(2); a = await p.ev("()=>__crawler()"); await p.step(60); b = await p.ev("()=>__crawler()")
+    if a['dishes'] or b['angle'] != a['angle']: out.append('crawler: a dish stands or turns with no crawlers')
+    await p.ctx.close()
+    print('ui crawler   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def fibre(browser, saves):
+    """Licensed data comes down a fibre: laid with the first licence, pulsing while licences supply data, absent without."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    got = await p.ev("()=>__fibre()")
+    if await p.ev("()=>__g().s.licenses") and not (got['laid'] and got['pulses']): out.append(f'fibre: licences but no pulsing fibre ({got})')
+    await p.ev("()=>{__g().s.licenses=0}"); await p.step(600)
+    got = await p.ev("()=>__fibre()")
+    if got['laid'] or got['pulses']: out.append(f'fibre: a fibre with no licences ({got})')
+    await p.ctx.close()
+    print('ui fibre     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def plant(browser, saves):
+    """The water tower's level follows supply against use, and the cooling towers steam only with compute in use."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    full = await p.ev("()=>__plant()")
+    if full['level'] < 0.6: out.append(f"plant: the water tower shows {full['level']:.2f} with water to spare")
+    if full['puffs'] < 1: out.append('plant: no steam from the cooling towers with compute in use')
+    await p.ev("()=>{const s=__g().s;s.chillers=0;s.recyc=0}"); await p.step(600)
+    dry = await p.ev("()=>__plant()")
+    if dry['level'] > 0.2: out.append(f"plant: the water tower still shows {dry['level']:.2f} in a water shortage")
+    await p.ev("()=>{const s=__g().s;s.racks=0;s.bots=0}"); await p.step(600)
+    if (await p.ev("()=>__plant()"))['puffs'] > 0: out.append('plant: the cooling towers steam with no compute in use')
+    await p.ctx.close()
+    print(f"ui plant     level {full['level']:.2f} -> {dry['level']:.2f} dry " + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -387,6 +475,11 @@ async def run(browser, url=None):
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
     problems += await trains(browser, saves)
+    problems += await plant(browser, saves)
+    problems += await bus(browser, saves)
+    problems += await inspector(browser, saves)
+    problems += await crawler(browser, saves)
+    problems += await fibre(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:
