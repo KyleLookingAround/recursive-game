@@ -1,11 +1,34 @@
-// The few Node APIs the sim and the tests use, declared by hand so the type check needs no extra package.
-declare const process: { argv: string[]; exitCode?: number };
+// The few Node APIs the sim, the tests and tools/balance use, declared by hand so the type check needs no extra package.
+declare const process: {
+  argv: string[];
+  exitCode?: number;
+  exit(code?: number): never;
+  stderr: { write(text: string): boolean };
+  on(event: 'message', listener: (msg: any) => void): void;
+  send?(msg: unknown): boolean;
+};
 declare module 'node:url' {
   export function fileURLToPath(url: string | URL): string;
+  export function pathToFileURL(path: string): URL;
 }
 declare module 'node:fs' {
   export function readFileSync(path: string, encoding: 'utf8'): string;
   export function readdirSync(path: string): string[];
+  export function writeFileSync(path: string, data: string): void;
+  export function mkdirSync(path: string, options?: { recursive?: boolean }): string | undefined;
+}
+declare module 'node:os' {
+  export function tmpdir(): string;
+}
+declare module 'node:crypto' {
+  export function createHash(algorithm: string): { update(data: string): { digest(encoding: 'hex'): string } };
+}
+declare module 'node:child_process' {
+  export interface ChildProcess {
+    send(msg: unknown): boolean;
+    on(event: 'message', listener: (msg: any) => void): this;
+  }
+  export function fork(modulePath: string, args?: string[]): ChildProcess;
 }
 declare module 'node:path' {
   export function join(...parts: string[]): string;
