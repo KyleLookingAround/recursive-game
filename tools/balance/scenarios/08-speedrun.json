@@ -1,0 +1,10 @@
+{
+  "name": "G1 fastest known line to the Machine (a passing guard)",
+  "about": "Found by a random search over shop weights: automate as soon as possible, skip agents past grading, skip the dead purchases, grade perfectly. About 20% faster than the active profile, and honest. A rules change that lets a scripted line beat 110 minutes has opened a shortcut.",
+  "seeds": [1, 2, 3], "hours": 12,
+  "strategy": { "shop": { "every": 30, "policy": "tuned", "agentsIfJudged": true,
+    "weights": { "auto": 0.15, "agents": 0.55, "graders": 1.12, "tier": 0.34, "gradingRoom": 0.61, "gens": 0.97, "powerRoom": 0.54, "license": 3.25, "gpu": 5.49, "chillers": 0.24 },
+    "never": ["res", "desks", "room:break", "room:lounge", "experts", "curators", "dataRoom", "recyc", "crawler", "fabs", "swarm", "probes", "shells", "omega"] },
+    "bench": { "policy": "perfect", "window": 1e9 } },
+  "guard": "min(r.machine) >= 110 && r.outcome === 'honest'"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "E6 resetting at the Machine farms universes (planned reset)",
+  "about": "The owner opened the first reset after the Machine as well as at the ending. Today a new universe gives +0.5 progress whenever it starts. Resetting at the Machine reaches universe 6 in about two thirds of the time of finishing each run, skipping every era. The guard compares bonus per minute; it needs a smaller Machine-reset bonus (or one scaled by eras reached) once resets exist.",
+  "seeds": [1], "hours": 12,
+  "strategy": { "shop": { "every": 600 }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
+  "chain": { "resets": 5 },
+  "guard": "(cm.gen * 0.5) / cm.total <= 1.1 * (ce.gen * 0.5) / ce.total"
+}
