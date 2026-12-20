@@ -293,6 +293,9 @@ async def main():
                 ok &= await save_codes(browser, url, save)
                 ok &= await banked(browser, url, save)
         ok &= await offline(browser)
+        sys.path.insert(0, os.path.join(HERE, 'tests'))
+        import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
+        ok &= await ui_check.run(browser)
         await browser.close()
     if '--no-golden' not in sys.argv:
         golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
