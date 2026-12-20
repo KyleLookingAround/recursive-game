@@ -74,3 +74,14 @@ Please review the card stack in `src/ui/bench.ts` (`drawCard`, `stamp`, `verdict
 ### R12. Researchers' roles, per person (lab visuals: `src/ui/people.ts`)
 
 `roles(s)` in `src/sim/logic.ts` returns one `{ k, role }` per researcher (k is the training room they were hired into; role is `runs`, `grading`, `redteam`, `evals`, `curating`, `interp`, `mentoring` or `watching`), in a stable order, so person n keeps a role until automation or a new room moves them. `ROLE_INFO[role]` is a short line for a tooltip or the room sheet. `derive(s).roles` has the counts. Please send each person where the job is: runs at their room's desks; grading to the grading office; red-teaming and evals to the room they test (k) with a laptop; curating to the data archive; interpretability to the server room; mentoring between training rooms; watching to the machine hall. A walk happens only when a role changes (motion with a reason). The room sheet could list "8 researchers: 2 on runs, 6 moved on (3 grading, …)".
+
+## Next: big numbers (architecture decision 4)
+
+Findings (seed 1, casual shopper kept playing after the ending): capability is 1e33 at the ending (270 min), 1e258 at 300 min, and money overflows to Infinity at 301 min. The growth after the ending is super-exponential: the shopper keeps buying Machines (15 → 28, each ×1.8 to every room and +50% self-improvement) and Omega (0 → 9, each ×3 money). A Decimal type alone keeps it finite but the numbers would reach e1000 within minutes, so the switch comes with a pacing decision for "keep going".
+
+Plan, one commit each:
+1. Add `break_infinity.js` (approved) and a thin `src/sim/num.ts` (Decimal helpers: add, mul, pow, log10, cmp, fromJSON) so the rules never import the library directly.
+2. Move the quantities that can grow without bound to Decimal: `c`, each station's `T` and `P`, `data`, `hacked`, costs (`costOf`, `BUILD`, `machineCost`, era prices) and the derived rates that multiply them (`realRate`, `income`, `gross`, `T`, `P`, `gap`). Keep counts, levels, shares, effs and times as numbers. Saves store Decimals as strings; with saves allowed to break, bump `SAVE_VER` and refresh the fixtures.
+3. `fmt()` accepts a Decimal (suffixes up to No, then `1.2e345`); the UI keeps calling `fmt()`.
+4. Guard (test.py): a sim run to 600+ min that keeps going past the ending, then a save at that point that loads through `loadSave()`, ticks for a minute, and has every quantity finite (`num.ts` exposes `isFinite`).
+5. Then the pacing decision for after the ending: Machines past the Omega beat stop compounding self-improvement (or cost ×10 each), so "keep going" grows like an idle game (a steady exponent), not a wall.
