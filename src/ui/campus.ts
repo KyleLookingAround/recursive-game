@@ -18,13 +18,17 @@ export const HALLS: Plot[] = [{ x: 0, y: 32, w: 6, h: 6 }, { x: 6, y: 32, w: 6, 
 /** The substation's fenced yard (tiles), below the halls. */
 export const SUB: Plot = { x: 0, y: 39.6, w: 6, h: 3 };
 /** The campus's far edge (tiles): the world reaches this far down so the player can pan to it. */
-export const CAMPUS_Y1 = 43.6;
+export const CAMPUS_Y1 = 46.6;
 
+/** Racks that have arrived by rail (the halls show these); -1 means all of them, as on load. */
+export let delivered = -1;
+export function setDelivered(n: number) { delivered = n; }
+function shownRacks() { const r = s.racks || 0; return delivered < 0 || delivered > r ? r : delivered; }
 export function hallsOnline(racks: number) { let n = 0; for (let i = 0; i < HALLS.length; i++) if (racks > MAX_RACKS + HALL_RACKS * i) n++; return n; }
 function hallRacks(i: number, racks: number) { return Math.max(0, Math.min(HALL_RACKS, racks - MAX_RACKS - HALL_RACKS * i)); }
 /** The hall under a world point (px), or -1. Only halls that are online answer taps. */
 export function hallAt(wx: number, wy: number, m: number) {
-  const n = hallsOnline(s.racks || 0);
+  const n = hallsOnline(shownRacks());
   for (let i = 0; i < n; i++) { const h = HALLS[i], x0 = h.x * TS, y0 = h.y * TS, x1 = x0 + h.w * TS, y1 = y0 + h.h * TS;
     if (wx >= x0 - m && wx <= x1 + m && wy >= y0 - m && wy <= y1 + m) return i; }
   return -1;
@@ -60,7 +64,7 @@ function pad(c: Ctx, p: Plot) { // the concrete pad every plot has from the star
 
 /** The campus, drawn after the lawn and before the night veil outside: pads, halls and racks, the substation, and the lines. */
 export function drawCampus(c: Ctx, G: Derived, now: number) {
-  const racks = s.racks || 0, n = hallsOnline(racks), gen = rackSt.gen || 1;
+  const racks = shownRacks(), n = hallsOnline(racks), gen = rackSt.gen || 1;
   // pads for the plots
   for (let i = 0; i < HALLS.length; i++) pad(c, HALLS[i]);
   pad(c, SUB);

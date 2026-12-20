@@ -321,6 +321,23 @@ async def fullscreen(browser, saves):
     return out
 
 
+async def trains(browser, saves):
+    """Trains run on their causes: racks for the data halls come by freight, a crowd starting work by commuter train."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    if (await p.ev("()=>__trains()"))['freight']: out.append('trains: a freight train runs with nothing to deliver')
+    await p.ev("()=>{__g().s.racks+=14}"); await p.step(60)
+    got = await p.ev("()=>__trains()")
+    if not got['freight']: out.append('trains: racks for the data halls did not send a freight train')
+    if got['commuter']: out.append('trains: a commuter train ran with nobody starting work')
+    n = await p.ev("()=>{const s=__g().s,n=s.graders;s.graders=0;return n}"); await p.step(60)  # the graders go home
+    await p.ev("(n)=>{__g().s.graders=n}", n); await p.step(60)  # and start work again together
+    if not (await p.ev("()=>__trains()"))['commuter']: out.append(f'trains: {n} staff starting work did not bring a commuter train')
+    await p.ctx.close()
+    print('ui trains    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def campus(browser, saves):
     """A data hall coming online never moves the auto camera, and tapping one opens the servers sheet."""
     out = []
@@ -369,6 +386,7 @@ async def run(browser, url=None):
     problems += await camera(browser, saves)
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
+    problems += await trains(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:
