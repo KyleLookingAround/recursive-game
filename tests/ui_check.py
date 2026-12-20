@@ -57,7 +57,7 @@ CLIP = r"""(roots) => {
 TAPS = r"""(ids) => {
   const out = [];
   for (const id of ids) {
-    const el = document.getElementById(id); if (!el || el.closest('.hid') || !el.offsetParent) continue;
+    const el = document.getElementById(id); if (!el || el.closest('.hid') || !el.offsetParent || getComputedStyle(el).visibility === 'hidden') continue;
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const hit = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && (e === el || el.contains(e)); };
     const reach = (dx, dy, lim) => { let k = 0; for (let i = 1; i <= 60; i++) { const x = cx + dx * i, y = cy + dy * i;
@@ -70,7 +70,7 @@ TAPS = r"""(ids) => {
 }"""
 
 BOXES = r"""() => { const o = {};
-  const sel = ['#brand', '#T', '#compBox', '#chipFake', '#chipR', '#crunch', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
+  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipR', '#crunch', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
   for (const s of sel) document.querySelectorAll(s).forEach((e, i) => { if (e.closest('.hid') || !e.getClientRects().length) return;
     const r = e.getBoundingClientRect(); o[s + ':' + i] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); });
   return o; }"""
@@ -79,7 +79,7 @@ HEADER = r"""() => { const b = document.getElementById('bench'); if (b.classList
   const t = document.querySelector('.bt').getBoundingClientRect(), s = document.getElementById('streak').getBoundingClientRect();
   return s.left - t.right; }"""
 
-HUD = ['.top', '#resbar', '#track', '#log', '.lab', '#bench']
+HUD = ['.top', '#resbar', '#track', '#log', '.lab', '#bench']  # .lab holds Crunch and the bank
 
 
 # Before the virtual clock: keep the real clock (for frame times) and record canvas text while __crec is set,
@@ -185,7 +185,7 @@ async def scene(browser, url, name, save):
         await p.step(20)
         problems += [f'{where}: {m}' for m in await p.ev(CLIP, HUD)]
         problems += [f'{where}: {m}' for m in sorted(set(canvas_problems(await p.ev(CANVAS_TEXT))))]
-        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'zIn', 'zOut', 'zFit', 'revBtn'])]
+        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn'])]
         gap = await p.ev(HEADER)
         if gap is not None and gap < 8:
             problems.append(f'{where}: bench header title and close label are {gap:.0f} px apart')
