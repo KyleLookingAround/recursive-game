@@ -10,6 +10,7 @@ export type Ending = 'honest' | 'mostly' | 'fooled';
 export type GameEvent =
   | { type: 'auto'; msg: { k: number; auto: number } }
   | { type: 'build'; msg: number }
+  | { type: 'graduate'; msg: number }
   | { type: 'room'; msg: string }
   | { type: 'machine'; msg: number }
   | { type: 'audit' | 'selfaudit'; msg: Decimal }
@@ -29,6 +30,8 @@ export interface State {
   endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
   pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
+  wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
+  grad: number[]; subT: Decimal; calmAt: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed (graduation())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
@@ -49,9 +52,13 @@ export interface Derived {
   licTB: number; crawlTB: number; curTB: number; dSupply: number; mess: number; clean: number; expertS: number; demandAgents: number;
   botsOn: number; agentCompute: number; demand: number; computeRatio: number;
   dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
-  genTotal: number; J: number; share: number; alloc: number[];
+  genTotal: number; J: number; gradPress: number;
+  /** Weather (weather()): rain and heat 0..1, the L/s rain adds, and the share of chiller water a heatwave takes now. */
+  rain: number; heat: number; rainL: number; heatLoss: number; share: number; alloc: number[];
   sd: (StationDerived | null)[]; T: Decimal; P: Decimal; gap: number; realRate: Decimal; f: number; gross: Decimal; income: Decimal;
   groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; tired: boolean; roles: Record<Role, number>; loops: number[]; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
+  /** The Mazes sub-lab once Mazes has graduated: its capability and its real progress per second (a share flows up to Mazes). */
+  sub: { T: Decimal; rate: Decimal; up: Decimal };
 }
 /** A bench item handed to gradeRound(). */
 /** ok: the player's call was right. hack: the run cheated. hackAccepted: a cheat the player passed. catch: in Machine mode, a wrong verdict overruled. */
@@ -110,6 +117,22 @@ export function rand(s: State): number {                       // advances s.rng
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+/** A 32-bit hash (for the weather, which must not draw from s.rng: it would shift every other draw). */
+export function mix32(x: number): number { x = Math.imul((x >>> 0) ^ 0x9E3779B9, 0x85EBCA6B); x ^= x >>> 13; x = Math.imul(x, 0xC2B2AE35); x ^= x >>> 16; return x >>> 0; }
+/**
+ * Weather (so the map can draw it honestly). Game time is cut into spells of WEATHER.spell seconds; each spell is
+ * clear, rain or a heatwave, from a hash of the lab's weather seed and the spell's number (never the first spell).
+ * Within a spell the weather swells and fades. Rain tops up the water supply (WEATHER.rainL L/s at full strength);
+ * a heatwave strains the chillers (up to WEATHER.heatChill of their water lost) unless a tanker is on site (the
+ * heatwave event, `s.tanker`). rain and heat are 0..1.
+ */
+export const WEATHER = { spell: 600, rainP: 0.3, heatP: 0.12, rainL: 12, heatChill: 0.3 };
+export function weather(s: State): { rain: number; heat: number; spell: number; left: number } {
+  const W = WEATHER, i = Math.floor(s.t / W.spell), ph = (s.t - i * W.spell) / W.spell, left = W.spell * (1 - ph);
+  if (i < 1) return { rain: 0, heat: 0, spell: i, left };
+  const h = mix32((s.wseed || 0) ^ Math.imul(i, 0x27D4EB2F)) / 4294967296, swell = Math.sqrt(Math.sin(Math.PI * ph));
+  return { rain: h < W.rainP ? swell * (0.5 + h / W.rainP * 0.5) : 0, heat: h > 1 - W.heatP ? swell : 0, spell: i, left };
+}
 export function gauss(s: State): number { let u = 0; while (!u) u = rand(s); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand(s)); }
 export function clamp(x: number, a: number, b: number): number { return Math.max(a, Math.min(b, x)); }
 export const CS = (k: number) => Math.pow(15, k);
@@ -118,17 +141,18 @@ export const BUILD = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(
 
 export function newStation(k: number): Station { return { k, T: big(1), P: big(1), auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
 /** The save format's version. Bump it with a step in upgrade() and a fixture in tests/saves/. */
-export const SAVE_VER = 12;
+export const SAVE_VER = 13;
 export function newState(gen?: number, seed?: number | null): State {
-  gen = gen || 0;
+  gen = gen || 0; const rng = seed == null ? freshSeed() : seed >>> 0;
   return {
-    ver: SAVE_VER, rng: seed == null ? freshSeed() : seed >>> 0, t: 0, gen, c: big(20), st: Array.from({ length: NS }, (_, k) => newStation(k)),
+    ver: SAVE_VER, rng, t: 0, gen, c: big(20), st: Array.from({ length: NS }, (_, k) => newStation(k)),
     rooms: { office: 1, grading: 1 }, rlvl: { grading: 0, servers: 0, power: 0, data: 0, cooling: 0 },
     data: 300, curators: 0, licenses: 0, crawlers: 0, chillers: 0, recyc: 0, gpu: 0,
     graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
     machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
     pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
+    wseed: mix32(rng), tanker: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
 }
@@ -178,6 +202,9 @@ export type Role = 'runs' | 'grading' | 'redteam' | 'evals' | 'curating' | 'inte
 export const FREE = [0, 0.5, 0.75, 0.9];
 export const ROLE_ORDER: Exclude<Role, 'runs'>[] = ['grading', 'redteam', 'evals', 'curating', 'interp', 'mentoring', 'watching'];
 export const ROLE_FX = { grading: 0.5, redteam: 0.02, redteamMax: 0.2, evals: 0.04, evalsMax: 0.4, curating: 0.5, interp: 0.05, mentoring: 0.05, mentoringMax: 0.5, watching: 0.02 };
+/** What staff add before the Machine (exploit E4): each researcher hired into a room makes its runs teach more
+ *  (they choose what to try, whatever their role; the break room's morale helps), and clean data teaches more per run. */
+export const STAFF_FX = { insight: 0.02, clean: 0.5 };
 export const ROLE_INFO: Record<Role, string> = {
   runs: 'running training by hand', grading: 'grading runs (+0.5 judged/s each)', redteam: 'red-teaming the graders (−2% pressure each, up to −20%)',
   evals: 'writing evals (+4% judging strength each, up to +40%)', curating: 'curating data (+' + 0.5 + '× a curator\'s TB/s each)',
@@ -202,9 +229,70 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
  * - Sorting (1) writes the routine that orders the lab's training data: every room learns a little more per run
  *   (+0.5% per depth) and needs less data (−2% per depth, at most −20%), but it can skip the hard examples (+6% pressure
  *   per depth in its own room); the bench shows its routine at work.
+ * - Arithmetic (2) invents number systems to test itself: a sum in a base it made up is harder to fake (+3% judging
+ *   strength per depth in its room), but each new system needs examples (+3% data per depth for its runs); the bench
+ *   shows sums in its own base.
+ * - Circuits (4) designs the chips it runs on: +2% compute lab-wide per depth, but it tunes the chip to its own
+ *   benchmark (+5% pressure per depth in its room); the bench shows its chip and the truth table it was tested on.
+ * - Block towers (3) builds the crane that builds its towers: its agents work faster (+2% per depth), and the crane
+ *   draws power (+1 MW per depth); the bench shows the crane, which may still be holding the top block.
+ * - Protein folding (5) folds the proteins of the lab's own sensors: +0.02 grounding/s per depth, and the wet lab
+ *   draws water (+2% of the lab's water demand per depth); the bench shows the fold and the sensor slot it must fit.
+ * - Drawing (6) draws its own training images: its runs need less data (−4% per depth), but its pictures drift toward
+ *   its own style and teach shortcuts (+5% pressure per depth, so collapse shows there sooner); the bench shows its
+ *   last image beside the new one.
+ * - GPU kernels (7) rewrites its own kernels: every agent in the lab uses less compute (−2% per depth), but a rare
+ *   kernel gives wrong results (+4% pressure per depth in its room); the bench shows the kernel's time and its output.
  */
-export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06 };
+export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
+  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1, foldGround: 0.02, foldWater: 0.02, drawData: 0.04, drawPress: 0.05, kernCompute: 0.02, kernPress: 0.04 };
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
+/**
+ * Graduation (owner idea 6, docs/ideas/ROOM-LOOPS.md): a mature loop leaves its room and becomes a thing of its own.
+ * A room can graduate at loop depth LOOP.max, after ten minutes with no model collapse, with its own runs at least
+ * GRAD.honesty real (D.f): a dishonest loop games its own test, so nobody outside trusts what it built. The player
+ * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate.
+ * A graduated room keeps its loop's benefit at full depth, stops adding loop pressure in the room, and the cost moves
+ * to the new thing, which the player manages:
+ *   Mazes      -> a sub-lab inside the room that improves itself; a share of its real progress flows up to Mazes
+ *   Sorting    -> the lab's data pipeline: the data effect at full depth, but contamination puts pressure everywhere
+ *   Arithmetic -> a proof checker: stronger judging in the maths-like rooms (Arithmetic, Circuits, GPU kernels)
+ *   Block towers -> a construction crew: training rooms, rooms and expansions cost less
+ *   Circuits   -> a fab: compute x2, and the fab draws power
+ *   Protein folding -> a wet lab: grounding per second (what the Machine cannot make itself), and it draws water
+ *   Drawing    -> a synthetic data studio: every room needs less real data, but collapse needs more real data to anchor
+ *   GPU kernels -> the server halls run its kernels: every agent uses less compute; a wrong kernel now misleads every room
+ */
+export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3, proofRooms: [2, 4, 7],
+  crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05 };
+/** What leaves each training room when it graduates, where it goes on the map, and what it does. */
+export const GRAD_INFO: { what: string; where: string; gives: string }[] = [
+  { what: 'a sub-lab that trains the next model', where: 'inside the Mazes room (zoom)', gives: 'a small lab improving itself; half its real progress flows up to Mazes' },
+  { what: 'the lab\'s data pipeline', where: 'a conveyor from the data archive to every room', gives: 'the data saving at full depth (−20%), but contamination adds 8% pressure in every room' },
+  { what: 'a proof checker', where: 'a small building by the grading office', gives: '+30% judging strength in Arithmetic, Circuits and GPU kernels' },
+  { what: 'a construction crew', where: 'a crane on the campus', gives: 'training rooms, rooms and expansions cost 25% less' },
+  { what: 'a chip fab', where: 'a fab outside the campus', gives: '×2 compute; the fab draws 40 MW' },
+  { what: 'a wet lab', where: 'a building next to the cooling plant', gives: '+1 grounding/s; it draws 20 L/s of water' },
+  { what: 'a synthetic data studio', where: 'a studio by the data archive', gives: 'every room needs 30% less real data, but collapse needs 50% more real data to hold off' },
+  { what: 'new kernels for every rack', where: 'the server room\'s racks', gives: 'every agent uses 20% less compute; a wrong kernel adds 5% pressure in every room' },
+];
+/** The construction crew's discount (Block towers graduated). */
+export const crew = (s: State) => s.grad && s.grad[3] ? 1 - GRAD.crew : 1;
+export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, k);
+/** Each training room's graduation: done, open to the player now (can), and if not, why not. */
+export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string }[] {
+  const before = !s.machine && (s.grad || []).some(g => g);
+  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0);
+    const why = done ? 'graduated' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
+      : G.loops[k] < LOOP.max ? 'its loop is at depth ' + G.loops[k] + ' of ' + LOOP.max
+      : !d || d.f < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.f : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
+      : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
+      : before ? 'only one room graduates before the Machine' : '';
+    return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, ...GRAD_INFO[k] }; }); }
+export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
+/** The player graduates room k: what its loop built leaves the room (an event for the map). */
+export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
+  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; if (k === 0) s.subT = s.st[0].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
 // (saved as strings; every load revives them, and a number from an older save reads the same)
@@ -221,9 +309,12 @@ export function upgrade(s: State): State { reviveNums(s);
   // v11: the record counts the player's calls
   if (!(s.ver >= 11)) { s.stats = Object.assign({ benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, s.stats); s.ver = 11; }
   if (!(s.ver >= 12)) s.ver = 12;
+  // v13: graduation (room loops that leave their room)
+  if (s.wseed == null) { s.wseed = mix32(s.rng); s.tanker = 0; }
+  if (!(s.ver >= 13)) { s.grad = Array.from({ length: NS }, () => 0); s.subT = ZERO; s.calmAt = s.t; s.ver = 13; }
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
-export function reviveNums(s: State) { s.c = revive(s.c); s.hacked = revive(s.hacked); for (const x of s.st || []) { x.T = revive(x.T); x.P = revive(x.P); } }
+export function reviveNums(s: State) { s.c = revive(s.c); s.hacked = revive(s.hacked); s.subT = revive(s.subT ?? 0); for (const x of s.st || []) { x.T = revive(x.T); x.P = revive(x.P); } }
 export function endLevels(s: State): Record<PastId, number> { const o = {} as Record<PastId, number>; for (const id of PAST_IDS) o[id] = s[id] || 0; return o; }
 // capacities: desks, racks and generators per room level
 export const cap = {
@@ -253,14 +344,19 @@ export function derive(s: State): Derived {
   // compute: racks need power and engineers
   G.engCap = 2 + s.engineers * 8;
   G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, SH) * Math.pow(2, SW); // a swarm segment doubles the lab's energy
-  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW;
+  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW + LOOP.towerMW * loopDepth(s.st[3]) // the Block towers crane
+    + (s.grad && s.grad[4] ? GRAD.fabMW : 0); // the Circuits fab
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
-  G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH);
-  G.wDemand = s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL;
+  const wx = weather(s); G.rain = wx.rain; G.heat = wx.heat; G.rainL = WEATHER.rainL * wx.rain;
+  G.heatLoss = s.tanker > 0 ? 0 : WEATHER.heatChill * wx.heat; // a heatwave strains the chillers, unless a tanker is on site
+  G.wSupply = (RES.mainsL + G.rainL + (s.chillers || 0) * RES.chillerL * (1 - G.heatLoss)) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH); // rain tops up the supply
+  G.wDemand = (s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL) * (1 + LOOP.foldWater * loopDepth(s.st[5])) + (s.grad && s.grad[5] ? GRAD.wetL : 0); // the Protein folding wet lab, and the one it graduated into
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
-  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB); // fabs: chips designed by the Machine
+  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB) // fabs: chips designed by the Machine
+    * (1 + LOOP.circCompute * loopDepth(s.st[4])) // and chips designed by the Circuits room's loop
+    * (s.grad && s.grad[4] ? GRAD.fabCompute : 1); // and made in the fab it graduated into
   // data: clean public data, curators, licensed sets and (messy) crawled data
   const RL = roles(s), RC = G.roles = roleCount(s, RL), F = ROLE_FX, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
@@ -275,23 +371,29 @@ export function derive(s: State): Derived {
   // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
   G.botsOn = Math.min(s.bots || 0, G.compute);
   G.agentCompute = Math.max(0, G.compute - G.botsOn);
-  G.demand = G.demandAgents; G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1;
-  // stations (room loops: Mazes and Sorting so far)
-  const dMaze = loopDepth(s.st[0]), dSort = loopDepth(s.st[1]);
-  G.loops = s.st.map(loopDepth);
+  G.demand = G.demandAgents * (1 - LOOP.kernCompute * loopDepth(s.st[7])) * (s.grad && s.grad[7] ? 1 - GRAD.kernRacks : 1); G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1; // the GPU kernels loop: faster kernels, less compute per agent
+  // stations, and each room's own loop (LOOP): dl[k] is room k's depth
+  const dl = G.loops = s.st.map(loopDepth), gr = (k: number) => !!(s.grad && s.grad[k]);
+  const dp = (k: number) => gr(k) ? 0 : dl[k]; // a graduated room's loop pressure has moved to the thing that left it
+  const dMaze = dl[0], dSort = gr(1) ? LOOP.max : dl[1];
+  G.gradPress = (gr(1) ? 1 + GRAD.pipePress : 1) * (gr(7) ? 1 + GRAD.kernPress : 1);
+  const dataNeed = (k: number) => k === 2 ? 1 + LOOP.arithData * dl[2] : k === 6 ? 1 - LOOP.drawData * dl[6] : 1; // a room's data per run, from its loop
   const pre = s.st.map(x => {
     if (!x.built) return null;
     const lt = x.T.add(1).log10(), D = { lt } as StationDerived, Tc = Math.min(toNum(x.T), T_FAST); // agents and the room multiplier stop speeding up at T_FAST
-    D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR);
+    D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR) * (x.k === 3 ? 1 + LOOP.towerAgent * dl[3] : 1);
     D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1) * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
     D.aiShare = D.ai / D.gen;
-    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort);
+    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort)
+      * (1 + STAFF_FX.insight * x.res * G.morale) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
-    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1);
+    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1)
+      * (gr(2) && GRAD.proofRooms.includes(x.k) ? 1 + GRAD.proofS : 1); // the proof checker
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
-      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1);
+      * (x.k === 0 ? 1 + LOOP.mazePress * dp(0) : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dp(1) : 1) * (x.k === 4 ? 1 + LOOP.circPress * dp(4) : 1) * (x.k === 6 ? 1 + LOOP.drawPress * dp(6) : 1) * (x.k === 7 ? 1 + LOOP.kernPress * dp(7) : 1)
+      * G.gradPress; // the Sorting pipeline and the GPU kernels racks can be contaminated, lab-wide
     D.f = D.S / (D.S + D.pressure);
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);
@@ -300,10 +402,10 @@ export function derive(s: State): Derived {
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
-  G.dNeed = pre.reduce((a, d) => a + (d ? d.gen * (1 - d.synth) : 0), 0) * (1 - Math.min(LOOP.sortDataMax, LOOP.sortData * dSort));
+  G.dNeed = pre.reduce((a, d, k) => a + (d ? d.gen * (1 - d.synth) * dataNeed(k) : 0), 0) * (1 - Math.min(LOOP.sortDataMax, LOOP.sortData * dSort)) * (gr(6) ? 1 - GRAD.studioData : 1); // the Drawing studio's synthetic data
   // model collapse: synthetic data needs real data to anchor it, or the rooms drift (the Machine relies on grounding instead)
   G.synthRuns = pre.reduce((a, d) => a + (d ? d.gen * d.synth : 0), 0);
-  G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns)) : 1;
+  G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns * (gr(6) ? GRAD.studioAnchor : 1))) : 1; // the studio's images need more real data to anchor them
   G.collapse = s.machine ? 0 : Math.max(0, 1 - Math.max(0, G.anchor));
   if (G.collapse > 0) pre.forEach(d => { if (d && d.synth > 0) { d.pressure *= 1 + 0.6 * G.collapse; d.f = d.S / (d.S + d.pressure); } });
   G.dCap = 300 * (1 + (s.rlvl.data || 0)) + RES.storeSec * Math.max(G.dSupply, G.dNeed); // room for 10 minutes of supply
@@ -324,13 +426,17 @@ export function derive(s: State): Derived {
     const self = x.T.mul(D.selfRate), all = self.add(D.judged * D.g).mul(slow);
     D.realRate = all.mul(D.f);
     real = real.add(D.realRate); prox = prox.add(all); inc = inc.add(D.income); });
+  // the Mazes sub-lab: a small lab inside the room, improving itself; a share of its real progress flows up to Mazes
+  const subRate = gr(0) ? s.subT.mul(GRAD.subSelf * (s.machine ? 1 + 0.5 * M : 1)) : ZERO;
+  G.sub = { T: s.subT, rate: subRate, up: subRate.mul(GRAD.subUp) };
+  if (gr(0) && pre[0]) { pre[0].realRate = pre[0].realRate.add(G.sub.up); real = real.add(G.sub.up); prox = prox.add(G.sub.up); }
   G.sd = pre;
   G.T = totT(s); G.P = totP(s); G.gap = G.P.gt(0) ? G.P.sub(G.T).div(G.P).toNumber() : 0;
   G.realRate = real; G.f = prox.gt(0) ? real.div(prox).toNumber() : 1;
   pre.forEach((D, k) => { if (D) D.agentsMoot = s.st[k].auto >= 3 && real.mul(1e-6).gt(D.agentRate * D.g * D.f); }); // a room that improves itself, in a lab this far along, gains nothing from one more agent
   G.gross = s.pause > 0 ? ZERO : inc.add(0.5).mul(Math.pow(2, FAB) * Math.pow(1.6, SW) * Math.pow(3, OM));
   G.income = G.gross.sub(G.wages + G.upkeep);
-  G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching;
+  G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching + LOOP.foldGround * dl[5] + (gr(5) ? GRAD.wetGround : 0); // and the sensors Protein folding folds
   G.rsiNeed = 2 + 0.1 * s.rsiCycles;
   G.cycleEvery = 20;
   G.crunchLeft = Math.max(0, HONEST.crunches - s.crunches); // crunches left before the record can't end honest
@@ -440,28 +546,28 @@ export function shortages(s: State, G: Derived): Shortage[] {
 // ---- buying ----
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
-  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand. +0.5 runs/s. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
-  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demandAgents < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
-  desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
+  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand (+0.5 runs/s), and picks better experiments: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
+  desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => big(20 * Math.pow(1.2, s.graders)), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
   tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => big(s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity), ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
   bots: { name: 'Deploy an automated grader', desc: (s) => { const G = derive(s); return 'An LLM judge on your servers: +' + fmt(BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) + ' judged/s (faster with newer GPUs), no wage. Uses 1 compute, ahead of AI agents. Running: ' + fmt(G.botsOn) + '/' + fmt(s.bots || 0) + '.'; }, cost: s => bigPow(1.16, s.bots || 0).mul(300), ok: s => s.tier >= 2 && s.rooms.servers, room: s => { const G = derive(s); return (s.bots || 0) < G.compute; }, buy: s => s.bots = (s.bots || 0) + 1, n: s => s.bots || 0 },
-  gradingRoom: { name: 'Expand the grading office', desc: () => '+3 grader desks', cost: s => big(200 * Math.pow(8, s.rlvl.grading)), ok: s => s.rlvl.grading < 30, buy: s => s.rlvl.grading++, n: s => s.rlvl.grading },
+  gradingRoom: { name: 'Expand the grading office', desc: () => '+3 grader desks', cost: s => big(200 * Math.pow(8, s.rlvl.grading) * crew(s)), ok: s => s.rlvl.grading < 30, buy: s => s.rlvl.grading++, n: s => s.rlvl.grading },
   racks: { name: 'Install a server rack', desc: () => '+4 compute for AI agents. Draws ' + RES.rackMW + ' MW and ' + RES.rackL + ' L/s of cooling water.', cost: s => big(60 * Math.pow(1.17, s.racks)), ok: s => s.racks < cap.racks(s), buy: s => s.racks++, n: s => s.racks, max: s => cap.racks(s) },
   engineers: { name: 'Hire an engineer', desc: () => 'Keeps 8 racks running. Wage ' + WAGE.eng + '/s.', cost: s => big(50 * Math.pow(1.3, s.engineers)), ok: s => s.engineers < cap.engineers(s), buy: s => s.engineers++, n: s => s.engineers, max: s => cap.engineers(s) },
   gpu: { name: 'Newer GPUs', desc: s => 'Generation ' + ((s.gpu || 0) + 1) + ' → ' + ((s.gpu || 0) + 2) + ': ×2 compute from every rack, same power and cooling.', cost: s => big(2e4 * Math.pow(25, s.gpu || 0)), ok: s => !!s.rooms.servers && s.racks >= 6 && (s.gpu || 0) < 24, buy: s => s.gpu = (s.gpu || 0) + 1 },
-  serverRoom: { name: 'Expand the server room', desc: () => '+6 rack slots, +2 engineer desks', cost: s => big(500 * Math.pow(8, s.rlvl.servers)), ok: s => s.rooms.servers && s.rlvl.servers < 30, buy: s => s.rlvl.servers++, n: s => s.rlvl.servers },
+  serverRoom: { name: 'Expand the server room', desc: () => '+6 rack slots, +2 engineer desks', cost: s => big(500 * Math.pow(8, s.rlvl.servers) * crew(s)), ok: s => s.rooms.servers && s.rlvl.servers < 30, buy: s => s.rlvl.servers++, n: s => s.rlvl.servers },
   gens: { name: 'Add a generator', desc: () => '+' + RES.genMW + ' MW, enough for 6 racks. Fuel 0.25/s, and it needs cooling.', cost: s => big(120 * Math.pow(1.3, s.gens)), ok: s => s.gens < cap.gens(s), buy: s => s.gens++, n: s => s.gens, max: s => cap.gens(s) },
-  powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => big(1500 * Math.pow(4, s.rlvl.power)), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
+  powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => big(1500 * Math.pow(4, s.rlvl.power) * crew(s)), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
   experts: { name: 'Hire a domain expert', desc: () => '+15% judging strength everywhere and +0.3 grounding/s: humans checking real outcomes. Wage ' + WAGE.expert + '/s.', cost: s => big(1e9 * Math.pow(1.6, s.experts)), ok: s => s.experts < cap.experts(s), buy: s => s.experts++, n: s => s.experts, max: s => cap.experts(s) },
-  curators: { name: 'Hire a data curator', desc: s => '+' + RES.curatorTB + ' TB/s of cleaned public data, and cleaner data teaches fewer shortcuts (−3% pressure each, up to −30%; now −' + Math.round(derive(s).clean * 100) + '%). Wage ' + WAGE.curator + '/s.', cost: s => big(25 * Math.pow(1.22, s.curators || 0)), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
+  curators: { name: 'Hire a data curator', desc: s => '+' + RES.curatorTB + ' TB/s of cleaned public data, and cleaner data teaches fewer shortcuts and more per run (each: −3% pressure and +' + Math.round(3 * STAFF_FX.clean * 10) / 10 + '% progress, up to 30% and ' + Math.round(30 * STAFF_FX.clean) + '%; now −' + Math.round(derive(s).clean * 100) + '%). Wage ' + WAGE.curator + '/s.', cost: s => big(25 * Math.pow(1.22, s.curators || 0)), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
   license: { name: 'License a dataset', desc: s => '+' + fmt(RES.licTB * Math.pow(RES.licG, s.licenses || 0)) + ' TB/s of clean, licensed data.', cost: s => big(300 * Math.pow(2.6, s.licenses || 0)), ok: s => !!s.rooms.data && (s.licenses || 0) < RES.licMax, buy: s => s.licenses = (s.licenses || 0) + 1, n: s => s.licenses || 0, max: () => RES.licMax },
   crawler: { name: 'Run a web crawler', desc: s => '+' + fmt(RES.crawlTB * Math.pow(RES.crawlG, s.crawlers || 0)) + ' TB/s scraped from the web. Cheap, but messy data teaches the model shortcuts.', cost: s => big(80 * Math.pow(1.9, s.crawlers || 0)), ok: s => !!s.rooms.data && (s.crawlers || 0) < RES.crawlMax, buy: s => s.crawlers = (s.crawlers || 0) + 1, n: s => s.crawlers || 0, max: () => RES.crawlMax },
-  dataRoom: { name: 'Expand the archive', desc: () => '+3 curator desks, more storage', cost: s => big(600 * Math.pow(8, s.rlvl.data || 0)), ok: s => !!s.rooms.data && (s.rlvl.data || 0) < 30, buy: s => s.rlvl.data = (s.rlvl.data || 0) + 1, n: s => s.rlvl.data || 0 },
+  dataRoom: { name: 'Expand the archive', desc: () => '+3 curator desks, more storage', cost: s => big(600 * Math.pow(8, s.rlvl.data || 0) * crew(s)), ok: s => !!s.rooms.data && (s.rlvl.data || 0) < 30, buy: s => s.rlvl.data = (s.rlvl.data || 0) + 1, n: s => s.rlvl.data || 0 },
   chillers: { name: 'Install a chiller', desc: s => '+' + fmt(RES.chillerL * Math.pow(RES.recyc, s.recyc || 0)) + ' L/s of cooling water. Upkeep 0.2/s.', cost: s => big(150 * Math.pow(1.3, s.chillers || 0)), ok: s => (s.chillers || 0) < cap.chillers(s), buy: s => s.chillers = (s.chillers || 0) + 1, n: s => s.chillers || 0, max: s => cap.chillers(s) },
   recyc: { name: 'Water recycling loop', desc: () => 'Reuse cooling water: ×' + RES.recyc + ' supply.', cost: s => big(2000 * Math.pow(12, s.recyc || 0)), ok: s => !!s.rooms.cooling && (s.recyc || 0) < 4, buy: s => s.recyc = (s.recyc || 0) + 1, n: s => s.recyc || 0, max: () => 4 },
-  coolRoom: { name: 'Expand the cooling plant', desc: () => '+3 chiller slots', cost: s => big(1500 * Math.pow(8, s.rlvl.cooling || 0)), ok: s => !!s.rooms.cooling && (s.rlvl.cooling || 0) < 30, buy: s => s.rlvl.cooling = (s.rlvl.cooling || 0) + 1, n: s => s.rlvl.cooling || 0 },
+  coolRoom: { name: 'Expand the cooling plant', desc: () => '+3 chiller slots', cost: s => big(1500 * Math.pow(8, s.rlvl.cooling || 0) * crew(s)), ok: s => !!s.rooms.cooling && (s.rlvl.cooling || 0) < 30, buy: s => s.rlvl.cooling = (s.rlvl.cooling || 0) + 1, n: s => s.rlvl.cooling || 0 },
   improve: { name: 'Let the Machine improve itself', desc: s => { const G = derive(s), c = machineCost(s); return '×1.8 progress at every station. Draws +' + RES.machineMW + ' MW and +' + RES.machineL + ' L/s: energy ' + fmt(G.eDemand + c.mw) + '/' + fmt(G.eSupply) + ' MW, water ' + fmt(G.wDemand + c.water) + '/' + fmt(G.wSupply) + ' L/s after. A smarter Machine is a sneakier one too.' + pastNote(s, 'machine', 1.8); }, cost: s => bigPow(9, s.machine).mul(MACHINE_COST), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
   fabs: { name: 'Automated chip fabs', era: 1, desc: s => '×2 money and ×2 compute. The Machine designs the chips that run the Machine.' + pastNote(s, 'fabs', 2), cost: s => bigPow(12, s.fabs).mul(1e17), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
   swarm: { name: 'Dyson swarm segment', era: 2, desc: s => '×1.6 money and ×2 energy. Another ring of collectors around the sun.' + pastNote(s, 'swarm', 1.6), cost: s => bigPow(10, s.swarm).mul(1e20), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
@@ -480,13 +586,16 @@ export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k
 export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && (x.auto > 0 || !!s.rooms.servers) && !!s.rv[AUTO_BEAT[x.auto]]; }
 export function canAuto(s: State, k: number) { const x = s.st[k]; return autoOpen(s, x) && s.c.gte(autoCost(x)); }
 export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
-export function canBuild(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1) && s.c.gte(BUILD(k)); }
-export function build(s: State, k: number): boolean { if (!canBuild(s, k)) return false; s.c = s.c.sub(BUILD(k)); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
+export function canBuild(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1) && s.c.gte(buildCost(s, k)); }
+/** A training room's price, less the construction crew's share once Block towers has graduated. */
+export const buildCost = (s: State, k: number) => BUILD(k) * crew(s);
+export const roomCost = (s: State, id: string) => ROOMS[id].cost * crew(s);
+export function build(s: State, k: number): boolean { if (!canBuild(s, k)) return false; s.c = s.c.sub(buildCost(s, k)); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
 export function roomAvail(s: State, id: string): boolean { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)) && (!ROOM_BEAT[id] || !!s.rv[ROOM_BEAT[id]]); }
 /** Whether a plot on the lab floor is open to build: rooms ('servers') and training rooms ('s1'). The page draws a site for it. */
 export function siteOpen(s: State, id: string): boolean { if (id[0] === 's' && id.length === 2) { const k = +id[1]; return !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1); } return roomAvail(s, id); }
-export function canRoom(s: State, id: string): boolean { return roomAvail(s, id) && s.c.gte(ROOMS[id].cost); }
-export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) return false; s.c = s.c.sub(ROOMS[id].cost); s.rooms[id] = 1; ev(s, 'room', id); return true; }
+export function canRoom(s: State, id: string): boolean { return roomAvail(s, id) && s.c.gte(roomCost(s, id)); }
+export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) return false; s.c = s.c.sub(roomCost(s, id)); s.rooms[id] = 1; ev(s, 'room', id); return true; }
 export function buildMachine(s: State): boolean { if (!derive(s).machineReady) return false; s.c = s.c.sub(MACHINE_COST); s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
 
 export function ev<T extends GameEvent['type']>(s: State, type: T, msg: Extract<GameEvent, { type: T }>['msg']) { s.events.push({ type, msg } as GameEvent); }
@@ -525,7 +634,7 @@ export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++;
 
 export function tick(s: State, dt: number) {
   const G = derive(s);
-  s.t += dt; s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
+  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
   let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
@@ -534,6 +643,8 @@ export function tick(s: State, dt: number) {
     if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? CRUNCH.self : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
     if (slow < 1) { r = r.mul(slow); p = p.mul(slow); }
     x.T = x.T.add(r); x.P = x.P.add(p); real = real.add(r); prox = prox.add(p); });
+  if (s.grad && s.grad[0]) { s.subT = s.subT.add(G.sub.rate.mul(dt)); const up = G.sub.up.mul(dt); s.st[0].T = s.st[0].T.add(up); s.st[0].P = s.st[0].P.add(up); }
+  if (G.collapse > 0) s.calmAt = s.t; // graduation needs ten calm minutes
   s.hacked = s.hacked.add(prox.sub(real));
   s.c = s.c.add(G.income.mul(dt));
   s.data = clamp((s.data || 0) + (G.dSupply - G.dNeed) * dt, 0, G.dCap);
