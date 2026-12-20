@@ -7,6 +7,7 @@ import { COL } from './colours.ts';
 import { LAY, TS, doorOf, roomName, siteCost, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
+import { drawGenTag, drawServerRoomLive, drawServerRoomStatic, rackSt, syncRacks } from './racks.ts';
 import { BAD, CR, DIM, MU, OR, OR2, WALL, cosmetic, s, sd } from './state.ts';
 import { TK, genTask } from './tasks/index.ts';
 /* ---- live task on each training room's wall screen ---- */
@@ -44,13 +45,14 @@ export const buildFx: Record<string, number>={};
 export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS,t=buildFx[id];const y=Y+H*(1-t);
     c.fillStyle='rgba(12,13,15,'+(t*.9)+')';c.fillRect(X,Y,W,H*(1-(1-t)));c.fillStyle='rgba(237,115,31,'+(t*.8)+')';c.fillRect(X,Y+H*t-1.5,W,3);
     if(t>.95)pop(r.x+r.w/2,r.y+r.h/2,'built',OR2);buildFx[id]-=dt*1.1;if(buildFx[id]<=0)delete buildFx[id];}}
+/** Seconds since the last frame, set by drawLab before the rooms draw. */
+export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
   if(v.site){c.setLineDash([4,4]);c.strokeStyle=s.c>=siteCost(id)?OR:COL.rule;c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
     c.textAlign='center';c.font='600 9px Inter,sans-serif';c.fillStyle=s.c>=siteCost(id)?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2);c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9);c.textAlign='left';return;}
   const k=id[0]==='s'&&id.length===2?+id[1]:-1;wall(c,r,id,k>=0&&mon[k].flash>0);
   if(k>=0){drawTraining(c,r,k,now);return;}
-  if(id==='servers'){const n=Math.min(24,s.racks),hot=1-G.coolEff;for(let i=0;i<n;i++){const col=i%8,row=(i/8)|0,rx=X+8+col*15,ry=Y+8+row*20;if(hot>0&&(i*7)%10<hot*14){c.fillStyle='rgba(229,83,75,'+(.18+.12*Math.sin(now/200+i))+')';c.fillRect(rx-2,ry-2,15,20);}c.fillStyle=COL.rack;c.fillRect(rx,ry,11,16);for(let l=0;l<3;l++){c.fillStyle=(G.powerEff<1&&l===0)?BAD:((now/300+i*7+l*3)%9<1?COL.card2:(l===1?COL.good:OR2));c.fillRect(rx+2,ry+3+l*4,2,1.5);}}
-    if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no racks yet',X+8,Y+20);}}
+  if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);drawGenTag(c,rackSt.gen);}
   else if(id==='power'){const n=Math.min(9,s.gens);for(let i=0;i<n;i++){const gx=X+16+(i%5)*25,gy=Y+20+((i/5)|0)*28;c.strokeStyle=COL.rule;c.lineWidth=1.2;c.beginPath();c.arc(gx,gy,9,0,7);c.stroke();c.save();c.translate(gx,gy);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*7,Math.sin(b*2.09)*7);}c.stroke();c.restore();}
     const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}
   else if(id==='grading'){spotsOf('grading').forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<s.graders,false));

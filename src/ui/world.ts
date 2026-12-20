@@ -11,13 +11,14 @@ import type { Visible } from './layout.ts';
 import { buzz, toast } from './modals.ts';
 import { openRoom, openSite } from './panels.ts';
 import { drawExtras, drawPerson, people, pop } from './people.ts';
-import { buildFx, drawBuildFx, drawRoom, mon, stars } from './rooms.ts';
+import { buildFx, drawBuildFx, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
+import { startRefit } from './racks.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[3,30.9],[15,30.8]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
 /** A delivery truck on the road: it stops at the entrance for `stop` seconds, then announces `what`. */
-export interface Truck { x: number; v: number; stop: number; what: string; col: string; }
-type Hardware = { racks: number; gens: number; chillers: number; lic: number };
+export interface Truck { x: number; v: number; stop: number; what: string; col: string; gen?: number; }
+type Hardware = { racks: number; gens: number; chillers: number; lic: number; gpu: number };
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:SPINE[0],y:4.5,dir:1,leg:0},lastHW: Hardware | null=null;
 export function nightness(){try{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}catch(e){return 0;}}
 export function drawOutside(c: Ctx,now: number,dt: number){const n=nightness();
@@ -32,13 +33,13 @@ export function drawOutside(c: Ctx,now: number,dt: number){const n=nightness();
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21+(i%2)*1.1)*TS-4,py=(1+((i/2)|0)*1.2)*TS;if(py>30*TS)break;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
   // delivery trucks bring new hardware
-  trucks.forEach(t=>{t.x+=t.v*dt;if(t.stop>0&&Math.abs(t.x-SPINE[0]*TS)<6){t.v=0;t.stop-=dt;if(t.stop<=0){t.v=70;pop(SPINE[0],-2.6,t.what,OR2);}}
+  trucks.forEach(t=>{t.x+=t.v*dt;if(t.stop>0&&Math.abs(t.x-SPINE[0]*TS)<6){if(t.gen){startRefit(t.gen);t.gen=0;}t.v=0;t.stop-=dt;if(t.stop<=0){t.v=70;pop(SPINE[0],-2.6,t.what,OR2);}}
     const x=t.x,y=ry-TS*.45;c.fillStyle=COL.panel;c.fillRect(x-16,y,26,12);c.fillStyle=t.col;c.fillRect(x+10,y+2,8,10);c.fillStyle=COL.slate;c.fillRect(x+15,y+3,3,4);c.fillStyle=COL.ink;c.beginPath();c.arc(x-10,y+12,2.4,0,7);c.arc(x+12,y+12,2.4,0,7);c.fill();
     if(n>.3){c.fillStyle='rgba(255,230,160,.35)';c.beginPath();c.moveTo(x+18,y+5);c.lineTo(x+40,y);c.lineTo(x+40,y+12);c.fill();}});
   trucks=trucks.filter(t=>t.x<WORLD.x1+300);
   // night falls outside the building
   if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-200,WORLD.y0-200,WORLD.x1-WORLD.x0+400,WORLD.y1-WORLD.y0+400);}}
-export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);add('lic','+dataset',COL.data);}lastHW=hw;}
+export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);add('lic','+dataset',COL.data);if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;}
 // a robot vacuum patrols the corridors
 export function stepVacuum(dt: number){const v=vacuum,ys=[4.5,9.5,14.5,19.5,24.5];if(v.leg===0){v.x+=v.dir*dt*1.1;if(v.x>SPINE[1]||v.x<SPINE[0]){v.x=clamp(v.x,SPINE[0],SPINE[1]);v.leg=1;v.ty=ys[CRI(ys.length)];}}else{const d=v.ty!-v.y;if(Math.abs(d)<.05){v.leg=0;v.dir=v.x>9?-1:1;}else v.y+=Math.sign(d)*Math.min(Math.abs(d),dt*1.1);}}
 export function drawVacuum(c: Ctx,now: number){const x=vacuum.x*TS,y=vacuum.y*TS;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+1,y+2,4.5,2.2,0,0,7);c.fill();c.fillStyle=COL.vacuum;c.beginPath();c.arc(x,y,4,0,7);c.fill();c.fillStyle=(now/500|0)%2?GOOD:COL.ledOff;c.fillRect(x-.8,y-1.6,1.6,1.6);}
@@ -69,7 +70,7 @@ function placeToast(W: number,H: number,Hv: number){const lab=$('lab').getBoundi
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
   if(low){t.style.top=(lab.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+Math.min(H,Hv)+1.5)+8)+'px';}}
 export function drawLab(now: number,dt: number,G: Derived){const[W,H]=dims.l||[0,0];if(!W)return;const c=lx;const V=visibleRooms();const[,b1,,b3]=bounds(V);
-  const Hv=Math.max(120,H-benchCover);camW=W;camH=H;
+  const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);
   for(const id in buildFx)if(buildFx[id]>.9)focus=id;
   if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,ch=Hv/cam.ts;if(y1>cam.uy+ch)cam.uy=y1-ch;if(y0<cam.uy)cam.uy=y0;focus=null;}
