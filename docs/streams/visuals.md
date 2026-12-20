@@ -143,6 +143,14 @@ the visible lab or over the room it announces.
 - `ui_check` (`ui trains`): no glimpse with no train or before it reaches the view; a glimpse while a freight passes.
   Shots: `sketches/shots/train-glimpse.png`, `train-glimpse-bench.png`.
 
+### Where a room's researchers are (20 Dec 2026)
+
+- A training room's sheet has a fixed three-line slot under its numbers (`crewLine` in `panels.ts`, `.crew` in
+  `styles.css`): "8 researchers: 2 grading, 1 red-teaming, 1 writing evals, 1 curating, 1 reading the model,
+  1 mentoring, 1 watching." or "4 researchers, all on runs." It counts `roles(s)` for the room they were hired into
+  and updates with the sheet. The longest case on the 330 minute save (116 characters) fits the slot; `ui_check`'s
+  clipped-text check guards it. Shot: `sketches/shots/room-sheet-crew.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
