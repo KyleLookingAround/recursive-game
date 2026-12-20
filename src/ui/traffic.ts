@@ -136,7 +136,7 @@ export function takeDropped(): boolean { if (dropped > 0 && dropPop <= 0) { drop
 export function queueEnd(): number { return slotX(Math.max(0, queued - 1)); }
 
 /* ---- drawing (world px, after the rooms and the night shade, before people) ---- */
-const LANE_P = -0.27, LANE_C = 0.2, LANE_Q = 0.3;
+const LANE_P = -0.27, LANE_C = 0.2, LANE_Q = 0.3, RAIL_G = [-2.4, 2.4];
 export function drawTraffic(c: Ctx) {
   routes();
   c.fillStyle = COL.data;
@@ -145,6 +145,18 @@ export function drawTraffic(c: Ctx) {
     const ox = isV(r, pkT[i]) ? LANE_P : 0, oy = ox ? 0 : LANE_P;
     c.fillRect((P.x + ox) * TS - 1.7, (P.y + oy) * TS - 1.7, 3.4, 3.4);
   }
+  // the run carts ride a narrow track, laid from each room whose agents send runs to the grading office
+  c.strokeStyle = alpha('metal', 0.32); c.lineWidth = 0.7; c.beginPath();
+  for (let k = 0; k < NS; k++) {
+    const x = s.st[k]; if (!x.built || x.auto < 1) continue;
+    const r = R_CART[k];
+    for (let i = 1; i < r.x.length; i++) {
+      const v = Math.abs(r.x[i] - r.x[i - 1]) < 1e-6, ox = v ? LANE_C * TS : 0, oy = v ? 0 : LANE_C * TS;
+      for (const g of RAIL_G) { const gx = v ? g : 0, gy = v ? 0 : g;
+        c.moveTo(r.x[i - 1] * TS + ox + gx, r.y[i - 1] * TS + oy + gy); c.lineTo(r.x[i] * TS + ox + gx, r.y[i] * TS + oy + gy); }
+    }
+  }
+  c.stroke();
   for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) {
     let x: number, y: number; const q = cQ[i] >= 0 || cQ[i] === -2;
     if (q) { x = cX[i]; y = ENTRY.yCor + LANE_Q; }
