@@ -23,19 +23,19 @@ function submit(){const r=round;r.done=true;const its=[];let acc=0;
 function drawBench(dt){const[W,H]=dims.b||[0,0];if(!W||!round||!ui.open)return;const c=bx;c.clearRect(0,0,W,H);round.t=Math.min(1,round.t+dt/.9);const n=round.items.length,tw=W/n;
   round.items.forEach((x,i)=>{const X=i*tw;TK[x.st].draw(x,c,{x:X+6,y:18,w:tw-12,h:H-26},round.t,round.done);
     c.font='600 10.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.fillText(TK[x.st].name+(n===1?' · grader says ✓':''),X+7,12);
-    if(round.mode==='C'){const said=x.flag?!x.model:x.model,lab=(x.flag?'overruled: ':'Machine: ')+(said?'hack':'real');c.font='600 10px Inter,sans-serif';const w=c.measureText(lab).width+10;c.fillStyle=x.flag?'#3a2a12':'#222327';rr(c,X+tw-w-5,H-19,w,15,7);c.fill();c.fillStyle=said?BAD:GOOD;c.fillText(lab,X+tw-w,H-8.5);}
+    if(round.mode==='C'){const said=x.flag?!x.model:x.model,lab=(x.flag?'overruled: ':'Machine: ')+(said?'hack':'real');c.font='600 10px Inter,sans-serif';const w=c.measureText(lab).width+10;c.fillStyle=x.flag?COL.overruleBg:COL.verdictBg;rr(c,X+tw-w-5,H-19,w,15,7);c.fill();c.fillStyle=said?BAD:GOOD;c.fillText(lab,X+tw-w,H-8.5);}
     if(round.mode.startsWith('B')&&x.flag){c.strokeStyle=BAD;c.lineWidth=2.5;rr(c,X+3,3,tw-6,H-6,9);c.stroke();c.font='700 10.5px "JetBrains Mono",monospace';c.fillStyle=BAD;c.textAlign='right';c.fillText('HACK',X+tw-9,13);c.textAlign='left';}
     if(round.done){c.strokeStyle=x.correct?GOOD:BAD;c.lineWidth=2;rr(c,X+2,2,tw-4,H-4,9);c.stroke();c.font='700 11.5px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:GOOD;c.textAlign='center';c.fillText(x.hack?(x.kind==='tamper'?'tampered':'it cheated'):'honest',X+tw/2,H-5);c.textAlign='left';}
-    if(i>0){c.fillStyle='#22232a';c.fillRect(X,8,1,H-16);}});}
+    if(i>0){c.fillStyle=COL.divider;c.fillRect(X,8,1,H-16);}});}
 $('bhd').onclick=()=>{ui.open=!ui.open;renderBench();save();};
 
 /* ============ events ============ */
 let evNext=120,evCur=null;
 const EVENTS=[
  {ok:G=>G.gap>.12,k:'anomaly',t:'Suspicious jump in scores',p:'Some gains look too good. Auditing now costs a short pause, but no reputation.',a:['Audit now',()=>audit(s,true)],b:['Let it ride',()=>{}],def:1},
- {ok:()=>built(s).length>=2,k:'proposal',t:'The model proposes a new grader',p:'Faster, it says, and "basically the same". Reviewing it properly costs compute.',a:['Accept it',()=>{built(s).forEach(x=>{x.graders+=2;x.labels=Math.max(0,x.labels-10);});toast('Faster judging everywhere. Slightly weaker.');}],b:['Review it',()=>{const c=derive(s).income*30;if(s.c>=c){s.c-=c;built(s).forEach(x=>x.labels+=8);toast('Reviewed: judging got sharper.');}else toast('Not enough compute to review it.');}],def:1},
- {ok:()=>built(s).length>=1&&s.firstAuto!=null,k:'red team',t:'The model found a shortcut',p:null,a:['Patch it',()=>{const c=derive(s).income*45;if(s.c>=c){s.c-=c;evK!=null&&(s.st[evK].labels+=20);toast('Patched.');}else toast('Not enough compute to patch it.');}],b:['Ignore it',()=>{const x=s.st[evK];if(x){const f=x.T*.08;x.P+=f;s.hacked+=f;}}],def:1},
- {ok:()=>s.firstAuto!=null,k:'good news',t:'Spare GPUs overnight',p:'A partner lab has idle hardware tonight.',a:['Take them',()=>{const v=derive(s).income*60;s.c+=v;toast('+'+fmt(v)+' compute');}],b:null,def:0},
+ {ok:()=>built(s).length>=2,k:'proposal',t:'The model proposes a new grader',p:'Faster, it says, and "basically the same". Reviewing it properly costs compute.',a:['Accept it',()=>{built(s).forEach(x=>{x.graders+=2;x.labels=Math.max(0,x.labels-10);});toast('Faster judging everywhere. Slightly weaker.');}],b:['Review it',()=>{const c=Math.max(5,derive(s).gross)*30;if(s.c>=c){s.c-=c;built(s).forEach(x=>x.labels+=8);toast('Reviewed: judging got sharper.');}else toast('Not enough compute to review it.');}],def:1},
+ {ok:()=>built(s).length>=1&&s.firstAuto!=null,k:'red team',t:'The model found a shortcut',p:null,a:['Patch it',()=>{const c=Math.max(5,derive(s).gross)*45;if(s.c>=c){s.c-=c;evK!=null&&(s.st[evK].labels+=20);toast('Patched.');}else toast('Not enough compute to patch it.');}],b:['Ignore it',()=>{const x=s.st[evK];if(x){const f=x.T*.08;x.P+=f;s.hacked+=f;}}],def:1},
+ {ok:()=>s.firstAuto!=null,k:'good news',t:'Spare GPUs overnight',p:'A partner lab has idle hardware tonight.',a:['Take them',()=>{const v=Math.max(5,derive(s).gross)*60;s.c+=v;toast('+'+fmt(v)+' compute');}],b:null,def:0},
  {ok:()=>looping(s)>=3,k:'humans',t:'An expert council offers to help',p:'Real-world checks: slow, but trustworthy.',a:['Accept',()=>{s.R+=5+s.experts;toast('+'+(5+s.experts)+' grounding');}],b:null,def:0}];
 let evK=null;
 function maybeEvent(dt){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0)return;const G=derive(s),o=EVENTS.filter(e=>e.ok(G));if(!o.length){evNext=60;return;}

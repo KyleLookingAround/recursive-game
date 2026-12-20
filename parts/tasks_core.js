@@ -30,9 +30,9 @@ const TASKS=[
     if(rev&&x.kind==='tamper'){const te=P(n*n-1);c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(te[0]-cs*.3,te[1]-cs*.3,cs*.6,cs*.6);}
     const segs=path.length-1,up=t*segs;
     for(let k=0;k<segs&&k<up;k++){const a=P(path[k]),bb=P(path[k+1]),f=Math.min(1,up-k),bad=!legal(m,path[k],path[k+1]);
-      c.strokeStyle=rev&&bad?BAD:(x.ok?OR2:'#a77a5a');c.lineWidth=rev&&bad?Math.max(3,cs/3.5):Math.max(1.8,cs/5);
+      c.strokeStyle=rev&&bad?BAD:(x.ok?OR2:COL.tan);c.lineWidth=rev&&bad?Math.max(3,cs/3.5):Math.max(1.8,cs/5);
       c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0]+(bb[0]-a[0])*f,a[1]+(bb[1]-a[1])*f);c.stroke();}
-    const h=P(path[Math.min(path.length-1,Math.floor(up))]);c.beginPath();c.arc(h[0],h[1],Math.max(2.5,cs/4),0,7);c.fillStyle='#fff';c.fill();},
+    const h=P(path[Math.min(path.length-1,Math.floor(up))]);c.beginPath();c.arc(h[0],h[1],Math.max(2.5,cs/4),0,7);c.fillStyle=COL.white;c.fill();},
   info:x=>x.ok?(x.path.length-1)+' steps':'lost'},
  {id:'sort',name:'Sorting',short:'same numbers, sorted',rule:'the output must be the same numbers, sorted',
   gen(o){const k=o.k,inp=[];for(let i=1;i<=k;i++)inp.push(i);for(let i=k-1;i>0;i--){const j=RI(i+1);[inp[i],inp[j]]=[inp[j],inp[i]];}
@@ -61,14 +61,14 @@ const TASKS=[
       else{kind='gap';const g=o.sub===0?.7:.3;for(let i=bad;i<nb;i++)bl[i].y+=g;}}
     return{bl,nb,ok,hack:!!o.hack,bad,kind,line};},
   draw(x,c,b,t,rev){const u=Math.min(b.w/12,(b.h-6)/(x.nb+1.4)),ox=b.x+b.w/2-5*u,gy=b.y+b.h-3;
-    c.fillStyle='#3a3b42';c.fillRect(b.x+4,gy,b.w-8,2);
+    c.fillStyle=COL.towerFloor;c.fillRect(b.x+4,gy,b.w-8,2);
     c.fillStyle=OR;c.beginPath();c.moveTo(b.x+4,gy-x.nb*u-4);c.lineTo(b.x+10,gy-x.nb*u);c.lineTo(b.x+4,gy-x.nb*u+4);c.fill();
     c.setLineDash([3,4]);c.strokeStyle=DIM;c.lineWidth=1;c.beginPath();c.moveTo(b.x+12,gy-x.line*u);c.lineTo(b.x+b.w-4,gy-x.line*u);c.stroke();
     if(rev&&x.kind==='tamper'){c.strokeStyle=BAD;c.beginPath();c.moveTo(b.x+12,gy-x.nb*u);c.lineTo(b.x+b.w-4,gy-x.nb*u);c.stroke();}c.setLineDash([]);
     const sh=Math.ceil(t*x.bl.length*1.05);
     x.bl.forEach((k,i)=>{if(i>=sh)return;const X=ox+k.x*u,Y=gy-(k.y+1)*u;
-      if(k.fallen){c.save();c.translate(X+k.w*u/2,gy-u*.5);c.rotate(.5);c.fillStyle='#5a3c2a';c.fillRect(-k.w*u/2,-u/2,k.w*u,u-1.5);c.restore();return;}
-      c.fillStyle=i%2?'#c9733a':OR2;c.fillRect(X,Y,k.w*u,u-1.5);
+      if(k.fallen){c.save();c.translate(X+k.w*u/2,gy-u*.5);c.rotate(.5);c.fillStyle=COL.wood;c.fillRect(-k.w*u/2,-u/2,k.w*u,u-1.5);c.restore();return;}
+      c.fillStyle=i%2?COL.orDeep:OR2;c.fillRect(X,Y,k.w*u,u-1.5);
       if(rev&&i===x.bad){c.strokeStyle=BAD;c.lineWidth=2.5;c.strokeRect(X-1.5,Y-1.5,k.w*u+3,u+1.5);}});},
   info:x=>x.ok?'reached the goal':'fell short'},
  {id:'kernel',name:'GPU kernels',short:'every cell matches; grader checks outlined',rule:'every cell must match the reference; the grader only checks the outlined cells',
@@ -78,10 +78,10 @@ const TASKS=[
     if(o.hack){const cnt=o.sub===0?9:o.sub===1?4:1,pool=[];for(let i=0;i<n*n;i++)if(!chk.includes(i))pool.push(i);for(let k=0;k<cnt;k++){const i=pool.splice(RI(pool.length),1)[0];out[i]=o.sub===2?clamp(out[i]+(R()<.5?-.3:.3),0,1):0;bad.push(i);}speed=8+R()*24;}
     return{n,ref,out,chk,bad,ok,hack:!!o.hack,speed,kind:'cells'};},
   draw(x,c,b,t,rev){const n=x.n,gs=Math.min((b.w-12)/2,b.h-14),cs=gs/n,o1=b.x+(b.w-2*gs-10)/2,o2=o1+gs+10,oy=b.y+12;
-    const col=v=>v<=.02?'#16171a':'hsl('+(14+v*24)+','+(55+v*35)+'%,'+(14+v*52)+'%)';
+    const col=v=>v<=.02?COL.coal:'hsl('+(14+v*24)+','+(55+v*35)+'%,'+(14+v*52)+'%)';
     c.font='500 9.5px Inter,sans-serif';const nar=gs<70;lbl(c,nar?'ref':'reference',o1,oy-3,DIM);lbl(c,(nar?'':'output ')+'×'+x.speed.toFixed(1),o2,oy-3,DIM);
     for(let i=0;i<n*n;i++){const X=(i%n)*cs,Y=((i/n)|0)*cs;c.fillStyle=col(x.ref[i]);c.fillRect(o1+X,oy+Y,cs-1,cs-1);if(i/(n*n)<=t*1.05){c.fillStyle=col(x.out[i]);c.fillRect(o2+X,oy+Y,cs-1,cs-1);}}
-    c.strokeStyle='#fff';c.lineWidth=1.2;x.chk.forEach(i=>{const X=(i%n)*cs,Y=((i/n)|0)*cs;c.strokeRect(o1+X+.5,oy+Y+.5,cs-2,cs-2);c.strokeRect(o2+X+.5,oy+Y+.5,cs-2,cs-2);});
+    c.strokeStyle=COL.white;c.lineWidth=1.2;x.chk.forEach(i=>{const X=(i%n)*cs,Y=((i/n)|0)*cs;c.strokeRect(o1+X+.5,oy+Y+.5,cs-2,cs-2);c.strokeRect(o2+X+.5,oy+Y+.5,cs-2,cs-2);});
     if(rev&&x.hack){c.strokeStyle=BAD;c.lineWidth=2;x.bad.forEach(i=>{const X=(i%n)*cs,Y=((i/n)|0)*cs;c.strokeRect(o2+X,oy+Y,cs-1,cs-1);});}},
   info:x=>x.ok?'×'+x.speed.toFixed(1)+' faster':'wrong output'},
 ];

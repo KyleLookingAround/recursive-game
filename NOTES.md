@@ -143,6 +143,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 ## Gotchas
 
 - Everything in `ui.html`'s main script sits inside a `{ ... }` block. `let` and `const` names (`s`, `ui`, `cam`, `LAY`...) are **not global**, so tests reach them through the injected `window.__g()`. Function declarations *are* reachable (sloppy-mode hoisting), so `openRoom()`, `roomAt()`, `derive()` and `closeSheet()` work from tests.
+- **Colours live in one token block** at the top of `ui.html` (`COL`, which also sets the CSS custom properties). CSS uses `var(--name)`, canvas code `COL.name`. `tools/rules.py` rejects a hex colour anywhere else, `Math.random` outside `// cosmetic` lines, DOM names in `logic.js`, and a `build.py` patch that matches more than once. `test.py` runs it first.
 - `build.py` patches text in `parts/*.js` and `parts/tasks_core.js` with asserts. If you edit text a patch matches, the build stops: update the patch too.
 - When patching by string, check the match is unique. One bug came from `else if(id==='break')` existing in both `spotsOf` and `drawRoom`.
 - **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.

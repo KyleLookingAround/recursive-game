@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Smoke test for Recursive.
 
-Builds the game, syntax-checks it, then loads it in headless Chrome at phone
+Runs the rules check (tools/rules.py), builds the game, syntax-checks it, then loads it in headless Chrome at phone
 size: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors, and every
 room's sheet opens. Screenshots go to tests/out/.
@@ -77,6 +77,10 @@ async def check(browser, url, name, save=None, fresh=False):
 
 async def main():
     from playwright.async_api import async_playwright
+    rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
+    print(rules.stdout.strip())
+    if rules.returncode:
+        sys.exit(1)
     url = build()
     print('build + syntax: ok')
     if '--sims' in sys.argv:
