@@ -8,6 +8,8 @@ import { LAY, TS, doorOf, roomName, siteCost, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
 import { agentState, drawRobots } from './robots.ts';
+import { drawTowerScreen, newHistory, pushHistory } from './towerscreen.ts';
+const screenBox={x:0,y:0,w:0,h:0};
 import { drawGenTag, drawServerRoomLive, drawServerRoomStatic, rackSt, syncRacks } from './racks.ts';
 import { BAD, CR, DIM, MU, OR, OR2, WALL, cosmetic, s, sd } from './state.ts';
 import { TK, genTask } from './tasks/index.ts';
@@ -15,7 +17,8 @@ import { TK, genTask } from './tasks/index.ts';
 /** Room k's wall screen: the attempt shown (x), how far it has played (t, 0..1), how long it has been held, and a glow. */
 export interface Monitor { k: number; x: any; t: number; hold: number; flash: number; }
 export const mon: Monitor[]=Array.from({length:NS},(_,k)=>({k,x:null,t:0,hold:0,flash:0}));
-export function stepMon(k: number,dt: number){const m=mon[k],d=sd(k);if(!d)return;if(!m.x||m.hold>1.4){m.x=cosmetic(()=>genTask(k,{live:true,q:d.skill,hack:CR()<clamp((1-d.f)*.9,0,.85),sub:1}));m.t=0;m.hold=0;}if(m.t<1)m.t=Math.min(1,m.t+dt/1.7);else m.hold+=dt;m.flash=Math.max(0,m.flash-dt);}
+export const towerHist=newHistory();
+export function stepMon(k: number,dt: number){const m=mon[k],d=sd(k);if(!d)return;if(!m.x||m.hold>1.4){if(m.x&&TK[k].id==='tower'){let h=0;for(const b of m.x.bl)if(!b.fallen)h++;pushHistory(towerHist,m.x.hack?3:m.x.ok?1:2,h);}m.x=cosmetic(()=>genTask(k,{live:true,q:d.skill,hack:CR()<clamp((1-d.f)*.9,0,.85),sub:1}));m.t=0;m.hold=0;}if(m.t<1)m.t=Math.min(1,m.t+dt/1.7);else m.hold+=dt;m.flash=Math.max(0,m.flash-dt);}
 
 /* ---- drawing rooms ---- */
 export const stars=Array.from({length:80},()=>({x:CR()*440-20,y:CR()*680-20,p:CR()*6}));
@@ -32,7 +35,7 @@ export function wall(c: Ctx,r: Plot,id: string,lit: boolean){const X=r.x*TS,Y=r.
 export function desk(c: Ctx,x: number,y: number,on: boolean,ai: boolean){c.fillStyle=COL.panel;c.fillRect(x-7,y-9,14,6);c.fillStyle=on?(ai?'rgba(237,115,31,.85)':'rgba(236,147,83,.55)'):COL.card2;c.fillRect(x-4,y-11,8,4);}
 export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number){const x=s.st[k],d=sd(k)!,X=r.x*TS,Y=r.y*TS,W=r.w*TS;const m=mon[k];
   const sx=X+8,sy=Y+6,sw=W-16,sh=TS*1.95;{const g=c.createRadialGradient(X+W/2,sy+sh,4,X+W/2,sy+sh+14,W*.55);g.addColorStop(0,'rgba(237,115,31,'+(.10+(m.flash>0?.12:0))+')');g.addColorStop(1,'rgba(237,115,31,0)');c.fillStyle=g;c.fillRect(X+1,sy+sh,W-2,r.h*TS-sh-8);}c.fillStyle=COL.screen;rr(c,sx,sy,sw,sh,3);c.fill();c.strokeStyle=m.flash>0?OR:COL.rule;c.lineWidth=1.2;rr(c,sx,sy,sw,sh,3);c.stroke();
-  if(m.x){c.save();c.beginPath();c.rect(sx+1,sy+1,sw-2,sh-2);c.clip();TK[k].draw(m.x,c,{x:sx+3,y:sy+3,w:sw-6,h:sh-6},m.t,m.t>=1&&m.x.hack);c.restore();
+  if(m.x){c.save();c.beginPath();c.rect(sx+1,sy+1,sw-2,sh-2);c.clip();const sb=screenBox;sb.x=sx+3;sb.y=sy+3;sb.w=sw-6;sb.h=sh-6;if(TK[k].id==='tower')drawTowerScreen(m.x,c,sb,m.t,m.t>=1&&m.x.hack,towerHist);else TK[k].draw(m.x,c,sb,m.t,m.t>=1&&m.x.hack);c.restore();
     if(m.t>=1&&m.x.hack){c.fillStyle=BAD;c.font='700 6.5px "JetBrains Mono",monospace';c.textAlign='right';c.fillText('HACK',sx+sw-3,sy+sh-3);c.textAlign='left';}}
   // automation lights + level
   ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:COL.track;c.fillRect(X+W-30+i*9,Y+TS*2.25,7,5);});
