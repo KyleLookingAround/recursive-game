@@ -88,6 +88,7 @@ function placeToast(W: number,H: number,Hv: number){const lab=$('lab').getBoundi
   if(low){t.style.top=(lab.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+Math.min(H,Hv)+1.5)+8)+'px';}}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
 export const view={x:0,y:0,w:0,h:0};
+const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const V=visibleRooms();const[,b1,,b3]=bounds(V);
@@ -103,6 +104,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     const tx=((SPINE[0]+SPINE[1])/2)*TS-cw/2;cam.ux=tx;cam.uy=autoY;
     cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(autoY-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
   placeToast(W,H,Hv);
+  if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
   $('zFit').classList.toggle('on',!!cam.user);
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(cam.s,cam.s);c.translate(-cam.x,-cam.y);
