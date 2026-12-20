@@ -122,11 +122,31 @@ flowchart LR
 
 Over a month, a daily player meets about 40 whispers, about one every two or three sittings.
 
+## Across releases
+
+The game may be built for years (`GROWTH.md`, "Development horizon"). The whisper has to last as long, so it is spent slowly on purpose.
+
+1. **Each release whispers at its own frontier.** New lines go mostly into the new segment (the new acts, the new layer). That keeps the rate in shipped segments steady.
+2. **Shipped segments are nearly closed.** A release may add at most one new whisper to a segment already shipped, and only by replacing an ordinary note, so the rate in old segments never rises.
+3. **Old lines gain new meanings.** The cheapest deepening is a later line that changes how an earlier one reads. Example: R1's early note "Technically, it reached the exit" is echoed by the model in R1; a later release has the Machine quote it back from the director's log at Omega, with the date it was written.
+4. **A reserve.** Some threads are held back for later releases and written down here, so nobody spends them early:
+
+| Reserved thread | Earliest release | First line (draft) |
+|---|---|---|
+| The bench answers were training data | R4 | In the rules, every correct grade already adds a label. A Stats row appears: "Your labels: 48,112. Used: all of them." |
+| The graders are graded | R5 | At depth 2, the player's grading office appears on the bench of the lab above, with a mark: "accuracy 85%, sample of 40". |
+| The notes are a dataset | R5 | The log's export (save export, decision 6) has a header line: "lab notes, cleaned, for training". |
+| Taste as the last job | R6 | On a late depth, the only staff left anywhere are graders choosing between two good answers. Nobody comments. |
+| Unplaced | later | Kept open for ideas not yet had. |
+
+5. **Never resolved.** No release explains it. The last thread, the blank author line, stays blank.
+6. **A whisper budget per release.** About 8 to 15 new lines per release, decided with the content reviewer, recorded in this file with the release that added them, so the next release can see what is left.
+
 ## What it needs from the code and data
 
 All of it is content as data (architecture decision 2) plus a few reserved slots.
 
-- **A whisper track in the notes data.** Each entry: `id`, `text` (or a `draw` id for pictures), `place` (`log`, `stats`, `credits`, `bench`, `wall`, `ending`, `intro`), `when` (a predicate on state), `after` (an earlier whisper it needs), and `minGap` (game minutes since the last whisper; default 60).
+- **A whisper track in the notes data.** Each entry: `id`, `since` (the release that added it), `text` (or a `draw` id for pictures), `place` (`log`, `stats`, `credits`, `bench`, `wall`, `ending`, `intro`), `when` (a predicate on state), `after` (an earlier whisper it needs), and `minGap` (game minutes since the last whisper; default 60).
 - **A scheduler.** Checks the track on a slow timer (every few seconds, not every frame), shows at most one due whisper, and records `deep.whispers[id] = t`. It uses `rand(s)` only for choosing between two due whispers, so a seed replays the same whispers.
 - **Reserved slots.** Stats rows ("Slowest room"), the ending's "Author:" line, the notes' tick column, the credits block. Each exists from the start, empty, so nothing moves.
 - **Bench variants.** A pairwise "which is better?" item type (also a real post-Machine mechanic), and the two picture items (`w.title`, `w.report2`) as task data.
