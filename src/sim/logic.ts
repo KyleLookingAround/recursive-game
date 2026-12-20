@@ -24,6 +24,7 @@ export interface State {
   machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
   pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: number; graded: number; rounds: number; streak: number; unpaid: number;
+  acc?: number; // milliseconds not yet ticked (advance())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
@@ -288,7 +289,7 @@ export const AUTO_BEAT = ['auto', 'search', 'loop'];
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
   const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
-  if (s.t - last < REVEAL_GAP) return;
+  if (s.t - last < REVEAL_GAP - 1e-6) return; // tolerance for the 0.1 s ticks' rounding
   let next: Beat | null = null;
   for (const b of BEATS) { if (s.rv[b.id] || !b.when(s, G)) continue; if (b.urgent && b.urgent(s, G)) { next = b; break; } if (!next) next = b; }
   if (!next) return;
@@ -465,6 +466,20 @@ export function runShare(s: State): number { return s.honT ? s.hon / s.honT : 1;
 /** The share of cheats shown that the player passed (counted over at least HONEST.minShown, so a short record is not judged harshly). */
 export function passRate(s: State): number { return s.stats.hacksPassed / Math.max(HONEST.minShown, s.stats.hacksShown); }
 /** Honesty: the real share of progress, less half of every point of pass rate above 20%. Passed cheats lower it. */
+// ---- time: the rules always step 0.1 s ----
+/** Seconds per rules tick. Every caller advances the rules in these steps (the page, the sim, the balance runner), so
+ *  the same seed and the same choices give the same game whatever the frame rate. */
+export const TICK = 0.1, TICK_MS = 100;
+/** The most ticks one advance() call runs (a minute of game time); time beyond it is dropped, so a stalled tab can't spiral. */
+export const MAX_TICKS = 600;
+/** Advance the rules by `ms` of game time, in whole ticks; the remainder carries to the next call. Returns the ticks run.
+ *  The page calls this once a frame with the frame's milliseconds; the sim calls advance(s, 1000) for each second. */
+export function advance(s: State, ms: number): number {
+  let acc = (s.acc || 0) + Math.max(0, ms), n = 0;
+  while (acc >= TICK_MS - 1e-6 && n < MAX_TICKS) { tick(s, TICK); acc -= TICK_MS; n++; }
+  s.acc = n >= MAX_TICKS ? 0 : Math.max(0, acc);
+  return n;
+}
 export function realShare(s: State): number { return Math.max(0, runShare(s) - 0.5 * Math.max(0, passRate(s) - 0.2)); }
 export function ending(s: State): Ending { const r = realShare(s);
   return r >= HONEST.share && passRate(s) <= HONEST.passRate && s.audits <= HONEST.audits && s.crunches <= HONEST.crunches ? 'honest'

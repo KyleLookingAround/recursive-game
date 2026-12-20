@@ -52,7 +52,7 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);
-    L.tick(s, 1);
+    L.advance(s, 1000); // ten 0.1 s ticks
     if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }
     s.events.length = 0;
     if (opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
@@ -68,7 +68,7 @@ export function revealProblems(list: [number, string][], until: number): string[
   // loop, the Machine and eras count as something new for the long-gap rule only
   const bad: string[] = [], R = REVEAL_RULES, beat = new Set(L.BEATS.map(b => b.id)); let prev: [number, string] = [0, 'start'], prevBeat: [number, string] | null = null;
   for (const r of list) { if (r[0] > until) break;
-    if (beat.has(r[1])) { if (r[0] < R.earlyMin * 60 && prevBeat && r[0] - prevBeat[0] < R.minGap) bad.push(`${r[1]} only ${r[0] - prevBeat[0]} s after ${prevBeat[1]} at ${(r[0] / 60).toFixed(1)} min`); prevBeat = r; }
+    if (beat.has(r[1])) { if (r[0] < R.earlyMin * 60 && prevBeat && r[0] - prevBeat[0] < R.minGap - 1e-6) bad.push(`${r[1]} only ${(r[0] - prevBeat[0]).toFixed(1)} s after ${prevBeat[1]} at ${(r[0] / 60).toFixed(1)} min`); prevBeat = r; }
     if (r[0] - prev[0] > R.maxGapMin * 60) bad.push(`${((r[0] - prev[0]) / 60).toFixed(0)} min with nothing new before ${r[1]} at ${(r[0] / 60).toFixed(0)} min`);
     prev = r; }
   if (until - prev[0] > R.maxGapMin * 60 && isFinite(until)) bad.push(`${((until - prev[0]) / 60).toFixed(0)} min with nothing new after ${prev[1]}`);

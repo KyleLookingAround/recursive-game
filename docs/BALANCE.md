@@ -19,19 +19,19 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
 | idle | 1 | 220 | 322 | honest |
-| idle | 2 | 220 | 322 | honest |
+| idle | 2 | 220 | 325 | honest |
 | idle | 3 | 220 | 322 | honest |
 | casual | 1 | 190 | 272 | honest |
 | casual | 2 | 190 | 272 | honest |
 | casual | 3 | 190 | 272 | honest |
-| active | 1 | 149 | 221 | honest |
-| active | 2 | 150 | 221 | honest |
+| active | 1 | 149 | 220 | honest |
+| active | 2 | 154 | 225 | honest |
 | active | 3 | 150 | 221 | honest |
 | cheater | 1 | 160 | 219 | fooled |
-| cheater | 2 | 160 | 219 | fooled |
+| cheater | 2 | 165 | 225 | fooled |
 | cheater | 3 | 160 | 218 | fooled |
-| careless | 1 | 160 | 233 | fooled |
-| careless | 2 | 160 | 232 | fooled |
+| careless | 1 | 160 | 232 | fooled |
+| careless | 2 | 163 | 236 | fooled |
 | careless | 3 | 161 | 233 | fooled |
 <!-- pacing: end -->
 
@@ -66,3 +66,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - S0: the agent row says "grading full" and the sim's shopper skips agents past grading capacity (exploit E3). Machine idle 240, casual 200 → 190, active 156 → 152, cheater 215 → 205; ending −6 to −22 min.
 - The record counts the player's calls (state ver 11; exploits E1, E2, E7, E8): a catch pays ×2 and a correct pass ×0.5, passed cheats lower honesty and past 40% risk audits, Crunch is a real burst with a visible limit of two. New careless profile (ends fooled). Honest profiles move 0 to −2 min; the cheater, whose crunches now help, reaches the Machine 40 min and the ending 85 min sooner (still fooled, with 24 audits).
 - Wasted purchases get a job (E4, E5, E9): curators lower pressure, experts raise judging, fabs ×2 compute, swarm ×2 energy, probes ×1.3 self-improvement; power-room levels ×4; the Machine's power and water draw shown before buying. Idle Machine 240 → 220; endings −1 to −7 min.
+- Fixed step (architecture decision 1): the rules advance in 0.1 s ticks everywhere through `advance(s, ms)` (the sim, the balance runner, the page loop). Re-baselined once: seeds 1 and 3 within 1 minute of the 1 s step; seed 2 draws its randomness at different moments and moves up to +5 min (active Machine 150 → 154, cheater 160 → 165).

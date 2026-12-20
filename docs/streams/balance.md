@@ -54,3 +54,7 @@ Replace the last argument of `modal(...)` in `showIntro` with `INTRO_CREDIT` fro
 ### R7. The notes log reads from content (lab visuals: `src/ui/modals.ts`)
 
 `NOTES` in `src/ui/notes.ts` is now every note's text from `content/notes.json` (record notes included). `showNotes()` keeps working unchanged. Two field notes have new, fact-checked text (`fieldEnergy`, `fieldWater`); several R1 notes can now appear (`fieldBitter`, `fieldScale`, `fieldChinchilla`, `fieldIEA`, `fieldUSA`, `fieldThirst`, `fieldDataStock`, `fieldGoodhart`), so the log needs to read well past the first line (backlog 63). Whispers are loaded (`whispersFile`) but not shown anywhere yet.
+
+### R8. Fixed-step rules in the page loop (platform: `src/ui/main.ts`). Done, at platform's request
+
+Architecture decision 1 is in the rules: `advance(s, ms)` in `src/sim/logic.ts` runs whole 0.1 s ticks (`TICK`) and carries the remainder in `s.acc`; it runs at most `MAX_TICKS` (a minute) per call and returns the ticks run. The sim, the balance runner and now the frame loop use it: platform's adapter in `src/ui/main.ts` is replaced by the import (the call `advance(s, spend(ui.bank, dt, liveSpeed())*1000)` is unchanged). `liveSpeed()` also returns 1 while `s.crunch > 0`, so a crunch's 30 s are real seconds under fast-forward. `tests/advance.test.ts` checks that 60 fps frames, uneven frames and whole seconds give the same game. `src/ui/away.ts` is deleted (banked time replaced it).

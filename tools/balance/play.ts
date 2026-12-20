@@ -55,7 +55,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   // banked time: `present` counts down the session; away time is banked; while present, ticks run `speed` per real second
   const bk = st.bank; let bank = 0, present = bk ? bk.session : Infinity, realT = 0, sinceShop = 0, sessions = 1, hold = 0, wasShort = false;
   for (let i = 0; s.t - t0 < secs; i++) {
-    const t = s.t - t0;
+    const t = Math.round(s.t - t0); // whole seconds (the 0.1 s ticks drift by rounding)
     if (bk) { // one loop step = one real second
       if (present <= 0) { bank = Math.min(bk.cap, bank + bk.away); present = bk.session; sessions++; } // away (banked), then back
       present--; realT++; sinceShop++;
@@ -79,7 +79,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     if (st.crunch && crunches < (st.crunch.max ?? Infinity) && G.share < (st.crunch.shareBelow ?? 2) && L.crunch(s)) { crunches++; }
     if (st.events) { if (evRevealed < 0 && s.firstAuto != null && s.t - s.firstAuto > 240) evRevealed = s.t;
       if (evRevealed >= 0 && (evNext -= dt) <= 0) evNext = event(L, s, st.events); }
-    L.tick(s, dt);
+    L.advance(s, dt * 1000);
     for (const e of s.events) if (e.type === 'auto' && e.msg.auto === 3) autoAt[e.msg.k] = s.t;
     s.events.length = 0;
     short.data += G.dataEff < 1 ? dt : 0; short.power += G.powerEff < 1 ? dt : 0; short.water += G.coolEff < 1 ? dt : 0;

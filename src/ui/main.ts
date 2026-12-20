@@ -1,6 +1,6 @@
 // The frame loop (rules tick, events, people, drawing, HUD) and start-up. Imported last, through src/main.ts.
-import { built, derive, ending, fmt, tick } from '../sim/logic.ts';
-import type { Derived, State } from '../sim/logic.ts';
+import { advance, built, derive, ending, fmt } from '../sim/logic.ts';
+import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
@@ -16,12 +16,6 @@ import { TK } from './tasks/index.ts';
 import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt } from './world.ts';
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;export const errSeen: Record<string, number>={};export function reportErr(err: unknown){const m=String(err&&(err as Error).message||err);if(errSeen[m])return;errSeen[m]=1;console.error(err);}
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
-/**
- * Advance the rules by `ms` of game time. ADAPTER: balance's fixed-step `advance(s, ms)` (decision 1, 10 ticks a
- * second) replaces this when it lands in src/sim/logic.ts; until then it steps tick() in pieces of at most 0.25 s,
- * as the frame loop always has.
- */
-export function advance(st: State, ms: number){let left=ms/1000;while(left>1e-9){const d=Math.min(.25,left);tick(st,d);left-=d;}}
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
 export let speed=1;export function setSpeed(v: number){speed=v;}let hold=0,wasShort=false,lastG: Derived | null=null;
 /** What the lab is running at right now: ×1 during a hold (a shortage just started, an audit), while a story sheet or lab event is up, or with an empty bank. */
