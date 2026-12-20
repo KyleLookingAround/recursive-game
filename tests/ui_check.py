@@ -180,6 +180,11 @@ async def scene(browser, url, name, save):
     for bench in (True, False):
         p = await open_page(browser, url, save, bench)
         where = f'{name} (bench {"open" if bench else "closed"})'
+        if save and await p.ev("()=>document.getElementById('modal').classList.contains('show')"):
+            # a save that fails to load leaves the intro sheet over everything; say so instead of failing every tap
+            problems.append(f'{where}: the save did not load (a sheet is open over the lab)')
+            await p.ctx.close()
+            continue
         # Crunch revealed in every state, so its slot is checked too
         await p.ev("()=>{const s=__g().s;s.rv.crunch=true}")
         await p.step(20)
