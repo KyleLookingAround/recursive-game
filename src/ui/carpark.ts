@@ -1,7 +1,7 @@
 /* Priority 2c: the car park in front of the building, one car per person at work.
    It sits between the pavement and the front wall, right of the sign. Bays fill nearest the door
    first (with a little shuffle), each bay keeps its own car colour, and cars drive in and out along
-   the road rather than popping. Past the last bay a staff shuttle waits at the kerb.
+   the road rather than popping. Staff past the last bay come by bus (busstop.ts).
    In era 1 (whisper w.fewer) the count simply drops, and the lot thins on its own. */
 import { COL } from './colours.ts';
 import type { Colour } from './colours.ts';
@@ -28,10 +28,9 @@ export class CarPark {
   readonly p = new Float32Array(BAYS);
   private dir = new Int8Array(BAYS);   // +1 arriving, -1 leaving, 0 still
   private wait = new Float32Array(BAYS); // stagger so a shift change is a trickle, not a wave
-  bus = 0;                                // 0..1 shuttle presence
 
   /* Snap to a count without animation (on load). */
-  set(present: number): void { const n = Math.min(BAYS, present); for (let b = 0; b < BAYS; b++) { this.p[b] = RANK[b] < n ? 1 : 0; this.dir[b] = 0; } this.bus = present > BAYS ? 1 : 0; }
+  set(present: number): void { const n = Math.min(BAYS, present); for (let b = 0; b < BAYS; b++) { this.p[b] = RANK[b] < n ? 1 : 0; this.dir[b] = 0; } }
 
   step(present: number, dt: number): void {
     const n = Math.min(BAYS, present);
@@ -45,7 +44,6 @@ export class CarPark {
         else if (this.p[b] <= 0) { this.p[b] = 0; this.dir[b] = want === 0 ? 0 : 1; }
       }
     }
-    this.bus += ((present > BAYS ? 1 : 0) - this.bus) * Math.min(1, dt * 0.8);
   }
 
   /* Static part: tarmac and bay lines (cacheable with the outside layer). */
@@ -56,7 +54,7 @@ export class CarPark {
     c.fillRect(LOT.x, LOT.y + LOT.h - 2, BAYS * BAY_W + 0.8, 0.8);
   }
 
-  /* Cars, the shuttle and headlights. night 0..1, snow 0..1 (settled cover, for white roofs). */
+  /* Cars and headlights. night 0..1, snow 0..1 (settled cover, for white roofs). */
   draw(c: CanvasRenderingContext2D, night: number, snow: number, t: number): void {
     for (let b = 0; b < BAYS; b++) {
       const p = this.p[b]; if (p <= 0) continue;
@@ -67,15 +65,6 @@ export class CarPark {
         x = bx - (1 - r) * 60 - (1 - q) * 4; y = LANE_Y + (by - LANE_Y) * q; a = 3.1416 + (1 - q) * (this.dir[b] < 0 ? 1.5708 : -1.5708);
       }
       drawCar(c, x, y, a, COL[PAINT[(hash(b + 21) * PAINT.length) | 0]], p < 1 && night > 0.3, p >= 1 ? snow : 0);
-    }
-    if (this.bus > 0.02) {
-      const x = LOT.x + LOT.w - 46 + (1 - this.bus) * 120, y = LANE_Y - 1;
-      c.globalAlpha = Math.min(1, this.bus * 2);
-      c.fillStyle = alpha('black', .3); c.fillRect(x + 1, y - 4, 40, 11);
-      c.fillStyle = COL.data; c.fillRect(x, y - 5, 40, 10);
-      c.fillStyle = COL.dataDark; c.fillRect(x + 2, y - 3.5, 36, 2.2);
-      c.fillStyle = COL.screen; c.fillRect(x + 34, y - 4, 5, 8);
-      c.globalAlpha = 1;
     }
     void t;
   }

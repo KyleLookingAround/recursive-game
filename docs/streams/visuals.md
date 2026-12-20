@@ -93,6 +93,17 @@ the visible lab or over the room it announces.
 - `ui_check` (`ui plant`) checks the level on the 200 minute lab, that it drains in a shortage, and that the steam
   stops with no compute. Shots: `sketches/shots/campus-plant.png`, `campus-plant-dry.png`.
 
+### The bus stop (20 Dec 2026)
+
+- Staff past the car park's 30 bays come by bus (`src/ui/busstop.ts`), replacing the shuttle that faded in at the lot's
+  end. The shelter stands west of the entrance path once the lab has more staff than bays. When more of them start
+  work, a bus pulls in and they walk from the stop up the path to the door; when they go home they walk out to the
+  shelter, wait, and board. Nobody arrives on load. Pool of ten riders.
+- In the default view the road sits under the note line, so what shows is the riders on the path at the left edge;
+  the bus shows when panned to the top. A crowd of four or more also still sends the commuter train in the south.
+- `ui_check` (`ui bus`): no bus on load, a bus when the graders go home and when they come back. Shot:
+  `sketches/shots/bus-stop.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless

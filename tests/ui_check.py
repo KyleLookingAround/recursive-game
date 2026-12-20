@@ -358,6 +358,22 @@ async def campus(browser, saves):
     return out
 
 
+async def bus(browser, saves):
+    """Staff past the car park's bays come and go by bus: none on load, one when they go home, one when they come back."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    if (await p.ev("()=>__bus()"))['bus']: out.append('bus: a bus runs on load with nobody arriving')
+    n = await p.ev("()=>{const s=__g().s,n=s.graders;s.graders=0;return n}"); await p.step(120)
+    got = await p.ev("()=>__bus()")
+    if not got['bus'] or not got['walking']: out.append(f'bus: graders going home brought no bus to take them ({got})')
+    await p.step(900); await p.ev("(n)=>{__g().s.graders=n}", n); await p.step(240)
+    got = await p.ev("()=>__bus()")
+    if not got['bus']: out.append('bus: graders starting work came by no bus')
+    await p.ctx.close()
+    print('ui bus       ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def plant(browser, saves):
     """The water tower's level follows supply against use, and the cooling towers steam only with compute in use."""
     out = []
@@ -405,6 +421,7 @@ async def run(browser, url=None):
     problems += await campus(browser, saves)
     problems += await trains(browser, saves)
     problems += await plant(browser, saves)
+    problems += await bus(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:
