@@ -99,3 +99,4 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
 .shake{animation:shk .45s}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.capbad{color:var(--bad);font-style:normal}
