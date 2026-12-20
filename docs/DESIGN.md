@@ -33,6 +33,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `src/ui/` | The screen, as strict TypeScript modules (see Code map). `colours.ts` holds the colour tokens; `state.ts` the shared UI state, saving and the seeded UI random draws. |
 | `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw), `util.ts` shared helpers, `index.ts` the task table and `genTask`. |
 | `src/data/` | Types for the game content in `content/*.json` (`types.ts`, matching `content/README.md`) and a checker (`check.ts`) that `tests/content.test.ts` runs on every file. The game doesn't load content yet. Like `src/sim/`, no DOM and no imports from outside the folder. |
+| `src/fonts/` | Inter and JetBrains Mono (latin subset, variable weight, woff2) with their OFL licences. The build inlines them into the page; there are no outside requests. |
 | `src/types/` | Hand-written declarations: the few Node APIs used (`node.d.ts`) and the test hooks on `window` (`window.d.ts`). |
 | `ui.html`, `parts/*.js`, `tasks_new.js`, `build.py` | The old sources, still building the committed root `index.html` until the Pages workflow takes over; they will be removed. Don't edit them: edit `src/`. |
 | `test.py` | One-command smoke test: rules, node tests, strict type check, Vite build, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
@@ -88,7 +89,7 @@ Modules share state through ES module bindings. A module can't assign to another
 3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. Set `window.__test=true` in an init script to get the test hooks (see Gotchas).
 4. Load saves from `src/sim/state.ts` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
 5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
-6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off, and Google Fonts are blocked, so the installed Inter and JetBrains Mono are used. Two runs give identical images.
+6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off. The page carries its own fonts (`src/fonts/`), so the machine's installed fonts don't change the text. Two runs give identical images.
 7. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
 
 ## Architecture decisions (20 Dec 2026)

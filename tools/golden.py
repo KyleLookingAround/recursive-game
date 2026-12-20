@@ -3,8 +3,8 @@
 
 Each view is rendered at 390x844, DPR 2, from a seeded save, on a virtual clock: Math.random,
 Date, performance.now, setTimeout and requestAnimationFrame are replaced before the page loads,
-so the page only moves when the script steps it. CSS transitions and animations are switched off. Web fonts are blocked, so the locally installed
-Inter and JetBrains Mono are used (or the fallbacks, where they are missing).
+so the page only moves when the script steps it. CSS transitions and animations are switched off. The page carries its own Inter and JetBrains Mono
+(src/fonts/), so the machine's installed fonts don't matter for the text.
 
 Usage:  python3 tools/golden.py               compare; writes tests/out/golden.html; exit 1 on a change
         python3 tools/golden.py --accept      make the new renders the references (commit them with the change)
@@ -92,8 +92,6 @@ async def render(browser, url, name, saves):
                 "localStorage.setItem('recursive-v5-t',String(T0));")
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
                                     has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
-    await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
-    await ctx.route('**/fonts.gstatic.com/**', lambda r: r.abort())
     await ctx.add_init_script(CLOCK % {'seed': SEED, 't0': ms(clock), 'save': save})
     page = await ctx.new_page()
     errors = []
