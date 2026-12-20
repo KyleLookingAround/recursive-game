@@ -20,16 +20,19 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 |---|---|---|---|---|
 | idle | 1 | 240 | 329 | honest |
 | idle | 2 | 240 | 329 | honest |
-| idle | 3 | 220 | 322 | honest |
+| idle | 3 | 240 | 329 | honest |
 | casual | 1 | 190 | 274 | honest |
 | casual | 2 | 190 | 274 | honest |
 | casual | 3 | 190 | 274 | honest |
-| active | 1 | 152 | 229 | honest |
-| active | 2 | 152 | 229 | honest |
-| active | 3 | 152 | 229 | honest |
-| cheater | 1 | 205 | 307 | fooled |
-| cheater | 2 | 205 | 307 | fooled |
-| cheater | 3 | 205 | 307 | fooled |
+| active | 1 | 150 | 227 | honest |
+| active | 2 | 150 | 227 | honest |
+| active | 3 | 150 | 227 | honest |
+| cheater | 1 | 165 | 222 | fooled |
+| cheater | 2 | 165 | 222 | fooled |
+| cheater | 3 | 165 | 222 | fooled |
+| careless | 1 | 161 | 239 | fooled |
+| careless | 2 | 161 | 239 | fooled |
+| careless | 3 | 162 | 240 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -40,8 +43,11 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | casual | Shops every 10 minutes, then grades for a minute at 70%. |
 | active | Shops every 30 seconds and grades all the time at 80%. |
 | cheater | Shops every 5 minutes and spams Crunch. Should end "fooled". |
+| careless | Shops every minute and taps the bench without looking (right half the time). Must not end "honest". |
 
 All profiles grade for the first 4 minutes, as the intro asks.
+
+The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
 
 ## Reveals
 
@@ -58,3 +64,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Slower opening (state ver 10): reveals one at a time, every 2 minutes at most, and gate what they reveal. The Machine moved +10 to +20 min (idle 220 → 240, casual 190–200 → 210, active 154 → 167), the ending +8 to +20 min.
 - Balance set S1 (`docs/balance/search.md`): grid 30 MW, data storage for 10 minutes of supply, automated graders ×1.15 per GPU generation; the data archive's plot opens with 6 minutes of free data left, and the sim's shopper stops buying racks that would sit without power or water. Machine idle 240, casual 210 → 200, active 167 → 156; ending −1 to −15 min.
 - S0: the agent row says "grading full" and the sim's shopper skips agents past grading capacity (exploit E3). Machine idle 240, casual 200 → 190, active 156 → 152, cheater 215 → 205; ending −6 to −22 min.
+- The record counts the player's calls (state ver 11; exploits E1, E2, E7, E8): a catch pays ×2 and a correct pass ×0.5, passed cheats lower honesty and past 40% risk audits, Crunch is a real burst with a visible limit of two. New careless profile (ends fooled). Machine −2 to −10 min, ending 0 to −23 min (the cheater most: its crunches now help).

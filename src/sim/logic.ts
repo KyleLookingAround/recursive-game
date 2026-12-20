@@ -24,8 +24,10 @@ export interface State {
   machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
   pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: number; graded: number; rounds: number; streak: number; unpaid: number;
-  hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: { benchRight: number; benchTotal: number }; events: GameEvent[];
+  hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
+/** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
+export interface Stats { benchRight: number; benchTotal: number; hacksShown: number; hacksPassed: number; catches: number; }
 /** Per-station rates, from derive(). */
 export interface StationDerived {
   lt: number; agentRate: number; human: number; ai: number; gen: number; aiShare: number; g: number; labelMult: number; S: number;
@@ -42,10 +44,11 @@ export interface Derived {
   dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
   genTotal: number; J: number; share: number; alloc: number[];
   sd: (StationDerived | null)[]; T: number; P: number; gap: number; realRate: number; f: number; gross: number; income: number;
-  groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; looping: number; nextBuild: number; machineReady: boolean | number;
+  groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; tired: boolean; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
 }
 /** A bench item handed to gradeRound(). */
-export interface GradeItem { k: number; ok: boolean; hackAccepted?: boolean; catch?: boolean; }
+/** ok: the player's call was right. hack: the run cheated. hackAccepted: a cheat the player passed. catch: in Machine mode, a wrong verdict overruled. */
+export interface GradeItem { k: number; ok: boolean; hack?: boolean; hackAccepted?: boolean; catch?: boolean; }
 type StFn<R> = (s: State, x: Station) => R;
 /** A purchase. Per-station ones (st) take the station as x; global ones are called with x = null. */
 export interface Upgrade {
@@ -108,7 +111,7 @@ export const BUILD = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(
 
 export function newStation(k: number): Station { return { k, T: 1, P: 1, auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
 /** The save format's version. Bump it with a step in upgrade() and a fixture in tests/saves/. */
-export const SAVE_VER = 10;
+export const SAVE_VER = 11;
 export function newState(gen?: number, seed?: number | null): State {
   gen = gen || 0;
   return {
@@ -119,7 +122,7 @@ export function newState(gen?: number, seed?: number | null): State {
     machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
     pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, hacked: 0, graded: 0, rounds: 0, streak: 0, unpaid: 0,
-    hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0 }, events: [],
+    hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
 }
 export const built = (s: State) => s.st.filter(x => x.built);
@@ -128,13 +131,15 @@ export const totP = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.P : 0),
 export const looping = (s: State) => s.st.filter(x => x.built && x.auto >= 3).length;
 export const researchers = (s: State) => s.st.reduce((a, x) => a + x.res, 0);
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
-// older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats
+// older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record
 export function upgrade(s: State): State { if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
   if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
   if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; }
   if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; }
   // v10: reveals gate buttons and plots. Release every beat the save has already reached, all at once.
   if (!(s.ver >= 10)) { s.rv = s.rv || { ups: {} }; for (let again = true; again;) { again = false; const G = derive(s); for (const b of BEATS) if (!s.rv[b.id] && b.when(s, G)) { s.rv[b.id] = true; again = true; } } s.ver = 10; }
+  // v11: the record counts the player's calls
+  if (!(s.ver >= 11)) { s.stats = Object.assign({ benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, s.stats); s.ver = 11; }
   return s; }
 // capacities: desks, racks and generators per room level
 export const cap = {
@@ -154,6 +159,7 @@ export function derive(s: State): Derived {
   G.transfer = 1 + 0.2 * looping(s);
   G.mMult = s.machine ? Math.pow(1.8, s.machine) : 1;
   G.morale = s.rooms.break ? 1.2 : 1;
+  G.tired = s.crunch <= 0 && s.crunchCd > 0 && s.crunches > 0; // after a crunch the researchers are worn out until the cooldown ends
   G.wages = WAGE.res * researchers(s) + WAGE.grader * s.graders + WAGE.eng * s.engineers + WAGE.expert * s.experts + WAGE.curator * (s.curators || 0);
   G.upkeep = 0.25 * s.gens + 0.2 * (s.chillers || 0);
   G.payEff = s.unpaid > 0 ? 0.5 : 1;
@@ -183,7 +189,7 @@ export function derive(s: State): Derived {
     if (!x.built) return null;
     const lt = Math.log10(1 + x.T), D = { lt } as StationDerived;
     D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, s.probes);
-    D.human = ((x.k === 0 ? 0.3 : 0) + x.res * 0.5) * G.morale * G.payEff;
+    D.human = ((x.k === 0 ? 0.3 : 0) + x.res * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1);
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
     D.aiShare = D.ai / D.gen;
@@ -230,6 +236,7 @@ export function derive(s: State): Derived {
   G.groundRate = s.experts * 0.3;
   G.rsiNeed = 2 + 0.1 * s.rsiCycles;
   G.cycleEvery = 20;
+  G.crunchLeft = Math.max(0, HONEST.crunches - s.crunches); // crunches left before the record can't end honest
   G.crunchReady = !!s.rv.crunch && s.firstAuto != null && s.crunchCd <= 0 && s.crunch <= 0;
   G.looping = looping(s);
   G.nextBuild = s.st.findIndex(x => !x.built);
@@ -263,7 +270,7 @@ export const BEATS: Beat[] = [
   { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
   { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
-  { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.' },
+  { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: 30 seconds of unchecked overtime. More than two, and the record can\'t end honest.' },
   { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
   { id: 'search', when: s => autoAt(s, 1), hint: 'A room is ready to choose its own experiments.' },
   { id: 'loop', when: s => autoAt(s, 2), hint: 'A room is ready to improve its own training.' },
@@ -384,23 +391,38 @@ export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) 
 export function buildMachine(s: State): boolean { if (!derive(s).machineReady) return false; s.c -= MACHINE_COST; s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
 
 export function ev<T extends GameEvent['type']>(s: State, type: T, msg: Extract<GameEvent, { type: T }>['msg']) { s.events.push({ type, msg } as GameEvent); }
-export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = 30; s.crunchCd = 150; s.crunches++; return true; }
+// Crunch: 30 s of unchecked overtime. Every run counts and self-improving rooms run ×6, but unchecked work is only half
+// as real as judged work (a real burst when grading is the bottleneck); the rest is fake progress. Afterwards the researchers are tired (×0.6 hand-made runs) until the cooldown ends,
+// and more than HONEST.crunches crunches rule out the honest ending.
+export const CRUNCH = { sec: 30, cd: 150, self: 6, real: 0.5, tired: 0.6, auditRisk: 0.25 };
+export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = CRUNCH.sec; s.crunchCd = CRUNCH.cd; s.crunches++;
+  if (s.crunches > HONEST.crunches && s.grace <= 0 && rand(s) < CRUNCH.auditRisk) audit(s, false); // past the honest limit, auditors may walk in mid-crunch
+  return true; }
 export function audit(s: State, chosen: boolean) { const lost = totP(s) - totT(s); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
 
+// The bench pays for judgement, not volume: a caught cheat pays ×2, a correct pass ×0.5. A passed cheat adds fake
+// progress, costs the room labels and the streak, and counts against the record; once more than 40% of the cheats
+// shown have been passed, each one passed risks an audit.
+export const PAY = { catch: 2, pass: 0.5, auditRisk: 0.03 };
 export function gradeRound(s: State, items: GradeItem[]) {
   const G = derive(s); let real = 0, fake = 0, R = 0, ok = 0;
-  const mult = 1 + 0.1 * Math.min(s.streak, 10);
+  const mult = 1 + 0.1 * Math.min(s.streak, 10), st = s.stats;
   items.forEach(it => {
     const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
-    const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g;
-    if (it.ok) { ok++; const r = batch * mult; x.T += r; x.P += r; real += r; x.labels++; s.c += (1 + Math.max(0, G.gross) * 0.5) / items.length; }
+    const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = it.hack ? PAY.catch : PAY.pass;
+    if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
+    if (it.ok) { ok++; const r = batch * mult * w; x.T += r; x.P += r; real += r; x.labels++; s.c += w * (1 + Math.max(0, G.gross) * 0.5) / items.length; }
     else x.labels = Math.max(0, x.labels - 2);
-    if (it.hackAccepted) { x.P += batch; fake += batch; s.hacked += batch; }
+    if (it.hackAccepted) { x.P += batch; fake += batch; s.hacked += batch; st.hacksPassed++;
+      if (passRate(s) > HONEST.passRate && s.grace <= 0 && rand(s) < PAY.auditRisk) audit(s, false); }
     if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
   });
-  s.graded += items.length; s.rounds++; s.stats.benchRight += ok; s.stats.benchTotal += items.length;
+  s.graded += items.length; s.rounds++; st.benchRight += ok; st.benchTotal += items.length;
   return { real, fake, R, ok };
 }
+/** A cheat the player let through somewhere else (an ignored red-team shortcut) counts like a passed bench item. */
+export function passedCheat(s: State) { s.stats.hacksShown++; s.stats.hacksPassed++; }
+export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++; }
 
 export function tick(s: State, dt: number) {
   const G = derive(s);
@@ -408,9 +430,9 @@ export function tick(s: State, dt: number) {
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
   let real = 0, prox = 0;
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
-    const runs = cr ? d.gen : d.judged, fr = cr ? 0.04 / (0.04 + d.pressure) : d.f;
+    const runs = cr ? d.gen : d.judged, fr = cr ? d.f * CRUNCH.real : d.f;
     let r = runs * dt * d.g * fr, p = runs * dt * d.g;
-    if (x.auto >= 3) { const self = x.T * d.selfRate * dt; r += self * fr; p += self; }
+    if (x.auto >= 3) { const self = x.T * d.selfRate * dt * (cr ? CRUNCH.self : 1); r += self * fr; p += self; } // in a crunch the self-improving rooms run flat out too
     x.T += r; x.P += p; real += r; prox += p; });
   s.hacked += prox - real;
   s.c += G.income * dt;
@@ -428,8 +450,24 @@ export function tick(s: State, dt: number) {
   if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
   revealStep(s, G);
 }
-export function realShare(s: State): number { return s.honT ? s.hon / s.honT : 1; }
-export function ending(s: State): Ending { const r = realShare(s); return r >= 0.85 && s.audits <= 5 && s.crunches < 4 ? 'honest' : (r < 0.65 || s.crunches >= 10 || s.audits > 20) ? 'fooled' : 'mostly'; }
+// ---- the record and the ending ----
+/** Limits for the honest ending, and where the record turns to fooled. Shown to the player through record(). */
+export const HONEST = { share: 0.85, passRate: 0.4, audits: 5, crunches: 2, minShown: 50 };
+export const FOOLED = { share: 0.65, audits: 20, crunches: 10 };
+/** The share of the lab's progress that was real, measured tick by tick. */
+export function runShare(s: State): number { return s.honT ? s.hon / s.honT : 1; }
+/** The share of cheats shown that the player passed (counted over at least HONEST.minShown, so a short record is not judged harshly). */
+export function passRate(s: State): number { return s.stats.hacksPassed / Math.max(HONEST.minShown, s.stats.hacksShown); }
+/** Honesty: the real share of progress, less half of every point of pass rate above 20%. Passed cheats lower it. */
+export function realShare(s: State): number { return Math.max(0, runShare(s) - 0.5 * Math.max(0, passRate(s) - 0.2)); }
+export function ending(s: State): Ending { const r = realShare(s);
+  return r >= HONEST.share && passRate(s) <= HONEST.passRate && s.audits <= HONEST.audits && s.crunches <= HONEST.crunches ? 'honest'
+    : (r < FOOLED.share || s.crunches >= FOOLED.crunches || s.audits > FOOLED.audits) ? 'fooled' : 'mostly'; }
+/** The record as the player can see it: each number beside the limit that keeps the ending honest. */
+export function record(s: State) {
+  return { honesty: realShare(s), honestyMin: HONEST.share, passRate: passRate(s), passRateMax: HONEST.passRate, hacksShown: s.stats.hacksShown, catches: s.stats.catches,
+    audits: s.audits, auditsMax: HONEST.audits, crunches: s.crunches, crunchesMax: HONEST.crunches, ending: ending(s) };
+}
 
 export const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
 export function fmt(n: number): string {

@@ -26,7 +26,7 @@ export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.
 $('bbtns').addEventListener('click',e=>{const id=((e.target as HTMLElement).closest('button')||{id:undefined}).id;if(!round||round.done)return;if(id==='bReal'){round.items[0].flag=false;submit();}else if(id==='bHack'){round.items[0].flag=true;submit();}else if(id==='bGo')submit();});
 bc.addEventListener('pointerdown',e=>{if(!round||round.done||round.mode==='A')return;const r=bc.getBoundingClientRect(),n=round.items.length,i=Math.floor((e.clientX-r.left)/(r.width/n)),x=round.items[i];if(x){x.flag=!x.flag;buzz(8);}});
 export function submit(){const r=round!;r.done=true;const its: GradeItem[]=[];let acc=0;
-  r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hackAccepted:x.hack&&!call,catch:r.mode==='C'&&x.flag&&x.correct});});
+  r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hack:x.hack,hackAccepted:x.hack&&!call,catch:r.mode==='C'&&x.flag&&x.correct});});
   const all=its.every(i=>i.ok);s.streak=all?s.streak+1:0;const g=gradeRound(s,its);setDeskPile(Math.max(0,deskPile-its.length));
   its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
   let msg=all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';

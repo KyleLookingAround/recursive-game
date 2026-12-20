@@ -21,7 +21,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200]  # minutes into a simulated run
 SIM, STATE = 'src/sim/sim.ts', 'src/sim/state.ts'
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
-GUARDS = ['03-agents-past-grading']
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '07-free-crunches', '08-speedrun']
 
 
 def balance():

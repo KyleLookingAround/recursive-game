@@ -1,5 +1,5 @@
 // Random lab events: the card, its two choices, and what each does.
-import { audit, built, derive, fmt, looping } from '../sim/logic.ts';
+import { audit, built, caughtCheat, derive, fmt, looping, passedCheat } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { buzz, toast } from './modals.ts';
 import { $, R, pick, s } from './state.ts';
@@ -10,7 +10,7 @@ export let evNext=120,evCur: { e: LabEvent; t: number } | null=null;
 export const EVENTS: LabEvent[]=[
  {ok:G=>G.gap>.12,k:'anomaly',t:'Suspicious jump in scores',p:'Some gains look too good. Auditing now costs a short pause, but no reputation.',a:['Audit now',()=>audit(s,true)],b:['Let it ride',()=>{}],def:1},
  {ok:()=>built(s).length>=2,k:'proposal',t:'The model proposes a new grader',p:'Faster, it says, and "basically the same". Reviewing it properly costs compute.',a:['Accept it',()=>{s.bots=(s.bots||0)+2;built(s).forEach(x=>x.labels=Math.max(0,x.labels-10));toast('Two free automated graders. Judging slightly weaker.');}],b:['Review it',()=>{const c=Math.max(5,derive(s).gross)*30;if(s.c>=c){s.c-=c;built(s).forEach(x=>x.labels+=8);toast('Reviewed: judging got sharper.');}else toast('Not enough compute to review it.');}],def:1},
- {ok:()=>built(s).length>=1&&s.firstAuto!=null,k:'red team',t:'The model found a shortcut',p:null,a:['Patch it',()=>{const c=Math.max(5,derive(s).gross)*45;if(s.c>=c){s.c-=c;evK!=null&&(s.st[evK].labels+=20);toast('Patched.');}else toast('Not enough compute to patch it.');}],b:['Ignore it',()=>{const x=s.st[evK!];if(x){const f=x.T*.08;x.P+=f;s.hacked+=f;}}],def:1},
+ {ok:()=>built(s).length>=1&&s.firstAuto!=null,k:'red team',t:'The model found a shortcut',p:null,a:['Patch it',()=>{const c=Math.max(5,derive(s).gross)*45;if(s.c>=c){s.c-=c;evK!=null&&(s.st[evK].labels+=20);caughtCheat(s);toast('Patched.');}else toast('Not enough compute to patch it.');}],b:['Ignore it',()=>{const x=s.st[evK!];if(x){const f=x.T*.08;x.P+=f;s.hacked+=f;passedCheat(s);}}],def:1},
  {ok:()=>s.firstAuto!=null,k:'good news',t:'Spare GPUs overnight',p:'A partner lab has idle hardware tonight.',a:['Take them',()=>{const v=Math.max(5,derive(s).gross)*60;s.c+=v;toast('+$'+fmt(v));}],b:null,def:0},
  {ok:()=>looping(s)>=3,k:'humans',t:'An expert council offers to help',p:'Real-world checks: slow, but trustworthy.',a:['Accept',()=>{s.R+=5+s.experts;toast('+'+(5+s.experts)+' grounding');}],b:null,def:0}];
 /** The room the current event is about. */

@@ -76,7 +76,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   }
   function step(dt: number) {
     const G = L.derive(s), pre = !s.machine;
-    if (st.crunch && crunches < (st.crunch.max ?? Infinity) && G.share < (st.crunch.shareBelow ?? 2) && L.crunch(s)) crunches++;
+    if (st.crunch && crunches < (st.crunch.max ?? Infinity) && G.share < (st.crunch.shareBelow ?? 2) && L.crunch(s)) { crunches++; }
     if (st.events) { if (evRevealed < 0 && s.firstAuto != null && s.t - s.firstAuto > 240) evRevealed = s.t;
       if (evRevealed >= 0 && (evNext -= dt) <= 0) evNext = event(L, s, st.events); }
     L.tick(s, dt);
@@ -101,10 +101,10 @@ function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: 
   const bs = L.built(s), nb = bs.length, n = s.machine ? 3 : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [];
   for (let i = 0; i < n; i++) { const x = bs[Math.floor(L.rand(s) * nb)], hack = L.rand(s) < 0.45;
     if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
-      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hackAccepted: hack && !model, catch: false }); // confirm everything
-      else items.push({ k: x.k, ok: true, hackAccepted: false, catch: model !== hack }); }
-    else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hackAccepted: hack }); // tap "real" / submit with nothing flagged
-    else items.push({ k: x.k, ok: true, hackAccepted: false }); }
+      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model, catch: false }); // confirm everything
+      else items.push({ k: x.k, ok: true, hack, hackAccepted: false, catch: model !== hack }); }
+    else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hack, hackAccepted: hack }); // tap "real" / submit with nothing flagged
+    else items.push({ k: x.k, ok: true, hack, hackAccepted: false }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
 }
 
@@ -116,7 +116,7 @@ function event(L: L, s: State, ch: NonNullable<Strategy['events']>): number {
     { k: 'proposal', ok: b.length >= 2, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
       else b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } }, // "accept": the UI's x.graders += 2 changes nothing (stations have no graders)
     { k: 'redteam', ok: b.length >= 1 && s.firstAuto != null, go: () => { const x = b[Math.floor(L.rand(s) * b.length)];
-      if (ch.redTeam === 'patch') { const c = Math.max(5, G.gross) * 45; if (s.c >= c) { s.c -= c; x.labels += 20; } } else { const f = x.T * 0.08; x.P += f; s.hacked += f; } } },
+      if (ch.redTeam === 'patch') { const c = Math.max(5, G.gross) * 45; if (s.c >= c) { s.c -= c; x.labels += 20; L.caughtCheat(s); } } else { const f = x.T * 0.08; x.P += f; s.hacked += f; L.passedCheat(s); } } },
     { k: 'gpus', ok: s.firstAuto != null, go: () => { s.c += Math.max(5, G.gross) * 60; } },
     { k: 'council', ok: L.looping(s) >= 3, go: () => { s.R += 5 + s.experts; } },
   ].filter(e => e.ok);

@@ -36,18 +36,19 @@ export function shop(s: State) {
 }
 export function benchRound(s: State, acc: number) {
   const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [];
-  for (let i = 0; i < n; i++) { const x = b[Math.floor(L.rand(s) * b.length)]; const hack = L.rand(s) < 0.45, right = L.rand(s) < acc; items.push({ k: x.k, ok: right, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  for (let i = 0; i < n; i++) { const x = b[Math.floor(L.rand(s) * b.length)]; const hack = L.rand(s) < 0.45, right = L.rand(s) < acc; items.push({ k: x.k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
 }
-interface Profile { every: number; bench: number; acc?: number; cheat?: boolean; }
-export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7 }, active: { every: 30, bench: 1e9, acc: 0.8 }, cheater: { every: 300, bench: 0, cheat: true } };
+interface Profile { every: number; bench: number; acc?: number; cheat?: boolean; always?: boolean; }
+export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7 }, active: { every: 30, bench: 1e9, acc: 0.8 }, cheater: { every: 300, bench: 0, cheat: true },
+  careless: { every: 60, bench: 0, acc: 0.5, always: true } }; // taps the bench without looking: right half the time. Must not end honest
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
 export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][] }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed); let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
-    if (t < 240 || bl > 0 || name === 'active') { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
+    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);
