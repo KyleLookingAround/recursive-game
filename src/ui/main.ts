@@ -6,7 +6,7 @@ import { drawBench, newRound, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent } from './events.ts';
 import { visibleRooms } from './layout.ts';
-import { ERAINFO, buzz, modal, showEnding, showIntro, toast } from './modals.ts';
+import { ERAINFO, buzz, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
 import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
@@ -70,4 +70,4 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, visibleRooms, roomAt, tapAt, derive, fmt, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, built, ending, showEnding });

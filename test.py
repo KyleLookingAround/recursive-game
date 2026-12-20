@@ -12,6 +12,7 @@ room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden s
 Usage:  python3 test.py            (needs node with `npm ci` done, playwright and google-chrome)
         python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
+        python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
 import asyncio, json, os, subprocess, sys
 
@@ -239,8 +240,20 @@ async def offline(browser):
     return not errors
 
 
+def balance_only():
+    """npm run balance: the pacing check, then every scenario in tools/balance/scenarios/ (EXPLOIT marks a failed guard)."""
+    import glob
+    ok = balance()
+    scen = sorted(glob.glob(os.path.join(HERE, 'tools', 'balance', 'scenarios', '*.json')))
+    ok &= subprocess.run(['node', 'tools/balance/run.ts'] + scen, cwd=HERE).returncode == 0
+    print('BALANCE OK' if ok else 'BALANCE FAILURES')
+    sys.exit(0 if ok else 1)
+
+
 async def main():
     from playwright.async_api import async_playwright
+    if '--balance-only' in sys.argv:
+        balance_only()
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
     print(rules.stdout.strip())
     if rules.returncode:
