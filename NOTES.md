@@ -15,6 +15,23 @@ The user's instruction to the next session is "go". That means **continue the pl
 5. **Build, test, sim, commit.** Make small commits with clear messages on a branch, then merge to `main` when a round is green. Update the balance table if numbers move.
 6. **Report each round to the user** with a short plain-language summary and a **visual progress diagram** (they like diagrams). Then start the next round.
 
+### Owner's decisions (20 Dec 2026)
+
+- **Switch to TypeScript with Vite, strict settings.** This is the first job, done together with the playbook's Phase 1 and the split of `ui.html` into modules. It does **not** need to be a single self-contained file.
+- **GitHub Pages is on**, currently deploying from `main` at the repo root (it serves the committed `index.html`). The Vite switch breaks that: add a GitHub Actions workflow that builds and deploys to Pages, then **ask the owner to switch Pages' Source to "GitHub Actions"** (it's a repo setting, so it's the owner's job). Only then remove the built output from git.
+- **Streams:** one session for Phase 1 (including the TypeScript switch). Then two streams: balance and content, and lab visuals. The coordinator does review and QA at first.
+- **The lab manager auto-buyer is allowed.** No need to ask before building it.
+
+### Notes for the TypeScript switch
+
+- Start from the **built** `index.html`, not `ui.html`: it has every `build.py` string patch already applied. Its second `<script>` is the whole UI, and its first is the rules.
+- `logic.js` becomes `src/sim/logic.ts`, typed in strict mode with a `State` interface and a `Derived` type for what `derive()` returns.
+- The UI is one big closure sharing `s`, `ui`, `round`, `people`, `cam`, `sheet` and the rest. Move that shared state into one module (for example `src/ui/state.ts`) before splitting rooms, world, panels, bench, modals and notes into their own files.
+- The task generators (`parts/tasks_core.js`, `tasks_new.js`) only need small helpers (`R`, `RI`, `pick`, the colours and drawing helpers). Give them a `util.ts`.
+- Tests and `tools/playtest` call page functions by name (`openRoom`, `openSite`, `closeSheet`, `visibleRooms`, `roomAt`, `derive`, `fmt`, `built`) and read state through `window.__g()`. In modules these aren't global, so expose them on `window` only when a test flag is set (for example `window.__test = true`, set by the test's init script). Then update `test.py` and `tools/playtest/helpers.py`.
+- Node 22.18+ runs `.ts` files directly (type stripping), so `sim.ts` and `state.ts` need no extra tools. Use explicit `.ts` import extensions with `allowImportingTsExtensions` and `noEmit`.
+- New dev dependencies (`vite`, `typescript`) are approved as part of this switch.
+
 ### Round 4 plan (not started)
 
 - **Next-goal line:** one short line saying what to aim for next (for example "Automate Sorting: 2.1K / 3K"), in a fixed-height slot so the layout doesn't move.

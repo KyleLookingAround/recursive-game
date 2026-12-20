@@ -176,9 +176,11 @@ These hold in Window Seat and The Commute. Treat them as defaults here unless `N
 - Show impacts in the world (the map, the lab) rather than as text events.
 - Hide locked things rather than greying them out, unless seeing what is ahead is the point.
 
-## Open decisions for the owner
+## Owner's decisions
 
-- Turn on GitHub Pages, so that `main` is playable on the phone without republishing the artifact.
-- Stop committing `index.html` once CI builds it.
-- Stay in plain JavaScript, or move to TypeScript (stricter checks, one more build step). Window Seat and The Commute are TypeScript with strict settings.
-- How many parallel streams, and when. Each is a long-running session, and the cost grows with each one.
+Decided on 20 Dec 2026 (details in `NOTES.md` under "Owner's decisions"):
+
+- GitHub Pages is on. It moves to deploying from Actions once the Vite build exists; the owner switches the Source setting.
+- Stop committing the built output once Pages deploys from Actions.
+- Move to TypeScript (strict) with Vite, as the first job alongside Phase 1. It does not need to be a single file.
+- One session for Phase 1, then two streams (balance and content, lab visuals), with the coordinator doing review at first.
