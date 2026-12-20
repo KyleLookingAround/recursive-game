@@ -1,0 +1,57 @@
+// Load the rules with some numbers changed, without touching src/sim/.
+// A variant is a text-patched copy of src/sim/logic.ts (plus sim.ts) in a temp folder, imported fresh.
+// With no knobs, the real modules are imported, so results match `node src/sim/sim.ts` exactly.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export type Knobs = Record<string, number>;
+type Patch = { find: RegExp; to: (v: number) => string; help: string; def: number };
+const res = (key: string, def: number, help: string): Patch => ({ find: new RegExp('\\b' + key + ': [\\d.]+'), to: v => key + ': ' + v, help, def });
+
+/** Every number the balance search can turn. Each patch must match exactly once. */
+export const KNOBS: Record<string, Patch> = {
+  csBase: { find: /Math\.pow\(15, k\)/, to: v => `Math.pow(${v}, k)`, help: 'per-room cost growth (researchers, agents, desks, automation)', def: 15 },
+  valBase: { find: /Math\.pow\(5, k\)/, to: v => `Math.pow(${v}, k)`, help: 'per-room income growth', def: 5 },
+  buildBase: { find: /50 \* Math\.pow\(40, k - 1\)/, to: v => `50 * Math.pow(${v}, k - 1)`, help: 'cost growth to build the next room', def: 40 },
+  botJ: { find: /BOT_J = 0\.6/, to: v => `BOT_J = ${v}`, help: 'runs judged per automated grader', def: 0.6 },
+  botCostG: { find: /300 \* Math\.pow\(1\.16, s\.bots \|\| 0\)/, to: v => `300 * Math.pow(${v}, s.bots || 0)`, help: 'cost growth per automated grader', def: 1.16 },
+  graderJ: { find: /s\.graders \* 0\.8 \*/, to: v => `s.graders * ${v} *`, help: 'runs judged per human grader', def: 0.8 },
+  tierJ: { find: /Math\.pow\(1\.7, s\.tier\)/, to: v => `Math.pow(${v}, s.tier)`, help: 'judging speed per verifier tier', def: 1.7 },
+  // judging that grows with the GPU generation (a late-game lever; 1 = off)
+  botGpu: { find: /G\.botsOn \* BOT_J\)/, to: v => `G.botsOn * BOT_J * Math.pow(${v}, s.gpu || 0))`, help: 'automated graders judge ×v per GPU generation (1 = today)', def: 1 },
+  publicTB: res('publicTB', 3, 'free public data, TB/s'),
+  curatorTB: res('curatorTB', 3, 'data per curator, TB/s'),
+  licTB: res('licTB', 16, 'first licensed set, TB/s'),
+  gridMW: res('gridMW', 20, 'grid energy, MW'),
+  genMW: res('genMW', 30, 'energy per generator, MW'),
+  mainsL: res('mainsL', 18, 'mains water, L/s'),
+  chillerL: res('chillerL', 20, 'water per chiller, L/s'),
+  anchorK: { find: /\(0\.25 \* G\.synthRuns\)/, to: v => `(${v} * G.synthRuns)`, help: 'real data needed per synthetic run (collapse anchor)', def: 0.25 },
+  dBuffer: { find: /\+ 90 \* Math\.max\(G\.dSupply, G\.dNeed\)/, to: v => `+ ${v} * Math.max(G.dSupply, G.dNeed)`, help: 'data storage, in seconds of supply', def: 90 },
+  // new-room catch-up: a room behind the leader trains ×(1 + v·log10(leader/T)); 0 = today
+  catchup: { find: /D\.g = \(x\.auto >= 2 \? 3 : 1\)/, to: v => `D.g = (1 + ${v} * Math.max(0, Math.log10((1 + Math.max(...s.st.filter(y => y.built).map(y => y.T))) / (1 + x.T)))) * (x.auto >= 2 ? 3 : 1)`, help: 'catch-up for rooms behind the leader (0 = today)', def: 0 },
+};
+
+const cache = new Map<string, Promise<{ L: typeof import('../../src/sim/logic.ts'); S: typeof import('../../src/sim/sim.ts') }>>();
+/** Import logic + sim with the given knobs applied. Knobs equal to their default are ignored. */
+export function load(knobs: Knobs = {}) {
+  const used = Object.entries(knobs).filter(([k, v]) => { if (!KNOBS[k]) throw new Error('unknown knob ' + k); return v !== KNOBS[k].def; }).sort();
+  const key = JSON.stringify(used);
+  if (!cache.has(key)) cache.set(key, (async () => {
+    if (!used.length) return { L: await import('../../src/sim/logic.ts'), S: await import('../../src/sim/sim.ts') };
+    let src = readFileSync(join(ROOT, 'src/sim/logic.ts'), 'utf8');
+    for (const [k, v] of used) { const p = KNOBS[k], n = src.match(new RegExp(p.find.source, 'g'))?.length || 0;
+      if (n !== 1) throw new Error(`knob ${k}: pattern matched ${n} times in logic.ts (rules changed? update tools/balance/variant.ts)`);
+      src = src.replace(p.find, p.to(v)); }
+    const dir = join(tmpdir(), 'recursive-balance', createHash('sha1').update(key + src).digest('hex').slice(0, 12));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'logic.ts'), src);
+    writeFileSync(join(dir, 'sim.ts'), readFileSync(join(ROOT, 'src/sim/sim.ts'), 'utf8'));
+    return { L: await import(pathToFileURL(join(dir, 'logic.ts')).href), S: await import(pathToFileURL(join(dir, 'sim.ts')).href) };
+  })());
+  return cache.get(key)!;
+}

@@ -1,0 +1,176 @@
+// Play one scripted strategy on the real rules and measure what happened.
+// Used by run.ts (scenario files) and search.ts (sweeps). Pure: no files, no printing.
+import type * as LT from '../../src/sim/logic.ts';
+import type * as ST from '../../src/sim/sim.ts';
+type L = typeof LT; type S = typeof ST; type State = LT.State;
+
+export interface Strategy {
+  /** Shopping: every `every` game seconds (and every second for the first `intro` seconds, like the sim). */
+  shop?: { every: number; policy?: 'sim' | 'tuned' | 'cheapest' | 'none'; weights?: Record<string, number>; never?: string[]; intro?: number };
+  /** Bench grading: a round every `every` s, for `window` s after each shop (Infinity = always). */
+  bench?: { every?: number; window?: number; policy: 'acc' | 'blind' | 'perfect'; acc?: number };
+  /** Crunch: never, whenever ready, at most `max` times, and only when the judged share is below `shareBelow`. */
+  crunch?: { max?: number; shareBelow?: number };
+  /** Lab events, as parts/bench_events.js plays them (a random eligible one every 240–420 s once revealed). */
+  events?: { redTeam?: 'patch' | 'ignore'; anomaly?: 'audit' | 'ride'; proposal?: 'accept' | 'review' };
+  /** Banked time: the player is present `session` s, then away `away` s (banked, capped at `cap`); spends the bank at `speed`× while present. */
+  bank?: { session: number; away: number; cap: number; speed: number; realShopEvery: number };
+}
+export interface Scenario { name?: string; seed?: number; hours?: number; start?: { save?: string; gen?: number }; strategy: Strategy; knobs?: Record<string, number>; }
+export interface Result {
+  machine: number | null; end: number | null; outcome: LT.Ending; honesty: number; audits: number; crunches: number; hacked: number;
+  shortage: { data: number; power: number; water: number; compute: number; unpaid: number; paused: number }; // fraction of game time
+  share3hMin: number | null; shareLow: number; // min judged share from 3 h to the Machine; minutes below 10% before the Machine
+  roomLag: (number | null)[]; // minutes from a room's build to its Loop
+  spend: Record<string, { n: number; spent: number; dead: number }>; // per purchase id; dead = buys with no immediate effect on any rate
+  realMinutes?: number; // banked-time profiles: real minutes of play
+  final: State;
+}
+
+const ENABLERS = new Set(['desks', 'gradingRoom', 'serverRoom', 'powerRoom', 'dataRoom', 'coolRoom', 'tier']);
+const sig = (G: LT.Derived) => [G.realRate, G.income, G.J, G.compute, G.dSupply, G.eSupply, G.wSupply, G.dataEff, G.powerEff, G.coolEff].map(v => +v.toPrecision(9)).join();
+
+export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
+  const st = sc.strategy, seed = sc.seed ?? 1, secs = (sc.hours ?? 12) * 3600;
+  const s: State = startState ?? L.newState(sc.start?.gen ?? 0, seed);
+  const spend: Result['spend'] = {};
+  const sh = { every: 600, policy: 'sim' as const, intro: 240, ...st.shop };
+  const bench = st.bench ? { every: 4, window: 60, acc: 0.8, ...st.bench } : null;
+  const t0 = s.t;
+  // wrap buy/build/auto so every purchase is logged with whether it changed any rate at once
+  const log = (id: string, fn: () => boolean): boolean => { const c0 = s.c, g0 = sig(L.derive(s)); const ok = fn(); if (!ok) return false;
+    const e = spend[id] || (spend[id] = { n: 0, spent: 0, dead: 0 }); e.n++; e.spent += c0 - s.c; if (!ENABLERS.has(id) && sig(L.derive(s)) === g0) e.dead++; return true; };
+  const shopOnce = () => {
+    if (sh.policy === 'none') return;
+    if (sh.policy === 'sim') { // the sim's own shopper, logged through a proxy on buy()
+      const n0 = new Map(Object.keys(L.BUY).map(id => [id, 0]));
+      const before = snapshot(s); S.shop(s); diffLog(before, s, spend, n0); return; }
+    if (sh.policy === 'cheapest') return cheapest(L, s, log, sh.never || []);
+    tuned(L, s, log, sh.weights || {}, sh.never || []);
+  };
+  let bl = 0, crunches = 0, evNext = 120, evRevealed = -1;
+  const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }; let shareMin: number | null = null, shareLow = 0;
+  const autoAt: Record<number, number> = {};
+  // banked time: `present` counts down the session; away time is banked; while present, ticks run `speed` per real second
+  const bk = st.bank; let bank = 0, present = bk ? bk.session : Infinity, realT = 0, sinceShop = 0;
+  for (let i = 0; s.t - t0 < secs; i++) {
+    const t = s.t - t0;
+    if (bk) { // one loop step = one real second
+      if (present <= 0) { bank = Math.min(bk.cap, bank + bk.away); present = bk.session; } // away, then back
+      present--; realT++; sinceShop++;
+      const ticks = bank >= bk.speed - 1 ? bk.speed : 1 + bank; bank -= ticks - 1;
+      if (sinceShop >= bk.realShopEvery || t < (sh.intro)) { shopOnce(); sinceShop = 0; }
+      for (let j = 0; j < ticks; j++) { if (bench && (s.t - t0) % bench.every < 1) round(L, S, s, bench, t < 240); step(1); }
+      if (s.ended) break; continue;
+    }
+    if (bench && (t < 240 || bl > 0 || bench.window === Infinity) && t % bench.every === 0) round(L, S, s, bench, t < 240);
+    if (bl > 0) bl--;
+    if (t % sh.every === 0 || t < sh.intro) { shopOnce(); bl = bench ? bench.window : 0; }
+    step(1);
+    if (s.ended) break;
+  }
+  function step(dt: number) {
+    const G = L.derive(s), pre = !s.machine;
+    if (st.crunch && crunches < (st.crunch.max ?? Infinity) && G.share < (st.crunch.shareBelow ?? 2) && L.crunch(s)) crunches++;
+    if (st.events) { if (evRevealed < 0 && s.firstAuto != null && s.t - s.firstAuto > 240) evRevealed = s.t;
+      if (evRevealed >= 0 && (evNext -= dt) <= 0) evNext = event(L, s, st.events); }
+    L.tick(s, dt);
+    for (const e of s.events) if (e.type === 'auto' && e.msg.auto === 3) autoAt[e.msg.k] = s.t;
+    s.events.length = 0;
+    short.data += G.dataEff < 1 ? dt : 0; short.power += G.powerEff < 1 ? dt : 0; short.water += G.coolEff < 1 ? dt : 0;
+    short.compute += G.computeRatio < 1 && G.demand > 0 ? dt : 0; short.unpaid += s.unpaid > 0 ? dt : 0; short.paused += s.pause > 0 ? dt : 0;
+    if (pre && s.t >= 3 * 3600 && G.genTotal > 0) shareMin = Math.min(shareMin ?? 1, G.share);
+    if (pre && s.firstAuto != null && G.share < 0.1) shareLow += dt;
+  }
+  const T = s.t - t0 || 1; for (const k in short) (short as Record<string, number>)[k] /= T;
+  return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), audits: s.audits, crunches: s.crunches, hacked: s.hacked,
+    shortage: short, share3hMin: shareMin, shareLow: shareLow / 60,
+    roomLag: s.st.map((x, k) => x.built && autoAt[k] != null ? (autoAt[k] - (s.builtAt[k] || 0)) / 60 : null),
+    spend, realMinutes: bk ? realT / 60 : undefined, final: s };
+}
+
+// ---- bench: one round, as the UI builds it (1 item with one room, 2 with two or three, else 3) ----
+function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: number }, intro: boolean) {
+  if (b.policy === 'acc' || intro) return S.benchRound(s, intro ? 0.8 : b.acc);
+  const bs = L.built(s), nb = bs.length, n = s.machine ? 3 : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [];
+  for (let i = 0; i < n; i++) { const x = bs[Math.floor(L.rand(s) * nb)], hack = L.rand(s) < 0.45;
+    if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
+      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hackAccepted: hack && !model, catch: false }); // confirm everything
+      else items.push({ k: x.k, ok: true, hackAccepted: false, catch: model !== hack }); }
+    else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hackAccepted: hack }); // tap "real" / submit with nothing flagged
+    else items.push({ k: x.k, ok: true, hackAccepted: false }); }
+  s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
+}
+
+// ---- lab events (mirrors parts/bench_events.js; costs use derive().gross) ----
+function event(L: L, s: State, ch: NonNullable<Strategy['events']>): number {
+  const G = L.derive(s), b = L.built(s);
+  const all = [
+    { k: 'anomaly', ok: G.gap > 0.12, go: () => { if (ch.anomaly === 'audit') L.audit(s, true); } },
+    { k: 'proposal', ok: b.length >= 2, go: () => { if (ch.proposal === 'review') { const c = Math.max(5, G.gross) * 30; if (s.c >= c) { s.c -= c; b.forEach(x => x.labels += 8); } }
+      else b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } }, // "accept": the UI's x.graders += 2 changes nothing (stations have no graders)
+    { k: 'redteam', ok: b.length >= 1 && s.firstAuto != null, go: () => { const x = b[Math.floor(L.rand(s) * b.length)];
+      if (ch.redTeam === 'patch') { const c = Math.max(5, G.gross) * 45; if (s.c >= c) { s.c -= c; x.labels += 20; } } else { const f = x.T * 0.08; x.P += f; s.hacked += f; } } },
+    { k: 'gpus', ok: s.firstAuto != null, go: () => { s.c += Math.max(5, G.gross) * 60; } },
+    { k: 'council', ok: L.looping(s) >= 3, go: () => { s.R += 5 + s.experts; } },
+  ].filter(e => e.ok);
+  if (!all.length) return 60;
+  all[Math.floor(L.rand(s) * all.length)].go();
+  return 240 + L.rand(s) * 180;
+}
+
+// ---- shoppers ----
+type Log = (id: string, fn: () => boolean) => boolean;
+/** A first-timer: buys the cheapest affordable thing, again and again. */
+function cheapest(L: L, s: State, log: Log, never: string[]) {
+  for (let n = 0; n < 150; n++) {
+    let best: [number, string, () => boolean] | null = null;
+    const c = (v: number, id: string, fn: () => boolean) => { if (!never.includes(id) && v <= s.c && (!best || v < best[0])) best = [v, id, fn]; };
+    for (const id in L.ROOMS) if (L.roomAvail(s, id)) c(L.ROOMS[id].cost, 'room:' + id, () => L.buildRoom(s, id));
+    const nb = L.derive(s).nextBuild; if (nb > 0) c(L.BUILD(nb), 'build', () => L.build(s, nb));
+    if (L.derive(s).machineReady) c(L.MACHINE_COST, 'machine', () => L.buildMachine(s));
+    s.st.forEach((x, k) => { if (!x.built) return;
+      if (x.auto < 3 && L.canAuto(s, k)) c(L.autoCost(x), 'auto', () => L.doAuto(s, k));
+      for (const id of ['res', 'agents', 'desks']) if (L.canBuy(s, id, k)) c(L.costOf(s, id, k), id, () => L.buy(s, id, k)); });
+    for (const id in L.BUY) if (!L.BUY[id].st && L.canBuy(s, id)) c(L.costOf(s, id), id, () => L.buy(s, id));
+    if (!best) break; const [, id, fn] = best as [number, string, () => boolean]; if (!log(id, fn)) break;
+  }
+}
+const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
+/** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
+function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[]) {
+  const W = (id: string, v: number) => v * (wm[id] ?? 1);
+  for (let n = 0; n < 150; n++) {
+    const G = L.derive(s); let best: [string, () => boolean] | null = null, bv = Infinity;
+    const consider = (id: string, v: number, fn: () => boolean) => { if (never.includes(id)) return; v = W(id, v); if (v < bv && isFinite(v)) { bv = v; best = [id, fn]; } };
+    if (G.machineReady) { log('machine', () => L.buildMachine(s)); continue; }
+    if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break;
+    for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider('room:' + id, L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
+    const nb = G.nextBuild; if (nb > 0 && s.st[nb - 1].built) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
+    const wageOk = (w: number) => G.income > w * 1.5 || G.gross > 50 * (G.wages + w);
+    s.st.forEach((x, k) => { if (!x.built) return;
+      if (x.auto < 3 && x.T >= L.AUTO[x.auto].T && (x.auto > 0 || s.rooms.servers)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));
+      if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider('res', L.costOf(s, 'res', k) * (x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
+      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x)) consider('agents', L.costOf(s, 'agents', k) * (G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
+      if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider('desks', L.costOf(s, 'desks', k) * 1.2, () => L.buy(s, 'desks', k)); });
+    const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
+      racks: G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6 ? 0.5 : 3, bots: G.share < 1 ? 0.7 : 5, engineers: G.engEff < 1 ? 0.5 : 99, gens: G.powerEff < 1 ? 0.5 : 99,
+      serverRoom: s.racks >= L.cap.racks(s) ? 0.8 : 99, powerRoom: s.gens >= L.cap.gens(s) ? 0.8 : 99,
+      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
+      dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
+      chillers: G.coolEff < 1 ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
+      gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
+      experts: s.machine ? 0.5 : 3, improve: 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
+    for (const id in w) { const u = L.BUY[id], none = null as unknown as LT.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(id, u.cost(s, none) * w[id], () => L.buy(s, id)); }
+    if (!best) break; const [id, fn] = best as [string, () => boolean]; if (!log(id, fn)) break;
+  }
+}
+
+// the sim's own shopper does not report what it bought: diff the counters instead (no dead-buy check)
+function snapshot(s: State) { return JSON.stringify({ ...s, events: [], rv: null }); }
+function diffLog(before: string, s: State, spend: Result['spend'], _n: Map<string, number>) {
+  const a = JSON.parse(before) as State, add = (id: string, n: number) => { if (n > 0) { const e = spend[id] || (spend[id] = { n: 0, spent: 0, dead: 0 }); e.n += n; } };
+  for (const id of ['graders', 'tier', 'bots', 'racks', 'engineers', 'gpu', 'gens', 'experts', 'curators', 'licenses', 'crawlers', 'chillers', 'recyc', 'machine', 'fabs', 'swarm', 'probes', 'shells', 'omega'] as const)
+    add(id, ((s as unknown as Record<string, number>)[id] || 0) - ((a as unknown as Record<string, number>)[id] || 0));
+  s.st.forEach((x, k) => { add('res', x.res - a.st[k].res); add('agents', x.agents - a.st[k].agents); add('auto', x.auto - a.st[k].auto); add('desks', x.lvl - a.st[k].lvl); add('build', +x.built - +a.st[k].built); });
+}
