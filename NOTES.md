@@ -37,6 +37,19 @@ Build these in from the start of the TypeScript switch:
 9. **Tests.** Node's built-in test runner for the rules (no new dependency); Playwright for browser tests.
 10. **Licence.** None chosen yet, so the repo stays "all rights reserved" by default. Ask the owner before adding a licence file.
 
+### AI tooling to build (approved 20 Dec 2026)
+
+Build these as part of Phases 1 and 2. Start with the exploit hunter and the playtester panel, which give the most for the effort.
+
+1. **Playtester panel.** Agents with distinct personas (a 30-second phone checker, a min-maxer, a first-timer, a cheater) play the real build each round through `tools/playtest/`. Each judges the screenshots and writes a short report (what confused them, what felt slow, what they wanted next) into the playtest log. The owner's phone playtests stay the final word on taste.
+2. **Exploit hunter.** An agent tries to game the economy the way the in-game model games its graders: the cheapest path to the Machine, wasted purchases, loops, a dishonest run scored as honest. Each exploit found becomes a balance fix plus a guard in the automated checks.
+3. **Balance search.** Agents sweep numbers in the fixed-seed sim and propose settings that hit the targets for all four profiles, presenting the trade-offs rather than hand-tuning one number at a time.
+4. **Content with a reviewer.** A writer agent adds tasks (each with its own cheats), lab notes, events and excuses as data. A second agent reviews tone, difficulty, and whether each cheat is actually spottable. A research agent keeps the real-world field notes current, with a source for every fact.
+5. **Art director.** An agent compares new screenshots against a reference board (the bycloud video's look and the design pillars) and flags drift: off-palette colours, cramped text, layout jumps.
+6. **Coordinator digest.** A scheduled sweep merges green work and sends the owner one short update with a diagram. The owner only weighs in on real decisions.
+
+There is no live AI model inside the game (that would need a server and paid calls). Instead, use AI at build time to generate a large, varied library of model attempts, cheats, excuses and notes, and ship them as data.
+
 ### Notes for the TypeScript switch
 
 - Start from the **built** `index.html`, not `ui.html`: it has every `build.py` string patch already applied. Its second `<script>` is the whole UI, and its first is the rules.
