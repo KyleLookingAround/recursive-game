@@ -28,7 +28,7 @@ type Hardware = { racks: number; gens: number; chillers: number; lic: number; gp
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:SPINE[0],y:4.5,dir:1,leg:0},lastHW: Hardware | null=null;
 export function nightness(){try{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}catch(e){return 0;}}
 export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=nightness();
-  c.fillStyle=n>.5?COL.grassNight:COL.grass;c.fillRect(WORLD.x0-200,WORLD.y0-200,WORLD.x1-WORLD.x0+400,WORLD.y1-WORLD.y0+400);
+  c.fillStyle=n>.5?COL.grassNight:COL.grass;c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);
   // road along the top, pavement, and the entrance path
   const ry=-3.6*TS;c.fillStyle=COL.road;c.fillRect(WORLD.x0-200,ry-TS*.7,WORLD.x1-WORLD.x0+400,TS*1.4);c.strokeStyle=COL.rule;c.lineWidth=1;c.setLineDash([8,8]);c.beginPath();c.moveTo(WORLD.x0-200,ry);c.lineTo(WORLD.x1+200,ry);c.stroke();c.setLineDash([]);
   c.fillStyle=COL.kerb;c.fillRect(WORLD.x0-200,ry+TS*.7,WORLD.x1-WORLD.x0+400,4);c.fillRect(SPINE[0]*TS-6,ry+TS*.7,12,(-1-(-3.6+.7))*TS+2);
@@ -48,7 +48,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   // the car park: one car per person at work, so hires drive in and shifts drive home
   CarPark.drawLot(c);if(!parkReady){park.set(atWork);parkReady=true;}else park.step(atWork,dt);park.draw(c,n,0,now);
   // night falls outside the building
-  if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-200,WORLD.y0-200,WORLD.x1-WORLD.x0+400,WORLD.y1-WORLD.y0+400);}}
+  if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);}}
 export const park=new CarPark();let parkReady=false;
 export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);add('lic','+dataset',COL.data);if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
   const h=hallsOnline(s.racks||0);if(lastHalls>=0&&h>lastHalls)toast('Data hall '+h+' is online, south of the lab.');lastHalls=h;}
@@ -84,7 +84,11 @@ function placeToast(W: number,H: number,Hv: number){const lab=$('lab').getBoundi
   const key=W+','+Hv+','+low+','+Math.round(lab.top);if(key===toastKey)return;toastKey=key;const t=$('toast');
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
   if(low){t.style.top=(lab.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+Math.min(H,Hv)+1.5)+8)+'px';}}
-export function drawLab(now: number,dt: number,G: Derived){const[W,H]=dims.l||[0,0];if(!W)return;const c=lx;const V=visibleRooms();const[,b1,,b3]=bounds(V);
+/** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
+export const view={x:0,y:0,w:0,h:0};
+function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
+new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
+export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const V=visibleRooms();const[,b1,,b3]=bounds(V);
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);
   for(const id in buildFx)if(buildFx[id]>.9)focus=id;
   if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
@@ -98,8 +102,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[W,H]=dims.l||[0
     cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(autoY-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
   placeToast(W,H,Hv);
   $('zFit').classList.toggle('on',!!cam.user);
-  c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,W,H);
-  c.save();c.scale(cam.s,cam.s);c.translate(-cam.x,-cam.y);
+  c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
+  c.save();c.translate(view.x,view.y);c.scale(cam.s,cam.s);c.translate(-cam.x,-cam.y);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
   drawOutside(c,now,dt,G);
   // the building: floor, outer wall, corridors and empty plots waiting to be built
@@ -121,12 +125,12 @@ export function drawLab(now: number,dt: number,G: Derived){const[W,H]=dims.l||[0
   c.restore();}
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
-export function roomAt(cx: number,cy: number){const r=lc.getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=6/cam.s;let best: Visible | null=null,bd=1e9;
+export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=6/cam.s;let best: Visible | null=null,bd=1e9;
   if(hallAt(wx,wy,m)>=0)return HALL_TAP; // a data hall opens the servers sheet
   visibleRooms().forEach(v=>{const L=LAY[v.id],x0=L.x*TS,y0=L.y*TS,x1=(L.x+L.w)*TS,y1=(L.y+L.h)*TS;const dx=Math.max(x0-wx,0,wx-x1),dy=Math.max(y0-wy,0,wy-y1),d=Math.hypot(dx,dy);if(d<=m&&d<bd){bd=d;best=v;}});return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
-export function lpos(e: MouseEvent){const r=lc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 lc.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,lpos(e));try{lc.setPointerCapture(e.pointerId);}catch(_){}
   if(ptrs.size===1){drag={x:e.clientX,y:e.clientY,moved:false,multi:false,last:lpos(e)};}
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};if(drag)drag.multi=true;}});

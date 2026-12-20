@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROOMS, TIERS, autoCost, build, buildMachine, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, staff } from '../sim/logic.ts';
+import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROOMS, TIERS, autoCost, build, buildMachine, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, staff, talent } from '../sim/logic.ts';
 import type { Derived, Station, StationDerived } from '../sim/logic.ts';
 import * as logic from '../sim/logic.ts';
 /* Hooks the rules stream is adding (docs/streams/balance.md, R1 to R3). Read defensively, so the page works
@@ -116,7 +116,11 @@ export function short(kind: string,cond: unknown,msg: string){if(!cond){return;}
 export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):null,on=(k: string,old: boolean)=>H?!!H.gauges[k]:old;const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
   gauge('rJ',on('rJ',true),pct(jf),jf,jf<.5);
   gauge('rC',on('rC',!!s.rooms.servers),fmt(Math.min(G.compute,G.demand))+'/'+fmt(G.compute),G.compute?Math.min(G.compute,G.demand)/G.compute:0,G.computeRatio<1);
-  gauge('rS',on('rS',true),staff(s)+'·$'+fmt(G.wages+G.upkeep)+'/s',Math.min(1,staff(s)/40),s.unpaid>0,s.unpaid>0?'unpaid':'staff');
+  {const tp=talent(s),pay='·$'+fmt(G.wages+G.upkeep)+'/s';
+    gauge('rS',on('rS',true),tp.hired+'/'+tp.cap+pay,tp.cap>0?tp.hired/tp.cap:0,s.unpaid>0,s.unpaid>0?'unpaid':'staff');
+    // the talent cap turns red while fake progress is shrinking the pool
+    const b=$('rS').querySelector('b')!,want=tp.mult<1?'<em class="capbad">'+tp.cap+'</em>':'';
+    if(want){const h=tp.hired+'/'+want+pay;if(b.innerHTML!==h)b.innerHTML=h;}}
   const dOn=!!s.rooms.data||G.dNeed>G.dSupply*.6,df=G.dCap?s.data/G.dCap:1,drain=G.dNeed>G.dSupply;
   gauge('rD',on('rD',dOn),s.data<.5&&drain?'empty':fmt(s.data)+' TB'+(drain?' ▾':' ▴'),df,G.dataEff<1||(drain&&df<.15));
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);

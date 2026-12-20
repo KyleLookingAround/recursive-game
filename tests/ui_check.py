@@ -229,7 +229,7 @@ async def scene(browser, url, name, save):
 
 # plots from LAY in src/ui/layout.ts (tiles of 22 world px)
 PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}}
-ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lc').getBoundingClientRect();
+ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect();
   const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
   return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
 VISIBLE = r"""() => { const lab = document.getElementById('lab').getBoundingClientRect(), b = document.getElementById('bench');
@@ -306,6 +306,21 @@ async def frame_time(browser, saves):
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
 
 
+async def fullscreen(browser, saves):
+    """The map fills the screen, and a touch in the lab's clear window reaches the map, not an overlay."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    r = await p.ev(r"""()=>{const c=document.getElementById('lc').getBoundingClientRect(),l=document.getElementById('lab').getBoundingClientRect();
+      const hits=[];for(const [fx,fy] of [[.3,.4],[.5,.6],[.4,.85]]){const e=document.elementFromPoint(l.left+l.width*fx,l.top+l.height*fy);hits.push(e?e.id||e.className:null)}
+      return {c:[c.left,c.top,c.width,c.height],w:innerWidth,h:innerHeight,hits}}""")
+    if r['c'] != [0, 0, r['w'], r['h']]: out.append(f"fullscreen: the map canvas is {r['c']}, not the whole screen")
+    for h in r['hits']:
+        if h != 'lc': out.append(f'fullscreen: a touch in the lab window lands on {h!r}, not the map')
+    await p.ctx.close()
+    print('ui fullscr   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def campus(browser, saves):
     """A data hall coming online never moves the auto camera, and tapping one opens the servers sheet."""
     out = []
@@ -318,7 +333,7 @@ async def campus(browser, saves):
         out.append(f'campus: a data hall coming online moved the camera {before} -> {after}')
     await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=-40;c.uy=c.y=32*22-60}")
     await p.step(2)
-    hit = await p.ev(r"""()=>{const c=__g().cam,l=document.getElementById('lc').getBoundingClientRect();
+    hit = await p.ev(r"""()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect();
       const x=(3*22-c.x)*c.s+l.left,y=(35*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""")
     if hit != 'servers': out.append(f'campus: tapping data hall 1 answers {hit!r}, not the servers')
     await p.ctx.close()
@@ -354,6 +369,7 @@ async def run(browser, url=None):
     problems += await camera(browser, saves)
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
+    problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:
         print('  ' + m)

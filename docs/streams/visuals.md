@@ -57,6 +57,20 @@ the visible lab or over the room it announces.
   compute in use.
 - `ui_check` checks that a hall coming online leaves the camera where it was and that tapping a hall answers servers.
 
+### Full-screen map, R11, R12 (20 Dec 2026)
+
+- `#lc` is a fixed full-screen canvas under everything. `#lab` stays in the column as the clear window: the camera
+  fits it (`view` in `world.ts`, measured on resize), taps and pans are read relative to it, and toasts and the bench
+  cover use it as before. The HUD sits on a 93% backdrop (`.hudbg`) that fades out just above the window, so the map
+  shows at the sides, under the bench and when panned, while the numbers stay readable. Overlays take touches only
+  on their controls; everything else reaches the map. `ui_check` checks both.
+- R11: the staff gauge reads researchers hired/cap and pay (`17/17·$32/s`); the cap turns red while fake progress
+  shrinks the pool.
+- R12: each researcher takes their job from `roles(s)` and walks there only when it changes: grading to the office's
+  front row, curating to the archive shelves, interpretability to the server room's back aisle, watching to the
+  machine hall, mentoring to the next training room; red-teaming and evals stay at their desk with a laptop. Only
+  researchers on runs carry runs to the grading office.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless

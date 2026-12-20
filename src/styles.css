@@ -45,8 +45,12 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .tn.goal i{border-radius:2px;transform:rotate(45deg) scale(.85);border-color:var(--or)}
 .tn span{font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:3px;white-space:nowrap}.tn.cur span{color:var(--tx)}.tn.goal span{color:var(--or)}
 .log{font-family:var(--mono);font-size:11px;color:var(--mu);height:44px;line-height:14px;padding:1px 0;white-space:normal;overflow:hidden;display:block;background:none;border:0;padding:0;text-align:left;width:100%;flex:none}
-.lab{flex:1;min-height:200px;border-radius:12px;overflow:hidden;background:var(--void);border:1.5px solid var(--edge);position:relative;touch-action:none}
-.lab canvas{display:block;width:100%;height:100%}
+/* The map fills the screen; the HUD and the lab's controls float over it. #lab is the clear window the camera fits. */
+#lc{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;z-index:0;background:var(--void);touch-action:none}
+.hudbg{position:fixed;left:0;right:0;top:0;height:calc(max(8px,env(safe-area-inset-top)) + 222px);z-index:1;pointer-events:none;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 22px),transparent)}
+#app{position:relative;z-index:2;pointer-events:none}#app>*{pointer-events:auto}
+.lab{flex:1;min-height:200px;position:relative;pointer-events:none!important}.lab>*{pointer-events:auto}
 .labhint{position:absolute;left:10px;bottom:8px;font-family:var(--mono);font-size:10.5px;color:var(--dim);pointer-events:none}
 .bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));z-index:50;background:var(--card);border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
 .bhd{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:6px 12px;text-align:left;height:44px}
@@ -99,3 +103,4 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
 .shake{animation:shk .45s}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.capbad{color:var(--bad);font-style:normal}
