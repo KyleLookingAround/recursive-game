@@ -115,6 +115,7 @@ This is how Window Seat runs. Recursive needs only part of it: see the plan.
 - **Streams:** one session per area, each on branch `stream/<name>`. Each owns the paths listed for it in `docs/OWNERS.md` and never edits another stream's files. Each writes status, findings and suggestions in `docs/streams/<name>.md`, and reports with the CI verdict for its commit.
 - **Review:** one stream plays and judges. It holds the golden screens and the playtest log, and rates the game against the pillars.
 - **Ideas:** the only stream that edits the roadmap. It folds every stream's suggestions in.
+- **Founder:** holds the direction and the method (`docs/founder/`). It reviews the important things on a regular rhythm, changes `docs/founder/DIRECTION.md`, this playbook and `docs/ideas/`, and sends everything else to the coordinator as briefs. It never edits code or owner decisions.
 - **Flow:** a stream pushes its branch, and CI runs. If the branch is green and merges cleanly, the coordinator (or a Land workflow) merges it onto `main`, and CI runs again on `main`. If `main` goes red, the change that caused it is reverted at once and its stream fixes it on its branch.
 - **Limits:** about four streams at once. Beyond that, branches drift apart faster than they can be merged.
 - **Shared files are the enemy.** One 79 KB `ui.html` edited by three streams means conflicts every day. Split files along ownership lines before going parallel.
