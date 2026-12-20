@@ -13,7 +13,8 @@
    room it announces.
 5. Canvas text: text drawn on the lab and bench canvases is not cut by its screen's clip, stays on the bench card,
    and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
-6. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
+6. An early return: hours away on a save with no automation yet show a welcome-back line and the bank.
+7. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -148,10 +149,10 @@ class Page:
         await self.page.evaluate(f"()=>__step({n},1000/60)")
 
 
-async def open_page(browser, url, save, bench=None):
+async def open_page(browser, url, save, bench=None, away=0):
     s = ''
-    if save:
-        s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + ");localStorage.setItem('recursive-v5-t',String(T0));")
+    if save:  # away: seconds since the save was last seen (time away fills the bank on load)
+        s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True,
                                     is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(CANVAS_SPY)
@@ -284,6 +285,29 @@ async def camera(browser, saves):
     await p.ctx.close()
     print('ui camera    ' + ('ok' if not problems else f'FAIL ({len(problems)})'))
     return problems
+
+
+async def early_return(browser, saves):
+    """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
+    welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
+    out = []
+    p = await open_page(browser, None, saves[12], False)
+    base = await p.ev(BOXES)
+    await p.ctx.close()
+    p = await open_page(browser, None, saves[12], False, away=3 * 3600)
+    if await p.ev("()=>__g().s.st.some(x=>x.auto>0)"):
+        out.append('early return: the 12 minute save already automates, so it no longer tests an early return')
+    got = await p.ev("""()=>{const t=document.getElementById('toast'),b=document.getElementById('bankBtn');
+      return {toast:t.classList.contains('show')?t.textContent:'',chip:b&&getComputedStyle(b).visibility==='visible'?b.textContent:''}}""")
+    if '3h' not in got['toast'] or 'banked' not in got['toast']:
+        out.append(f"early return: 3 h away shows no welcome-back line naming the bank (toast {got['toast']!r})")
+    if '3h' not in got['chip']:
+        out.append(f"early return: the bank chip does not show 3 h banked (chip {got['chip']!r})")
+    out += [f'early return: {d}' for d in diff(base, await p.ev(BOXES)) if not d.startswith('#bankBtn')]
+    out += [f'early return: {m}' for m in await p.ev(CLIP, HUD)]
+    await p.ctx.close()
+    print('ui return    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
 
 
 # Frame-time budget: the median cost of one whole frame (rules tick, people, drawing, HUD) on the late-game lab,
@@ -472,6 +496,7 @@ async def run(browser, url=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got
     problems += await camera(browser, saves)
+    problems += await early_return(browser, saves)
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
     problems += await trains(browser, saves)

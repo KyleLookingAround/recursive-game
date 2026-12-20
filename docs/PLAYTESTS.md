@@ -70,3 +70,8 @@ Fixed in v5.3:
 - Before the post-ending rule, money hit Infinity at 301 min. With it, capability gains about one order of magnitude a minute at 600 min for the casual player, and each Machine level or era building says what the next one adds.
 - The data gauge's `17.1Oc TB` reads like "17.10c": the octillion suffix `Oc` looks like a zero in JetBrains Mono. Backlog.
 
+### Round 5 platform fixes (20 Dec 2026)
+
+The Round 5 panel and summary are in `docs/playtests/round5-panel.md` and `round5-summary.md`.
+
+- An early return now shows that time passed: the 12 min save (server room built, nothing automated) opened after 3 h away shows "Welcome back. 3h 00m banked: about 9m at ×20 once a room runs itself." and the chip "bank 3h 00m · locked" above the lab. Nothing else moves. Fast-forward stays locked until a room runs itself, because before that a fast hour buys almost nothing.

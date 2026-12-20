@@ -31,6 +31,12 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 - **Late-game grading:** from about 3.5 h, before the Machine, judged share drops below 10%. Decide whether it feels hopeless; if so, add a lever (for example a verifier breakthrough event, or experts boosting bots).
 - **Backlog items 2 and 3:** auto-buyer for idle players, and new-room neglect.
 
+## Round 5 review fixes, platform (20 Dec 2026)
+
+From `docs/playtests/round5-summary.md`:
+
+- Fix 1 (blocker), an early return shows nothing: done. The welcome-back line and a locked bank chip show from the first return; guard `ui return` in `tests/ui_check.py`.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.
