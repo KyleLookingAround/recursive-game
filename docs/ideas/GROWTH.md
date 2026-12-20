@@ -70,6 +70,7 @@ flowchart TB
   EV --> A1
   U -- "after about 6 to 8 universes" --> D
   D -- "new rules, new rooms" --> A1
+  D -.-> N["Layer ?<br/>reserved for ideas<br/>not yet had"]
 ```
 
 ### Layer 0: one run
@@ -230,6 +231,56 @@ The sims measure game minutes. To plan "weeks", add two calendar profiles that b
 
 Total planned content: about 14 h (run 1) + about 45 h (universes 2 to 7) + about 5 × 30 h (depths) ≈ 210 game hours, which is about 4 weeks for the daily player.
 
+## Development horizon: months to years
+
+The game could be built for a long time. So the plan is a series of releases, each a complete game at its own length, and a structure where new layers are appended without reopening the old ones.
+
+### Release phases
+
+Each release is playable from start to ending, has a balance table, and loads every earlier save.
+
+| Release | Adds | First run (casual) | Whole game | Gate to start the next |
+|---|---|---|---|---|
+| R0 Foundations | Phase 1, TypeScript, content as data, save export, banked time, seeded sim | Machine 200 min, ending 300 (today) | one evening | CI green; same seed gives the same table |
+| R1 Garage to scale-up | Acts I to III (12 rooms), evals division, second building, milestones, next-goal line, first whispers | Machine about 6 h, ending about 9 h | one to two days | Acts I to III hold their budgets on seeds 1 to 3 |
+| R2 Frontier lab | Acts IV to V (16 rooms), interpretability, red team, regulator, Epoch counter | Machine about 9 h, ending about 12 h | two to three days | Acts IV to V hold their budgets |
+| R3 The eras | era buildings and resources, pairwise bench, staff leaving, the ending's small print | Machine 9 h, ending about 14 h | three days | eras hold their budgets |
+| R4 Universes | lessons tree, traits, evals, room pool (first 10) | as R3 | one to two weeks | universes 2 to 7 hit their table |
+| R5 Depth 2 | the zoom-out, labs as the trained thing, depth tasks | as R3 | three to four weeks | depth 2 holds its budget |
+| R6 onwards | depths 3 to n, more pool rooms, traits, evals; new layers not yet imagined | as R3 | open-ended | each new segment holds its budget |
+
+Between releases, content drops land every one to two weeks (`CONTENT.md`, "Cadence"). A release every two to three months is a sustainable pace for one coordinator and two or three streams.
+
+### Fixed pacing budgets per segment
+
+The rule that makes years of growth cheap: **once a segment ships, its pacing budget is fixed.**
+
+- A **segment** is one act, one era, one universe step or one depth. Each has a budget in `docs/BALANCE.md`: its length per profile, with a tolerance.
+- **Each segment starts from a known envelope.** Its gate is a named milestone (rooms built, rooms looping), and its costs and outputs use its own scale (a per-act cost base, a per-era multiplier), so its length depends little on how the player got there. That is what lets R2 insert Acts IV and V between Act III and the Machine without moving Acts I to III.
+- **New content goes where budgets are open.** A new room for a shipped act joins the room pool; it does not lengthen the first run. A new layer is appended after the last one, never in the middle.
+- **CI checks every shipped segment, every release.** If a change moves a shipped segment outside tolerance, it fails. Reopening a shipped budget on purpose needs the owner's OK, as the playbook already says for pacing.
+- **Late layers may speed up early ones, on purpose and openly.** Lessons and depth make old segments faster on later runs. That is the reward, so it is budgeted per universe ("universe 4 casual: 7 h"), not left to drift.
+
+### Room for ideas not yet had
+
+| Extension point | What to build once, early | What it allows later |
+|---|---|---|
+| Layers as data | `layers.ts`: an ordered list, each with its currency, reset, keep-list and unlock condition | appending layer N+1 touches no earlier layer |
+| State by layer | `save.layers[id]` blocks; unknown keys kept on load and save | a new layer adds a block; old saves get an empty one |
+| Reserved state | `save.flags` (string → number) and `save.seen` (ids) for small content needs | events, whispers and achievements need no `ver` bump |
+| Permanent ids | every room, cheat, note, event, trait and achievement id is permanent; retired content is hidden, never deleted | old saves never point at nothing |
+| Condition vocabulary | content conditions use named getters (`roomsLooping`, `era`, `universe`, `flops`...) rather than code | writers add events and notes without rule code |
+| Task interface | a fixed `gen / draw / cheats` interface for bench tasks | any new room, era or depth task is a data entry plus a drawer |
+| UI room | reserved HUD slots (bank, next goal, one spare for a layer currency); menu tabs from a list; sheet sections from data | a new layer gets a tab and a HUD slot without moving anything |
+| World room | plots reserved on the map for the second building, era sites and the zoom-out | the world grows outward, the camera re-fits smoothly, the HUD never moves |
+| Big numbers | `break_infinity.js` from R0 (decision 4) | depths far past 1e308 |
+| Save fixtures | one fixture save per release in `tests/saves/`, all loaded by CI through `upgrade()` | every release's saves keep loading, forever |
+| A parking lot | an "unplaced ideas" list in `BACKLOG.md`; a "Layer ?" box in the diagram | ideas wait without blocking |
+
+### The whisper across releases
+
+The whisper must deepen across releases, not be spent in the first. `WHISPER.md` keeps a reserve of threads for later releases, lets later releases give old lines a second meaning, and caps how many new lines any release may add to segments already shipped.
+
 ## What it needs from the code
 
 All of this assumes the Phase 1 TypeScript switch and the architecture decisions. Listed so Phase 1 can leave room for it.
@@ -255,6 +306,8 @@ interface Save {
     whispers: Record<string, number>; // whisper id -> time shown (WHISPER.md)
   };
   bank: { ms: number; lastSeen: number };
+  layers: Record<string, unknown>; // blocks for appended layers (Development horizon)
+  flags: Record<string, number>;   // small content state; no ver bump needed
   rng: number;
 }
 ```
@@ -287,4 +340,5 @@ interface Save {
 4. **Room pool.** Is it fine that later universes swap rooms in and out, rather than every run having every room?
 5. **The regulator.** It uses a real law (the EU AI Act threshold) as a game mechanic. Fine, or keep it fictional?
 6. **The whisper.** Approve the thesis and the rules of restraint in `WHISPER.md`, including the blank author line at the ending and in the credits.
-7. **When the first reset opens.** At the ending only (as today, and as the Round 3 research suggested), or also earlier after the Machine for players who stall?
+7. **Release phases.** Approve the release order (R0 to R5) and the rule that a shipped segment's pacing budget is fixed unless the owner reopens it.
+8. **When the first reset opens.** At the ending only (as today, and as the Round 3 research suggested), or also earlier after the Machine for players who stall?
