@@ -114,6 +114,8 @@ Bake all data into the game at build time with small download-and-trim scripts i
 | `parts/tasks_core.js` | Maze, sorting, block-tower and GPU-kernel task generators and drawers. `build.py` patches a few lines of it. |
 | `build.py` | Builds `index.html` from all of the above. |
 | `test.py` | One-command smoke test: build, syntax check, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims. |
+| `tools/golden.py` | Golden screens: 9 key views rendered at 390×844, DPR 2, seeded, on a virtual clock, compared with `tests/golden/`. Writes a side-by-side report to `tests/out/golden.html`. `--accept` makes the new renders the references: do it in the same commit as an intended change, after looking at them. `test.py` runs it last. |
+| `tools/rules.py` | The rules check (see Gotchas). `test.py` runs it first. |
 | `sim.js` | Headless balance sim. `node sim.js` runs the four player profiles; `node sim.js idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
 | `state.js` | `node state.js <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
 | `index.html` | The build output. This is what gets published. |
@@ -157,7 +159,8 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. To expose state for tests, inject `window.__g=()=>({s,ui,derive,cam,round})` into a copy of the page.
 4. Load saves from `state.js` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
 5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
-6. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
+6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off, and Google Fonts are blocked, so the installed Inter and JetBrains Mono are used. Two runs give identical images.
+7. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
 
 ## Playtest tools
 

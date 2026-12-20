@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Golden screens: render key views at phone size and compare them with the references.
+
+Each view is rendered at 390x844, DPR 2, from a seeded save, on a virtual clock: Math.random,
+Date, performance.now, setTimeout and requestAnimationFrame are replaced before the page loads,
+so the page only moves when the script steps it. CSS transitions and animations are switched off. Web fonts are blocked, so the locally installed
+Inter and JetBrains Mono are used (or the fallbacks, where they are missing).
+
+Usage:  python3 tools/golden.py               compare; writes tests/out/golden.html; exit 1 on a change
+        python3 tools/golden.py --accept      make the new renders the references (commit them with the change)
+        python3 tools/golden.py --report-only compare and write the report, but always exit 0
+        python3 tools/golden.py --no-build    skip python3 build.py (test.py has just built)
+        python3 tools/golden.py --only NAME   one view
+
+Covers: ui.html, parts/*.js, tasks_new.js, logic.js, build.py (how the game looks)
+"""
+import asyncio, html, json, os, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REF = os.path.join(HERE, 'tests', 'golden')
+OUT = os.path.join(HERE, 'tests', 'out')
+NEW = os.path.join(OUT, 'golden')
+CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
+SEED = 1
+NOON, NIGHT = '2026-06-01T12:00:00Z', '2026-06-01T01:00:00Z'  # the lab's clock (night falls by the hour)
+PIX_TOL = 8          # a pixel counts as changed if any channel moves by more than this
+FAIL_SHARE = 0.001   # a view fails if more than this share of its pixels changed
+
+# name: (save minutes or None for a new game, clock, steps of 1/60 s, page action before the steps)
+VIEWS = {
+    'fresh-intro': (None, NOON, 30, None),
+    'fresh':       (None, NOON, 180, "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click()"),
+    'save6m':      (6, NOON, 120, None),
+    'save12m':     (12, NOON, 120, None),
+    'save90m':     (90, NOON, 120, None),
+    'save200m':    (200, NOON, 120, None),
+    'sheet-servers': (90, NOON, 60, "openRoom('servers')"),
+    'night':       (200, NIGHT, 120, None),
+    'ending':      (330, NOON, 60, "showEnding(ending(__g().s))"),
+}
+
+CLOCK = r"""
+(() => {
+  const SEED = %(seed)d, T0 = %(t0)d;
+  window.__seed = SEED;
+  let a = (SEED ^ 0x9E3779B9) >>> 0;
+  Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let vt = 0;
+  const RD = Date;
+  class FD extends RD { constructor(...x) { if (x.length) super(...x); else super(T0 + vt); } static now() { return T0 + vt; } }
+  window.Date = FD;
+  Object.defineProperty(performance, 'now', { value: () => vt, configurable: true });
+  let raf = [], rid = 0, timers = [], tid = 0;
+  window.requestAnimationFrame = cb => { raf.push([++rid, cb]); return rid; };
+  window.cancelAnimationFrame = id => { raf = raf.filter(r => r[0] !== id); };
+  window.setTimeout = (cb, ms, ...args) => { timers.push({ id: ++tid, at: vt + (+ms || 0), cb, args }); return tid; };
+  window.clearTimeout = id => { timers = timers.filter(t => t.id !== id); };
+  window.setInterval = (cb, ms, ...args) => { const id = ++tid, every = Math.max(1, +ms || 0);
+    const run = () => { cb(...args); timers.push({ id, at: vt + every, cb: run, args: [] }); };
+    timers.push({ id, at: vt + every, cb: run, args: [] }); return id; };
+  window.clearInterval = window.clearTimeout;
+  window.__step = (n, dt) => { for (let i = 0; i < n; i++) { vt += dt;
+      for (;;) { timers.sort((x, y) => x.at - y.at || x.id - y.id); const t = timers[0]; if (!t || t.at > vt) break; timers.shift(); t.cb(...t.args); }
+      const q = raf; raf = []; q.forEach(r => r[1](vt)); } };
+  // CSS transitions and animations run on real time, and some move what the canvas measures: switch them off
+  document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style');
+    st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(st); });
+  %(save)s
+})();
+"""
+
+
+def sh(*cmd):
+    return subprocess.check_output(cmd, cwd=HERE, text=True)
+
+
+def page_file():
+    html_ = open(os.path.join(HERE, 'index.html')).read()
+    html_ = html_.replace("let s=null,ui={open:true,notes:[]};",
+                          "let s=null,ui={open:true,notes:[]};window.__g=()=>({s,ui,derive,cam,round});", 1)
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, 'golden_game.html')
+    open(path, 'w').write(html_)
+    return 'file://' + path
+
+
+def ms(iso):
+    from datetime import datetime
+    return int(datetime.fromisoformat(iso.replace('Z', '+00:00')).timestamp() * 1000)
+
+
+async def render(browser, url, name, saves):
+    mins, clock, steps, action = VIEWS[name]
+    save = ''
+    if mins is not None:
+        save = ("localStorage.setItem('recursive-v5'," + json.dumps(saves[mins]) + ");"
+                "localStorage.setItem('recursive-v5-t',String(T0));")
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                                    has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
+    await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+    await ctx.route('**/fonts.gstatic.com/**', lambda r: r.abort())
+    await ctx.add_init_script(CLOCK % {'seed': SEED, 't0': ms(clock), 'save': save})
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    await page.goto(url)
+    await page.evaluate("()=>document.fonts.ready")
+    await page.evaluate("()=>__step(2,1000/60)")
+    if action:
+        await page.evaluate("()=>{" + action + "}")
+    await page.evaluate(f"()=>__step({steps},1000/60)")
+    path = os.path.join(NEW, name + '.png')
+    await page.screenshot(path=path, animations='disabled', caret='hide')
+    await ctx.close()
+    return path, errors
+
+
+def compare(a, b, diff_path):
+    """Share of pixels that changed by more than PIX_TOL in any channel; writes a diff image."""
+    from PIL import Image, ImageChops
+    A, B = Image.open(a).convert('RGB'), Image.open(b).convert('RGB')
+    if A.size != B.size:
+        return 1.0
+    d = ImageChops.difference(A, B)
+    mask = d.convert('L').point(lambda v: 255 if v > PIX_TOL else 0)  # luminance of the difference
+    # convert('L') can hide a change in one channel, so also check each channel
+    for ch in d.split():
+        mask = ImageChops.lighter(mask, ch.point(lambda v: 255 if v > PIX_TOL else 0))
+    changed = mask.histogram()[255]
+    shown = Image.blend(A.convert('L').convert('RGB'), Image.new('RGB', A.size, (0, 0, 0)), 0.6)
+    shown.paste((255, 60, 60), mask=mask)
+    shown.save(diff_path)
+    return changed / (A.size[0] * A.size[1])
+
+
+def report(rows):
+    rows = sorted(rows, key=lambda r: -r['share'])
+    out = ['<!doctype html><meta charset="utf-8"><title>Golden screens</title><style>',
+           'body{background:#101214;color:#f4f5f6;font:14px Inter,sans-serif;margin:20px}',  # report page, not the game
+           'h2{font:600 15px "JetBrains Mono",monospace;margin:24px 0 8px}.bad{color:#e5534b}.ok{color:#7cc79a}',
+           'img{width:260px;border:1px solid #2e3034;margin-right:8px}figure{display:inline-block;margin:0}',
+           'figcaption{color:#8c8e91;font-size:12px}</style><h1>Golden screens</h1>',
+           f'<p>Pixel tolerance {PIX_TOL}, a view fails above {FAIL_SHARE:.2%} changed. Sorted by how much changed.</p>']
+    for r in rows:
+        cls = 'bad' if r['fail'] else 'ok'
+        out.append(f"<h2 class='{cls}'>{html.escape(r['name'])}: {r['status']}</h2><div>")
+        for cap, p in (('reference', r['ref']), ('new', r['new']), ('changed pixels', r['diff'])):
+            if p and os.path.exists(p):
+                out.append(f"<figure><img src='{html.escape(os.path.relpath(p, OUT))}'><figcaption>{cap}</figcaption></figure>")
+        out.append('</div>')
+    open(os.path.join(OUT, 'golden.html'), 'w').write('\n'.join(out))
+
+
+async def main():
+    from playwright.async_api import async_playwright
+    args = sys.argv[1:]
+    accept, report_only = '--accept' in args, '--report-only' in args
+    names = [args[args.index('--only') + 1]] if '--only' in args else list(VIEWS)
+    if '--no-build' not in args:
+        sh('python3', 'build.py')
+    url = page_file()
+    os.makedirs(NEW, exist_ok=True)
+    saves = {m: sh('node', 'state.js', str(m), '--seed', str(SEED)).strip()
+             for m in sorted({VIEWS[n][0] for n in names if VIEWS[n][0] is not None})}
+    rows, failed = [], 0
+    async with async_playwright() as p:
+        opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}
+        browser = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], **opts)
+        for name in names:
+            new, errors = await render(browser, url, name, saves)
+            ref = os.path.join(REF, name + '.png')
+            diff = os.path.join(NEW, name + '-diff.png')
+            row = {'name': name, 'new': new, 'ref': ref, 'diff': None, 'share': 0.0, 'fail': False}
+            if errors:
+                row.update(fail=True, share=2.0, status='page errors: ' + '; '.join(errors))
+            elif accept:
+                os.makedirs(REF, exist_ok=True)
+                shutil.copy(new, ref)
+                row['status'] = 'accepted'
+            elif not os.path.exists(ref):
+                row.update(fail=True, share=1.5, status='no reference (run with --accept)')
+            else:
+                share = compare(ref, new, diff)
+                row.update(diff=diff, share=share, fail=share > FAIL_SHARE,
+                           status=f'{share:.3%} changed' + (' FAIL' if share > FAIL_SHARE else ''))
+            failed += row['fail']
+            rows.append(row)
+            print(f"golden {name:14} {row['status']}")
+        await browser.close()
+    report(rows)
+    print(f'golden report: {os.path.relpath(os.path.join(OUT, "golden.html"), HERE)}')
+    if failed and not report_only:
+        print(f'GOLDEN FAILURES: {failed} (if intended, rerun with --accept and look at the new renders)')
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    asyncio.run(main())

@@ -4,10 +4,12 @@
 Runs the rules check (tools/rules.py), builds the game, syntax-checks it, then loads it in headless Chrome at phone
 size: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors, and every
-room's sheet opens. Screenshots go to tests/out/.
+room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
+(tools/golden.py; report in tests/out/golden.html).
 
 Usage:  python3 test.py            (needs node, playwright and google-chrome)
         python3 test.py --sims     (also runs the balance sims on seeds 1-3 against docs/BALANCE.md)
+        python3 test.py --golden-report-only   (golden changes are reported but don't fail)
 """
 import asyncio, json, os, subprocess, sys
 
@@ -122,6 +124,8 @@ async def main():
             save = sh('node', 'state.js', str(m)).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
         await browser.close()
+    golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
+    ok &= subprocess.run(golden, cwd=HERE).returncode == 0
     print('ALL OK' if ok else 'FAILURES')
     sys.exit(0 if ok else 1)
 
