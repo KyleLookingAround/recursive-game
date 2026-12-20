@@ -23,6 +23,7 @@ export interface State {
   graders: number; tier: number; racks: number; gens: number; engineers: number; experts: number; bots?: number;
   machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
+  endLv?: Record<PastId, number>; // the Machine and era buildings at the ending (lv())
   pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: number; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
@@ -128,6 +129,21 @@ export function newState(gen?: number, seed?: number | null): State {
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
 }
+// ---- past the ending ----
+/**
+ * "Keep going" after Omega (docs/BALANCE.md, "After the ending"). Before the ending, Machine levels and era buildings
+ * multiply the lab and self-improvement, so the last eras sprint. Past the ending that would compound without end
+ * (each level raises the very rate that pays for the next): the lab is at the edge of physics instead. The levels held
+ * at the ending count in full; the ones bought after count as the base-2 logarithm of how many (1 extra counts as 1,
+ * 3 as 2, 7 as 3). Every purchase still helps, by less each time, and capability grows at a steady pace, not a wall.
+ */
+export const PAST_IDS = ['machine', 'fabs', 'swarm', 'probes', 'shells', 'omega'] as const;
+export type PastId = typeof PAST_IDS[number];
+/** The level that counts for a Machine level or era building: the count itself, softened past the ending. */
+export function lv(s: State, id: PastId): number { const n = s[id] || 0, n0 = s.endLv ? s.endLv[id] : n; return n <= n0 ? n : n0 + Math.log2(1 + n - n0); }
+/** What the next one multiplies by, for a purchase whose each level is ×m. */
+export function nextMult(s: State, id: PastId, m: number): number { const now = lv(s, id); s[id]++; const after = lv(s, id); s[id]--; return Math.pow(m, after - now); }
+const pastNote = (s: State, id: PastId, m: number) => s.endLv && s[id] >= s.endLv[id] ? ' Past Omega each one adds less: the next is ×' + fmt(nextMult(s, id, m)) + '.' : '';
 export const built = (s: State) => s.st.filter(x => x.built);
 export const totT = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.T : 0), 0);
 export const totP = (s: State) => s.st.reduce((a, x) => a + (x.built ? x.P : 0), 0);
@@ -188,9 +204,12 @@ export function upgrade(s: State): State { if (!(s.ver >= 8)) { s.data = 300; s.
   if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; }
   // v10: reveals gate buttons and plots. Release every beat the save has already reached, all at once.
   if (!(s.ver >= 10)) { s.rv = s.rv || { ups: {} }; for (let again = true; again;) { again = false; const G = derive(s); for (const b of BEATS) if (!s.rv[b.id] && b.when(s, G)) { s.rv[b.id] = true; again = true; } } s.ver = 10; }
+  // a lab that ended before lv() existed keeps its levels at the ending as they are now
+  if (s.ended && !s.endLv) s.endLv = endLevels(s);
   // v11: the record counts the player's calls
   if (!(s.ver >= 11)) { s.stats = Object.assign({ benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, s.stats); s.ver = 11; }
   return s; }
+export function endLevels(s: State): Record<PastId, number> { const o = {} as Record<PastId, number>; for (const id of PAST_IDS) o[id] = s[id] || 0; return o; }
 // capacities: desks, racks and generators per room level
 export const cap = {
   res: (x: Station) => 2 + 2 * x.lvl,
@@ -207,7 +226,8 @@ export function derive(s: State): Derived {
   const G = {} as Derived;
   G.genMult = 1 + 0.5 * s.gen;
   G.transfer = 1 + 0.2 * looping(s);
-  G.mMult = s.machine ? Math.pow(1.8, s.machine) : 1;
+  const M = lv(s, 'machine'), FAB = lv(s, 'fabs'), SW = lv(s, 'swarm'), PR = lv(s, 'probes'), SH = lv(s, 'shells'), OM = lv(s, 'omega');
+  G.mMult = s.machine ? Math.pow(1.8, M) : 1;
   G.morale = s.rooms.break ? 1.2 : 1;
   G.tired = s.crunch <= 0 && s.crunchCd > 0 && s.crunches > 0; // after a crunch the researchers are worn out until the cooldown ends
   G.wages = WAGE.res * researchers(s) + WAGE.grader * s.graders + WAGE.eng * s.engineers + WAGE.expert * s.experts + WAGE.curator * (s.curators || 0);
@@ -215,15 +235,15 @@ export function derive(s: State): Derived {
   G.payEff = s.unpaid > 0 ? 0.5 : 1;
   // compute: racks need power and engineers
   G.engCap = 2 + s.engineers * 8;
-  G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, s.shells) * Math.pow(2, s.swarm); // a swarm segment doubles the lab's energy
+  G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, SH) * Math.pow(2, SW); // a swarm segment doubles the lab's energy
   G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW;
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
-  G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, s.shells);
+  G.wSupply = (RES.mainsL + (s.chillers || 0) * RES.chillerL) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH);
   G.wDemand = s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL;
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
-  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, s.shells) * Math.pow(2, s.fabs); // fabs: chips designed by the Machine
+  G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB); // fabs: chips designed by the Machine
   // data: clean public data, curators, licensed sets and (messy) crawled data
   const RL = roles(s), RC = G.roles = roleCount(s, RL), F = ROLE_FX, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
@@ -245,7 +265,7 @@ export function derive(s: State): Derived {
   const pre = s.st.map(x => {
     if (!x.built) return null;
     const lt = Math.log10(1 + x.T), D = { lt } as StationDerived;
-    D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, s.probes);
+    D.agentRate = 0.35 * Math.pow(1 + x.T, 0.18) * Math.pow(1.6, PR);
     D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1) * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
@@ -253,13 +273,13 @@ export function derive(s: State): Derived {
     D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + x.T, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort);
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1);
-    D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, s.machine) : 1)
+    D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
       * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1);
     D.f = D.S / (D.S + D.pressure);
     D.income = 0.05 * Math.pow(x.T, 0.85) * VAL(x.k);
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
-    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * s.machine : 1) * Math.pow(1.3, s.probes) * (x.k === 0 ? 1 + LOOP.mazeSelf * dMaze : 1) : 0; // probes: copies of the lab improving in parallel
+    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * M : 1) * Math.pow(1.3, PR) * (x.k === 0 ? 1 + LOOP.mazeSelf * dMaze : 1) : 0; // probes: copies of the lab improving in parallel
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
@@ -274,7 +294,7 @@ export function derive(s: State): Derived {
   if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
   // the grading office is shared by every station
   G.genTotal = pre.reduce((a, d) => a + (d ? d.gen : 0), 0);
-  G.J = (0.7 + (s.graders * 0.8 + F.grading * RC.grading) * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, s.shells);
+  G.J = (0.7 + (s.graders * 0.8 + F.grading * RC.grading) * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, SH);
   G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
   // the grading office serves the smallest queues first, so new stations are never starved
   const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a]!.gen - pre[b]!.gen);
@@ -290,7 +310,7 @@ export function derive(s: State): Derived {
   G.T = totT(s); G.P = totP(s); G.gap = G.P > 0 ? (G.P - G.T) / G.P : 0;
   G.realRate = real; G.f = prox > 0 ? real / prox : 1;
   pre.forEach((D, k) => { if (D) D.agentsMoot = s.st[k].auto >= 3 && D.agentRate * D.g * D.f < 1e-6 * real; }); // a room that improves itself, in a lab this far along, gains nothing from one more agent
-  G.gross = s.pause > 0 ? 0 : (0.5 + inc) * Math.pow(2, s.fabs) * Math.pow(1.6, s.swarm) * Math.pow(3, s.omega);
+  G.gross = s.pause > 0 ? 0 : (0.5 + inc) * Math.pow(2, FAB) * Math.pow(1.6, SW) * Math.pow(3, OM);
   G.income = G.gross - G.wages - G.upkeep;
   G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching;
   G.rsiNeed = 2 + 0.1 * s.rsiCycles;
@@ -424,12 +444,12 @@ export const BUY: Record<string, Upgrade> = {
   chillers: { name: 'Install a chiller', desc: s => '+' + fmt(RES.chillerL * Math.pow(RES.recyc, s.recyc || 0)) + ' L/s of cooling water. Upkeep 0.2/s.', cost: s => 150 * Math.pow(1.3, s.chillers || 0), ok: s => (s.chillers || 0) < cap.chillers(s), buy: s => s.chillers = (s.chillers || 0) + 1, n: s => s.chillers || 0, max: s => cap.chillers(s) },
   recyc: { name: 'Water recycling loop', desc: () => 'Reuse cooling water: ×' + RES.recyc + ' supply.', cost: s => 2000 * Math.pow(12, s.recyc || 0), ok: s => !!s.rooms.cooling && (s.recyc || 0) < 4, buy: s => s.recyc = (s.recyc || 0) + 1, n: s => s.recyc || 0, max: () => 4 },
   coolRoom: { name: 'Expand the cooling plant', desc: () => '+3 chiller slots', cost: s => 1500 * Math.pow(8, s.rlvl.cooling || 0), ok: s => !!s.rooms.cooling && (s.rlvl.cooling || 0) < 30, buy: s => s.rlvl.cooling = (s.rlvl.cooling || 0) + 1, n: s => s.rlvl.cooling || 0 },
-  improve: { name: 'Let the Machine improve itself', desc: s => { const G = derive(s), c = machineCost(s); return '×1.8 progress at every station. Draws +' + RES.machineMW + ' MW and +' + RES.machineL + ' L/s: energy ' + fmt(G.eDemand + c.mw) + '/' + fmt(G.eSupply) + ' MW, water ' + fmt(G.wDemand + c.water) + '/' + fmt(G.wSupply) + ' L/s after. A smarter Machine is a sneakier one too.'; }, cost: s => MACHINE_COST * Math.pow(9, s.machine), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
-  fabs: { name: 'Automated chip fabs', era: 1, desc: () => '×2 money and ×2 compute. The Machine designs the chips that run the Machine.', cost: s => 1e17 * Math.pow(12, s.fabs), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
-  swarm: { name: 'Dyson swarm segment', era: 2, desc: () => '×1.6 money and ×2 energy. Another ring of collectors around the sun.', cost: s => 1e20 * Math.pow(10, s.swarm), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
-  probes: { name: 'Von Neumann probes', era: 3, desc: () => '×1.6 AI agent speed and ×1.3 self-improvement, in every star system.', cost: s => 1e23 * Math.pow(10, s.probes), ok: s => s.era >= 3, buy: s => s.probes++, n: s => s.probes },
-  shells: { name: 'Matrioshka shell', era: 4, desc: () => '×2 judging and compute. A star wrapped in thinking matter.', cost: s => 1e26 * Math.pow(12, s.shells), ok: s => s.era >= 4, buy: s => s.shells++, n: s => s.shells },
-  omega: { name: 'Reverse entropy', era: 5, desc: () => '×3 money. Borrowing time from the end of the universe.', cost: s => 1e29 * Math.pow(15, s.omega), ok: s => s.era >= 5, buy: s => s.omega++, n: s => s.omega },
+  improve: { name: 'Let the Machine improve itself', desc: s => { const G = derive(s), c = machineCost(s); return '×1.8 progress at every station. Draws +' + RES.machineMW + ' MW and +' + RES.machineL + ' L/s: energy ' + fmt(G.eDemand + c.mw) + '/' + fmt(G.eSupply) + ' MW, water ' + fmt(G.wDemand + c.water) + '/' + fmt(G.wSupply) + ' L/s after. A smarter Machine is a sneakier one too.' + pastNote(s, 'machine', 1.8); }, cost: s => MACHINE_COST * Math.pow(9, s.machine), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
+  fabs: { name: 'Automated chip fabs', era: 1, desc: s => '×2 money and ×2 compute. The Machine designs the chips that run the Machine.' + pastNote(s, 'fabs', 2), cost: s => 1e17 * Math.pow(12, s.fabs), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
+  swarm: { name: 'Dyson swarm segment', era: 2, desc: s => '×1.6 money and ×2 energy. Another ring of collectors around the sun.' + pastNote(s, 'swarm', 1.6), cost: s => 1e20 * Math.pow(10, s.swarm), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
+  probes: { name: 'Von Neumann probes', era: 3, desc: s => '×1.6 AI agent speed and ×1.3 self-improvement, in every star system.' + pastNote(s, 'probes', 1.3), cost: s => 1e23 * Math.pow(10, s.probes), ok: s => s.era >= 3, buy: s => s.probes++, n: s => s.probes },
+  shells: { name: 'Matrioshka shell', era: 4, desc: s => '×2 judging and compute. A star wrapped in thinking matter.' + pastNote(s, 'shells', 2), cost: s => 1e26 * Math.pow(12, s.shells), ok: s => s.era >= 4, buy: s => s.shells++, n: s => s.shells },
+  omega: { name: 'Reverse entropy', era: 5, desc: s => '×3 money. Borrowing time from the end of the universe.' + pastNote(s, 'omega', 3), cost: s => 1e29 * Math.pow(15, s.omega), ok: s => s.era >= 5, buy: s => s.omega++, n: s => s.omega },
 };
 /** What the next Machine level adds to the lab's power and water draw, and whether supply covers it (shown before buying). */
 export function machineCost(s: State) { const G = derive(s); return { mw: RES.machineMW, water: RES.machineL, powerOk: G.eDemand + RES.machineMW <= G.eSupply, waterOk: G.wDemand + RES.machineL <= G.wSupply }; }
@@ -508,7 +528,7 @@ export function tick(s: State, dt: number) {
       else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
       s.rsiCycles++; ev(s, 'cycle', r); } }
   if (s.machine && s.era < ERAS.length - 1 && T >= ERAS[s.era + 1].T) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
-  if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; ev(s, 'ending', ending(s)); }
+  if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; s.endLv = endLevels(s); ev(s, 'ending', ending(s)); }
   revealStep(s, G);
 }
 // ---- the record and the ending ----

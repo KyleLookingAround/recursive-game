@@ -49,6 +49,12 @@ All profiles grade for the first 4 minutes, as the intro asks.
 
 The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
 
+## After the ending
+
+"Keep going" after Omega has no length target either, but it must not hit a wall. Before the ending, Machine levels and era buildings multiply every room and the self-improvement rate, so the last eras sprint. Past the ending that compounds without end: each level raises the very rate that pays for the next (seed 1 casual reached capability 1e258 at 300 min and money overflowed at 301 min).
+
+The rule (`lv()` in `src/sim/logic.ts`): the Machine levels and era buildings held at the ending (`s.endLv`) count in full; the ones bought after count as the base-2 logarithm of how many (1 extra counts as 1, 3 as 2, 7 as 3). Every purchase still helps, by less each time, and the purchase's text says what the next one adds. Capability then grows by a steady few orders of magnitude a minute instead of a double exponential. Nothing before the ending changes.
+
 ## Reveals
 
 A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the lab floor, or a button. The order and the conditions are `BEATS` in `src/sim/logic.ts`; at most one is released every 120 game seconds, and one whose thing is already short (power, water, data) jumps the queue. Buttons and plots behind a beat can't be used until it is released, so the sim plays the same opening as the page.
