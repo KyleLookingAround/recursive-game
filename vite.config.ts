@@ -28,6 +28,7 @@ function singlePage(): Plugin {
 
 export default defineConfig({
   root: 'src',
+  publicDir: '../public', // manifest, icons and the service worker, copied beside index.html
   base: './',
   plugins: [singlePage()],
   build: {

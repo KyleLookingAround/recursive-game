@@ -4,11 +4,18 @@ How to play the real build from a script, and what each round found. Add a "Roun
 
 ## Playtest tools
 
-`tools/playtest/` keeps one phone-size page open so you can play across many steps:
+Three commands cover the repeatable jobs:
+
+| Command | What it does |
+|---|---|
+| `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background. |
+| `npm run golden` | Builds and compares the golden screens with `tests/golden/` (report: `tests/out/golden.html`). `npm run golden -- --accept` takes the new renders, only for intended changes, after looking at them. Use the pinned browser for a fair comparison: `CHROME=$(tools/chrome.sh) npm run golden`. |
+| `npm run balance` | The pacing check on seeds 1 to 3 against `docs/BALANCE.md`, then every scenario in `tools/balance/scenarios/` (EXPLOIT marks a failed guard). |
+
+`npm test` (`python3 test.py`) runs everything: rules, Node tests, types, build, icons, the browser checks (fresh game, saves, save codes, banked time, offline under `/recursive-game/`) and the goldens.
 
 ```
-npm run build                                     # builds dist/index.html (one self-contained page)
-python3 tools/playtest/srv.py &                   # opens it with window.__test set, so __g() and the test functions exist
+npm run playtest &
 tools/playtest/run.sh <<'PY'
 exec(open('tools/playtest/helpers.py').read(), globals())
 await pg.get_by_text('Start', exact=True).click()
@@ -19,7 +26,9 @@ await pg.screenshot(path='tests/out/shot.png')
 PY
 ```
 
-To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save.
+To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save. A save code from the menu (Export save), or a fixture's JSON, loads in a running playtest page with `await pg.evaluate("c=>importSave(c)", code)` (it returns the reason if the code is refused).
+
+Banked time: the page banks the time since `ui.bank.lastSeen` (or, for older saves, `recursive-v5-t`). To give a playtest a bank, set `recursive-v5-t` to some hours ago in the init script; `setSpeed(20)` (a test hook) fast-forwards.
 
 ## Playtest log
 
