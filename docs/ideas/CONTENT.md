@@ -30,7 +30,7 @@ The unit of new content, so drops are the same size and easy to review:
 | Achievements | 2 to 3 | |
 | Whisper | 0 or 1 | only if the reviewer agrees it is quiet enough |
 
-A drop lands where it does not move shipped pacing (`GROWTH.md`, "Development horizon"): a new room for a shipped act replaces or joins the **room pool**, not the first run, unless that act's pacing budget is reopened on purpose.
+A drop may lengthen the first run if it makes it better: the owner wants the game before the Machine to grow. It then updates the balance table in the same commit and says how far pacing moved. Rooms meant for variety across universes go to the **room pool** instead (`GROWTH.md`, "Development horizon").
 
 ### Data shape for a training room
 
@@ -67,6 +67,8 @@ Ids are permanent. A shipped id is never renamed or reused, because saves, the c
 - Does any text wrap or overflow its slot? (layout never jumps)
 - Is every real fact sourced, and does the note say only what the source says?
 - Is the voice right: short, dry, lowercase mono labels, UK English?
+- Is it shown in the lab? A new room, mechanic or event shows as something in the world (a screen, a light, people walking somewhere for a reason), not only as buttons in a sheet (`docs/founder/DIRECTION.md`, principle 3).
+- Does the screenshot look like the video? Dark background, the orange accent, JetBrains Mono plus Inter; no clipped or truncated text at 390×844.
 - Is anything a whisper by accident? If a line reads as being about the player or the game's making, either log it as a whisper (with the reviewer's OK) or reword it.
 
 ## The first slate

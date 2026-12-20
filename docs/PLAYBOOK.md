@@ -55,12 +55,14 @@ function rand(s) {                       // advances s.rng; returns [0, 1)
 
 | Guard | What it stops | Recursive today |
 |---|---|---|
-| Rules check (`tools/rules.py`) | DOM names in `logic.js`; `Math.random()` outside `// cosmetic` lines; colours outside one token block; a string patch in `build.py` that matches more than once | Missing |
+| Rules check (`tools/rules.py`) | DOM names in `logic.js`; `Math.random()` outside `// cosmetic` lines; colours outside one token block; a string patch in `build.py` that matches more than once | In, run first by `test.py` |
 | Build | A syntax error in any part | `build.py` plus the syntax check in `test.py` |
 | Smoke test | A page that fails to load, freezes, or has a room sheet that won't open | `test.py` |
-| Balance check | Pacing moving by accident | `sim.js` exists, but nothing compares its output automatically |
-| Golden screens | The look drifting unnoticed | Screenshots are taken but never compared |
-| CI | All of the above being forgotten | Missing: no GitHub Actions |
+| Balance check | Pacing moving by accident | `test.py --sims` against `docs/BALANCE.md`, seeds 1 to 3 |
+| Golden screens | The look drifting unnoticed | `tools/golden.py`; report-only in CI (fonts differ) |
+| Fixture saves | An old save failing to load | `tests/saves.test.js` |
+| CI | All of the above being forgotten | `.github/workflows/check.yml` |
+| Text overflow | Labels clipped or cut off on a phone (seen: bench header, late-game gauges) | Missing: see the founder's review of 20 Dec 2026 |
 
 How browser checks stay reliable:
 
@@ -113,8 +115,12 @@ This is how Window Seat runs. Recursive needs only part of it: see the plan.
 - **Streams:** one session per area, each on branch `stream/<name>`. Each owns the paths listed for it in `docs/OWNERS.md` and never edits another stream's files. Each writes status, findings and suggestions in `docs/streams/<name>.md`, and reports with the CI verdict for its commit.
 - **Review:** one stream plays and judges. It holds the golden screens and the playtest log, and rates the game against the pillars.
 - **Ideas:** the only stream that edits the roadmap. It folds every stream's suggestions in.
+- **Founder:** holds the direction and the method (`docs/founder/`). It reviews the important things on a regular rhythm, changes `docs/founder/DIRECTION.md`, this playbook and `docs/ideas/`, and sends everything else to the coordinator as briefs. It never edits code or owner decisions.
 - **Flow:** a stream pushes its branch, and CI runs. If the branch is green and merges cleanly, the coordinator (or a Land workflow) merges it onto `main`, and CI runs again on `main`. If `main` goes red, the change that caused it is reverted at once and its stream fixes it on its branch.
 - **Limits:** about four streams at once. Beyond that, branches drift apart faster than they can be merged.
+- **Worktrees live outside the main checkout.** A worktree nested inside another checkout picks up that checkout's `package.json` and `node_modules`. On 20 Dec 2026 the main checkout gained `"type": "module"` mid-port, and every nested worktree's Node tests broke with `require is not defined`. Create worktrees beside the repo (for example `../recursive-<stream>`), or run the checks from a clean copy (`git archive HEAD | tar -x -C <dir>`).
+- **Branch from the current tip.** A stream starts from the coordinator's latest green branch, and rebases on it before asking to merge, so it never works against notes or guards that have since moved.
+- **Schema before content.** When content is written as data in parallel with code, agree the data shape first (a short typed file or schema both sides use), so neither side builds against a guess.
 - **Shared files are the enemy.** One 79 KB `ui.html` edited by three streams means conflicts every day. Split files along ownership lines before going parallel.
 
 ## The plan for Recursive

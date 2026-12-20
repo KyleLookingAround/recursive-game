@@ -2,6 +2,8 @@
 
 Status: proposal from the Ideas stream, 20 Dec 2026. Nothing here is built. The owner's decisions in `NOTES.md` stand; where this plan touches one, it says so.
 
+Founder's note (20 Dec 2026): every hour figure in this file is an estimate, never a target (owner decision 1). The layers after the Machine are a horizon, re-ranked at each founder review from what the shipped game teaches us (`docs/founder/DIRECTION.md`).
+
 Companion files: `CONTENT.md` (the content pipeline and first slate), `WHISPER.md` (the quiet note that runs under every layer) and `BACKLOG.md` (ranked, sized work).
 
 ## The problem in one table
@@ -112,9 +114,9 @@ Backlog item 4 says wages and upkeep stop mattering after the Machine. Each era 
 
 Water does not vanish: in space there is no water to evaporate, so the water gauge turns into a heat gauge in era 4. That keeps the six HUD gauges in the same slots (layout never jumps).
 
-#### Target pacing for the first run
+#### Estimated pacing for the first run (not targets)
 
-Game minutes (banked time spent counts as game time). These replace the v5.4 table once the content exists, and are written so `docs/BALANCE.md` can take them as they are. Tolerance ±10%, as the playbook proposes.
+Game minutes (banked time spent counts as game time). These are estimates of where the content might land, not goals (owner decision 1). `docs/BALANCE.md` records what the sim measures once content ships; it never takes these numbers as targets.
 
 | Milestone (first run) | active | casual | idle | cheater |
 |---|---|---|---|---|
@@ -126,7 +128,7 @@ Game minutes (banked time spent counts as game time). These replace the v5.4 tab
 | Era 1 | 475 | 600 | 690 | 630 |
 | Omega (ending) | 660 | 840 | 960 | 880, ending "fooled" |
 
-Rules that go with the table:
+Rules that go with it (these are quality guards, not length targets):
 
 - **Keep "first era about 50 minutes after the Machine"** as the check that pre-Machine progress has not got too fast. With a longer run, allow 50 to 70 minutes. If era 1 arrives within 30 minutes of the Machine, something before it is broken.
 - **No act takes more than about 2 hours** for the casual profile. A long act is where an idle game stalls.
@@ -160,7 +162,7 @@ The existing `gen` multiplier (×(1 + 0.5·gen) progress, ×1.3^gen pressure) st
 
 | Universe | 1 | 2 | 3 | 4 | 5 | 6+ |
 |---|---|---|---|---|---|---|
-| Target | 14 | 9 | 8 | 7 | 6 | 6 (floor), plus evals |
+| Estimate | 14 | 9 | 8 | 7 | 6 | 6 (floor), plus evals |
 
 The floor matters: lessons make runs faster, and new traits, rooms and evals keep them from getting shorter than about 6 hours. If runs drop under 4 hours, lessons are too strong.
 
@@ -242,24 +244,24 @@ Each release is playable from start to ending, has a balance table, and loads ev
 | Release | Adds | First run (casual) | Whole game | Gate to start the next |
 |---|---|---|---|---|
 | R0 Foundations | Phase 1, TypeScript, content as data, save export, banked time, seeded sim | Machine 200 min, ending 300 (today) | one evening | CI green; same seed gives the same table |
-| R1 Garage to scale-up | Acts I to III (12 rooms), evals division, second building, milestones, next-goal line, first whispers | Machine about 6 h, ending about 9 h | one to two days | Acts I to III hold their budgets on seeds 1 to 3 |
-| R2 Frontier lab | Acts IV to V (16 rooms), interpretability, red team, regulator, Epoch counter | Machine about 9 h, ending about 12 h | two to three days | Acts IV to V hold their budgets |
-| R3 The eras | era buildings and resources, pairwise bench, staff leaving, the ending's small print | Machine 9 h, ending about 14 h | three days | eras hold their budgets |
+| R1 Garage to scale-up | Acts I to III (12 rooms), evals division, second building, milestones, next-goal line, first whispers | Machine about 6 h, ending about 9 h | one to two days | Acts I to III pass the quality bar and the owner's phone check |
+| R2 Frontier lab | Acts IV to V (16 rooms), interpretability, red team, regulator, Epoch counter | Machine about 9 h, ending about 12 h | two to three days | Acts IV to V pass the quality bar |
+| R3 The eras | era buildings and resources, pairwise bench, staff leaving, the ending's small print | Machine 9 h, ending about 14 h | three days | the eras pass the quality bar |
 | R4 Universes | lessons tree, traits, evals, room pool (first 10) | as R3 | one to two weeks | universes 2 to 7 hit their table |
-| R5 Depth 2 | the zoom-out, labs as the trained thing, depth tasks | as R3 | three to four weeks | depth 2 holds its budget |
-| R6 onwards | depths 3 to n, more pool rooms, traits, evals; new layers not yet imagined | as R3 | open-ended | each new segment holds its budget |
+| R5 Depth 2 | the zoom-out, labs as the trained thing, depth tasks | as R3 | three to four weeks | depth 2 passes the quality bar |
+| R6 onwards | depths 3 to n, more pool rooms, traits, evals; new layers not yet imagined | as R3 | open-ended | each new segment passes the quality bar |
 
 Between releases, content drops land every one to two weeks (`CONTENT.md`, "Cadence"). A release every two to three months is a sustainable pace for one coordinator and two or three streams.
 
-### Fixed pacing budgets per segment
+### Pacing guards per segment
 
-The rule that makes years of growth cheap: **once a segment ships, its pacing budget is fixed.**
+The rule that makes years of growth cheap: **once a segment ships, its measured pacing is guarded.** The guard is whatever the sim measured when it shipped, not a number chosen in advance (owner decision 1). It stops accidental change; a deliberate change updates the table in the same commit (owner decision 6).
 
-- A **segment** is one act, one era, one universe step or one depth. Each has a budget in `docs/BALANCE.md`: its length per profile, with a tolerance.
+- A **segment** is one act, one era, one universe step or one depth. Each gets a row in `docs/BALANCE.md` when it ships: its length per profile, with a tolerance.
 - **Each segment starts from a known envelope.** Its gate is a named milestone (rooms built, rooms looping), and its costs and outputs use its own scale (a per-act cost base, a per-era multiplier), so its length depends little on how the player got there. That is what lets R2 insert Acts IV and V between Act III and the Machine without moving Acts I to III.
-- **New content goes where budgets are open.** A new room for a shipped act joins the room pool; it does not lengthen the first run. A new layer is appended after the last one, never in the middle.
-- **CI checks every shipped segment, every release.** If a change moves a shipped segment outside tolerance, it fails. Reopening a shipped budget on purpose needs the owner's OK, as the playbook already says for pacing.
-- **Late layers may speed up early ones, on purpose and openly.** Lessons and depth make old segments faster on later runs. That is the reward, so it is budgeted per universe ("universe 4 casual: 7 h"), not left to drift.
+- **The first run may grow.** The owner wants the game before the Machine to grow in length and content. A new room or mechanic that makes an act better may join it and lengthen it, updating that act's row on purpose. The room pool is for variety across universes, not a place to keep the first run short. A new layer is appended after the last one, never in the middle.
+- **CI checks every shipped segment on every merge.** If a change moves a shipped segment outside tolerance by accident, it fails. A change that moves it on purpose (better content, a fix) updates the row in the same commit and says why.
+- **Late layers may speed up early ones, on purpose and openly.** Lessons and depth make old segments faster on later runs. That is the reward, so it is measured per universe and guarded once shipped, not left to drift.
 
 ### Room for ideas not yet had
 

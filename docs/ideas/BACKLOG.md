@@ -35,12 +35,23 @@ flowchart LR
 | 6 | **Save fixtures per release** in `tests/saves/`, all loaded by CI | S | review and QA | F | | Turns "saves keep loading" from a hope into a check, for years. |
 | 7 | **Big numbers** (`break_infinity.js`) and `fmt()` for them | M | Phase 1 code | F | approved | Depths and later universes pass 1e308. Retrofitting big numbers later touches every formula. |
 | 8 | **Rooms as a list, not `NS = 8`**; map plots (`LAY`) as data with reserved plots for the second building and era sites | M | Phase 1 code | F | | R1 to R2 add 8 rooms and a building. Without this, each room is a code change in several places. |
-| 9 | **Banked time** replacing `away.js`: bank, 8 h cap, ×2/×5/×20 speeds, fixed HUD slot, auto-pause on events and bench rounds; rework the `idle` sim profile | M | Phase 1 code | F | ⚑ confirm cap and speeds (`GROWTH.md`) | Architecture decision 8. Also fixes backlog 2 (idle shortages between check-ins). |
+| 9 | **Banked time** replacing `away.js`: bank, 8 h cap, ×2/×5/×20 speeds, fixed HUD slot, auto-pause on events and bench rounds; rework the `idle` sim profile | M | Phase 1 code | F | adopted (owner decision 5) | Architecture decision 8. Also fixes backlog 2 (idle shortages between check-ins). |
 | 10 | **Sim profiles `daily` and `twice-daily`**, a multi-run sim, and a calendar report | M | balance and content | F | | "Weeks" can only be planned if the sim measures calendar days, not only game minutes. |
-| 11 | **Segment budgets in `BALANCE.md`** (per act, era, universe, depth), checked by CI on seeds 1 to 3, plus a reveal-gap check (no gap over 45 casual minutes) | M | review and QA | F | ⚑ approve the rule that shipped budgets are fixed | The rule that lets new layers append without rebalancing old ones. |
+| 11 | **Segment budgets in `BALANCE.md`** (per act, era, universe, depth), checked by CI on seeds 1 to 3, plus a reveal-gap check (no gap over 45 casual minutes) | M | review and QA | F | settled: guards from measured pacing, not targets (owner decisions 1 and 6) | The rule that lets new layers append without rebalancing old ones. |
 | 12 | **Extension points**: `layers.ts`, condition vocabulary for content, task interface, data-driven menu tabs, reserved HUD slots (bank, next goal, one spare) | M | Phase 1 code | F | | Room for ideas not yet had, without layout jumps or rule rewrites. |
 | 13 | **Exploit hunter and playtester panel** sessions | M | review and QA | F | approved | Highest value for effort among the approved tools; each exploit leaves a guard. |
 | 14 | **Real-phone playtest** of the current build | S | review and QA | C | ⚑ only the owner has the iPhone | Everything so far is simulated. Taste is the owner's call. |
+
+## The opening pass (founder, 20 Dec 2026)
+
+Before R1's new content. The first hour is the front door (`docs/founder/DIRECTION.md`), and a play-through of the current build found these. Numbered from 61 so earlier ids stay put.
+
+| # | Item | Size | Stream | Kind | Owner | Why it is worth doing |
+|---|---|---|---|---|---|---|
+| 61 | **Slow the opening reveals.** By minute 3 of a fresh game all six gauges, the five-step track and automation are on screen. Spread them so one new thing arrives every few minutes over the first half hour | M | balance and content | C | | "Reveal things slowly" is a pillar, and the opening is where it is broken. It also grows the game before the Machine, as the owner wants. |
+| 62 | **No clipped text at 390×844.** The bench header cuts off "close" and the share label; late-game gauges cut off "water … L/s" and squash "energy". Add a check that fails when a label's text overflows its box | S | review and QA | F | | A clipped close button is a phone bug; the check keeps it from coming back. |
+| 63 | **Readable notes.** The note line under the track is cut off with "…" after one line. Tapping it opens the full note, and the notes log is easy to reach and read | S | lab visuals | F | | Real-world notes and the whisper both live in the notes; today the player cannot read them. |
+| 64 | **Endings in the game's voice.** "The Aligned Bloom" states its meaning in grand terms ("Every green checkmark means what it says"). Rewrite the endings short, dry and calm, leaving room for the ending's small print | S | balance and content | C | | The whisper needs a quiet ending to sit under. |
 
 ## R1: garage to scale-up (Acts I to III)
 
@@ -48,7 +59,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | 15 | **Next-goal line** in a fixed-height slot (Round 4) | S | lab visuals | C | | The cheapest engagement gain the research found; tells the player what to aim for. |
 | 16 | **Milestones and achievements framework**, Stats tab, toasts for milestones (Round 4) | M | balance and content | F | | Collections carry across every reset; the framework is reused by every release. |
-| 17 | **Whisper track and scheduler**: data track, rarity and gap rules, reserved slots (Stats row, ending "Author:", note ticks), denylist check, rate check in the sim | M | balance and content | F | ⚑ approve `WHISPER.md` | The owner's top direction. Building the scheduler early means every release can add lines as data. |
+| 17 | **Whisper track and scheduler**: data track, rarity and gap rules, reserved slots (Stats row, ending "Author:", note ticks), denylist check, rate check in the sim | M | balance and content | F | approved (owner decision 2) | The owner's top direction. Building the scheduler early means every release can add lines as data. |
 | 18 | **First whispers** (Acts I to III, about 6 lines) | S | balance and content | C | | Starts the thread from minute one, as the owner asked. |
 | 19 | **Credits screen and `CREDITS.md`** | S | balance and content | F | | Needed for CC BY (Epoch) and Apache 2.0 (ARC); also carries a whisper. |
 | 20 | **Epoch data script and the training-compute counter**, with milestone notes | M | balance and content | C | | Real history as milestones; planned and approved in `NOTES.md`. |
@@ -110,7 +121,7 @@ flowchart LR
 | 51 | **Header gap** before gauges appear (backlog 6) | S | lab visuals | C | | Looks bare; fill without moving anything. |
 | 52 | **Installable offline app**, fonts in the repo (decision 7) | M | Phase 1 code | F | | Playing offline on a phone suits banked time. |
 | 53 | **Replays**: seed plus actions to a file | M | review and QA | F | | Every bug and exploit becomes a repeatable test. |
-| 54 | **Golden screens** with a pixel-diff library | M | review and QA | F | ⚑ new dependency | Catches look drift across years of changes. |
+| 54 | **Golden screens** | M | review and QA | F | done: `tools/golden.py` with Pillow (test-only, owner approved) | Catches look drift across years of changes. Next: make it a failing check once CI fonts match. |
 | 55 | **Lighthouse and axe in CI** | S | review and QA | F | ⚑ new dependencies | Performance and accessibility on a phone. |
 | 56 | **Sound with ZzFX**, off by default (backlog 7) | S | lab visuals | C | ⚑ new dependency; licence check | Optional polish. |
 | 57 | **More events** from the `CONTENT.md` slate | S each | balance and content | C | | Steady drops between releases. |
