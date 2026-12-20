@@ -124,13 +124,18 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
   else if(kind==='disk'){c.fillStyle=COL.diskBody;c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle=COL.data;c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
   else if(kind==='web'){c.strokeStyle=COL.mu;c.lineWidth=.6;c.beginPath();c.arc(x+2,y+2.5,2,0,7);c.moveTo(x,y+2.5);c.lineTo(x+4,y+2.5);c.moveTo(x+2,y+.5);c.lineTo(x+2,y+4.5);c.stroke();}
   else if(kind==='audit'){c.fillStyle=COL.folder;c.fillRect(x-.5,y+.5,5,4);c.strokeStyle=COL.mu;c.lineWidth=.6;c.strokeRect(x-.5,y+.5,5,4);}}
+/** Small drawn icons over someone who is busy (no emoji: they would come from a system font). */
+export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9;
+  if(icon==='wrench'){c.strokeStyle=COL.metalLight;c.beginPath();c.moveTo(x-2.4,y+2.4);c.lineTo(x+1,y-1);c.stroke();c.beginPath();c.arc(x+1.6,y-1.6,1.4,0,7);c.stroke();}
+  else if(icon==='coffee'){c.fillStyle=COL.paper;c.fillRect(x-2.2,y-1.4,3.6,3.4);c.strokeStyle=COL.paper;c.beginPath();c.arc(x+1.9,y+.3,1,-1.6,1.6);c.stroke();c.fillStyle=COL.brown;c.fillRect(x-1.8,y-1,2.8,.9);}
+  else{c.fillStyle=COL.walnut;c.fillRect(x-2.2,y-2.6,4.4,5.4);c.fillStyle=COL.paper;c.fillRect(x-1.6,y-1.8,3.2,4.2);c.fillStyle=COL.mu;c.fillRect(x-1,y-.8,2,.5);c.fillRect(x-1,y+.6,2,.5);}}
 export function drawPerson(c: Ctx,p: Person){const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(X,Y+4,4,1.6,0,0,7);c.fill();
   c.fillStyle=SHIRT[p.role];rr(c,X-3.3,Y-3+b,6.6,6.5,2.5);c.fill();
   c.fillStyle=p.skin;c.beginPath();c.arc(X,Y-5.2+b,2.7,0,7);c.fill();
   c.fillStyle=p.hair;c.beginPath();c.arc(X,Y-6+b,2.7,Math.PI,0);c.fill();
   drawItem(c,p.carry,X+2.6,Y-1.5+b);
-  if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();c.font='7px sans-serif';c.textAlign='center';c.fillStyle=COL.white;c.fillText(p.icon==='wrench'?'🔧':p.icon==='coffee'?'☕':'📋',X,iy+2.2);c.textAlign='left';}
+  if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();drawIcon(c,p.icon,X,iy-.5);}
   if(p.role==='you'){c.strokeStyle=OR;c.lineWidth=1.2;c.beginPath();c.arc(X,Y-1,8.5,0,7);c.stroke();}}
 export function drawExtras(c: Ctx,now: number){
   faults.forEach(f=>{const p=rackPt(f.i),x=p[0]*TS,y=p[1]*TS-20;c.strokeStyle=(now/250|0)%2?BAD:'rgba(229,83,75,.4)';c.lineWidth=1.5;c.strokeRect(x-6.5,y-1,13,18);});
