@@ -306,6 +306,26 @@ async def frame_time(browser, saves):
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
 
 
+async def campus(browser, saves):
+    """A data hall coming online never moves the auto camera, and tapping one opens the servers sheet."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    before = await p.ev("()=>{const c=__g().cam;return [c.x,c.y,c.s]}")
+    await p.ev("()=>{__g().s.racks=150}")
+    await p.step(120)
+    after = await p.ev("()=>{const c=__g().cam;return [c.x,c.y,c.s]}")
+    if any(abs(a - b) > 0.5 for a, b in zip(before, after)):
+        out.append(f'campus: a data hall coming online moved the camera {before} -> {after}')
+    await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=-40;c.uy=c.y=32*22-60}")
+    await p.step(2)
+    hit = await p.ev(r"""()=>{const c=__g().cam,l=document.getElementById('lc').getBoundingClientRect();
+      const x=(3*22-c.x)*c.s+l.left,y=(35*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""")
+    if hit != 'servers': out.append(f'campus: tapping data hall 1 answers {hit!r}, not the servers')
+    await p.ctx.close()
+    print('ui campus    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -333,6 +353,7 @@ async def run(browser, url=None):
         problems += got
     problems += await camera(browser, saves)
     problems += await traffic(browser, saves)
+    problems += await campus(browser, saves)
     problems += await frame_time(browser, saves)
     for m in problems:
         print('  ' + m)
