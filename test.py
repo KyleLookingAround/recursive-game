@@ -133,6 +133,9 @@ async def main():
         for m in SAVES:
             save = sh('node', STATE, str(m)).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
+        sys.path.insert(0, os.path.join(HERE, 'tests'))
+        import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
+        ok &= await ui_check.run(browser)
         await browser.close()
     golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
     ok &= subprocess.run(golden, cwd=HERE).returncode == 0

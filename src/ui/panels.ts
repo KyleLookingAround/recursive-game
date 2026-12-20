@@ -17,8 +17,9 @@ export let sheet: Sheet | null=null,mcb: (() => void) | null=null;
 export function setSheet(v: Sheet | null){sheet=v;}
 export function setMcb(v: (() => void) | null){mcb=v;}
 
-export let shownAt=0;export function show(h: string){$('sheet').innerHTML=h;if(!$('modal').classList.contains('show'))shownAt=performance.now();$('modal').classList.add('show');}
-export function closeSheet(){$('modal').classList.remove('show');sheet=null;}
+// A sheet keeps the height it opened with while it stays open (new rows scroll inside it), so its header never moves.
+export let shownAt=0;export function show(h: string){const sh=$('sheet'),again=$('modal').classList.contains('show');if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again)sh.style.height=sh.offsetHeight+'px';}
+export function closeSheet(){$('modal').classList.remove('show');$('sheet').style.height='';sheet=null;}
 export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
 export function upRow(key: string){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
 export const ROOMUPS: Record<string, string[]>={data:['curators','license','crawler','dataRoom'],cooling:['chillers','recyc','coolRoom'],grading:['graders','tier','bots','gradingRoom'],servers:['racks','engineers','gpu','serverRoom'],power:['gens','powerRoom'],lounge:['experts'],hall:['improve','fabs','swarm','probes','shells','omega']};
@@ -100,17 +101,17 @@ export const pct=(x: number)=>Math.round(x*100)+'%';
 export const lastLv: Record<number, number>={};
 export function levelUps(G: Derived){built(s).forEach(x=>{const L=G.sd[x.k]!.level;if(lastLv[x.k]!=null&&L>lastLv[x.k]){mon[x.k].flash=2;mon[x.k].x=null;if(!rvQuiet&&L<=4)hint(TK[x.k].name+' reached level '+(L+1)+': harder problems.');}lastLv[x.k]=L;});}
 // resource gauges: value, fill (0..1), warning
-export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean){const el=$(id);el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
 export const shortAt: Record<string, number>={};
 export function short(kind: string,cond: unknown,msg: string){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<120)return;shortAt[kind]=t;hint(msg);}
 export function updGauges(G: Derived){const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
   gauge('rJ',true,pct(jf),jf,jf<.5);
   gauge('rC',!!s.rooms.servers,fmt(Math.min(G.compute,G.demand))+'/'+fmt(G.compute),G.compute?Math.min(G.compute,G.demand)/G.compute:0,G.computeRatio<1);
-  gauge('rS',true,staff(s)+' · $'+fmt(G.wages+G.upkeep),Math.min(1,staff(s)/40),s.unpaid>0);
+  gauge('rS',true,staff(s)+'·$'+fmt(G.wages+G.upkeep)+'/s',Math.min(1,staff(s)/40),s.unpaid>0,s.unpaid>0?'unpaid':'staff');
   const dOn=!!s.rooms.data||G.dNeed>G.dSupply*.6,df=G.dCap?s.data/G.dCap:1,drain=G.dNeed>G.dSupply;
   gauge('rD',dOn,s.data<.5&&drain?'empty':fmt(s.data)+' TB'+(drain?' ▾':' ▴'),df,G.dataEff<1||(drain&&df<.15));
-  gauge('rE',s.racks>0,fmt(G.eDemand)+'/'+fmt(G.eSupply)+' MW',G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
-  gauge('rW',s.racks>0,fmt(G.wDemand)+'/'+fmt(G.wSupply)+' L/s',G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
+  gauge('rE',s.racks>0,fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
+  gauge('rW',s.racks>0,fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
   if(s.firstAuto!=null&&!s.ended){
     short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
@@ -124,13 +125,13 @@ export const TRACK=['train','automate','self-improve','machine','omega'];
 export function updTrack(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});const k=cur+'',memo=updTrack as { k?: string };if(memo.k===k)return;memo.k=k;
   $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
 export function updUI(G: Derived){updReveals(G);levelUps(G);
-  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=(G.income>=0?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income<0);
-  vis($('compBox'),!!s.rv.money);vis($('chipFake'),!!s.rv.fake);vis($('chipR'),!!s.rv.ground);vis($('chipPause'),s.pause>0);vis($('chipUnpaid'),s.unpaid>0);vis($('crunch'),!!s.rv.crunch);
+  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income>=0?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income<0||s.pause>0);
+  vis($('compBox'),!!s.rv.money);vis($('chipFake'),!!s.rv.fake);vis($('chipR'),!!s.rv.ground);vis($('crunch'),!!s.rv.crunch);
   $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>.3);$('Rv').textContent=fmt(s.R);
   unghost($('track'),!!s.rv.money);updTrack(G);unghost($('resbar'),!!s.rv.res);
   updGauges(G);
   $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
   const cb=$<HTMLButtonElement>('crunch');cb.disabled=!G.crunchReady;cb.textContent=s.crunch>0?'Crunching… '+Math.ceil(s.crunch)+'s':s.crunchCd>0?'Crunch in '+Math.ceil(s.crunchCd)+'s':'Crunch';
   const rv=$('revBtn');vis(rv,!ui.open&&s.rounds>=3);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
-  $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'audit the Machine · earns grounding':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
+  $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'audit the Machine: +grounding':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
   if(sheet)updSheet(G);}
