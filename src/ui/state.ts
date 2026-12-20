@@ -22,10 +22,8 @@ export interface UiState { open: boolean; notes: SeenNote[]; }
 /** The game state. Assigned below on load, and replaced by setS() on a reset or a new universe. */
 export let s=null as unknown as State,ui: UiState={open:true,notes:[]};
 export function setS(v: State){s=v;}
-try{const hd=window.claude&&window.claude.hot&&window.claude.hot.data;if(hd&&hd.s&&hd.s.ver>=7&&hd.s.ver<=9){s=upgrade(Object.assign(newState(hd.s.gen),hd.s));ui=Object.assign(ui,hd.ui||{});}}catch(e){}
-try{if(!s){const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.s&&o.s.ver>=7&&o.s.ver<=9){s=upgrade(Object.assign(newState(o.s.gen),o.s));ui=Object.assign(ui,o.ui||{});}}}}catch(e){}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.s&&o.s.ver>=7&&o.s.ver<=9){s=upgrade(Object.assign(newState(o.s.gen),o.s));ui=Object.assign(ui,o.ui||{});}}}catch(e){}
 export const fresh=!s;if(!s)s=newState(0);if(window.__seed!=null)s.rng=window.__seed>>>0; // tests seed the page before load
 s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
 export function save(){try{localStorage.setItem(KEY,JSON.stringify({s:Object.assign({},s,{events:[]}),ui}));localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){}}
-try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>({s:Object.assign({},s,{events:[]}),ui}));}catch(e){}
 export function sd(k: number): StationDerived | null {return derive(s).sd[k];}
