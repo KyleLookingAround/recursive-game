@@ -52,6 +52,15 @@ test('Protein folding folds its own sensors: grounding, and a wet lab that drink
   assert.ok(G.wDemand > Go.wDemand, 'the wet lab draws water');
 });
 
+test('Drawing draws its own images: less data, more pressure', () => {
+  const off = lab(3), on = lab(3); for (const s of [off, on]) { s.st[6].built = true; s.st[6].T = D(1e12); s.st[6].agents = 4; s.st[6].res = 2; }
+  off.st[6].auto = 2; on.st[6].auto = 3;
+  const Go = L.derive(off), G = L.derive(on);
+  assert.ok(G.sd[6]!.pressure / Go.sd[6]!.pressure > 1.4 * 1.1, 'its pictures drift toward its own style');
+  const keep = L.LOOP.drawData; L.LOOP.drawData = 0; const without = L.derive(on).dNeed; L.LOOP.drawData = keep;
+  assert.ok(G.dNeed < without, 'it needs less data');
+});
+
 test('the echo fires when the loop starts', () => {
   const s = lab(2), t = { on: 'roomLoop', room: 'maze' } as const;
   assert.ok(!triggered(t, s, L.derive(s), {})); s.st[0].auto = 3; assert.ok(triggered(t, s, L.derive(s), {}));

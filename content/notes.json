@@ -19,6 +19,8 @@
      "text": "Block towers built a crane to build its towers. The crane is better at towers than the towers are."},
     {"id": "loopFold", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "fold"},
      "text": "Protein folding is designing the sensors that grade protein folding."},
+    {"id": "loopDraw", "kind": "story", "since": "R1", "when": {"on": "roomLoop", "room": "draw"},
+     "text": "Drawing makes its own pictures to learn from. They are starting to look like each other."},
     {"id": "money", "kind": "story", "since": "R0", "when": {"any": [{"on": "roundsGraded", "gte": 2}, {"on": "money", "gte": 40}]},
      "text": "Real progress pays. The lab has a little money now."},
     {"id": "hire", "kind": "story", "since": "R0", "when": {"on": "hired", "staff": "res", "gte": 1},

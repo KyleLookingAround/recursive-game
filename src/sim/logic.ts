@@ -211,9 +211,12 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
  *   draws power (+1 MW per depth); the bench shows the crane, which may still be holding the top block.
  * - Protein folding (5) folds the proteins of the lab's own sensors: +0.02 grounding/s per depth, and the wet lab
  *   draws water (+2% of the lab's water demand per depth); the bench shows the fold and the sensor slot it must fit.
+ * - Drawing (6) draws its own training images: its runs need less data (−4% per depth), but its pictures drift toward
+ *   its own style and teach shortcuts (+5% pressure per depth, so collapse shows there sooner); the bench shows its
+ *   last image beside the new one.
  */
 export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
-  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1, foldGround: 0.02, foldWater: 0.02 };
+  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1, foldGround: 0.02, foldWater: 0.02, drawData: 0.04, drawPress: 0.05 };
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
@@ -289,7 +292,7 @@ export function derive(s: State): Derived {
   G.demand = G.demandAgents; G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1;
   // stations, and each room's own loop (LOOP): dl[k] is room k's depth
   const dl = G.loops = s.st.map(loopDepth), dMaze = dl[0], dSort = dl[1];
-  const dataNeed = (k: number) => k === 2 ? 1 + LOOP.arithData * dl[2] : 1; // a room's data per run, from its loop
+  const dataNeed = (k: number) => k === 2 ? 1 + LOOP.arithData * dl[2] : k === 6 ? 1 - LOOP.drawData * dl[6] : 1; // a room's data per run, from its loop
   const pre = s.st.map(x => {
     if (!x.built) return null;
     const lt = x.T.add(1).log10(), D = { lt } as StationDerived, Tc = Math.min(toNum(x.T), T_FAST); // agents and the room multiplier stop speeding up at T_FAST
@@ -302,7 +305,7 @@ export function derive(s: State): Derived {
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1);
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
-      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1) * (x.k === 4 ? 1 + LOOP.circPress * dl[4] : 1);
+      * (x.k === 0 ? 1 + LOOP.mazePress * dMaze : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dSort : 1) * (x.k === 4 ? 1 + LOOP.circPress * dl[4] : 1) * (x.k === 6 ? 1 + LOOP.drawPress * dl[6] : 1);
     D.f = D.S / (D.S + D.pressure);
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);
