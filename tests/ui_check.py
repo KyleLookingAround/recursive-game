@@ -1258,6 +1258,55 @@ async def why_disabled(browser, saves):
     return out
 
 
+async def reveal_tell(browser, saves):
+    """The catch reveal shows the tell (founder's play review, 21 Dec 18:11, brief K): on a gone card the stamp and the
+    truth sit in the header strip, never over the run's drawing (where the red mark of the cheat is), for every cheat
+    kind in Mazes, Arithmetic and Sorting; the rule line changes to the next room only once the old card has gone; and
+    the first maze cards draw a crossed wall over the path, not under it."""
+    out = []
+    p = await open_page(browser, None, saves[90], True)
+    ks = {t: await p.ev(f"()=>__taskK('{t}')") for t in ('maze', 'arith', 'sort')}
+    cases = [('maze', 'phase', 0), ('maze', 'diag', 2), ('arith', 'same', 0), ('arith', 'copy', 1), ('arith', 'off', 2),
+             ('sort', 'short', 0), ('sort', 'dup', 1), ('sort', 'alien', 2)]
+    for tid, kind, sub in cases:
+        for call in ('bHack', 'bReal'):
+            await p.step(240)
+            if not await p.ev(f"()=>__benchCard({ks[tid]},'{kind}',{sub})"):
+                out.append(f'tell: no {tid} {kind} card'); continue
+            await p.step(4)
+            await p.ev(f"()=>document.getElementById('{call}').click()")
+            await p.step(10)  # the card has settled with the truth on it
+            b = await p.ev("()=>__revealBoxes()")
+            if not b.get('run') or not b.get('stamp') or not b.get('truth'):
+                out.append(f'tell: {tid} {kind} ({call}): no reveal drawn ({b})'); continue
+            for what in ('stamp', 'truth'):
+                if overlap(b[what], b['run']): out.append(f"tell: {tid} {kind} ({call}): the {what} {[round(v) for v in b[what]]} covers the run {[round(v) for v in b['run']]}")
+            if overlap(b['stamp'], b['truth']): out.append(f'tell: {tid} {kind} ({call}): the stamp and the truth overlap')
+            await p.ev("()=>__revealClear()")
+    # the rule line: the first card's room until that card has gone, then the next card's
+    await p.step(240)
+    await p.ev(f"()=>__benchRound([{ks['maze']},{ks['arith']}])"); await p.step(4)
+    rule = "()=>document.getElementById('rules').textContent"
+    r0 = await p.ev(rule)
+    await p.ev("()=>document.getElementById('bReal').click()"); await p.step(3)
+    r1, fl = await p.ev(rule), (await p.ev("()=>__revealBoxes()"))['flying']
+    if not r0.startswith('Mazes'): out.append(f'tell: a maze card shows the rule {r0!r}')
+    if fl and r1 != r0: out.append(f'tell: the rule line changed to {r1!r} while the maze card was still on screen')
+    await p.step(90)
+    r2 = await p.ev(rule)
+    if not r2.startswith('Arithmetic'): out.append(f'tell: once the maze card had gone, the rule line reads {r2!r}')
+    # the first maze cards: every crossed wall shows over the path
+    for _ in range(6):
+        m = await p.ev("()=>__mazeTell(0)")
+        if not m: out.append('tell: no early maze card walks through a wall'); break
+        hx = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+        for g in m['got']:
+            if math.dist(hx(g), hx(m['wall'])) > 60: out.append(f"tell: an early maze card draws its path over the wall it crosses ({g}, wall {m['wall']})")
+    await p.ctx.close()
+    print('ui tell      ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*10)/10)}"
 PUT_AWAY = "()=>{for(let i=0;i<5;i++){const b=document.getElementById('mOk');if(b)b.click();else closeSheet();}}"
 
@@ -1680,7 +1729,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, evals_office, why_disabled, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, evals_office, why_disabled, reveal_tell, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

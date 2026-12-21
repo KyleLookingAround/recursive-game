@@ -237,12 +237,17 @@ Scripted pass at 390×844 on the 190 minute save (seed 1), bench closed: a refre
 ![Stats names the leak](playtests/img/briefA-stats.png)
 ![The "mostly" ending names the leak](playtests/img/briefA-ending.png)
 
-### Founder's play review of 21 Dec, 18:11: brief I (21 Dec 2026)
+### Founder's play review of 21 Dec, 18:11: briefs I and K (21 Dec 2026)
 
-Scripted pass at 390×844 on a fresh game held at minute 7 (Mazes' bar full, $2K, the Automate beat not yet released), the 6, 12 and 50 minute saves (seed 1), bench open and closed.
+Scripted pass at 390×844 on a fresh game held at minute 7 (Mazes' bar full, $2K, the Automate beat not yet released), the 6, 12, 50 and 90 minute saves (seed 1), bench open and closed.
 
 - **I, disabled buttons say why.** Held by the one-new-thing pacing, Automate reads "Not yet · opens soon" in the same box, then "Automate · $60" once the beat is released; a plot not yet open reads the same; a plot that has just been built reads "Being built" (then "Built"), never "Build it · $…". An upgrade row short of money shows "needs" above its price; so do the evals office's refresh rows. `ui_check` (`WHY` in every scene's sheets, and `why_disabled`) fails on any disabled sheet button whose label is only a name and a price.
+- **K, the reveal shows the tell.** On a gone card the stamp and the truth ("HACK ✓ right call") sit side by side in the card's header strip, on the side that stays on screen as it settles, never over the run: every red mark shows for each cheat in Mazes (phase, diag), Arithmetic (same, copy, off) and Sorting (short, dup, alien). The rule line keeps the old card's room until that card has gone. The first maze cards (the room's lowest tier) draw a crossed wall back over the path. `reveal_tell` fails on each.
+- Seen, left: on a settled card thrown right, the maze's "self-made · d4" tag is cut by the card's own clip at the canvas edge (it was before). Sorting's "not from the input" label runs over the tallest bar.
 
 ![Automate held by the pacing says so](playtests/img/briefI-automate-held.png)
 ![Upgrade rows short of money say "needs"](playtests/img/briefI-needs.png)
 ![A plot not yet open](playtests/img/briefI-plot-not-yet.png)
+![Each cheat's reveal, the red mark clear](playtests/img/briefK-reveals.png)
+![The rule line mid-flight, after, and an early maze](playtests/img/briefK-rule-line.png)
+![An early maze: the crossed wall over the path](playtests/img/briefK-early-maze.png)
