@@ -26,16 +26,16 @@ About 50 real minutes, two browsers on a busy machine. The clock ran on between 
 
 ## 1. The player who never refreshes: rules pass, screen fails
 
-- **Live:** The Long Negotiation in both runs to the ending, honesty 83% (needs 85%), "Leaked tests took 14 points off your honesty… Without them, this run would have been honest". The player who refreshed got The Aligned Bloom at 89%.
+- **Live:** The Long Negotiation, honesty 83% (needs 85%), in the run from the 187 save, twice over its last era; the first run's ending was closed by the shopping script before it could be read, but Stats agrees (83%). The ending says "Leaked tests took 14 points off your honesty… Without them, this run would have been honest". The player who refreshed got The Aligned Bloom at 89%.
 - **Sims:** idle, casual and active (80% and 90% calls), seeds 1 to 3: 12 of 12 miss it when never refreshing (75 to 83%), 12 of 12 are honest when refreshing (87 to 95%).
-- **Can they tell why?** Stats says so (83% · min 85%, leaked tests 14%), and so does the evals sheet ("off honesty now 20.6 points"). The ending says so too, but **off the screen**: in all four runs to an ending its sheet opened 201 px tall with 530 to 605 px of text. The leak line and both buttons are below the fold, and nothing says it scrolls. The Omega sheet comes up first, is replaced after 0.4 s (never readable), and passes on its height.
+- **Can they tell why?** Stats says so (83% · min 85%, leaked tests 14%), and so does the evals sheet ("off honesty now 20.6 points"). The ending says so too, but **off the screen**: in all three endings seen its sheet opened 201 px tall with 530 to 605 px of text. The leak line and both buttons are below the fold, and nothing says it scrolls. The Omega sheet comes up first, is replaced after 0.4 s (never readable), and passes on its height.
 - The record chip's sheet lists cheats passed, audits and crunches, but not the leak, and that is the chip that turns red.
 
 ![The ending as it opens, bench closed and open](img/round9b-ending.png)
 
 ## 2. The leak hint: pass
 
-- First at 154 and 152, before the Machine (194 and 199), with 40 to 60% judged; three and four times before the Machine, about 15 game minutes apart.
+- First at 154 and 152, before the Machine (194 and 199), while the judging hints were showing too; three and four times before the Machine, about 15 game minutes apart.
 - A tap opens the evals office's sheet with the camera on the office, whole in view after closing.
 - The "leak" badge sits still, says one word and goes quiet once tapped, until another set passes half. It helps and doesn't nag. But see 3 for what the tap does to the camera.
 - The sheet opened scrolled past its own title: a sheet keeps the scroll of the last one.
@@ -45,7 +45,7 @@ About 50 real minutes, two browsers on a busy machine. The clock ran on between 
 ## 3. Graduation shows: pass until a badge is tapped
 
 - **Automatic camera:** all seven shows were in view by mid-show, bench open and closed at ×5 and open at ×20. (Sorting's conveyor is 20 tiles tall, so with the bench open 28% of it fits.)
-- **After a tap on the edge badge:** none of the shows it was measured on. Two of two were off the screen with the camera parked on the evals office. The tap sets the player's own camera, which nothing but Fit ends, so following the arrow from condition 2 costs every later show.
+- **After a tap on the edge badge:** shows are missed. Two of two were off the screen with the camera parked on the evals office; in an earlier run, left where a badge had put it, five of seven were. The tap sets the player's own camera, which nothing but Fit ends, so following the arrow from condition 2 costs every later show.
 - **The ready room is named:** "Next goal: graduate Mazes, $10.0B: you can afford it now"; a tap opens Mazes with the row in view.
 - **Welcome or annoying?** Welcome at ×5: about 4 s away, 18 s apart, and the bench never moves. At ×20 a show comes every 8 s, so the camera is away over half the time and the lab can't be used. Spreading the graduations (brief R) would fix it.
 
