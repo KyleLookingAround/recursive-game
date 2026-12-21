@@ -1502,7 +1502,40 @@ async def grad_queue(browser, saves):
         if (await p.ev("()=>__gradMap()"))['fx'][k] >= 0 or not (await p.ev("()=>__gradMap()"))['shown'][k]: out.append('grad queue (panned): the show did not play')
         await p.ctx.close()
         return out
-    got = await asyncio.gather(one(True), one(False), panned())
+    async def after_badge(bench):
+        """Round 9b, must-fix 2: a tap on the "leak" badge is a timed look that goes home, so the two rooms that
+        graduate after it (one at once, during the look; one later) still have their shows on the screen."""
+        out, where = [], f'grad queue (after a badge tap, bench {"open" if bench else "closed"})'
+        o = json.loads(saves[240]); s = o['s']; s['rooms']['evals'] = 1; s['rv']['evals'] = True; s['c'] = '1'  # poor: no plot to build takes the badge
+        s['leak'] = [0.1 if x['built'] else 0 for x in s['st']]
+        p = await open_page(browser, None, json.dumps(o), bench)
+        await no_toast(p); home = await p.ev(CAM)
+        await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0);s.leak[s.st.findIndex(x=>x.built)]=0.9}"); await p.step(120)
+        e = await p.ev(EDGE)
+        if not e or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
+            await p.ctx.close(); return [f'{where}: no "leak" badge to tap ({await p.ev("()=>__edge()")})']
+        await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(90)
+        if not await whole_in_view(p, 'evals'): out.append(f'{where}: the tap did not show the evals office')
+        plots = (await p.ev("()=>__gradMap()"))['plots']
+        ids = await p.ev("()=>__g().s.st.map(x=>x.id)")
+        for room in ('circuit', 'code'):  # the fab on the campus, the CI booth on the west lawn
+            k = next(i for i, x in enumerate(ids) if x.startswith(room))
+            await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); seen = False
+            for _ in range(80):
+                await p.step(6); m = await p.ev("()=>__gradMap()")
+                if m['fx'][k] >= 1.8:
+                    pl = plots[k]; r, v = await p.ev(ROOMRECT, {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}), await p.ev(VISIBLE)
+                    a = max(0, min(r[0] + r[2], v[2]) - max(r[0], v[0])) * max(0, min(r[1] + r[3], v[3]) - max(r[1], v[1]))
+                    seen = seen or a >= 0.7 * r[2] * r[3] or a >= 0.3 * (v[2] - v[0]) * (v[3] - v[1])
+                if m['shown'][k] and m['fx'][k] < 0: break
+            if not seen: out.append(f'{where}: the {ids[k]} show played off the screen')
+            await p.step(700)  # past any look and its toast
+        await no_toast(p)
+        if await p.ev("()=>!!__g().cam.user"): out.append(f'{where}: the tap left the camera the player\'s')
+        elif any(abs(a - b) > 1 for a, b in zip(await p.ev(CAM), home)): out.append(f'{where}: the camera did not come home ({home} -> {await p.ev(CAM)})')
+        await p.ctx.close()
+        return out
+    got = await asyncio.gather(one(True), one(False), panned(), after_badge(True), after_badge(False))
     out = [o for g in got for o in g]
     print('ui grad queue ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1670,7 +1703,7 @@ async def evals_office(browser, saves):
         await p.ev("()=>closeSheet()"); await p.step(30)
         if not await whole_in_view(p, 'evals'): out.append('evals office: the office is not in view when its sheet closes after the hint')
     await p.ctx.close()
-    # and the edge badge leads there while a set is past EVALS.warn: "leak", a tap shows the office, Fit comes home and
+    # and the edge badge leads there while a set is past EVALS.warn: "leak", a tap shows the office for a look, the camera comes home and
     # the badge rests until another set crosses the line
     o = json.loads(saves[190]); o['s']['c'] = '1'
     p = await open_page(browser, None, json.dumps(o), False)
@@ -1682,7 +1715,9 @@ async def evals_office(browser, saves):
     else:
         await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(120)
         if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the leak badge did not show the office')
-        await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
+        if await p.ev("()=>!!__g().cam.user"): out.append('evals office: a tap on the leak badge took the camera from the game (round 9b, must-fix 2)')
+        await p.step(660); await no_toast(p)  # the look (10 s) is over
+        if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the leak badge\'s look')
         if await p.ev("()=>__edge()") == 'evals': out.append('evals office: the leak badge came back after it was followed')
         await p.ev("()=>{const s=__g().s;const k=s.st.findLastIndex(x=>x.built);s.leak[k]=0.9}"); await p.step(120)
         if await p.ev("()=>__edge()") != 'evals': out.append('evals office: no leak badge when a second set crossed EVALS.warn')
