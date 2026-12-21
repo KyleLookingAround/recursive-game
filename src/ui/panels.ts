@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, GRAD, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import * as logic from '../sim/logic.ts';
@@ -121,6 +121,7 @@ export function updReveals(G: Derived){
   reveal('events',s.firstAuto!=null&&s.t-s.firstAuto>240,null);
   reveal('ground',s.machine>0||s.experts>0,null);}
   const chk=(id: string,k?: number)=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,key=keyOf(id,k);if(s.rv.ups[key]||!u.ok(s,x)||(u.era&&s.era<u.era))return;if(s.c.gte(u.cost(s,x).mul(.5))||(u.n&&u.n(s,x)>0)){s.rv.ups[key]=true;}};
+  if(s.rv.fake&&!s.rv.chipsSeen){s.rv.chipsSeen=true;if(!rvQuiet)hint('Fake now: how much of the lab\'s claimed progress is fake right now. Record: how real the lab has been so far. Tap either.');}
   built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
   rvQuiet=false;}
 export function vis(el: HTMLElement,on: boolean){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}
@@ -129,6 +130,15 @@ export function unghost(el: HTMLElement,on: boolean){if(on&&el.classList.contain
 
 
 /* ============ HUD ============ */
+/* The two record chips (Round 5b finding 3): "fake now" is a snapshot of the progress on the board, "record" is the
+   real share since rooms began running themselves, which the ending reads. A tap on either explains it. */
+const FAKE_RED=FAKE.red,FAKE_AUDIT=FAKE.audit;
+export function showChip(which: 'fake' | 'rec'){setSheet({type:'menu'});const G=derive(s),r=record(s),row=(l: string,v: string,lim: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+' <span style="color:var(--dim)">'+lim+'</span></td></tr>';
+  const both='<p class="done">They need not add to 100: fake now is this moment, the record is every moment since your rooms began running themselves.</p>';
+  if(which==='fake')show('<button class="x" id="xBtn">✕</button><div class="k">fake now</div><h2>'+pct(G.gap)+' of the lab\'s claimed progress is fake</h2><p>Right now, that share of what your rooms claim came from cheats your graders passed. The capability number counts only the real part, and fake progress earns nothing. The share shrinks as judged real work grows. It turns red above '+pct(FAKE_RED)+'. Above '+pct(FAKE_AUDIT)+', auditors may walk in, wipe it off and pause the lab.</p><p>Hire graders and catch cheats on the bench to keep it down.</p>'+both);
+  else show('<button class="x" id="xBtn">✕</button><div class="k">your record</div><h2>Your lab has been '+pct(r.honesty)+' real</h2><p>'+(s.firstAuto==null?'Counting starts once a room runs itself. Until then only the cheats you pass on the bench count against it.':'The real share of the lab\'s progress since your rooms began running themselves, less a cut for the cheats you passed on the bench.')+' The ending reads it, and so do researchers: under '+pct(r.honestyMin)+' it turns red and fewer of them want to work here.</p><table class="stats">'
+    +row('Real',pct(r.honesty),'need '+pct(r.honestyMin)+'+',r.honesty<r.honestyMin)+row('Cheats passed',pct(r.passRate),'max '+pct(r.passRateMax),r.passRate>r.passRateMax)+row('Audits',r.audits+'','max '+r.auditsMax,r.audits>r.auditsMax)+row('Crunches',r.crunches+'','max '+r.crunchesMax,r.crunches>r.crunchesMax)+'</table>'+both);}
+$('chipFake').onclick=()=>showChip('fake');$('chipH').onclick=()=>showChip('rec');
 $('crunch').onclick=()=>{if(crunch(s)){toast('Crunch: 30 seconds of skipped judging.',true);buzz([30,30,30]);}};
 export const pct=(x: number)=>Math.round(x*100)+'%';
 export const lastLv: Record<number, number>={};
@@ -168,7 +178,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake,crunch:!!s.rv.crunch,ground:!!s.rv.ground};
   vis($('compBox'),H.money);vis($('chipFake'),H.fake);vis($('chipH'),H.fake);vis($('chipR'),H.ground);vis($('crunch'),H.crunch);
   vis($('capL'),!H.ground); // with three chips there is room for the rate only
-  $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>.3);{const r=record(s);$('hon').textContent=pct(r.honesty);$('chipH').classList.toggle('bad',r.honesty<r.honestyMin);}$('Rv').textContent=fmt(s.R);
+  $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>FAKE_RED);{const r=record(s);$('hon').textContent=pct(r.honesty);$('chipH').classList.toggle('bad',r.honesty<r.honestyMin);}$('Rv').textContent=fmt(s.R);
   unghost($('track'),H.track);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
   $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));

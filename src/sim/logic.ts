@@ -674,7 +674,7 @@ export function tick(s: State, dt: number) {
   s.R += G.groundRate * dt;
   if (s.firstAuto != null && !s.ended) { s.hon += (prox.gt(0) ? real.div(prox).toNumber() : 1) * dt; s.honT += dt; }
   const T = totT(s), P = totP(s), gap = P.gt(0) ? P.sub(T).div(P).toNumber() : 0;
-  if (P.gt(60) && s.grace <= 0 && gap > 0.4 && rand(s) < (gap - 0.4) * 0.4 * dt) audit(s, false);
+  if (P.gt(60) && s.grace <= 0 && gap > FAKE.audit && rand(s) < (gap - FAKE.audit) * 0.4 * dt) audit(s, false);
   if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r: { rsi?: 'grounded' | 'drift' | 'lucky' } = {};
       if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
       else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
@@ -685,6 +685,8 @@ export function tick(s: State, dt: number) {
 }
 // ---- the record and the ending ----
 /** Limits for the honest ending, and where the record turns to fooled. Shown to the player through record(). */
+/** Fake progress on the board (derive().gap): the HUD chip turns red above `red`; above `audit`, auditors may walk in. */
+export const FAKE = { red: 0.3, audit: 0.4 };
 export const HONEST = { share: 0.85, passRate: 0.4, audits: 5, crunches: 2, minShown: 50 };
 export const FOOLED = { share: 0.65, audits: 20, crunches: 10 };
 /** The share of the lab's progress that was real, measured tick by tick. */

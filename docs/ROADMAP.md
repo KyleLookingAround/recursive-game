@@ -49,6 +49,10 @@ From `docs/playtests/round5-summary.md`:
 - **Founder brief 5, end the list honestly past the ending:** done. A Machine level or era building whose next step adds under ×1.01 is complete (`complete()` in `src/sim/logic.ts`), not for sale, and folds into one dim line on the Machine's sheet; rows still for sale show the next step to two decimals. Guards: `tests/complete.test.ts` and `honest end` in `test.py` (600-minute save). No new keep-going content.
 - **Sorting's bench tell:** done. Half its honest runs are drawn plain, as Circuits does; `ui styles` in `tests/ui_check.py` fails if any looping room draws honest runs and cheats in its loop style at rates more than 10 points apart (`__benchStyles`).
 
+## Round 5b fixes, balance and content (`docs/playtests/round5b-early.md`)
+
+- **3. The honesty chip doesn't explain itself:** done. The chips read `fake now 16%` (the share of the lab's claimed progress that is fake at this moment) and `record 68%` (how real the lab has been since rooms began running themselves, less a cut for passed cheats: what the ending reads). When they first appear a one-time hint names both; a tap on either opens a short sheet: fake now says what it is, when it turns red (30%) and when auditors may come (40%, `FAKE` in `src/sim/logic.ts`); record lists real share, cheats passed, audits and crunches beside their limits, and both say why the two need not add to 100. Fixed widths (98, 86 and 112 px with grounding), so nothing moves; 44 px tap targets. Guard: `ui chips` in `tests/ui_check.py`, and both chips in the scenes' box and tap checks.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

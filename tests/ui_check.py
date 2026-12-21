@@ -86,7 +86,7 @@ TAPS = r"""(ids) => {
 }"""
 
 BOXES = r"""() => { const o = {};
-  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipR', '#crunch', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
+  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#chipR', '#crunch', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
   for (const s of sel) document.querySelectorAll(s).forEach((e, i) => { if (e.closest('.hid') || !e.getClientRects().length) return;
     const r = e.getBoundingClientRect(); o[s + ':' + i] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); });
   return o; }"""
@@ -211,7 +211,7 @@ async def scene(browser, url, name, save):
         await p.step(20)
         problems += [f'{where}: {m}' for m in await p.ev(CLIP, HUD)]
         problems += [f'{where}: {m}' for m in sorted(set(canvas_problems(await p.ev(CANVAS_TEXT))))]
-        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn'])]
+        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn', 'chipFake', 'chipH'])]
         gap = await p.ev(HEADER)
         if gap is not None and gap < 8:
             problems.append(f'{where}: bench header title and close label are {gap:.0f} px apart')
@@ -436,6 +436,42 @@ async def early_return(browser, saves):
     out += [f'early return: {m}' for m in await p.ev(CLIP, HUD)]
     await p.ctx.close()
     print('ui return    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def record_chips(browser, saves):
+    """Round 5b finding 3: the fake-now and record chips appear together with a one-time note naming both, a tap on
+    either opens a sheet that explains it, and neither chip changes size or moves whatever its number or colour."""
+    out = []
+    p = await open_page(browser, None, saves[18], False)
+    await p.ev("()=>{const s=__g().s;s.rv.fake=true;delete s.rv.chipsSeen}")
+    toasts = []
+    for _ in range(12):  # the fake beat's own hint comes first; this note waits its turn in the hint queue
+        await p.step(40)
+        toasts.append(await p.ev("()=>document.getElementById('toast').textContent"))
+    got = await p.ev("()=>({vis:['chipFake','chipH'].map(i=>!document.getElementById(i).closest('.hid'))})")
+    got['toast'] = ' | '.join(dict.fromkeys(toasts))
+    if not all(got['vis']):
+        out.append(f"chips: fake now and record are not both shown once fake progress is revealed ({got['vis']})")
+    if 'Fake now' not in got['toast'] or 'Record' not in got['toast']:
+        out.append(f"chips: no one-time note names both chips when they appear (toast {got['toast']!r})")
+    base = await p.ev(BOXES)
+    for js in ("s.st.forEach(x=>x.P=x.T.mul(20))", "s.hon=0.2*s.honT;s.stats.hacksPassed=s.stats.hacksShown", "s.st.forEach(x=>x.P=x.T)"):
+        await p.ev("()=>{const s=__g().s;" + js + "}")
+        await p.step(20)
+        out += [f'chips: {js}: {d}' for d in diff(base, await p.ev(BOXES))]
+        out += [f'chips: {js}: {m}' for m in await p.ev(CLIP, HUD)]
+    for chip, k in (('chipFake', 'fake now'), ('chipH', 'your record')):
+        await p.ev(f"()=>document.getElementById('{chip}').click()")
+        await p.step(4)
+        got = await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''")
+        if got != k:
+            out.append(f'chips: a tap on {chip} does not open the {k!r} sheet (got {got!r})')
+        out += [f'chips: {chip} sheet: {m}' for m in await p.ev(CLIP, ['#sheet'])]
+        await p.ev("()=>closeSheet()")
+        await p.step(2)
+    await p.ctx.close()
+    print('ui chips     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -804,6 +840,7 @@ async def run(browser, url=None):
         problems += got
     problems += await camera(browser, saves)
     problems += await early_return(browser, saves)
+    problems += await record_chips(browser, saves)
     problems += await overlays(browser, saves)
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
