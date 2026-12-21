@@ -62,7 +62,8 @@ function rand(s) {                       // advances s.rng; returns [0, 1)
 | Golden screens | The look drifting unnoticed | `tools/golden.py`; report-only in CI (fonts differ) |
 | Fixture saves | An old save failing to load | `tests/saves.test.js` |
 | CI | All of the above being forgotten | `.github/workflows/check.yml` |
-| Text overflow | Labels clipped or cut off on a phone (seen: bench header, late-game gauges) | Missing: see the founder's review of 20 Dec 2026 |
+| Text overflow | Labels clipped or cut off on a phone (seen: bench header, late-game gauges) | In: `tests/ui_check.py` (page text and canvas text) |
+| Caught errors | A bug swallowed by a `try`/`catch` that nobody hears (Round 5: a tower screen threw every session, unnoticed) | Every browser check fails on a page error or a `console.error`. A `catch` around game code reports with `reportErr()`, never only a toast or nothing; a `catch` is silent only around a browser API that may be missing (vibrate, clipboard, storage) |
 
 How browser checks stay reliable:
 
@@ -120,6 +121,7 @@ This is how Window Seat runs. Recursive needs only part of it: see the plan.
 - **Limits:** about four streams at once. Beyond that, branches drift apart faster than they can be merged.
 - **Worktrees live outside the main checkout.** A worktree nested inside another checkout picks up that checkout's `package.json` and `node_modules`. On 20 Dec 2026 the main checkout gained `"type": "module"` mid-port, and every nested worktree's Node tests broke with `require is not defined`. Create worktrees beside the repo (for example `../recursive-<stream>`), or run the checks from a clean copy (`git archive HEAD | tar -x -C <dir>`).
 - **Branch from the current tip.** A stream starts from the coordinator's latest green branch, and rebases on it before asking to merge, so it never works against notes or guards that have since moved.
+- **A rule the player can feel lands with its drawing.** A rules change that moves a number the player sees (a gauge, a price, a rate) reaches `main` together with what shows its cause in the lab, or switched off until then. A rule the player has to choose (a new button) may wait in the sim, unreachable, until its screen exists. Seen 21 Dec 2026: weather was merged changing the water supply, with no rain drawn.
 - **Schema before content.** When content is written as data in parallel with code, agree the data shape first (a short typed file or schema both sides use), so neither side builds against a guess.
 - **Shared files are the enemy.** One 79 KB `ui.html` edited by three streams means conflicts every day. Split files along ownership lines before going parallel.
 
