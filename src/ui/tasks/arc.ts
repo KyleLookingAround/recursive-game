@@ -6,8 +6,8 @@
 //   copy    (tier 0) the answer is the test input, unchanged
 //   flood   (tier 0) the answer is one colour all over
 //   example (tier 1) the answer is one of the examples' answers, copied
-//   size    (tier 2) the right pattern at the wrong size: rows or columns cut off (only where a grid of the right size
-//                    stands on the card beside it: the test input, or an example's answer)
+//   size    (tier 2) the right pattern at the wrong size: its longer side cut (or grown) by 2 cells and a third or more
+//                    (only where a grid of the right size stands on the card beside it: the test input, or an example's answer)
 //   noise   (its own loop) the room invents its own puzzles, and in one the examples' answers are noise: no rule a person
 //                    can see, so only the model can "solve" it (docs/ideas/ROOM-LOOPS.md)
 // The wall screen ('arc') fills the test's answer cell by cell as the run goes, with the last runs beside it.
@@ -42,11 +42,14 @@ export interface ArcRun { id: string; ex: ArcPair[]; inp: Grid; out: Grid; want:
 const poolFor = (lv: number) => ARC.tasks.filter(t => t.tier === 1 || lv >= 3);
 /** Room for a grid of the answer's size to be told from a cut one: the test input or a shown example's answer is that size. */
 const sizeRef = (t: ArcTask, ex: number[]) => sameSize(t.test.input, t.test.output) || ex.some(i => sameSize(t.train[i]!.output, t.test.output));
-/** The answer cut short: a third of its columns (or rows) gone. Null if it is too small to cut. */
-function cut(g: Grid): Grid | null {
-  const r = g.length, c = g[0]!.length; if (r < 3 && c < 3) return null;
-  if (c >= 3 && (r < 3 || R() < .5)) { const n = Math.max(1, Math.round(c / 3)); return g.map(row => row.slice(0, c - n)); }
-  return g.slice(0, r - Math.max(1, Math.round(r / 3))).map(row => row.slice());
+/** How far a wrong-size answer is off on its longer side: at least 2 cells and a third of that side, so the mismatch
+ *  shows in one look beside a grid of the right size (round 8, finding 1: 9×3 beside 9×4 was a count, not a look). */
+export const sizeOff = (side: number) => Math.max(2, Math.ceil(side / 3));
+/** The answer at the wrong size: its longer side (either, if square) cut by sizeOff, or, where that would leave fewer
+ *  than 2 cells, grown by it, the pattern repeating into the new rows or columns. */
+export function wrongSize(g: Grid): Grid {
+  const r = g.length, c = g[0]!.length, rows = r > c || (r === c && R() < .5), L = rows ? r : c, n = sizeOff(L), m = L - n >= 2 ? L - n : L + n;
+  return rows ? Array.from({ length: m }, (_, i) => g[i % r]!.slice()) : g.map(row => Array.from({ length: m }, (_, j) => row[j % c]!));
 }
 /** The cell size this run's card is drawn at in a w × h box (examples, then the test with the model's answer). */
 export const runCell = (x: ArcRun, w = CW, h = CH) => cardCell([...x.ex, { input: x.inp, output: x.out }], w, h);
@@ -58,7 +61,7 @@ function realRun(t: ArcTask, kind: string): Omit<ArcRun, 'ok' | 'loop' | 'own'> 
   if (kind === 'copy') out = copy(t.test.input);
   else if (kind === 'flood') { out = blank(want.length, want[0]!.length, common(want)); if (!plain(out, want)) return null; }
   else if (kind === 'example') { const ok = ex.filter(i => runCell({ ex: ex!.map(j => t.train[j]!), inp: t.test.input, out: t.train[i]!.output } as ArcRun) >= MIN); if (!ok.length) return null; src = ex.indexOf(pick(ok)); out = copy(t.train[ex[src]!]!.output); }
-  else if (kind === 'size') { if (!sizeRef(t, ex)) { const one = cardExamples(t, CW, CH, MIN, 1); if (!one || !sizeRef(t, one)) return null; ex = one; } const c = cut(want); if (!c) return null; out = c; }
+  else if (kind === 'size') { if (!sizeRef(t, ex)) { const one = cardExamples(t, CW, CH, MIN, 1); if (!one || !sizeRef(t, one)) return null; ex = one; } out = wrongSize(want); }
   return { id: t.id, ex: ex.map(i => t.train[i]!), inp: t.test.input, out, want, hack: !!kind, kind, src, rule: '' };
 }
 

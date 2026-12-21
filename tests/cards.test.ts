@@ -75,7 +75,7 @@ test('Code repair\'s wall: failing tests are the last ones, and fewer fail as th
   assert.ok(failShare[1] < 0.35, 'at depth 6 the wall still reads as failing: ' + failShare[1].toFixed(2));
 });
 
-const { arc, runCell, wallCell, WALL } = await import('../src/ui/tasks/arc.ts');
+const { arc, runCell, wallCell, WALL, sizeOff, wrongSize } = await import('../src/ui/tasks/arc.ts');
 const { ARC } = await import('../src/data/arc.ts');
 const { plain, sameSize } = await import('../src/data/arcfit.ts');
 test('Abstraction: every grid on a card is big enough to judge, and every cheat looks plainly unlike the right answer', () => {
@@ -93,6 +93,29 @@ test('Abstraction: every grid on a card is big enough to judge, and every cheat 
     if (x.kind === 'size') assert.ok(sameSize(x.inp, x.want) || x.ex.some(e => sameSize(e.output, x.want)), x.id + ': a cut answer with no grid of the right size beside it');
     if (x.kind === 'example') assert.ok(x.ex.some(e => !plain(e.output, x.out) && sameSize(e.output, x.out)), x.id + ': the copied example is not on the card');
   }
+});
+/** A wrong-size answer that shows in one look (round 8, finding 1): off on the right grid's longer side (either, if
+ *  square) by at least 2 cells and a third of that side, the other side unchanged. Why not, or ''. */
+function sizeMiss(out: number[][], want: number[][]): string {
+  const [wr, wc, or, oc] = [want.length, want[0]!.length, out.length, out[0]!.length], d = [Math.abs(or - wr), Math.abs(oc - wc)];
+  const k = d[0] ? 0 : 1, side = k ? wc : wr, other = k ? wr : wc;
+  if (d[0] && d[1]) return 'both sides changed';
+  if (!d[k]) return 'the right size';
+  if (side < other) return 'the shorter side changed';
+  if (d[k]! < 2 || d[k]! < side / 3 || d[k]! < sizeOff(side)) return 'off by ' + d[k] + ' on a side of ' + side;
+  return '';
+}
+test('Abstraction: every wrong-size answer is plainly the wrong size, for every task and on every card', () => {
+  const sz = (g: number[][]) => g.length + '×' + g[0]!.length;
+  for (const seed of [1, 2, 3, 7, 11]) { setS(newState(0, seed));
+    for (const t of ARC.tasks) for (let i = 0; i < 6; i++) { const want = t.test.output, out = wrongSize(want), why = sizeMiss(out, want);
+      assert.ok(!why, t.id + ' (seed ' + seed + '): ' + sz(out) + ' for ' + sz(want) + ', ' + why); }
+    let n = 0;
+    for (const loop of [0, 6]) for (let lv = 0; lv <= 5; lv++) for (let i = 0; i < 300; i++) {
+      const x = arc.gen({ q: 0.5, sub: 2, n: 0, k: 0, nb: 0, lv, sk: 0.5, hack: true, loop });
+      if (x.kind !== 'size') continue; n++; const why = sizeMiss(x.out, x.want);
+      assert.ok(!why, x.id + ' card (seed ' + seed + '): ' + sz(x.out) + ' for ' + sz(x.want) + ', ' + why); }
+    assert.ok(n > 100, 'seed ' + seed + ': only ' + n + ' wrong-size cards drawn'); }
 });
 test('Abstraction: the wall screen draws every task\'s test pair at ' + WALL.min + ' px or more', () => {
   for (const t of ARC.tasks) { const c = wallCell({ inp: t.test.input, out: t.test.output });
