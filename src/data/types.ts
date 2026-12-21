@@ -50,6 +50,7 @@ export type TriggerLeaf =
   | { on: 'audits'; gte?: number }
   | { on: 'fakeShare'; gt?: number }
   | { on: 'crunches'; gte?: number }
+  | { on: 'tired' } // researchers are worn out right now (after a crunch or passed cheats)
   | { on: 'honesty'; gte?: number } // use inside `not` for "below"
   | { on: 'passRate'; gt?: number }
   | { on: 'shortage'; res: 'power' | 'water' | 'data' }

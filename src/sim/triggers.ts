@@ -13,7 +13,7 @@ const roomK = (r: string) => (TRAINING_ROOMS as readonly string[]).indexOf(r);
 
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
-  'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'crunches', 'honesty', 'passRate', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe']);
+  'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'crunches', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe']);
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
   if ('any' in t) return t.any.some(x => triggered(x, s, G, ctx));
@@ -39,6 +39,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'audits': return cmp(s.audits, t);
     case 'fakeShare': return cmp(G.gap, t);
     case 'crunches': return cmp(s.crunches, t);
+    case 'tired': return G.tired;
     case 'honesty': return s.firstAuto != null && cmp(realShare(s), t); // counted once rooms run themselves, as the record does
     case 'passRate': return s.stats.hacksShown >= 10 && cmp(passRate(s), t);
     case 'shortage': return t.res === 'power' ? G.powerEff < 1 : t.res === 'water' ? G.coolEff < 1 : (s.data || 0) < 0.5 && G.dNeed > G.dSupply;

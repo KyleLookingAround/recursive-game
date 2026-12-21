@@ -111,6 +111,12 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 - Item 9: plain labels on the grading office and Machine sheets (`openRoom` and `updSheet` in `src/ui/panels.ts`, those two sheets only).
 - Item 5 with R4 and the break room (founder brief 3): `crunchBurst`/`crunchGain` and fatigue (`s.tired`, `TIRED`, `derive().fatigue`) in `src/sim/logic.ts`; the honesty chip `#chipH` (`src/index.html`, `src/styles.css`, `updUI` in `src/ui/panels.ts`); tired researchers walk slower and rest in the break room (`worn()` in `src/ui/people.ts`); the break room's text names the faster recovery. Done here because the brief asks the rule to land with its drawing; lab visuals may restyle any of it. R4.1 is done here too: once `derive().crunchLeft` is 0 the ready button reads `Crunch · record` in the bad colour (`.crunch.rec`), same box; `ui_check` checks the label and that no box moves. R4.3 is done as well: Stats lists audits, crunches, cheats caught (of shown), cheats passed and honesty, each beside its honest limit and in the bad colour past it, and whether the researchers are tired and for how long (`tiredLeft()` in `src/sim/logic.ts`, `recordRows()` in `src/ui/modals.ts`; `stats` in `test.py`).
 
+## Round 5b items
+
+- Finding 3, the honesty chip: `fake now` and `record` chips with fixed widths, a one-time hint when they appear (`s.rv.chipsSeen`, in `updReveals`), and a sheet on tap for each (`showChip()` in `src/ui/panels.ts`; `FAKE` thresholds in `src/sim/logic.ts`). Guard: `ui chips`.
+- Finding 4, tiredness unseen early: shown, not held back. A `tired` trigger (`src/sim/triggers.ts`, `src/data/types.ts`, `src/data/check.ts`, `content/README.md`) and the `tiredPass` note; a one-time hint naming the cause and the mark (`s.rv.tiredSeen`, in `updReveals`); a drawn z over each tired researcher (`tiredMark()` in `src/ui/people.ts`, counted by `__tiredMarks()` under `__test`). Guard: `ui tired`.
+- Content: `since` is the growth release (`RELEASE` in `src/data/content.ts`, R1 now), not the round. The Round 5 record notes were tagged R5 and never showed; now R1.
+
 ## Next
 
 - E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.
