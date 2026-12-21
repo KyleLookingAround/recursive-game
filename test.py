@@ -17,7 +17,7 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
-import asyncio, json, os, subprocess, sys
+import asyncio, base64, json, os, subprocess, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
 from golden import watch_errors  # noqa: E402  (page errors and console errors fail a check)
@@ -219,12 +219,14 @@ async def save_codes(browser, url, save):
     await page.goto(url)
     await page.wait_for_timeout(800)
     await page.evaluate("()=>closeSheet()")
-    t_saved = await page.evaluate("()=>__g().s.t")
     await page.click('#brand')
     await page.click('#expBtn')
     code = await page.input_value('#saveCode')
     if not code.startswith('RCS1.'):
         errors.append('export gave no code')
+    # the clock the code itself carries, not one read before the export (a busy machine let seconds pass between)
+    body = code.split('.')[1]
+    t_saved = json.loads(base64.urlsafe_b64decode(body + '=' * (-len(body) % 4)))['s']['t']
     await page.evaluate("()=>closeSheet()")
     await page.click('#brand')
     await page.click('#impBtn')
