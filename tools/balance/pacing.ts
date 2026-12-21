@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export function pacing(name: string, seed: number) {
-  const grads: [number, number][] = [], acts: (number | null)[] = ACTS.map(() => null), marks: [number, string][] = [], s = run(name, 12, { seed, grads, acts, marks });
+  const grads: [number, number][] = [], acts: (number | null)[] = ACTS.map(() => null), marks: [number, string][] = [], reveals: [number, string][] = [], s = run(name, 12, { seed, grads, acts, marks, reveals });
   const r = (v: number | null) => v == null ? null : Math.round(v / 60);
   const state = createHash('sha256').update(JSON.stringify(s)).digest('hex');
   return {
@@ -21,6 +21,7 @@ export function pacing(name: string, seed: number) {
     acts: ACTS.map((a, i) => ({ act: a.id, at: acts[i] })), // when each act ends (src/sim/acts.ts): game seconds, null if it never did
     grads: grads.map(([t, k]) => ({ k, room: L.ROOM_DEFS[k].id, at: t })), // every graduation: room index, id, game seconds
     marks: marks.map(([t, mark]) => ({ mark, at: t })), // each compute mark the counter passes (COMPUTE_MARKS), game seconds
+    refreshes: reveals.filter(([, w]) => w.startsWith('refresh ')).map(([t, w]) => ({ k: +w.slice(8), at: t })), // every fresh held-out set ordered: room index, game seconds
     table: { built: s.builtAt, machineAt: s.machineAt, eras: s.eraAt.slice(1), endedAt: s.ended ? s.endedAt : null, T: L.fmt(L.totT(s)),
       honesty: L.realShare(s), staff: L.staff(s), racks: s.racks },
     state,

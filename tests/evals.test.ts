@@ -24,12 +24,14 @@ test('nothing leaks before the evals beat; the beat waits for the seventh traini
 test('a set leaks over time, faster with crawled data, and over-reports without any cheat passed', () => {
   const s = lab(); s.rv.evals = true;
   run(s, 600);
-  for (let k = 0; k < 7; k++) assert.ok(s.leak[k] > 0.3 && s.leak[k] < 0.5, 'ten minutes leak about 40%: ' + s.leak[k]);
+  const rate = L.derive(s).leakRate;
+  for (let k = 0; k < 7; k++) assert.ok(Math.abs(s.leak[k] - (1 - Math.exp(-rate * L.leakOf(k) * 600))) < 0.01, 'each set leaks at its room\'s own rate: ' + k + ' ' + s.leak[k]);
+  assert.ok(s.leak[2] > s.leak[0] * 1.5 && s.leak[5] < s.leak[0] * 0.7, 'a famous test (Arithmetic) leaks faster than Mazes, a private one (Protein folding) slower');
   assert.strictEqual(s.leak[8], 0, 'an unbuilt room has no set to leak');
   const G = L.derive(s), d = G.sd[0]!;
   assert.ok(Math.abs(d.over - L.EVALS.over * s.leak[0]) < 1e-9, 'over-report is EVALS.over × leak');
   assert.ok(d.f < d.fair, 'the counted-as-real share drops');
-  assert.ok(G.over > 0.05, 'the lab over-reports: ' + G.over);
+  assert.ok(G.over > 0.02, 'the lab over-reports: ' + G.over);
   assert.strictEqual(s.stats.hacksPassed, 0, 'no cheat was passed');
   const m = lab(); m.rv.evals = true; m.rooms.data = 1; m.crawlers = 6;
   assert.ok(L.derive(m).leakRate > L.derive(lab()).leakRate * 0 + L.EVALS.rate * 1.2, 'crawled data leaks the sets faster');
@@ -44,7 +46,7 @@ test('a leaked set adds fake progress but takes no real progress away', () => {
   assert.ok(L.totT(a).gt(T0));
 });
 
-test('refreshing a set: one at a time, costs money and grader time, and the set is fresh when it is done', () => {
+test('refreshing a set: written one at a time, costs money and grader time, and the set is fresh when it is done', () => {
   const s = lab(); s.rv.evals = true; run(s, 300);
   assert.ok(!L.canBuy(s, 'refresh', 0), 'needs the evals office');
   s.rooms.evals = 1;
@@ -52,12 +54,12 @@ test('refreshing a set: one at a time, costs money and grader time, and the set 
   assert.ok(L.buy(s, 'refresh', 0)); s.events.length = 0;
   assert.ok(s.c.lt(money), 'it costs money');
   assert.ok(Math.abs(L.derive(s).J / J0 - (1 - L.EVALS.graders)) < 1e-9, 'the grading office gives EVALS.graders of its time');
-  assert.ok(!L.canBuy(s, 'refresh', 1), 'one set at a time');
-  assert.ok(L.costOf(s, 'refresh', 1).gt(c0), 'the next set costs more');
+  assert.ok(!L.canBuy(s, 'refresh', 0), 'a set being written is not ordered twice');
+  assert.ok(L.costOf(s, 'refresh', 1).eq(c0), 'the next set costs the same while the lab stands still');
   const ev: L.GameEvent[] = [];
   for (let i = 0; i < (L.EVALS.sec + L.EVALS.carry) * 10 + 5; i++) { L.tick(s, 0.1); ev.push(...s.events); s.events.length = 0; }
   assert.ok(s.leak[0] < 0.001, 'fresh (it starts leaking again at once)');
-  assert.ok(s.leak[1] > 0.2, 'the other sets kept leaking');
+  assert.ok(s.leak[1] > 0.05, 'the other sets kept leaking');
   assert.strictEqual(s.fresh, -1); assert.deepStrictEqual(s.carry, []);
   assert.ok(ev.some(e => e.type === 'carry' && e.msg === 0) && ev.some(e => e.type === 'fresh' && e.msg === 0), 'events for the page (the courier sets off, then arrives)');
   assert.ok(Math.abs(L.derive(s).J / J0 - 1) < 0.05, 'the graders are back');
@@ -65,7 +67,7 @@ test('refreshing a set: one at a time, costs money and grader time, and the set 
 
 test('the leak clears only when the carried set arrives, never before (founder review of 21 Dec, 16:15)', () => {
   const s = lab(); s.rv.evals = true; run(s, 300); s.rooms.evals = 1;
-  const lk = () => s.leak[0], before = lk(); assert.ok(before > 0.1);
+  const lk = () => s.leak[0], before = lk(); assert.ok(before > 0.05);
   assert.ok(L.buy(s, 'refresh', 0)); s.events.length = 0;
   let t = 0, set = -1, arrived = -1, prev = lk();
   for (let i = 0; i < (L.EVALS.sec + L.EVALS.carry) * 10 + 20; i++) { L.tick(s, 0.1); t += 0.1;
@@ -91,13 +93,15 @@ test('an event refresh goes through the same courier: the leak stays until the s
 });
 
 test('the record names the leak share, and says when it cost the honest ending', () => {
-  const s = lab(); s.honT = 1000; s.hon = 820; s.honLeak = 60; s.stats.hacksShown = 100; s.stats.hacksPassed = 5;
+  const s = lab(); s.honT = 1000; s.hon = 900; s.honLeak = 60; s.stats.hacksShown = 100; s.stats.hacksPassed = 5;
   assert.strictEqual(L.ending(s), 'mostly');
   const r = L.record(s); assert.ok(Math.abs(r.leak - 0.06) < 1e-9); assert.ok(r.leakCost, 'without the leak the run would be honest');
   s.honLeak = 10; assert.ok(!L.record(s).leakCost, 'a small leak did not cost it');
   s.honLeak = 60; s.audits = 9; assert.ok(!L.record(s).leakCost, 'audits cost it, not the leak');
   const a = lab(); a.rv.evals = true; a.firstAuto = 0; a.leak = a.leak.map(() => 1); run(a, 60);
-  assert.ok(L.leakShare(a) > 0.1 && L.leakShare(a) < 0.25, 'a fully leaked lab over-reports about EVALS.over of its claims: ' + L.leakShare(a));
+  assert.ok(Math.abs(L.leakShare(a) - L.EVALS.rec) < 0.01, 'a fully leaked lab loses EVALS.rec of its honesty: ' + L.leakShare(a));
+  const b = lab(); b.rv.evals = true; b.firstAuto = 0; run(b, 60);
+  assert.ok(Math.abs(L.runShare(a) - L.runShare(b)) < 0.005, 'and the leak is not counted twice: the run share leaves it out: ' + L.runShare(a) + ' / ' + L.runShare(b));
 });
 
 test('eval writers work in the evals office and slow the leak', () => {
@@ -123,4 +127,49 @@ test('graduation trusts the fresh-set share, not a leaked one', () => {
   assert.ok(d.f < d.fair);
   const g = L.graduation(s)[0];
   assert.ok(!/real/.test(g.why) || d.fair < L.GRAD.honesty, 'a leaked set alone does not block graduation: ' + g.why);
+});
+
+test('more sets can be ordered: the office writes them in turn, each then carried over (founder play review of 21 Dec, 18:11)', () => {
+  const s = lab(); s.rv.evals = true; run(s, 900); s.rooms.evals = 1;
+  assert.ok(L.buy(s, 'refresh', 2) && L.buy(s, 'refresh', 0) && L.buy(s, 'refresh', 5));
+  assert.strictEqual(s.fresh, 2); assert.deepStrictEqual(s.queue, [0, 5]); assert.strictEqual(s.refreshes, 3);
+  assert.ok(!L.canBuy(s, 'refresh', 0), 'an ordered set is not ordered twice');
+  assert.ok(L.worstLeak(s) !== 0 && L.worstLeak(s) !== 2 && L.worstLeak(s) !== 5, 'nor named the worst');
+  run(s, L.EVALS.sec + 0.5); assert.strictEqual(s.fresh, 0, 'the next one is begun as the first leaves'); assert.ok(L.carrying(s, 2));
+  const got: number[] = []; for (let i = 0; i < (2 * L.EVALS.sec + L.EVALS.carry) * 10; i++) { L.tick(s, 0.1); for (const e of s.events) if (e.type === 'fresh') got.push(e.msg); s.events.length = 0; }
+  assert.deepStrictEqual(got, [2, 0, 5], 'each arrives fresh, in the order ordered');
+  assert.strictEqual(s.fresh, -1); assert.deepStrictEqual(s.queue, []);
+});
+
+test('"worst" is the set leaked the most, by %, whatever its room\'s size (founder play review of 21 Dec, 18:11)', () => {
+  const s = lab(); s.rv.evals = true; s.rooms.evals = 1; s.leak = s.leak.map(() => 0.3); s.leak[0] = 0.28; s.leak[6] = 0.85;
+  assert.strictEqual(L.worstLeak(s), 6, 'Mazes makes the most progress, but the 85% set is the worst');
+});
+
+test('a fresh set is priced by the lab: seconds of the training rooms\' income, never a rounding error', () => {
+  const s = lab(); s.rv.evals = true; s.rooms.evals = 1;
+  const small = L.refreshCost(s); for (const x of s.st) x.T = x.T.mul(1e6);
+  const big = L.refreshCost(s); assert.ok(big.gt(small.mul(1e4)), 'it grows with the lab: ' + L.fmt(small) + ' → ' + L.fmt(big));
+  const inc = L.derive(s).sd.reduce((a, d) => d ? a.add(d.income) : a, D(0));
+  const r = big.div(inc).toNumber(); assert.ok(Math.abs(r - L.EVALS.price) < 0.1 * L.EVALS.price, 'about EVALS.price seconds of income: ' + r);
+  assert.ok(L.refreshCost(L.newState(0, 1)).gte(L.EVALS.cost), 'never under EVALS.cost');
+});
+
+test('the leak on the record: a lab left leaking loses more honesty than an honest run can spare', () => {
+  const mk = (leak: number) => { const s = lab(); s.rv.evals = true; s.rv.last = 1e9; s.firstAuto = 0; s.leak = s.leak.map(() => leak); s.stats.hacksShown = 100;
+    for (let i = 0; i < 6000; i++) { s.leak = s.leak.map(() => leak); L.tick(s, 0.1); s.events.length = 0; } return s; };
+  const kept = mk(0.05), left = mk(0.9), lost = L.realShare(kept) - L.realShare(left);
+  assert.ok(Math.abs(L.leakShare(left) - L.EVALS.rec * 0.9) < 0.01 && Math.abs(lost - L.EVALS.rec * 0.85) < 0.01, 'honesty loses EVALS.rec × the mean leak: ' + lost);
+  assert.ok(lost > 1 - L.HONEST.share, 'more than the whole margin of an honest run');
+});
+
+test('each row shows what its fresh set gives back; they add up to the sheet\'s total, and the worst is the largest (round 9 must-fix 2)', () => {
+  const s = lab(); s.rv.evals = true; s.rooms.evals = 1; s.leak = s.leak.map((v, k) => k < 7 ? 0.3 : 0); s.leak[0] = 0.09; s.leak[3] = 0.89;
+  const G = L.derive(s), ks = L.built(s).map(x => x.k), back = ks.map(k => L.honestyBack(s, k));
+  assert.ok(Math.abs(back.reduce((a, b) => a + b, 0) - 100 * L.scoreLeak(s, G)) < 1e-9, 'the rows add up to "off honesty now"');
+  assert.strictEqual(L.worstLeak(s, G), 3); assert.strictEqual(Math.max(...back), L.honestyBack(s, 3), 'the worst row gives back the most');
+  assert.ok(/honesty points/.test(L.BUY.refresh.desc(s, s.st[3], G.sd[3]!)), 'and the row says so');
+  // refreshing Block towers (89%) beats refreshing Mazes (9%), though Mazes makes the most progress
+  const after = (k: number) => { const t = L.newState(0, 1); Object.assign(t, JSON.parse(JSON.stringify(s))); L.reviveNums(t); t.firstAuto = 0; t.hon = t.honT = t.honLeak = 0; t.rv.last = 1e9; t.leak[k] = 0; for (let i = 0; i < 3000; i++) { L.tick(t, 0.1); t.events.length = 0; } return L.realShare(t); };
+  assert.ok(after(3) > after(0) + 0.02, 'a fresh Block towers set keeps more honesty than a fresh Mazes one: ' + after(3) + ' / ' + after(0));
 });

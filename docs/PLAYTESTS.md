@@ -270,6 +270,31 @@ Scripted pass at 390×844 on the 190 minute save (seed 1), bench closed: a refre
 ![Stats names the leak](playtests/img/briefA-stats.png)
 ![The "mostly" ending names the leak](playtests/img/briefA-ending.png)
 
+### Founder review of 21 Dec, 20:00: brief F″, the leak gates graduation, and late rooms graduate (21 Dec 2026)
+
+Sims on seeds 1 to 3, then a scripted pass at 390×844 on the 245 minute save (seed 1): Block towers made ready with its set 62% leaked, its graduation row tapped; then Arithmetic graduated and Block towers ordered behind it.
+
+- Before: casual graduated 3 rooms before Omega and active 5; GPU kernels, Code repair and Abstraction never reached depth. Now casual and active graduate all 10 on every seed, 90 s apart (casual from 230 to 263 min, in two or three visits; active from 189 to 212). The players who never refresh graduate one room (Abstraction, the last built).
+- Holds: the leaked row reads "Its held-out set is 62% leaked, and nobody trusts a leaked test: it needs a fresh set (under 50%)" with "fresh set · $2.70Qi" in the price column; a tap orders the set (the column turns to "on its way") and the box does not move. A room ordered while the last settles in reads "Graduating next … It leaves once the lab has settled in the ones before it (88 s)", "ordered · paid".
+- Seen, left: the graduation show itself (`stepGrad`) is the visuals stream's (round 9 must-fix 4); with ten shows in 15 to 25 minutes the sprint is busier, which round 9b should watch.
+
+![A leaked set blocks graduation, and the row offers the fresh set](playtests/img/briefF2-grad-leak.png)
+![A graduation ordered behind the last](playtests/img/briefF2-grad-ordered.png)
+
+### Founder play review of 21 Dec, 18:11: brief F′, evals with stakes (21 Dec 2026)
+
+Sims first, then a scripted pass at 390×844 on the 175 and 245 minute saves (seed 1, `node src/sim/state.ts`): the evals sheet opened, three sets ordered from it, Stats.
+
+- Found before the change: what decides the ending is `realShare()` (the run share less the pass-rate penalty) against 85%. The leak entered only by diluting the run share (a leaked set's over-report was in the denominator), at most 20% × the leak × the share of the run after the evals beat: casual with its sets left leaking ended at 84% (the `12` guard), but idle and active at 88% to 89%, honest. So a player who ignored the office could still end honest, as the founder did at 90%. And `worstLeak()` weighed leak × the room's share of progress, so Mazes was "worst" at 28% beside six sets at 85%, and the sims refreshed Mazes almost every time.
+- Now (seed 1, refresh / never): idle 88.9% honest / 79.1% mostly, casual 87.5% / 74.1%, active 94.9% / 78.6%. The cheater and careless stay fooled (81.7%, 77.2%, with 29 and 52 audits).
+- Round 9 must-fix 2 folded in: each row now ends "A fresh set gives back N honesty points" (EVALS.rec × its leak ÷ the sets); the rows add up to the "off honesty now" box, so the worst row is the largest. Seen: Protein folding at 14% gives back 1.0 points, Mazes at 2% 0.1; the 15 s price reads $88.0B at 175 minutes.
+- Holds: the rows differ in one look. Arithmetic, Block towers and Code repair say "A famous test: leaks fast", Protein folding and Abstraction "Kept private: leaks slowly"; "worst" sits over the price of the most leaked set by % (seen: Protein folding at 14% while Circuits at 29% was on its way and Drawing at 28% being written). Ordering three sets marks them "ordered · 2nd, 3rd, 4th" in the same boxes; no row moves (checked by box, before and after). Each row's text is two lines at most. The price reads $88.0B at 175 minutes (15 s of income, +5.9B/s) and $1.30Qi at 245.
+- Seen, left: the sheet's rows are tall for one line of text (the shared `.up` row height); ten rows need a scroll at 245 minutes. A shorter row for this sheet is a visuals job.
+
+![The evals sheet at 175 minutes: rows that differ, "worst" by %](playtests/img/briefF-sheet.png)
+![Three sets ordered, written in turn](playtests/img/briefF-ordered.png)
+![After the Machine: ten sets, priced by the lab](playtests/img/briefF-sheet-245.png)
+
 ### Founder brief D: round 8 lab fixes (21 Dec 2026)
 
 Scripted pass at 390×844 on the 90, 160, 190 and 240 minute saves (seed 1).
