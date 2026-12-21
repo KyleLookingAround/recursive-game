@@ -24,7 +24,8 @@ export function liveSpeed(){return bankLocked()||hold>0||s.crunch>0||evCur||(she
 /** Fast-forward unlocks at the first automation: before it, the lab only moves when the player does, so a fast hour buys almost nothing. */
 function bankLocked(){return !s.st.some(x=>x.auto>0);}
 /** The chip shows once there is a bank to show (the first return), or from the first automation. It sits in a reserved slot, so nothing moves. */
-function bankShown(){return !bankLocked()||ui.bank.bank>=60;}
+/** The chip shows once there is banked time worth a tap: never empty ("bank · empty" sat on the rooms, Round 5b). */
+function bankShown(){return ui.bank.bank>=.5&&(!bankLocked()||ui.bank.bank>=60);}
 /** What a bank is worth: "about 9m at ×20". */
 function bankWorth(sec: number){const top=SPEEDS[SPEEDS.length-1];return 'about '+bankText(sec/(top-1))+' at ×'+top;}
 let bankEl: HTMLButtonElement | null=null;

@@ -18,7 +18,7 @@
 6. An early return: hours away on a save with no automation yet show a welcome-back line and the bank.
 7. No page errors and no console errors (the frame guard logs caught exceptions with console.error).
 8. Frame time: the median frame on the late-game save in the rain, over 60 s of play, stays under FRAME_BUDGET_MS.
-9. Overlays: on the early and later saves, bench open or closed, no room name or plot title runs under the note
+9. Overlays: on the early, 18 minute and later saves, bench open or closed (the bank chip hidden while empty), no room name or plot title runs under the note
    line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
 10. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
@@ -119,7 +119,7 @@ CANVAS_SPY = r"""(() => {
       const m = this.measureText(txt), w = m.width, al = this.textAlign;
       const x0 = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x;
       const tf = this.getTransform();
-      window.__ctext.push({ t: String(txt), c: this.canvas.id, font: this.font, clip: S(this).clip, sx: Math.hypot(tf.a, tf.b),
+      window.__ctext.push({ t: String(txt), c: this.canvas.id, font: this.font, col: String(this.fillStyle), clip: S(this).clip, sx: Math.hypot(tf.a, tf.b),
         b: box(this.getTransform(), x0, y - m.actualBoundingBoxAscent, w, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent),
         W: this.canvas.width, H: this.canvas.height });
     }
@@ -254,7 +254,7 @@ async def scene(browser, url, name, save):
 
 
 # plots from LAY in src/ui/layout.ts (tiles of 22 world px)
-PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
+PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's0': {'x': 6, 'y': 5, 'w': 6, 'h': 4}, 'grading': {'x': 0, 'y': 10, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
 ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect();
   const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
   return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
@@ -320,11 +320,15 @@ async def overlays(browser, saves):
     """Room names and plot titles stay off the overlays in the early lab and the 90 minute lab, bench open or closed,
     and the early lab's names are drawn at least MIN_LABEL_PX tall on screen."""
     out, small = [], {}
-    for name, save in [('fresh', None), ('save6m', saves[6]), ('save12m', saves[12]), ('save90m', saves[90]), ('save200m', saves[200])]:
+    for name, save in [('fresh', None), ('save6m', saves[6]), ('save12m', saves[12]), ('save18m', saves[18]), ('save90m', saves[90]), ('save200m', saves[200])]:
         for bench in (True, False):
             p = await open_page(browser, None, save, bench)
+            if name == 'save18m':  # after the first automation, with nothing banked (Round 5b: "bank · empty" sat on Mazes)
+                await p.ev("()=>{const g=__g();g.s.st[0].auto=Math.max(1,g.s.st[0].auto);if(g.s.firstAuto==null)g.s.firstAuto=g.s.t;g.ui.bank.bank=0}")
             await p.step(120)
             occ = await p.ev(OVERLAYS)
+            if name == 'save18m' and any(o[0] == 'bank chip' for o in occ):
+                out.append(f'overlays: {name}: the bank chip shows while the bank is empty')
             got = await labels(p)
             if not got: out.append(f'overlays: {name} (bench {"open" if bench else "closed"}): no room names drawn')
             for t, r, px in got:
@@ -341,6 +345,14 @@ async def overlays(browser, saves):
 MIN_LABEL_PX = 11
 EARLY = ('fresh', 'save6m', 'save12m')  # the two-column lab, drawn large
 
+
+
+async def lab_in_view(p, where):
+    """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay."""
+    room, vis = await p.ev(ROOMRECT, PLOTS['s0']), await p.ev(VISIBLE)
+    if not inside(room, vis):
+        return [f'{where}: Mazes {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}']
+    return clear_of(room, await p.ev(OVERLAYS), f'{where}: Mazes')
 
 
 async def camera(browser, saves):
@@ -369,7 +381,7 @@ async def camera(browser, saves):
     await p.ev("()=>{openSite('servers')}")
     await p.step(2)
     await p.ev("()=>document.getElementById('siteBtn').click()")
-    await p.step(40)
+    await p.step(90)  # the camera pans to it from the lab's home band
     room, vis = await p.ev(ROOMRECT, PLOTS['servers']), await p.ev(VISIBLE)
     if not inside(room, vis):
         problems.append(f'new server room {[round(v) for v in room]} is not inside the visible lab {[round(v) for v in vis]}')
@@ -393,7 +405,8 @@ async def camera(browser, saves):
         problems.append(f'new room s5 {[round(v) for v in room]} is under the bench (visible lab {[round(v) for v in vis]})')
     problems += clear_of(room, await p.ev(OVERLAYS), 'new room s5')
     await p.ctx.close()
-    # the data archive's plot opens (about 18 minutes in) where the player can see it, bench open or closed
+    # the data archive's plot opens (about 18 minutes in) where the player can see it, bench open or closed; after a
+    # short look the camera goes back to the lab (Round 5b: it stayed on the plot, the only room in view)
     for bench in (True, False):
         p = await open_page(browser, None, saves[18], bench)
         await p.ev("()=>{const s=__g().s;s.rv.data=true;s.c=new s.c.constructor(5000)}")
@@ -403,7 +416,31 @@ async def camera(browser, saves):
         if not inside(room, vis):
             problems.append(f'{where} {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}')
         problems += clear_of(room, await p.ev(OVERLAYS), where)
+        await p.step(600)
+        problems += await lab_in_view(p, f'{where}, after the look')
         await p.ctx.close()
+    # a hint toast about a room brings that room into view while it shows, then the camera goes back (Round 5b: the
+    # grading office sat under the bench while "Hire a grader" repeated)
+    p = await open_page(browser, None, saves[12], True)
+    await p.ev("()=>__hint(\"Grading can't keep up: most runs go unchecked. Hire a grader ($20).\")")
+    await p.step(90)
+    room, vis = await p.ev(ROOMRECT, PLOTS['grading']), await p.ev(VISIBLE)
+    if not inside(room, vis):
+        problems.append(f'grading office {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]} while its toast shows')
+    t = await p.ev("()=>{const t=document.getElementById('toast');const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+    if overlap(t, room):
+        problems.append('the toast covers the grading office it is about')
+    await p.step(400)
+    problems += await lab_in_view(p, 'after the grading toast')
+    await p.ctx.close()
+    # the fit button with the bench open frames the lab's home band, wherever the player had panned
+    p = await open_page(browser, None, saves[18], True)
+    await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=900}")
+    await p.step(60)
+    await p.ev("()=>document.getElementById('zFit').click()")
+    await p.step(420)  # past the look at any plot that opened meanwhile
+    problems += await lab_in_view(p, 'fit with the bench open')
+    await p.ctx.close()
     # the auto camera keeps the top row (the server room) out from under Crunch and the bank chip
     p = await open_page(browser, None, saves[90], False)
     await p.ev("()=>{__g().s.rv.crunch=true}")
@@ -645,6 +682,40 @@ async def bench_styles(browser, saves):
     return out
 
 
+ONE_FRAME = "()=>{window.__ctext.length=0;window.__crec=true;__step(1,1000/60);window.__crec=false;return window.__ctext}"
+
+
+async def bench_result(browser, saves):
+    """The bench's results use one colour code: green for a right call, red for a wrong one, on the card as it goes and
+    on the round's result chip; the truth is said in words in plain text (Round 5b: a wrong call on an honest run showed
+    a green tick in a red box)."""
+    out = []
+    p = await open_page(browser, None, saves[12], True)
+    green, red = '#5fd18f', '#e5534b'
+    for kind, call, right in (('', 'bHack', False), ('', 'bReal', True), ('phase', 'bReal', False), ('phase', 'bHack', True)):
+        where = f'bench result ({"honest run" if not kind else "cheat"}, {"right" if right else "wrong"} call)'
+        await p.step(240)  # the last case's next round has been dealt
+        if not await p.ev(f"()=>__benchCard(0,'{kind}')"):
+            out.append(f'{where}: no such card'); continue
+        await p.step(4)
+        await p.ev(f"()=>document.getElementById('{call}').click()")
+        for frames, what in ((10, 'card'), (45, 'result chip')):  # the card settles with the truth, then the chip shows
+            await p.step(frames)
+            texts = [x for x in await p.ev(ONE_FRAME) if x['c'] == 'bc']
+            if what == 'card':  # the run's own drawing may mark a cheat in red; the verdict over it is what is checked
+                texts = [x for x in texts if 'call' in x['t'] or x['t'] in ('HACK', 'TAMPERED', 'REAL', '✓')]
+            cols = {x['col'].lower() for x in texts} & {green, red}
+            want = green if right else red
+            if cols != {want}:
+                out.append(f'{where}: the {what} uses {sorted(cols)} where only {want} (the call) belongs: {[(x["t"], x["col"]) for x in texts]}')
+            words = ' '.join(x['t'] for x in texts).lower()
+            if ('real' if not kind else 'hack') not in words:
+                out.append(f'{where}: the {what} does not say what the run was ({words!r})')
+    await p.ctx.close()
+    print('ui bench res ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def fibre(browser, saves):
     """Licensed data comes down a fibre: laid with the first licence, pulsing while licences supply data, absent without."""
     out = []
@@ -677,10 +748,20 @@ async def plant(browser, saves):
 
 
 async def weather(browser, saves):
-    """The weather is drawn from the rules: rain falls only while G.rain is above 0, as hard as it says; a heatwave
+    """The weather is drawn from the rules, once the water gauge shows: rain falls only while G.rain is above 0, as hard as it says; a heatwave
     shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site); the tanker truck
     stands only while s.tanker runs."""
     out = []
+    # no weather before the water gauge shows (Round 5b: rain over the early lab, reading as scratches)
+    p = await open_page(browser, None, saves[12], True)
+    await p.ev("()=>{__g().s.rv.water=false}")
+    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 12 minute lab')
+    await p.step(600)
+    r = await p.ev("()=>__rain()")
+    if r['drops'] or r['wet'] > 0: out.append(f'weather: rain drawn before the water gauge shows ({r})')
+    await p.ev("()=>{__g().s.rv.water=true}"); await p.step(2)
+    if not (await p.ev("()=>__rain()"))['drops']: out.append('weather: no rain drawn once the water gauge shows')
+    await p.ctx.close()
     p = await open_page(browser, None, saves[200], False)
     if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
@@ -850,6 +931,12 @@ async def traffic(browser, saves):
     q = (await p.ev("()=>__traffic()"))['queued']
     if full and q < 1: out.append('traffic: the grading office is full but no carts queue outside it')
     if not full: out.append('traffic: could not fill the grading office to test the queue')
+    # "unjudged" pops at the queue's end; it stays whole on the screen (Round 5b: "unjudg…" cut at the left edge)
+    seen = [x for x in await p.ev(CANVAS_TEXT) if x['c'] == 'lc' and x['t'] == 'unjudged']
+    if full and not seen: out.append('traffic: no "unjudged" shown while carts are turned away')
+    vis = await p.ev(VISIBLE)
+    for x in seen:  # inside the map window, not across the screen's edge
+        if x['b'][0] / 2 < vis[0] or x['b'][2] / 2 > vis[2]: out.append(f'traffic: "unjudged" {[round(v / 2) for v in x["b"]]} runs past the map window {[round(v) for v in vis]}')
     await p.ctx.close()
     print(f"ui traffic   {n['packets']} packets, {n['carts']} carts, {q} queued when full " + ('ok' if not out else 'FAIL'))
     return out
@@ -878,6 +965,7 @@ async def run(browser, url=None):
     problems += await crawler(browser, saves)
     problems += await fibre(browser, saves)
     problems += await bench_styles(browser, saves)
+    problems += await bench_result(browser, saves)
     problems += await grad_row(browser, saves)
     problems += await grad_map(browser, saves)
     problems += await grad_zoom(browser, saves)
