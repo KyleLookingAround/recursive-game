@@ -241,10 +241,12 @@ The game could be built for a long time. So the plan is a series of releases, ea
 
 Each release is playable from start to ending, has a balance table, and loads every earlier save.
 
+Founder's note (21 Dec 2026): R1 said 12 rooms, but its own acts table gives Acts I to III ten (R2's 16 is those ten plus Acts IV and V's six). All ten are built. R1's gate is the playtester panel, since the owner does not do phone checks.
+
 | Release | Adds | First run (casual) | Whole game | Gate to start the next |
 |---|---|---|---|---|
 | R0 Foundations | Phase 1, TypeScript, content as data, save export, banked time, seeded sim | Machine 200 min, ending 300 (today) | one evening | CI green; same seed gives the same table |
-| R1 Garage to scale-up | Acts I to III (12 rooms), evals division, second building, milestones, next-goal line, first whispers | Machine about 6 h, ending about 9 h | one to two days | Acts I to III pass the quality bar and the owner's phone check |
+| R1 Garage to scale-up | Acts I to III (10 rooms: 3 + 3 + 4, as in the acts table), evals division, second building, milestones, next-goal line, first whispers | Machine about 6 h, ending about 9 h | one to two days | Acts I to III pass the quality bar and the playtester panel |
 | R2 Frontier lab | Acts IV to V (16 rooms), interpretability, red team, regulator, Epoch counter | Machine about 9 h, ending about 12 h | two to three days | Acts IV to V pass the quality bar |
 | R3 The eras | era buildings and resources, pairwise bench, staff leaving, the ending's small print | Machine 9 h, ending about 14 h | three days | the eras pass the quality bar |
 | R4 Universes | lessons tree, traits, evals, room pool (first 10) | as R3 | one to two weeks | universes 2 to 7 hit their table |
