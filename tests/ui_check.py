@@ -1418,6 +1418,24 @@ async def evals_office(browser, saves):
         await p.step(600)
         if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the look')
     await p.ctx.close()
+    # round 9, finding 3: the worst row's tag never wraps its title, so refreshing it (the tag goes) moves no row. The
+    # longest-named room with a set is the worst; every row keeps its top and height, and every title is one line
+    p = await open_page(browser, None, saves[190], False)
+    k = await p.ev("()=>{const s=__g().s,b=s.st.filter(x=>x.built);const x=b.reduce((a,x)=>__roomName('s'+x.k).length>__roomName('s'+a.k).length?x:a);"
+                   "s.leak=s.leak.map((v,i)=>s.st[i].built?0.01:0);s.leak[x.k]=1;s.c=s.c.mul(0).add(1e15);return x.k}")
+    await p.ev("()=>openRoom('evals')"); await p.step(20)
+    rows = ("()=>[...document.querySelectorAll('#sheet .evs .up')].map(b=>{const r=b.getBoundingClientRect(),t=b.querySelector('.t'),q=t.getBoundingClientRect();"
+            "return [Math.round(r.top),Math.round(r.height),t.textContent,q.height>1.5*parseFloat(getComputedStyle(t).lineHeight)||t.scrollWidth>t.clientWidth+1]})")
+    before = await p.ev(rows)
+    if not any('worst' in r[2] for r in before): out.append(f'evals office: no row tagged worst for the check ({[r[2] for r in before]})')
+    if not await p.ev(f"()=>{{const b=document.getElementById('u_refresh@{k}');if(!b||b.disabled)return false;b.click();return true}}"):
+        out.append(f'evals office: the worst row (room {k}) has no refresh to press')
+    await p.step(20)
+    after = await p.ev(rows)
+    out += [f'evals office: the title "{r[2]}" does not fit on one line at 390 px' for r in before + after if r[3]]
+    if [r[:2] for r in before] != [r[:2] for r in after]:
+        out.append(f'evals office: refreshing the worst row moved the rows (top, height) {[r[:2] for r in before]} -> {[r[:2] for r in after]}')
+    await p.ctx.close()
     print('ui evals office ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
