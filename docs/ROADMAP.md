@@ -171,6 +171,11 @@ Ideas and founder's calls:
 - **Guards:** `tests/tiers.test.ts`: Acts I and II keep tiers by level and the even draw however many cards are seen (the draw is exactly the old `floor(r · n)`); every Act III room is at tier 2 by its 6th card and expects every cheat kind at least once in its first 15; casual on seeds 1 to 3 is expected to meet each of Code repair's four cheats at least twice before the Machine (2.5 to 4.1 each), and in at least 70% of seeded deals of that many cards every kind comes up (79 to 89%; twice each in 36 to 58%: chance still decides a single game); Code repair's tiers draw their `CHEAT_MIX` shares.
 - **Left:** a loop cheat is drawn only once its room loops, not by cards seen, so "the loop cheat included" (ACT4.md) holds only for rooms that loop before the Machine. A per-room record of the kinds already shown would let the bench deal an unseen kind first, and make "twice each" hold in every game rather than on average; not done (it needs more state).
 
+## Founder review of 21 Dec, 20:00: brief Q, the Robot hand's contact
+
+- **Done:** a ball resting on the table (tier 1, and tier 0's and the sim cheat's real camera) draws as contact: the table's lit top edge bends under it, the ball flattens, and a contact shadow spreads round it; a held ball casts a small faint shadow on the straight edge below. The tier 1 reveal rings the contact. Re-shot with `tools/playtest/cards.py` at levels 0, 2 and 4.
+- **Left:** the founder's sign-off at H3's gate.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

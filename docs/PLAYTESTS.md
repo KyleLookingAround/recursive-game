@@ -300,6 +300,10 @@ Founder briefs H0c and H0d. Shot with `tools/playtest/cards.py` at 390×844 (see
 ![Robot hand, level 2](playtests/img/act4-hand-l2.png)
 ![Robot hand, its own sim at level 4](playtests/img/act4-hand-l4-loop.png)
 
+Robot hand's tier 1 redrawn (founder brief Q, review `2026-12-21-2000`): a ball resting on the table is now contact, not a distance. The table's lit top edge bends under it, the ball flattens where it presses, and a dark shadow spreads round it; a ball held up casts a small faint shadow on a straight edge below it, so the gap is a shape too. The reveal rings the contact on both cameras instead of underlining the whole table. Tier 0's ball on the table and the real camera beside the sim draw the same contact. Re-shot at levels 0, 2 and 4 (and the loop pages), each looked at: the bent edge reads at once against the honest card's straight one. For the founder's sign-off at H3's gate.
+
+![Robot hand, level 0, revealed](playtests/img/act4-hand-l0-rev.png)
+
 ### Cheats by cards seen, from Act III (21 Dec 2026)
 
 Founder brief P (review `2026-12-21-2000`). Sims and `tests/tiers.test.ts`; no golden screen moves (the draw and the tiers before Drawing is built are exactly what they were).
