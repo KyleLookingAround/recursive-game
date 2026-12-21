@@ -19,8 +19,12 @@ export let evK: number | null=null;
 const fill=(t: string)=>t.replace('{room}',evK!=null?TK[evK].name.toLowerCase():'').replace('{cheat}',evK!=null?TK[evK].cheat:'').replace('{line}',REGULATOR.lineText);
 export function maybeEvent(dt: number){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0)return;const G=derive(s),o=EVENTS.filter(e=>triggered(e.when,s,G));if(!o.length){evNext=EVENT_TIMING.retryAfter;return;}
   const e=pick(o);evCur={e:Object.assign({def:e.default},e),t:EVENT_TIMING.decideWithin};evK=e.room==='random'?pick(built(s)).k:null;
-  $('evc').innerHTML='<div class="k">'+e.label+'</div><h4>'+fill(e.title)+'</h4><p>'+fill(e.body)+'</p><div class="bbtns"><button class="bb go" id="evA" style="grid-column:auto">'+e.choices[0].label+'</button>'+(e.choices[1]?'<button class="bb" id="evB">'+e.choices[1].label+'</button>':'')+'</div><div class="tb"><i id="evT"></i></div>';
+  const lab=(i: number)=>{const c=cost(e.choices[i]);return e.choices[i].label+(c?' · $'+fmt(c):'');}; // a choice that costs money says how much
+  $('evc').innerHTML='<div class="k">'+e.label+'</div><h4>'+fill(e.title)+'</h4><p>'+fill(e.body)+'</p><div class="bbtns"><button class="bb go" id="evA" style="grid-column:auto">'+lab(0)+'</button>'+(e.choices[1]?'<button class="bb" id="evB">'+lab(1)+'</button>':'')+'</div><div class="tb"><i id="evT"></i></div>';
   $('evc').classList.add('show');buzz(15);$('evA').onclick=()=>endEvent(0);if(e.choices[1])$('evB').onclick=()=>endEvent(1);}
+/** What a choice costs in money now (its `spend` effects), or null if it is free. */
+function cost(ch: LabEventDef['choices'][number]): Decimal | null {const G=derive(s);let c: Decimal | null=null;
+  for(const f of ch.effects)if(f.do==='spend'){const v=Decimal.max(5,G.gross).mul(f.incomeSec);c=c?c.add(v):v;}return c;}
 /** Apply a choice's effects in order. Returns the {amount} for its toast, or null if a spend failed (its orToast shown). */
 function apply(e: LabEventDef,effects: Effect[]): string | null {let amount='';const G=derive(s),inc=(sec: number)=>Decimal.max(5,G.gross).mul(sec);
   const room=(r: string)=>r==='event'?(evK!=null?s.st[evK]:null):s.st[roomIndex(r)]||null;
@@ -39,6 +43,9 @@ function apply(e: LabEventDef,effects: Effect[]): string | null {let amount='';c
     default:break;}}
   if(e.id==='shortcut'&&effects.some(f=>f.do==='spend'))caughtCheat(s); // patching the shortcut caught it
   return amount;}
-export function endEvent(i: number){if(!evCur)return;const e=evCur.e,ch=e.choices[i]||e.choices[0],k=e.choices[i]?i:0;evCur=null;$('evc').classList.remove('show');
+export function endEvent(i: number){if(!evCur)return;const e=evCur.e;
+  // left unanswered, the lab takes the default only if it can pay for it; otherwise the first choice it can afford (round 6, finding 4)
+  if(evCur.t<=0){const ok=(j: number)=>{const c=e.choices[j]&&cost(e.choices[j]);return !!e.choices[j]&&(!c||s.c.gte(c));};if(!ok(i)){const j=e.choices.findIndex((_,j)=>ok(j));if(j>=0)i=j;}}
+  const ch=e.choices[i]||e.choices[0],k=e.choices[i]?i:0;evCur=null;$('evc').classList.remove('show');
   const amount=apply(e,ch.effects);if(amount!=null&&ch.toast)toast(ch.toast.replace('{amount}',amount));if(amount!=null&&ch.note)note(ch.note);contentEvent({event:e.id,choice:k});
   evNext=EVENT_TIMING.gapMin+R()*EVENT_TIMING.gapRand;}

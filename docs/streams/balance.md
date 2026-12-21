@@ -119,7 +119,8 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 
 ## Next
 
-- E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.
+- Founder brief 4 (every buy earns its place) is done for desks and the break room: researchers at desks steer looping rooms (`STAFF_FX.steer`, `derive().sd[k].steer`), the break room's `MORALE` multiplies it. Drawn in `drawTraining` (`steerLines`, `mug` in `src/ui/rooms.ts`); texts in `openRoom`/`openSite`/`openStation` (`src/ui/panels.ts`). Guard: `ban.ts --strict desks room:break` in `test.py --sims`. The other DEAD buys are listed in `docs/ROADMAP.md`.
 - The sim's shoppers never graduate a room. A graduation scenario (and whether the shoppers should) is next, once the map shows it.
 - Founder brief 5 is done: past the ending a Machine level or era building worth under ×1.01 is complete, not for sale, and folds into one dim line on the Machine's sheet (`complete()`, `PAST_X`, `PAST_NAME`, `pastOf()` in `src/sim/logic.ts`; `openRoom` in `src/ui/panels.ts`, the upgrade list only; `.sheet p.done` in `src/styles.css`). Guards: `tests/complete.test.ts`, `honest end` in `test.py`.
 - Past the ending the frequent shoppers buy far more (the sim's shopper buys at most 150 things per visit), so active reaches 1e1348 by 600 min while casual is at 1e334. If "keep going" gets content (universes, lessons), tune `pastSlow()` against it.
+- Round 6 findings 2, 4, 6 and 8 are done (see `docs/ROADMAP.md`, "Round 6 fixes"). The slipping and next-goal hints wait on lab visuals' camera fix for the hint look with the bench open (two `ui_check` guards).
