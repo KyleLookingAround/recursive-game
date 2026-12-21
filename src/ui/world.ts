@@ -204,4 +204,4 @@ $('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
 $('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
 $('zFit').onclick=()=>{cam.user=0;};
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__lay=LAY;}}
