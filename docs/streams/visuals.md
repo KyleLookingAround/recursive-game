@@ -12,7 +12,7 @@ and purchases, a camera that rescales when plots appear, a new room or plot (the
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
 toast, a grader hint whose room stays out of view, fit with the bench open that leaves the training rooms off screen, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
-whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, early room names under 11 px on screen (the 12
+whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), and rain
 drawn when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
 that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
@@ -323,6 +323,18 @@ scale, so the camera has to choose, and it no longer keeps whatever it was last 
   on the old camera. Hooks: `__hint`, `__look`, `__free`.
 - Shots: `sketches/shots/camera-grader-hint-bench.png`, `camera-data-plot-look.png`, `camera-after-look-bench.png`,
   `camera-fit-bench.png`.
+
+### Round 5b fix 2: overlays off the rooms (21 Dec 2026)
+
+- The bank chip shows only once there is banked time worth a tap (`bankShown` in `main.ts`): "bank · empty" no
+  longer sits over Mazes and Sorting after the first automation. Its slot stays reserved, so nothing moves; the
+  camera's free window grows by the chip's height while it is hidden.
+- The note line: with the home band (fix 1) the rooms the player is looking at hang just below the note line, and the
+  camera first tries a top at which no room runs across its edge. With the bench open the window holds one row, so the
+  row above may still be cut by the note line's solid backing, like a list under a header, with its name clear.
+- `ui_check` (overlays) now covers the 18 minute lab too, bench open and closed, and fails if the bank chip shows
+  while the bank is empty after the first automation (it did before this fix).
+- Shots: `sketches/shots/overlays-12min-bench.png`, `overlays-16min-bench.png`.
 
 ### Finding: frame spikes
 

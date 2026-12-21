@@ -18,7 +18,7 @@
 6. An early return: hours away on a save with no automation yet show a welcome-back line and the bank.
 7. No page errors and no console errors (the frame guard logs caught exceptions with console.error).
 8. Frame time: the median frame on the late-game save in the rain, over 60 s of play, stays under FRAME_BUDGET_MS.
-9. Overlays: on the early and later saves, bench open or closed, no room name or plot title runs under the note
+9. Overlays: on the early, 18 minute and later saves, bench open or closed (the bank chip hidden while empty), no room name or plot title runs under the note
    line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
 10. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
@@ -320,11 +320,15 @@ async def overlays(browser, saves):
     """Room names and plot titles stay off the overlays in the early lab and the 90 minute lab, bench open or closed,
     and the early lab's names are drawn at least MIN_LABEL_PX tall on screen."""
     out, small = [], {}
-    for name, save in [('fresh', None), ('save6m', saves[6]), ('save12m', saves[12]), ('save90m', saves[90]), ('save200m', saves[200])]:
+    for name, save in [('fresh', None), ('save6m', saves[6]), ('save12m', saves[12]), ('save18m', saves[18]), ('save90m', saves[90]), ('save200m', saves[200])]:
         for bench in (True, False):
             p = await open_page(browser, None, save, bench)
+            if name == 'save18m':  # after the first automation, with nothing banked (Round 5b: "bank · empty" sat on Mazes)
+                await p.ev("()=>{const g=__g();g.s.st[0].auto=Math.max(1,g.s.st[0].auto);if(g.s.firstAuto==null)g.s.firstAuto=g.s.t;g.ui.bank.bank=0}")
             await p.step(120)
             occ = await p.ev(OVERLAYS)
+            if name == 'save18m' and any(o[0] == 'bank chip' for o in occ):
+                out.append(f'overlays: {name}: the bank chip shows while the bank is empty')
             got = await labels(p)
             if not got: out.append(f'overlays: {name} (bench {"open" if bench else "closed"}): no room names drawn')
             for t, r, px in got:
