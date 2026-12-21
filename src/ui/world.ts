@@ -176,6 +176,18 @@ function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=
 /** The auto camera's scale: the open columns across the whole screen width (the map shows beside the window too). */
 export function fitScale(V: Visible[],W: number){const[a,b]=openSpan(V);return clamp((W+2*view.x)/((b-a)*TS),.55,2.3);}
 let keep: string | null=null;
+/** The largest label growth at which every room's name and every plot's title fits inside its room (measured at
+   growth 1, again only when the set of rooms changes). */
+let kmaxKey='',kmax=Infinity;
+function labelMax(V: Visible[]){const key=V.map(v=>v.id+(v.site?'*':'')).join()+document.fonts.status;if(key===kmaxKey)return kmax;kmaxKey=key;kmax=Infinity;
+  const c=lx;c.save();for(const v of V){const W=LAY[v.id].w*TS-8;c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
+    kmax=Math.min(kmax,W/c.measureText(v.site?'+ '+roomName(v.id):roomName(v.id).toLowerCase()).width);}c.restore();return kmax;}
+/* A label is drawn only in the free part of the window, where no overlay cuts it: not across the band of the note
+   line's edge, Crunch and the bank chip, nor the map bar's fade, nor the bench's edge (the auto camera keeps names
+   there, below; a player's zoom or pan may not). Outside it a label would be hidden whole or cut, so it is left out.
+   Read in world y at the camera being drawn. */
+let lz={y:0,s:1,on:true};
+LABEL.clear=(y0: number,y1: number)=>{if(!lz.on)return true;const f=free,p0=(y0-lz.y)*lz.s,p1=(y1-lz.y)*lz.s;return p0>=f.top-.5&&p1<=f.bottom+.5;};
 /** Room names sit on each room's bottom wall, plot titles in the plot's middle. Returns the camera top nearest to `y`
    (in [hi, lo]) at which none of them is cut by an overlay: fully under the note line's or the map bar's dark backing
    is fine, but not across their edges, under Crunch or the bank chip, or in the map bar's fade. It keeps the last
@@ -249,13 +261,13 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(hr!==tapId){tapId=hr;toastEl.classList.toggle('go',!!hr);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;}fitCover=benchCover;
   if(subOpen()){} // the camera holds while the sub-lab is zoomed, so closing it comes back to where it was
-  else if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
+  else if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
   else{const ts=fitScale(V,W),ch=fh/ts,[sa,sb]=openSpan(V);if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
-    cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s); // names stay readable as it zooms out
+    cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V)); // names stay readable as it zooms out
     const lo=b3*TS-ch,hi=b1*TS;
     if(lo<=hi){autoY=hi;fitY=null;fitNext=false;} // it all fits: the lab hangs from its top row, so the bench opens over empty map
     else{const home=homeY(V,hi,lo,ch,[pin,frontier(V)]);
@@ -272,6 +284,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   $('zFit').classList.toggle('on',!!cam.user);
   // the Mazes zoom: the camera glides into the sub-lab and the small lab fades up over the window (graduation.ts)
   const Z=stepSub(dt);stepEdge(dt,V,W,subOpen()||Z>0);let zs=cam.s,zx=cam.x,zy=cam.y;if(Z>0){const q=subCam(Z,cam,W,free.top,free.bottom);zs=q.s;zx=q.x;zy=q.y;}subBack(Z);
+  lz.y=zy;lz.s=zs;lz.on=!(Z>0); // in the sub-lab zoom every label shows (the small lab covers them)
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}

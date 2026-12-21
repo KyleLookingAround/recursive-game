@@ -44,7 +44,7 @@ export function wall(c: Ctx,r: Plot,id: string,lit: boolean){const X=r.x*TS,Y=r.
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
-  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,H=r.h*TS,t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
+  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
     c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=MU;c.fillText(t,X+4,Y+H-4);
     if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);
@@ -87,7 +87,7 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
   if(v.site){c.setLineDash([4,4]);c.strokeStyle=s.c.gte(siteCost(id))?OR:COL.rule;c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
-    const lk=LABEL.k;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
+    const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const k=siteK(id);wall(c,r,id,k>=0&&mon[k].flash>0);
   if(k>=0){drawTraining(c,r,k,now,G.computeRatio);return;}
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}

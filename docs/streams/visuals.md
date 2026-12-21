@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -515,6 +515,23 @@ did nothing. The min-maxer never built the room with the money for it.
   so the view is never an empty plot alone). Goldens: the 200 minute and night views hang one row lower. Shot:
   `sketches/shots/round7-frontier.png` (190 min: panned away with the bench open and closed, the badge; 18 min, bench
   open: the Arithmetic plot in the home band, the badge for the data archive).
+
+### Round 7 fix 5: names scale with the player's zoom (21 Dec 2026)
+
+Round 7 finding 5: the label growth (`setLabelScale`) was set only by the auto camera, so after a tap on + or a pinch
+names kept the fitted view's ×1.49 and reached about 16 px, then 23 px on screen, ran into the next room and were cut
+under the note line and Crunch.
+
+- Under the player's camera the growth follows `max(cam.s, fitScale)`: zoomed in, names scale with the map down to
+  9 px in world units (from scale 1.28 up); zoomed out past the fitted view they keep the fitted growth, no more.
+- Never wider than the room: `labelMax` measures every visible name and plot title at growth 1 (again only when the
+  set of rooms changes) and caps the growth where the longest fits its room.
+- `LABEL.clear`: a room name or plot title is drawn only inside the free part of the window (below the note line,
+  Crunch and the bank chip, above the map bar and the bench). Outside it a label would be hidden whole or cut, so it
+  is left out; the auto camera already keeps them inside, so the default views do not change.
+- `ui_check` (`ui zoom lbls`, 190 minute save): after +, + with the bench closed and open, names are drawn at 9 px in
+  world units, none is wider than its room or cut by an overlay (bench open, the window is shorter than a room at that
+  zoom, so none may show). Shot: `sketches/shots/round7-zoom-labels.png`.
 
 ### Finding: frame spikes
 

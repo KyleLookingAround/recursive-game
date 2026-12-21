@@ -638,6 +638,35 @@ async def frontier(browser, saves):
     return out
 
 
+async def zoom_labels(browser, saves):
+    """Round 7 finding 5: after a tap on + the names kept the fitted view's growth (about 16 px, then 23 px on screen),
+    ran into the next room and were cut under the note line and Crunch. After +, + (bench open and closed) they are
+    drawn at the map's own scale (9 px in world units), none is wider than its room, and none is cut by an overlay."""
+    out = []
+    for bench in (False, True):
+        where = f'zoom labels (190 min, bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[190], bench)
+        await p.step(300)
+        for _ in range(2):
+            await p.ev("()=>document.getElementById('zIn').click()")
+            await p.step(30)
+        await p.step(60)
+        ids = await p.ev("()=>Object.fromEntries(visibleRooms().map(v=>[v.site?'+ '+__roomName(v.id):__roomName(v.id).toLowerCase(),v.id]))")
+        occ, got = await p.ev(OVERLAYS), await labels(p)
+        if not got and not bench: out.append(f'{where}: no room names drawn')  # bench open, the window is shorter than a room at this zoom
+        for txt, r, px in got:
+            if hidden(r, occ): continue
+            room = await room_rect(p, ids[txt])
+            if r[2] > room[2]: out.append(f'{where}: "{txt}" is {r[2]:.0f} px wide in a room {room[2]:.0f} px wide')
+            out += [f'{where}: {m}' for m in clear_of(r, occ, f'"{txt}"')]
+        k = await p.ev("()=>{const c=__g().cam;return c.s}")
+        fonts = {a['font'] for a in await p.ev("()=>window.__ctext") if a['c'] == 'lc' and a['t'] in ids and not a['t'].startswith('+')}
+        if k > 1.3 and any(' 9px' not in f for f in fonts): out.append(f'{where}: at scale {k:.2f} names are drawn in {sorted(fonts)}, not at the map\'s 9 px')
+        await p.ctx.close()
+    print('ui zoom lbls ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def wall_tag(browser, saves):
     """Round 6: Mazes' "self-made · d4" was printed over its wall screen's maze. On the wall it is a tag above the
     screen, like the level's; on the bench card it stays."""
@@ -1300,7 +1329,7 @@ async def run(browser, url=None, first=()):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
-    checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
+    checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_zoom, fullscreen)]
     results = await at_once(list(first) + checks)
