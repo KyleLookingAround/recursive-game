@@ -1,0 +1,8 @@
+{
+  "name": "Evals: a casual player who never refreshes a held-out set is told the leak cost the honest ending",
+  "about": "Founder review of 21 Dec, 16:15, follow-up 3: a casual player who ignores the evals office ends 'mostly' (brief 4: seed 1 84%), so the record must say why in plain words. The tuned shopper never refreshes a set. Guard: the ending is 'mostly', the leaked share of claimed progress is what cost the honest ending (record().leakCost, which Stats and the ending name), and the same player who refreshes (the sim's own shopper) ends honest.",
+  "seeds": [1, 2, 3], "hours": 12,
+  "strategy": { "shop": { "every": 600, "policy": "tuned" }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
+  "compare": { "shop": { "every": 600, "policy": "sim" }, "bench": { "policy": "acc", "acc": 0.7, "window": 60 } },
+  "guard": "r.outcome === 'mostly' && r.leakCost && r.leak > 0.01 && base.outcome === 'honest'"
+}

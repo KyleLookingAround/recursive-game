@@ -31,7 +31,7 @@ SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing
 # within GRAD_GAP game seconds of each other, on any seed
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 180
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
-GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90']
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes']
 
 
 def sim_jobs(profiles, seeds):
@@ -320,6 +320,14 @@ async def stats_rows(browser, url, save):
             errors.append(f'"{label}" {rows[label][0]} is {"not " if bad else ""}in the bad colour')
     if 'Researchers' in rows and not rows['Researchers'][0].startswith('tired'):
         errors.append('tired researchers read "' + rows['Researchers'][0] + '"')
+    # a run the leaked held-out sets keep from the honest ending says so (founder review of 21 Dec, 16:15, follow-up 3)
+    leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=8300;s.honLeak=600;s.crunches=0;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
+      openRoom('office');document.getElementById('statsBtn').click();const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=td[1]?[td[1].textContent,td[1].style.color]:null;}
+      return {row:o['Claimed that was leak'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
+    if not leak['row'] or leak['row'][0] != '6%' or not leak['row'][1]:
+        errors.append(f'no leak row in the bad colour when the leak keeps the run from honest ({leak["row"]})')
+    if 'Leaked tests' not in leak['line']:
+        errors.append('Stats does not say the leaked tests are what keep the run from honest')
     await ctx.close()
     status = 'ok' if not errors else 'FAIL ' + '; '.join(dict.fromkeys(errors))
     print(f'stats      the record beside its limits, tiredness  {status}')

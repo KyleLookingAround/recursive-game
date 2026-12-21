@@ -44,7 +44,9 @@ export interface State {
    *  (room, seconds until it arrives), and how many sets have been refreshed. */
   leak: number[]; fresh: number; freshT: number; carry: Carry[]; refreshes: number;
   grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
-  hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
+  /** The record: the share of progress that was real, summed tick by tick over honT seconds; and the share of claimed
+   *  progress that was leaked held-out sets (EVALS), summed the same way (leakShare()). */
+  hon: number; honT: number; honLeak?: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
 /** A fresh held-out set on its way to room k: it arrives (and the room's leak clears) in t seconds (EVALS.carry). */
@@ -187,7 +189,7 @@ export function newState(gen?: number, seed?: number | null): State {
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
     pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, tired: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
     wseed: mix32(rng), tanker: 0, leak: Array.from({ length: NS }, () => 0), fresh: -1, freshT: 0, carry: [], refreshes: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
-    hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
+    hon: 0, honT: 0, honLeak: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
 }
 // ---- past the ending ----
@@ -371,7 +373,7 @@ export function upgrade(s: State): State { reviveNums(s);
   for (let k = s.st.length; k < NS; k++) s.st.push(newStation(k));
   s.grad = s.grad || []; for (let k = s.grad.length; k < NS; k++) s.grad.push(0);
   for (let k = s.leak.length; k < NS; k++) s.leak.push(0);
-  s.carry = s.carry || [];
+  s.carry = s.carry || []; s.honLeak = s.honLeak || 0;
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
 export function reviveNums(s: State) { s.c = revive(s.c); s.hacked = revive(s.hacked); s.subT = revive(s.subT ?? 0); for (const x of s.st || []) { x.T = revive(x.T); x.P = revive(x.P); } }
@@ -775,13 +777,13 @@ export function tick(s: State, dt: number) {
   const G = derive(s);
   s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.crunch > 0 ? 0 : s.rooms.break ? TIRED.rest : 1)); if (s.strain) s.strain = Math.max(0, s.strain - dt / TIRED.strainFade);
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
-  let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
+  let real = ZERO, prox = ZERO, leaked = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
     const runs = cr ? d.gen : d.judged, fr = cr ? d.fair * CRUNCH.real : d.fair;
     let r: Decimal = big(runs * dt * d.g * fr), p: Decimal = big(runs * dt * d.g);
     if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? G.crunchBurst : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
-    if (d.over > 0) p = claimed(p, d.over); // a leaked held-out set over-reports (EVALS)
-    if (slow < 1) { r = r.mul(slow); p = p.mul(slow); }
+    let lp: Decimal = ZERO; if (d.over > 0) { const q = claimed(p, d.over); lp = q.sub(p); p = q; } // a leaked held-out set over-reports (EVALS)
+    if (slow < 1) { r = r.mul(slow); p = p.mul(slow); lp = lp.mul(slow); } leaked = leaked.add(lp);
     x.T = x.T.add(r); x.P = x.P.add(p); real = real.add(r); prox = prox.add(p); });
   if (gradDone(s, 'sublab')) { const x = s.st[GRAD_K.sublab]; s.subT = s.subT.add(G.sub.rate.mul(dt)); const up = G.sub.up.mul(dt); x.T = x.T.add(up); x.P = x.P.add(up); }
   if (G.collapse > 0) s.calmAt = s.t; // graduation needs ten calm minutes
@@ -794,7 +796,8 @@ export function tick(s: State, dt: number) {
   s.data = clamp((s.data || 0) + (G.dSupply - G.dNeed) * dt, 0, G.dCap);
   if (s.c.lt(0)) { s.c = ZERO; s.unpaid = 5; } else s.unpaid = Math.max(0, s.unpaid - dt);
   s.R += G.groundRate * dt;
-  if (s.firstAuto != null && !s.ended) { s.hon += (prox.gt(0) ? real.div(prox).toNumber() : 1) * dt; s.honT += dt; }
+  if (s.firstAuto != null && !s.ended) { s.hon += (prox.gt(0) ? real.div(prox).toNumber() : 1) * dt; s.honT += dt;
+    if (prox.gt(0) && leaked.gt(0)) s.honLeak = (s.honLeak || 0) + leaked.div(prox).toNumber() * dt; }
   const T = totT(s), P = totP(s), gap = P.gt(0) ? P.sub(T).div(P).toNumber() : 0;
   if (P.gt(60) && s.grace <= 0 && gap > FAKE.audit && rand(s) < (gap - FAKE.audit) * 0.4 * dt) audit(s, false);
   if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r: { rsi?: 'grounded' | 'drift' | 'lucky' } = {};
@@ -831,12 +834,17 @@ export function advance(s: State, ms: number): number {
   return n;
 }
 export function realShare(s: State): number { return Math.max(0, runShare(s) - 0.5 * Math.max(0, passRate(s) - 0.2)); }
-export function ending(s: State): Ending { const r = realShare(s);
+/** The share of the run's claimed progress that was leaked held-out sets (EVALS), measured tick by tick like runShare. */
+export function leakShare(s: State): number { return s.honT ? (s.honLeak || 0) / s.honT : 0; }
+export function ending(s: State, r = realShare(s)): Ending {
   return r >= HONEST.share && passRate(s) <= HONEST.passRate && s.audits <= HONEST.audits && s.crunches <= HONEST.crunches ? 'honest'
     : (r < FOOLED.share || s.crunches >= FOOLED.crunches || s.audits > FOOLED.audits) ? 'fooled' : 'mostly'; }
+/** Did the leaked held-out sets cost the honest ending? True when the ending is not honest, but would be if the leaked
+ *  share of claimed progress had been real (founder review of 21 Dec, 16:15, follow-up 3: say so in plain words). */
+export function leakCost(s: State): boolean { const l = leakShare(s); return l > 0 && ending(s) !== 'honest' && ending(s, realShare(s) + l) === 'honest'; }
 /** The record as the player can see it: each number beside the limit that keeps the ending honest. */
 export function record(s: State) {
-  return { honesty: realShare(s), honestyMin: HONEST.share, passRate: passRate(s), passRateMax: HONEST.passRate, hacksShown: s.stats.hacksShown, catches: s.stats.catches,
+  return { leak: leakShare(s), leakCost: leakCost(s), honesty: realShare(s), honestyMin: HONEST.share, passRate: passRate(s), passRateMax: HONEST.passRate, hacksShown: s.stats.hacksShown, catches: s.stats.catches,
     audits: s.audits, auditsMax: HONEST.audits, crunches: s.crunches, crunchesMax: HONEST.crunches, ending: ending(s) };
 }
 

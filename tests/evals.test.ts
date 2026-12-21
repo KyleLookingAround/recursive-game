@@ -90,6 +90,16 @@ test('an event refresh goes through the same courier: the leak stays until the s
   run(s, 1.5); assert.ok(s.leak[1] < 0.01, 'fresh once it arrives');
 });
 
+test('the record names the leak share, and says when it cost the honest ending', () => {
+  const s = lab(); s.honT = 1000; s.hon = 820; s.honLeak = 60; s.stats.hacksShown = 100; s.stats.hacksPassed = 5;
+  assert.strictEqual(L.ending(s), 'mostly');
+  const r = L.record(s); assert.ok(Math.abs(r.leak - 0.06) < 1e-9); assert.ok(r.leakCost, 'without the leak the run would be honest');
+  s.honLeak = 10; assert.ok(!L.record(s).leakCost, 'a small leak did not cost it');
+  s.honLeak = 60; s.audits = 9; assert.ok(!L.record(s).leakCost, 'audits cost it, not the leak');
+  const a = lab(); a.rv.evals = true; a.firstAuto = 0; a.leak = a.leak.map(() => 1); run(a, 60);
+  assert.ok(L.leakShare(a) > 0.1 && L.leakShare(a) < 0.25, 'a fully leaked lab over-reports about EVALS.over of its claims: ' + L.leakShare(a));
+});
+
 test('eval writers work in the evals office and slow the leak', () => {
   const s = lab(); s.rv.evals = true; s.rv.fake = true; s.rooms.data = 1; s.rooms.break = 1;
   const before = L.derive(s); assert.strictEqual(before.roles.evals, 0, 'no evals office, no eval writers');

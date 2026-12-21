@@ -21,6 +21,7 @@ export interface Strategy {
 export interface Scenario { name?: string; seed?: number; hours?: number; stopAt?: 'machine'; start?: { save?: string; gen?: number }; strategy: Strategy; knobs?: Record<string, number>; }
 export interface Result {
   machine: number | null; end: number | null; outcome: LT.Ending; honesty: number; audits: number; crunches: number; hacked: number;
+  leak: number; leakCost: boolean; // the share of claimed progress that was leaked held-out sets, and whether it cost the honest ending
   T: number; T0: number; money: number; // capability (real progress) at the end and at the start, money at the end
   shortage: { data: number; power: number; water: number; compute: number; unpaid: number; paused: number }; // fraction of game time
   shortPre: { data: number; power: number; water: number }; // minutes of each shortage before the Machine
@@ -93,7 +94,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     if (pre && s.firstAuto != null && G.share < 0.1) shareLow += dt;
   }
   const T = s.t - t0 || 1; for (const k in short) (short as Record<string, number>)[k] /= T;
-  return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), audits: s.audits, crunches: s.crunches, hacked: toNum(s.hacked), T: toNum(L.totT(s)), T0, money: toNum(s.c),
+  return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), leak: L.leakShare(s), leakCost: L.leakCost(s), audits: s.audits, crunches: s.crunches, hacked: toNum(s.hacked), T: toNum(L.totT(s)), T0, money: toNum(s.c),
     shortage: short, shortPre, share3hMin: shareMin, shareLow: shareLow / 60,
     roomLag: s.st.map((x, k) => x.built && autoAt[k] != null ? (autoAt[k] - (s.builtAt[k] || 0)) / 60 : null),
     spend, realMinutes: bk ? realT / 60 : undefined, sessions: bk ? sessions : undefined, final: s };
