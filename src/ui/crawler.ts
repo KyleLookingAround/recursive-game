@@ -3,11 +3,11 @@
 // the crawlers run, faster the more they scrape (log scale), and a cable takes what they pull into the archive.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, TS } from './layout.ts';
+import { DROP, LAB_Y1, LAY, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
-const DX = [0.15, 1.05, 1.95], DY = 31.0, R = 0.37; // dish centres and radius (tiles)
+const DX = [0.15, 1.05, 1.95], DY = 31.0 + DROP, R = 0.37; // dish centres and radius (tiles)
 const ang = new Float32Array(3).map((_, i) => i * 2.1);
 
 export function dishes() { const n = s.rooms.data ? s.crawlers || 0 : 0; return n >= 30 ? 3 : n >= 8 ? 2 : n >= 1 ? 1 : 0; }
@@ -19,7 +19,7 @@ export function stepCrawler(dt: number) {
 }
 export function drawCrawler(c: Ctx) {
   const n = dishes(); if (!n) return;
-  const ay = (LAY.data.y + LAY.data.h) * TS;
+  const ay = DROP ? (LAB_Y1 + 1) * TS : (LAY.data.y + LAY.data.h) * TS; // into the archive, or the lab's south wall once a row stands under it
   c.strokeStyle = alpha('data', 0.35); c.lineWidth = 1; c.beginPath();
   for (let i = 0; i < n; i++) { c.moveTo(DX[i] * TS, (DY - R) * TS); c.lineTo(DX[i] * TS, ay); } c.stroke(); // cables into the archive
   for (let i = 0; i < n; i++) {
