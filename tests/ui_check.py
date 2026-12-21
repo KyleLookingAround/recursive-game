@@ -1691,6 +1691,65 @@ async def evals_office(browser, saves):
     return out
 
 
+ENDING_BOX = r"""() => { const m = document.getElementById('modal'), sh = document.getElementById('sheet'), v = sh.getBoundingClientRect();
+  const box = e => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  const on = r => !!r && r[1] >= Math.max(0, v.top) - 1 && r[3] <= Math.min(innerHeight, v.bottom) + 1;
+  const foot = document.getElementById('endFoot'), ps = [...sh.querySelectorAll('p')], leak = ps.find(p => /Leaked tests/.test(p.textContent)), honest = ps.find(p => /You reached Omega/.test(p.textContent));
+  const t = document.getElementById('toast'), up = t.classList.contains('show'), clear = p => { const r = box(p); return on(r) && !(foot && r[3] > foot.getBoundingClientRect().top + 1); };
+  return { open: m.classList.contains('show'), k: sh.querySelector('.k')?.textContent || '', h2: sh.querySelector('h2')?.textContent || '', scroll: sh.scrollTop, h: Math.round(v.height), full: sh.scrollHeight,
+    leak: leak ? clear(leak) : null, honest: honest ? clear(honest) : null, keep: on(box(document.getElementById('mOk'))), newU: on(box(document.getElementById('newU'))), keepText: document.getElementById('mOk')?.textContent || '', toast: up ? t.textContent : '' }; }"""
+
+
+async def ending_opens(browser, saves):
+    """Round 9b, must-fix 1: the ending opened 201 px tall over 530 to 605 px of text, because it took over the short
+    Omega sheet's height; the leak line and both buttons were below the fold. The rules reach Omega here (never
+    showEnding()): the Omega sheet shows first and waits for its Continue, then the ending opens at its own height with
+    the honesty line, the leak line and both buttons on the screen, and no toast up, for all three endings. On a short
+    phone (390x568) the text scrolls and the buttons stay in view. An ending still due survives a reload."""
+    async def one(kind, title, hon, leak, height=844):
+        out, where = [], f'ending ({kind}, {height} px tall)'
+        p = await open_page(browser, None, saves[240], True)
+        if height != 844: await p.page.set_viewport_size({'width': 390, 'height': height})
+        await p.ev("([hon,leak])=>{const g=__g(),s=g.s;closeSheet();s.era=4;s.grace=1e9;s.audits=0;s.crunches=0;s.honT=1e6;s.hon=hon*1e6;s.honLeak=leak*1e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;"
+                   "for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e40);x.P=x.T}", [hon, leak])  # far past Omega, wherever the eras stand
+        for _ in range(30):
+            await p.step(2); m = await p.ev(ENDING_BOX)
+            if m['open']: break
+        if not await p.ev("()=>__g().s.ended"): out.append(f'{where}: the rules did not reach Omega')
+        if m['h2'] != 'Omega': out.append(f'{where}: the last era opened "{m["h2"]}", not the Omega sheet')
+        await p.step(90); m = await p.ev(ENDING_BOX)
+        if m['h2'] != 'Omega': out.append(f'{where}: the Omega sheet did not wait for Continue ("{m["h2"]}" after 1.5 s)')
+        else:
+            await p.ev("()=>__hint('A hint while the ending is up.')"); await p.step(20)
+            await p.page.touchscreen.tap(195, await p.ev("()=>{const r=document.getElementById('mOk').getBoundingClientRect();return r.top+r.height/2}"))
+        seen = ''
+        for _ in range(12):  # 6 s: a queued toast would have shown
+            await p.step(30); m = await p.ev(ENDING_BOX); seen = seen or m['toast']
+        if m['h2'] != title: out.append(f'{where}: the ending on screen is "{m["h2"]}", not "{title}"')
+        if m['scroll']: out.append(f'{where}: opened scrolled by {m["scroll"]} px')
+        if height == 844:
+            if leak and not m['leak']: out.append(f'{where}: the leak line is {"missing" if m["leak"] is None else "off the screen"} (sheet {m["h"]} px, text {m["full"]} px)')
+            if not m['honest']: out.append(f'{where}: the honesty line is off the screen (sheet {m["h"]} px, text {m["full"]} px)')
+        if not m['keep'] or m['keepText'] != 'Keep going' or not m['newU']: out.append(f'{where}: "Keep going" and "Begin a new universe" are not both on the screen (sheet {m["h"]} px, text {m["full"]} px)')
+        if seen: out.append(f'{where}: a toast sits over the ending: "{seen[:50]}"')
+        await p.ev("()=>document.getElementById('mOk').click()"); await p.step(30)
+        if (await p.ev(ENDING_BOX))['open']: out.append(f'{where}: Keep going did not close it')
+        await p.ctx.close()
+        return out
+
+    async def reload():
+        o = json.loads(saves[240]); o['s']['ended'] = True; o['s']['era'] = 5; o['s']['endedAt'] = o['s']['t']; o['ui'] = {**(o.get('ui') or {}), 'due': 'mostly'}
+        p = await open_page(browser, None, json.dumps(o), True)
+        m = await p.ev(ENDING_BOX)
+        await p.ctx.close()
+        return [] if m['open'] and m['h2'] == 'The Long Negotiation' else [f'ending: a page closed on the Omega sheet comes back without its ending ("{m["h2"]}")']
+    got = await asyncio.gather(one('honest', 'The Aligned Bloom', 0.95, 0), one('mostly, by the leak', 'The Long Negotiation', 0.95, 0.14), one('fooled, by the leak', 'Green Checkmarks', 0.9, 0.3),
+                               one('mostly, by the leak', 'The Long Negotiation', 0.95, 0.14, 568), reload())
+    out = [o for g in got for o in g]
+    print('ui ending    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def grad_badge(browser, saves):
     """Round 7 finding 7: Code repair's CI booth stands on the west lawn, off the fitted view. A room that graduates
     while the lab is open, with its thing off the screen, gets the edge badge ("new"), which a tap turns into a pan
@@ -1977,7 +2036,7 @@ async def run(browser, url=None, first=(), checks=True):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, ending_opens, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

@@ -12,7 +12,7 @@ const hinted: Record<string, boolean>={};
 import { renderBench } from './bench.ts';
 import { openSub } from './graduation.ts';
 import { isBuilt, roomName, siteCost, siteK } from './layout.ts';
-import { buzz, confirmReset, showMenu, showNotes, showStats, toast } from './modals.ts';
+import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast } from './modals.ts';
 import { note } from './notes.ts';
 import { deskPile, syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
@@ -27,7 +27,10 @@ export function setSheet(v: Sheet | null){sheet=v;}
 export function setMcb(v: (() => void) | null){mcb=v;}
 
 // A sheet keeps the height it opened with while it stays open (new rows scroll inside it), so its header never moves.
-export let shownAt=0;export function show(h: string){const sh=$('sheet'),again=$('modal').classList.contains('show');if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again)sh.style.height=sh.offsetHeight+'px';}
+// Another sheet taking its place is a new one, with its own height (round 9b: the ending opened as tall as the short
+// Omega sheet it replaced, its buttons below the fold). Only a room, training room or plot is ever drawn again in place.
+export let shownAt=0,shownKey='';export function show(h: string){const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;
+  if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again)sh.style.height=sh.offsetHeight+'px';}
 export function closeSheet(){$('modal').classList.remove('show');$('sheet').style.height='';sheet=null;}
 export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
 export function upRow(key: string){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
@@ -140,7 +143,7 @@ const hintLive=new Map<string,()=>string|null>();
 export let hintUp='';
 /** The last few hints toasted (one may wait behind a held toast while the next is pumped). */
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
-export function pump(){if(hintBusy||!hints.length)return;let m=hints.shift()!;const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+export function pump(){if(hintBusy||!hints.length)return;if(endingUp()){hintBusy=true;setTimeout(()=>{hintBusy=false;pump();},1000);return;}let m=hints.shift()!;const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
 /** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
  *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
 export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[k];for(const k in lastLv)delete lastLv[k];for(const k in shortAt)delete shortAt[k];hints.length=0;hintLive.clear();}

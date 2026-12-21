@@ -407,3 +407,11 @@ A short re-check of `669fa2f` (`docs/playtests/round9b.md`): two live runs from 
 
 ![The ending as it opens](playtests/img/round9b-ending.png)
 ![Shows on screen, and off it after a badge tap](playtests/img/round9b-grad.png)
+
+### Round 9b's fixes (21 Dec 2026)
+
+Scripted at 390×844, bench open, from the 240 minute save, with the capability set just past Omega so the rules fire the last era and the ending themselves.
+
+- **The ending** opens at its own height with the honesty line, the leak line and both buttons on screen, for all three endings; on a 568 px tall phone the text scrolls and the buttons stay. The Omega sheet waits for its Continue first. Before: 201 px tall, with a toast above it.
+
+![The ending before; the Omega sheet, then the ending now](playtests/img/round9bfix-ending.png)

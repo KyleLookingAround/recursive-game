@@ -822,3 +822,8 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
 - **Small text:** the story band's lines are 13 px from its top, so three lines end above its fade. `hint(m, live)`
   says a hint again from the state when it comes up, or drops it; shortages pass their kind (`shortMsg`). Pop-up
   words are moved in from the screen's edge (`popX` in `people.ts`). Shots: `docs/playtests/img/brief[IKL]-*.png`.
+
+## Round 9b's fixes (21 Dec 2026)
+
+- **Sheets** (`show()` in `panels.ts`): a sheet keeps its height only when the same room, training room or plot is drawn again in place. Any other sheet that takes an open one's place is new and takes its own height.
+- **The ending** waits for the Omega sheet to close (`ui.due`, kept in the save, so closing the page there doesn't lose it). Omega is what the player has worked toward for hours, so the arrival gets its own beat and the verdict follows; dropping the sheet would open the last era unannounced. Its buttons are a sticky footer (`#endFoot`), and toasts, hints and event cards wait while it is up (`endingUp()`).
