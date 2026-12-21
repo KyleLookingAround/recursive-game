@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -405,6 +405,17 @@ did nothing with the bench open.
   moves the camera and takes taps when it shows.
 - `ui_check` (return): the 50 minute save back after 1 h, with "Out of data" pending, shows the welcome line for at
   least 4.5 s, then the hint (it lasted about 2 s before).
+
+### Round 6 fix 5: the lab stays in its window, toasts off the controls (21 Dec 2026)
+
+- The lab canvas is clipped to its window: nothing of it is drawn above the note line's solid backing (or the map
+  window's top when there is no note), so a pan or a look no longer shows room names and racks faintly under the
+  tracker and the gauges. Beside and below the window the map runs on as before; rain and the sub-lab are clipped too.
+- Toasts keep to the free window (fix 1) and, with a sheet open, sit just above the sheet, off its header.
+- `ui_check` (camera, `camera_mid`): on the 50 minute lab the hint toast covers none of the note line, Crunch, the
+  bank chip, the zoom pill, the bench button or the bench; with a sheet open a toast ends above the sheet; panned so
+  the top rows are under the HUD, no lab pixel is drawn above the window (215K were).
+- Shots: `sketches/shots/hud-clip-toast-slot-50min.png`, `toast-over-sheet.png`.
 
 ### Finding: frame spikes
 

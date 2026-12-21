@@ -468,6 +468,16 @@ async def whole_in_view(p, rid):
     return inside(room, vis) and not clear_of(room, [o for o in await p.ev(OVERLAYS) if o[0] != 'HUD'], rid)
 
 
+TOAST = "()=>{const r=document.getElementById('toast').getBoundingClientRect();return [r.x,r.y,r.width,r.height]}"
+CONTROLS = ('note line', 'Crunch', 'bank chip', 'zoom pill', 'bench button', 'bench')
+# Lab pixels on the canvas above the map window (under the HUD): anything but the void colour, in device pixels.
+HUD_INK = r"""() => { const lc = document.getElementById('lc'), x = lc.getContext('2d'), k = lc.width / lc.getBoundingClientRect().width;
+  const h = Math.floor(document.getElementById('lab').getBoundingClientRect().top * k) - 2; if (h <= 0) return 0;
+  const d = x.getImageData(0, 0, lc.width, h).data; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 12) + Math.abs(d[i + 1] - 13) + Math.abs(d[i + 2] - 15) > 12) n++;
+  return n; }"""
+
+
 async def camera_mid(browser, saves):
     """Minutes 40 to 55 with the bench open (Round 6 finding 1: the same two rows from 31 to 60 min, while the hints
     named rooms under the bench). A lasting shortage keeps its room in view after its toast; the fit button pages
@@ -509,7 +519,11 @@ async def camera_mid(browser, saves):
         out.append('camera (50 min, bench open): the cooling plant hint toast is not a button for the cooling plant')
     else:
         await p.step(30)
-        t = await p.ev("()=>{const r=document.getElementById('toast').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+        # the toast keeps to a slot that covers no control (Round 6 finding 5: it sat on Crunch and the bank chip)
+        tb = await p.ev(TOAST)
+        out += [f'camera (50 min, bench open): the hint toast {[round(v) for v in tb]} covers the {o[0]}'
+                for o in await p.ev(OVERLAYS) if o[0] in CONTROLS and overlap(tb, o[1:])]
+        t = [tb[0] + tb[2] / 2, tb[1] + tb[3] / 2]
         await p.page.touchscreen.tap(t[0], t[1])
         await p.step(10)
         sh = await p.ev("()=>__sheetOf()")
@@ -519,6 +533,24 @@ async def camera_mid(browser, saves):
         await p.step(60)
         if not await whole_in_view(p, want):
             out.append('camera (50 min, bench open): the cooling plant is not in view after its hint was tapped')
+    # with a sheet open, a toast sits above it, off its header
+    await p.ev("()=>{openRoom('data');__hint('Out of data: the check asks for a dataset in the data archive.')}")
+    for _ in range(40):
+        await p.step(15)
+        if 'the check asks' in await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')?t.textContent:''}"):
+            break
+    else:
+        out.append('camera (50 min, bench open): the hint never showed over an open sheet')
+    tb, sh = await p.ev(TOAST), await p.ev("()=>document.getElementById('sheet').getBoundingClientRect().top")
+    if tb[1] + tb[3] > sh:
+        out.append(f'camera (50 min, bench open): the toast {[round(v) for v in tb]} covers the open sheet (top {sh:.0f})')
+    await p.ev("()=>closeSheet()")
+    # the lab is drawn only in its window: panned far down, nothing of it shows under the HUD (Round 6 finding 5)
+    await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=14*22}")
+    await p.step(60)
+    n = await p.ev(HUD_INK)
+    if n:
+        out.append(f'camera (50 min, panned): {n} pixels of the lab drawn under the HUD')
     await p.ctx.close()
     return out
 

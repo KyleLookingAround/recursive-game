@@ -236,6 +236,9 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // the Mazes zoom: the camera glides into the sub-lab and the small lab fades up over the window (graduation.ts)
   const Z=stepSub(dt);let zs=cam.s,zx=cam.x,zy=cam.y;if(Z>0){const q=subCam(Z,cam,W,free.top,free.bottom);zs=q.s;zx=q.x;zy=q.y;}subBack(Z);
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
+  // the lab is drawn only in its window: below the HUD and the note line's solid backing (Round 6 finding 5: room
+  // names showed faintly under the tracker when the camera panned); beside and below the window it runs on
+  c.save();{const top=view.y+Math.max(0,free.note-4);c.beginPath();c.rect(0,top,CW,CH-top);c.clip();}
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
   drawOutside(c,now,dt,G);
@@ -260,7 +263,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   c.restore();
   drawRain(c,G,dt,CW,CH,cam,view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
-  }
+  c.restore();}
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
 export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=6/cam.s;let best: Visible | null=null,bd=1e9;
