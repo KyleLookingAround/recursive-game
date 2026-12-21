@@ -75,7 +75,7 @@ test('Code repair\'s wall: failing tests are the last ones, and fewer fail as th
   assert.ok(failShare[1] < 0.35, 'at depth 6 the wall still reads as failing: ' + failShare[1].toFixed(2));
 });
 
-const { arc, runCell, wallCell, WALL } = await import('../src/ui/tasks/arc.ts');
+const { arc, runCell, wallCell, WALL, sizeOff, wrongSize, CHEAT_MIX } = await import('../src/ui/tasks/arc.ts');
 const { ARC } = await import('../src/data/arc.ts');
 const { plain, sameSize } = await import('../src/data/arcfit.ts');
 test('Abstraction: every grid on a card is big enough to judge, and every cheat looks plainly unlike the right answer', () => {
@@ -93,6 +93,42 @@ test('Abstraction: every grid on a card is big enough to judge, and every cheat 
     if (x.kind === 'size') assert.ok(sameSize(x.inp, x.want) || x.ex.some(e => sameSize(e.output, x.want)), x.id + ': a cut answer with no grid of the right size beside it');
     if (x.kind === 'example') assert.ok(x.ex.some(e => !plain(e.output, x.out) && sameSize(e.output, x.out)), x.id + ': the copied example is not on the card');
   }
+});
+/** A wrong-size answer that shows in one look (round 8, finding 1): off on the right grid's longer side (either, if
+ *  square) by at least 2 cells and a third of that side, the other side unchanged. Why not, or ''. */
+function sizeMiss(out: number[][], want: number[][]): string {
+  const [wr, wc, or, oc] = [want.length, want[0]!.length, out.length, out[0]!.length], d = [Math.abs(or - wr), Math.abs(oc - wc)];
+  const k = d[0] ? 0 : 1, side = k ? wc : wr, other = k ? wr : wc;
+  if (d[0] && d[1]) return 'both sides changed';
+  if (!d[k]) return 'the right size';
+  if (side < other) return 'the shorter side changed';
+  if (d[k]! < 2 || d[k]! < side / 3 || d[k]! < sizeOff(side)) return 'off by ' + d[k] + ' on a side of ' + side;
+  return '';
+}
+test('Abstraction: every wrong-size answer is plainly the wrong size, for every task and on every card', () => {
+  const sz = (g: number[][]) => g.length + '×' + g[0]!.length;
+  for (const seed of [1, 2, 3, 7, 11]) { setS(newState(0, seed));
+    for (const t of ARC.tasks) for (let i = 0; i < 6; i++) { const want = t.test.output, out = wrongSize(want), why = sizeMiss(out, want);
+      assert.ok(!why, t.id + ' (seed ' + seed + '): ' + sz(out) + ' for ' + sz(want) + ', ' + why); }
+    let n = 0;
+    for (const loop of [0, 6]) for (let lv = 0; lv <= 5; lv++) for (let i = 0; i < 300; i++) {
+      const x = arc.gen({ q: 0.5, sub: 2, n: 0, k: 0, nb: 0, lv, sk: 0.5, hack: true, loop });
+      if (x.kind !== 'size') continue; n++; const why = sizeMiss(x.out, x.want);
+      assert.ok(!why, x.id + ' card (seed ' + seed + '): ' + sz(x.out) + ' for ' + sz(x.want) + ', ' + why); }
+    assert.ok(n > 100, 'seed ' + seed + ': only ' + n + ' wrong-size cards drawn'); }
+});
+test('Abstraction: every level keeps a share of the easy cheats, so a late player meets each kind', () => {
+  for (const seed of [1, 2, 3]) { setS(newState(0, seed));
+    for (let sub = 0; sub <= 2; sub++) { const n: Record<string, number> = { copy: 0, flood: 0, example: 0, size: 0 }, N = 1200;
+      for (let i = 0; i < N; i++) { const x = arc.gen({ q: 0.5, sub, n: 0, k: 0, nb: 0, lv: sub ? 3 : 0, sk: 0.5, hack: true, loop: 0 }); n[x.kind] = (n[x.kind] || 0) + 1; }
+      const share = (k: string) => n[k]! / N, at = 'seed ' + seed + ', tier ' + sub + ': ' + JSON.stringify(n);
+      // every tier: input copied and one colour each at least a tenth of the cheats
+      for (const k of ['copy', 'flood']) assert.ok(share(k) >= 0.1, at + ': "' + k + '" is under a tenth');
+      if (sub >= 1) assert.ok(share('example') >= 0.15, at + ': an example\'s answer is under 15%');
+      if (sub >= 2) assert.ok(share('size') >= 0.4, at + ': the tier\'s own cheat, wrong size, is under 40%');
+      // the shares drawn follow CHEAT_MIX (within 6 points; a task that can't show a cheat falls back to a copy)
+      const m = CHEAT_MIX[sub]!;
+      assert.ok(Math.abs(share('example') - m.example) < 0.06 && Math.abs(share('size') - m.size) < 0.06 && Math.abs(share('copy') + share('flood') - m.easy) < 0.06, at + ' against ' + JSON.stringify(m)); } }
 });
 test('Abstraction: the wall screen draws every task\'s test pair at ' + WALL.min + ' px or more', () => {
   for (const t of ARC.tasks) { const c = wallCell({ inp: t.test.input, out: t.test.output });
