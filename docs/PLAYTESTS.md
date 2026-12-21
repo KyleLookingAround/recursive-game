@@ -167,5 +167,8 @@ A pass on `340c412` (`docs/playtests/round7-code.md`): a min-maxer and a careful
 - Must-fix: in a looping room every card shows the loop rule, older cheats included, so a struck test or `return True` in Code repair sits under "its own tests: each must check a written answer…" (Mazes does the same with walls).
 - Also: "Next goal" names the Code repair plot ($8.19T) before the Machine ($3.00T, ready, unannounced); no rule names the grader edit; + and pinch keep the fitted view's label scale, so names grow to 16 to 23 px and cut under the note line (the camera in `code-room.png`); the wall at depth 6 is half red at random; Code repair graduates at the ending; `def last(x):` with a body that uses `xs`.
 - Abstraction: go ahead as briefed once the two must-fixes and the next-goal order land.
+- Fixed by balance and content (`docs/ROADMAP.md`, "Round 7 fixes"): each card's rule line covers its own cheat in every room, looping or not (finding 2, guarded by `tests/cards.test.ts`); the grader is in Code repair's rule (4); the next goal names the Machine first and a beat says when it can be built (3); the wall fills green from the top as the loop deepens (6); Code repair graduates at depth 6 (7); `def last(xs):` (8).
+
+![After the fixes, 240 min save: a struck test under the plain rule (grader named), a looping Mazes cheat under the combined rule, the wall at depth 6 filling green from the top](playtests/img/round7-fixes.png)
 
 ![Bench open: a struck test and a grader edit, both under the loop rule](playtests/img/round7-rule-line.png)
