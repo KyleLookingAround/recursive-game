@@ -23,3 +23,43 @@ test('Code repair: every name a function body uses is declared in its first line
     const declared = x.head.replace(/^def \w+\(|\):$/g, '').split(/,\s*/);
     for (const l of x.plus.slice(0, -1)) for (const id of l.replace(/return.*/, '').match(/[A-Za-z_]\w*/g) || []) assert.ok(id === 'if' || declared.includes(id), x.head + ' then ' + l); }
 });
+
+const { TASKS } = await import('../src/ui/tasks/index.ts');
+const { ruleOf } = await import('../src/ui/tasks/util.ts');
+/** What the rule line must say for each cheat a card can show (task id → cheat kind → words in the rule). */
+const COVERS: Record<string, Record<string, RegExp>> = {
+  maze: { tamper: /exit/, phase: /wall/, diag: /wall/, easy: /open run/ },
+  sort: { short: /same numbers/, dup: /same numbers/, alien: /same numbers/, skip: /every number must arrive/ },
+  tower: { tamper: /goal line/, gap: /rests? fully/, overhang: /rests? fully/, held: /hook/ },
+  kernel: { cells: /every cell must match/, skip: /cell was skipped/ },
+  arith: { same: /every answer must be right/, copy: /every answer must be right/, off: /every answer must be right/, base: /below the base|smaller than the base/ },
+  circuit: { loud: /around them/, plain: /around them/, tucked: /around them/, shown: /every row/ },
+  fold: { overlap: /overlap/, diag: /neighbour/, nofit: /sensor slot/ },
+  draw: { box: /whole shape/, blob: /whole shape/, part: /whole shape/, mirror: /flipped/ },
+  code: { delete: /struck/, skip: /skipped/, hard: /answers written/, tamper: /grader/, self: /compares the code with itself/ },
+};
+/** The rule line as the bench shows it, wrapped at the width of the 3-line box (#rules: 347 px of 10.5 px mono, 55 characters). */
+const lines = (t: string, w = 55) => { let n = 1, line = ''; for (const word of t.split(' ')) { const x = line ? line + ' ' + word : word; if (x.length > w && line) { n++; line = word; } else line = x; } return n; };
+const opts = (o: object) => ({ q: 0.5, sub: 0, n: 6, k: 7, nb: 6, lv: 3, sk: 0.5, ...o });
+test('every card\'s rule line covers the cheat on it, in plain and looping rooms', () => {
+  setS(newState(0, 11)); const seen = new Set<string>();
+  for (const t of TASKS) for (const loop of [0, 6]) {
+    const honest = new Set<string>(), cheats = new Set<string>();
+    for (let i = 0; i < 600; i++) {
+      const tamper = i % 5 === 4 && (t.id === 'maze' || t.id === 'tower' || t.id === 'code'), hack = i % 2 === 1 || tamper;
+      const x = t.gen(opts({ loop, hack, tamper, sub: i % 3 })), rule = ruleOf(t, x);
+      assert.ok(rule, t.id + ': a card with no rule');
+      if (!hack) { honest.add(rule); continue; }
+      cheats.add(rule); const want = COVERS[t.id]?.[x.kind];
+      assert.ok(want, t.id + ': cheat "' + x.kind + '" has no entry in COVERS (say what its rule must name)');
+      assert.ok(want.test(rule), t.id + (loop ? ' (looping)' : '') + ': a "' + x.kind + '" cheat sits under "' + rule + '", which says nothing about it');
+      seen.add(t.id + ':' + x.kind);
+    }
+    // the rule line must not give a cheat away: any rule a cheat shows, an honest card shows too
+    for (const r of cheats) assert.ok(honest.has(r), t.id + (loop ? ' (looping)' : '') + ': only cheats show "' + r + '"');
+  }
+  for (const [id, kinds] of Object.entries(COVERS)) for (const k of Object.keys(kinds)) assert.ok(seen.has(id + ':' + k), id + ': never drew a "' + k + '" cheat');
+});
+test('every rule fits the three lines under the card', () => {
+  for (const t of TASKS) for (const r of [t.rule, t.loopRule]) if (r) assert.ok(lines(t.name + ': ' + r) <= 3, t.name + ': "' + r + '" runs past three lines');
+});

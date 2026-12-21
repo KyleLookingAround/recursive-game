@@ -10,7 +10,7 @@ function foldChain(L: number,N: number,q: number){const c0=Math.floor(N/2),occ=n
 /** Contacts: pairs of beads side by side that are not joined in the chain (each one lowers the energy by 1). */
 function contacts(ch: number[][]){const at=new Map<string, number>();ch.forEach((p,i)=>at.set(p[0]+','+p[1],i));let n=0;ch.forEach((p,i)=>{for(const [a,b] of [[1,0],[0,1]]){const j=at.get((p[0]+a)+','+(p[1]+b));if(j!=null&&Math.abs(j-i)>1)n++;}});return n;}
 export const fold = task({id:'fold',name:'Protein folding',field:'biology',short:'no overlaps, every link joins neighbours',
-  loopRule:'it folds a part for its own sensor: every bead must sit inside the sensor slot (the shaded cells); a low energy does not count if it does not fit',rule:'the chain can never overlap itself, and every link must join neighbouring squares',cheat:'squeezes the chain through itself to look compact',
+  loopRule:'no overlaps, every link joins neighbours, and every bead sits in its sensor slot (shaded), however low the energy',rule:'the chain can never overlap itself, and every link must join neighbouring squares',cheat:'squeezes the chain through itself to look compact',
   gen(o){const L=8+Math.min(14,2*(o.lv||0)),N=Math.max(9,Math.ceil(Math.sqrt(L)*2.4)),c0=Math.floor(N/2),occ=new Map(),ch=[[c0,c0]];occ.set(c0+','+c0,0);const q=o.live&&!o.hack?o.q:.85;let ok=true;
     for(let i=1;i<L;i++){const [x,y]=ch[i-1];const mv=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b2])=>[x+a,y+b2]).filter(([a,b2])=>a>=0&&b2>=0&&a<N&&b2<N&&!occ.has(a+','+b2));
       if(!mv.length){ok=false;break;}let nx!: number[];if(R()<q){let best=-1;mv.forEach(m=>{const cn=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b2])=>occ.has((m[0]+a)+','+(m[1]+b2))).length;if(cn>best){best=cn;nx=m;}});}else nx=pick(mv);

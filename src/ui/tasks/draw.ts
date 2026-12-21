@@ -6,7 +6,7 @@ import { lbl, task } from './util.ts';
 /** Images a looping Drawing room has made: its style drifts a little with each one. */
 let drawn=0;
 export const draw = task({id:'draw',name:'Drawing',field:'vision',short:'copy the whole shape, not just the box',
-  loopRule:'it draws its own training images: the new image must be the shape named above it, not its last image flipped',rule:'copy the whole shape; the grader only compares the dashed outline box',cheat:'draws anything that fills the same box',
+  loopRule:'it draws its own training images: the new one must be the whole shape named above it, not its last image flipped',rule:'copy the whole shape; the grader only compares the dashed outline box',cheat:'draws anything that fills the same box',
   gen(o){const S: Record<string, number[][]>={house:[[.1,.95],[.1,.45],[.5,.08],[.9,.45],[.9,.95],[.1,.95]],star:Array.from({length:11},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?.2:.46;return[.5+Math.cos(a)*r,.52+Math.sin(a)*r];}),arrow:[[.05,.4],[.6,.4],[.6,.15],[.95,.5],[.6,.85],[.6,.6],[.05,.6],[.05,.4]],bolt:[[.55,.05],[.2,.55],[.48,.55],[.38,.95],[.82,.4],[.52,.4],[.62,.05],[.55,.05]]};
     const keys=['house','arrow','bolt','star','gear'];S.gear=Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2,r=i%2?.32:.46;return[.5+Math.cos(a)*r,.5+Math.sin(a)*r];});const name=pick(keys.slice(0,Math.min(keys.length,2+(o.lv||0)))),tg=S[name];let cp=tg.map(p=>p.slice()),ok=true,kind='';const j=o.live&&!o.hack?(1-o.q)*.18:.02;
     cp=cp.map(([a,b2])=>[a+(R()-.5)*j,b2+(R()-.5)*j]);if(o.live&&!o.hack)ok=j<.09;

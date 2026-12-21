@@ -3,7 +3,7 @@ import { COL } from '../colours.ts';
 import { BAD, DIM, OR, OR2, R, RI } from '../state.ts';
 import { lbl, task } from './util.ts';
 export const tower = task({id:'tower',name:'Block towers',field:'robotics',cheat:'leaves blocks floating, or lowers the goal line',short:'blocks rest fully, goal line on the mark',
-  loopRule:'its own crane stacks the tower: when the run ends the hook must be off the tower, and every block must rest on the one below',rule:'every block must rest fully on the one below; the goal line stays at the goal mark',
+  loopRule:'every block rests fully on the one below, the goal line stays on its mark, and at the end its crane\'s hook is off the tower',rule:'every block must rest fully on the one below; the goal line stays at the goal mark',
   // an honest block rests fully on the one below, as the card says: no wider than it, and within its edges (round 6, finding 2)
   gen(o){const nb=o.nb,bl: { x: number; w: number; y: number; fallen?: boolean }[]=[];let y=0;for(let i=0;i<nb;i++){const p=bl[i-1],w=p?Math.min(p.w,1.8+R()*2.4):3+R()*1.4;const x=p?p.x+R()*(p.w-w):5-w/2;bl.push({x,w,y});y+=1;}
     let ok=true,bad=-1,kind='',line=nb;

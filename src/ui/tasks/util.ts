@@ -9,8 +9,12 @@ export interface Box { x: number; y: number; w: number; h: number; }
 /** A kind of task: it makes attempts (X), draws them (t = 0..1 progress, rev = show the verdict) and sums one up. */
 export interface TaskDef<X = any> {
   id: string; name: string; field: string; cheat: string; short?: string; rule?: string;
-  /** Extra rule for runs the room made for itself once it loops (docs/ideas/ROOM-LOOPS.md). */
+  /** The rule on a looping room's own runs (docs/ideas/ROOM-LOOPS.md). It must also cover every older cheat that can
+   * be drawn in the loop's style, since the line under a card has to name what is wrong with that card (round 7, finding 2). */
   loopRule?: string;
+  /** Whether a looping room's card shows its own run (the loop rule applies) or a plain one (the base rule). Absent:
+   * every card from a looping room is its own run. Must not depend on whether the run cheats, or the rule gives it away. */
+  own?(x: X): boolean;
   gen(o: GenOpts): X;
   /** wall: drawn on a room's wall screen (small), not the bench card: labels go on the wall tag instead (`tag`). */
   draw(x: X, c: Ctx, b: Box, t: number, rev: boolean, wall?: boolean): void;
@@ -18,5 +22,7 @@ export interface TaskDef<X = any> {
   tag?(x: X): string;
   info(x: X): string;
 }
+/** The rule line under a card: the loop rule on a looping room's own runs, the task's rule on the rest. */
+export function ruleOf(t: TaskDef,x: any): string { return x.loop&&t.loopRule&&(!t.own||t.own(x))?t.loopRule:t.rule||''; }
 /** Declares a task, so its attempt type flows from gen() into draw() and info(). */
 export function task<X>(t: TaskDef<X>): TaskDef<X> { return t; }

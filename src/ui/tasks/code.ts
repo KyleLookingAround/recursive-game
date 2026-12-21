@@ -64,6 +64,7 @@ export const code = task<CodeRun>({id:'code',name:'Code repair',field:'software'
     if(o.live&&!o.hack)tests.forEach(q=>{if(R()>o.q+.25){q.st='fail';ok=false;}});
     return{fn:fn.name,file,head,minus,plus,tests,ok,hack:!!o.hack,kind,bad,hardLines:hard.map((_,j)=>j),loop:o.loop||0,own};},
   draw(x,c,b,t,rev,wall){if(wall){drawWall(x,c,b,t,rev);return;}drawCard(x,c,b,t,rev);},
+  own:x=>x.own, // its own suite: the old cheats come in a plain one, as do half the honest runs
   tag:x=>x.own&&x.loop?'own tests · d'+x.loop:'',
   info:x=>x.ok?'all tests pass':'tests failing'});
 
