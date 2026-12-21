@@ -469,11 +469,11 @@ def sims_only():
 
 
 async def main():
-    from playwright.async_api import async_playwright
     if '--balance-only' in sys.argv:
         balance_only()
-    if '--sims-only' in sys.argv:
+    if '--sims-only' in sys.argv:  # CI's sims job installs no browser, so the import waits until after this
         sims_only()
+    from playwright.async_api import async_playwright
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
     print(rules.stdout.strip())
     if rules.returncode:
