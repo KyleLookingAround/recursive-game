@@ -212,10 +212,9 @@ Ideas and founder's calls:
 
 ## The new look (owner, 21 Dec 2026; `docs/ART.md`)
 
-- Milestone 1, light, walls, floors, furniture and grounds: done, waiting for the owner's look at `docs/playtests/img/look-m1-phone.png`.
-- Milestone 2, room sizes and shapes: planned in `ART.md`. After the graduation camera (E) and the chips (J).
-- Then: the second building, data halls and yard in the same materials; the sheets' type and spacing.
-- To watch: whether the dim floor alone is enough to spot a starved room (glance test, next panel).
+- Milestone 1, light, walls, floors, furniture, grounds, and shortages shown at their cause: done, with the founder's four fixes (review `2026-12-21-2250`) and the frame bar. Waiting for the owner's look at `docs/playtests/img/look-m1-phone.png`.
+- Milestone 2, room sizes and shapes: planned in `ART.md`. After Games and the chips (J).
+- Then: data halls and yard in the same materials; the sheets' type and spacing.
 
 ## Backlog (rough priority)
 

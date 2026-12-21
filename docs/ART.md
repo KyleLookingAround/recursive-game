@@ -6,11 +6,12 @@ How the game is drawn, so every room, prop and panel looks made by one hand. Rea
 
 The lab is a model building with its roof off, seen from the south, lit from inside. Outside is dark; every room that works glows.
 
-1. **Light says life.** A built room is lit and a bare plot is not. Lamp light spills out of doors. A training room short of compute or data goes dim, so the starved room is the dark one.
+1. **Light says life.** A built room is lit and a bare plot is not. Lamp light spills out of doors. Dark means empty or night, never short of something.
 2. **Everything has a top and a front.** Walls, desks, racks and shelves show a light top edge and a darker face under it, with a short shadow below.
 3. **You know a room before you read its name.** Each has its own floor and furniture. A training room's floor is inlaid with what it teaches.
 4. **Still things stay quiet.** Furniture is low in contrast and never moves. What moves, or reads as a number, is live and brighter.
-5. **Size means something** (milestone 2, below).
+5. **A shortage is red, at its cause and at the rooms it costs.** See below.
+6. **Size means something** (milestone 2, below).
 
 ## Palette by role
 
@@ -28,6 +29,8 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 | Floors: base and second tone | `floor*`, `coal`, and the same name with `2` |
 | Wood, cloth, plants | `deskTop`, `deskEdge`, `walnut`, `cloth`, `cloth2`, `plant`, `leafLight`, `pot` |
 
+Orange on the map has four jobs in a training room, and no others: the wall screen, the progress bar under it, working robots, and a tick by the name of a room that improves itself. People's desk screens are pale blue (`slate`), so they never join the bar. The hall's empty sockets (`soft` outlines, dashed spokes) are brighter than its floor: how many rooms are missing must be countable at the home view.
+
 On furniture and floors orange stays at or below 0.13 opacity (the inlays, your rug), so it keeps its meaning. The machine hall is the exception, because it is the model's room.
 
 `tests/art.test.ts` checks text contrast (4.5 to 1; 4.3 for `dim`), that every floor is lighter than the corridor yet dark enough for the theme, that every shirt stands out from every floor (3 to 1), and that no page text is under 9.5 px.
@@ -35,6 +38,15 @@ On furniture and floors orange stays at or below 0.13 opacity (the inlays, your 
 ## Light
 
 One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the lamp pool, how far corners fall off, the doorway's spill. Light falls from above; shadows fall below things, never to the side. At night the corridors and empty rooms dim, wall screens keep their own light, and the lamps outside come on.
+
+## A shortage
+
+`src/ui/supply.ts` reads it from the rules' own rates and changes none of them.
+
+- **Its cause** gets red walls and a red floor, by day and at night: the archive for data; for compute the server room, or the power room or cooling plant if that is what keeps the racks from giving it.
+- **The rooms it holds back** get a red doorway, as deep as the share of their progress they lose. Compute and data are shared evenly, but the cost is not: a room that mostly improves itself loses little, and one whose extra runs would go unjudged loses nothing.
+- In a short room the robots and desk screens go dark in proportion.
+- Grading that can't keep up is not marked here: the carts waiting at its door already say so.
 
 ## Materials
 
@@ -104,17 +116,22 @@ Mazes, the model's first home, is the widest training room. Rooms whose task is 
 
 **Rules.**
 
+- **Same place, new size.** Rooms keep their neighbours and their order in the row, so a player still finds Circuits where it was.
+- **Size never changes in play.** Width says what kind of room it is, not how well it is doing.
+- **One move.** Games' plot and the whole of Act IV's row are in the plan from the start, so plots, camera and goldens change once. Fix the row at 30 and one below it with Games on `main`; the table's last line is only the trial's.
 - Rows stay 5 tiles apart: 4 of room, 1 of corridor.
 - One wall line at 12 tiles in the first two rows, so the early lab fills a phone and the camera zooms out once. `openSpan` must then test "past 12", not "near the east corridor": the narrower break room ends at 17.
-- Smallest widths: 5.1 for a training room (five desks clear of the robots' corner), 6.2 for the server room (eight racks), 4.8 otherwise. At the home view's 0.86 scale 4.8 tiles is 91 px wide and 4 tiles is 76 px tall; the farthest zoom out (0.55) leaves 58 by 48. Every tap target stays over 44 px.
+- Smallest widths: 5.1 for a training room (five desks clear of the robots' corner), 6.2 for the server room (eight racks), 4.8 otherwise. At the home view's 0.86 scale 4.8 tiles is 91 px wide and 4 tiles is 76 px tall; the farthest zoom out (0.55) leaves 58 by 48. Every tap target stays 44 px or more; add a check.
 - Plots stay rectangles, so taps, doors, paths and the camera don't change (`docs/ideas/MAP.md`, rule 2). Shapes are drawn inside them, in `outline()` in `theme.ts`, which the floor, walls, night shade, building site and bare plot already share.
 - **Shapes:** rooms for people get rounded corners (office, break room, lounge); the machine hall is an octagon; rooms for work stay square. Never cut a corner that a wall screen needs. A name moves in past a cut corner.
-- A gap of 0.7 to 2 tiles in a row becomes a nook with a planter and a bench.
+- A gap of 0.7 to 2 tiles in a row can hold a planter and a bench. This goes last, and may be cut: the octagon and the rounded people rooms are enough shape.
 - **Every graduation plot fits the free window with the bench open.** The plots that hang on rooms follow them (`SUB_AT`, `CI_AT`, `PUZ_AT`, `kernels`); the server room, the widest, is 7 by 4. Add a check that steps through every kind with the bench open, and re-take round 9's graduation shots.
 - Goldens refreshed once, in the same change. The sims must not move: plots are not in the rules.
 
-After it, in order: the second building in the same walls and floors, the data halls and the yard, then the sheets' type and spacing.
+After it, in order: the data halls and the yard in the same walls and floors, then the sheets' type and spacing.
 
 ## Tools
 
-`tools/looks.py`: `shoot <tag>` renders 21 fixed looks from seeded saves; `sheet <before> <after>` puts two builds side by side; `pair` writes one pair as a small PNG for the log.
+`tools/looks.py`: `shoot <tag>` renders fixed looks from seeded saves, with a lab short of compute and out of data, by day and at night; `sheet <before> <after>` puts two builds side by side; `strip` and `stack` make phone-width sheets; `pair` writes one pair as a small PNG for the log.
+
+`tools/frames.py`: frame time against an old build in alternating pairs. A change of looks may cost 10% at most, on the median and the mean, on the 90 and 240 minute saves. What keeps it there: everything that only buying changes (`drawFittings`, with its counts in `fitKey`) is part of one standing picture of the building, made again when a count or the camera changes (`drawBackdrop` in `still.ts`). Put new furniture there, not in `drawRoom`.

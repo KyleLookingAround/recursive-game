@@ -416,12 +416,13 @@ Glance test (3 seconds, home view), my own reading; the panel should repeat it:
 | 90 | the grading office, carts parked at its door | none | run carts in three corridors |
 | 200 | the grading office again | none | carts on the west side |
 
-With the data supply cut on the 90 minute save, the training rooms' floors go dim while the office and the grading office stay lit. It reads beside the lit rooms, and is mild on its own: a point for the panel.
+The founder's still review (`2026-12-21-2250`) asked for four fixes, all in: the hall's missing rooms are bright empty sockets again; desk screens are pale blue, not orange under the orange bar; the orange tick stands only by rooms that improve themselves; and a shortage shows. The first try dimmed every automated room at once, which said "something is short" and looked like night. Now the room it comes from turns red and the rooms it costs get a red doorway. On the 200 minute save out of data, that is the archive, Drawing, GPU kernels and Code repair, not the six rooms that carry themselves.
 
-Frame time on the 240 minute save, old build against new: median 2.8 to 2.9 ms on the first build of the look (load about 3). The final build was only timed under load: medians 5.6 and 6.5 against 7.2 and 6.8 ms. The mean, which also catches the browser's software painting, is still up about 15 to 40% depending on the run. No single drawing step explained it. Time it again on a quiet machine.
-
+Frame time against the old build (`tools/frames.py`, 7 alternating pairs of 1200 frames, busy machine): 90 minutes, median 1.70 to 1.60 ms and mean 7.99 to 8.81 ms (+10%; middle pair +3%); 240 minutes, median 3.90 to 3.80 ms and mean 14.79 to 13.28 ms. The first cut was +21% and +34% at 90. The slowest frames at 90 are still about 20% slower (95th 78 to 97 ms in software drawing).
 ![Before above after, 200 minutes](playtests/img/look-m1-phone.png)
 ![12, 90 and 200 minutes](playtests/img/look-m1.png)
+![Short of compute, and out of data](playtests/img/look-m1-short.png)
+![The same at night, beside a lab with nothing short](playtests/img/look-m1-short-night.png)
 ![Close up, 90 minutes](playtests/img/look-m1-close.png)
 ![Night, 200 minutes](playtests/img/look-m1-night.png)
 ![The street and the lawn](playtests/img/look-m1-campus.png)
