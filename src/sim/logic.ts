@@ -661,7 +661,7 @@ export const BUY: Record<string, Upgrade> = {
   desks: { name: 'Expand the room', st: true, desc: () => '+2 desks for researchers. Once this room improves itself, each researcher at a desk steers its loop: +' + Math.round(STAFF_FX.steer * 100) + '% self-improvement, ' + Math.round((MORALE - 1) * 100) + '% more with a break room.', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   refresh: { name: 'Write a fresh held-out set', st: true,
     desc: (s, x, d) => s.fresh === x.k ? 'Being written and checked: ' + Math.ceil(s.freshT) + ' s left, then someone carries it over.'
-      : 'Leaked ' + Math.round((s.leak[x.k] || 0) * 100) + '%: its graders over-report ' + Math.round((d ? d.over : 0) * 100) + '% of its progress. ' + EVALS.sec + ' s to write, and the grading office gives ' + Math.round(EVALS.graders * 100) + '% of its time to check it.',
+      : 'Leaked ' + Math.round((s.leak[x.k] || 0) * 100) + '%: it over-reports ' + Math.round((d ? d.over : 0) * 100) + '% of its progress. ' + EVALS.sec + ' s to write; checking takes ' + Math.round(EVALS.graders * 100) + '% of grading.',
     cost: s => big(refreshCost(s)), ok: (s, x) => !!s.rooms.evals && s.fresh < 0 && x.built && (s.leak[x.k] || 0) >= EVALS.min,
     buy: (s, x) => { s.fresh = x.k; s.freshT = EVALS.sec; s.refreshes = (s.refreshes || 0) + 1; ev(s, 'refresh', x.k); } },
   // global

@@ -10,7 +10,7 @@ import { contentEvent, note } from './notes.ts';
 import { $, R, pick, s } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { roomIndex } from '../data/rooms.ts';
-const SUPPORTED=new Set<Effect['do']>(['spend','gain','audit','pause','graders','labels','fake','progress','grounding','data','tanker']);
+const SUPPORTED=new Set<Effect['do']>(['spend','gain','audit','pause','graders','labels','fake','progress','grounding','data','tanker','heldOut']);
 /** Events the game can run: every effect of every choice is supported. */
 export const EVENTS: LabEventDef[]=EVENT_DEFS.filter(e=>e.choices.every(c=>c.effects.every(f=>SUPPORTED.has(f.do))));
 export let evNext=EVENT_TIMING.firstAfter,evCur: { e: LabEventDef & { def: number }; t: number } | null=null;
@@ -40,6 +40,7 @@ function apply(e: LabEventDef,effects: Effect[]): string | null {let amount='';c
     case 'grounding':{const v=f.add+(f.perExpert||0)*s.experts;s.R+=v;amount=fmt(v);break;}
     case 'data':s.data=clamp((s.data||0)+G.dSupply*f.supplySec,0,G.dCap);break;
     case 'tanker':s.tanker=Math.max(s.tanker||0,f.sec);break; // water trucked in: the heatwave can't strain the chillers
+    case 'heldOut':{const x=room(f.room);if(x){if(f.refresh){s.leak[x.k]=0;s.refreshes=(s.refreshes||0)+1;}if(f.leak!=null)s.leak[x.k]=Math.max(s.leak[x.k]||0,f.leak);}break;} // a room's held-out set (EVALS): written fresh, or left read
     default:break;}}
   if(e.id==='shortcut'&&effects.some(f=>f.do==='spend'))caughtCheat(s); // patching the shortcut caught it
   return amount;}

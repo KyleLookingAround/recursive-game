@@ -1267,6 +1267,58 @@ async def grad_queue(browser, saves):
     return out
 
 
+async def evals_office(browser, saves):
+    """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
+    it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a refresh pressed
+    in its sheet moves no row of the sheet; a grader checks the set in the office, a person carries it over the road,
+    and the room's leak is gone once it arrives. Before the office is built its plot across the road gets the edge
+    badge, and a tap on the badge shows the plot whole."""
+    out = []
+    p = await open_page(browser, None, saves[190], False)
+    if not await p.ev("()=>!!__g().s.rooms.evals"): out.append('evals office: the 190 min save has no evals office (the check needs one)')
+    await p.step(300)
+    lab = await room_rect(p, 'evals')
+    if inside(lab, await p.ev(VISIBLE), 0) and await p.ev("()=>!__g().cam.user"):
+        out.append('evals office: the home view pulls the camera across the road to the evals office')
+    await p.ev("()=>openRoom('evals')"); await p.step(20)
+    rows = "()=>[...document.querySelectorAll('#sheet .up')].map(b=>{const r=b.getBoundingClientRect();return [r.top,r.height]})"
+    before = await p.ev(rows)
+    k = await p.ev("()=>{const b=[...document.querySelectorAll('#sheet button.up')].find(b=>!b.disabled&&b.dataset.u.startsWith('refresh'));if(!b)return null;b.click();return +b.dataset.u.split('@')[1]}")
+    if k is None: out.append('evals office: no refresh to press in its sheet')
+    else:
+        await p.step(20)
+        after = await p.ev(rows)
+        if [[round(a) for a in r] for r in before] != [[round(a) for a in r] for r in after]: out.append(f'evals office: the sheet rows moved on a refresh ({before} -> {after})')
+        await p.ev("()=>closeSheet()")
+        if await p.ev("()=>__g().s.fresh") != k: out.append(f'evals office: the refresh did not start for room {k}')
+        seen, done = False, False
+        for _ in range(int(200 * 60 / 30)):
+            await p.step(30)
+            e = await p.ev("()=>__evals()")
+            if e['carrying']: seen = True
+            if seen and not e['carrying'] and await p.ev("()=>__g().s.fresh") < 0: done = True; break
+        if not seen: out.append('evals office: nobody carried the fresh set over the road')
+        if not done: out.append('evals office: the fresh set never arrived')
+        leak = await p.ev(f"()=>__g().s.leak[{k}]")
+        if leak > 0.05: out.append(f'evals office: room {k} still leaks {leak:.2f} after its fresh set arrived')
+    await p.ctx.close()
+    # before it is built: the plot across the road gets the badge, and a tap shows it
+    o = json.loads(saves[160]); o['s']['rooms'].pop('evals', None); o['s']['c'] = '5e10'
+    p = await open_page(browser, None, json.dumps(o), False)
+    await p.step(300)
+    e = await p.ev(EDGE)
+    if not e or await p.ev("()=>__edge()") != 'evals':
+        out.append(f'evals office: no edge badge for the open plot across the road ({await p.ev("()=>__edge()")})')
+    else:
+        out += [f'evals office: the edge badge {[round(v) for v in e]} covers the {o[0]}' for o in await p.ev(OVERLAYS) if o[0] in CONTROLS and overlap(e, o[1:])]
+        await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2)
+        await p.step(120)
+        if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the edge badge did not show the plot across the road')
+    await p.ctx.close()
+    print('ui evals office ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def grad_badge(browser, saves):
     """Round 7 finding 7: Code repair's CI booth stands on the west lawn, off the fitted view. A room that graduates
     while the lab is open, with its thing off the screen, gets the edge badge ("new"), which a tap turns into a pan
@@ -1548,7 +1600,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, evals_office, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

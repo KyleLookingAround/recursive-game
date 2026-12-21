@@ -65,6 +65,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
 | `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
+| `evals.ts` | the second building across the road (`NORTH`), the evals office's drawing, the grader who checks a fresh set and carries it over (`stepEvals`) |
 | `graduation.ts` | graduated things on the map: `GPLOT` (a plot per graduation kind), the show, each kind's drawer, the Mazes sub-lab zoom |
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |

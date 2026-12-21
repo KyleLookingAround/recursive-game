@@ -1,4 +1,5 @@
 // Drawing the rooms: floors and walls, each room's furniture, the training rooms' live wall screens, and the build reveal.
+import { drawEvalsRoom } from './evals.ts';
 import { MACHINE_NEED, NS, ROOM_DEFS, STAFF_FX, clamp, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
@@ -113,6 +114,7 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
     if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no chillers yet',X+8,Y+20);}}
   else if(id==='break'){c.fillStyle=COL.counter;c.fillRect(X+10,Y+10,14,10);c.fillStyle=OR2;c.fillRect(X+14,Y+12,6,4);for(let i=0;i<3;i++){const f=((now/1400+i/3)%1);c.fillStyle='rgba(220,220,220,'+(.25*(1-f))+')';c.beginPath();c.arc(X+17+Math.sin(f*6+i)*2,Y+9-f*10,1.4+f*1.5,0,7);c.fill();}
     c.fillStyle=COL.plant;c.beginPath();c.arc(X+W-12,Y+H-14,5,0,7);c.fill();c.fillStyle=COL.panel;rr(c,X+40,Y+48,60,14,4);c.fill();c.fillStyle=COL.rack;c.beginPath();c.arc(X+W-30,Y+34,10,0,7);c.fill();}
+  else if(id==='evals')drawEvalsRoom(c,r,now,G); // across the road (evals.ts)
   else if(id==='lounge'){c.fillStyle=COL.plant;c.beginPath();c.arc(X+10,Y+H-12,5,0,7);c.arc(X+W-10,Y+H-12,5,0,7);c.fill();for(let i=0;i<8;i++){c.fillStyle=COL.panel;rr(c,X+10+(i%4)*28,Y+22+((i/4)|0)*28,14,12,4);c.fill();}}
   else if(id==='hall'){const cx=X+W/2,cy=Y+H/2;
     for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*70,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):COL.track;c.lineWidth=on?1.6:1;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);

@@ -210,3 +210,16 @@ Sims only (no live session; round 9's panel plays this stretch). Code repair's p
 ### Founder brief 5: one graduation at a time (21 Dec 2026)
 
 Sims only. Round 8 saw graduations bunch (five in 3.3 min, three in one pass) and most shows go unseen. Now a room graduates, then the lab settles it in for 4 minutes before the next can: casual graduates one room per 10-minute visit (Mazes 240, Sorting 250, Arithmetic 260 on seed 1), active one every 4 minutes (191.5 to 211.5). The page's show lasts 2.4 s and its toast 5.2 s, so none overlap. Round 9's panel should check that each show is seen, and whether the later rooms' graduations (Code repair, Abstraction) come too late now: the sims' shopper reaches them only after the ending.
+
+### Founder brief 4: the evals office across the road (21 Dec 2026)
+
+Scripted pass at 390×844 on the 152, 165 and 190 minute saves (seed 1), bench closed: the plot across the road before it is built, the office built, a refresh pressed in its sheet, the grader checking the set and carrying it over the road to Mazes.
+
+- Holds: the home view keeps to the lab (the office is across the road, MAP rule 3); the "↑ build" badge leads to the open plot and a tap shows it whole; the wall screen shows each room's famous set against its fresh one; a grader walks over, checks the set at a desk for its 60 s, then carries the binder over the zebra crossing to the room; no page errors.
+- Fixed in the pass: the sheet's held-out rows changed height on a refresh (the writing row lost a line, the others gained one as the cost cell widened). Every row is now the same size whatever its state; `evals_office` in `tests/ui_check.py` guards it, the courier and the badge.
+- Seen, left: the casual shopper always refreshes Mazes (most of the real progress), so the other six sets sit near 98% leaked by 190 min; the sheet shows it plainly ("6 / 7 sets half read").
+
+![The second building with the evals office](playtests/img/brief4-north.png)
+![A fresh set carried over the road](playtests/img/brief4-carry.png)
+![The evals sheet, a set being written](playtests/img/brief4-sheet.png)
+![The plot across the road, before it is built](playtests/img/brief4-site.png)
