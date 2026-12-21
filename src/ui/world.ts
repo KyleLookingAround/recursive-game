@@ -26,7 +26,7 @@ import { drawPlant, plantState, stepPlant } from './plant.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState, stepFibre } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
-import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, rainState, stepWet } from './weather.ts';
+import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, rainState, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
 import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
@@ -59,7 +59,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   // the car park: one car per person at work, so hires drive in and shifts drive home
   CarPark.drawLot(c);if(!parkReady){park.set(atWork);parkReady=true;}else park.step(atWork,dt);park.draw(c,n,0,now);stepBus(atWork,dt);drawBus(c,onBooks,n);stepInspector(dt);drawInspector(c,n,now);
   // rain wets the lawns and fills the puddles; a heatwave shimmers (weather.ts)
-  stepWet(G,dt);drawWet(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);drawHeat(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);
+  showSky(!!s.rv.water);stepWet(G,dt);drawWet(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);drawHeat(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);
   // night falls outside the building
   if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);}}
 export const park=new CarPark();let parkReady=false;
@@ -218,7 +218,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   drawNames(c,V);drawGradFx(c);
   c.restore();
-  drawRain(c,G,dt,CW,CH,cam,view);drawHeatCast(c,G,CW,CH); // over everything, rain fainter over the roof
+  drawRain(c,G,dt,CW,CH,cam,view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
   }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch

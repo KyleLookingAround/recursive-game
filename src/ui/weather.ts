@@ -1,8 +1,8 @@
 // The weather on the map, drawn from the rules (`weather(s)` through derive: G.rain, G.heat, G.heatLoss, s.tanker).
-// Rain falls as hard as G.rain, in the same tick the water gauge rises by G.rainL: light streaks over the whole map
-// (fainter over the building's roof, so room names stay clear), the lawns darken, puddles take the drops and the
-// water tower's tank ripples. Nothing falls while G.rain is 0. A heatwave (G.heat) shimmers over the grounds and warms
-// the light; the chillers dim and run hot by the share of their water it takes (G.heatLoss, 0 while a tanker is on
+// Weather shows once the water gauge does (`showSky`). Rain falls as hard as G.rain, in the same tick the water gauge
+// rises by G.rainL: streaks outside the building in two depths, splash rings on its roof (so room names stay clear and
+// nothing reads as scratches), the lawns darken, puddles take the drops and the water tower's tank ripples. Nothing
+// falls while G.rain is 0. A heatwave (G.heat) shimmers over the grounds and warms the light; the chillers dim and run hot by the share of their water it takes (G.heatLoss, 0 while a tanker is on
 // site). Fixed pools, no per-frame allocation.
 import { WEATHER } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
@@ -14,7 +14,10 @@ import { alpha, hash } from './paint.ts';
 const MAXR = 110;
 const rx = new Float32Array(MAXR), ry = new Float32Array(MAXR), rv = new Float32Array(MAXR);
 for (let i = 0; i < MAXR; i++) { rx[i] = hash(i * 3 + 1); ry[i] = hash(i * 3 + 2); rv[i] = 0.8 + 0.4 * hash(i * 3 + 3); }
-let drops = 0, wet = 0;
+let drops = 0, wet = 0, sky = true;
+/** Weather shows once the water gauge does (the rules' `water` beat): before that, rain changes nothing the player can
+   see, and streaks over an early lab read as scratches (Round 5b). The world sets this each frame. */
+export function showSky(on: boolean) { sky = on; }
 const SLANT = 0.16; // wind: px across per px down
 
 /** Streaks to draw for a rain strength 0..1: none at 0, at least one above it. */
@@ -22,7 +25,7 @@ export function rainDrops(rain: number) { return rain > 0 ? Math.max(1, Math.rou
 
 /** Ease the wet ground toward the rain (wets in about 20 s, dries in about a minute). Call once a frame. */
 export function stepWet(G: Derived, dt: number) {
-  const t = Math.min(1, G.rain || 0), r = t > wet ? 1 / 20 : 1 / 60;
+  const t = sky ? Math.min(1, G.rain || 0) : 0, r = t > wet ? 1 / 20 : 1 / 60;
   wet += Math.max(-r * dt, Math.min(r * dt, t - wet));
 }
 
@@ -34,7 +37,7 @@ const PUDDLES = [[-1.6, 6.2, 0.9], [-1.4, 18.4, 0.7], [20, 11, 0.8], [19.9, 22.5
 export function drawWet(c: Ctx, G: Derived, now: number, x0: number, y0: number, x1: number, y1: number) {
   if (wet < 0.01) return;
   c.fillStyle = alpha('void', wet * 0.22); c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  const rain = Math.min(1, G.rain || 0);
+  const rain = sky ? Math.min(1, G.rain || 0) : 0;
   for (let i = 0; i < PUDDLES.length; i++) {
     const [px, py, pr] = PUDDLES[i], x = px * TS, y = py * TS, r = pr * TS * (0.5 + 0.5 * wet);
     c.fillStyle = alpha('void', 0.4 * wet); c.beginPath(); c.ellipse(x, y, r, r * 0.42, 0, 0, 7); c.fill();
@@ -48,18 +51,27 @@ export function drawWet(c: Ctx, G: Derived, now: number, x0: number, y0: number,
   }
 }
 
-/** The streaks, over the whole map in screen px (the camera and the map window place the roof). */
+/** The rain, in screen px (the camera and the map window place the roof). Outside it falls as streaks in two depths
+   (short, dim far ones and longer, brighter near ones); on the roof it lands as small splash rings rather than
+   streaks, so it never reads as scratches across the rooms. */
 export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, cam: { x: number; y: number; s: number }, view: { x: number; y: number }) {
-  const n = rainDrops(G.rain || 0); drops = n; if (!n) return;
-  const fall = H * 1.25 * dt, len = 13, bx0 = (SPINE[0] * TS - 10 - cam.x) * cam.s + view.x, bx1 = (SPINE[1] * TS + 10 - cam.x) * cam.s + view.x;
+  const n = rainDrops(sky ? G.rain || 0 : 0); drops = n; if (!n) return;
+  const fall = H * 1.6 * dt, bx0 = (SPINE[0] * TS - 10 - cam.x) * cam.s + view.x, bx1 = (SPINE[1] * TS + 10 - cam.x) * cam.s + view.x;
   const by0 = (-TS - 2 - cam.y) * cam.s + view.y, by1 = (30 * TS + 2 - cam.y) * cam.s + view.y;
-  for (let pass = 0; pass < 2; pass++) { // outside, then over the roof (fainter)
-    c.strokeStyle = pass ? alpha('slate', 0.2) : alpha('slate', 0.42); c.lineWidth = pass ? 0.8 : 1; c.beginPath();
+  for (let i = 0; i < n; i++) { ry[i] += rv[i] * fall / H; rx[i] += rv[i] * fall * SLANT / W; if (ry[i] > 1) { ry[i] -= 1.05; rx[i] = hash(i * 13 + (now32++ & 1023)); } if (rx[i] > 1) rx[i] -= 1; }
+  const roof = (x: number, y: number) => x > bx0 && x < bx1 && y > by0 && y < by1;
+  for (let pass = 0; pass < 3; pass++) { // far streaks, near streaks, splashes on the roof
+    c.strokeStyle = pass === 0 ? alpha('silver', 0.26) : pass === 1 ? alpha('soft', 0.5) : alpha('silver', 0.34); c.lineWidth = pass === 1 ? 1.1 : 0.7; c.beginPath();
     for (let i = 0; i < n; i++) {
-      if (!pass) { ry[i] += rv[i] * fall / H; rx[i] += rv[i] * fall * SLANT / W; if (ry[i] > 1) { ry[i] -= 1.05; rx[i] = hash(i * 13 + (now32++ & 1023)); } if (rx[i] > 1) rx[i] -= 1; }
-      const x = rx[i] * W, y = ry[i] * H, inRoof = x > bx0 && x < bx1 && y > by0 && y < by1;
-      if (inRoof !== !!pass) continue;
-      const l = len * rv[i]; c.moveTo(x, y); c.lineTo(x - l * SLANT, y - l);
+      const x = rx[i] * W, y = ry[i] * H, near = i % 3 === 0;
+      if (roof(x, y)) {
+        if (pass !== 2) continue;
+        const ph = (ry[i] * 7 + rv[i] * 3) % 1; if (ph > 0.35) continue; // each drop splashes for a moment, here and there
+        const r = 0.8 + ph * 9; c.moveTo(x + r, y); c.ellipse(x, y, r, r * 0.45, 0, 0, 7);
+      } else {
+        if (pass !== (near ? 1 : 0)) continue;
+        const l = (near ? 15 : 7) * rv[i]; c.moveTo(x, y); c.lineTo(x - l * SLANT, y - l);
+      }
     }
     c.stroke();
   }
@@ -73,7 +85,7 @@ export function chillDim(G: Derived) { chill = Math.min(1, Math.max(0, (G.heatLo
 
 /** Outside, under the building: a warm cast and heat shimmer rising off the grounds, as strong as G.heat. */
 export function drawHeat(c: Ctx, G: Derived, now: number, x0: number, y0: number, x1: number, y1: number) {
-  const h = Math.min(1, G.heat || 0); shimmer = h; chillDim(G); if (h <= 0) return;
+  const h = sky ? Math.min(1, G.heat || 0) : 0; shimmer = h; chillDim(G); if (h <= 0) return;
   c.fillStyle = alpha('or', 0.07 * h); c.fillRect(x0, y0, x1 - x0, y1 - y0);
   const gap = 3.4 * TS, rise = (now / 45) % gap, a = -3 * TS, b = 21.5 * TS, top = -4.5 * TS, bot = 46.6 * TS;
   c.strokeStyle = alpha('soft', 0.14 * h); c.lineWidth = 1.2; c.beginPath();
@@ -84,7 +96,7 @@ export function drawHeat(c: Ctx, G: Derived, now: number, x0: number, y0: number
 }
 /** Over the whole map, after everything: the light warms a little in a heatwave. */
 export function drawHeatCast(c: Ctx, G: Derived, W: number, H: number) {
-  const h = Math.min(1, G.heat || 0); if (h > 0) { c.fillStyle = alpha('or', 0.04 * h); c.fillRect(0, 0, W, H); }
+  const h = sky ? Math.min(1, G.heat || 0) : 0; if (h > 0) { c.fillStyle = alpha('or', 0.04 * h); c.fillRect(0, 0, W, H); }
 }
 /** For checks: the shimmer's strength and how dim the chillers were drawn, in the last frame. */
 export function heatState() { return { shimmer, chill }; }

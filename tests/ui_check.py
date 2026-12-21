@@ -687,10 +687,20 @@ async def plant(browser, saves):
 
 
 async def weather(browser, saves):
-    """The weather is drawn from the rules: rain falls only while G.rain is above 0, as hard as it says; a heatwave
+    """The weather is drawn from the rules, once the water gauge shows: rain falls only while G.rain is above 0, as hard as it says; a heatwave
     shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site); the tanker truck
     stands only while s.tanker runs."""
     out = []
+    # no weather before the water gauge shows (Round 5b: rain over the early lab, reading as scratches)
+    p = await open_page(browser, None, saves[12], True)
+    await p.ev("()=>{__g().s.rv.water=false}")
+    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 12 minute lab')
+    await p.step(600)
+    r = await p.ev("()=>__rain()")
+    if r['drops'] or r['wet'] > 0: out.append(f'weather: rain drawn before the water gauge shows ({r})')
+    await p.ev("()=>{__g().s.rv.water=true}"); await p.step(2)
+    if not (await p.ev("()=>__rain()"))['drops']: out.append('weather: no rain drawn once the water gauge shows')
+    await p.ctx.close()
     p = await open_page(browser, None, saves[200], False)
     if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')

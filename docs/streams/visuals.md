@@ -13,8 +13,8 @@ left under the bench or any overlay, a camera that does not come back to the lab
 toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
-minute lab is three columns wide now: its names grow, see below), and rain
-drawn when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
+minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
+before the water gauge shows, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
 that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
@@ -226,7 +226,7 @@ of the campus, seen by panning. Do not bring trains into the lab view.
 - `src/ui/weather.ts` draws what `derive(s)` says the sky is doing; nothing here decides the weather.
 - Rain: while `G.rain > 0`, light slate streaks fall over the whole map, `round(110 × G.rain)` of them (at least one),
   in the same tick the water supply rises by `G.rainL`. They are screen-space, so the shower looks the same at any zoom,
-  and about half as bright over the building's roof, so room names stay clear. The lawns darken as the ground wets
+  and (since Round 5b) land as splash rings on the building's roof instead of streaking, so room names stay clear. The lawns darken as the ground wets
   (about 20 s to wet, a minute to dry), a dozen puddles on the lawns and the campus take rings from the drops, and the
   water tower's tank ripples as it fills. Nothing falls at `G.rain` 0.
 - Heat: while `G.heat > 0`, a warm cast over the map (stronger outside) and shimmer lines rising off the grounds, as
@@ -355,6 +355,20 @@ an honest run showed a green ✓ in a red box.
   cut by the left edge. It now pops over the queue but no further west than inside the wall (`people.ts`).
 - `ui_check` (traffic): with the grading office full on the 90 minute lab, "unjudged" shows and stays inside the map
   window (it ran past it before). Shot: `sketches/shots/traffic-unjudged-inside.png`.
+
+### Round 5b: rain only once weather matters, and drawn as rain (21 Dec 2026)
+
+Rain fell over the whole 20 minute lab, rooms included, before any water gauge, and the long slate streaks read as
+scratches on the screen.
+
+- No weather is drawn until the water gauge shows (`s.rv.water`, the rules' `water` beat): `showSky` in
+  `weather.ts`, set by `world.ts` each frame. Rain, wet ground, puddle rings and heat all wait for it; the rules'
+  weather runs as before.
+- Outside the building the rain falls in two depths, short dim far streaks and longer brighter near ones, a little
+  faster. On the roof it no longer streaks: drops land as small splash rings, so rooms stay clean.
+- `ui_check` (weather): on the 12 minute lab with no water gauge, a rain spell draws nothing and wets nothing (it drew
+  79 streaks before); once the gauge shows, it rains.
+- Shot: `sketches/shots/weather-rain-90min.png` (redone).
 
 ### Finding: frame spikes
 
