@@ -10,7 +10,7 @@ room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden s
 (tools/golden.py; report in tests/out/golden.html).
 
 Usage:  python3 test.py            (needs node with `npm ci` done, playwright and google-chrome)
-        python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md;
+        python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing and act ends in docs/BALANCE.md;
                                     they run at once, alongside the browser checks, and report before the goldens)
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
@@ -80,6 +80,13 @@ def balance(workers=None):
     targets = {}
     for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
         targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
+    # the acts table: when Acts I to III end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
+    acts_table = doc.split('<!-- acts: start -->')[1].split('<!-- acts: end -->')[0]
+    act_names = [c.strip() for c in acts_table.strip().splitlines()[0].strip('|').split('|')][2:]
+    act_want = {}
+    for line in acts_table.strip().splitlines()[2:]:
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        act_want[(cells[0], int(cells[1]))] = [None if c == '-' else float(c) for c in cells[2:]]
     seeds = sorted({k[1] for k in targets})
     profiles = sh('node', PACING, '--profiles').split()
     res = run_all(sim_jobs(profiles, seeds), workers or os.cpu_count() or 2)
@@ -102,6 +109,19 @@ def balance(workers=None):
             ok &= not bad
             out.append(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
                        f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
+            # when each act ends, then the Machine (founder brief B of 21 Dec, 16:15), each at the same tolerance as the table
+            got_acts = [None if a['at'] is None else round(a['at'] / 60, 1) for a in r['acts']]
+            mat = r['table']['machineAt']
+            got_acts.append(None if mat is None else round(mat / 60, 1))
+            want_acts = act_want.get((r['profile'], seed))
+            if not want_acts or len(want_acts) != len(got_acts):
+                out.append(f"{'':15}acts: not in docs/BALANCE.md's acts table  FAIL"); ok = False
+            else:
+                bad_acts = [n for n, got, w in zip(act_names, got_acts, want_acts)
+                            if (got is None) != (w is None) or (got is not None and abs(got - w) > tol * w + 1e-9)]
+                ok &= not bad_acts
+                out.append(f"{'':15}acts: " + ', '.join(f'{n} {g} (was {w})' for n, g, w in zip(act_names, got_acts, want_acts))
+                           + ('  ok' if not bad_acts else '  FAIL ' + ', '.join(bad_acts)))
             # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
             out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
     # one show at a time (founder brief 5 of 21 Dec, 12:11): casual and active never graduate two rooms within GRAD_GAP s

@@ -91,7 +91,7 @@ Modules share state through ES module bindings. A module can't assign to another
 ## How to test
 
 1. Run `npm run check` (strict types) and `npm run build` (writes `dist/index.html`).
-2. Run `python3 test.py --sims`: it compares the sims on seeds 1 to 3 with `docs/BALANCE.md`.
+2. Run `python3 test.py --sims`: it compares the sims on seeds 1 to 3 with `docs/BALANCE.md`: the Machine, the ending and the outcome, and when each act ends (Acts I to III, defined once in `ACTS` in `src/sim/acts.ts`; their rows guard that a later act leaves them where they are).
 3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. Set `window.__test=true` in an init script to get the test hooks (see Gotchas).
 4. Load saves from `src/sim/state.ts` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
 5. **Check that the clock advances** (`s.t` grows) and that there are no page errors or console errors. A draw-time exception once froze the game. The frame loop now catches errors and logs them with `console.error`, so the browser checks fail on console errors too (a caught one hid in every session until Round 5). Every catch around game code calls `reportErr()` (`src/ui/report.ts`); a catch stays silent only around a browser feature that may be missing (storage, vibrate, clipboard).
