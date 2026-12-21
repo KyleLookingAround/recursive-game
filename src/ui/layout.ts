@@ -15,6 +15,10 @@ export const SPINE=[-.75,18.75];
    six rows end at 29. The building grows a row when content/rooms.json puts a plot in one, and everything south of it
    (the campus, the lanes, the dishes) moves down by DROP, so a new row never lands on top of anything. */
 export const LAB_Y1=Math.max(...Object.values(LAY).map(r=>r.y+r.h));
+/** Whether a plot stands outside the lab building: in the second building, across the road (the evals office). The
+   auto camera fits the lab, not the world (docs/ideas/MAP.md, rule 3): it never fits or pages to these; the edge badge
+   and a pan show them. */
+export const outside=(id: string)=>LAY[id].y<0;
 /** How far everything south of the lab sits below where it sat with six rows (tiles). */
 export const DROP=LAB_Y1-29;
 /** The corridors between the rows (tile y of each one's middle): one above every row but the first. */
@@ -38,4 +42,5 @@ export function spotsOf(id: string): [number, number][] {const r=LAY[id],P: [num
   else if(id==='data'){for(let i=0;i<cap.curators(s)&&i<9;i++)P.push([r.x+1+(i%5)*1.05,r.y+2.9+((i/5)|0)*.6]);}
   else if(id==='cooling'){P.push([r.x+1.2,r.y+3],[r.x+3,r.y+3]);}
   else if(id==='hall'){for(let i=0;i<6;i++)P.push([r.x+1+i*.8,r.y+r.h-1]);}
+  else if(id==='evals'){for(let i=0;i<10;i++)P.push([r.x+.9+(i%5)*1.05,r.y+3.05+((i/5)|0)*.45]);} // the eval writers' desks
   return P;}

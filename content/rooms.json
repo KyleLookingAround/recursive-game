@@ -97,6 +97,7 @@
     {"id": "hall", "plot": {"x": 6, "y": 10, "w": 6, "h": 9, "door": "top"}},
     {"id": "lounge", "plot": {"x": 6, "y": 25, "w": 6, "h": 4, "door": "top"}},
     {"id": "data", "plot": {"x": 0, "y": 25, "w": 6, "h": 4, "door": "top"}},
-    {"id": "cooling", "plot": {"x": 12, "y": 25, "w": 6, "h": 4, "door": "top"}}
+    {"id": "cooling", "plot": {"x": 12, "y": 25, "w": 6, "h": 4, "door": "top"}},
+    {"id": "evals", "plot": {"x": 0, "y": -9.9, "w": 6, "h": 4}}
   ]
 }

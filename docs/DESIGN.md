@@ -22,6 +22,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 - **Energy (MW):** the grid gives 20, each generator 30. A rack uses 5, an automated grader 2, the Machine 200.
 - **Water (L/s):** mains gives 18, each chiller 20, and each recycling level multiplies supply by 1.4. A rack uses 3, a generator 2, the Machine 60. Overheating means less compute and more rack faults.
 - **Data (TB):** a stockpile. Public data gives 3/s, each curator 3/s. Licensed sets grow by 1.6× each purchase. Crawlers are cheap but messy, and they raise pressure, so the model cheats more. Self-improving rooms make 85% of their own data, and with the Machine it's 100%. When the stockpile is empty, runs scale by supply/need.
+- **Held-out sets (the evals division, `EVALS`):** from the seventh training room on, each room's held-out test set leaks into training. A leaked set over-reports: claimed progress grows by up to 20% of it with no cheat passed (honesty and fake progress move; real progress does not). The evals office, across the road, writes a fresh set for money and a minute of a quarter of the grading office's time; eval writers there slow the leak. Basis: GSM1k (Zhang et al. 2024) and SWE-bench Verified (OpenAI 2024).
 - **Model collapse:** synthetic data needs real data to anchor it. Anchor = (real supply − public) / (0.25 × synthetic runs). Below 1, self-improving rooms get more pressure (they cheat more). The Machine relies on grounding instead. This is based on Shumailov et al., Nature 2024.
 
 ## Where things are
@@ -47,7 +48,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `index.html` | The build output (a copy of `dist/index.html`), committed because GitHub Pages serves it until its source is switched to the Pages workflow. Never edit it. |
 | `.github/workflows/pages.yml` | Builds with Vite and deploys `dist/` to GitHub Pages from `main`, once the repo's Pages source is "GitHub Actions". |
 
-The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 14` (v14 made training rooms data: each station carries its room's `id`). While only the owner plays, old saves may break (owner, 20 Dec 2026): a save older than `OLDEST_SAVE` (14) is refused, and the page starts a fresh game. `upgrade()` revives big numbers and adds a station for each room added to `content/rooms.json` since the save was made.
+The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 15` (v14 made training rooms data: each station carries its room's `id`; v15 added the evals division's held-out sets, `s.leak`, `s.fresh`, `s.freshT`, `s.refreshes`). While only the owner plays, old saves may break (owner, 20 Dec 2026): a save older than `OLDEST_SAVE` (15) is refused, and the page starts a fresh game. `upgrade()` revives big numbers and adds a station for each room added to `content/rooms.json` since the save was made.
 
 ## Code map
 
@@ -64,6 +65,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
 | `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
+| `evals.ts` | the second building across the road (`NORTH`), the evals office's drawing, the grader who checks a fresh set and carries it over (`stepEvals`) |
 | `graduation.ts` | graduated things on the map: `GPLOT` (a plot per graduation kind), the show, each kind's drawer, the Mazes sub-lab zoom |
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |

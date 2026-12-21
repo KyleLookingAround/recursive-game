@@ -100,6 +100,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .up{display:flex;gap:10px;align-items:center;background:transparent;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px;margin-top:8px;width:100%;text-align:left;min-height:56px}
 .up:disabled{opacity:.45}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
 .up .l{flex:1}.up .t{font-size:14.5px;font-weight:600}.up .ds{font-size:12px;color:var(--mu);margin-top:2px;line-height:1.35}
+/* the evals office's held-out sets: every row the same size whatever its state (nothing moves on a refresh) */
+.evs .up .ds{min-height:calc(3em*1.35)}.evs .up .c{min-width:7.5em;text-align:right}
 .up .c{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:10.5px}
 .sec{font-family:var(--mono);font-size:11px;color:var(--dim);margin:16px 2px 0}
 .crew{font-size:12.5px;line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}

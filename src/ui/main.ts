@@ -10,6 +10,7 @@ import { ERAINFO, buzz, importSave, modal, showEnding, showIntro, toast } from '
 import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
+import { evalsState, stepEvals } from './evals.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
@@ -61,6 +62,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   s.events.length=0;
   if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else maybeEvent(dt);
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
+  try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top+6):0);}
   const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
@@ -76,4 +78,4 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), __evals: evalsState, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });

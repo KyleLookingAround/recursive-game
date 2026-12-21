@@ -150,7 +150,7 @@
      "text": "Forecasting. We grade it when the future arrives, and the future is slow."},
     {"id": "evals", "kind": "story", "since": "R1", "when": {"on": "roomBuilt", "room": "evals"},
      "text": "An evals office. Tests the model has never seen, kept under lock and key. For now."},
-    {"id": "building2", "kind": "story", "since": "R1", "when": {"on": "buildingOpened", "building": "east"},
+    {"id": "building2", "kind": "story", "since": "R1", "when": {"on": "buildingOpened", "building": "north"},
      "text": "We took the building across the road. The cable went under the street before the people did."},
     {"id": "redteam", "kind": "story", "since": "R2", "when": {"on": "roomBuilt", "room": "redteam"},
      "text": "A red team. Their job is to cheat before the model does."},

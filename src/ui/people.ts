@@ -29,7 +29,7 @@ export interface Pop { x: number; y: number; txt: string; col: string; t: number
 /** A broken rack (index i), and whether an engineer is on the way. */
 export interface Fault { i: number; taken: boolean; }
 export const SKIN=[COL.skin1,COL.skin2,COL.skin3,COL.skin4,COL.skin5],HAIR=[COL.hairDark,COL.walnut,COL.blond,COL.black,COL.auburn,COL.silver];
-export const SHIRT: Record<string, string>={you:COL.white,cur:COL.data,res:OR2,grader:COL.slate,eng:COL.steel,expert:COL.gold,auditor:COL.suit};
+export const SHIRT: Record<string, string>={you:COL.white,cur:COL.data,res:OR2,grader:COL.slate,eng:COL.steel,expert:COL.gold,auditor:COL.suit,courier:COL.slate};
 export const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',gold:'delivering grounding to the Machine',coffee:'on a coffee break',audit:'auditing the books'};
 export let people: Person[]=[],drones: Drone[]=[],pops: Pop[]=[],faults: Fault[]=[],deskPile=0;
 export function setPeople(v: Person[]){people=v;}
@@ -75,7 +75,7 @@ export function syncPeople(){const want: [string, string, number][]=[];
   if(s.rooms.lounge)for(let i=0;i<Math.min(s.experts,8);i++)want.push(['expert','lounge',i]);
   // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
   const hour=clockHour(),total=want.length;let inN=0;
-  const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.leaving);
+  const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&p.role!=='courier'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.role==='courier'||p.leaving);
   want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot,on=isIn(deskId(role,room,spot),Infinity,hour,0);if(on)inN++;
     if(have.has(k)){const p=have.get(k)!;have.delete(k);if(!on&&p.state!=='act'&&!p.carry){sendHome(p);}next.push(p);}
     else if(on)next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
@@ -89,6 +89,7 @@ const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, numbe
   grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*.9,r.y+r.h-1.05];},
   curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+2.2]:null,
   interp:(k,j)=>s.rooms.servers?['servers',LAY.servers.x+.9+(j%5)*1.05,LAY.servers.y+3.45]:null,
+  evals:(k,j)=>{if(!s.rooms.evals)return null;const p=spotsOf('evals')[j%10];return['evals',p[0],p[1]];}, // across the road, in the evals office (evals.ts)
   watching:(k,j)=>s.rooms.hall?['hall',LAY.hall.x+1+(j%6)*.8,LAY.hall.y+LAY.hall.h-2.2]:null,
   mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY[siteId(o)];return[siteId(o),r.x+.6+(j%3)*.55,r.y+2.4];}};
 const jobN: Record<string, number>={};
@@ -156,6 +157,7 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
   if(kind==='paper'){c.fillStyle=COL.tx;c.fillRect(x,y,3.5,4.5);c.fillStyle=COL.mu;c.fillRect(x+.7,y+1.2,2,.5);c.fillRect(x+.7,y+2.4,2,.5);}
   else if(kind==='result'){c.fillStyle=GOOD;c.fillRect(x,y,3.5,4.5);}
   else if(kind==='flag'){c.fillStyle=BAD;c.fillRect(x,y,3.5,4.5);}
+  else if(kind==='set'){c.fillStyle=OR2;c.fillRect(x-.4,y,4.6,4.8);c.fillStyle=COL.paper;c.fillRect(x+.4,y+1.2,3,.6);c.fillStyle=GOOD;c.fillRect(x+3,y+.4,1,1);} // a fresh held-out set, sealed (evals.ts)
   else if(kind==='box'){c.fillStyle=COL.brown;c.fillRect(x-.5,y,5,4.5);c.fillStyle=OR;c.fillRect(x+.5,y+1.5,1,1);c.fillRect(x+2.5,y+1.5,1,1);}
   else if(kind==='gold'){c.fillStyle=COL.gold;c.beginPath();c.moveTo(x+2,y);c.lineTo(x+4,y+2.5);c.lineTo(x+2,y+5);c.lineTo(x,y+2.5);c.fill();}
   else if(kind==='disk'){c.fillStyle=COL.diskBody;c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle=COL.data;c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
@@ -164,6 +166,7 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
 /** Small drawn icons over someone who is busy (no emoji: they would come from a system font). */
 export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9;
   if(icon==='wrench'){c.strokeStyle=COL.metalLight;c.beginPath();c.moveTo(x-2.4,y+2.4);c.lineTo(x+1,y-1);c.stroke();c.beginPath();c.arc(x+1.6,y-1.6,1.4,0,7);c.stroke();}
+  else if(icon==='pen'){c.fillStyle=COL.paper;c.fillRect(x-2.4,y-1.8,3.4,4);c.strokeStyle=COL.or;c.beginPath();c.moveTo(x-.6,y+1.6);c.lineTo(x+2.4,y-1.6);c.stroke();} // checking a fresh held-out set (evals.ts)
   else if(icon==='coffee'){c.fillStyle=COL.paper;c.fillRect(x-2.2,y-1.4,3.6,3.4);c.strokeStyle=COL.paper;c.beginPath();c.arc(x+1.9,y+.3,1,-1.6,1.6);c.stroke();c.fillStyle=COL.brown;c.fillRect(x-1.8,y-1,2.8,.9);}
   else{c.fillStyle=COL.walnut;c.fillRect(x-2.2,y-2.6,4.4,5.4);c.fillStyle=COL.paper;c.fillRect(x-1.6,y-1.8,3.2,4.2);c.fillStyle=COL.mu;c.fillRect(x-1,y-.8,2,.5);c.fillRect(x-1,y+.6,2,.5);}}
 /** A small drawn z in a bubble over a tired researcher (the rules' fatigue): drawn with lines, not text, so it never crowds the room labels. */

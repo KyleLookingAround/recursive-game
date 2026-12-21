@@ -54,7 +54,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `roomsAtTier` | `tier`, `gte` | rooms at automation tier or higher: 1 work, 2 search, 3 loop | `auto` events, `looping(s)` |
 | `roomLoop` | `room`, `gte` | a training room's loop depth (0 until it improves itself, then one step per level; docs/ideas/ROOM-LOOPS.md) | `loopDepth(s.st[k])` |
 | `roomLevel` | `room`, `gte` | a room's level (one level per 100× progress, or upgrade level for non-training rooms) | `G.sd[k].level` |
-| `buildingOpened` | `building` | a building is opened (`east` is the second building) | |
+| `buildingOpened` | `building` | a building is opened (`north` is the second building, across the road: the evals office opens it) | `s.rooms.evals` |
 | `act` | `gte` | the current act (1 to 5) | |
 | `audits` | `gte` | audits so far this run | `s.audits` |
 | `fakeShare` | `gt` | fake progress as a share of the total | `G.gap` |
@@ -69,8 +69,8 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `chillers` | `gte` | chillers owned | |
 | `fullComputeNoChiller` | `gte` | minutes in a row at full compute with no chiller | |
 | `loopNoCollapse` | `gte` | minutes a looping room has run with anchor ≥ 1 | |
-| `heldOutLeak` | `gte` | held-out test sets that have leaked (evals division) | |
-| `heldOutRefreshed` | `gte` | held-out test sets refreshed | |
+| `heldOutLeak` | `gte` | held-out test sets at least half leaked (evals division, `EVALS.warn`) | `s.leak` |
+| `heldOutRefreshed` | `gte` | held-out test sets refreshed | `s.refreshes` |
 | `interpStudies` | `gte` | interpretability studies run | |
 | `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | |
 | `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | |

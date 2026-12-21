@@ -10,12 +10,12 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint (or on its last page with the bench open, instead of coming round), a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a room's graduated building off the screen with no badge to it (or a badge that takes more than one tap, or a show under a sheet counted as seen), a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint (or on its last page with the bench open, instead of coming round), a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, two graduation shows at once (or one before the last one's toast has gone), a room's graduated building off the screen with no badge to it (or a badge that takes more than one tap, or a show under a sheet counted as seen), a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
 before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, a wall screen's own words printed over its art, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
-that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
+that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -694,3 +694,12 @@ the three numbers.
 Built from the racks alone for now (`src/ui/campus.ts`): the server room shows 24 racks and hall i comes online when
 racks pass 24 + 40·i. If balance wants halls to be bought or to change the rules (a hall's own cooling, a cap), export
 `hallsOpen(s)` and `HALL_RACKS` from `src/sim/logic.ts` and the page will use them.
+
+### The second building (founder brief 4, 21 Dec 2026)
+
+`src/ui/evals.ts` draws the building north of the street (`NORTH`, its door on the west spine, a zebra crossing, a
+dashed cable under the road once built) with the evals office (`content/rooms.json` facility `evals`, plot at y
+-9.9) and two reserved plots. The office's wall screen shows each room's famous set against its fresh one; cabinet
+seals colour by leak. On a refresh an idle grader walks over and checks the set at a desk (`pen`), then carries the
+binder (`set`) to the room. `outside(id)` keeps the office out of the auto camera (MAP rule 3); the edge badge and
+its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.

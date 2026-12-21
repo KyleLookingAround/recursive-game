@@ -7,7 +7,8 @@ import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, roomName, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, outside, roomName, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
+import { NORTH, drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, sheet, shortNow } from './panels.ts';
@@ -45,6 +46,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   // sign by the door
   c.fillStyle=COL.card;c.fillRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.strokeStyle=COL.edge;c.strokeRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SPINE[0]*TS+14,-1.9*TS+8);
   // the campus south of the lab: data halls, the substation and the lines (under the trees)
+  drawNorth(c); // the second building, across the road (evals.ts)
   drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now); // what graduated rooms built, on their plots (graduation.ts)
   // trees (they sway a little)
   TREES.forEach((t,i)=>{const x=t.x*TS,y=t.y*TS,r=t.r*TS,sw=Math.sin(now/1400+i)*1.2;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+3,y+4,r,r*.6,0,0,7);c.fill();c.fillStyle=n>.5?COL.treeNight:COL.tree;c.beginPath();c.arc(x+sw,y,r,0,7);c.fill();c.fillStyle=n>.5?COL.leafNight:COL.leaf;c.beginPath();c.arc(x+sw-r*.25,y-r*.25,r*.55,0,7);c.fill();});
@@ -73,7 +75,7 @@ export function drawVacuum(c: Ctx,now: number){const x=vacuum.x*TS,y=vacuum.y*TS
 /* ---- camera ---- */
 export const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};export let camW=1,camH=1;
 /** How far the player can pan (the lab and the campus). */
-export const WORLD={x0:-3*TS,y0:-4.5*TS,x1:21.5*TS,y1:CAMPUS_Y1*TS};
+export const WORLD={x0:-3*TS,y0:(NORTH.y0-.9)*TS,x1:21.5*TS,y1:CAMPUS_Y1*TS}; // up to the second building across the road
 export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
 // zoom by factor f keeping the world point under screen point (px,py) still
 export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,.55,4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
@@ -255,7 +257,7 @@ function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w
    the building too: a show under a sheet or with the camera elsewhere leaves the badge), or the player taps the badge
    that pans to it. */
 function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;
-  for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}}
+  for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&!onScreen(r,W))id=v.id;continue;}if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   return id;}
@@ -268,7 +270,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=id![0]==='g'?'new':'build';}
 edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
-  if(id[0]==='g'){const r=edgeBox(id);freshGrad[+id.slice(1)]=0; // the tap pans to it: that is seeing it, however big it is
+  if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0; // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
     if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
     cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
   if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
@@ -277,7 +279,7 @@ export const view={x:0,y:0,w:0,h:0};
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
-export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const V=visibleRooms();const[,b1,,b3]=bounds(V);
+export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));const[,b1,,b3]=bounds(V); // V: the lab, which the auto camera fits; VA adds the second building across the road (drawn, tapped, badged)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);measureFree(H);stepGrad(dt);
   for(const id in buildFx)if(buildFx[id]>.9){focus=id;look[id]=LOOK;}
   // a plot that opens is what the game points at next: bring it into the free part of the window
@@ -312,7 +314,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
   $('zFit').classList.toggle('on',!!cam.user);
   // the Mazes zoom: the camera glides into the sub-lab and the small lab fades up over the window (graduation.ts)
-  const Z=stepSub(dt);stepEdge(dt,V,W,subOpen()||Z>0);let zs=cam.s,zx=cam.x,zy=cam.y;if(Z>0){const q=subCam(Z,cam,W,free.top,free.bottom);zs=q.s;zx=q.x;zy=q.y;}subBack(Z);
+  const Z=stepSub(dt);stepEdge(dt,VA,W,subOpen()||Z>0);let zs=cam.s,zx=cam.x,zy=cam.y;if(Z>0){const q=subCam(Z,cam,W,free.top,free.bottom);zs=q.s;zx=q.x;zy=q.y;}subBack(Z);
   lz.y=zy;lz.s=zs;lz.on=!(Z>0); // in the sub-lab zoom every label shows (the small lab covers them)
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
@@ -322,24 +324,24 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(railSpy)shellAt=onCanvas(c,SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4); // for the no-train-inside check
   c.fillStyle=COL.shell;c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);c.strokeStyle=COL.shellEdge;c.lineWidth=2;c.strokeRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);
   c.fillStyle=COL.corridor;CORRIDOR_YS.forEach(y=>{c.fillRect(SPINE[0]*TS-8,(y-.5)*TS,(SPINE[1]-SPINE[0])*TS+16,TS);});c.fillRect(SPINE[0]*TS-8,-TS,16,(LAB_Y1+1)*TS);c.fillRect(SPINE[1]*TS-8,-TS,16,(LAB_Y1+1)*TS);
-  c.setLineDash([2,4]);c.strokeStyle=COL.corridorDash;c.lineWidth=1;for(const id in LAY){if(V.some(v=>v.id===id))continue;const r=LAY[id];c.strokeRect(r.x*TS+3,r.y*TS+3,r.w*TS-6,r.h*TS-6);}c.setLineDash([]);
+  c.setLineDash([2,4]);c.strokeStyle=COL.corridorDash;c.lineWidth=1;for(const id in LAY){if(VA.some(v=>v.id===id))continue;const r=LAY[id];c.strokeRect(r.x*TS+3,r.y*TS+3,r.w*TS-6,r.h*TS-6);}c.setLineDash([]);
   // utility lines: power and water to the server room
   if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();c.moveTo(6*TS-2,1*TS);c.lineTo(6*TS+6,1*TS);c.stroke();c.setLineDash([]);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4;c.moveTo(15*TS,25*TS);c.lineTo(15*TS,24.5*TS);c.lineTo(px,24.5*TS);c.lineTo(px,4.5*TS);c.lineTo(9*TS,4.5*TS);c.lineTo(9*TS,4*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has graduated
   // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
   const night=nightness();if(night>0){c.fillStyle=alpha('void',night*.66);c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);}
-  V.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
+  VA.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
   if(night>0){for(const id in occ)occ[id]=0;for(const p of people)if(p.cur&&p.state!=='walk'&&p.role!=='auditor')occ[p.cur]=(occ[p.cur]||0)+1;
-    for(const v of V){if(v.site)continue;const id=v.id,k=siteK(id);
+    for(const v of VA){if(v.site)continue;const id=v.id,k=siteK(id);
       const lvl=occ[id]?1:(k>=0&&s.st[k].auto>=1)||id==='servers'||id==='power'||id==='cooling'||id==='hall'?.55:1-night*.85;
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
-  drawWallTags(c,V);drawNames(c,V);drawGradFx(c);
+  drawWallTags(c,VA);drawNames(c,VA);drawGradFx(c);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
-    for(const v of V){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
+    for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
   drawRain(c,G,dt,CW,CH,{x:zx,y:zy,s:zs},view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
   // the lab shows only in its window: above it, under the HUD and the note line's solid backing, the map is blanked

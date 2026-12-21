@@ -19,7 +19,10 @@ export type GameEvent =
   | { type: 'cycle'; msg: { rsi?: 'grounded' | 'drift' | 'lucky' } }
   | { type: 'era'; msg: number }
   | { type: 'ending'; msg: Ending }
-  | { type: 'reveal'; msg: string };
+  | { type: 'reveal'; msg: string }
+  | { type: 'refresh'; msg: number } // a fresh held-out set is begun for room k (EVALS)
+  | { type: 'fresh'; msg: number }   // and is ready
+  | { type: 'leak'; msg: number };   // room k's held-out set has passed EVALS.warn
 /** What the player has revealed so far: named flags, plus `ups` for upgrade buttons (keyOf(id, k) -> shown). */
 export interface Reveals { ups: Record<string, boolean>; [key: string]: boolean | number | Record<string, boolean> | undefined; }
 export interface State {
@@ -35,6 +38,9 @@ export interface State {
   strain?: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
+  /** The evals division (EVALS): each training room's held-out set, the share of it that has leaked into training (0..1);
+   *  the room whose fresh set is being written (-1 for none), the seconds it has left, and how many sets have been refreshed. */
+  leak: number[]; fresh: number; freshT: number; refreshes: number;
   grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
@@ -46,6 +52,9 @@ export interface StationDerived {
   pressure: number; f: number; income: Decimal; level: number; skill: number; selfRate: number;
   /** What the researchers at their desks add to this room's self-improvement (0 until it improves itself). */
   steer: number; synth: number; J: number; judged: number; realRate: Decimal;
+  /** The share of this room's judged-real progress its leaked held-out set over-reports (EVALS.over × its leak), and
+   *  the share of its runs that would be real on a fresh set (f before the leak: what graduation trusts). */
+  over: number; fair: number;
   /** The grading office can't check every run here: another agent adds only unjudged runs, which count for nothing. */
   gradingFull: boolean;
   /** Self-improvement does the lab's work: one more agent here would add under a millionth of the lab's real progress. */
@@ -65,6 +74,9 @@ export interface Derived {
   groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; crunchBurst: number; crunchGain: number; tired: boolean; fatigue: number; roles: Record<Role, number>; loops: number[]; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
   /** The Mazes sub-lab once Mazes has graduated: its capability and its real progress per second (a share flows up to Mazes). */
   sub: { T: Decimal; rate: Decimal; up: Decimal };
+  /** The evals division (EVALS): how fast held-out sets leak now (share of what is left, per second; 0 before the
+   *  'evals' beat), and the share of the lab's judged-real progress that is the model remembering leaked tests. */
+  leakRate: number; over: number;
 }
 /** A bench item handed to gradeRound(). */
 /** ok: the player's call was right. hack: the run cheated. hackAccepted: a cheat the player passed. catch: in Machine mode, a wrong verdict overruled. */
@@ -109,6 +121,7 @@ export const ROOMS: Record<string, Room> = {
   break: { name: 'Break room', cost: 400, need: s => staff(s) >= 4 },
   hall: { name: 'Machine hall', cost: 1e10, need: s => looping(s) >= 2 },
   lounge: { name: 'Expert lounge', cost: 2e9, need: s => looping(s) >= 3 },
+  evals: { name: 'Evals office', cost: 3e9, need: s => !!s.rv.evals }, // in the second building, across the road (EVALS)
   data: { name: 'Data archive', cost: 250 }, // its plot opens with the 'data' beat
   cooling: { name: 'Cooling plant', cost: 600, need: s => s.racks >= 4 || s.gens >= 1 },
 };
@@ -158,7 +171,7 @@ export const FOR_MACHINE = ROOM_DEFS.map(r => r.open?.counts !== false);
 export function newStation(k: number): Station { return { k, id: ROOM_DEFS[k].id, T: big(1), P: big(1), auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
 /** The save format's version. Bump it when the save's shape changes, with fresh fixtures in tests/saves/ (and, while old
  *  saves may break, OLDEST_SAVE: see upgrade()). */
-export const SAVE_VER = 14;
+export const SAVE_VER = 15;
 export function newState(gen?: number, seed?: number | null): State {
   gen = gen || 0; const rng = seed == null ? freshSeed() : seed >>> 0;
   return {
@@ -169,7 +182,7 @@ export function newState(gen?: number, seed?: number | null): State {
     machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
     pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, tired: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
-    wseed: mix32(rng), tanker: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
+    wseed: mix32(rng), tanker: 0, leak: Array.from({ length: NS }, () => 0), fresh: -1, freshT: 0, refreshes: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
 }
@@ -236,7 +249,7 @@ export function talent(s: State): { cap: number; hired: number; mult: number } {
 export type Role = 'runs' | 'grading' | 'redteam' | 'evals' | 'curating' | 'interp' | 'mentoring' | 'watching';
 export const FREE = [0, 0.5, 0.75, 0.9];
 export const ROLE_ORDER: Exclude<Role, 'runs'>[] = ['grading', 'redteam', 'evals', 'curating', 'interp', 'mentoring', 'watching'];
-export const ROLE_FX = { grading: 0.5, redteam: 0.02, redteamMax: 0.2, evals: 0.04, evalsMax: 0.4, curating: 0.5, interp: 0.05, mentoring: 0.05, mentoringMax: 0.5, watching: 0.02 };
+export const ROLE_FX = { grading: 0.5, redteam: 0.02, redteamMax: 0.2, evals: 0.05, evalsMax: 0.5, curating: 0.5, interp: 0.05, mentoring: 0.05, mentoringMax: 0.5, watching: 0.02 };
 /** What staff add (exploit E4; founder brief 4 of 21 Dec, every buy earns its place): each researcher hired into a room
  *  makes its runs teach more (they choose what to try, whatever their role), and once the room improves itself they steer
  *  its loop: +`steer` self-improvement each, so the desks that hold them matter all game. Clean data teaches more per run.
@@ -246,10 +259,10 @@ export const STAFF_FX = { insight: 0.02, clean: 0.5, steer: 0.03 };
 export const MORALE = 1.25;
 export const ROLE_INFO: Record<Role, string> = {
   runs: 'running training by hand', grading: 'grading runs (+0.5 judged/s each)', redteam: 'red-teaming the graders (−2% pressure each, up to −20%)',
-  evals: 'writing evals (+4% judging strength each, up to +40%)', curating: 'curating data (+' + 0.5 + '× a curator\'s TB/s each)',
+  evals: 'writing held-out tests in the evals office (the sets leak 5% slower each, up to 50%)', curating: 'curating data (+' + 0.5 + '× a curator\'s TB/s each)',
   interp: 'reading the model\'s insides (+0.05 grounding/s each)', mentoring: 'mentoring (+5% hand runs each, up to +50%)', watching: 'watching the Machine (+0.02 grounding/s each)' };
 function roleOpen(s: State, r: Role): boolean { switch (r) {
-  case 'grading': return true; case 'redteam': return !!s.rv.fake; case 'evals': return s.st.filter(x => x.built).length >= 3;
+  case 'grading': return true; case 'redteam': return !!s.rv.fake; case 'evals': return !!s.rooms.evals; // the eval writers work in the evals division (EVALS), across the road
   case 'curating': return !!s.rooms.data; case 'interp': return s.st.some(x => x.built && x.auto >= 3); case 'mentoring': return !!s.rooms.break;
   case 'watching': return !!s.machine; default: return true; } }
 /** Each researcher's room (k) and job, in hiring order: the ones still on hand runs first, then the freed ones. */
@@ -309,7 +322,7 @@ export function graduation(s: State, G = derive(s)): { k: number; done: boolean;
   return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad;
     const why = done ? 'graduated' : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
       : G.loops[k] < gradDepth(k) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k)
-      : !d || d.f < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.f : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
+      : !d || d.fair < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.fair : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
       : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
       : before ? 'only one room graduates before the Machine'
       : s.gradAt != null && s.t - s.gradAt < GRAD.gap ? 'the lab is still settling in the last one (' + Math.ceil((GRAD.gap - (s.t - s.gradAt)) / 60) + ' min)' : '';
@@ -318,16 +331,37 @@ export function canGraduate(s: State, k: number): boolean { const g = graduation
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
 export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
   if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; s.gradAt = s.t; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
+/**
+ * The evals division (founder brief 4 of 21 Dec, 12:11; docs/ideas/GROWTH.md, "Evals division"). Once the lab is big
+ * enough (the 'evals' beat), every training room's held-out test set starts leaking into training: the model reads
+ * the questions with everything else. A leaked set over-reports: a room's judged progress counts the model
+ * remembering answers as skill, so fake progress grows with no cheat passed (`over` of its judged-real progress at a
+ * fully leaked set). Basis: GSM1k, a fresh copy of a famous grade-school maths test (Zhang et al. 2024).
+ * A set leaks `rate` of what is left of it each second, faster with crawled data (`mess` × the messy share: the web
+ * holds the test), and slower with researchers writing evals (ROLE_FX.evals each, up to evalsMax), who work in the
+ * evals office across the road. Refreshing a set (BUY.refresh, in the evals office) costs money (`cost`, ×`costG` per
+ * set refreshed so far) and grader time: for `sec` seconds the grading office loses `graders` of its capacity to
+ * check the new set (basis: SWE-bench Verified, a held-out set cleaned by people). One set is written at a time; when
+ * it is done the room's leak is 0 and someone carries the set over. `warn`: a set this leaked is news (an event);
+ * `hint`: lab-wide over-reporting past this names a refresh on the note line.
+ */
+export const EVALS = { rate: 1 / 1200, mess: 1, over: 0.2, cost: 2e8, costG: 2, sec: 60, graders: 0.25, min: 0.02, warn: 0.5, hint: 0.04 };
+/** Progress as the graders report it: a leaked set's over-report (share `over` of the claim) added to what was made. */
+export const claimed = (made: Decimal, over: number) => over > 0 && over < 1 ? made.div(1 - over) : made;
+/** The price of the next fresh held-out set. */
+export const refreshCost = (s: State) => EVALS.cost * Math.pow(EVALS.costG, s.refreshes || 0);
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 /** The oldest save this version reads. Older saves start a fresh game: while only the owner plays, a change may drop
- *  old saves instead of migrating them (owner, 20 Dec 2026). v14 made training rooms data (content/rooms.json). */
-export const OLDEST_SAVE = 14;
-/** Bring a save (v14 or later) up to date: revive its big numbers, and give it a station for every room added to
+ *  old saves instead of migrating them (owner, 20 Dec 2026). v14 made training rooms data (content/rooms.json); v15
+ *  added the evals division (held-out sets that leak, EVALS) and moved the eval writers into it. */
+export const OLDEST_SAVE = 15;
+/** Bring a save (v15 or later) up to date: revive its big numbers, and give it a station for every room added to
  *  content/rooms.json since it was saved. A save whose rooms don't match the list (another order) is refused. */
 export function upgrade(s: State): State { reviveNums(s);
   if (s.st.length > NS || s.st.some((x, k) => x.id !== ROOM_DEFS[k].id)) throw new Error('the save\'s training rooms do not match content/rooms.json');
   for (let k = s.st.length; k < NS; k++) s.st.push(newStation(k));
   s.grad = s.grad || []; for (let k = s.grad.length; k < NS; k++) s.grad.push(0);
+  for (let k = s.leak.length; k < NS; k++) s.leak.push(0);
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
 export function reviveNums(s: State) { s.c = revive(s.c); s.hacked = revive(s.hacked); s.subT = revive(s.subT ?? 0); for (const x of s.st || []) { x.T = revive(x.T); x.P = revive(x.P); } }
@@ -390,7 +424,10 @@ export function derive(s: State): Derived {
   // curators clean what the lab trains on: fewer shortcuts to learn (up to −30% pressure)
   G.clean = Math.min(0.3, 0.03 * (s.curators || 0) * G.morale * G.payEff);
   // domain experts check real outcomes: stronger judging everywhere (+15% each)
-  G.expertS = (1 + 0.15 * s.experts) * (1 + Math.min(F.evalsMax, F.evals * RC.evals)); // and researchers writing evals
+  G.expertS = 1 + 0.15 * s.experts;
+  // held-out sets leak once the lab is big enough (EVALS); crawled data leaks them faster, eval writers slower
+  const leakOn = !!s.rv.evals;
+  G.leakRate = leakOn ? EVALS.rate * (1 + EVALS.mess * G.mess) * (1 - Math.min(F.evalsMax, F.evals * RC.evals)) : 0;
   G.demandAgents = s.st.reduce((a, x) => a + (x.built && x.auto >= 1 ? x.agents : 0), 0);
   // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
   G.botsOn = Math.min(s.bots || 0, G.compute);
@@ -417,7 +454,8 @@ export function derive(s: State): Derived {
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
       * lf(RD[x.k].loop.press, dp(x.k))
       * G.gradPress; // the Sorting pipeline and the GPU kernels racks can be contaminated, lab-wide
-    D.f = D.S / (D.S + D.pressure);
+    D.over = leakOn ? EVALS.over * (s.leak[x.k] || 0) : 0; // a leaked held-out set: judged "real" includes remembered answers
+    D.fair = D.S / (D.S + D.pressure); D.f = D.fair * (1 - D.over);
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
@@ -432,25 +470,27 @@ export function derive(s: State): Derived {
   G.synthRuns = pre.reduce((a, d) => a + (d ? d.gen * d.synth : 0), 0);
   G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns * (gradDone(s, 'studio') ? GRAD.studioAnchor : 1))) : 1; // the studio's images need more real data to anchor them
   G.collapse = s.machine ? 0 : Math.max(0, 1 - Math.max(0, G.anchor));
-  if (G.collapse > 0) pre.forEach(d => { if (d && d.synth > 0) { d.pressure *= 1 + 0.6 * G.collapse; d.f = d.S / (d.S + d.pressure); } });
+  if (G.collapse > 0) pre.forEach(d => { if (d && d.synth > 0) { d.pressure *= 1 + 0.6 * G.collapse; d.fair = d.S / (d.S + d.pressure); d.f = d.fair * (1 - d.over); } });
   G.dCap = 300 * (1 + (s.rlvl.data || 0)) + RES.storeSec * Math.max(G.dSupply, G.dNeed); // room for 10 minutes of supply
   G.dataEff = (s.data || 0) > 0.5 || G.dNeed <= G.dSupply ? 1 : Math.max(0.05, G.dSupply / G.dNeed);
   if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
   // the grading office is shared by every station
   G.genTotal = pre.reduce((a, d) => a + (d ? d.gen : 0), 0);
   G.J = (0.7 + (s.graders * 0.8 + F.grading * RC.grading) * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, SH);
+  if (s.fresh >= 0) G.J *= 1 - EVALS.graders; // graders checking a fresh held-out set (EVALS)
   G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
   // the grading office serves the smallest queues first, so new stations are never starved
   const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a]!.gen - pre[b]!.gen);
   let left = G.J, n = order.length; G.alloc = [];
   order.forEach(k => { const give = Math.min(pre[k]!.gen, left / n); G.alloc[k] = give; left -= give; n--; });
-  let real = ZERO, prox = ZERO, inc = ZERO; const slow = pastSlow(s, totT(s));
+  let real = ZERO, prox = ZERO, inc = ZERO, fair = ZERO; const slow = pastSlow(s, totT(s));
   pre.forEach((D, k) => { if (!D) return; const x = s.st[k];
     D.J = G.alloc[k] + (s.machine ? D.gen * Math.min(0.8, 0.1 + 0.01 * s.rsiCycles) : 0);
     D.judged = Math.min(D.gen, D.J); D.gradingFull = D.judged < D.gen * 0.999;
     const self = x.T.mul(D.selfRate), all = self.add(D.judged * D.g).mul(slow);
-    D.realRate = all.mul(D.f);
-    real = real.add(D.realRate); prox = prox.add(all); inc = inc.add(D.income); });
+    D.realRate = all.mul(D.fair); // a leaked set teaches nothing less: it over-reports what was learned (claimed below)
+    real = real.add(D.realRate); prox = prox.add(claimed(all, D.over)); inc = inc.add(D.income); fair = fair.add(all); });
+  G.over = prox.gt(0) ? Math.max(0, 1 - fair.div(prox).toNumber()) : 0; // the share of claimed progress that is leaked sets
   // the Mazes sub-lab: a small lab inside the room, improving itself; a share of its real progress flows up to Mazes
   const SUB = GRAD_K.sublab, subOn = gradDone(s, 'sublab'), subRate = subOn ? s.subT.mul(GRAD.subSelf * (s.machine ? 1 + 0.5 * M : 1)) : ZERO;
   G.sub = { T: s.subT, rate: subRate, up: subRate.mul(GRAD.subUp) };
@@ -506,13 +546,15 @@ export const BEATS: Beat[] = [
   { id: 'loop', when: s => autoAt(s, 2), hint: 'A room is ready to improve its own training.' },
   { id: 'hall', when: s => looping(s) >= 2 || !!s.rooms.hall },
   { id: 'lounge', when: s => looping(s) >= 3 || !!s.rooms.lounge },
+  { id: 'evals', when: s => built(s).length >= 7 || !!s.rooms.evals, // the held-out sets start leaking (EVALS), and the second building's plot opens
+    hint: 'The model has read some of the tests your graders use: held-out sets leak, so judged progress over-reports. A plot opened across the road for an evals office.' },
   { id: 'ground', when: s => s.machine > 0 || s.experts > 0 },
   // the Machine can be built: said once, even while shortage hints hold the note line (round 7, finding 3)
   { id: 'machine', when: s => !s.machine && !!s.rooms.hall && machineLooping(s) >= MACHINE_NEED,
     get hint() { return 'The Machine can be built: ' + MACHINE_NEED + ' rooms improve themselves. Build it in the Machine hall, $' + fmt(MACHINE_COST) + '.'; } },
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
-export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge' };
+export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge', evals: 'evals' };
 export const AUTO_BEAT = ['auto', 'search', 'loop'];
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
@@ -534,7 +576,7 @@ export function hudShown(s: State) {
 /** One shortage and an action the player can take now (unlocked; with its price). Most urgent first. */
 /** A hint for the note line: what holds the lab back, or (kind 'goal', only when nothing does) what to save for next.
  *  `every`: seconds before the same kind may show again (the page's default is 120). */
-export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'goal'; msg: string; every?: number; }
+export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'leak' | 'goal'; msg: string; every?: number; }
 /** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
 export const SLIP = { below: 0.75, rooms: 3, every: 300 };
 /** `names`: the training rooms' names, for the next-goal hint (the page passes them; the rules don't hold them). */
@@ -580,8 +622,21 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
     const m = first([can('license'), 'License a dataset (' + price('license') + ').'], [can('curators'), 'Hire a data curator (' + price('curators') + ').']);
     out.push({ kind: 'collapse', msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
+  if (G.over > EVALS.hint && s.fresh < 0) { // held-out sets have leaked (EVALS): name the set worth refreshing, or the office
+    const k = worstLeak(s, G), m = s.rooms.evals ? (k >= 0 ? 'Refresh ' + (names?.[k] || 'the worst') + '\'s held-out set in the evals office ($' + fmt(refreshCost(s)) + ').' : null)
+      : roomAvail(s, 'evals') ? 'Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' : null;
+    if (m) out.push({ kind: 'leak', every: SLIP.every, msg: 'Held-out tests have leaked: ' + Math.round(G.over * 100) + '% of judged progress is the model remembering answers. ' + m });
+  }
   if (!out.length) { const g = nextGoal(s, names); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
   return out;
+}
+/** The room whose leaked held-out set over-reports the most of the lab's progress (its leak × its share of the lab's
+ *  real progress), or -1. Where a refresh does the most good: the evals office lists every set, this one first. */
+export function worstLeak(s: State, G: Derived = derive(s)): number {
+  let k = -1, w = 0; const tot = G.realRate;
+  for (const x of s.st) { const d = G.sd[x.k]; if (!d || !(s.leak[x.k] > EVALS.min)) continue;
+    const v = s.leak[x.k] * (tot.gt(0) ? d.realRate.div(tot).toNumber() : 0); if (v > w) { w = v; k = x.k; } }
+  return k;
 }
 /** What to save for next, once the lab has a few rooms (round 6, finding 8: from 45 min nothing named a goal, and a
  *  spend-as-you-go player never saved for the next training room), in the order of the main path: the Machine once
@@ -604,6 +659,11 @@ export const BUY: Record<string, Upgrade> = {
   res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand (+0.5 runs/s), and picks better experiments: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: () => '+2 desks for researchers. Once this room improves itself, each researcher at a desk steers its loop: +' + Math.round(STAFF_FX.steer * 100) + '% self-improvement, ' + Math.round((MORALE - 1) * 100) + '% more with a break room.', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
+  refresh: { name: 'Write a fresh held-out set', st: true,
+    desc: (s, x, d) => s.fresh === x.k ? 'Being written and checked: ' + Math.ceil(s.freshT) + ' s left, then someone carries it over.'
+      : 'Leaked ' + Math.round((s.leak[x.k] || 0) * 100) + '%: it over-reports ' + Math.round((d ? d.over : 0) * 100) + '% of its progress. ' + EVALS.sec + ' s to write; checking takes ' + Math.round(EVALS.graders * 100) + '% of grading.',
+    cost: s => big(refreshCost(s)), ok: (s, x) => !!s.rooms.evals && s.fresh < 0 && x.built && (s.leak[x.k] || 0) >= EVALS.min,
+    buy: (s, x) => { s.fresh = x.k; s.freshT = EVALS.sec; s.refreshes = (s.refreshes || 0) + 1; ev(s, 'refresh', x.k); } },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => big(20 * Math.pow(1.2, s.graders)), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
   tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => big(s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity), ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
@@ -706,13 +766,17 @@ export function tick(s: State, dt: number) {
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
   let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
-    const runs = cr ? d.gen : d.judged, fr = cr ? d.f * CRUNCH.real : d.f;
+    const runs = cr ? d.gen : d.judged, fr = cr ? d.fair * CRUNCH.real : d.fair;
     let r: Decimal = big(runs * dt * d.g * fr), p: Decimal = big(runs * dt * d.g);
     if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? G.crunchBurst : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
+    if (d.over > 0) p = claimed(p, d.over); // a leaked held-out set over-reports (EVALS)
     if (slow < 1) { r = r.mul(slow); p = p.mul(slow); }
     x.T = x.T.add(r); x.P = x.P.add(p); real = real.add(r); prox = prox.add(p); });
   if (gradDone(s, 'sublab')) { const x = s.st[GRAD_K.sublab]; s.subT = s.subT.add(G.sub.rate.mul(dt)); const up = G.sub.up.mul(dt); x.T = x.T.add(up); x.P = x.P.add(up); }
   if (G.collapse > 0) s.calmAt = s.t; // graduation needs ten calm minutes
+  if (G.leakRate > 0) for (const x of s.st) { if (!x.built) continue; const was = s.leak[x.k] || 0; s.leak[x.k] = was + (1 - was) * Math.min(1, G.leakRate * dt); // held-out sets leak (EVALS)
+    if (was < EVALS.warn && s.leak[x.k] >= EVALS.warn) ev(s, 'leak', x.k); }
+  if (s.fresh >= 0) { s.freshT -= dt; if (s.freshT <= 1e-6) { s.leak[s.fresh] = 0; ev(s, 'fresh', s.fresh); s.fresh = -1; s.freshT = 0; } } // a fresh set is ready
   s.hacked = s.hacked.add(prox.sub(real));
   s.c = s.c.add(G.income.mul(dt));
   s.data = clamp((s.data || 0) + (G.dSupply - G.dNeed) * dt, 0, G.dCap);
