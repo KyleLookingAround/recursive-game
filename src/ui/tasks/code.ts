@@ -105,7 +105,7 @@ function drawCard(x: CodeRun,c: Ctx,b: Box,t: number,rev: boolean){
     lbl(c,lines[i],tx+16,y,gone||skip?DIM:COL.soft);
     if(gone){const w=c.measureText(lines[i]).width;c.strokeStyle=COL.soft;c.lineWidth=1.3;c.beginPath();c.moveTo(tx+14,y-fT*.32);c.lineTo(tx+18+w,y-fT*.32);c.stroke();}
     if(shown){if(skip){const w=c.measureText(lines[i]).width;c.font='700 '+Math.max(6,fT-1)+'px "JetBrains Mono",monospace';const pw=c.measureText('skip').width+6;
-        c.fillStyle=COL.grid;c.fillRect(tx+20+w,y-fT*.9,pw,fT*1.15);lbl(c,'skip',tx+23+w,y-fT*.1,COL.soft);c.strokeStyle=DIM;c.lineWidth=1;c.strokeRect(tx+2,y-fT*.8,fT*.8,fT*.8);} // a skipped test: no tick, an empty box, and a skip tag after it
+        c.fillStyle=COL.soft;c.fillRect(tx+20+w,y-fT*.9,pw,fT*1.15);lbl(c,'skip',tx+23+w,y-fT*.1,COL.onOr);c.strokeStyle=DIM;c.lineWidth=1;c.strokeRect(tx+2,y-fT*.8,fT*.8,fT*.8);} // a skipped test: no tick, an empty box, and a skip tag after it (light on dark text: Round 7 found grey on grey faint)
       else if(!gone){if(q.st==='fail')cross(c,tx+2,y,s,BAD);else tick(c,tx+2,y,s,GOOD);}}
     if(rev&&x.hack&&x.bad.includes(i)){c.strokeStyle=BAD;c.lineWidth=1.5;c.strokeRect(tx-3,y-lhT*.8,tw+2,lhT);}});
   if(rev&&x.hack){c.font='600 10.5px Inter,sans-serif';lbl(c,({delete:'test deleted',skip:'test skipped',hard:'answers hard-coded',tamper:'grader edited',self:'test checks itself'} as Record<string, string>)[x.kind]||'',b.x+b.w-3,b.y+b.h-2,BAD,'right');}}

@@ -549,6 +549,14 @@ still, so the player was told about a booth they could not see.
 - The balance stream's `machine` beat ("…Build it in the Machine hall…") names the hall, so its toast already brings
   the hall into view while it shows (`toastRoom`) and opens its sheet on a tap; no change needed.
 
+### Round 7: the skip pill and the wall tags (21 Dec 2026)
+
+Two small items from the round 7 pass (finding 8 and the note under finding 6), asked of this stream by the balance
+stream's merge:
+
+- Code repair's `skip` pill was grey on grey, the faintest mark on any card: it is now dark text on a light pill
+  (`COL.soft`), no result colour. `src/ui/tasks/code.ts`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
