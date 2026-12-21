@@ -12,7 +12,7 @@ and purchases, a camera that rescales when plots appear, a new room or plot (the
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
 toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
-whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
+whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
 before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
 that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
@@ -426,6 +426,13 @@ did nothing with the bench open.
 - `ui_check` (weather): on the 50 minute lab in the rain, bench closed, at least 20 streaks fall on the roof and none
   crosses a name read from the canvas. Hook: `__roofRain`.
 - Shot: `sketches/shots/weather-rain-roof-25min.png`.
+
+### Round 6 fix 7b: no leftover bank chip (21 Dec 2026)
+
+- A glance away (another tab, the phone locked) banks the few seconds since the last save, so after any return the
+  chip read "bank 0s · ×1" for the rest of the session. It now shows only with banked time worth a tap (`BANK_SHOW`,
+  60 s, in `main.ts`) or while fast-forward is spending it; the seconds are still banked.
+- `ui_check` (return): after the first automation the chip is hidden with 0.7 s and 4 s banked, shown with 1 h.
 
 ### Finding: frame spikes
 

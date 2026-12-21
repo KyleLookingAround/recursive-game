@@ -574,6 +574,17 @@ async def early_return(browser, saves):
     out += [f'early return: {d}' for d in diff(base, await p.ev(BOXES)) if not d.startswith('#bankBtn')]
     out += [f'early return: {m}' for m in await p.ev(CLIP, HUD)]
     await p.ctx.close()
+    # the chip hides while the bank holds only a leftover (Round 6: "bank 0s · ×1" all session after a glance away),
+    # and shows banked time worth a tap
+    p = await open_page(browser, None, saves[18], False)
+    await p.ev("()=>{const g=__g();g.s.st[0].auto=Math.max(1,g.s.st[0].auto);if(g.s.firstAuto==null)g.s.firstAuto=g.s.t}")
+    for sec, want in ((0.7, False), (4, False), (3600, True)):
+        await p.ev(f"()=>{{__g().ui.bank.bank={sec}}}")
+        await p.step(30)
+        vis = await p.ev("()=>{const b=document.getElementById('bankBtn');return !!b&&getComputedStyle(b).visibility==='visible'}")
+        if vis != want:
+            out.append(f"bank chip: {'hidden' if want else 'shown'} with {sec} s banked")
+    await p.ctx.close()
     # a return with a shortage hint waiting (Round 6 finding 3: the hint cut the welcome-back line to about 1.2 s):
     # the welcome line holds its full time, then the hint follows
     p = await open_page(browser, None, saves[50], True, away=3600)
