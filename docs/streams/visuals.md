@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -491,6 +491,30 @@ that checks itself reads `abs(4) == abs(4)`. The wall screen `tests` lights the 
 and keeps the last nine runs as columns of green and red, tag `own tests · dN`. Graduated, a CI booth stands on the
 west lawn beside the room, twelve lights going green at the judged rate, now and then amber. Screens:
 `docs/playtests/img/code-*.png`.
+
+### Round 7 fix 1: the frontier stays in view (21 Dec 2026)
+
+Round 7 finding 1: Code repair's plot, in the seventh row, showed for its 5 s look and then never again; the home band
+stopped above it with the bench open or closed, the judging hints held the hint slot, and with a judging hint up Fit
+did nothing. The min-maxer never built the room with the money for it.
+
+- **The frontier in the home band.** `frontier()` in `world.ts` is the newest training room (the last whose plot is
+  open or built). With the bench closed the home band always shows it whole; with the bench open (about a row of map)
+  it does while there is something to do there: its plot can be bought, or its next automation can. A lasting
+  shortage's room still comes first (`homeY` takes both, then the shortage's alone, then the frontier's).
+- **Fit always pages.** A page the player asked for wins over a look and over a hint's room, so a hint never freezes
+  Fit; tapping a hint toast or the edge badge clears the page.
+- **The edge badge** (`#edge`): an affordable plot off the screen shows "↓ build" (or ↑) in the map bar beside the
+  zoom pill, riding above the bench with it. No name, toast or hint goes there (the first hint "tap a room" makes way
+  for good), so nothing crowds it out. It waits 0.8 s so a passing look does not flicker it; the lowest such plot wins.
+  A tap gives the auto camera a 10 s look at the plot, or pans the player's camera to it.
+- `ui_check` (`ui frontier`, on a new 190 minute save): bench open and closed, Code repair's plot is whole in the home
+  view; Fit moves the camera on every press with a judging hint up; panned away with a hint up, the badge points at
+  the plot, clear of the toast and every control, answers a 44 px tap, and the tap brings the plot into view.
+  `lab_in_view` takes the frontier in place of Mazes while it holds the home band (with a built room whole beside it,
+  so the view is never an empty plot alone). Goldens: the 200 minute and night views hang one row lower. Shot:
+  `sketches/shots/round7-frontier.png` (190 min: panned away with the bench open and closed, the badge; 18 min, bench
+  open: the Arithmetic plot in the home band, the badge for the data archive).
 
 ### Finding: frame spikes
 

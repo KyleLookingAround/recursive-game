@@ -217,7 +217,7 @@ async def scene(browser, url, name, save):
         await p.step(20)
         problems += [f'{where}: {m}' for m in await p.ev(CLIP, HUD)]
         problems += [f'{where}: {m}' for m in sorted(set(canvas_problems(await p.ev(CANVAS_TEXT))))]
-        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn', 'chipFake', 'chipH'])]
+        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn', 'chipFake', 'chipH', 'edge'])]
         gap = await p.ev(HEADER)
         if gap is not None and gap < 8:
             problems.append(f'{where}: bench header title and close label are {gap:.0f} px apart')
@@ -364,7 +364,18 @@ EARLY = ('fresh', 'save6m', 'save12m')  # the two-column lab, drawn large
 
 
 async def lab_in_view(p, where):
-    """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay."""
+    """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay.
+    While the home band holds the lab's frontier (with the bench open: the newest training room, when its plot or its
+    next automation can be bought; Round 7 finding 1), that room instead, with a built room whole beside it, so the
+    view is never an empty plot alone (Round 5b)."""
+    front = await p.ev("()=>__frontier()")
+    if front and front != 's0':
+        if not await whole_in_view(p, front):
+            return [f'{where}: the frontier {front} {[round(v) for v in await room_rect(p, front)]} is not whole in the visible lab']
+        built = await p.ev("()=>visibleRooms().filter(v=>!v.site).map(v=>v.id)")
+        for rid in built:
+            if await whole_in_view(p, rid): return []
+        return [f'{where}: the frontier {front} is in view with no built room beside it']
     room, vis = await p.ev(ROOMRECT, PLOTS['s0']), await p.ev(VISIBLE)
     if not inside(room, vis):
         return [f'{where}: Mazes {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}']
@@ -564,6 +575,66 @@ async def camera_mid(browser, saves):
     if n:
         out.append(f'camera (50 min, panned): {n} pixels of the lab drawn under the HUD')
     await p.ctx.close()
+    return out
+
+
+JUDGING_HINT = "()=>__hint(\"Grading can't keep up: most runs go unchecked. Hire a grader.\")"
+EDGE = "()=>{const e=document.getElementById('edge');if(e.classList.contains('hid'))return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}"
+
+
+async def frontier(browser, saves):
+    """Round 7 finding 1: at 190 minutes Code repair's plot (the seventh row) is open and affordable, and the player
+    never saw it. The home view shows the lab's frontier, bench open or closed; fit pages through the lab while a
+    judging hint is up; and once the plot is off the screen an edge badge points at it, clear of the hint toast and
+    every control, and a tap on it brings the plot into view."""
+    out = []
+    for bench in (True, False):
+        where = f'frontier (190 min, bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[190], bench)
+        site = await p.ev("()=>{const v=visibleRooms().find(v=>v.id==='s8');return v?v.site:null}")
+        if site is not True:
+            out.append(f'{where}: Code repair is not an open plot on the save ({site})')
+            await p.ctx.close()
+            continue
+        await p.step(600)  # past any look
+        if not await whole_in_view(p, 's8'):
+            out.append(f'{where}: the home view leaves out Code repair\'s plot {[round(v) for v in await room_rect(p, "s8")]}')
+        # fit pages through the lab with a judging hint up (Round 7: six presses did nothing): every press moves the camera
+        ys = [await p.ev("()=>__g().cam.uy")]
+        for i in range(3 if bench else 2):
+            await p.ev(JUDGING_HINT)
+            await p.ev("()=>document.getElementById('zFit').click()")
+            await p.step(90)
+            ys.append(await p.ev("()=>__g().cam.uy"))
+        if any(abs(a - b) < 4 for a, b in zip(ys, ys[1:])):
+            out.append(f'{where}: fit does not page with a judging hint up (camera tops {[round(y) for y in ys]})')
+        # off the screen: the badge points at it, a hint can't push it away, and a tap brings the plot back
+        await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=-60}")
+        await p.ev(JUDGING_HINT)
+        up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('Grading')}"
+        for want in (False, True):  # hints queue behind each other (4.6 s apiece): wait for a fresh one to come up
+            for _ in range(80):
+                if bool(await p.ev(up)) == want: break
+                await p.step(5)
+        await p.step(60)
+        e = await p.ev(EDGE)
+        if not e or await p.ev("()=>__edge()") != 's8':
+            out.append(f'{where}: no edge badge for Code repair\'s plot off the screen ({await p.ev("()=>__edge()")})')
+        else:
+            if await p.ev("()=>document.getElementById('toast').classList.contains('show')"):
+                if overlap(e, await p.ev(TOAST)): out.append(f'{where}: the hint toast covers the edge badge')
+            else:
+                out.append(f'{where}: the judging hint did not show (the badge is not tested against it)')
+            out += [f'{where}: the edge badge {[round(v) for v in e]} covers the {o[0]}' for o in await p.ev(OVERLAYS) if o[0] in CONTROLS and overlap(e, o[1:])]
+            out += [f'{where}: {m}' for m in await p.ev(TAPS, ['edge'])]
+            await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2)
+            await p.step(120)
+            if not await whole_in_view(p, 's8'):
+                out.append(f'{where}: a tap on the edge badge did not bring Code repair\'s plot into view')
+            if await p.ev(EDGE):
+                out.append(f'{where}: the edge badge still shows with the plot in view')
+        await p.ctx.close()
+    print('ui frontier  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -1221,15 +1292,15 @@ async def run(browser, url=None, first=()):
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 50, 90, 200, 240, 330)
+    mins = (6, 12, 18, 50, 90, 190, 200, 240, 330)
     saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 240)]]
-    checks += [lambda f=f: f(browser, saves) for f in (camera, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
+    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
+    checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_zoom, fullscreen)]
     results = await at_once(list(first) + checks)
