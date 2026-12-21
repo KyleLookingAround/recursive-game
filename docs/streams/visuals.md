@@ -187,6 +187,10 @@ of the campus, seen by panning. Do not bring trains into the lab view.
 - `ui_check` (overlays): room names and plot titles, read from the canvas, clear every overlay on the fresh, 6, 12,
   90 and 200 minute labs, bench open and closed; early names at least 11 px. (camera): the third column zooms out
   once and later plots never rescale.
+- Since the opening's pacing (merged 21 Dec), the 12 minute save already has the third column's plot (Sorting's
+  neighbour, s2) open, so its camera has zoomed out as designed. The name-size check now holds a save to 11 px only
+  while its lab shows two columns (`TWO_COLUMNS`, reading `LAY` through `__lay`), and fails if the fresh or 6 minute
+  lab stops being one, so the guard cannot drift away.
 - Screens: `sketches/shots/camera-early-lab.png` and `camera-early-lab-bench.png` (a live play at 2 min),
   `camera-early-lab-3min-bench.png`, `camera-data-plot-bench.png`, `camera-90min-map-bar.png`.
 
@@ -216,6 +220,58 @@ of the campus, seen by panning. Do not bring trains into the lab view.
 - Screens: `sketches/shots/weather-rain-90min.png` (the lab in the rain) and `weather-rain-campus.png` (puddles and
   the water tower), `weather-heat-200min.png` and `weather-heat-cooling.png` (red chillers, shimmer on the campus),
   `weather-tanker.png` (the truck under the cooling plant; the chillers run normally).
+
+### Graduation on screen (R13, 21 Dec 2026)
+
+- **The graduate row** (`gradRow`/`updGrad` in `panels.ts`): a looping room's sheet (Loop automated) has a
+  "Graduation" row under the loop line, in the upgrade rows' style: "Graduate: {what}", the price on the right, and
+  what it gives once the room is ready. While it can't be pressed it says the rules' `why` in plain words, in the dim
+  colour (depth, honesty, calm minutes, "only one room graduates before the Machine"); ready but short of money, the
+  price reads "needs $X". Once graduated: "Graduated: {what}" and where it went. The row has a fixed height (116 px,
+  the longest text with a two-line title), so the sheet never moves as its text changes; rooms that do not loop yet
+  show no row (it would only say so, in the first hour). Pressing it calls `graduate(s, k)` and closes the sheet so
+  the player sees the map.
+- `ui_check` (`ui grad row`): on the 200 minute save a looping room's row says its `why` (depth), then, at full depth
+  with a collapse just now, the calm-minutes `why`; once calm it offers the price and what it gives, and neither the
+  row nor any watched box (sheet header included) moves; pressing it graduates the room and the row then says so.
+  Test hooks: `__gradReady(k, calm)` makes room k ready (built, looping, depth 10, calm unless `calm` is false, able
+  to pay), `__gradInfo(k)` reads `graduation(s)[k]`.
+  Shots: `sketches/shots/grad-row-why.png`, `grad-row-ready.png`.
+- **What graduated, on the map** (`src/ui/graduation.ts`): each room's thing has a plot reserved from the start
+  (`GPLOT`), outside the fitted lab or on something already drawn, so the auto camera and every box stay put:
+  Mazes, the sub-lab drawn into the left of the room's wall screen (one room, a bench, two people); Sorting, a
+  conveyor along the corridors' south edges from the archive's door to every row, its teal packets moving only
+  while `dataEff` > 0; Arithmetic, a proof checker on the west lawn by the grading office, its proof lines ticking
+  off; Block towers, a crane east of the data halls whose jib turns toward a room being built and rests otherwise;
+  Circuits, a fab west of the substation fed from the power line (the feed red and still when power is short);
+  Protein folding, a wet lab east of the cooling plant on a water line (red and still when cooling is short);
+  Drawing, a studio under the data archive whose pictures change one from the last; GPU kernels, every rack in the
+  server room and the halls outlined orange. The outdoor things are seen by panning, like the campus; the toast
+  says where each went.
+- The show: when a room graduates while the lab is open, its screen glows, a spark flies from the screen to the plot
+  on an arc (1.2 s) and the thing builds up under an orange scan line (1.2 s), then "graduated" pops and a toast
+  says where it stands. After that it is calm. A loaded save shows what has graduated, standing, with no show.
+- `ui_check` (`ui grad map`): on the 200 minute save (the Machine is built, so every room may graduate) each room in
+  turn graduates through its sheet's row: the show runs, then the thing stands calm and is drawn on the plot it had
+  at load, with no camera move and no watched box moving; a save with Block towers graduated shows the crane at
+  once. Hook: `__gradMap()` (shown, show time, drawn this frame, plots).
+  Shots: `sketches/shots/grad-show-fab.png` (the spark leaving Circuits), `grad-fab.png`, `grad-map-all.png`
+  (every room graduated), `grad-sublab-inset.png`, `grad-wetlab-crane.png`.
+- **The Mazes zoom** (`openSub`, `drawSub` in `graduation.ts`): tapping the sub-lab on the Mazes screen, or "look
+  inside" on Mazes' graduated row, is a camera move: the camera glides into the sub-lab (0.5 s) while the map goes
+  dark and the small lab fades up in the free part of the window: a training room whose wall screen runs its own
+  mazes (the real maze task, plain, as good as `log10(sub.T)` says), the bench next door ("real or hack?"), and two
+  researchers carrying runs between them; under it, from `derive(s).sub`: capability (`T`), what it improves itself
+  by (`rate`) and what flows up to Mazes (`up`). With the bench open the window is short, so the lab sits beside
+  its numbers. The HUD and the bench keep their slots. "Back to the lab" (top left of the window, 46 px to the
+  finger), a tap anywhere on the map or Escape zooms out to the camera it left; panning and the wheel do nothing
+  while zoomed in.
+- `ui_check` (`ui grad zoom`, bench open and closed): tapping the graduated sub-lab zooms in, with the back button
+  shown, the view inside the visible lab, its numbers drawn, no canvas text in it cut or overlapping, the back button
+  answering 44 px and no page box moving; the back button zooms out, and a tap on the map zooms out after tapping in
+  again, with the camera back where it was and no sheet opened. Hook: `__sub()` (open, box, back shown).
+  Shots: `sketches/shots/grad-row-look-inside.png`, `grad-zoom-in.png` (mid-move), `grad-zoom-open.png`,
+  `grad-zoom-bench.png` (bench open).
 
 ### Finding: frame spikes
 
@@ -265,12 +321,20 @@ your call). Nothing else is needed on the page.
 Balance made weather a rule (`weather(s)`, `G.rain`, `G.rainL`, `G.heat`, `G.heatLoss`, `s.tanker`); the map draws it
 ("Weather from the rules" above).
 
-### V5. Graduated rooms (balance)
+### V5. Graduated rooms (balance): answered by R13
 
-Waiting on the graduation rule (OWNER-IDEAS 6, ROOM-LOOPS.md). To draw the zoom into a graduated room (a small lab
+Drawn ("Graduation on screen" above); the nested sub-lab is V6. The original request: waiting on the graduation rule (OWNER-IDEAS 6, ROOM-LOOPS.md). To draw the zoom into a graduated room (a small lab
 inside it, drawn like the player's own), the page needs `graduated(s): number[]` (rooms whose loop has left the
 room) and, per graduated room, what its inner lab holds (rooms built, people, a level) so the drawing has a cause.
 Weather has landed and is drawn (R14); graduation is not yet.
+
+### V6. The sub-lab's own contents (balance, after R13)
+
+The Mazes zoom draws one training room, the bench and two researchers as fixed scenery, with only the numbers from
+`derive(s).sub` (`T`, `rate`, `up`). When the sub-lab becomes a nested `State` (`s.sub[0]`, ROOM-LOOPS.md), the page
+will draw its people, desks and wall screen from it instead (researchers hired, agents, its level, its runs' real
+share), and its bench cards can come up in the bench while zoomed in. Until then nothing there has a cause beyond
+the three numbers.
 
 ### V3. Data halls (balance, optional)
 

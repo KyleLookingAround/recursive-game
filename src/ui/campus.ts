@@ -35,7 +35,7 @@ export function hallAt(wx: number, wy: number, m: number) {
 }
 
 const DASH_POWER = [5, 4], DASH_WATER = [4, 3], NONE: number[] = [];
-const LINE_X = SPINE[0] - 1.35; // the power line runs up the lawn on the lab's west side
+export const LINE_X = SPINE[0] - 1.35; // the power line runs up the lawn on the lab's west side
 const FIBRE_X = SPINE[1] + 1.3; // the fibre trench on the east side
 const PYLONS = [41, 35, 29, 23, 17, 11, 5, 1.2];
 const LABELS = ['data hall 1', 'data hall 2', 'data hall 3'];
@@ -79,6 +79,7 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
       const q = r * 8 + j, x = X + 8 + j * 15, y = Y + 9 + r * 22;
       if (hot > 0 && (q * 7) % 10 < hot * 14) { c.fillStyle = alpha('bad', 0.18 + 0.12 * Math.sin(now / 200 + q)); c.fillRect(x - 2, y - 2, 15, 20); }
       drawRackLights(c, x, y, gen, q + 40 * (i + 1), now, G.powerEff < 1);
+      if (s.grad && s.grad[7]) { c.strokeStyle = alpha('or', 0.45 + 0.25 * Math.sin(now / 500 + q * 0.7)); c.lineWidth = 1.2; c.strokeRect(x - 1.5, y - 1.5, 14, 19); } // GPU kernels graduated: every rack runs its kernels
     }
     // a hall is its own building: a thick shell with the door facing the lab
     c.strokeStyle = COL.edge; c.lineWidth = 2.5; c.strokeRect(X, Y, W, H);

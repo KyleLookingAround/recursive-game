@@ -100,6 +100,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .up .c{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:10.5px}
 .sec{font-family:var(--mono);font-size:11px;color:var(--dim);margin:16px 2px 0}
 .crew{font-size:12.5px;line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}
+.up.grad{height:116px;overflow:hidden;align-items:flex-start}.up.grad:disabled{opacity:1}.up.grad:disabled .t{color:var(--mu)}.up.grad .ds.why{color:var(--dim)}.up.grad.done .t{color:var(--or2)}.up.grad:disabled .c{color:var(--dim)}.up.grad .c{padding-top:2px}
 .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .mb{background:var(--menuBg);border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:10.5px;color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:18px}
 .btn{width:100%;min-height:50px;border-radius:10px;border:1.5px solid var(--or);background:transparent;font-weight:600;font-size:15px;margin-top:10px;font-family:var(--disp)}
@@ -114,3 +115,4 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .capbad{color:var(--bad);font-style:normal}
 .zoom button:first-child{border-radius:8px 0 0 8px}.zoom button:last-child{border-radius:0 8px 8px 0}.zoom button+button{border-left-width:0}
 .zoom button:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+.subback{position:absolute;left:20px;top:0;z-index:3;height:30px;padding:0 12px;border-radius:8px;border:1.5px solid var(--hotEdge);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:12px}.subback:before{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}

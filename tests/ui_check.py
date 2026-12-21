@@ -24,6 +24,12 @@
 10. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
    heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site; the tanker truck
    is on the map only while s.tanker runs (and drives off within 10 s of it ending).
+11. Graduation: a looping room's sheet has a graduate row that says the rules' `why` while the room can't graduate,
+   the price and what it gives once it can, and keeps its box (and the sheet header's) through both and the press.
+   Graduating puts what the room built on its plot, reserved from load, after a short show, with no camera move or
+   box moving; a save that has graduated shows it standing, without the show. Tapping the Mazes sub-lab zooms into
+   it: the small lab and its numbers fill the free window (no text cut or overlapping, a back button 44 px to the
+   finger), nothing in the page moves, and the back button or a tap zooms out to the camera it left.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -315,12 +321,14 @@ async def overlays(browser, saves):
             await p.step(120)
             occ = await p.ev(OVERLAYS)
             got = await labels(p)
+            two = await p.ev(TWO_COLUMNS)
             if not got: out.append(f'overlays: {name} (bench {"open" if bench else "closed"}): no room names drawn')
             for t, r, px in got:
                 if hidden(r, occ): continue
                 out += [f'overlays: {name} (bench {"open" if bench else "closed"}): {m}' for m in clear_of(r, occ, f'"{t}"')]
-                if name in EARLY: small[name] = min(small.get(name, 99), px)
+                if name in EARLY and two: small[name] = min(small.get(name, 99), px)
             await p.ctx.close()
+    if 'fresh' not in small or 'save6m' not in small: out.append(f'overlays: the fresh and 6 minute labs no longer show two columns ({sorted(small)})')
     for name, px in small.items():
         if px < MIN_LABEL_PX: out.append(f'overlays: {name}: room names are {px:.1f} px on screen (at least {MIN_LABEL_PX})')
     print('ui overlays  ' + ', '.join(f'{n} {v:.1f}px' for n, v in small.items()) + (' ok' if not out else f' FAIL ({len(out)})'))
@@ -328,7 +336,8 @@ async def overlays(browser, saves):
 
 
 MIN_LABEL_PX = 11
-EARLY = ('fresh', 'save6m', 'save12m')  # the two-column lab, drawn large
+EARLY = ('fresh', 'save6m', 'save12m')  # held to MIN_LABEL_PX while their lab shows two columns (drawn large)
+TWO_COLUMNS = "()=>visibleRooms().every(v=>__lay[v.id].x+__lay[v.id].w<=12)"  # once a third-column plot opens the camera zooms out
 
 
 
@@ -649,6 +658,123 @@ async def weather(browser, saves):
     return out
 
 
+GRADROW = r"""() => { const b = document.getElementById('gBtn'); if (!b) return null; const r = b.getBoundingClientRect();
+  return { box: [r.x, r.y, r.width, r.height].map(Math.round).join(','), dis: b.disabled, t: document.getElementById('gT').textContent,
+    d: document.getElementById('gD').textContent, why: document.getElementById('gD').classList.contains('why'), c: document.getElementById('gC').textContent }; }"""
+GRADRULE = "(k)=>{const r=__gradInfo(k);return {why:r.why,gives:r.gives,ready:r.ready,can:r.can,done:r.done}}"
+
+
+async def grad_row(browser, saves):
+    """A looping room's graduate row says why it can't graduate, then the price and what it gives, without moving."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    k = await p.ev("()=>__g().s.st.findIndex(x=>x.built&&x.auto>=3)")
+    await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
+    row, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
+    if row is None: out.append(f'grad: room {k} loops but its sheet has no graduate row')
+    else:
+        if rule['ready']: out.append(f'grad: room {k} is already ready on the 200 minute save; nothing to test')
+        if not row['dis'] or not row['why'] or rule['why'].lower() not in row['d'].lower():
+            out.append(f"grad: the row does not say why it can't graduate ({row['d']!r}, rules: {rule['why']!r})")
+        # full depth but not calm yet (raising its level may bring an era sheet: put it away first), then calm
+        await p.ev("()=>closeSheet()"); await p.ev(f"()=>__gradReady({k},false)"); await p.step(30)
+        for _ in range(4):
+            await p.ev("()=>{const b=document.getElementById('mOk');b?b.click():closeSheet()}"); await p.step(10)
+        await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
+        row, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
+        if 'collapsed' not in rule['why'] or rule['why'].lower() not in row['d'].lower() or not row['dis']:
+            out.append(f"grad: a room short of calm minutes does not say so ({row['d']!r}, rules: {rule['why']!r})")
+        base = await p.ev(BOXES)
+        await p.ev(f"()=>__gradReady({k})"); await p.step(14)
+        ready, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
+        if not rule['can']: out.append(f"grad: the test hook did not make room {k} ready ({rule['why']})")
+        if ready['dis'] or ready['why'] or rule['gives'].lower() not in ready['d'].lower() or '$' not in ready['c']:
+            out.append(f'grad: a ready row does not offer the price and what it gives ({ready})')
+        if ready['box'] != row['box']: out.append(f"grad: the row moved when it became ready ({row['box']} -> {ready['box']})")
+        out += [f'grad: ready: {d}' for d in diff(base, await p.ev(BOXES))]
+        out += [f'grad: ready: {m}' for m in await p.ev(CLIP, ['#sheet'])]
+        await p.ev("()=>document.getElementById('gBtn').click()"); await p.step(4)
+        if not await p.ev(f"()=>__g().s.grad[{k}]===1"): out.append('grad: pressing the ready row did not graduate the room')
+        await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
+        done = await p.ev(GRADROW)
+        if done['box'] != row['box'] or not done['t'].startswith('Graduated'): out.append(f'grad: the graduated row moved or does not say so ({done})')
+    await p.ctx.close()
+    print(f'ui grad row  room {k} ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*10)/10)}"
+PUT_AWAY = "()=>{for(let i=0;i<5;i++){const b=document.getElementById('mOk');if(b)b.click();else closeSheet();}}"
+
+
+async def grad_map(browser, saves):
+    """Each room's graduated thing appears on its reserved plot after a short show, and nothing moves."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    plots = (await p.ev("()=>__gradMap()"))['plots']
+    if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
+    for k in range(8):
+        await p.ev(f"()=>__gradReady({k})"); await p.step(20)  # a level up may bring an era sheet: put it away first
+        await p.ev(PUT_AWAY); await p.step(20)
+        cam, boxes = await p.ev(CAM), await p.ev(BOXES)
+        await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(30)
+        m = await p.ev("()=>__gradMap()")
+        if m['fx'][k] < 0: out.append(f'grad map: room {k} graduated with no show')
+        await p.step(150)
+        m = await p.ev("()=>__gradMap()")
+        if not m['shown'][k] or m['fx'][k] >= 0 or not m['drawn'][k]: out.append(f"grad map: room {k}'s thing is not standing calm after the show ({m['shown'][k]}, {m['fx'][k]:.2f})")
+        if m['plots'][k] != plots[k]: out.append(f'grad map: room {k} built on {m["plots"][k]}, not its reserved plot {plots[k]}')
+        if await p.ev(CAM) != cam: out.append(f'grad map: room {k} graduating moved the camera {cam} -> {await p.ev(CAM)}')
+        out += [f'grad map: room {k}: {d}' for d in diff(boxes, await p.ev(BOXES))]
+    await p.ctx.close()
+    save = json.loads(saves[200]); save['s']['grad'] = [0, 0, 0, 1, 0, 0, 0, 0]
+    p = await open_page(browser, None, json.dumps(save), False)
+    m = await p.ev("()=>__gradMap()")
+    if not m['shown'][3] or m['fx'][3] >= 0 or not m['drawn'][3]: out.append(f"grad map: a loaded save's crane is not simply standing ({m['shown'][3]}, {m['fx'][3]})")
+    await p.ctx.close()
+    print('ui grad map  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def grad_zoom(browser, saves):
+    """Tapping the graduated Mazes sub-lab opens a lab inside the lab, which closes cleanly, back to where it was."""
+    out = []
+    for bench in (False, True):
+        where = f'grad zoom (bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[200], bench)
+        await p.ev("()=>__gradReady(0)"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
+        await p.ev("()=>{openRoom('s0');document.getElementById('gBtn').click()}"); await p.step(240)
+        cam, boxes = await p.ev(CAM), await p.ev(BOXES)
+        pl = (await p.ev("()=>__gradMap()"))['plots'][0]
+        pt = await p.ev(ROOMRECT, {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]})
+        await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", pt); await p.step(60)
+        z = await p.ev("()=>__sub()")
+        if not z['open'] or not z['back']: out.append(f'{where}: tapping the sub-lab did not zoom into it ({z})')
+        vis = await p.ev(VISIBLE)
+        b = z['box']
+        if b[1] < vis[1] - 2 or b[1] + b[3] > vis[3] + 2: out.append(f'{where}: the sub-lab view {b} runs outside the visible lab {vis}')
+        texts = await p.ev(CANVAS_TEXT)
+        inner = [x for x in texts if x['c'] == 'lc' and x['b'][0] >= b[0] * 2 - 2 and x['b'][1] >= b[1] * 2 - 2 and x['b'][2] <= (b[0] + b[2]) * 2 + 2 and x['b'][3] <= (b[1] + b[3]) * 2 + 2]
+        if not any(x['t'] == 'capability' for x in inner): out.append(f'{where}: the sub-lab view does not show its numbers')
+        out += [f'{where}: {m}' for m in sorted(set(canvas_problems(inner)))]
+        out += [f'{where}: {m}' for m in await p.ev(TAPS, ['subBack'])]
+        out += [f'{where}: {m}' for m in await p.ev(CLIP, ['.lab'])]
+        out += [f'{where}: open: {d}' for d in diff(boxes, await p.ev(BOXES))]
+        # out by the back button, and in again and out by a tap on the map
+        await p.ev("()=>document.getElementById('subBack').click()"); await p.step(60)
+        z = await p.ev("()=>__sub()")
+        if z['open'] or z['back']: out.append(f'{where}: the back button did not zoom out ({z})')
+        await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", pt); await p.step(60)
+        await p.ev("()=>tapAt(195,600)"); await p.step(60)
+        if (await p.ev("()=>__sub()"))['open']: out.append(f'{where}: a tap on the map did not zoom out')
+        if await p.ev(CAM) != cam: out.append(f'{where}: the camera did not come back {cam} -> {await p.ev(CAM)}')
+        out += [f'{where}: closed: {d}' for d in diff(boxes, await p.ev(BOXES))]
+        if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'{where}: a sheet opened behind the zoom')
+        await p.ctx.close()
+    print('ui grad zoom ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -687,6 +813,9 @@ async def run(browser, url=None):
     problems += await crawler(browser, saves)
     problems += await fibre(browser, saves)
     problems += await bench_styles(browser, saves)
+    problems += await grad_row(browser, saves)
+    problems += await grad_map(browser, saves)
+    problems += await grad_zoom(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
