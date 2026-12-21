@@ -41,7 +41,7 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 ### Banked time (decision 8), app side
 
 - `src/ui/bank.ts` (pure, unit-tested): cap 8 h, speeds ×1/×2/×5/×20 (one tap cycles), 5 s hold at ×1 when a shortage starts (data, power or cooling efficiency drops below 1) or an audit hits; also ×1 while a story sheet or lab event is up, and with an empty bank. Each real second at ×N spends N−1 banked seconds.
-- The bank lives in the save's **ui** part (`ui.bank = {bank, lastSeen}`), not in `State`, so the rules and the save version don't change. Older saves start from `recursive-v5-t`. Fixture: `tests/saves/v9-45m-bank.json`.
+- The bank lives in the save's **ui** part (`ui.bank = {bank, lastSeen}`), not in `State`, so the rules and the save version don't change. Older saves start from `recursive-v5-t`. Fixture: `tests/saves/v14-45m-bank.json`.
 - **E10, one change from `banked-time.md`:** the doc says "if `now < lastSeen`, bank nothing and set `lastSeen = now`". That still lets a player farm one cap per cycle (clock forward, open, clock back, repeat). Here `lastSeen` never moves backwards, so time handed out early is not banked again; a unit test plays ten farming cycles and checks the total never exceeds real time plus one cap. The cost: someone whose clock ran ahead and was fixed banks nothing until real time catches up (no progress is lost).
 - `lastSeen` updates on every save (each 5 s), on hide and on `pagehide`. Showing the page again banks the hidden time.
 - The tick goes through `advance(s, ms)` in `src/ui/main.ts`, an **adapter** stepping `tick()` in pieces of at most 0.25 s, until balance's fixed-step `advance` lands in `src/sim/logic.ts`; then import it and delete the adapter.

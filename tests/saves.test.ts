@@ -1,5 +1,6 @@
-// Every fixture save in tests/saves/ must load through upgrade() and keep playing. Saves from every release
-// must load forever: when the save shape changes, add a fixture from the old version here (name it v<ver>-<what>.json).
+// Every fixture save in tests/saves/ must load through upgrade() and keep playing (name them v<ver>-<what>.json). While
+// old saves may break (owner, 20 Dec 2026), a save-version bump refreshes these fixtures and moves one old save to
+// tests/saves-old/ (savecode.test.ts checks it is refused calmly); once saves must load forever again, keep every one.
 // Run: node --test tests/saves.test.ts   (npm test and test.py run every tests/*.test.ts)
 // Covers: src/sim/logic.ts (newState, upgrade, derive, tick), tests/saves/
 import test from 'node:test';
@@ -20,7 +21,7 @@ const finite = (v: Num, what: string) => assert.ok(isFiniteNum(v), what + ' is '
 for (const f of files) {
   test('loads ' + f, () => {
     const o = JSON.parse(readFileSync(join(DIR, f), 'utf8')) as { s: L.State };
-    assert.ok(o.s && o.s.ver >= 7, 'has a state from v7 or later');
+    assert.ok(o.s && o.s.ver >= L.OLDEST_SAVE, 'has a state this version reads');
     // the same steps the page takes on load
     const s = L.upgrade(Object.assign(L.newState(o.s.gen), o.s));
     assert.strictEqual(s.ver, L.SAVE_VER);

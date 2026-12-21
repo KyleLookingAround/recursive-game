@@ -7,7 +7,7 @@ import type { Decimal, Num } from './num.ts';
 import { ROOM_DEFS, gradIndex, siteK } from '../data/rooms.ts';
 import type { GradKind, RoomLoop } from '../data/types.ts';
 
-export interface Station { k: number; T: Decimal; P: Decimal; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
+export interface Station { k: number; id: string; T: Decimal; P: Decimal; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
 export type Ending = 'honest' | 'mostly' | 'fooled';
 export type GameEvent =
   | { type: 'auto'; msg: { k: number; auto: number } }
@@ -144,9 +144,10 @@ export const CS = (k: number) => Math.pow(15, k);
 export const VAL = (k: number) => Math.pow(5, k);
 export const BUILD = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
 
-export function newStation(k: number): Station { return { k, T: big(1), P: big(1), auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
-/** The save format's version. Bump it with a step in upgrade() and a fixture in tests/saves/. */
-export const SAVE_VER = 13;
+export function newStation(k: number): Station { return { k, id: ROOM_DEFS[k].id, T: big(1), P: big(1), auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
+/** The save format's version. Bump it when the save's shape changes, with fresh fixtures in tests/saves/ (and, while old
+ *  saves may break, OLDEST_SAVE: see upgrade()). */
+export const SAVE_VER = 14;
 export function newState(gen?: number, seed?: number | null): State {
   gen = gen || 0; const rng = seed == null ? freshSeed() : seed >>> 0;
   return {
@@ -286,25 +287,15 @@ export function canGraduate(s: State, k: number): boolean { const g = graduation
 export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
   if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
-// older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
-// (saved as strings; every load revives them, and a number from an older save reads the same)
+/** The oldest save this version reads. Older saves start a fresh game: while only the owner plays, a change may drop
+ *  old saves instead of migrating them (owner, 20 Dec 2026). v14 made training rooms data (content/rooms.json). */
+export const OLDEST_SAVE = 14;
+/** Bring a save (v14 or later) up to date: revive its big numbers, and give it a station for every room added to
+ *  content/rooms.json since it was saved. A save whose rooms don't match the list (another order) is refused. */
 export function upgrade(s: State): State { reviveNums(s);
-  if (!(s.ver >= 8)) { s.data = 300; s.curators = 0; s.licenses = 0; s.crawlers = 0; s.chillers = 0; s.recyc = 0; s.rlvl.data = 0; s.rlvl.cooling = 0;
-  if (s.firstAuto != null) s.rooms.data = 1; if (s.racks >= 3) { s.rooms.cooling = 1; s.chillers = Math.ceil(Math.max(0, s.racks * 3 + s.gens * 2 + s.machine * 60 - 18) / 20); s.rlvl.cooling = Math.max(0, Math.ceil((s.chillers - 3) / 3)); }
-  if (s.firstAuto != null) { const G = derive(s); let n = 0; while (licSupply(n) < G.dNeed * 1.1 && n < 60) n++; s.licenses = n; } s.ver = 8; }
-  if (!(s.ver >= 9)) { s.rng = freshSeed(); s.ver = 9; }
-  // v10: reveals gate buttons and plots. Release every beat the save has already reached, all at once.
-  if (!(s.ver >= 10)) { s.rv = s.rv || { ups: {} }; for (let again = true; again;) { again = false; const G = derive(s); for (const b of BEATS) if (!s.rv[b.id] && b.when(s, G)) { s.rv[b.id] = true; again = true; } } s.ver = 10; }
-  // a lab that ended before lv() existed keeps its levels at the ending as they are now
-  if (s.ended && !s.endLv) s.endLv = endLevels(s);
-  if (s.ended && !s.endL) s.endL = Math.max(1, totT(s).log10());
-  // v11: the record counts the player's calls
-  if (!(s.ver >= 11)) { s.stats = Object.assign({ benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, s.stats); s.ver = 11; }
-  if (!(s.ver >= 12)) s.ver = 12;
-  // v13: graduation (room loops that leave their room)
-  if (s.wseed == null) { s.wseed = mix32(s.rng); s.tanker = 0; }
-  s.tired = s.tired || 0; // fatigue (seconds) from crunches and passed cheats
-  if (!(s.ver >= 13)) { s.grad = Array.from({ length: NS }, () => 0); s.subT = ZERO; s.calmAt = s.t; s.ver = 13; }
+  if (s.st.length > NS || s.st.some((x, k) => x.id !== ROOM_DEFS[k].id)) throw new Error('the save\'s training rooms do not match content/rooms.json');
+  for (let k = s.st.length; k < NS; k++) s.st.push(newStation(k));
+  s.grad = s.grad || []; for (let k = s.grad.length; k < NS; k++) s.grad.push(0);
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
 export function reviveNums(s: State) { s.c = revive(s.c); s.hacked = revive(s.hacked); s.subT = revive(s.subT ?? 0); for (const x of s.st || []) { x.T = revive(x.T); x.P = revive(x.P); } }
