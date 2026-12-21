@@ -1,6 +1,7 @@
 // The railway along the campus's south edge. A freight train brings the racks for the data halls (a rack purchase
 // once the server room is full) and stops at the halls' siding; a commuter train runs when a crowd of staff starts
 // work (hires or a shift starting). The track is scenery from the start; trains run only on those causes.
+import { dims } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { DROP, TS } from './layout.ts';
@@ -42,12 +43,22 @@ function track(c: Ctx, y: number, x0: number, x1: number) {
   c.fillStyle = COL.wood; for (let x = x0; x < x1; x += 0.45) c.fillRect(x * TS, (y - 0.32) * TS, 3, 0.64 * TS);
   c.fillStyle = COL.metal; c.fillRect(x0 * TS, (y - 0.22) * TS, (x1 - x0) * TS, 1.2); c.fillRect(x0 * TS, (y + 0.22) * TS - 1.2, (x1 - x0) * TS, 1.2);
 }
+/* For checks (tests set window.__test): every rect the railway drew last frame, in CSS px on the lab canvas, so a check
+   can prove no train or track lands inside the building's outline (the owner, 21 Dec 2026: no train inside the lab). */
+let spy: number[][] | null = null;
+export function spyRail() { spy = []; return spy; }
+/** A world rect as CSS px on the lab canvas under the current transform. */
+export function onCanvas(c: Ctx, x: number, y: number, w: number, h: number): number[] {
+  const m = c.getTransform(), d = dims.l?.[2] || 1; return [(m.a * x + m.e) / d, (m.d * y + m.f) / d, (m.a * w) / d, (m.d * h) / d];
+}
+function seen(c: Ctx, x: number, y: number, w: number, h: number) { if (spy) spy.push(onCanvas(c, x, y, w, h)); }
 function train(c: Ctx, t: Train, y: number, night: number) {
   if (!t.on) return;
   const dir = t.v < 0 || (!t.freight) ? -1 : 1;
   for (let i = 0; i < t.cars + 1; i++) {
     // the locomotive leads, cars trail behind it
     const cx = (t.x - dir * i * CAR) * TS, w = (CAR - 0.15) * TS, h = 0.62 * TS, x = cx - (dir > 0 ? w : 0), yy = (y - 0.31) * TS;
+    seen(c, x, yy, w + 2, h + 3);
     c.fillStyle = alpha('void', 0.45); c.fillRect(x + 2, yy + 3, w, h);
     if (i === 0) {
       c.fillStyle = t.freight ? COL.or : COL.steel; c.fillRect(x, yy, w, h);
@@ -63,10 +74,13 @@ function train(c: Ctx, t: Train, y: number, night: number) {
   }
 }
 export function drawRail(c: Ctx, night: number) {
-  track(c, RAIL_Y, X0 - 20, X1 + 20);
+  if (spy) spy.length = 0;
+  track(c, RAIL_Y, X0 - 20, X1 + 20); seen(c, (X0 - 20) * TS, (RAIL_Y - 1.05) * TS, (X1 - X0 + 40) * TS, 1.37 * TS); // the track and the dock
   c.fillStyle = COL.kerb; c.fillRect((STOP_X - 5) * TS, (RAIL_Y - 1.05) * TS, 10 * TS, 0.5 * TS); // the halls' loading dock
   train(c, freight, RAIL_Y, night);
   train(c, commuter, RAIL_Y, night);
 }
+/** For checks: both trains out and halfway across the map, over the building's width. */
+export function trainsMidway() { for (const t of [freight, commuter]) { t.on = true; t.x = 9; t.v = t.freight ? 4 : -5.5; t.cars = 4; t.done = true; t.pop = null; } }
 /** For checks: whether each train is out. */
 export function trainsOut() { return { freight: freight.on, commuter: commuter.on }; }
