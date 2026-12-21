@@ -59,7 +59,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `fakeShare` | `gt` | fake progress as a share of the total | `G.gap` |
 | `crunches` | `gte` | crunches so far this run | `s.crunches` |
 | `tired` | | researchers are worn out right now, after a crunch or after chasing passed cheats (`TIRED`) | `derive(s).tired` |
-| `honesty` | `gte` | the record's honesty, 0 to 1, once a room runs itself (use inside `not` for "below") | `realShare(s)` |
+| `honesty` | `gte` | the record's honesty, 0 to 1, once a room runs itself (false before then; for "below", pair `not` with `roomsAtTier` tier 1, or it holds from the start) | `realShare(s)` |
 | `passRate` | `gt` | share of the cheats shown that were passed (after 10 shown) | `passRate(s)` |
 | `shortage` | `res` | a resource is short right now: `power` (`powerEff<1`), `water` (`coolEff<1`), `data` (stockpile empty) | `G.powerEff`, `G.coolEff` |
 | `crawlers` | `gte` | crawlers owned | `s.crawlers` |

@@ -115,6 +115,7 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 
 - Finding 3, the honesty chip: `fake now` and `record` chips with fixed widths, a one-time hint when they appear (`s.rv.chipsSeen`, in `updReveals`), and a sheet on tap for each (`showChip()` in `src/ui/panels.ts`; `FAKE` thresholds in `src/sim/logic.ts`). Guard: `ui chips`.
 - Finding 4, tiredness unseen early: shown, not held back. A `tired` trigger (`src/sim/triggers.ts`, `src/data/types.ts`, `src/data/check.ts`, `content/README.md`) and the `tiredPass` note; a one-time hint naming the cause and the mark (`s.rv.tiredSeen`, in `updReveals`); a drawn z over each tired researcher (`tiredMark()` in `src/ui/people.ts`, counted by `__tiredMarks()` under `__test`). Guard: `ui tired`.
+- Content: `since` is the growth release (`RELEASE` in `src/data/content.ts`, R1 now), not the round. The Round 5 record notes were tagged R5 and never showed; now R1.
 
 ## Next
 
