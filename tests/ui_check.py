@@ -904,10 +904,42 @@ RAIL = r"""() => { const r = __rail(), lc = document.getElementById('lc').getBou
   return { rail: r.rail.map(at), shell: r.shell.length ? at(r.shell) : null }; }"""
 
 
+def coupled(carts):
+    """Pairs of run carts drawn nose to tail (a little train): both waiting, or both driving the same way, in one row
+    (or, driving up or down, one column) with less than half a cart's length of floor between them."""
+    bad = []
+    for i, p in enumerate(carts):
+        for q in carts[i + 1:]:
+            if (p[4], p[5]) != (q[4], q[5]):
+                continue  # one parked and one driving, or two passing the other way: not coupled
+            gx = max(p[0], q[0]) - min(p[0] + p[2], q[0] + q[2])
+            gy = max(p[1], q[1]) - min(p[1] + p[3], q[1] + q[3])
+            if (gy < 0 and gx < p[2] / 2) if p[5] == 0 else (gx < 0 and gy < p[3] / 2):
+                bad.append([round(v) for v in p[:2] + q[:2]])
+    return bad
+
+
 async def no_train_inside(browser, saves):
     """The owner (21 Dec 2026): no train and no track inside the lab. With a freight and a commuter train out, nothing
     the railway draws falls inside the building's outline, and no lab view (home with the bench closed and open, every
-    fit page, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all."""
+    fit page, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all. Nor do
+    the run carts make one (round 8: the queue at the grading office read as a little train): with the office full and
+    the queue full, over 40 frames, no two carts are coupled nose to tail, waiting or driving."""
+    async def carts(m):
+        out = []
+        p = await open_page(browser, None, saves[m], False)
+        await p.ev("()=>{const g=__g();for(const x of g.s.st)if(x.built&&x.auto>=1)x.agents+=60}")
+        await p.step(600)
+        if (await p.ev("()=>__traffic()"))['queued'] < 3:
+            out.append(f'no train inside ({m} min): could not fill the queue at the grading office')
+        for f in range(40):
+            await p.step(30)
+            bad = coupled(await p.ev("()=>__carts()"))
+            if bad:
+                out.append(f'no train inside ({m} min, frame {f}): run carts coupled nose to tail at {bad[:3]} (world px)')
+                break
+        await p.ctx.close()
+        return out
     async def one(m, bench):
         out, views = [], 0
         where = f'no train inside ({m} min, bench {"open" if bench else "closed"})'
@@ -937,7 +969,8 @@ async def no_train_inside(browser, saves):
         return out, views
     got = await asyncio.gather(*(one(m, bench) for m in (6, 12, 90, 190, 240) for bench in (False, True)))
     out, views = [o for g in got for o in g[0]], sum(g[1] for g in got)
-    print(f'ui no-train  {views} views ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    out += [o for g in await asyncio.gather(*(carts(m) for m in (90, 190, 240))) for o in g]
+    print(f'ui no-train  {views} views, carts apart ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -1164,6 +1197,8 @@ async def weather(browser, saves):
 GRADROW = r"""() => { const b = document.getElementById('gBtn'); if (!b) return null; const r = b.getBoundingClientRect();
   return { box: [r.x, r.y, r.width, r.height].map(Math.round).join(','), dis: b.disabled, t: document.getElementById('gT').textContent,
     d: document.getElementById('gD').textContent, why: document.getElementById('gD').classList.contains('why'), c: document.getElementById('gC').textContent }; }"""
+ROWLOOK = r"""() => { const st = el => { const c = getComputedStyle(el); return { border: c.borderTopColor, bg: c.backgroundColor }; };
+  return { done: st(document.getElementById('gBtn')), buy: st(document.querySelector('#sheet .up:not(.grad)')) }; }"""
 GRADRULE = "(k)=>{const r=__gradInfo(k);return {why:r.why,gives:r.gives,ready:r.ready,can:r.can,done:r.done}}"
 
 
@@ -1201,6 +1236,10 @@ async def grad_row(browser, saves):
         await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
         done = await p.ev(GRADROW)
         if done['box'] != row['box'] or not done['t'].startswith('Graduated'): out.append(f'grad: the graduated row moved or does not say so ({done})')
+        # round 8: a graduated row is a note, not a buy row: no frame, a fill, and no price or words in the price column
+        look = await p.ev(ROWLOOK)
+        if look['done']['border'] == look['buy']['border'] or look['done']['bg'] == look['buy']['bg'] or any(ch.isalnum() or ch == '$' for ch in done['c']):
+            out.append(f"grad: the graduated row still looks like a buy row ({look}, price column {done['c']!r})")
     await p.ctx.close()
     print(f'ui grad row  room {k} ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1290,6 +1329,31 @@ async def carried(p, k, where):
     return out
 
 
+async def grad_event(browser, saves):
+    """Round 8: an event card waits while a graduation show plays (or its toast is up, or another waits its turn), then
+    comes. Three rooms graduate ten seconds before the first event is due (EVENT_TIMING.firstAfter, 120 s after load)."""
+    out = []
+    p = await open_page(browser, None, saves[240], False)
+    if not await p.ev("()=>!!__g().s.rv.events"): out.append('grad event: the 240 min save has events off (the check needs them)')
+    await p.step(110 * 60 - 120)
+    ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl][:3]
+    await p.ev("(ks)=>{const g=__g().s.grad;for(const k of ks)g[k]=1}", ks)
+    busy_seen = came = False
+    for i in range(90 * 2):  # 90 s, half a second at a time
+        await p.step(30)
+        busy, card = await p.ev("()=>[__gradBusy(),document.getElementById('evc').classList.contains('show')]")
+        busy_seen |= busy
+        if busy and card:
+            out.append(f'grad event: an event card is up during a graduation show ({i / 2:.1f} s after the graduations)'); break
+        if card and not busy:
+            came = True; break
+    if not busy_seen: out.append('grad event: no graduation show played')
+    if not came and not out: out.append('grad event: no event card came after the shows')
+    await p.ctx.close()
+    print('ui grad event ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def evals_office(browser, saves):
     """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
     it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a refresh pressed
@@ -1342,6 +1406,17 @@ async def evals_office(browser, saves):
         await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2)
         await p.step(120)
         if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the edge badge did not show the plot across the road')
+    await p.ctx.close()
+    # round 8: built from its sheet, the office gets the auto camera's look (it crosses the road), then the lab again
+    p = await open_page(browser, None, json.dumps(o), False)
+    await p.step(300)
+    await p.ev("()=>{openSite('evals');document.getElementById('siteBtn').click();closeSheet()}"); await p.step(90)
+    if not await p.ev("()=>!!__g().s.rooms.evals"): out.append('evals office: building it from its sheet did not build it')
+    elif await p.ev("()=>!!__g().cam.user") or not await whole_in_view(p, 'evals'):
+        out.append('evals office: the camera does not cross the road to show the office just built')
+    else:
+        await p.step(600)
+        if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the look')
     await p.ctx.close()
     print('ui evals office ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1628,7 +1703,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, evals_office, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_event, evals_office, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

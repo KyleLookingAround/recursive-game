@@ -5,6 +5,7 @@ import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent } from './events.ts';
+import { gradBusy } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
 import { ERAINFO, buzz, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
 import { drawLog, note } from './notes.ts';
@@ -60,7 +61,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     else if(e.type==='ending')setTimeout(()=>showEnding(e.msg),400);
     else if(e.type==='cycle'&&e.msg.rsi==='drift'&&CR()<.3)toast('The Machine\'s self-judging drifted. More grounding needed.',true);}
   s.events.length=0;
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else maybeEvent(dt);
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy())maybeEvent(dt); // an event card waits for a graduation show
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
