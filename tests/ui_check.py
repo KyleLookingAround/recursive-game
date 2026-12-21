@@ -26,6 +26,8 @@
    is on the map only while s.tanker runs (and drives off within 10 s of it ending).
 11. Graduation: a looping room's sheet has a graduate row that says the rules' `why` while the room can't graduate,
    the price and what it gives once it can, and keeps its box (and the sheet header's) through both and the press.
+   Graduating puts what the room built on its plot, reserved from load, after a short show, with no camera move or
+   box moving; a save that has graduated shows it standing, without the show.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -699,6 +701,39 @@ async def grad_row(browser, saves):
     return out
 
 
+CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*10)/10)}"
+PUT_AWAY = "()=>{for(let i=0;i<5;i++){const b=document.getElementById('mOk');if(b)b.click();else closeSheet();}}"
+
+
+async def grad_map(browser, saves):
+    """Each room's graduated thing appears on its reserved plot after a short show, and nothing moves."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    plots = (await p.ev("()=>__gradMap()"))['plots']
+    if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
+    for k in range(8):
+        await p.ev(f"()=>__gradReady({k})"); await p.step(20)  # a level up may bring an era sheet: put it away first
+        await p.ev(PUT_AWAY); await p.step(20)
+        cam, boxes = await p.ev(CAM), await p.ev(BOXES)
+        await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(30)
+        m = await p.ev("()=>__gradMap()")
+        if m['fx'][k] < 0: out.append(f'grad map: room {k} graduated with no show')
+        await p.step(150)
+        m = await p.ev("()=>__gradMap()")
+        if not m['shown'][k] or m['fx'][k] >= 0 or not m['drawn'][k]: out.append(f"grad map: room {k}'s thing is not standing calm after the show ({m['shown'][k]}, {m['fx'][k]:.2f})")
+        if m['plots'][k] != plots[k]: out.append(f'grad map: room {k} built on {m["plots"][k]}, not its reserved plot {plots[k]}')
+        if await p.ev(CAM) != cam: out.append(f'grad map: room {k} graduating moved the camera {cam} -> {await p.ev(CAM)}')
+        out += [f'grad map: room {k}: {d}' for d in diff(boxes, await p.ev(BOXES))]
+    await p.ctx.close()
+    save = json.loads(saves[200]); save['s']['grad'] = [0, 0, 0, 1, 0, 0, 0, 0]
+    p = await open_page(browser, None, json.dumps(save), False)
+    m = await p.ev("()=>__gradMap()")
+    if not m['shown'][3] or m['fx'][3] >= 0 or not m['drawn'][3]: out.append(f"grad map: a loaded save's crane is not simply standing ({m['shown'][3]}, {m['fx'][3]})")
+    await p.ctx.close()
+    print('ui grad map  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -738,6 +773,7 @@ async def run(browser, url=None):
     problems += await fibre(browser, saves)
     problems += await bench_styles(browser, saves)
     problems += await grad_row(browser, saves)
+    problems += await grad_map(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]

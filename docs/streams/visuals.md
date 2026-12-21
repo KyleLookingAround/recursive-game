@@ -236,6 +236,27 @@ of the campus, seen by panning. Do not bring trains into the lab view.
   row nor any watched box (sheet header included) moves; pressing it graduates the room and the row then says so.
   Test hooks: `__gradReady(k, calm)` makes room k ready (built, looping, depth 10, calm unless `calm` is false, able
   to pay), `__gradInfo(k)` reads `graduation(s)[k]`.
+  Shots: `sketches/shots/grad-row-why.png`, `grad-row-ready.png`.
+- **What graduated, on the map** (`src/ui/graduation.ts`): each room's thing has a plot reserved from the start
+  (`GPLOT`), outside the fitted lab or on something already drawn, so the auto camera and every box stay put:
+  Mazes, the sub-lab drawn into the left of the room's wall screen (one room, a bench, two people); Sorting, a
+  conveyor along the corridors' south edges from the archive's door to every row, its teal packets moving only
+  while `dataEff` > 0; Arithmetic, a proof checker on the west lawn by the grading office, its proof lines ticking
+  off; Block towers, a crane east of the data halls whose jib turns toward a room being built and rests otherwise;
+  Circuits, a fab west of the substation fed from the power line (the feed red and still when power is short);
+  Protein folding, a wet lab east of the cooling plant on a water line (red and still when cooling is short);
+  Drawing, a studio under the data archive whose pictures change one from the last; GPU kernels, every rack in the
+  server room and the halls outlined orange. The outdoor things are seen by panning, like the campus; the toast
+  says where each went.
+- The show: when a room graduates while the lab is open, its screen glows, a spark flies from the screen to the plot
+  on an arc (1.2 s) and the thing builds up under an orange scan line (1.2 s), then "graduated" pops and a toast
+  says where it stands. After that it is calm. A loaded save shows what has graduated, standing, with no show.
+- `ui_check` (`ui grad map`): on the 200 minute save (the Machine is built, so every room may graduate) each room in
+  turn graduates through its sheet's row: the show runs, then the thing stands calm and is drawn on the plot it had
+  at load, with no camera move and no watched box moving; a save with Block towers graduated shows the crane at
+  once. Hook: `__gradMap()` (shown, show time, drawn this frame, plots).
+  Shots: `sketches/shots/grad-show-fab.png` (the spark leaving Circuits), `grad-fab.png`, `grad-map-all.png`
+  (every room graduated), `grad-sublab-inset.png`, `grad-wetlab-crane.png`.
 
 ### Finding: frame spikes
 
