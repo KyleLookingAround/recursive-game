@@ -1,7 +1,9 @@
 // Each room's still layer: floor, light, walls and furniture that never change, painted once into a canvas and copied
 // every frame (architecture decision 5). A layer is made at the map's own scale and set down on whole pixels, so the copy
 // needs no resampling, which is most of its cost. While the scale moves (a pinch, the camera's glide) the old layer is
-// stretched; once it rests, the rooms in view are remade one a frame.
+// stretched; once it rests, the rooms in view are remade one a frame. While the camera stands still, which is nearly
+// always, the whole building (floor, bare plots, plots for sale, every room's layer) is one opaque picture, copied once.
+import { lc } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LAY, TS, doorOf } from './layout.ts';
@@ -20,15 +22,36 @@ const REST = 6;
 /** Once a frame, before the rooms: the scale the map is drawn at (canvas px per world px) and where world (0, 0) falls on the canvas. */
 export function setStillView(s: number, x: number, y: number) { rest = Math.abs(s - want) < 1e-6 ? rest + 1 : 0; want = s; ox = x; oy = y; spare = 1; }
 
+/** Whether anything within r of the world point (x, y) shows on the canvas (world px). */
+export const inView = (x: number, y: number, r: number) => { const X = x * want + ox, Y = y * want + oy, R = r * want; return X > -R && Y > -R && X < lc.width + R && Y < lc.height + R; };
 /** Copies room `id`'s floor, walls and furniture onto the map. */
 export function drawStill(c: Ctx, id: string) {
   const r = LAY[id], x = (r.x * TS - MX) * want + ox, y = (r.y * TS - MY) * want + oy, w = (r.w * TS + 2 * MX) * want, h = (r.h * TS + 2 * MY) * want;
   if (x > c.canvas.width || y > c.canvas.height || x + w < 0 || y + h < 0) return;
   let t = stills.get(id); if (!t || (t.q !== want && rest >= REST && spare-- > 0)) { t = make(id, want, t?.el); stills.set(id, t); }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  if (t.q !== want) settled = false;
   if (t.q === want) c.drawImage(t.el, Math.round(x), Math.round(y)); else c.drawImage(t.el, x, y, w, h);
   c.restore();
 }
+
+/* The building as one picture, for the camera it was made at. It must cover its box whole: it is opaque, so the copy needs no blending. */
+let back: HTMLCanvasElement | null = null, bKey = '', bs = 0, bx = 0, by = 0, X0 = 0, Y0 = 0, still = 0, px = 0, py = 0;
+/** Draws the building's still parts with `draw`, from one cached picture once the camera rests. `box`: the building in
+   world px; `key`: everything besides the camera that changes what `draw` draws. */
+export function drawBackdrop(c: Ctx, box: { x: number; y: number; w: number; h: number }, key: string, draw: (c: Ctx) => void) {
+  still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy;
+  const near = back && bs === want && Math.abs(ox - bx) < .1 && Math.abs(oy - by) < .1;
+  if (near && key === bKey) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back!, X0, Y0); c.restore(); return; }
+  if (still < 2 || rest < REST || !settled) { settled = true; draw(c); return; }
+  const cw = c.canvas.width, ch = c.canvas.height, x0 = Math.max(0, Math.floor(box.x * want + ox)), y0 = Math.max(0, Math.floor(box.y * want + oy));
+  const x1 = Math.min(cw, Math.ceil((box.x + box.w) * want + ox)), y1 = Math.min(ch, Math.ceil((box.y + box.h) * want + oy)); if (x1 <= x0 || y1 <= y0) return;
+  back ||= document.createElement('canvas'); back.width = x1 - x0; back.height = y1 - y0; const g = back.getContext('2d', { alpha: false })!;
+  const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through a smaller window
+  bKey = key; bs = want; bx = kx; by = ky; X0 = x0; Y0 = y0; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, X0, Y0); c.restore();
+}
+/** Whether every room drawn in the last pass had a layer at the map's own scale. */
+let settled = false;
 function make(id: string, q: number, old?: HTMLCanvasElement): Still {
   const r = LAY[id], el = old || document.createElement('canvas'); el.width = Math.ceil((r.w * TS + 2 * MX) * q); el.height = Math.ceil((r.h * TS + 2 * MY) * q);
   const c = el.getContext('2d')!; c.setTransform(q, 0, 0, q, (MX - r.x * TS) * q, (MY - r.y * TS) * q); paint(c, id); return { q, el };
@@ -57,10 +80,18 @@ function paint(c: Ctx, id: string) {
   // the walls' caps, lit along their upper edge
   c.lineJoin = 'round'; c.strokeStyle = id === 'grading' ? alpha('slate', .45) : COL.wallCap; c.lineWidth = LIGHT.cap; c.beginPath(); outline(c, id, true); c.stroke();
   c.strokeStyle = alpha('white', .13); c.lineWidth = .8; c.beginPath(); outline(c, id, true, 0, -LIGHT.cap / 2 + .4); c.stroke();
+  if (id === 'grading') glassFrame(c, X, Y, W, H, dx, top);
   // the door's jambs
   c.fillStyle = COL.wallCap; c.fillRect(dx - DOOR - 1.5, wy - 2.2, 2.4, 4.4); c.fillRect(dx + DOOR - .9, wy - 2.2, 2.4, 4.4);
 }
 
+/** The grading office is glass: a pale pane on every wall, steel posts each tile, and a thin glint along the inside. */
+function glassFrame(c: Ctx,X: number,Y: number,W: number,H: number,dx: number,top: boolean){
+  c.strokeStyle=alpha('white',.16);c.lineWidth=.6;c.strokeRect(X+2,Y+2,W-4,H-4);
+  c.fillStyle=COL.steel;const dy=top?Y:Y+H;
+  for(let x=X;x<=X+W+.1;x+=TS){if(Math.abs(x-dx)<11)continue;c.fillRect(x-1.2,Y-1.8,2.4,3.6);c.fillRect(x-1.2,Y+H-1.8,2.4,3.6);}
+  for(let y=Y+TS;y<Y+H-.1;y+=TS){c.fillRect(X-1.8,y-1.2,3.6,2.4);c.fillRect(X+W-1.8,y-1.2,3.6,2.4);}
+  c.fillStyle=COL.steel;c.fillRect(dx-11,dy-1.8,2,3.6);c.fillRect(dx+9,dy-1.8,2,3.6);}
 /** Floor finishes: the second tone laid over the first. */
 const FLOOR: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number, b: string) => void> = {
   boards(c, X, Y, W, H, b) { for (let j = 0; j * 5.5 < H; j++) { let x = X - hash(j * 5) * 30; for (let i = 0; x < X + W; i++) { const w = 22 + hash(j * 31 + i) * 26; c.globalAlpha = hash(j * 17 + i * 3) * .9; c.fillStyle = b; c.fillRect(x, Y + j * 5.5, w - .7, 4.8); x += w; } } c.globalAlpha = 1; },

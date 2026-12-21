@@ -3,6 +3,7 @@ import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { DROP, LAB_Y1, SPINE, TS } from './layout.ts';
 import { alpha, hash } from './paint.ts';
+import { inView } from './still.ts';
 
 const T = 132, Q = 2; // the lawn tile (world px) and its canvas px per world px
 const tiles: (CanvasPattern | null)[] = [null, null];
@@ -31,7 +32,7 @@ export function drawTree(c: Ctx, x: number, y: number, r: number, seed: number, 
 const LAMPS = [[1.4, -2.7], [6, -2.7], [10.6, -2.7], [15.2, -2.7], [SPINE[0] - 1, -1.5], [SPINE[1] + 1.6, -1.5], [2, LAB_Y1 + 1.6], [11.6, LAB_Y1 + 1.6], [6, 38.6 + DROP], [18.8, 38.6 + DROP]];
 /** Lamps, drawn over the night so they light it: a post by day, a pool of light on the ground from dusk (night 0..1). */
 export function drawLamps(c: Ctx, night: number) {
-  for (const [tx, ty] of LAMPS) { const x = tx * TS, y = ty * TS;
+  for (const [tx, ty] of LAMPS) { const x = tx * TS, y = ty * TS; if (!inView(x, y, 32)) continue;
     if (night > .05) for (const [r, a] of [[30, .05], [20, .07], [10, .12]]) { c.fillStyle = alpha('lamp', a * night + .012); c.beginPath(); c.ellipse(x, y + 2, r, r * .7, 0, 0, 7); c.fill(); }
     c.fillStyle = COL.gate; c.fillRect(x - .6, y - 7, 1.2, 9); c.fillStyle = night > .3 ? COL.lamp : COL.metal; c.fillRect(x - 2.2, y - 8.6, 4.4, 2); }
 }

@@ -9,13 +9,15 @@ import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { rr } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, SPINE, TS, siteId, spotsOf } from './layout.ts';
+import { LAY, SPINE, TS, isBuilt, siteId, spotsOf } from './layout.ts';
 import type { Plot } from './layout.ts';
 import { FONT, alpha } from './paint.ts';
 import { act, go, goHome, idle, newPerson, people, pop, routeTo, setPeople } from './people.ts';
 import type { Person } from './people.ts';
 import { desk, mon } from './rooms.ts';
+import { building, buildingShadow, slab } from './shell.ts';
 import { s } from './state.ts';
+import { inView } from './still.ts';
 
 /** The second building's shell (tiles): across the road from the lab, as wide as it. Its door faces the crossing at
    the lab's entrance path (SPINE[0]); its corridor runs along its south wall. */
@@ -23,19 +25,17 @@ export const NORTH = { x0: SPINE[0] - 0.45, x1: SPINE[1] + 0.45, y0: -10.5, y1: 
 /** Plots in the second building that no room uses yet: reserved, drawn empty, so a later room lands in a slot that
    was already there. */
 const RESERVED: Plot[] = [{ x: 6, y: -9.9, w: 6, h: 4 }, { x: 12, y: -9.9, w: 6, h: 4 }];
-const DASH = [2, 4], CROSS = [3, 3], NONE: number[] = [];
+const CROSS = [3, 3], NONE: number[] = [];
 
 /** The second building, drawn on the lawn before the trees: shell, corridor, reserved plots, the crossing, and the
    cable under the street once the evals office is open ("The cable went under the street before the people did"). */
 export function drawNorth(c: Ctx) {
   const X0 = NORTH.x0 * TS, X1 = NORTH.x1 * TS, Y0 = NORTH.y0 * TS, Y1 = NORTH.y1 * TS;
-  c.fillStyle = COL.shell; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
-  c.strokeStyle = COL.shellEdge; c.lineWidth = 2; c.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
-  c.fillStyle = COL.corridor; c.fillRect(X0 + 2, (LAY.evals.y + LAY.evals.h) * TS + 2, X1 - X0 - 4, Y1 - (LAY.evals.y + LAY.evals.h) * TS - 4);
-  c.fillStyle = COL.corridor; c.fillRect(SPINE[0] * TS - 6, Y1 - 2, 12, 4); // the door, facing the crossing
-  c.setLineDash(DASH); c.strokeStyle = COL.corridorDash; c.lineWidth = 1;
-  for (const r of RESERVED) c.strokeRect(r.x * TS + 3, r.y * TS + 3, r.w * TS - 6, r.h * TS - 6);
-  c.setLineDash(NONE);
+  if (inView((X0 + X1) / 2, (Y0 + Y1) / 2, (X1 - X0) / 2)) { // the same walls, floor and front as the lab's (shell.ts)
+    buildingShadow(c, X0, Y0, X1 - X0, Y1 - Y0); building(c, X0, Y0, X1 - X0, Y1 - Y0);
+    for (const r of isBuilt('evals') ? RESERVED : [LAY.evals, ...RESERVED]) slab(c, r.x * TS, r.y * TS, r.w * TS, r.h * TS, () => c.rect(r.x * TS, r.y * TS, r.w * TS, r.h * TS));
+    const x = SPINE[0] * TS; c.fillStyle = COL.corridor; c.fillRect(x - 7, Y1 - 3, 14, 9); c.fillStyle = alpha('lamp', .16); c.fillRect(x - 7, Y1 - 5, 14, 11); // the door, facing the crossing, open and lit
+  }
   // the crossing: zebra stripes over the road on the entrance path's line, and the pavement on the far side
   const ry = -3.6 * TS, x = SPINE[0] * TS;
   c.fillStyle = COL.kerb; c.fillRect(X0 - 40, ry - TS * 0.7 - 4, X1 - X0 + 80, 4); c.fillRect(x - 6, Y1, 12, ry - TS * 0.7 - 4 - Y1);

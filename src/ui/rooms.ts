@@ -6,7 +6,7 @@ import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { FONT, LABEL, alpha } from './paint.ts';
-import { LAY, TS, doorOf, roomName, siteCost, siteId, siteK, spotsOf } from './layout.ts';
+import { LAY, TS, outside, roomName, siteCost, siteId, siteK, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
 import { agentState, drawRobots } from './robots.ts';
@@ -36,10 +36,9 @@ export function stepMon(k: number,dt: number){const m=mon[k],d=sd(k);if(!d)retur
 
 /* ---- drawing rooms ---- */
 export const stars=Array.from({length:80},()=>({x:CR()*440-20,y:CR()*680-20,p:CR()*6}));
-/** A room's floor and walls (its still layer), with the walls lit while its screen flashes and the grading office's glass over them. */
-export function wall(c: Ctx,r: Plot,id: string,lit: boolean){drawStill(c,id);
-  if(lit){c.strokeStyle=OR;c.lineWidth=2;c.beginPath();outline(c,id,true);c.stroke();}
-  if(id==='grading')glassFrame(c,r.x*TS,r.y*TS,r.w*TS,r.h*TS,doorOf(id).x*TS,r.door==='top');}
+/** What lights a room's walls: orange while its screen flashes. */
+export function wall(c: Ctx,id: string,lit: boolean){if(outside(id))drawStill(c,id); // the lab's rooms are in the backdrop (world.ts)
+  if(lit){c.strokeStyle=OR;c.lineWidth=2;c.beginPath();outline(c,id,true);c.stroke();}}
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
@@ -55,13 +54,6 @@ export function drawWallTags(c: Ctx,V: Visible[]){for(const v of V){const k=site
     // the screen's own words (Mazes' "self-made · d4") on a tag of their own at the screen's other corner, off its art (Round 6)
     const g=m.x&&SCREEN[k].tag?SCREEN[k].tag!(m.x):'';if(g){const gw=c.measureText(g).width+5;c.fillStyle=COL.screen;c.fillRect(sx+sw-2-gw,sy-5,gw,7.5);c.fillStyle=OR2;c.textAlign='right';c.fillText(g,sx+sw-4.5,sy+.5);c.textAlign='left';}}}}
 
-/** The grading office is glass: a pale pane on every wall, steel posts each tile, and a thin glint along the inside. */
-function glassFrame(c: Ctx,X: number,Y: number,W: number,H: number,dx: number,top: boolean){
-  c.strokeStyle=alpha('white',.16);c.lineWidth=.6;c.strokeRect(X+2,Y+2,W-4,H-4);
-  c.fillStyle=COL.steel;const dy=top?Y:Y+H;
-  for(let x=X;x<=X+W+.1;x+=TS){if(Math.abs(x-dx)<11)continue;c.fillRect(x-1.2,Y-1.8,2.4,3.6);c.fillRect(x-1.2,Y+H-1.8,2.4,3.6);}
-  for(let y=Y+TS;y<Y+H-.1;y+=TS){c.fillRect(X-1.8,y-1.2,3.6,2.4);c.fillRect(X+W-1.8,y-1.2,3.6,2.4);}
-  c.fillStyle=COL.steel;c.fillRect(dx-11,dy-1.8,2,3.6);c.fillRect(dx+9,dy-1.8,2,3.6);}
 /** A desk seen from the south, its screen lit while someone (or something) works at it: the light falls on the desk top. */
 export function desk(c: Ctx,x: number,y: number,on: boolean,ai: boolean){c.fillStyle=alpha('void',.35);c.fillRect(x-6.5,y-2,14,2);c.fillStyle=COL.deskEdge;c.fillRect(x-7,y-5,14,3);c.fillStyle=COL.deskTop;c.fillRect(x-7,y-9,14,4);
   if(on){c.fillStyle=alpha('or2',.3);c.fillRect(x-5.5,y-8,11,3);}c.fillStyle=COL.ink;c.fillRect(x-4.6,y-12.6,9.2,5.4);c.fillStyle=on?(ai?COL.or:alpha('or2',.8)):COL.card2;c.fillRect(x-4,y-12,8,4);}
@@ -96,9 +88,9 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=
 /** Seconds since the last frame, set by drawLab before the rooms draw. */
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
-  if(v.site){drawSite(c,id,s.c.gte(siteCost(id)));
+  if(v.site){if(outside(id))drawSite(c,id,s.c.gte(siteCost(id)));
     const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
-  const k=siteK(id);wall(c,r,id,k>=0&&mon[k].flash>0);
+  const k=siteK(id);wall(c,id,k>=0&&mon[k].flash>0);
   if(k>=0){hungry(c,id,Math.max(s.st[k].auto>=1?1-G.computeRatio:0,1-G.dataEff));drawTraining(c,r,k,now,G.computeRatio);return;}
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){const n=Math.min(9,s.gens);const px=(W-26)/4;for(let i=0;i<n;i++){const gx=X+13+(i%5)*px,gy=Y+21+((i/5)|0)*25;block(c,gx-9,gy-9,18,16,4,'panel','wallFoot');c.fillStyle=COL.ink;c.beginPath();c.arc(gx,gy-1,7.6,0,7);c.fill();c.strokeStyle=COL.edge;c.lineWidth=1;c.stroke();c.save();c.translate(gx,gy-1);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*6.4,Math.sin(b*2.09)*6.4);}c.stroke();c.restore();}
