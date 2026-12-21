@@ -623,6 +623,8 @@ export const CRUNCH = { sec: 30, cd: 150, self: 6, real: 0.5, auditRisk: 0.25 };
  *  was never real), up to `max`. It wears off 1 s a second, `rest`× as fast with a break room. While tired, researchers do
  *  `work` of their hand runs, experiment picking and other jobs, walk slower and sit in the break room if there is one. */
 export const TIRED = { crunch: 120, pass: 8, max: 300, rest: 2.5, work: 0.6 };
+/** Seconds of game time until the researchers are rested, at the current rate (a break room makes it TIRED.rest× faster). */
+export const tiredLeft = (s: State) => s.tired > 0 ? s.tired / (s.rooms.break ? TIRED.rest : 1) : 0;
 export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = CRUNCH.sec; s.crunchCd = CRUNCH.cd; s.crunches++; s.tired = Math.min(TIRED.max, s.tired + CRUNCH.sec + TIRED.crunch);
   if (s.crunches > HONEST.crunches && s.grace <= 0 && rand(s) < CRUNCH.auditRisk) audit(s, false); // past the honest limit, auditors may walk in mid-crunch
   return true; }
