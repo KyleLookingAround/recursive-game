@@ -111,7 +111,9 @@ export let rvQuiet=true;export const hints: string[]=[];export let hintBusy=fals
 export function hint(m: string){hints.push(m);pump();}
 /** The hint on screen last (the camera shows the room it is about while it shows: world.ts). */
 export let hintUp='';
-export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;hintUp=hints.shift()!;toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+/** The last few hints toasted (one may wait behind a held toast while the next is pumped). */
+const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
+export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;hintUp=hints.shift()!;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{
@@ -150,6 +152,8 @@ export function levelUps(G: Derived){built(s).forEach(x=>{const L=G.sd[x.k]!.lev
 // resource gauges: value, fill (0..1), warning
 export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
 export const shortAt: Record<string, number>={};
+/** The kind of the shortage holding the lab back most right now, if any (the camera keeps its room in view: world.ts). */
+export let shortNow: string | null=null;
 export function short(kind: string,cond: unknown,msg: string){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<120)return;shortAt[kind]=t;hint(msg);}
 export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):null,on=(k: string,old: boolean)=>H?!!H.gauges[k]:old;const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
   gauge('rJ',on('rJ',true),pct(jf),jf,jf<.5);
@@ -164,7 +168,7 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const top=RULES.shortages(s,G)[0];if(top)short(top.kind,true,top.msg);}
+  if(RULES.shortages&&!s.ended){const top=RULES.shortages(s,G)[0];shortNow=top?top.kind:null;if(top)short(top.kind,true,top.msg);}else shortNow=null;
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
     short('energy',G.powerEff<1,s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');

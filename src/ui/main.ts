@@ -23,9 +23,13 @@ export let speed=1;export function setSpeed(v: number){speed=v;}let hold=0,wasSh
 export function liveSpeed(){return bankLocked()||hold>0||s.crunch>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
 /** Fast-forward unlocks at the first automation: before it, the lab only moves when the player does, so a fast hour buys almost nothing. */
 function bankLocked(){return !s.st.some(x=>x.auto>0);}
-/** The chip shows once there is a bank to show (the first return), or from the first automation. It sits in a reserved slot, so nothing moves. */
-/** The chip shows once there is banked time worth a tap: never empty ("bank · empty" sat on the rooms, Round 5b). */
-function bankShown(){return ui.bank.bank>=.5&&(!bankLocked()||ui.bank.bank>=60);}
+/** Banked time worth a tap, in seconds. A glance away (another tab, the phone locked) banks the few seconds since the
+   last save; that is kept, but not shown. */
+const BANK_SHOW=60;
+/** The chip shows once there is banked time worth a tap, and while it is being spent: never empty ("bank · empty" sat
+   on the rooms, Round 5b) and never a leftover ("bank 0s · ×1" stayed all session after a glance away, Round 6). It
+   sits in a reserved slot, so nothing moves. */
+function bankShown(){return ui.bank.bank>=.5&&(ui.bank.bank>=BANK_SHOW||(speed>1&&!bankLocked()));}
 /** What a bank is worth: "about 9m at ×20". */
 function bankWorth(sec: number){const top=SPEEDS[SPEEDS.length-1];return 'about '+bankText(sec/(top-1))+' at ×'+top;}
 let bankEl: HTMLButtonElement | null=null;
@@ -38,7 +42,7 @@ function updBank(){
   if(ui.bank.bank<.5||bankLocked())speed=1;const live=liveSpeed();
   bankEl.textContent=bankLocked()?'bank '+bankText(ui.bank.bank)+' · locked':ui.bank.bank<.5?'bank · empty':'bank '+bankText(ui.bank.bank)+' · ×'+speed+(live!==speed?' (×1)':'');bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
 /** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
-function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000);return add;}
+function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000,true);return add;} // held: hints wait behind it
 
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
 export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;

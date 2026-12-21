@@ -9,8 +9,8 @@ import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
 import { LAY, SPINE, TS, roomName, siteId, siteK, visibleRooms } from './layout.ts';
 import type { Visible } from './layout.ts';
-import { buzz, toast } from './modals.ts';
-import { hint, hintUp, openRoom, openSite } from './panels.ts';
+import { buzz, dropToast, toast } from './modals.ts';
+import { hint, isHint, openRoom, openSite, sheet, shortNow } from './panels.ts';
 import { reportErr } from './report.ts';
 import { atWork, onBooks, drawExtras, drawPerson, people, pop } from './people.ts';
 import { CarPark } from './carpark.ts';
@@ -26,7 +26,7 @@ import { drawPlant, plantState, stepPlant } from './plant.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState, stepFibre } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
-import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, rainState, showSky, stepWet } from './weather.ts';
+import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, setNameBoxes, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
 import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
@@ -103,23 +103,53 @@ const look: Record<string, number>={}; // seconds of look left, per room id
 /** The room a look is on (the latest), if any. */
 function lookAt(){let id: string | null=null,t=0;for(const k in look)if(look[k]>t){t=look[k];id=k;}return id;}
 /* A hint toast about a room points the camera at it while it shows: the room named in it (a training room by its
-   name), else the room its words belong to. Only hints (what to do next), not news such as a graduation, which has its
+   name, or any room by its name: the one named last, where the hint says to act), else the room its words belong to. Only hints (what to do next), not news such as a graduation, which has its
    own show and keeps the camera still. Data halls are on the campus, not in the lab. */
 const TOAST_ROOM: [RegExp, string][]=[[/grading office|grader|grading/i,'grading'],[/server room|server rack|\brack|compute|GPU/i,'servers'],
   [/data archive|dataset|curator|\bdata\b/i,'data'],[/power room|generator|energy/i,'power'],[/cooling plant|chiller|overheat|\bwater\b/i,'cooling'],
   [/break room/i,'break'],[/expert lounge|domain expert/i,'lounge'],[/machine hall/i,'hall']];
 let toastText='',toastId: string | null=null;
-function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(m!==hintUp)return null;
+function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(!isHint(m))return null;
   if(m!==toastText){toastText=m;toastId=null;if(!/data hall/i.test(m)){
-    for(const v of V){const id=v.id;if(siteK(id)>=0&&new RegExp('\\b'+roomName(id).replace(/[^\w ]/g,'.')+'\\b','i').test(m)){toastId=id;break;}}
+    let at=-1;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;toastId=v.id;}} // the room named last: "Racks are overheating. Install a chiller in the cooling plant." is about the plant
     if(!toastId)for(const [re,id] of TOAST_ROOM)if(re.test(m)){toastId=id;break;}}}
   return toastId&&V.some(v=>v.id===toastId)?toastId:null;}
+/* A shortage that lasts (the top one the rules name, `shortNow` in panels.ts) keeps its room in view after its hint
+   toast has gone, so "Install a chiller in the cooling plant" never points under the bench (Round 6 finding 1). It
+   takes hold after the toast's own time and lets go a few seconds after the shortage ends, so a flicker never jerks
+   the camera. The fit button's pages (below) win over it: the player asked to see the rest. */
+const SHORT_ROOM: Record<string, string>={data:'data',collapse:'data',energy:'power',water:'cooling',compute:'servers',judge:'grading'};
+let pinKind: string | null=null,pinAge=0,pinGone=0;
+/** Seconds a shortage lasts before the camera keeps its room in view (about a hint toast's time). */
+const PIN_AFTER=4;
+function stepPin(dt: number,V: Visible[]){const k=shortNow;
+  if(k&&k===pinKind){pinAge+=dt;pinGone=0;}else if(k){pinKind=k;pinAge=0;pinGone=0;}else if(pinKind&&(pinGone+=dt)>3){pinKind=null;pinAge=0;}
+  const id=pinKind&&pinAge>=PIN_AFTER?SHORT_ROOM[pinKind]:null;return id&&V.some(v=>v.id===id)?id:null;}
+let pin: string | null=null;
+/* The toast of a hint that names a room is a button: a tap opens that room's sheet (its plot's, if not yet built) and
+   the camera looks at it for longer than a plain look, so it is in view when the sheet closes. */
+let tapId: string | null=null;
+const toastEl=$('toast');
+toastEl.addEventListener('click',()=>{const id=tapId;if(!id)return;const v=visibleRooms().find(v=>v.id===id);if(!v)return;
+  look[id]=LOOK*2;focus=id;dropToast();buzz(8);
+  try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(id):openRoom(id);}catch(err){reportErr(err);}});
 /** The home band's top (world px, in [hi, lo]) for a window `ch` world px tall: the highest top that shows the most
    of the lab whole, so it hangs from the top row of its busiest band. Your office and the training rooms count
-   double: they are where the player works. */
-function homeY(V: Visible[],hi: number,lo: number,ch: number){let best=-1,a=hi;
-  for(let y=hi;y<=lo;y+=2){let n=0;for(const v of V){if(v.site)continue;const r=LAY[v.id];if(r.y*TS-4>=y&&(r.y+r.h)*TS+4<=y+ch)n+=v.id==='office'||siteK(v.id)>=0?2:1;}if(n>best){best=n;a=y;}}
-  return a;}
+   double: they are where the player works. With `need` (a room a lasting shortage is about), only bands that show
+   that room whole count, if any does. */
+function homeY(V: Visible[],hi: number,lo: number,ch: number,need?: string | null): number{let best=-1,a=hi;
+  const whole=(id: string,y: number)=>{const r=LAY[id];return r.y*TS-4>=y&&(r.y+r.h)*TS+4<=y+ch;};
+  for(let y=hi;y<=lo;y+=2){if(need&&!whole(need,y))continue;let n=0;for(const v of V){if(v.site)continue;if(whole(v.id,y))n+=v.id==='office'||siteK(v.id)>=0?2:1;}if(n>best){best=n;a=y;}}
+  return best<0&&need?homeY(V,hi,lo,ch):a;}
+/* The fit button: from a camera the player moved, it goes home. Pressed again while the lab does not fit (the bench
+   is open, or a tall late lab), it pages down the lab a row at a time: the next page hangs the first row that is not
+   yet whole in view from the window's top, and after the last row it comes back home. Opening or closing the bench,
+   or panning, ends the paging. */
+let fitY: number | null=null,fitNext=false,fitCover=-1,baseY=0;
+function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number){
+  const rows=[...new Set(V.map(v=>LAY[v.id].y))].sort((a,b)=>a-b);let y: number | null=null;
+  for(const t of rows){const r1=Math.max(...V.filter(v=>LAY[v.id].y===t).map(v=>(LAY[v.id].y+LAY[v.id].h)*TS));if(t*TS>cur+4&&r1>cur+ch-4){y=(t-.6)*TS;break;}}
+  if(y==null)y=hi;y=clamp(y,hi,lo);return Math.abs(y-home)<TS*.5?null:y;}
 /** The overlays' bands in the map window, in CSS px from its top: rooms, plots and focus are fitted between `top`
    and `bottom`; `note` is the note line's lower edge, `bar` where the map bar's fade ends (dark below). */
 export const free={top:0,bottom:0,note:0,bar:0};
@@ -156,13 +186,18 @@ function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number
   return y;}
 /** The visible lab's top and bottom in world px (the bench covers the rest). */
 export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
+/* Toasts sit in a slot that covers no control: inside the free window (below the note line, Crunch and the bank
+   chip, clear of their 44 px tap areas; above the zoom pill, the bench button and the open bench), at its top or bottom edge away from the room the
+   camera shows. With a sheet open, just above the sheet, so its header stays readable (Round 6 finding 5). */
 function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('lab').getBoundingClientRect();let low=false;
-  const below=(id: string)=>{const r=LAY[id];return !!r&&(r.y+r.h/2)*TS>cam.y+Hv/cam.s/2;};
+  const below=(id: string)=>{const r=LAY[id];return !!r&&(r.y+r.h/2)*TS>cam.y+(free.top+free.bottom)/2/cam.s;};
   const tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
   if(tgt)low=below(tgt);else{for(const id in buildFx)if(below(id))low=true;for(let k=0;k<mon.length;k++)if(mon[k].flash>0&&below(siteId(k)))low=true;}
-  const key=W+','+Hv+','+low+','+Math.round(lab.top);if(key===toastKey)return;toastKey=key;const t=$('toast');
+  const sh=$('modal').classList.contains('show')?Math.round($('sheet').getBoundingClientRect().top):0;
+  const key=W+','+Hv+','+low+','+Math.round(lab.top)+','+free.top+','+free.bottom+','+sh;if(key===toastKey)return;toastKey=key;const t=toastEl;
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
-  if(low){t.style.top=(lab.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+Math.min(H,Hv)+1.5)+8)+'px';}}
+  if(sh){t.style.top='auto';t.style.bottom=(innerHeight-sh+8)+'px';}
+  else if(low){t.style.top=(lab.top+free.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+free.bottom)+2)+'px';}}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
 export const view={x:0,y:0,w:0,h:0};
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
@@ -174,7 +209,9 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of V)if(v.site)seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
   for(const k in look){look[k]-=dt;if(look[k]<=0||!V.some(v=>v.id===k))delete look[k];}
-  const ft=free.top,fh=free.bottom-free.top;
+  const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const hr=toastRoom(V);
+  if(hr!==tapId){tapId=hr;toastEl.classList.toggle('go',!!hr);}
+  if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;}fitCover=benchCover;
   if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
@@ -183,8 +220,11 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
     cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s); // names stay readable as it zooms out
     const lo=b3*TS-ch,hi=b1*TS;
-    if(lo<=hi)autoY=hi; // it all fits: the lab hangs from its top row, so the bench opens over empty map
-    else{let y=homeY(V,hi,lo,ch);const tgt=lookAt()||toastRoom(V);keep=tgt; // home, moved just enough to show what the game points at
+    if(lo<=hi){autoY=hi;fitY=null;fitNext=false;} // it all fits: the lab hangs from its top row, so the bench opens over empty map
+    else{const home=homeY(V,hi,lo,ch,pin);
+      if(fitNext){fitNext=false;fitY=nextPage(V,baseY,ch,hi,lo,home);}
+      let y=fitY!=null?clamp(fitY,hi,lo):home;baseY=y;
+      const tgt=lookAt()||hr;keep=tgt||(fitY==null?pin:null); // home (or the page asked for), moved just enough to show what the game points at
       if(tgt){const r=LAY[tgt],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>y+ch)y=y1-ch;if(y0<y)y=y0;}
       autoY=clearOfOverlays(V,clamp(y,hi,lo),hi-1.5*TS,lo,ts);} // it may hang the lab a little lower rather than lift its top row under the chips
     focus=null;
@@ -218,8 +258,14 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   drawNames(c,V);drawGradFx(c);
   c.restore();
-  drawRain(c,G,dt,CW,CH,cam,view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
+  {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
+    for(const v of V){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
+  drawRain(c,G,dt,CW,CH,{x:zx,y:zy,s:zs},view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
+  // the lab shows only in its window: above it, under the HUD and the note line's solid backing, the map is blanked
+  // (Round 6 finding 5: room names showed faintly under the tracker when the camera panned); beside and below the
+  // window it runs on. A fill, not a clip, so the canvas checks still tell a wall screen's clip from the window's edge.
+  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));
   }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
@@ -247,10 +293,10 @@ lc.addEventListener('click',e=>{if(!drag)tapAt(e.clientX,e.clientY);});
 lc.addEventListener('wheel',e=>{e.preventDefault();if(subOpen())return;const p=lpos(e);zoomAt(Math.exp(-e.deltaY*.0015),p[0],p[1]);},{passive:false});
 $('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
 $('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
-$('zFit').onclick=()=>{cam.user=0;};
+$('zFit').onclick=()=>{if(cam.user)cam.user=0;else fitNext=true;};
 /** The back button over the sub-lab: shown while zoomed in, at the top of the free window. */
 const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);};
 function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

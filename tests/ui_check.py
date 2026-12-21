@@ -445,6 +445,7 @@ async def camera(browser, saves):
     await p.step(420)  # past the look at any plot that opened meanwhile
     problems += await lab_in_view(p, 'fit with the bench open')
     await p.ctx.close()
+    problems += await camera_mid(browser, saves)
     # the auto camera keeps the top row (the server room) out from under Crunch and the bank chip
     p = await open_page(browser, None, saves[90], False)
     await p.ev("()=>{__g().s.rv.crunch=true}")
@@ -455,6 +456,123 @@ async def camera(browser, saves):
     await p.ctx.close()
     print('ui camera    ' + ('ok' if not problems else f'FAIL ({len(problems)})'))
     return problems
+
+
+async def room_rect(p, rid):
+    return await p.ev(ROOMRECT, await p.ev(f"()=>__lay['{rid}']"))
+
+
+async def whole_in_view(p, rid):
+    """Whether room rid is whole in the visible lab and clear of every overlay but the HUD's and the note line's backing."""
+    room, vis = await room_rect(p, rid), await p.ev(VISIBLE)
+    return inside(room, vis) and not clear_of(room, [o for o in await p.ev(OVERLAYS) if o[0] != 'HUD'], rid)
+
+
+TOAST = "()=>{const r=document.getElementById('toast').getBoundingClientRect();return [r.x,r.y,r.width,r.height]}"
+CONTROLS = ('note line', 'Crunch', 'bank chip', 'zoom pill', 'bench button', 'bench')
+# Lab pixels on the canvas above the map window (under the HUD): anything but the void colour, in device pixels.
+HUD_INK = r"""() => { const lc = document.getElementById('lc'), x = lc.getContext('2d'), k = lc.width / lc.getBoundingClientRect().width;
+  const h = Math.floor(document.getElementById('lab').getBoundingClientRect().top * k) - 2; if (h <= 0) return 0;
+  const d = x.getImageData(0, 0, lc.width, h).data; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 12) + Math.abs(d[i + 1] - 13) + Math.abs(d[i + 2] - 15) > 12) n++;
+  return n; }"""
+
+
+async def camera_mid(browser, saves):
+    """Minutes 40 to 55 with the bench open (Round 6 finding 1: the same two rows from 31 to 60 min, while the hints
+    named rooms under the bench). A lasting shortage keeps its room in view after its toast; the fit button pages
+    through every room and plot and comes back; a hint that names a room is a button that opens that room's sheet
+    and brings it into view."""
+    out = []
+    p = await open_page(browser, None, saves[50], True)
+    await p.ev("()=>{const s=__g().s;s.chillers=0}")  # the cooling plant overheats too (the round's 23 to 31 minutes)
+    await p.step(900)  # past the shortage hints' toasts
+    pin = await p.ev("()=>__pin()")
+    if not pin:
+        out.append('camera (50 min, bench open): no lasting shortage is kept in view (the save has one: data or water)')
+    elif not await whole_in_view(p, pin):
+        out.append(f'camera (50 min, bench open): the {pin} room of a lasting shortage is not in view after its toast')
+    # fit pages through the lab: every room and plot is whole in view on some page, and it comes back home
+    rooms = await p.ev("()=>visibleRooms().map(v=>v.id)")
+    seen, home = set(), None
+    for i in range(10):
+        await p.ev("()=>document.getElementById('zFit').click()")
+        await p.step(150)
+        now = [r for r in rooms if await whole_in_view(p, r)]
+        seen.update(now)
+        if pin and pin in now and i > 0:
+            home = i
+            break
+    missing = [r for r in rooms if r not in seen]
+    if missing:
+        out.append(f'camera (50 min, bench open): fit never shows {missing}')
+    if pin and home is None:
+        out.append('camera (50 min, bench open): fit does not come back to the shortage room')
+    # a hint naming a room: its toast is a button; a tap opens the room's sheet and the room is in view after
+    want = 'cooling'
+    await p.ev("()=>__hint('Racks are overheating. Install a chiller ($9.99M) in the cooling plant.')")
+    for _ in range(40):
+        await p.step(15)
+        if await p.ev("()=>__tapId()") == want:
+            break
+    if await p.ev("()=>__tapId()") != want:
+        out.append('camera (50 min, bench open): the cooling plant hint toast is not a button for the cooling plant')
+    else:
+        await p.step(30)
+        # the toast keeps to a slot that covers no control (Round 6 finding 5: it sat on Crunch and the bank chip)
+        tb = await p.ev(TOAST)
+        out += [f'camera (50 min, bench open): the hint toast {[round(v) for v in tb]} covers the {o[0]}'
+                for o in await p.ev(OVERLAYS) if o[0] in CONTROLS and overlap(tb, o[1:])]
+        t = [tb[0] + tb[2] / 2, tb[1] + tb[3] / 2]
+        await p.page.touchscreen.tap(t[0], t[1])
+        await p.step(10)
+        sh = await p.ev("()=>__sheetOf()")
+        if not sh or sh.get('id') != want:
+            out.append(f'camera (50 min, bench open): a tap on the cooling plant hint opened {sh}, not its sheet')
+        await p.ev("()=>closeSheet()")
+        await p.step(60)
+        if not await whole_in_view(p, want):
+            out.append('camera (50 min, bench open): the cooling plant is not in view after its hint was tapped')
+    # with a sheet open, a toast sits above it, off its header
+    await p.ev("()=>{openRoom('data');__hint('Out of data: the check asks for a dataset in the data archive.')}")
+    for _ in range(40):
+        await p.step(15)
+        if 'the check asks' in await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')?t.textContent:''}"):
+            break
+    else:
+        out.append('camera (50 min, bench open): the hint never showed over an open sheet')
+    tb, sh = await p.ev(TOAST), await p.ev("()=>document.getElementById('sheet').getBoundingClientRect().top")
+    if tb[1] + tb[3] > sh:
+        out.append(f'camera (50 min, bench open): the toast {[round(v) for v in tb]} covers the open sheet (top {sh:.0f})')
+    await p.ev("()=>closeSheet()")
+    # the lab is drawn only in its window: panned far down, nothing of it shows under the HUD (Round 6 finding 5)
+    await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=14*22}")
+    await p.step(60)
+    n = await p.ev(HUD_INK)
+    if n:
+        out.append(f'camera (50 min, panned): {n} pixels of the lab drawn under the HUD')
+    await p.ctx.close()
+    return out
+
+
+async def wall_tag(browser, saves):
+    """Round 6: Mazes' "self-made · d4" was printed over its wall screen's maze. On the wall it is a tag above the
+    screen, like the level's; on the bench card it stays."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await p.ev("()=>{__g().s.st[0].auto=3}")
+    await p.step(400)
+    await p.ev("()=>{window.__ctext.length=0;window.__crec=true;__step(1,1000/60);window.__crec=false}")
+    got = [a for a in await p.ev("()=>window.__ctext") if a['c'] == 'lc' and a['t'].startswith('self-made')]
+    top = (await room_rect(p, 's0'))[1] + 6 * await p.ev("()=>__g().cam.s")  # the screen's top edge (rooms.ts: sy = Y + 6)
+    if not got:
+        out.append('wall tag: no "self-made" tag on the looping Mazes room')
+    for a in got:
+        if a['b'][3] / 2 > top + 3:
+            out.append(f'wall tag: "{a["t"]}" reaches {a["b"][3] / 2 - top:.1f} px into the wall screen')
+    await p.ctx.close()
+    print('ui wall tag  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
 
 
 async def early_return(browser, saves):
@@ -475,6 +593,33 @@ async def early_return(browser, saves):
         out.append(f"early return: the bank chip does not show 3 h banked (chip {got['chip']!r})")
     out += [f'early return: {d}' for d in diff(base, await p.ev(BOXES)) if not d.startswith('#bankBtn')]
     out += [f'early return: {m}' for m in await p.ev(CLIP, HUD)]
+    await p.ctx.close()
+    # the chip hides while the bank holds only a leftover (Round 6: "bank 0s · ×1" all session after a glance away),
+    # and shows banked time worth a tap
+    p = await open_page(browser, None, saves[18], False)
+    await p.ev("()=>{const g=__g();g.s.st[0].auto=Math.max(1,g.s.st[0].auto);if(g.s.firstAuto==null)g.s.firstAuto=g.s.t}")
+    for sec, want in ((0.7, False), (4, False), (3600, True)):
+        await p.ev(f"()=>{{__g().ui.bank.bank={sec}}}")
+        await p.step(30)
+        vis = await p.ev("()=>{const b=document.getElementById('bankBtn');return !!b&&getComputedStyle(b).visibility==='visible'}")
+        if vis != want:
+            out.append(f"bank chip: {'hidden' if want else 'shown'} with {sec} s banked")
+    await p.ctx.close()
+    # a return with a shortage hint waiting (Round 6 finding 3: the hint cut the welcome-back line to about 1.2 s):
+    # the welcome line holds its full time, then the hint follows
+    p = await open_page(browser, None, saves[50], True, away=3600)
+    seen = []
+    for _ in range(16):  # open_page has played 2 s; 8 s more, a sample each half second
+        seen.append(await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')?t.textContent:''}"))
+        await p.step(30)
+    held = 0
+    for m in seen:
+        if 'Welcome back' not in m: break
+        held += 1
+    if held < 5:  # 2 s + 2.5 s: on screen at least 4.5 s of its 5
+        out.append(f'return with a hint waiting: the welcome-back line lasts about {2 + held / 2:.1f} s ({seen[:held + 1]})')
+    if not any(m and 'Welcome back' not in m for m in seen[held:]):
+        out.append('return with a hint waiting: no hint follows the welcome-back line')
     await p.ctx.close()
     print('ui return    ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -766,6 +911,20 @@ async def weather(browser, saves):
     await p.ev("()=>{__g().s.rv.water=true}"); await p.step(2)
     if not (await p.ev("()=>__rain()"))['drops']: out.append('weather: no rain drawn once the water gauge shows')
     await p.ctx.close()
+    # in the default view the camera shows almost only the roof: rain must read there (Round 6: grey rings alone), as
+    # short streaks that keep off every room name and plot title
+    p = await open_page(browser, None, saves[50], False)
+    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
+    await p.step(120)
+    got = await labels(p)
+    segs = await p.ev("()=>__roofRain()")
+    if len(segs) < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roof in the default view')
+    for x0, y0, x1, y1 in segs:
+        b = [min(x0, x1), min(y0, y1), abs(x1 - x0) + .5, abs(y1 - y0)]
+        for t, r, _ in got:
+            if overlap(b, r):
+                out.append(f'weather: a rain streak crosses "{t}"'); break
+    await p.ctx.close()
     p = await open_page(browser, None, saves[200], False)
     if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
@@ -982,14 +1141,15 @@ async def traffic(browser, saves):
 
 async def run(browser, url=None):
     saves = {m: subprocess.check_output(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True).strip()
-             for m in (6, 12, 18, 90, 200, 330)}
+             for m in (6, 12, 18, 50, 90, 200, 330)}
     problems = []
-    for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m != 18]:
+    for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50)]:
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got
     problems += await camera(browser, saves)
     problems += await early_return(browser, saves)
+    problems += await wall_tag(browser, saves)
     problems += await record_chips(browser, saves)
     problems += await tired(browser, saves)
     problems += await overlays(browser, saves)
