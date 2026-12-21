@@ -16,7 +16,9 @@ export function shop(s: State) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
     if (G.machineReady) { L.buildMachine(s); continue; }
-    if (!s.machine && s.rooms.hall && L.machineRooms(s)) break; // save up for the Machine
+    if (!s.machine && s.rooms.hall && L.machineRooms(s)) { // save up for the Machine, but keep automating the rooms while the next step is small change beside it
+      const x = s.st.filter(x => L.autoOpen(s, x) && L.autoCost(x) < L.MACHINE_COST * L.SMALL_STEP).sort((a, b) => L.autoCost(a) - L.autoCost(b))[0];
+      if (x && L.doAuto(s, x.k)) continue; break; }
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
     // the evals division: refresh the held-out set that over-reports the most of the lab's progress, once it matters
@@ -43,9 +45,9 @@ export function shop(s: State) {
   }
 }
 export function benchRound(s: State, acc: number) {
-  const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [];
-  for (let i = 0; i < n; i++) { const x = b[Math.floor(L.rand(s) * b.length)]; const hack = L.rand(s) < 0.45, right = L.rand(s) < acc; items.push({ k: x.k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
-  s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
+  const b = L.benchRooms(s), n = Math.min(3, L.built(s).length), items: L.GradeItem[] = [];
+  for (let i = 0; i < n; i++) { const k = b[Math.floor(L.rand(s) * b.length)]; const hack = L.rand(s) < 0.45, right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
  *  room, lowest first, but never while the Machine is ready or being saved for, and never out of the price of the
@@ -70,12 +72,13 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // grads: [game seconds, room index] for each graduation
 // acts: the game second each act in ACTS (src/sim/acts.ts) first ends, null until it does
 // watch: called after each game second, before its events are cleared (tests read the state there)
+// cards: called after each bench round with the cards graded (tests count what a player met)
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; keepGoing?: boolean }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
-    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
+    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards) opts.cards(s, items); } }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);

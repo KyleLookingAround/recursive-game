@@ -338,7 +338,7 @@ export interface RoomLoop {
   ground?: number; // grounding, per second per depth
 }
 /** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
-export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles';
+export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles' | 'arena';
 export interface RoomGrad {
   kind: GradKind;
   what: string; // what leaves the room
@@ -352,6 +352,7 @@ export interface RoomOpen {
   after?: string; // the earlier room whose build opens this plot (default: the one before it in the list)
   cost?: number; // its price (default BUILD(k), ×40 a room): a room opened early is priced for when it opens
   machine?: boolean; // the plot also waits for the Machine
+  loops?: number; // the plot also waits until this many of the rooms the Machine counts improve themselves (an act's seam)
   counts?: boolean; // false: its loop doesn't count toward the rooms the Machine needs (MACHINE_NEED)
 }
 /** A training room. Its place in the list is its place in the build order (and its costs grow with it), unless `open` says otherwise. */

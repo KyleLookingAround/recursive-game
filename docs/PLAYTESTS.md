@@ -316,3 +316,17 @@ A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a carefu
 ![Code repair before the Machine](playtests/img/round9-code-cards.png)
 ![A graduation: the toast alone, the show off screen](playtests/img/round9-grad.png)
 ![The first 20 minutes](playtests/img/round9-fresh.png)
+
+### Act IV opens: Games in the lab (brief H1, 21 Dec 2026)
+
+Sim saves at 205 and 222 minutes (seed 1), shot at 390×844 on the virtual clock, no page errors. Looked at: the plot opening at the seam with its hint, the hall at 7/8 and with eight loops but no Games, the Games sheet, the wall screen before and after its loop, the honest card and each cheat on the real bench, the graduation row, its show with the bench open and closed, and the arena.
+
+- Holds: the plot opens in the seventh row's free place inside the home view; nothing moves when it does. Every cheat reads in one look on the bench as on the signed-off harness shots. The hall says which room is missing.
+- Fixed in the pass: the graduation row's text ran under its fixed height ("every room." cut); it is shorter now.
+- Seen, left: the arena stands east of the fitted view, so its show plays off the screen with a "new" badge, as the CI booth's does (must-fix 4 of round 9 is on that).
+
+![The seam: Games' plot opens](playtests/img/h1-seam-plot.png)
+![Eight rooms loop, but Games is not built](playtests/img/h1-hall-needs-games.png)
+![Games racing an old copy of itself](playtests/img/h1-games-room.png)
+![The parked rival on the bench](playtests/img/h1-bench-rival.png)
+![The arena](playtests/img/h1-arena.png)

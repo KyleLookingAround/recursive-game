@@ -1593,7 +1593,7 @@ async def credits(browser, saves):
 
 # A test-only training room after the shipped ones: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
 # handed to the page before it loads (src/ui/testrooms.ts). No other code knows about it.
-NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 12, y: 30, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
+NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 0, y: 35, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
 window.__screens = {fixture: {draw(x, c, b, t, rev) { window.__ninthDrawn = (window.__ninthDrawn || 0) + 1;
   c.fillStyle = 'rgba(237,115,31,.5)'; c.fillRect(b.x, b.y, b.w * t, b.h); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = '8px monospace'; c.fillText('ninth room', b.x + 4, b.y + 12); }}};"""
 

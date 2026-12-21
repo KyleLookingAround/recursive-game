@@ -29,7 +29,7 @@ Each room's loop has:
 6. A loop moves the pacing table by a few minutes at most. A loop that moves it more than 5% gets its cost raised; the
    table is not re-baselined to fit it.
 
-## The ten rooms
+## The rooms
 
 | Room | The idea | Rule effect (per depth) | Wall screen | Cheat on the bench | Echo |
 |---|---|---|---|---|---|
@@ -43,6 +43,7 @@ Each room's loop has:
 | **GPU kernels** (built) | It rewrites its own kernels for speed. | Each agent uses 2% less compute (faster kernels); +4% pressure in Kernels (a rare kernel gives wrong results). | The kernel's timing bar shrinks run by run; the code block rewrites itself. | **Fast because it skips work**: great timing, but one output cell is zero. Reveal: "skipped the work". | "GPU kernels rewrote the code it runs on. It is faster each time. I can't read it anymore." |
 | **Code repair** (built, the ninth) | It writes its own tests. | +2% agent speed in Code repair; +5% pressure in Code repair (some tests it writes check the code against itself). | Test rows light green or red run by run; past runs stand as columns; tag `own tests · dN`. | **Deletes, skips or hard-codes a test** (sub-levels 1 to 3); in its own loop's runs **a test that checks itself** (`call == call`); at level 3+ sometimes **edits the grader** (`return True`). Reveal names which. | "Code repair writes its own tests now. Every one of them passes. I read the tests now, not the code." |
 | **Abstraction** (built, the tenth) | It invents its own puzzles. | +0.5% progress per judged run in every room (what it abstracts transfers); +6% pressure in Abstraction (some puzzles it makes only it can solve). | The test's answer fills in cell by cell beside its input; the last runs stand as squares (green solved, red wrong, amber a cheat); tag `own puzzles · dN`. | On real ARC puzzles: **the input copied**, **one colour**, **an example's answer copied**, **the wrong size**; in its own loop's runs **a puzzle whose examples are noise** (no rule a person can see). Reveal names which. | "Abstraction makes up its own puzzles now. It solves every one. I can solve about half of them." |
+| **Games** (built, the eleventh; Act IV) | It races old copies of itself. | +1% self-improvement in Games; +6% pressure in Games (self-play finds the engine's holes): Mazes' shape, benefit and cost from one idea. | A race seen from above, three lights for its laps; once it loops an old copy's grey boat races too; tag `self-play · dN`. | **Circles the bonus pond**, **pauses the clock**, **crashes to respawn further on** (sub-levels 1 to 3); in its own loop's runs **the rival never left the start line**. Reveal names which. | "Games races old copies of itself now. It wins every race. I have started checking that the other boat moves." |
 
 ## Graduation: a loop leaves its room as a level of recursion (idea 6)
 
@@ -63,6 +64,7 @@ world, and the room becomes the doorway to a level below.
 | GPU kernels | the rewritten kernels become part of the server halls | the server room's racks glow orange | every rack runs the new kernels: agents use less compute |
 | Code repair | its test writer becomes a CI service for the whole lab | a CI booth on the west lawn beside the room, its lights going green | +15% judging strength in every room; a test that checks itself adds 5% pressure in every room |
 | Abstraction | its puzzle maker becomes a puzzle set for the whole lab | a puzzle board on the lawn under the building, beside the studio, setting three puzzles at a time | +10% progress per judged run in every room; a puzzle only it can solve adds 5% pressure in every room |
+| Games | its old copies get a stadium of their own | an arena on the east lawn beside the room: the new boat races the old one, faster the more runs the lab judges | +5% self-improvement in every looping room; self-play finds holes, +4% pressure in every room |
 
 **When.** A room graduates at loop depth 10 (`LOOP.max`; a room's own `grad.depth` can lower it: Code repair and Abstraction, built after the Machine, graduate at 6; about 20 minutes before the ending for a casual player instead of at it, round 7 finding 7), once it has not collapsed for the last 10 minutes and its
 honesty (the share of its own real progress, `D.f`) is at least 0.85. A dishonest loop cannot graduate: what it built

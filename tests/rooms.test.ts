@@ -10,13 +10,13 @@ import { D } from '../src/sim/num.ts';
 
 const SHIPPED = ROOM_DEFS.length;
 const throws = (f: () => unknown, re: RegExp) => { try { f(); } catch (e) { return re.test(String(e)); } return false; };
-/** The test room: a Sorting task on a placeholder screen, its own loop, no graduation, a plot south of the cooling plant. */
-export const FIXTURE = { id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: { x: 12, y: 30, w: 6, h: 4, door: 'top' as const }, loop: { self: 0.02, compute: 0.01 } };
+/** The test room: a Sorting task on a placeholder screen, its own loop, no graduation, a plot in an eighth row. */
+export const FIXTURE = { id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: { x: 0, y: 35, w: 6, h: 4, door: 'top' as const }, loop: { self: 0.02, compute: 0.01 } };
 addRooms([FIXTURE]);
 const L = await import('../src/sim/logic.ts'); // after addRooms: the rules read the room list when they load
 
 test('the shipped rooms come from content/rooms.json, in build order', () => {
-  assert.deepStrictEqual(ROOM_DEFS.slice(0, SHIPPED).map(r => r.id), ['maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel', 'code', 'arc']);
+  assert.deepStrictEqual(ROOM_DEFS.slice(0, SHIPPED).map(r => r.id), ['maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel', 'code', 'arc', 'games']);
   assert.strictEqual(roomIndex('kernel'), 7);
   assert.strictEqual(siteK(siteId(11)), 11);
   assert.strictEqual(siteK('servers'), -1);
@@ -40,7 +40,7 @@ test('the ninth room is a station like the others', () => {
 
 test('it builds after the room before it, then runs, automates and loops', () => {
   const s = L.newState(0, 1); s.c = D(1e40); s.rv.build1 = true; s.machine = 1; // Abstraction's plot waits for the Machine
-  for (let k = 1; k < SHIPPED; k++) assert.ok(L.build(s, k), 'room ' + k);
+  for (let k = 1; k < SHIPPED; k++) { if (ROOM_DEFS[k].open?.loops) for (const x of s.st) if (x.built) x.auto = 3; assert.ok(L.build(s, k), 'room ' + k); } // Games waits for seven loops
   assert.ok(L.siteOpen(s, siteId(SHIPPED)), 'its plot opens once the room before it stands');
   assert.ok(L.build(s, SHIPPED), 'it builds');
   const x = s.st[SHIPPED]; assert.ok(x.built);
@@ -72,6 +72,19 @@ test('a room may open out of turn: Code repair once Drawing stands, Abstraction 
   assert.strictEqual(L.looping(s), kernel + 2); assert.strictEqual(L.machineLooping(s), kernel + 1, 'Code repair\'s loop is not one the Machine counts');
   assert.strictEqual(L.derive(s).looping, L.machineLooping(s));
   s.machine = 1; assert.ok(L.siteOpen(s, siteId(arc)) && L.build(s, arc), 'the Machine opens Abstraction');
+});
+
+test('Games opens at the seam: once GPU kernels stands and seven counted rooms loop, before the Machine (founder review 2026-12-21-1720, H1)', () => {
+  const s = L.newState(0, 1), kernel = roomIndex('kernel'), code = roomIndex('code'), games = roomIndex('games'); s.c = D(1e40); s.rv.build1 = true;
+  assert.strictEqual(L.ACT[games], 4); assert.strictEqual(L.SEAM_LOOPS, 7);
+  for (let k = 1; k <= kernel; k++) assert.ok(L.build(s, k), 'room ' + k);
+  L.build(s, code); s.st[code].auto = 3; for (let k = 0; k < 6; k++) s.st[k].auto = 3;
+  assert.ok(!L.siteOpen(s, siteId(games)) && !L.build(s, games), 'six counted loops and Code repair\'s are not enough');
+  const beat = L.BEATS.find(b => b.id === 'frontier')!; assert.ok(!beat.when(s, L.derive(s)));
+  s.st[6].auto = 3; assert.ok(L.siteOpen(s, siteId(games)), 'the seventh opens its plot');
+  assert.ok(beat.when(s, L.derive(s)) && /7 rooms .*needs 8/.test(beat.hint!), beat.hint);
+  assert.ok(/build Games/.test(L.nextGoal(s, ROOM_DEFS.map((r, k) => k === games ? 'Games' : r.id))!), 'and it is the next goal');
+  assert.ok(L.build(s, games));
 });
 
 test('a save from before the room was added gets its station', () => {

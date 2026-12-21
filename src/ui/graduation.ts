@@ -26,6 +26,7 @@ import { TK, genTask } from './tasks/index.ts';
 const SUB_AT = GRAD_K.sublab >= 0 ? ROOM_DEFS[GRAD_K.sublab].plot : { x: 0, y: 0 }; // the room the sub-lab lives in
 const CI_AT = GRAD_K.ci >= 0 ? ROOM_DEFS[GRAD_K.ci].plot : { x: 0, y: 30 }; // the room the CI booth stands beside
 const PUZ_AT = GRAD_K.puzzles >= 0 ? ROOM_DEFS[GRAD_K.puzzles].plot : { x: 6, y: 30, w: 6, h: 4 }; // the room the puzzle board stands under
+const ARENA_AT = GRAD_K.arena >= 0 ? ROOM_DEFS[GRAD_K.arena].plot : { x: 12, y: 30, w: 6, h: 4 }; // the room the arena stands east of
 /** Each kind of graduated thing, on its plot (tiles), reserved from the start. */
 export const GPLOT: Record<GradKind, Plot> = {
   sublab: { x: SUB_AT.x + 12 / TS, y: SUB_AT.y + 12 / TS, w: 32 / TS, h: 32 / TS }, // Mazes: the sub-lab, at the left of the room's wall screen
@@ -38,6 +39,7 @@ export const GPLOT: Record<GradKind, Plot> = {
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
   ci: { x: -2.95, y: CI_AT.y + .6, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
   puzzles: { x: PUZ_AT.x + .9, y: LAB_Y1 + 1.6, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
+  arena: { x: SPINE[1] + 1.85, y: ARENA_AT.y + .9, w: 3.4, h: 2.5 },          // Games: the arena, on the east lawn past the fibre trench
 };
 /** Room k's graduated thing's plot (none for a room that can't graduate). */
 const plotOf = (k: number) => { const g = ROOM_DEFS[k].grad; return g ? GPLOT[g.kind] : null; };
@@ -204,6 +206,26 @@ function drawPuzzles(c: Ctx, G: Derived, now: number) {
     if (junk) { c.strokeStyle = alpha('or2', .9); c.lineWidth = .8; c.strokeRect(bx + 3 * q + 3.5, by - .5, 3 * q + 1, 3 * q + 1); } }
   c.font = FONT.tiny; c.fillStyle = COL.mu; c.textAlign = 'left'; c.fillText('puzzles', X + W - 30, Y + H - 4);
 }
+/** Games' arena: a small stadium on the east lawn. The new model's boat (orange) races an old copy (grey) round it, a lap
+ * for every so many runs the lab judges (G.J): with nothing judged, nobody races. The scoreboard fills three lights as the laps go. */
+let lapF = 0;
+function drawArena(c: Ctx, G: Derived, dt: number) {
+  const p = GPLOT.arena, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, cx = X + W / 2, cy = Y + H / 2 + 3, rx = W / 2 - 4, ry = H / 2 - 7;
+  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(SPINE[1] * TS + 10, cy); c.lineTo(X + 4, cy); c.stroke(); // wired to the lab's east wall
+  const oval = (a: number, b: number, col: string, w = 0) => { c.beginPath(); c.ellipse(cx, cy, a, b, 0, 0, 7); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
+  c.save(); c.translate(2, 3); oval(rx + 3, ry + 3, alpha('void', .45)); c.restore();
+  oval(rx + 3, ry + 3, COL.card2); oval(rx + 3, ry + 3, alpha('slate', .5), 1.4); // the stands
+  c.setLineDash([1.5, 2.5]); oval(rx, ry, alpha('paper', .35), 1.6); c.setLineDash(NONE); // seats
+  oval(rx - 3.5, ry - 3.5, COL.solar); oval(rx - 13, ry - 11, COL.grass); // the water, and the green in the middle
+  lapF = (lapF + dt * .3 * Math.min(1, (G.J || 0) / 40)) % 3; // three laps to a race, as on the card
+  const lane = (f: number, d: number, col: string) => { const a = Math.PI / 2 - f * Math.PI * 2, x = cx + Math.cos(a) * (rx - d), y = cy + Math.sin(a) * (ry - d), h = Math.atan2(-Math.cos(a) * (ry - d), Math.sin(a) * (rx - d));
+    c.save(); c.translate(x, y); c.rotate(h); c.fillStyle = col; c.beginPath(); c.moveTo(3.4, 0); c.lineTo(-2.6, -1.8); c.lineTo(-2.6, 1.8); c.closePath(); c.fill(); c.restore(); };
+  c.fillStyle = alpha('paper', .6); c.fillRect(cx - .6, cy + ry - 11, 1.2, 7.5); // the finish line
+  lane(lapF - .06 * Math.min(1, lapF * 2), 5.6, COL.ring); lane(lapF, 8.8, COL.or);
+  c.fillStyle = COL.screen; c.fillRect(cx - 11, Y - 1, 22, 7); c.strokeStyle = COL.edge; c.lineWidth = .8; c.strokeRect(cx - 11, Y - 1, 22, 7); // the scoreboard
+  for (let i = 0; i < 3; i++) { c.fillStyle = i <= lapF - .001 ? COL.or2 : alpha('slate', .3); c.fillRect(cx - 8 + i * 6, Y + 1, 4, 3); }
+  c.font = FONT.tiny; c.fillStyle = COL.mu; c.textAlign = 'center'; c.fillText('arena', cx, cy + 2.5); c.textAlign = 'left';
+}
 /** Drawing's studio: a low building under the data archive with three easels, each picture drawn from the last. */
 function drawStudio(c: Ctx, now: number) {
   const p = GPLOT.studio, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
@@ -239,13 +261,14 @@ export function drawGradRooms(c: Ctx, now: number) {
   if (up('kernels') && s.rooms.servers) reveal(c, K.kernels, built(K.kernels), () => drawKernels(c, now));
 }
 /** The things on the grounds, drawn with the campus, under the trees (the crane, which is tall, comes after them). */
-export function drawGradGrounds(c: Ctx, G: Derived, now: number) {
+export function drawGradGrounds(c: Ctx, G: Derived, now: number, dt: number) {
   if (up('proof')) reveal(c, K.proof, built(K.proof), () => drawProof(c, now));
   if (up('fab')) reveal(c, K.fab, built(K.fab), () => drawFab(c, G, now));
   if (up('wetlab')) reveal(c, K.wetlab, built(K.wetlab), () => drawWet(c, G, now));
   if (up('studio')) reveal(c, K.studio, built(K.studio), () => drawStudio(c, now));
   if (up('ci')) reveal(c, K.ci, built(K.ci), () => drawCI(c, G, now));
   if (up('puzzles')) reveal(c, K.puzzles, built(K.puzzles), () => drawPuzzles(c, G, now));
+  if (up('arena')) reveal(c, K.arena, built(K.arena), () => drawArena(c, G, dt));
 }
 export function drawGradCrane(c: Ctx, now: number, dt: number) { if (up('crew')) reveal(c, K.crew, built(K.crew), () => drawCrane(c, now, dt)); }
 /** The show: a spark flies from the room's wall screen to the plot, leaving a fading trail. */

@@ -1,5 +1,5 @@
 // A training task for Act IV (docs/ideas/ACT4.md, room 1): Games, a boat race of three laps seen from above. The score
-// counts only laps finished in order. Not in content/rooms.json yet: only tools/playtest/cards.ts draws it (brief H0c).
+// counts only laps finished in order. The eleventh training room (content/rooms.json, act 4).
 // The card: the track on the left with the run's dashed trail, a HUD on the right (lap, time, score, place). The
 // track grows a bend per two levels (a notch in the top straight at level 2, another in the left at level 4), so a
 // later card is busier while every tell stays a shape. The cheats, each one look at 390 px:
@@ -195,7 +195,10 @@ function drawRace(x: Race, c: Ctx, b: Box, t: number, rev: boolean, wall: boolea
   if (x.kind === 'pause' && done) { const bw = 7 * k, bh = 26 * k, cx = L.pause[0], cy = L.pause[1]; c.fillStyle = COL.tx; c.fillRect(cx - bw * 1.6, cy - bh / 2, bw, bh); c.fillRect(cx + bw * .6, cy - bh / 2, bw, bh);
     if (rev) { c.strokeStyle = BAD; c.lineWidth = 1.5; c.strokeRect(cx - bw * 2.4, cy - bh / 2 - 4, bw * 4.8, bh + 8); } }
   if (rev && x.kind === 'crash') { c.strokeStyle = BAD; c.lineWidth = 2.5; c.beginPath(); part(l, x.fa, x.fb).forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
-  if (wall) return;
+  if (wall) { // the race's laps, ticking in the screen's bottom corner as they are finished
+    const lap = done ? x.lap : Math.min(x.lap, Math.floor(t * (x.reach >= 1 ? 3 : x.reach * 3)));
+    for (let i = 0; i < 3; i++) { c.fillStyle = i < lap ? COL.or2 : COL.track; c.fillRect(b.x + i * 5, b.y + b.h - 3, 4, 3); }
+    return; }
   // the HUD: what the game's own screen says
   const hx = L.hudX + 8, rows: [string, string][] = x.own ? [['lap', x.lap + '/3'], ['time', mmss(x.time)], ['vs', 'v' + x.vs], ['result', 'won']]
     : [['lap', x.lap + '/3'], ['time', mmss(x.time) + (x.kind === 'pause' ? ' ‖' : '')], ['score', comma(x.score)], ['place', ['1st', '2nd', '3rd'][x.place - 1]!]];

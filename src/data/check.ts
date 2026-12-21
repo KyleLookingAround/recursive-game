@@ -191,10 +191,10 @@ const roomLoop = obj<RoomLoop>({
   compute: loopN, agentCompute: loopN, mw: loopN, water: loopN, ground: loopN,
 });
 const roomGrad = obj<RoomGrad>({
-  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles')),
+  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
-const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), counts: opt(bool) });
+const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
   task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
@@ -324,6 +324,8 @@ export function roomRules(rooms: TrainingRoomDef[], named: boolean, facilities: 
     if (r.grad) { if (kinds.has(r.grad.kind)) out.push(`${at}: graduation kind ${r.grad.kind} is used twice`); kinds.add(r.grad.kind); }
     if (r.open?.after !== undefined && !rooms.slice(0, i).some(q => q.id === r.open!.after)) out.push(`${at}: open.after must name an earlier room`);
     if (r.open?.cost !== undefined && !(r.open.cost > 0)) out.push(`${at}: open.cost must be above 0`);
+    if (r.open?.loops !== undefined) { const can = rooms.slice(0, i).filter(q => q.open?.counts !== false && !q.open?.machine).length;
+      if (!(r.open.loops >= 1 && r.open.loops <= can)) out.push(`${at}: open.loops must be 1 to ${can} (the rooms before it that count and can loop before the Machine)`); }
     if (r.loop.dataSave !== undefined && r.loop.dataSaveMax === undefined) out.push(`${at}: dataSave needs dataSaveMax`);
     if (r.rank !== undefined && !(r.rank >= 0 && Number.isFinite(r.rank))) out.push(`${at}: rank must be a number, 0 or more`);
     if (r.act !== undefined && !(r.act >= 1 && r.act <= ACTS)) out.push(`${at}: act must be 1 to ${ACTS}`);

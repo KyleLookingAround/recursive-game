@@ -2,7 +2,7 @@
 // Each run is a card in a stack: swipe right (or tap Real) to pass it, left (or tap Hack) to catch it. The card
 // follows the finger and tilts, a stamp fades in with the distance, and past SWIPE.far it flies off showing the
 // truth; otherwise it springs back. A round is scored when its last card has gone. Nothing outside the canvas moves.
-import { built, fmt, gradeRound } from '../sim/logic.ts';
+import { benchRooms, built, fmt, gradeRound } from '../sim/logic.ts';
 import type { GradeItem } from '../sim/logic.ts';
 import { bc, bx, dims, resizeAll, rr } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -24,7 +24,7 @@ const drag = { on: false, id: -1, x0: 0, y0: 0, t0: 0, dx: 0, dy: 0, back: 0 };
 let flying: { x: BenchItem; dir: number; t: number; dx: number; dy: number }[] = [];
 export let round: Round | null=null;
 export function benchMode(): Round['mode'] {const nb=built(s).length;return s.machine?'C':nb<=1?'A':nb<=3?'B2':'B3';}
-export function newRound(){const mode=benchMode(),n=mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[];
+export function newRound(){const mode=benchMode(),n=mode==='A'?1:mode==='B2'?2:3,ks=benchRooms(s),items: BenchItem[]=[];
   for(let i=0;i<n;i++){const k=pick(ks),id=SID[k],hack=R()<.45,tamper=hack&&((built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35)||(id==='code'&&lvOf(k)>=3&&R()<.2));const x=genTask(k,{hack,sub:tierOf(k),tamper});x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
   round={mode,items,t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();$('streak').textContent=(s.streak>1?'streak ×'+(1+.1*Math.min(s.streak,10)).toFixed(1)+' · ':'')+'close ✕';

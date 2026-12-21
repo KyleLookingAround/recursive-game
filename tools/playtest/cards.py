@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Bench cards not yet in the game, shot at phone size: the harness in tools/playtest/cards/ draws an unwired task's
-cards (today: Games and Robot hand, src/ui/tasks/games.ts and hand.ts) as the bench draws them, honest and each cheat, at levels 0, 2 and 4.
+"""Act IV's bench cards, shot at phone size: the harness in tools/playtest/cards/ draws a task's cards whether or not
+it is in the game (today: Games, which is, and Robot hand, which is not; src/ui/tasks/games.ts and hand.ts) as the bench draws them, honest and each cheat, at levels 0, 2 and 4.
 
 Usage:  python3 tools/playtest/cards.py            build, check, and write the shots to tests/out/cards-shots/
         python3 tools/playtest/cards.py --check    build and run only the error check (every kind, every level)
