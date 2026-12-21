@@ -19,6 +19,7 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 - **Streams:** one session for Phase 1 (including the TypeScript switch). Then two streams: balance and content, and lab visuals. The coordinator does review and QA at first.
 - **The lab manager auto-buyer is allowed.** No need to ask before building it.
 - **Pillow is approved for tests only** (image diffs in the golden screens and test reports). It never ships in the game.
+- **No starter bank (21 Dec 2026).** New players get no free fast-forward: banked time only fills while the lab is closed, as today. The founder had asked for a one-off 15 minutes at the first loop (review of 21 Dec, 18:11).
 
 ## Round 4 plan (not started)
 
