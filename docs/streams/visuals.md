@@ -9,7 +9,8 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 `tests/ui_check.py` (run by `test.py`) fails on clipped DOM text, a crowded bench header, tap targets under 44 px,
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
-left under the bench or any overlay, the server room under Crunch or the bank chip, and a hint toast outside the
+left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
+toast, a grader hint whose room stays out of view, fit with the bench open that leaves the training rooms off screen, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), and rain
@@ -298,6 +299,30 @@ of the campus, seen by panning. Do not bring trains into the lab view.
   again, with the camera back where it was and no sheet opened. Hook: `__sub()` (open, box, back shown).
   Shots: `sketches/shots/grad-row-look-inside.png`, `grad-zoom-in.png` (mid-move), `grad-zoom-open.png`,
   `grad-zoom-bench.png` (bench open).
+
+### Round 5b fix 1: the camera keeps the lab in view (21 Dec 2026)
+
+Round 5b: a new plot pulled the camera away for good (from 14 min, bench open, the data archive's plot was the only
+room on screen), the grading office sat under the bench while "Hire a grader" repeated, and fit with the bench open
+showed only the server room. With the bench open the free window is about 155 px, one row of rooms at a readable
+scale, so the camera has to choose, and it no longer keeps whatever it was last pointed at.
+
+- **Home band** (`homeY` in `world.ts`): when the lab does not fit the free window, the auto camera rests on the band
+  that shows the most built rooms whole (your office and the training rooms count double), hung from its top row.
+  When the lab fits, it hangs from the top row as before. Fit returns to the same view, bench open or closed.
+- **Looks:** a new plot or a room being built gets a look of `LOOK` (5) seconds: the camera moves from home just far
+  enough to show it, then goes back. A hint toast about a room (named in it, or by its words: graders to the grading
+  office, racks and compute to the server room, data to the archive, and so on) holds that room in view while it
+  shows. Only hints (`hintUp` in `panels.ts`), not news like a graduation, which keeps the camera still.
+- The toast sits away from the room the camera is showing.
+- `clearOfOverlays` first looks, within three tiles, for a top at which no room runs across the note line's or the
+  chips' edge and every room already whole stays whole; otherwise it keeps room names clear as before.
+- `ui_check` (camera): after the data archive's look (18 min save, bench open and closed), Mazes is whole in the
+  visible lab and off every overlay; a grader hint on the 12 minute save brings the grading office into view, the
+  toast off it, and afterwards Mazes is back; fit with the bench open, from far away, frames Mazes. All of these fail
+  on the old camera. Hooks: `__hint`, `__look`, `__free`.
+- Shots: `sketches/shots/camera-grader-hint-bench.png`, `camera-data-plot-look.png`, `camera-after-look-bench.png`,
+  `camera-fit-bench.png`.
 
 ### Finding: frame spikes
 

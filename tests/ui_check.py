@@ -254,7 +254,7 @@ async def scene(browser, url, name, save):
 
 
 # plots from LAY in src/ui/layout.ts (tiles of 22 world px)
-PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
+PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's0': {'x': 6, 'y': 5, 'w': 6, 'h': 4}, 'grading': {'x': 0, 'y': 10, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
 ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect();
   const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
   return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
@@ -343,6 +343,14 @@ EARLY = ('fresh', 'save6m', 'save12m')  # the two-column lab, drawn large
 
 
 
+async def lab_in_view(p, where):
+    """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay."""
+    room, vis = await p.ev(ROOMRECT, PLOTS['s0']), await p.ev(VISIBLE)
+    if not inside(room, vis):
+        return [f'{where}: Mazes {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}']
+    return clear_of(room, await p.ev(OVERLAYS), f'{where}: Mazes')
+
+
 async def camera(browser, saves):
     problems = []
     # a new game: money makes plots appear; the camera must not rescale
@@ -369,7 +377,7 @@ async def camera(browser, saves):
     await p.ev("()=>{openSite('servers')}")
     await p.step(2)
     await p.ev("()=>document.getElementById('siteBtn').click()")
-    await p.step(40)
+    await p.step(90)  # the camera pans to it from the lab's home band
     room, vis = await p.ev(ROOMRECT, PLOTS['servers']), await p.ev(VISIBLE)
     if not inside(room, vis):
         problems.append(f'new server room {[round(v) for v in room]} is not inside the visible lab {[round(v) for v in vis]}')
@@ -393,7 +401,8 @@ async def camera(browser, saves):
         problems.append(f'new room s5 {[round(v) for v in room]} is under the bench (visible lab {[round(v) for v in vis]})')
     problems += clear_of(room, await p.ev(OVERLAYS), 'new room s5')
     await p.ctx.close()
-    # the data archive's plot opens (about 18 minutes in) where the player can see it, bench open or closed
+    # the data archive's plot opens (about 18 minutes in) where the player can see it, bench open or closed; after a
+    # short look the camera goes back to the lab (Round 5b: it stayed on the plot, the only room in view)
     for bench in (True, False):
         p = await open_page(browser, None, saves[18], bench)
         await p.ev("()=>{const s=__g().s;s.rv.data=true;s.c=new s.c.constructor(5000)}")
@@ -403,7 +412,31 @@ async def camera(browser, saves):
         if not inside(room, vis):
             problems.append(f'{where} {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}')
         problems += clear_of(room, await p.ev(OVERLAYS), where)
+        await p.step(600)
+        problems += await lab_in_view(p, f'{where}, after the look')
         await p.ctx.close()
+    # a hint toast about a room brings that room into view while it shows, then the camera goes back (Round 5b: the
+    # grading office sat under the bench while "Hire a grader" repeated)
+    p = await open_page(browser, None, saves[12], True)
+    await p.ev("()=>__hint(\"Grading can't keep up: most runs go unchecked. Hire a grader ($20).\")")
+    await p.step(90)
+    room, vis = await p.ev(ROOMRECT, PLOTS['grading']), await p.ev(VISIBLE)
+    if not inside(room, vis):
+        problems.append(f'grading office {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]} while its toast shows')
+    t = await p.ev("()=>{const t=document.getElementById('toast');const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+    if overlap(t, room):
+        problems.append('the toast covers the grading office it is about')
+    await p.step(400)
+    problems += await lab_in_view(p, 'after the grading toast')
+    await p.ctx.close()
+    # the fit button with the bench open frames the lab's home band, wherever the player had panned
+    p = await open_page(browser, None, saves[18], True)
+    await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=900}")
+    await p.step(60)
+    await p.ev("()=>document.getElementById('zFit').click()")
+    await p.step(420)  # past the look at any plot that opened meanwhile
+    problems += await lab_in_view(p, 'fit with the bench open')
+    await p.ctx.close()
     # the auto camera keeps the top row (the server room) out from under Crunch and the bank chip
     p = await open_page(browser, None, saves[90], False)
     await p.ev("()=>{__g().s.rv.crunch=true}")

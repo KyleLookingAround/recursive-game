@@ -109,7 +109,9 @@ $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closes
 /* ============ reveal ============ */
 export let rvQuiet=true;export const hints: string[]=[];export let hintBusy=false;
 export function hint(m: string){hints.push(m);pump();}
-export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;toast(hints.shift()!,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+/** The hint on screen last (the camera shows the room it is about while it shows: world.ts). */
+export let hintUp='';
+export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;hintUp=hints.shift()!;toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{
