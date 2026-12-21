@@ -31,6 +31,10 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 - **Late-game grading:** from about 3.5 h, before the Machine, judged share drops below 10%. Decide whether it feels hopeless; if so, add a lever (for example a verifier breakthrough event, or experts boosting bots).
 - **Backlog items 2 and 3:** auto-buyer for idle players, and new-room neglect.
 
+## Round 5 fixes, balance and content (`docs/playtests/round5-summary.md`)
+
+- **3. Dead stretch at 6 to 10 min:** done. The beats that open a purchase come first (graders, server-room plot, second training room, automation), and the Mazes sheet leads with Hire and says where the server room's plot is. Guard: `tools/balance/opening.ts` (no wait over 120 s for something useful in the first 15 min).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

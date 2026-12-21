@@ -56,6 +56,10 @@ def balance():
         ok &= rv.returncode == 0
         if rv.returncode:
             print(rv.stdout)
+    for seed in (1, 2, 3):  # a first-timer who is always there never waits long for something worth buying
+        op = subprocess.run(['node', 'tools/balance/opening.ts', '--seed', str(seed)], cwd=HERE, text=True, capture_output=True)
+        print((op.stdout.strip() or op.stderr.strip()).splitlines()[-1])
+        ok &= op.returncode == 0
     files = [os.path.join('tools', 'balance', 'scenarios', g + '.json') for g in GUARDS]
     gd = subprocess.run(['node', 'tools/balance/run.ts', '--strict'] + files, cwd=HERE, text=True, capture_output=True)
     for line in gd.stdout.splitlines():

@@ -105,6 +105,10 @@ What landed, one commit each:
 
 UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/layout.ts`, `src/ui/rooms.ts`, `src/ui/savecode.ts` (finite check and the trial tick revive Decimals), plus `src/ui/events.ts` (this stream's). Test helpers: `tests/ui_check.py` and `tools/playtest/helpers.py` make Decimals from `s.c.constructor`.
 
+## Round 5 panel items
+
+- Item 3, the opening: beats that open a purchase first; the opening check (`tools/balance/opening.ts`) in `test.py --sims`. The Mazes sheet before the server room: upgrades first, then one dim line about the server room (`openStation` in `src/ui/panels.ts`).
+
 ## Next
 
 - E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.

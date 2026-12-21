@@ -83,3 +83,8 @@ Each looping room's cheat, put on the bench with the test hook `__benchCard(k, k
 - GPU kernels, "skipped the work": a short timing bar, and one output cell is black where the reference is lit.
 
 Found on the way: in a looping Sorting room the bench draws honest runs and its own "skips" cheat in the loop style but the older cheats in the plain style, so the style alone gives some cheats away. Circuits draws half its honest runs plain to avoid this. Backlog: do the same for Sorting. On the small wall screens, Arithmetic's base label overlapped the first sum and Circuits' table text overlapped itself; the label now has its own row and the small table draws each row as two squares.
+
+### Round 5 panel fixes, balance and content (21 Dec 2026)
+
+- **The opening (item 3).** A first-timer who buys the cheapest useful thing every second (`tools/balance/opening.ts --log`) waited up to 205 s for anything useful (seed 2, from 4.7 min): researchers at the talent cap, graders full, and the server-room plot and the second training room still queued behind the staff gauge and the fake chip. After the reorder the longest wait is 86 to 93 s, and the 12-minute save has two training rooms, a rack and the Arithmetic plot instead of one room and $6K. The Mazes sheet at 3 min now shows its upgrade rows first and a dim line, "Next: automate the work. AI agents need a server room first; its plot opens as this room learns.", instead of a big button for a room that doesn't exist.
+

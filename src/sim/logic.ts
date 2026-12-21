@@ -461,15 +461,15 @@ const autoAt = (s: State, n: number) => s.st.some(x => x.built && (x.auto > n ||
 export const BEATS: Beat[] = [
   { id: 'money', when: s => s.rounds >= 2 || s.c.gte(40), hint: 'Real progress earns money.', note: 'money' },
   { id: 'tapRoom', when: s => rv(s, 'money') && (s.c.gte(12) || researchers(s) > 0), hint: 'Tap the Mazes room to hire a researcher.' },
-  { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
   { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'tapRoom') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
   { id: 'servers', when: s => s.st[0].T.gte(15) || !!s.rooms.servers, hint: 'A plot for a server room opened. Racks let AI agents train for you.' },
+  { id: 'build1', when: s => s.c.gte(BUILD(1) * 0.3) || researchers(s) >= 3 || s.st[1].built, hint: 'A plot for a second training room opened: Sorting.' },
   { id: 'auto', when: s => !!s.rooms.servers && (s.racks >= 1 || s.firstAuto != null), hint: 'Rooms can automate now. Open Mazes to put AI agents to work.' },
+  { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'tapRoom') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
   { id: 'track', when: s => s.firstAuto != null },
   { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
-  { id: 'build1', when: s => s.c.gte(BUILD(1) * 0.3) || s.st[1].built },
   { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
   { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
@@ -495,7 +495,7 @@ export function revealStep(s: State, G: Derived) {
 }
 /** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
 export function hudShown(s: State) {
-  return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
+  return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
     gauges: { rJ: rv(s, 'graders'), rC: rv(s, 'compute'), rS: rv(s, 'res'), rD: rv(s, 'data'), rE: rv(s, 'energy'), rW: rv(s, 'water') } };
 }
 
