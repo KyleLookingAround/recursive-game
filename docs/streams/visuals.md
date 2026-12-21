@@ -187,10 +187,6 @@ of the campus, seen by panning. Do not bring trains into the lab view.
 - `ui_check` (overlays): room names and plot titles, read from the canvas, clear every overlay on the fresh, 6, 12,
   90 and 200 minute labs, bench open and closed; early names at least 11 px. (camera): the third column zooms out
   once and later plots never rescale.
-- Since the opening's pacing (merged 21 Dec), the 12 minute save already has the third column's plot (Sorting's
-  neighbour, s2) open, so its camera has zoomed out as designed. The name-size check now holds a save to 11 px only
-  while its lab shows two columns (`TWO_COLUMNS`, reading `LAY` through `__lay`), and fails if the fresh or 6 minute
-  lab stops being one, so the guard cannot drift away.
 - Screens: `sketches/shots/camera-early-lab.png` and `camera-early-lab-bench.png` (a live play at 2 min),
   `camera-early-lab-3min-bench.png`, `camera-data-plot-bench.png`, `camera-90min-map-bar.png`.
 

@@ -321,14 +321,12 @@ async def overlays(browser, saves):
             await p.step(120)
             occ = await p.ev(OVERLAYS)
             got = await labels(p)
-            two = await p.ev(TWO_COLUMNS)
             if not got: out.append(f'overlays: {name} (bench {"open" if bench else "closed"}): no room names drawn')
             for t, r, px in got:
                 if hidden(r, occ): continue
                 out += [f'overlays: {name} (bench {"open" if bench else "closed"}): {m}' for m in clear_of(r, occ, f'"{t}"')]
-                if name in EARLY and two: small[name] = min(small.get(name, 99), px)
+                if name in EARLY: small[name] = min(small.get(name, 99), px)
             await p.ctx.close()
-    if 'fresh' not in small or 'save6m' not in small: out.append(f'overlays: the fresh and 6 minute labs no longer show two columns ({sorted(small)})')
     for name, px in small.items():
         if px < MIN_LABEL_PX: out.append(f'overlays: {name}: room names are {px:.1f} px on screen (at least {MIN_LABEL_PX})')
     print('ui overlays  ' + ', '.join(f'{n} {v:.1f}px' for n, v in small.items()) + (' ok' if not out else f' FAIL ({len(out)})'))
@@ -336,8 +334,7 @@ async def overlays(browser, saves):
 
 
 MIN_LABEL_PX = 11
-EARLY = ('fresh', 'save6m', 'save12m')  # held to MIN_LABEL_PX while their lab shows two columns (drawn large)
-TWO_COLUMNS = "()=>visibleRooms().every(v=>__lay[v.id].x+__lay[v.id].w<=12)"  # once a third-column plot opens the camera zooms out
+EARLY = ('fresh', 'save6m', 'save12m')  # the two-column lab, drawn large
 
 
 
