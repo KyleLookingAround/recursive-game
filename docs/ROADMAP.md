@@ -131,6 +131,13 @@ From `docs/playtests/round5-summary.md`:
 - **Pacing:** unchanged (`docs/BALANCE.md`).
 - **Left:** which set to refresh is still rarely a choice (review follow-up 2; brief F waits for round 9).
 
+## Founder play review of 21 Dec, 18:11: brief M, playtest tooling
+
+- **Quiet import (done):** `importSave` resets the page's shown-hint memory (`quietReveals`, `quietContent`, `quietWorld`), so an imported save no longer replays every early toast; the `import` check in `test.py` guards it.
+- **Helpers (done):** `play()` plays every bench mode and stops at the ending; `bank(keep=True)` is the founder's unlimited bank; `speed(n)`, `load(code)`; `shop()` never closes the ending. Guarded by the `play()` and `helpers` checks.
+- **Long sessions (done):** `tools/playtest/serve.sh` keeps the server past the background limit and resumes from `cmd/last-save.json`.
+- **Left:** sim saves from `state.ts` keep `ui.open: false`; `play()` opens the bench itself.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.
