@@ -122,6 +122,14 @@ From `docs/playtests/round5-summary.md`:
 - **On the map (done):** the second building north of the street, the evals office with its wall screen (famous against fresh sets) and leak-coloured cabinets, a grader who checks each fresh set there and carries it over the zebra crossing; the office stays out of the auto camera, the edge badge leads to its plot; the sheet lists every room's set in rows of fixed size. Guard: `evals_office` in `tests/ui_check.py`. Shots in `docs/PLAYTESTS.md`.
 - **Left:** casual always refreshes Mazes, whose loop carries most of the lab's progress: the choice is real (refresh or not, now or later) but which set rarely changes. Round 9's panel should say whether the evals office reads as a decision or a chore; per-room prices would spread it.
 
+## Founder review of 21 Dec, 17:20: H0c and H0d, the Games and Robot hand cards, unwired
+
+- **Done:** `src/ui/tasks/games.ts` and `src/ui/tasks/hand.ts` (`gen`, `draw`, `rule`, `loopRule`, `own`, `tag`), each with its tiers (`CHEAT_MIX`: each tier keeps a share of the easier cheats) and its loop cheat. Neither is in `content/rooms.json` or `TASKS`: nothing the game shows changed (goldens identical). The level adds bends to the track (Games) and clutter to the table (Robot hand), so a later card is busier while every tell stays a shape.
+- **Harness:** `python3 tools/playtest/cards.py` builds `tools/playtest/cards/` (the bench card's frame at its real size, 348×177) and shoots each task's honest card and every cheat at levels 0, 2 and 4, plain and revealed, at 390×844 (`tests/out/cards-shots/`), after drawing every kind at levels 0 to 8 and loop depths 0, 2 and 6 with no page error.
+- **Guards:** `tests/games.test.ts`, `tests/hand.test.ts` (every kind draws at every level, depth and point of the run, every mark on the card; each cheat carries its tell; the tier shares; the rule line covers every cheat, gives none away and fits three lines; every fact sourced, invented cheats flagged).
+- **Sources:** `GAMES_SOURCES`, `HAND_SOURCES` in the task files. Self-play (AlphaGo Zero) and the Rubik's cube hand checked on 21 Dec from indexed abstracts (the publishers' pages did not load from this network: open them before a line ships). Invented, flagged `fiction`: Games' crash and respawn and its parked rival; Robot hand's sim cheat.
+- **Left for H1 and H3:** the wall screens (`draw(..., wall)` draws a plain version; no `addScreen` yet), excuses in `EXCUSES`, the `fieldBoat`/`fieldHand` notes' triggers, and the bench shots' sign-off.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

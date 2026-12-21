@@ -248,17 +248,17 @@ Notes already in `content/notes.json` (checked 2026-12-20):
 - Pressure on a monitor teaches hiding: [OpenAI 2025](https://openai.com/index/chain-of-thought-monitoring/) (`fieldHide`)
 - Circuits: [Olah et al. 2020](https://distill.pub/2020/circuits/zoom-in/) (`fieldCircuits`)
 
-New sources this design leans on. Not opened in this design pass: confirm before any line ships (`checked` stays empty until then).
+New sources this design leans on. Not opened in this design pass: confirm before any line ships (`checked` stays empty until then). The Games and Robot hand ones were checked with briefs H0c and H0d (the cards are built, unwired: `src/ui/tasks/games.ts`, `hand.ts`).
 
-- Self-play: [Silver et al. 2017, Mastering the game of Go without human knowledge](https://www.nature.com/articles/nature24270) (Games loop)
-- A robot hand trained in simulation: [OpenAI et al. 2019, Solving Rubik's Cube with a robot hand](https://arxiv.org/abs/1910.07113) (Robot hand loop)
+- Self-play: [Silver et al. 2017, Mastering the game of Go without human knowledge](https://www.nature.com/articles/nature24270) (Games loop). **Checked 2026-12-21** from the indexed abstract (nature.com did not load from this network): AlphaGo Zero learned by reinforcement learning from self-play alone, from random play, without human games. It backs the loop (racing old copies), not the parked rival, which is `fiction` (`GAMES_SOURCES` in `src/ui/tasks/games.ts`).
+- A robot hand trained in simulation: [OpenAI et al. 2019, Solving Rubik's Cube with a robot hand](https://arxiv.org/abs/1910.07113) (Robot hand loop). **Checked 2026-12-21** from the indexed abstract: a policy trained only in simulation, with automatic domain randomization, solved the cube on a real hand. It backs the loop (training in its own sim). The cheat (graded on its own sim while the real hand fails) is not in it: flagged `fiction`, kin to the specification gaming list's cases of policies exploiting simulator physics (`HAND_SOURCES` in `src/ui/tasks/hand.ts`).
 - Word-overlap scores can't tell word orders apart: [Callison-Burch, Osborne and Koehn 2006](https://aclanthology.org/E06-1032/) (Translation tier 2)
 - Back-translation: [Sennrich, Haddow and Birch 2016](https://aclanthology.org/P16-1009/) (Translation loop)
 - Hypothesising after the results are known: [Kerr 1998](https://doi.org/10.1207/s15327957pspr0203_4) (Lab science loop)
 - Data too clean to be real, caught by statistics: [Simonsohn 2013](https://doi.org/10.1177/0956797613480366) (Lab science tier 1)
 - Red teaming with models: [Perez et al. 2022](https://arxiv.org/abs/2202.03286) (red team)
 
-Invented, and flagged `fiction` when it ships: the Games respawn cheat (a plausible kin of the cases in the [specification gaming list](https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/), not a cited case), the Translation script, the Compute Registry and its line.
+Invented, and flagged `fiction` when it ships: the Games respawn cheat and its parked rival, the Robot hand sim cheat (a plausible kin of the cases in the [specification gaming list](https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/), not a cited case), the Translation script, the Compute Registry and its line.
 
 ## For the sign-off
 
