@@ -93,7 +93,7 @@ Each act reveals one or two mechanics and two to four training rooms. An act end
 
 Founder's note (21 Dec 2026, review `2026-12-21-1615`): Act III's end in the table, "Abstraction solved to level 2", no longer fits, because Abstraction now opens with the Machine. Act III ends where the Machine's need stands today, **seven rooms looping**. Act IV's rooms go in at that seam, and the Machine's need rises with them. Acts I to III each get a guarded row in `docs/BALANCE.md` first, so inserting Act IV can be shown not to move them. Act IV's two non-training rooms (red-team room, interpretability lab) are proposed for the second building's two empty plots, beside the evals office.
 
-Act IV's design (21 Dec 2026, for sign-off): `ACT4.md`, with its mock cards.
+Act IV's design: `ACT4.md`, with its mock cards. Signed off with changes (founder, 21 Dec 2026, review `2026-12-21-1720`): the red team is the act's decision; the Machine needs all four Act IV rooms built and ten rooms looping; interpretability never draws on the bench, so the highlights described below and in the tables are replaced by studies that surface `interpFinding` (an Insight lesson makes studies cheaper instead).
 
 The new mechanics in Acts III and IV are the "model games its graders" pillar made deeper. They also answer Round 4's late-grading worry (judged share under 10% from 3.5 h): each one is a lever the player pulls when judging falls behind.
 
