@@ -27,7 +27,7 @@ Recursive is a calm, dark, orange-lit lab on your phone where you train a model 
 
 ## Current bets, in priority order
 
-Updated 21 Dec 2026 (review `2026-12-21-1615`). Act III is built: all ten rooms, the evals division and the second building.
+Updated 21 Dec 2026 (review `2026-12-21-1720`). Act III is built: all ten rooms, the evals division and the second building.
 
 1. **Keep the first hour excellent** (held). Rounds 4 to 6 pass and are guarded. The playtester panel is the gate (the owner won't do phone checks).
 2. **New calls come before the Machine.** Once the Machine stands it overrules the bench, so a cheat first met after it is never the player's call. New rooms and checking mechanics open before the Machine, where your judgment is the judgment; after it the lab shows what it built. Abstraction, the hardest kind of call, may stay after the Machine if the panel says it plays well there.
@@ -37,5 +37,5 @@ Updated 21 Dec 2026 (review `2026-12-21-1615`). Act III is built: all ten rooms,
 6. **Your checking counts** (held): at 90 minutes and at the ending, care beats blind passing and crunch, and the lab shows the cost.
 7. **The lab shows the economy** (held): every new room, mechanic and resource arrives drawn, with motion that has a cause. No trains or track inside the lab (owner, repeated 21 Dec).
 8. **The whisper's instruments**: a readable notes log, reserved slots, the scheduler. Few lines, placed well.
-9. **Act IV: design now, code after round 9.** Games, Robot hand, Translation and Lab science, with the red team, interpretability and the fictional regulator, are designed on paper now (cards mocked at 390 px, each act's decision named, cut what doesn't earn a place). They go in before the Machine, at the seam where Act III ends (seven rooms looping), and Acts I to III must not move. Every card stays fair with interpretability off. No pacing code until round 9 has passed and the founder has signed off the design.
+9. **Act IV: groundwork now, live after round 9.** The design is signed off (`ACT4.md`, review `2026-12-21-1720`): Games, Robot hand, Lab science, then Translation (the first cut); the red team is the act's decision; the Registry is a beat; interpretability is a small lab that never draws on the bench. Groundwork that leaves Acts I to III byte for byte the same may land now (data fields, the compute counter, unwired cards). Anything that moves the table waits for round 9's must-fixes. Every card stays fair at 390 px in one look.
 10. **Horizon, in `GROWTH.md` order:** the first reset (R4) and depth (R5), with content for "keep going"; the Mazes sub-lab (V6) shares the depth plan. Sound waits for the owner. No room is added to reach a count. Re-rank at each review.
