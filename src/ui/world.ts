@@ -72,12 +72,23 @@ export let benchCover=0;
 export function setBenchCover(v: number){benchCover=v;}
 
 /* The auto camera never rescales as the lab grows: its scale fits the whole building's width (every plot is a slot
-   that was already on screen). It shows the building from the top, or all of it when it fits, and only pans to bring
-   a room being built out from under the bench. Hint toasts sit at the edge of the visible lab away from the room
-   that is announcing something (being built, or its screen glowing after a level or an automation). */
+   that was already on screen). It fits the part of the map window that no overlay covers (`free`): the note line and
+   the Crunch and bank chips at the top, the zoom pill, the bench button, the first hint and the open bench at the
+   bottom. It shows the building from the top, or all of it when it fits, and only pans to bring a new plot or a room
+   being built into that free part. Hint toasts sit at the edge of the visible lab away from the room that is
+   announcing something (being built, or its screen glowing after a level or an automation). */
 export const FULLW=(SPINE[1]-SPINE[0])*TS+2*1.2*TS,TOPY=-2.3*TS;
 export let autoY=TOPY,focus: string | null=null;
-let toastKey='';
+let toastKey='',seenSites: Record<string, 1> | null=null;
+/** The overlays' bands in the map window, in CSS px from its top: rooms, plots and focus are fitted between them. */
+export const free={top:0,bottom:0};
+function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid')&&el.style.visibility!=='hidden'&&getComputedStyle(el).display!=='none';}
+function measureFree(H: number){let top=0,bot: number;
+  const log=$('log');if(log.textContent!.trim())top=log.offsetTop+log.offsetHeight;
+  for(const id of ['crunch','bankBtn']){const el=document.getElementById(id);if(!shown(el))continue;const box=id==='bankBtn'?$('bankSlot'):el!;top=Math.max(top,box.offsetTop+box.offsetHeight);}
+  if(benchCover)bot=zoomEl.offsetTop-benchCover; // the zoom pill rides above the bench
+  else{bot=zoomEl.offsetTop;for(const id of ['revBtn','labhint']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
+  free.top=top+4;free.bottom=Math.max(free.top+80,bot-4);}
 /** The visible lab's top and bottom in world px (the bench covers the rest). */
 export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
 function placeToast(W: number,H: number,Hv: number){const lab=$('lab').getBoundingClientRect();let low=false;
@@ -92,17 +103,22 @@ const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const V=visibleRooms();const[,b1,,b3]=bounds(V);
-  const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);
+  const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);measureFree(H);
   for(const id in buildFx)if(buildFx[id]>.9)focus=id;
+  // a plot that opens is what the game points at next: bring it into the free part of the window
+  if(!seenSites){seenSites={};for(const v of V)if(v.site)seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]){seenSites[v.id]=1;focus=v.id;}
+  const ft=free.top,fh=free.bottom-free.top;
   if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
-    if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,ch=Hv/cam.ts;if(y1>cam.uy+ch)cam.uy=y1-ch;if(y0<cam.uy)cam.uy=y0;focus=null;}
+    if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
+      if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
-  else{const ts=clamp(W/FULLW,.55,2.3),cw=W/ts,ch=Hv/ts,wh=FIT.y1-FIT.y0;cam.s=ts;
+  else{const ts=clamp(W/FULLW,.55,2.3),cw=W/ts,ch=fh/ts,wh=FIT.y1-FIT.y0;cam.s=ts;
     if(wh<=ch)autoY=FIT.y0-(ch-wh)/2;
-    else{if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>autoY+ch)autoY=y1-ch;if(y0<autoY)autoY=y0;focus=null;}
+    else{if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>autoY+ch)autoY=y1-ch;if(y0<autoY)autoY=y0;}
       const lo=b3*TS-ch,hi=b1*TS;autoY=lo<=hi?clamp(autoY,lo,hi):clamp(autoY,hi,lo);}
-    const tx=((SPINE[0]+SPINE[1])/2)*TS-cw/2;cam.ux=tx;cam.uy=autoY;
-    cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(autoY-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
+    focus=null;
+    const tx=((SPINE[0]+SPINE[1])/2)*TS-cw/2,ty=autoY-ft/ts;cam.ux=tx;cam.uy=ty;
+    cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
   placeToast(W,H,Hv);
   if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
   $('zFit').classList.toggle('on',!!cam.user);

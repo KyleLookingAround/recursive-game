@@ -9,8 +9,9 @@
    44x44 CSS px around their centre (hit-tested, so padding pseudo-elements count). Gauge text is at least 11 px.
 4. The layout never jumps: the boxes of the HUD, gauges, track, note line, lab, bench and sheet header stay put
    across Crunch's states, a bench answer and a purchase in a sheet. The lab camera keeps its scale when plots
-   appear, a room being built ends up above the bench, and a hint toast stays inside the visible lab and off the
-   room it announces.
+   appear; a room being built and a new plot (the data archive's, bench open or closed) end up in the visible lab,
+   clear of every overlay; the server room stays out from under Crunch and the bank chip; and a hint toast stays
+   inside the visible lab and off the room it announces.
 5. Canvas text: text drawn on the lab and bench canvases is not cut by its screen's clip, stays on the bench card,
    and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
 6. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
@@ -228,7 +229,7 @@ async def scene(browser, url, name, save):
 
 
 # plots from LAY in src/ui/layout.ts (tiles of 22 world px)
-PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}}
+PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
 ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect();
   const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
   return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
@@ -243,6 +244,23 @@ def inside(r, v, tol=2):
 
 def overlap(a, b):
     return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+# The lab's overlays, in CSS px: whatever floats over the map window. Nothing the game points at may sit under them.
+OVERLAYS = r"""() => { const out = [], add = (n, el) => { if (!el || el.closest('.hid') || !el.getClientRects().length) return;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return;
+    const r = el.getBoundingClientRect(); if (r.width >= 1 && r.height >= 1) out.push([n, r.left, r.top, r.width, r.height]); };
+  const log = document.getElementById('log'); if (log.textContent.trim()) add('note line', log);
+  add('Crunch', document.getElementById('crunch')); add('bank chip', document.getElementById('bankBtn'));
+  add('zoom pill', document.querySelector('.zoom')); add('bench button', document.getElementById('revBtn'));
+  add('first hint', document.getElementById('labhint')); add('bench', document.getElementById('bench'));
+  const lab = document.getElementById('lab').getBoundingClientRect(); out.push(['HUD', 0, 0, innerWidth, lab.top]);
+  return out; }"""
+
+
+def clear_of(r, occ, what):
+    """Problems if r runs under any overlay."""
+    return [f'{what} {[round(v) for v in r]} is under the {n}' for n, *o in occ if overlap(r, o)]
 
 
 async def camera(browser, saves):
@@ -281,6 +299,26 @@ async def camera(browser, saves):
     room, vis = await p.ev(ROOMRECT, PLOTS['s5']), await p.ev(VISIBLE)
     if not inside(room, vis):
         problems.append(f'new room s5 {[round(v) for v in room]} is under the bench (visible lab {[round(v) for v in vis]})')
+    problems += clear_of(room, await p.ev(OVERLAYS), 'new room s5')
+    await p.ctx.close()
+    # the data archive's plot opens (about 18 minutes in) where the player can see it, bench open or closed
+    for bench in (True, False):
+        p = await open_page(browser, None, saves[18], bench)
+        await p.ev("()=>{const s=__g().s;s.rv.data=true;s.c=new s.c.constructor(5000)}")
+        await p.step(150)
+        room, vis = await p.ev(ROOMRECT, PLOTS['data']), await p.ev(VISIBLE)
+        where = f'data archive plot (bench {"open" if bench else "closed"})'
+        if not inside(room, vis):
+            problems.append(f'{where} {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}')
+        problems += clear_of(room, await p.ev(OVERLAYS), where)
+        await p.ctx.close()
+    # the auto camera keeps the top row (the server room) out from under Crunch and the bank chip
+    p = await open_page(browser, None, saves[90], False)
+    await p.ev("()=>{__g().s.rv.crunch=true}")
+    await p.step(120)
+    occ = [o for o in await p.ev(OVERLAYS) if o[0] in ('Crunch', 'bank chip')]
+    if not occ: problems.append('the 90 minute lab shows neither Crunch nor the bank chip')
+    problems += clear_of(await p.ev(ROOMRECT, PLOTS['servers']), occ, 'server room (90 minutes)')
     await p.ctx.close()
     print('ui camera    ' + ('ok' if not problems else f'FAIL ({len(problems)})'))
     return problems
@@ -377,9 +415,9 @@ async def traffic(browser, saves):
 
 async def run(browser, url=None):
     saves = {m: subprocess.check_output(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True).strip()
-             for m in (6, 12, 90, 200, 330)}
+             for m in (6, 12, 18, 90, 200, 330)}
     problems = []
-    for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves]:
+    for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m != 18]:
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got

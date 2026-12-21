@@ -8,8 +8,9 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 
 `tests/ui_check.py` (run by `test.py`) fails on clipped DOM text, a crowded bench header, tap targets under 44 px,
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
-and purchases, a camera that rescales when plots appear, a new room left under the bench, and a hint toast outside
-the visible lab or over the room it announces.
+and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
+left under the bench or any overlay, the server room under Crunch or the bank chip, and a hint toast outside the
+visible lab or over the room it announces.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -81,6 +82,19 @@ the visible lab or over the room it announces.
 - The note line floats at the top edge of the map window instead of taking a row of the column, so the window is 50 px
   taller; the 200 minute lab now fits whole. Crunch and the bank sit under it. The zoom buttons are a slim pill at the
   bottom left (28 px drawn, 48 px to the finger), lifted above the bench when it is open.
+
+### Round 5 fix 2: the camera fits around the overlays (21 Dec 2026)
+
+- The auto camera fits the free part of the map window (`free` in `world.ts`, measured from the page each frame): below
+  the note line and, once shown, Crunch and the bank chip; above the zoom pill, the bench button, the first hint and
+  the open bench. The 90 minute lab now starts below the chips instead of under them.
+- A plot that opens is what the game points at next: the camera pans to bring it into the free part (bench open or
+  closed, auto or user camera), as it already did for a room being built. The data archive's plot at about 18 min
+  now lands above the open bench, beside its toast.
+- `ui_check` (camera): the data archive's plot on the 18 minute save, bench open and closed, sits in the visible lab
+  and clear of every overlay; the room built at the bottom of the 90 minute lab is clear of them too; the server room
+  on the 90 minute lab is not under Crunch or the bank chip.
+- Screens: `sketches/shots/camera-data-plot-bench.png` (the plot above the bench at 18 min).
 
 ### Finding: frame spikes
 
