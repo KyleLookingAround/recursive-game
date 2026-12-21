@@ -1,25 +1,105 @@
 # Player helpers for the live browser. Load inside a snippet with:
 #   exec(open('tools/playtest/helpers.py').read(), globals())
-# play(secs, acc): answer bench rounds like a player who is right `acc` of the time (uses the hidden truth).
-# shop(): open every visible room's sheet and buy its cheapest affordable thing, like a sensible player.
+# play(secs, acc): answer bench rounds like a player who is right `acc` of the time (uses the hidden truth), in every
+#   bench mode (A, B2, B3 and the Machine's C); returns {'rounds', 'modes', 'stories', 'ending'}.
+# shop(): open every visible room's sheet and buy its cheapest affordable thing, like a sensible player. It never
+#   closes or covers a story sheet: the ending stays up (play() stops there and returns its title in 'ending').
+# bank(secs=8h, keep=False): top up the banked time; keep=True keeps it full (the founder's unlimited bank).
+# speed(n): tap the bank chip until fast-forward reads ×n (1, 2, 5, 20).  load(code): Import save, in place.
 # status(): one-line summary of the economy.  toasts(): hint toasts currently on screen.
 import random
+# The bench state a player sees: the cards still in the stack (their hidden truth), the mode, whether the bench is open,
+# and the sheet on screen (story: a modal with no room sheet behind it, such as an era, the Machine or the ending).
+BENCH = """()=>{const g=__g(),r=g.round,m=document.getElementById('modal').classList.contains('show'),k=document.querySelector('#sheet .k');
+  return {r:r&&!r.done?r.items.slice(r.i).map(x=>x.hack):null,mode:r&&r.mode,open:g.ui.open,rounds:g.s.rounds,
+    sheet:m,story:m&&__sheetOf()===null,key:m&&k?k.textContent:'',title:m?(document.querySelector('#sheet h2')||{}).textContent||'':'',
+    rev:!document.getElementById('revBtn').classList.contains('hid')}}"""
+# The ending must stay on screen for the player to read: no helper closes it or opens a sheet over it.
+STORY = """()=>{const m=document.getElementById('modal').classList.contains('show'),k=document.querySelector('#sheet .k');
+  return {story:m&&__sheetOf()===null,ending:m&&__sheetOf()===null&&!!k&&k.textContent.startsWith('ending'),
+    title:m?(document.querySelector('#sheet h2')||{}).textContent||'':'',ended:__g().s.ended}}"""
+_ending = {'seen': False}
+async def _held():
+    """True while a story sheet is up (the ending, an era, the Machine): shop() leaves it for play() or the player.
+    The ending shows 0.4 s after the run ends, so a fresh end waits for it before anything opens a sheet."""
+    st = await pg.evaluate(STORY)
+    if st['ended'] and not _ending['seen'] and not st['story']:
+        await pg.wait_for_timeout(800); st = await pg.evaluate(STORY)
+    if st['ended']: _ending['seen'] = True
+    if st['ending'] and not _ending.get('told'): _ending['told'] = True; print('ENDING:', st['title'])
+    return st['story']
+async def _tap(sel, timeout=5000):
+    """Tap an element like a finger (a real click, so anything covering it blocks it). False if it couldn't be tapped."""
+    try: await pg.click(sel, timeout=timeout); return True
+    except Exception: return False
+async def _answer(out=None):
+    """Clear the screen the way a player would before acting: close a room sheet left open, tap Continue on a story
+    sheet (an era, the Machine) after printing its title. Never the ending: returns its title, and leaves it up."""
+    await _held()
+    st = await pg.evaluate(STORY)
+    if st['ending']: return st['title']
+    if st['story']:
+        print('story:', st['title'])
+        if out is not None: out['stories'].append(st['title'])
+        await _tap('#mOk') or await pg.evaluate("()=>closeSheet()")
+    elif await pg.evaluate("()=>document.getElementById('modal').classList.contains('show')"):
+        await pg.evaluate("()=>closeSheet()")
+    return None
 async def play(secs, acc=.85, gap=3000):
-    t=0
-    while t<secs*1000:
-        st=await pg.evaluate("()=>{const g=__g();return {r:g.round&&!g.round.done?g.round.items.map(x=>x.hack):null,mode:g.round&&g.round.mode,open:g.ui.open,sheet:document.getElementById('modal').classList.contains('show')}}")
-        if st['sheet']: await pg.evaluate("()=>closeSheet()")
-        elif st['r'] is not None and st['open']:
-            if st['mode']=='A':
-                call=st['r'][0] if random.random()<acc else not st['r'][0]
-                await pg.click('#bHack' if call else '#bReal')
-            else:
-                box=await pg.locator('#bc').bounding_box(); n=len(st['r'])
-                for i,h in enumerate(st['r']):
-                    call=h if random.random()<acc else not h
-                    if call: await pg.touchscreen.tap(box['x']+box['width']*(i+.5)/n, box['y']+box['height']/2)
-                await pg.click('#bGo')
-        await pg.wait_for_timeout(gap); t+=gap
+    """Grade like a player for `secs` real seconds: every card in the stack, in every bench mode (A one card; B2, B3
+    two or three; C the Machine's verdicts), called right `acc` of the time from the hidden truth, by tapping Hack or
+    Real. Opens a closed bench, closes a room sheet left open, and taps Continue on a story sheet (era, the Machine)
+    after printing its title. Stops at the ending and leaves its sheet up. Returns what it did."""
+    t, out = 0, {'rounds': 0, 'modes': [], 'stories': [], 'ending': None}
+    r0 = await pg.evaluate("()=>__g().s.rounds")
+    while t < secs*1000:
+        await _topup()
+        end = await _answer(out)
+        if end: out['ending'] = end; break
+        st = await pg.evaluate(BENCH)
+        if st['sheet']: pass  # a story just answered: its sheet is fading out
+        elif not st['open']:
+            if st['rev']: await _tap('#revBtn')
+        elif st['r']:
+            if st['mode'] not in out['modes']: out['modes'].append(st['mode'])
+            for h in st['r']:  # in every mode a left swipe (Hack) says the run cheats; in C that overrules a "real" verdict
+                call = h if random.random() < acc else not h
+                if not await _tap('#bHack' if call else '#bReal'): break  # covered (an event card): next step
+                await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(gap); t += gap
+    out['rounds'] = (await pg.evaluate("()=>__g().s.rounds")) - r0
+    return out
+# Banked time, as the founder plays: an unlimited bank, spent by tapping the bank chip like a player.
+BANK_CAP = 8*3600  # the game's cap (src/ui/bank.ts BANK_CAP)
+_bank = {'keep': 0}
+async def bank(secs=BANK_CAP, keep=False):
+    """Top the bank up to `secs` banked seconds (__g().ui.bank.bank). keep=True keeps it there: play() and shop() top
+    it up again every step, so fast-forward never runs out (unlimited banked time). Returns the bank in seconds."""
+    _bank['keep'] = secs if keep else 0
+    return await pg.evaluate("n=>{const b=__g().ui.bank;b.bank=Math.max(b.bank,n);return b.bank}", secs)
+async def _topup():
+    if _bank['keep']: await pg.evaluate("n=>{const b=__g().ui.bank;if(b.bank<n)b.bank=n}", _bank['keep'])
+async def speed(n):
+    """Set fast-forward to ×n (1, 2, 5 or 20) the way a player does: tap the bank chip (#bankBtn) until it reads ×n.
+    Needs a bank (bank() first) and a room that runs itself (before that the game keeps ×1 and says so in a toast).
+    Returns {'speed': chosen, 'live': running now (×1 while the game holds it: a sheet, an event, a crunch)}."""
+    await _topup()
+    for _ in range(8):
+        if await _answer(): print('speed: the ending is up; tap Keep going first'); return {'speed': None, 'live': None}
+        g = await pg.evaluate("()=>{const g=__g();return {speed:g.speed,live:g.live,locked:!g.s.st.some(x=>x.auto>0)}}")
+        if g['speed'] == n or g['locked']: break
+        await pg.wait_for_timeout(300)  # the chip shows within a UI tick of the bank filling
+        if not await _tap('#bankBtn'): continue  # a story sheet came up over it: answer it and tap again
+        await pg.wait_for_timeout(100)
+    g = await pg.evaluate("()=>{const g=__g();return {speed:g.speed,live:g.live,locked:!g.s.st.some(x=>x.auto>0)}}")
+    if g['locked']: print('speed: the bank is locked until a room runs itself')
+    return {'speed': g['speed'], 'live': g['live']}
+async def load(code):
+    """Load a save in place, as Import save does: a save code (RCS1.…) or a save's JSON, such as the output of
+    `node src/sim/state.ts <minutes>`. Raises with the game's reason if it is refused."""
+    why = await pg.evaluate("c=>importSave(c)", code)
+    if why: raise RuntimeError('save refused: ' + why)
+    _ending['seen'] = await pg.evaluate("()=>__g().s.ended")  # a save past the ending doesn't show it again
 # PRICE: the log10 of the first "$<number><suffix>" in a text, read with the game's own suffix table (window.SUF, set
 # under __test) and its e-notation past it; null with no price; throws on a suffix the table doesn't have, so a
 # change to the game's numbers can't make the shopper misread prices silently. test.py checks it against fmt().
@@ -28,8 +108,10 @@ PRICE = r"""(t)=>{const m=t.match(/\$([0-9.]+)(e\d+|[A-Za-z]+)?/);if(!m)return n
 MONEY = "(()=>{const c=__g().s.c;return typeof c==='number'?Math.log10(c):c.log10()})()"  # log10 of the money
 async def shop():
     bought=[]
+    if await _held(): return bought  # a story sheet is up: play() or the player answers it first
     rooms=await pg.evaluate("()=>visibleRooms().map(v=>[v.id,v.site])")
     for rid,site in rooms:
+        if await _held(): break
         await pg.evaluate(f"()=>{{const id='{rid}';{'openSite(id)' if site else 'openRoom(id)'}}}"); await pg.wait_for_timeout(100)
         btns=await pg.evaluate("()=>{const price="+PRICE+";return [...document.querySelectorAll('#sheet button')].map((b,i)=>{b.dataset.pt=i;return b}).filter(b=>!b.disabled&&!b.classList.contains('x')&&!/Reset|notes|Stats|How it works|bench|crawler/i.test(b.textContent)).map(b=>{const t=b.innerText.replace(/\\n/g,' ');return {i:b.dataset.pt,t:t.slice(0,50),cost:price(t)}})}")
         money=await pg.evaluate("()=>{window.__m0=__g().s.c;window.__sh0=document.getElementById('sheet').innerText;return "+MONEY+"}")
@@ -39,10 +121,11 @@ async def shop():
             await pg.click(f"#sheet button[data-pt='{b['i']}']"); await pg.wait_for_timeout(120)
             # bought if the money fell, or (late on, when a price is lost in the money's precision) the sheet changed
             if await pg.evaluate("()=>{const c=__g().s.c;return (typeof c==='number'?c<window.__m0:c.lt(window.__m0))||document.getElementById('sheet').innerText!==window.__sh0}"): bought.append(f"{rid}: {b['t']}")
+        if await _held(): break  # the ending (or an era) took the sheet's place: leave it up
         await pg.evaluate("()=>closeSheet()"); await pg.wait_for_timeout(60)
     return bought
 async def status():
     return await pg.evaluate("""()=>{const g=__g(),s=g.s,G=g.derive(s);return `t=${(s.t/60).toFixed(1)}m $${fmt(s.c)} inc ${fmt(G.income)} T ${fmt(G.T)} built ${built(s).length} auto ${s.st.map(x=>x.auto).join('')} racks ${s.racks} gens ${s.gens} chill ${s.chillers} data ${fmt(s.data)}/${fmt(G.dCap)} dIn ${fmt(G.dSupply)} dNeed ${fmt(G.dNeed)} E ${fmt(G.eDemand)}/${fmt(G.eSupply)} W ${fmt(G.wDemand)}/${fmt(G.wSupply)} judged ${(G.share*100|0)}% cr ${G.computeRatio.toFixed(2)} lic ${s.licenses} cur ${s.curators} rooms ${Object.keys(s.rooms).join(',')}`}""")
 async def toasts():
     return await pg.evaluate("()=>[...document.querySelectorAll('.toast')].map(x=>x.innerText)")
-globals().update(play=play,shop=shop,status=status,toasts=toasts)
+globals().update(play=play,shop=shop,status=status,toasts=toasts,bank=bank,speed=speed,load=load)

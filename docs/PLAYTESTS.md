@@ -19,16 +19,46 @@ npm run playtest &
 tools/playtest/run.sh <<'PY'
 exec(open('tools/playtest/helpers.py').read(), globals())
 await pg.get_by_text('Start', exact=True).click()
-await play(60)            # grade for a minute at 85% accuracy
+await play(60)            # grade for a minute at 85% accuracy, in whatever bench mode the game is in
 print(await shop())       # buy like a sensible player
 print(await status())
 await pg.screenshot(path='tests/out/shot.png')
 PY
 ```
 
+The helpers (`tools/playtest/helpers.py`):
+
+| Helper | What it does |
+|---|---|
+| `play(secs, acc=.85, gap=3000)` | Grades for `secs` real seconds by tapping Hack or Real on every card in the stack, right `acc` of the time (from the hidden truth), in every bench mode: A (one card), B2 and B3 (two or three) and C (the Machine's verdicts). Opens a closed bench, closes a room sheet, taps Continue on a story sheet (an era, the Machine) after printing its title. Stops at the ending and leaves it up. Returns `{'rounds', 'modes', 'stories', 'ending'}`. |
+| `shop()` | Opens every visible room's sheet and buys its cheapest affordable thing. It never closes or covers a story sheet: with one up it does nothing, so the ending stays on screen. |
+| `bank(secs=8h, keep=False)` | Tops the banked time (`__g().ui.bank.bank`) up to `secs`. `keep=True` is the founder's unlimited bank: `play()`, `shop()` and `speed()` top it up again every step. |
+| `speed(n)` | Sets fast-forward to ×n (1, 2, 5, 20) as a player does, by tapping the bank chip until it reads ×n. Needs banked time and a room that runs itself (before that the game holds ×1). Returns `{'speed', 'live'}`: `live` is ×1 while the game holds it (a sheet, an event, a crunch). |
+| `load(code)` | Import save, in place: a save code or a save's JSON, such as `node src/sim/state.ts <minutes>`'s output. |
+| `status()`, `toasts()` | A one-line summary of the economy; the toasts on screen. |
+
+The founder plays with unlimited banked time, at the speed a player would choose. A session from a sim save to the ending, through every bench mode (`test.py` checks the pieces: `play()` in modes A, B2, B3 and C for 60 s each, and `shop()`, `speed()` and `play()` leaving the ending up):
+
+```
+node src/sim/state.ts 12 > /tmp/s12.json; node src/sim/state.ts 90 > /tmp/s90.json; node src/sim/state.ts 260 > /tmp/s260.json
+tools/playtest/run.sh <<'PY'
+exec(open('tools/playtest/helpers.py').read(), globals())
+await pg.get_by_text('Start', exact=True).click(); print(await play(20))   # mode A
+await load(open('/tmp/s12.json').read()); print(await play(20))          # B2
+await load(open('/tmp/s90.json').read()); print(await play(20))          # B3
+await load(open('/tmp/s260.json').read())                                 # the Machine: C
+await bank(keep=True); print(await speed(20))
+for i in range(20):
+    r = await play(15)
+    if r['ending']: break                                                 # the ending stays up
+    print(await shop())
+await pg.screenshot(path='tests/out/ending.png')
+PY
+```
+
 To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save. A save code from the menu (Export save), or a fixture's JSON, loads in a running playtest page with `await pg.evaluate("c=>importSave(c)", code)` (it returns the reason if the code is refused). Import takes the lab as it stands, as a reload does: beats, level-ups, notes, milestones, data halls and hardware the loaded save already has are marked seen quietly, so a sim save from `node src/sim/state.ts <minutes>` replays no old hint (`test.py`: `import`; the founder saw every early hint replay during the Machine, review of 21 Dec, 18:11).
 
-Banked time: the page banks the time since `ui.bank.lastSeen` (or, for older saves, `recursive-v5-t`). To give a playtest a bank, set `recursive-v5-t` to some hours ago in the init script; `setSpeed(20)` (a test hook) fast-forwards.
+Banked time: the page banks the time since `ui.bank.lastSeen` (or, for older saves, `recursive-v5-t`). In a running page, `bank()` and `speed(n)` give a playtest a bank and spend it like a player. Before load, set `recursive-v5-t` to some hours ago in the init script; `setSpeed(20)` (a test hook) sets the speed without the tap.
 
 ## Playtest log
 
