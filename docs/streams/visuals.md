@@ -83,6 +83,8 @@ that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanke
   by rail"). A commuter train runs when four or more staff start work at once (hires or a shift starting). The track is
   scenery; trains run only on those causes. `ui_check` checks both causes and that no freight runs without racks.
 - Inside, the run carts now ride a narrow track laid from each room whose agents send runs to the grading office.
+  **Removed (owner, 21 Dec 2026):** the track inside the lab is gone; the carts roll along the corridor floor. No
+  trains or track inside the lab.
 - The note line floats at the top edge of the map window instead of taking a row of the column, so the window is 50 px
   taller; the 200 minute lab now fits whole. Crunch and the bank sit under it. The zoom buttons are a slim pill at the
   bottom left (28 px drawn, 48 px to the finger), lifted above the bench when it is open.
