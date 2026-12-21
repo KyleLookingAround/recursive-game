@@ -11,7 +11,8 @@ gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves thr
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
-whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, early room names under 11 px on screen, and rain
+whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, early room names under 11 px on screen (the 12
+minute lab is three columns wide now: its names grow, see below), and rain
 drawn when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
 that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
 
@@ -189,6 +190,33 @@ of the campus, seen by panning. Do not bring trains into the lab view.
   once and later plots never rescale.
 - Screens: `sketches/shots/camera-early-lab.png` and `camera-early-lab-bench.png` (a live play at 2 min),
   `camera-early-lab-3min-bench.png`, `camera-data-plot-bench.png`, `camera-90min-map-bar.png`.
+
+### Room names stay readable when the lab widens (21 Dec 2026)
+
+- The opening moved (server-room plot at 6 min, second training room at 8), so the third column is open by 12 min and
+  the camera's once-only zoom out (1.30 to 0.86) drew the 12 minute lab's names at 7.7 px. The camera still zooms out
+  (the whole lab stays on one screen, nothing to pan for); the names grow instead.
+- Room names, the server room's gen tag and plot titles are drawn at a size that stays `LABEL_PX` (11.5 px) on screen at
+  the auto camera's scale (`setLabelScale` and `LABEL` in `paint.ts`, set by `drawLab` as the scale glides, so the
+  names hold their screen size through the zoom). At 1.30 or above nothing changes (9 px world). A pinch zoom scales
+  them with the map. `clearOfOverlays` sizes their bands by the same growth.
+- Names are drawn after the people and the traffic (`drawNames` in `rooms.ts`), each on a dark tag (void at 75%) in
+  the room's bottom-left corner, so desks, robots and walkers pass under them instead of overprinting them. The gen tag
+  falls back to its base size, then drops its dot, to stay inside the server room's wall.
+- A training room's robot count ("×42") moved up beside the robots' top row, so the longer names never run into it.
+- When no camera top clears every name (the bottom row's names would sit across the map bar's edge), the camera may
+  now hang the lab up to 1.5 tiles lower rather than lift its top row under Crunch and the bank chip: the bigger
+  names did that on the 90 minute lab until this.
+- Considered: keeping 1.30 and panning (a third of the lab off screen from 8 min on, and a sideways pan each time the
+  game points at a plot); a layout with the third column below (moves every plot, campus line and route). Both lose
+  more than tags over the desks' bottom edge.
+- `ui_check` (overlays): the 12 minute lab's names are 11.4 px (were 7.7); every save's names and plot titles clear
+  the overlays. The EARLY list ('fresh', 'save6m', 'save12m') no longer means "the two-column lab": 12 min is three
+  columns now. It still guards the early saves the round 5 panel read.
+- Goldens re-accepted after looking: every lab golden (names on tags, larger from 12 min on), the servers sheet and the
+  ending (the lab behind them).
+- Screens: `sketches/shots/camera-12min-before.png`, `camera-12min-after.png` (bench closed) and
+  `camera-12min-after-bench.png`; `camera-90min-names.png`.
 
 ### Weather from the rules (R14, 21 Dec 2026)
 

@@ -4,7 +4,7 @@ import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { FONT, alpha } from './paint.ts';
+import { FONT, LABEL, alpha } from './paint.ts';
 import { LAY, TS, doorOf, roomName, siteCost, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
@@ -33,7 +33,14 @@ export function wall(c: Ctx,r: Plot,id: string,lit: boolean){const X=r.x*TS,Y=r.
   c.strokeStyle='rgba(255,255,255,.025)';c.lineWidth=1;for(let i=1;i<r.w;i++){c.beginPath();c.moveTo(X+i*TS,Y);c.lineTo(X+i*TS,Y+H);c.stroke();}for(let j=1;j<r.h;j++){c.beginPath();c.moveTo(X,Y+j*TS);c.lineTo(X+W,Y+j*TS);c.stroke();}
   const d=doorOf(id),dx=d.x*TS,top=LAY[id].door==='top',glass=id==='grading';c.strokeStyle=lit?OR:glass?alpha('slate',.42):WALL;c.lineWidth=glass?3:2;c.beginPath();
   if(top){c.moveTo(dx-10,Y);c.lineTo(X,Y);c.lineTo(X,Y+H);c.lineTo(X+W,Y+H);c.lineTo(X+W,Y);c.lineTo(dx+10,Y);}else{c.moveTo(dx+10,Y+H);c.lineTo(X+W,Y+H);c.lineTo(X+W,Y);c.lineTo(X,Y);c.lineTo(X,Y+H);c.lineTo(dx-10,Y+H);}c.stroke();if(glass)glassFrame(c,X,Y,W,H,dx,top);
-  c.font=FONT.label;c.fillStyle=MU;c.textAlign='left';c.fillText(roomName(id).toLowerCase(),X+4,Y+H-4);}
+}
+/** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
+   bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
+export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
+  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,H=r.h*TS,t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
+    c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=MU;c.fillText(t,X+4,Y+H-4);
+    if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10);c.font=LABEL.name;}}}
+const NAME_TAG=alpha('void',.75);
 /** The grading office is glass: a pale pane on every wall, steel posts each tile, and a thin glint along the inside. */
 function glassFrame(c: Ctx,X: number,Y: number,W: number,H: number,dx: number,top: boolean){
   c.strokeStyle=alpha('white',.16);c.lineWidth=.6;c.strokeRect(X+2,Y+2,W-4,H-4);
@@ -62,10 +69,10 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
   if(v.site){c.setLineDash([4,4]);c.strokeStyle=s.c.gte(siteCost(id))?OR:COL.rule;c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
-    c.textAlign='center';c.font='600 9px Inter,sans-serif';c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2);c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9);c.textAlign='left';return;}
+    const lk=LABEL.k;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const k=id[0]==='s'&&id.length===2?+id[1]:-1;wall(c,r,id,k>=0&&mon[k].flash>0);
   if(k>=0){drawTraining(c,r,k,now,G.computeRatio);return;}
-  if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);drawGenTag(c,rackSt.gen);}
+  if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){const n=Math.min(9,s.gens);for(let i=0;i<n;i++){const gx=X+16+(i%5)*25,gy=Y+20+((i/5)|0)*28;c.strokeStyle=COL.rule;c.lineWidth=1.2;c.beginPath();c.arc(gx,gy,9,0,7);c.stroke();c.save();c.translate(gx,gy);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*7,Math.sin(b*2.09)*7);}c.stroke();c.restore();}
     const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}
   else if(id==='grading'){spotsOf('grading').forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<s.graders,false));
