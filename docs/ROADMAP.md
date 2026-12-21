@@ -64,6 +64,7 @@ From `docs/playtests/round5-summary.md`:
 ## Round 6 fixes, balance and content (`docs/playtests/round6-mid.md`)
 
 - **2. Block towers' honest runs overhang (must-fix):** done. An honest block is now no wider than the one below and sits within its edges (`gen` in `src/ui/tasks/tower.ts`), so honest towers obey "every block must rest fully on the one below" exactly; the overhang and gap cheats still break it. Same number of random draws, so nothing else moves. Guard: `tests/tower.test.ts` (2,000 honest towers rest fully; every overhang and gap cheat does not).
+- **4. "Not enough compute to review it.":** done. The proposal and shortcut events say what they cost: income ("Reviewing it properly takes 30 seconds of income"), the button carries the price ("Review it · $590K"), and the refusal says money. Left unanswered, the card takes its default only if the lab can pay for it, otherwise the first choice it can afford (`endEvent` in `src/ui/events.ts`), so an unanswered proposal no longer ends in a refusal. Spare GPUs' toast says what the gift is worth. Guard: `tests/content.test.ts` fails if an event that spends income calls it compute.
 
 ## Backlog (rough priority)
 

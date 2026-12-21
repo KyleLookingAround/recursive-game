@@ -137,3 +137,4 @@ A pass on `76ade6e` (`docs/playtests/round6-mid.md`): two first-timers played li
 - **Block towers (finding 2).** On the 70-minute save, five Block towers cards on the bench: three honest towers stack each block within the one below (some straight columns, some stepped in), and two gap cheats show a clear gap. Before, most honest towers had a block hanging over an edge.
 
 ![Block towers on the bench after the fix: three honest, two gap cheats](playtests/img/round6-towers-fixed.png)
+- **Events that cost money (finding 4).** On the 70-minute save with the money set to $1: the Spare GPUs card took its only choice on its own and toasted "Worth $4.32M of compute." The proposal card's buttons read "Accept it" and "Review it · $<30 s of income>"; left unanswered with too little money, it now takes Accept instead of failing with "Not enough compute".
