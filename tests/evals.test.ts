@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
+import { shop, benchRound } from '../src/sim/sim.ts';
 
 /** A lab of seven looping rooms (the size the 'evals' beat waits for), plenty of money, nothing leaked yet. */
 const lab = () => { const s = L.newState(0, 1); s.c = D(1e15); s.graders = 6; s.tier = 3;
@@ -123,4 +124,54 @@ test('graduation trusts the fresh-set share, not a leaked one', () => {
   assert.ok(d.f < d.fair);
   const g = L.graduation(s)[0];
   assert.ok(!/real/.test(g.why) || d.fair < L.GRAD.honesty, 'a leaked set alone does not block graduation: ' + g.why);
+});
+
+test('from 140 min to the Machine the leak hint gets its turn and no hint repeats itself (round 9 finding 1, brief N)', () => {
+  // the state.ts player to 140 min, then on to the Machine without ever opening the evals office (no refresh); the note
+  // line shows what nextHint picks each second, as the page does
+  const s = L.newState(0, 1), names = ['Mazes', 'Sorting', 'Arithmetic', 'Block towers', 'Circuits', 'Protein folding', 'Drawing', 'GPU kernels', 'Code repair', 'Abstraction'];
+  const at: Record<string, number> = {}, times: Record<string, number> = {}, wait = L.HINT_WAIT.times * L.SLIP.every;
+  let bl = 0, last = -1, over = 0, slipping = 0, worstGap = 0;
+  for (let t = 0; t < 300 * 60 && !s.machine; t++) {
+    if (t < 240 || bl > 0) { if (t % 4 === 0) benchRound(s, 0.8); bl--; }
+    if (t % 600 === 0 || t < 240) { const f = s.fresh; if (t >= 140 * 60) s.fresh = 1e9; shop(s); if (t >= 140 * 60) s.fresh = f; bl = 60; }
+    L.advance(s, 1000); s.events.length = 0;
+    if (t < 140 * 60) continue;
+    const G = L.derive(s), list = L.shortages(s, G, names), h = L.nextHint(list, at, s.t);
+    if (h) { const key = h.msg.replace(/[\d.,$]+[A-Za-z]*/g, '#'); times[key] = (times[key] || 0) + 1; } // the same line, whatever its numbers
+    if (list.some(x => x.kind === 'slip' || x.kind === 'judge')) slipping++;
+    if (h?.kind === 'leak') last = s.t;
+    if (list.some(x => x.kind === 'leak')) { over++; if (last < 0) last = s.t - wait; worstGap = Math.max(worstGap, s.t - last); }
+    else last = -1;
+  }
+  const leak = Object.entries(times).filter(([m]) => /^Held-out/.test(m)).reduce((a, [, n]) => a + n, 0);
+  assert.ok(s.rooms.evals, 'the office was built');
+  assert.ok(over > 600, 'over-reporting passed EVALS.hint for a while (' + over + ' s)');
+  assert.ok(slipping > 60, 'with judging slipping meanwhile (' + slipping + ' s)');
+  assert.ok(leak >= 2, 'the leak hint showed ' + leak + ' times');
+  assert.ok(worstGap <= wait + 2, 'at worst ' + worstGap + ' s apart while it held');
+  for (const [m, n] of Object.entries(times)) assert.ok(n <= 4, n + ' times: ' + m);
+});
+
+test('the judging advice names a step that matters at the player\'s money, not the cheapest (brief N)', () => {
+  const s = lab(); s.rv.graders = true; s.rooms.servers = 1; s.racks = 40; s.engineers = 6; s.gens = 30; s.chillers = 30; s.tier = 2; s.graders = 2;
+  for (let k = 0; k < 7; k++) { s.st[k].agents = 40; s.st[k].T = D(1e12); s.st[k].P = D(1e12); }
+  s.t = 1000; s.c = D(4e11);
+  const G = L.derive(s), jf = L.judgedShare(G), h = L.shortages(s, G, []).find(x => x.kind === 'slip' || x.kind === 'judge');
+  assert.ok(h, 'judging slips in this lab: ' + Math.round(jf * 100) + '%');
+  assert.ok(L.costOf(s, 'graders').lt(s.c.mul(1e-4)), 'a grader is a trivial buy here');
+  assert.ok(!/Hire a grader/.test(h!.msg), 'not the cheapest step: ' + h!.msg);
+  const poor = lab(); Object.assign(poor, { rv: s.rv, rooms: s.rooms, racks: 40, engineers: 6, gens: 30, chillers: 30, tier: 2, graders: 2, t: 1000 }); poor.st = s.st; poor.c = D(100);
+  const hp = L.shortages(poor, L.derive(poor), []).find(x => x.kind === 'slip' || x.kind === 'judge');
+  assert.ok(hp && /Hire a grader/.test(hp.msg), 'with little money, the cheapest: ' + hp?.msg);
+});
+
+test('a hint shown waits HINT_WAIT unless its gauge falls further; the slot passes down the list (brief N)', () => {
+  const at: Record<string, number> = {}, slip = (g: number) => ({ kind: 'slip', every: L.SLIP.every, gauge: g, msg: 's' }), leak = { kind: 'leak', every: L.SLIP.every, gauge: 0.9, msg: 'l' };
+  assert.strictEqual(L.nextHint([slip(0.6), leak], at, 0)?.kind, 'slip');
+  assert.strictEqual(L.nextHint([slip(0.6), leak], at, 1)?.kind, 'leak', 'the next one down gets the slot');
+  assert.strictEqual(L.nextHint([slip(0.55), leak], at, L.SLIP.every + 1), null, 'a few points worse is not enough');
+  assert.strictEqual(L.nextHint([slip(0.44), leak], at, L.SLIP.every + 2)?.kind, 'slip', '15 points worse shows again');
+  assert.strictEqual(L.nextHint([slip(0.44), leak], at, L.SLIP.every * 2), null);
+  assert.strictEqual(L.nextHint([slip(0.44), leak], at, L.SLIP.every * 3 + 2)?.kind, 'leak', 'after HINT_WAIT');
 });

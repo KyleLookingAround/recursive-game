@@ -1436,6 +1436,42 @@ async def evals_office(browser, saves):
     if [r[:2] for r in before] != [r[:2] for r in after]:
         out.append(f'evals office: refreshing the worst row moved the rows (top, height) {[r[:2] for r in before]} -> {[r[:2] for r in after]}')
     await p.ctx.close()
+    # round 9, finding 1: the leak hint leads to the office. Its toast leaves the auto camera in the lab (MAP rule 3),
+    # but a tap on it opens the office's sheet with the office in view across the road, and it stays in view after
+    p = await open_page(browser, None, saves[190], True)
+    await p.ev("()=>__hint(\"Held-out tests have leaked: 12% of judged progress is the model remembering answers. Refresh Mazes's held-out set in the evals office ($3.20B).\")")
+    for _ in range(40):
+        await p.step(15)
+        if await p.ev("()=>__tapId()") == 'evals': break
+    if await p.ev("()=>__tapId()") != 'evals': out.append(f'evals office: the leak hint toast is not a button for the office ({await p.ev("()=>__tapId()")})')
+    else:
+        await p.step(60)
+        if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the leak hint toast alone pulled the camera across the road')
+        tb = await p.ev(TOAST); await p.page.touchscreen.tap(tb[0] + tb[2] / 2, tb[1] + tb[3] / 2); await p.step(60)
+        sh = await p.ev("()=>__sheetOf()")
+        if not sh or sh.get('id') != 'evals': out.append(f'evals office: a tap on the leak hint opened {sh}, not the office')
+        elif not inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0):  # under its sheet, as a lab room is under its own
+            out.append(f'evals office: the camera did not cross the road when the leak hint was tapped {[round(v) for v in await room_rect(p, "evals")]}')
+        await p.ev("()=>closeSheet()"); await p.step(30)
+        if not await whole_in_view(p, 'evals'): out.append('evals office: the office is not in view when its sheet closes after the hint')
+    await p.ctx.close()
+    # and the edge badge leads there while a set is past EVALS.warn: "leak", a tap shows the office, Fit comes home and
+    # the badge rests until another set crosses the line
+    o = json.loads(saves[190]); o['s']['c'] = '1'
+    p = await open_page(browser, None, json.dumps(o), False)
+    await p.ev("()=>{const s=__g().s;s.leak=s.leak.map((v,i)=>s.st[i].built?0.1:0);const k=s.st.findIndex(x=>x.built);s.leak[k]=0.9;return k}")
+    await p.step(120)
+    e = await p.ev(EDGE)
+    if not e or await p.ev("()=>__edge()") != 'evals' or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
+        out.append(f'evals office: no "leak" edge badge to the office with a set past EVALS.warn ({await p.ev("()=>__edge()")})')
+    else:
+        await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(120)
+        if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the leak badge did not show the office')
+        await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
+        if await p.ev("()=>__edge()") == 'evals': out.append('evals office: the leak badge came back after it was followed')
+        await p.ev("()=>{const s=__g().s;const k=s.st.findLastIndex(x=>x.built);s.leak[k]=0.9}"); await p.step(120)
+        if await p.ev("()=>__edge()") != 'evals': out.append('evals office: no leak badge when a second set crossed EVALS.warn')
+    await p.ctx.close()
     print('ui evals office ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
@@ -1472,7 +1508,7 @@ async def grad_badge(browser, saves):
             r = await p.ev(ROOMRECT, box)
             if not inside(r, await p.ev(VISIBLE)) or clear_of(r, [o for o in await p.ev(OVERLAYS) if o[0] != 'HUD'], ''):
                 out.append(f'{where}: a tap on the badge did not show the graduated thing whole {[round(v) for v in r]}')
-            if await p.ev(EDGE): out.append(f'{where}: the badge stays after the graduated thing was seen')
+            if await p.ev("()=>__edge()") == f'g{k}': out.append(f'{where}: the badge stays after the graduated thing was seen')  # (the evals office's "leak" badge may follow it)
             await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
             if await p.ev("()=>__g().cam.user"): out.append(f'{where}: Fit did not bring the camera home')
             if await p.ev(EDGE) and await p.ev("()=>__edge()") == f'g{k}': out.append(f'{where}: the badge came back after the thing was seen')
@@ -1535,7 +1571,7 @@ async def grad_badge(browser, saves):
                 out.append(f'{where}: still new after the menu closed, with no badge to it ({await p.ev("()=>__edge()")})')
             else:
                 e = await p.ev(EDGE); await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(120)
-                if (await p.ev("()=>__gradMap()"))['fresh'][k] or await p.ev(EDGE): out.append(f'{where}: the badge stays after a tap')
+                if (await p.ev("()=>__gradMap()"))['fresh'][k] or await p.ev("()=>__edge()") == f'g{k}': out.append(f'{where}: the badge stays after a tap')
         await p.ctx.close()
         return out
     got = await asyncio.gather(booth(False), booth(True), every(False), every(True), covered())

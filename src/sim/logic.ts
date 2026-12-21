@@ -588,7 +588,37 @@ export function hudShown(s: State) {
 /** One shortage and an action the player can take now (unlocked; with its price). Most urgent first. */
 /** A hint for the note line: what holds the lab back, or (kind 'goal', only when nothing does) what to save for next.
  *  `every`: seconds before the same kind may show again (the page's default is 120). */
-export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'leak' | 'goal'; msg: string; every?: number; }
+export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'leak' | 'goal'; msg: string; every?: number;
+  /** For a hint that would repeat while a lasting state holds (judging, the leak): how well it stands, 0..1, lower worse.
+   *  Once shown, such a hint waits HINT_WAIT.times × SLIP.every unless this falls HINT_WAIT.fall further (brief N). */
+  gauge?: number; }
+/** Brief N (founder review of 21 Dec, 20:00: 14 of 14 note lines were the same judging hint): a hint with a gauge waits
+ *  this many SLIP.every after it shows, unless its gauge has fallen `fall` further since. */
+export const HINT_WAIT = { times: 3, fall: 0.15 };
+/** The share of generated runs that are judged (the "judged" gauge). */
+export const judgedShare = (G: Derived) => G.genTotal > 0 ? G.sd.reduce((a, d) => a + (d ? d.judged : 0), 0) / G.genTotal : 1;
+/** The judging step to name: of the steps the player can take and afford now, the one that raises the judged share
+ *  most (a cheaper one when it does nearly as much); the cheapest step when none is affordable. Never a trivial buy
+ *  because it is cheapest (brief N: "Hire a grader ($2.75K)" with $400B in hand). Each step is tried on the state and
+ *  undone. */
+function judgeAdvice(s: State, jf: number, can: (id: string) => boolean, price: (id: string) => string): string | null {
+  const steps: [string, string, string][] = [['graders', 'Hire a grader', ' in the grading office'], ['gradingRoom', 'Expand the grading office', ''], ['tier', 'Adopt ' + TIERS[s.tier + 1]?.name, ' in the grading office'], ['bots', 'Deploy an automated grader', ' in the grading office']];
+  const open = steps.filter(([id]) => can(id));
+  if (!open.length) return null;
+  const key = [s.graders, s.rlvl.grading, s.tier, s.bots || 0, s.racks, s.gpu || 0, built(s).length, Math.floor(Math.log10(Math.max(1, s.c.toNumber()))), Math.floor(s.t / 30)].join();
+  if (adviceMemo.key !== key) {
+    const none = null as unknown as Station, snap = [s.graders, s.rlvl.grading, s.tier, s.bots] as const;
+    const gain = (id: string) => { BUY[id].buy(s, none); const g = judgedShare(derive(s)) - jf; [s.graders, s.rlvl.grading, s.tier, s.bots] = snap; return g; };
+    const rich = open.filter(([id]) => s.c.gte(costOf(s, id)));
+    let best: [string, string, string] | null = null, bg = -1;
+    if (rich.length) for (const st of rich.sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))) { const g = gain(st[0]); if (g > bg * 1.25 + 1e-6) { bg = g; best = st; } }
+    else best = open.sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))[0];
+    adviceMemo.key = key; adviceMemo.id = best ? best[0] : '';
+  }
+  const st = open.find(x => x[0] === adviceMemo.id) || open[0];
+  return st[1] + ' (' + price(st[0]) + ')' + st[2] + '.';
+}
+const adviceMemo = { key: '', id: '' };
 /** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
 export const SLIP = { below: 0.75, rooms: 3, every: 300 };
 /** `names`: the training rooms' names, for the next-goal hint (the page passes them; the rules don't hold them). */
@@ -619,16 +649,14 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
       [can('serverRoom'), 'Expand the server room (' + price('serverRoom') + ') for more racks.'], [can('gpu'), 'Buy newer GPUs (' + price('gpu') + ').']);
     out.push({ kind: 'compute', msg: 'Agents are waiting for compute. ' + (m || 'Deploy fewer agents until there is compute for them.') });
   }
-  const jf = G.genTotal > 0 ? G.sd.reduce((a, d) => a + (d ? d.judged : 0), 0) / G.genTotal : 1;
+  const jf = judgedShare(G);
   if (jf < 0.45 && s.t > 600) {
-    const m = first([can('graders'), 'Hire a grader (' + price('graders') + ').'], [can('bots'), 'Deploy an automated grader (' + price('bots') + ').'], [can('tier'), 'Adopt ' + TIERS[s.tier + 1]?.name + ' (' + price('tier') + ').'],
-      [can('gradingRoom'), 'Expand the grading office (' + price('gradingRoom') + ').']);
-    out.push({ kind: 'judge', msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
+    const m = judgeAdvice(s, jf, can, price);
+    out.push({ kind: 'judge', gauge: jf, msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
   } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {
-    // judging slips quietly long before most runs go unchecked (round 6, finding 8): name the cheapest step that judges more
-    const steps: [string, string][] = [['graders', 'Hire a grader'], ['gradingRoom', 'Expand the grading office'], ['tier', 'Adopt ' + TIERS[s.tier + 1]?.name], ['bots', 'Deploy an automated grader']];
-    const best = steps.filter(([id]) => can(id)).sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))[0];
-    out.push({ kind: 'slip', every: SLIP.every, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (best ? best[1] + ' (' + price(best[0]) + ')' + (best[0] === 'gradingRoom' ? '.' : ' in the grading office.') : 'Grade on the bench: every call you make counts.') });
+    // judging slips quietly long before most runs go unchecked (round 6, finding 8): name the step that judges most for the money
+    const m = judgeAdvice(s, jf, can, price);
+    out.push({ kind: 'slip', every: SLIP.every, gauge: jf, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (m || 'Grade on the bench: every call you make counts.') });
   }
   if (G.collapse > 0.4) {
     const m = first([can('license'), 'License a dataset (' + price('license') + ').'], [can('curators'), 'Hire a data curator (' + price('curators') + ').']);
@@ -637,10 +665,24 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   if (G.over > EVALS.hint && s.fresh < 0) { // held-out sets have leaked (EVALS): name the set worth refreshing, or the office
     const k = worstLeak(s, G), m = s.rooms.evals ? (k >= 0 ? 'Refresh ' + (names?.[k] || 'the worst') + '\'s held-out set in the evals office ($' + fmt(refreshCost(s)) + ').' : null)
       : roomAvail(s, 'evals') ? 'Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' : null;
-    if (m) out.push({ kind: 'leak', every: SLIP.every, msg: 'Held-out tests have leaked: ' + Math.round(G.over * 100) + '% of judged progress is the model remembering answers. ' + m });
+    if (m) out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - G.over, msg: 'Held-out tests have leaked: ' + Math.round(G.over * 100) + '% of judged progress is the model remembering answers. ' + m });
   }
   if (!out.length) { const g = nextGoal(s, names); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
   return out;
+}
+/** The hint the note line shows now, from `shortages()`: the most urgent one whose own pause (`every`, else 120 s)
+ *  has passed since it last showed. A lasting shortage on its pause no longer keeps a quieter one off the line
+ *  (round 9, finding 1: with judging slipping from 140 min to the Machine the leak hint never showed). `at`: when
+ *  each kind last showed (seconds of game time), and the gauge it showed at, updated for the one returned. A hint
+ *  with a gauge waits longer once shown (HINT_WAIT, brief N), so the slot passes down the list. */
+export function nextHint<H extends { kind: string; every?: number; gauge?: number }>(list: H[], at: Record<string, number>, t: number): H | null {
+  for (const h of list) {
+    const last = at[h.kind], g0 = at[h.kind + ':g'], pause = h.every ?? 120;
+    const ready = last == null || (h.gauge == null ? t - last >= pause
+      : t - last >= HINT_WAIT.times * SLIP.every || (t - last >= pause && g0 != null && h.gauge <= g0 - HINT_WAIT.fall));
+    if (ready) { at[h.kind] = t; if (h.gauge != null) at[h.kind + ':g'] = h.gauge; return h; }
+  }
+  return null;
 }
 /** The room whose leaked held-out set over-reports the most of the lab's progress (its leak × its share of the lab's
  *  real progress), or -1. Where a refresh does the most good: the evals office lists every set, this one first. */
