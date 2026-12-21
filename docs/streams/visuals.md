@@ -14,7 +14,7 @@ toast, a grader hint whose room stays out of view, bench results that colour any
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
-before the water gauge shows, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
+before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
 that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
@@ -416,6 +416,16 @@ did nothing with the bench open.
   bank chip, the zoom pill, the bench button or the bench; with a sheet open a toast ends above the sheet; panned so
   the top rows are under the HUD, no lab pixel is drawn above the window (215K were).
 - Shots: `sketches/shots/hud-clip-toast-slot-50min.png`, `toast-over-sheet.png`.
+
+### Round 6 fix 7a: rain reads as rain on the roof (21 Dec 2026)
+
+- The default camera shows almost only the roof, where rain was splash rings alone: grey rings that nobody read as
+  rain. The roof now gets short, thin streaks too (two a drop, a little dimmer and shorter than outside), each drop
+  ending in its splash ring. None crosses a room name or plot title: the world hands `weather.ts` the name bands each
+  frame (`nameBoxes`) and streaks and rings that would touch one are skipped. The drop pool and `G.rain` are as before.
+- `ui_check` (weather): on the 50 minute lab in the rain, bench closed, at least 20 streaks fall on the roof and none
+  crosses a name read from the canvas. Hook: `__roofRain`.
+- Shot: `sketches/shots/weather-rain-roof-25min.png`.
 
 ### Finding: frame spikes
 

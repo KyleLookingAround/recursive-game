@@ -26,7 +26,7 @@ import { drawPlant, plantState, stepPlant } from './plant.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState, stepFibre } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
-import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, rainState, showSky, stepWet } from './weather.ts';
+import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, setNameBoxes, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
 import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
@@ -261,7 +261,9 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   drawNames(c,V);drawGradFx(c);
   c.restore();
-  drawRain(c,G,dt,CW,CH,cam,view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
+  {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
+    for(const v of V){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
+  drawRain(c,G,dt,CW,CH,{x:zx,y:zy,s:zs},view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
   c.restore();}
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
@@ -296,4 +298,4 @@ const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);
 function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

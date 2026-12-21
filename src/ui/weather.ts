@@ -1,7 +1,7 @@
 // The weather on the map, drawn from the rules (`weather(s)` through derive: G.rain, G.heat, G.heatLoss, s.tanker).
 // Weather shows once the water gauge does (`showSky`). Rain falls as hard as G.rain, in the same tick the water gauge
-// rises by G.rainL: streaks outside the building in two depths, splash rings on its roof (so room names stay clear and
-// nothing reads as scratches), the lawns darken, puddles take the drops and the water tower's tank ripples. Nothing
+// rises by G.rainL: streaks outside the building in two depths, short streaks and splash rings on its roof (off the
+// room names, so they stay clear), the lawns darken, puddles take the drops and the water tower's tank ripples. Nothing
 // falls while G.rain is 0. A heatwave (G.heat) shimmers over the grounds and warms the light; the chillers dim and run hot by the share of their water it takes (G.heatLoss, 0 while a tanker is on
 // site). Fixed pools, no per-frame allocation.
 import { WEATHER } from '../sim/logic.ts';
@@ -51,23 +51,41 @@ export function drawWet(c: Ctx, G: Derived, now: number, x0: number, y0: number,
   }
 }
 
+/** Room names and plot titles in screen px (x, y, w, h each), set by the world each frame: rain on the roof keeps off
+   them, so a name is never crossed. */
+export const nameBoxes = new Float32Array(4 * 64); let nNames = 0;
+export function setNameBoxes(n: number) { nNames = Math.min(n, 64); }
+const segs = new Float32Array(8 * MAXR); let nSegs = 0; // the roof's streaks in the last frame, for checks
+const onName = (x: number, y: number) => {
+  for (let k = 0; k < nNames; k++) { const o = k * 4; if (x > nameBoxes[o] - 2 && x < nameBoxes[o] + nameBoxes[o + 2] + 2 && y > nameBoxes[o + 1] - 2 && y < nameBoxes[o + 1] + nameBoxes[o + 3] + 2) return true; }
+  return false; };
+
 /** The rain, in screen px (the camera and the map window place the roof). Outside it falls as streaks in two depths
-   (short, dim far ones and longer, brighter near ones); on the roof it lands as small splash rings rather than
-   streaks, so it never reads as scratches across the rooms. */
+   (short, dim far ones and longer, brighter near ones). The default camera shows almost only the roof, so the roof
+   gets rain too (Round 6: grey rings alone did not read as rain): short, thin streaks, a little dimmer than outside,
+   that end in a splash ring as each drop lands, and none across a room name or plot title (`nameBoxes`). */
 export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, cam: { x: number; y: number; s: number }, view: { x: number; y: number }) {
-  const n = rainDrops(sky ? G.rain || 0 : 0); drops = n; if (!n) return;
+  const n = rainDrops(sky ? G.rain || 0 : 0); drops = n; nSegs = 0; if (!n) return;
   const fall = H * 1.6 * dt, bx0 = (SPINE[0] * TS - 10 - cam.x) * cam.s + view.x, bx1 = (SPINE[1] * TS + 10 - cam.x) * cam.s + view.x;
   const by0 = (-TS - 2 - cam.y) * cam.s + view.y, by1 = (30 * TS + 2 - cam.y) * cam.s + view.y;
   for (let i = 0; i < n; i++) { ry[i] += rv[i] * fall / H; rx[i] += rv[i] * fall * SLANT / W; if (ry[i] > 1) { ry[i] -= 1.05; rx[i] = hash(i * 13 + (now32++ & 1023)); } if (rx[i] > 1) rx[i] -= 1; }
   const roof = (x: number, y: number) => x > bx0 && x < bx1 && y > by0 && y < by1;
-  for (let pass = 0; pass < 3; pass++) { // far streaks, near streaks, splashes on the roof
-    c.strokeStyle = pass === 0 ? alpha('silver', 0.26) : pass === 1 ? alpha('soft', 0.5) : alpha('silver', 0.34); c.lineWidth = pass === 1 ? 1.1 : 0.7; c.beginPath();
+  for (let pass = 0; pass < 4; pass++) { // far streaks, near streaks outside; streaks, then splashes, on the roof
+    c.strokeStyle = pass === 0 ? alpha('silver', 0.26) : pass === 1 ? alpha('soft', 0.5) : pass === 2 ? alpha('soft', 0.42) : alpha('silver', 0.34);
+    c.lineWidth = pass === 1 ? 1.1 : pass === 2 ? 0.9 : 0.7; c.beginPath();
     for (let i = 0; i < n; i++) {
       const x = rx[i] * W, y = ry[i] * H, near = i % 3 === 0;
       if (roof(x, y)) {
-        if (pass !== 2) continue;
-        const ph = (ry[i] * 7 + rv[i] * 3) % 1; if (ph > 0.35) continue; // each drop splashes for a moment, here and there
-        const r = 0.8 + ph * 9; c.moveTo(x + r, y); c.ellipse(x, y, r, r * 0.45, 0, 0, 7);
+        if (pass < 2) continue;
+        const ph = (ry[i] * 7 + rv[i] * 3) % 1; // each drop falls a while, then splashes for a moment, here and there
+        if (ph < 0.22) { if (pass !== 3) continue; const r = 0.8 + ph * 12; if (onName(x, y)) continue; c.moveTo(x + r, y); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); }
+        else if (pass === 2) for (let j = 0; j < 2; j++) { // two streaks a drop on the roof (the second half a screen off), so the shower reads
+          const sx = j ? ((rx[i] + 0.37) % 1) * W : x, sy = j ? ((ry[i] + 0.53) % 1) * H : y;
+          if (j && !roof(sx, sy)) continue;
+          const l = (near ? 11 : 7) * rv[i], x1 = sx - l * SLANT, y1 = sy - l;
+          if (onName(sx, sy) || onName(x1, y1) || onName((sx + x1) / 2, (sy + y1) / 2)) continue;
+          c.moveTo(sx, sy); c.lineTo(x1, y1); const o = nSegs++ * 4; segs[o] = sx; segs[o + 1] = sy; segs[o + 2] = x1; segs[o + 3] = y1;
+        }
       } else {
         if (pass !== (near ? 1 : 0)) continue;
         const l = (near ? 15 : 7) * rv[i]; c.moveTo(x, y); c.lineTo(x - l * SLANT, y - l);
@@ -76,6 +94,8 @@ export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, c
     c.stroke();
   }
 }
+/** For checks: the streaks drawn on the roof in the last frame, [x0, y0, x1, y1] in screen px. */
+export function roofStreaks() { const out: number[][] = []; for (let k = 0; k < nSegs; k++) out.push(Array.from(segs.subarray(k * 4, k * 4 + 4))); return out; }
 let now32 = 0;
 
 /* ---- heat ---- */

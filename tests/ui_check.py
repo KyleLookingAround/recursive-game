@@ -880,6 +880,20 @@ async def weather(browser, saves):
     await p.ev("()=>{__g().s.rv.water=true}"); await p.step(2)
     if not (await p.ev("()=>__rain()"))['drops']: out.append('weather: no rain drawn once the water gauge shows')
     await p.ctx.close()
+    # in the default view the camera shows almost only the roof: rain must read there (Round 6: grey rings alone), as
+    # short streaks that keep off every room name and plot title
+    p = await open_page(browser, None, saves[50], False)
+    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
+    await p.step(120)
+    got = await labels(p)
+    segs = await p.ev("()=>__roofRain()")
+    if len(segs) < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roof in the default view')
+    for x0, y0, x1, y1 in segs:
+        b = [min(x0, x1), min(y0, y1), abs(x1 - x0) + .5, abs(y1 - y0)]
+        for t, r, _ in got:
+            if overlap(b, r):
+                out.append(f'weather: a rain streak crosses "{t}"'); break
+    await p.ctx.close()
     p = await open_page(browser, None, saves[200], False)
     if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
