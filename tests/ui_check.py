@@ -20,7 +20,8 @@
    line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
 8. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
-   heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site.
+   heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site; the tanker truck
+   is on the map only while s.tanker runs (and drives off within 10 s of it ending).
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -563,9 +564,11 @@ async def plant(browser, saves):
 
 async def weather(browser, saves):
     """The weather is drawn from the rules: rain falls only while G.rain is above 0, as hard as it says; a heatwave
-    shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site)."""
+    shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site); the tanker truck
+    stands only while s.tanker runs."""
     out = []
     p = await open_page(browser, None, saves[200], False)
+    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
     await p.step(30)
     if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain is drawn with G.rain at 0')
@@ -590,6 +593,14 @@ async def weather(browser, saves):
     t, loss = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g();return g.derive(g.s).heatLoss}")
     if loss != 0 or t['chill'] != 0: out.append(f"weather: chillers dimmed ({t['chill']:.2f}) with a tanker on site (G.heatLoss {loss})")
     if t['shimmer'] <= 0: out.append('weather: no shimmer in a heatwave with a tanker on site')
+    # the tanker truck: none before it is bought, it drives in and parks while s.tanker runs, and leaves when it ends
+    if (await p.ev("()=>__tanker()"))['truck'] != 1: out.append('weather: buying a tanker brought no truck')
+    await p.step(600)
+    if (await p.ev("()=>__tanker()"))['truck'] != 2: out.append('weather: the tanker truck did not park while s.tanker runs')
+    await p.ev("()=>{__g().s.tanker=0.5}"); await p.step(60)
+    if (await p.ev("()=>__tanker()"))['truck'] not in (0, 3): out.append('weather: the tanker truck stayed after s.tanker ran out')
+    await p.step(600)
+    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: the tanker truck is still on the map 10 s after s.tanker ran out')
     await p.ctx.close()
     print(f"ui weather   rain {r['drops']}/{r['max']} streaks at {rain:.2f}, chillers {h['chill']:.2f} dim at heat loss {G['loss']:.2f} "
           + ('ok' if not out else f'FAIL ({len(out)})'))

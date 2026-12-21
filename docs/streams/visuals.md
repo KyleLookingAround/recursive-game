@@ -13,7 +13,7 @@ left under the bench or any overlay, the server room under Crunch or the bank ch
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, early room names under 11 px on screen, and rain
 drawn when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
-that do not follow `G.heat` and `G.heatLoss`.
+that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -204,12 +204,18 @@ of the campus, seen by panning. Do not bring trains into the lab view.
   (`G.heatLoss` 0) the shimmer stays and the chillers run normally. The cooling towers' steam is left as it was (it
   follows compute). The 200 minute goldens (day and night) sit at the start of a heatwave (`G.heat` 0.14), so their
   chillers are a shade dimmer; accepted after looking.
+- Tanker (`src/ui/tanker.ts`): while `s.tanker > 0` (the heatwave event's "Pay for a tanker"), a blue-cabbed tanker
+  truck stands on the lawn under the cooling plant with its hose in the plant's water line, water running along it.
+  It drives in from the east when bought and on west when the time runs out; a save loaded with a tanker shows it
+  parked.
 - `ui_check` (weather): on the 200 minute lab, no streaks in a clear spell, streaks matching `G.rain` (within 5%) in a
   rain spell, the ground wet after a minute, and none once the spell is clear again; no heat drawn in a clear spell,
-  shimmer matching `G.heat` and chillers dimmed in a heatwave, and undimmed chillers once a tanker is on site. The frame check now times the
-  330 minute lab in the rain: median about 2.2 ms (was 2.1).
+  shimmer matching `G.heat` and chillers dimmed in a heatwave, and undimmed chillers once a tanker is on site; no
+  truck before a tanker is bought, a truck driving in and then parked while `s.tanker` runs, and gone within 10 s of
+  it running out. The frame check now times the 330 minute lab in the rain: median about 2.2 ms (was 2.1).
 - Screens: `sketches/shots/weather-rain-90min.png` (the lab in the rain) and `weather-rain-campus.png` (puddles and
-  the water tower), `weather-heat-200min.png` and `weather-heat-cooling.png` (red chillers, shimmer on the campus).
+  the water tower), `weather-heat-200min.png` and `weather-heat-cooling.png` (red chillers, shimmer on the campus),
+  `weather-tanker.png` (the truck under the cooling plant; the chillers run normally).
 
 ### Finding: frame spikes
 
