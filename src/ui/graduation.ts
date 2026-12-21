@@ -245,7 +245,7 @@ export function drawGradFx(c: Ctx) {
     if (fx[k] <= ARC) { at(t, o); c.fillStyle = COL.or2; c.beginPath(); c.arc(o[0], o[1], 3.2, 0, 7); c.fill(); c.fillStyle = alpha('or', .25); c.beginPath(); c.arc(o[0], o[1], 7, 0, 7); c.fill(); } }
 }
 /** For checks: which things stand, which show is running, and each plot (tiles). */
-export function gradState() { return { shown: Array.from(shown), fx: Array.from(fx), drawn: Array.from(drawn), plots: ROOM_DEFS.map((r, k) => { const p = plotOf(k); return p ? [p.x, p.y, p.w, p.h] : null; }) }; }
+export function gradState() { return { shown: Array.from(shown), fx: Array.from(fx), fresh: Array.from(freshGrad), drawn: Array.from(drawn), plots: ROOM_DEFS.map((r, k) => { const p = plotOf(k); return p ? [p.x, p.y, p.w, p.h] : null; }) }; }
 
 /* ---- the Mazes zoom: a lab inside the lab (R13.3) ----
    Tapping the sub-lab on the Mazes screen (or "look inside" on the room's sheet) zooms the camera into it, and the

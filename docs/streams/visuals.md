@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a room's graduated building off the screen with no badge to it, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a room's graduated building off the screen with no badge to it (or a badge that takes more than one tap, or a show under a sheet counted as seen), a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -571,12 +571,34 @@ still, so the player was told about a booth they could not see.
 - The graduation show is unchanged (no camera move). When it ends, a thing standing outside the building
   (`freshGrad` in `graduation.ts`) takes the edge badge after any affordable plot: "← new" (or ↑, ↓, →). A tap pans
   the player's camera to it, centred in the free window; Fit comes home. Once it has been whole on the screen for a
-  second the badge lets it go. A save that loads with the thing already standing gets no badge.
+  second the badge lets it go (since round 8 fix 2: a tap, or enough of it on the screen). A save that loads with the thing already standing gets no badge.
 - `ui_check` (`ui grad bdg`, 240 minute save, bench open and closed): Code repair graduates with the booth off the
   screen; the badge shows, clear of the controls, answers a 44 px tap, the tap shows the booth whole, the badge goes,
   and Fit brings the camera home. Shot: `sketches/shots/round7-grad-badge.png`.
 - The balance stream's `machine` beat ("…Build it in the Machine hall…") names the hall, so its toast already brings
   the hall into view while it shows (`toastRoom`) and opens its sheet on a tap; no change needed.
+
+### Round 8 fix 2: the "new" badge clears for every graduated building (21 Dec 2026)
+
+Round 8 finding 2: the badge waited for the thing to be whole on the screen, so Sorting's conveyor (20 tiles tall,
+bench open or closed) and the chip fab (bench open) never let it go; it came back after every tap, and the careful
+player tapped it 39 times. Being stuck, it also kept the badge from every later graduation.
+
+- A tap on "new" clears it: the pan to the thing is the look. Without a tap, it clears once enough of the thing has
+  been in the free window for a second (`seenEnough` in `world.ts`): 70% of a small thing, or a third of the window's
+  area for one too big for it.
+- Shows nobody saw (round 8: Abstraction's board with the camera on the east lawn and a card over the lab): only the
+  part above an open sheet counts, and things inside the building (the sub-lab, the conveyor, the kernel racks) follow
+  the same rule instead of clearing at once. A show played under a sheet, or under the note line, leaves the badge
+  until the thing has been seen or the badge tapped. The show itself still plays at once (no sim change; spacing the
+  graduations is founder brief 5).
+- `ui_check` (`ui grad bdg`): besides the Code repair booth, every room's graduated thing on the 240 minute save,
+  one after another, bench open and closed: at most one tap on its badge, which brings it to the screen and clears it
+  for good (Fit does not bring it back); with no badge, the thing is on the screen. And Mazes graduating under the
+  menu sheet stays new until seen or tapped. On the old rule: 39 failures (Sorting 4 taps and never clear, the
+  later ones off the screen with no badge). Shots: `sketches/shots/grad-badge-sorting-bench-1.png` and `-2.png`
+  (before and after the one tap), `grad-badge-fab-bench-1.png` and `-2.png`, `grad-badge-sorting-1.png` (bench
+  closed: the corridors show it, no badge).
 
 ### Round 7: the skip pill and the wall tags (21 Dec 2026)
 

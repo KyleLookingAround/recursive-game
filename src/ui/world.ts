@@ -232,7 +232,7 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('la
    the player's). No name, toast or hint goes there (the first hint steps aside for it), so nothing can crowd it out.
    It waits a moment before it shows, so a passing look never flickers it. The newest such plot wins.
    After a plot, what a room built when it graduated while the lab was open (Round 7 finding 7: the CI booth stood on
-   the west lawn, off the fitted view), until it has been on the screen for a second: "new", and a tap pans there. */
+   the west lawn, off the fitted view), until it has been seen (see edgeTarget): "new", and a tap pans there. */
 const edgeEl=$('edge'),edgeA=$('edgeA'),edgeT=$('edgeT');let edgeId: string | null=null,edgeWait=0,edgeKey='';
 const gradSeen=new Float32Array(freshGrad.length);
 type Box={x: number;y: number;w: number;h: number};
@@ -241,11 +241,20 @@ function edgeBox(id: string): Box {return id[0]==='g'?gradPlot(+id.slice(1))!:LA
 /** Whether a box (tiles) is whole in the free part of the window at the camera as drawn. */
 function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
   return x0>=-2&&x1<=W+2&&y0>=free.top-2&&y1<=free.bottom+2;}
+/** Whether enough of a graduated thing is in the free part of the window, above any open sheet, to call it seen:
+   most of a small thing, or a third of the window's area for one too big for it (Sorting's conveyor, the chip fab with
+   the bench open; Round 8 finding 2). */
+function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
+  let bot=free.bottom;if($('modal').classList.contains('show'))bot=Math.min(bot,$('sheet').getBoundingClientRect().top-$('lab').getBoundingClientRect().top);
+  const a=Math.max(0,Math.min(x1,W)-Math.max(x0,0))*Math.max(0,Math.min(y1,bot)-Math.max(y0,free.top));
+  return a>0&&(a>=.7*(x1-x0)*(y1-y0)||a>=.3*W*(free.bottom-free.top));}
+/* A room's graduated thing stays "new" until enough of it has been on the screen for a second, uncovered (inside
+   the building too: a show under a sheet or with the camera elsewhere leaves the badge), or the player taps the badge
+   that pans to it. */
 function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}}
-  for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k])continue;const p=gradPlot(k);
-    if(!p||p.x>=SPINE[0]&&p.x+p.w<=SPINE[1]&&p.y+p.h<=LAB_Y1){freshGrad[k]=0;continue;} // inside the building: seen with its room
-    if(onScreen(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else if(!id)id='g'+k;}
+  for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
+    if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   return id;}
 function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W,dt);
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
@@ -256,7 +265,8 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=id![0]==='g'?'new':'build';}
 edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
-  if(id[0]==='g'){const r=edgeBox(id);if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
+  if(id[0]==='g'){const r=edgeBox(id);freshGrad[+id.slice(1)]=0; // the tap pans to it: that is seeing it, however big it is
+    if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
     cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
   if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
