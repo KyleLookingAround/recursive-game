@@ -190,3 +190,15 @@ A pass on `340c412` (`docs/playtests/round7-code.md`): a min-maxer and a careful
 ![The room and its wall](playtests/img/arc-room.png)
 ![The puzzle board](playtests/img/arc-board.png)
 ![The credits sheet](playtests/img/arc-credits.png)
+
+### Round 8: Abstraction and the late game, minutes 190 to the ending (21 Dec 2026)
+
+A pass on `78a8ebe` (`docs/playtests/round8-late.md`): a min-maxer and a careful player each played the 190, 220 and 250 minute saves live for 30 minutes (four reached the ending: 249.7 to 260.7), plus 55 Abstraction cards on the bench, every lab view on three saves, each graduation's badge, and a fast-forward run from 190 to the ending (236). Real touch at 390×844, no errors. **Pass, with two must-fixes. Brief 6 not done: one cheat is not judgeable in one look.**
+
+- Holds: input copied, one colour, an example's answer and noise read in one look (an example's answer sometimes at a second); every card's own rule line; the "↓ build" badge leads both players to Abstraction's plot within 20 s; no train, rail or sleeper inside the building in any view (home, bench open and closed, every Fit page); the railway stays 16 tiles south of it.
+- Must-fix: the wrong-size cheat that cuts one column from a 4-wide answer (9×4 shown as 9×3, live under "Machine says real") is a count, not a look; and wrong size is the cheat late players meet most.
+- Must-fix: the "new" badge never clears for Sorting's conveyor or (bench open) the chip fab; the careful player tapped it 39 times in the last 3 minutes.
+- Also: all 39 live ARC cards came under the Machine's verdict; graduations bunch (five in 3.3 min, three in one pass, seven in the last 7.5 min of the fast-forward run) and most shows go unseen, Abstraction's puzzle board never on screen (founder brief 5); the run-cart queue at the grading office reads as a little train; Fit with the bench open stops on the last page.
+
+![Each Abstraction cheat at 390 px](playtests/img/round8-arc-cards.png)
+![The "new" badge that never clears](playtests/img/round8-badge.png)
