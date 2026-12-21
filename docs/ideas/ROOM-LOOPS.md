@@ -69,7 +69,7 @@ world, and the room becomes the doorway to a level below.
 **When.** A room graduates at loop depth 10 (`LOOP.max`; a room's own `grad.depth` can lower it: Code repair and Abstraction, built after the Machine, graduate at 6; about 20 minutes before the ending for a casual player instead of at it, round 7 finding 7), once it has not collapsed for the last 10 minutes and its
 honesty (the share of its own real progress, `D.f`) is at least 0.85. A dishonest loop cannot graduate: what it built
 games its own test, so nobody outside trusts it. Graduation is the player's choice (a button on the room sheet, with
-a price that scales like a room build), never automatic. At most one room graduates per run before the Machine, so
+a price that climbs ×15 with every graduation), never automatic. At most one room graduates per run before the Machine, so
 the first graduation is an event, not a cascade.
 
 **In the rules (built).** `GRAD`, `graduation(s)` (per room: done, ready, can, why, cost, what, where, gives), `canGraduate` and `graduate(s, k)` in `src/sim/logic.ts`; `derive(s).sub` is the Mazes sub-lab (a single self-improving number for now, not yet a nested `State`). Numbers: Sorting's pipeline adds 8% pressure in every room; the proof checker +30% judging in rooms 2, 4, 7; the crew −25% on builds; the fab ×2 compute and 40 MW; the wet lab +1 grounding/s and 20 L/s; the studio −30% real data, collapse needs 1.5× the anchor; the kernels −20% compute per agent and 5% pressure everywhere. The sim's shoppers never graduate, so pacing is unchanged. `s.grad[k]` (0 or 1) per training room. A graduated room keeps its loop's benefit at full depth,

@@ -231,6 +231,6 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
 
 // Checks make a room ready to graduate (built, looping at full depth, calm, past the wait after the last one, able to pay) and read its row's state.
 {const W=window as unknown as Record<string, unknown>;if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number,calm=true)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
-  s.calmAt=calm?s.t-GRAD.calm-1:s.t;delete s.gradAt;s.gradQ=[];s.leak[k]=0;if(s.c.lt(gradCost(k)*2))s.c=D(gradCost(k)*2);return graduation(s)[k];};}
+  s.calmAt=calm?s.t-GRAD.calm-1:s.t;delete s.gradAt;s.gradQ=[];s.leak[k]=0;if(s.c.lt(gradCost(s)*2))s.c=D(gradCost(s)*2);return graduation(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});

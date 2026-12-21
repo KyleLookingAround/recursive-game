@@ -370,7 +370,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  *   Abstraction -> a puzzle set for the whole lab: every room learns more per judged run (what transfers), but a puzzle only it can solve now adds pressure everywhere
  *   Games -> an arena: old copies of every room's model race the new one, so every self-improving room improves faster; self-play finds the holes in every test, so pressure rises everywhere
  */
-export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
+export const GRAD = { honesty: 0.85, calm: 600, cost: 1e15, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
   puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 90, early: 30, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
@@ -379,8 +379,10 @@ export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew'
 export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; return k >= 0 && !!(s.grad && s.grad[k]); };
 /** The construction crew's discount (Block towers graduated). */
 export const crew = (s: State) => gradDone(s, 'crew') ? 1 - GRAD.crew : 1;
-/** What room k's graduation costs, by its place on the cost curve (RANK). */
-export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, RANK[k]);
+/** What the next graduation costs, whichever room it is: GRAD.cost, ×GRAD.costG for each one done or ordered so far. The
+ *  price climbs with the lab's income through the sprint, so graduations come one after another from the Machine to the
+ *  ending instead of all at once when the first room is ready (founder review of 21 Dec, 21:10, brief R). */
+export const gradCost = (s: State) => GRAD.cost * Math.pow(GRAD.costG, (s.grad || []).filter(g => g).length + (s.gradQ || []).length);
 /** The loop depth room k graduates at: LOOP.max, one less for every GRAD.early minutes into the run it was built, down to
  *  GRAD.minDepth (founder review of 21 Dec, 20:00, call 1: every room graduates before Omega, so a late room needs less),
  *  and never more than its own `grad.depth` (round 7, finding 7). Without a lab (s), the room's own cap. */
@@ -391,7 +393,7 @@ export const gradWait = (s: State) => s.gradAt == null ? 0 : Math.max(0, GRAD.ga
 /** Each training room's graduation: done, open to the player now (can), and if not, why not. */
 export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string; queued: boolean; later: boolean; leak: boolean }[] {
   const q = s.gradQ || [], before = !s.machine && ((s.grad || []).some(g => g) || q.length > 0), wait = gradWait(s);
-  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), queued = q.includes(k), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad, lk = s.leak[k] || 0;
+  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), queued = q.includes(k), d = G.sd[k], cost = gradCost(s), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad, lk = s.leak[k] || 0;
     const leak = !done && !queued && lk >= EVALS.warn;
     const why = done ? 'graduated' : queued ? 'it leaves once the lab has settled in the ones before it (' + Math.ceil(wait + GRAD.gap * q.indexOf(k)) + ' s)'
       : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
@@ -404,7 +406,7 @@ export function graduation(s: State, G = derive(s)): { k: number; done: boolean;
     return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '', queued, later: !why && (wait > 0 || q.length > 0), leak }; }); }
 export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
-export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
+export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(s));
   if (gradWait(s) > 0 || (s.gradQ || []).length) (s.gradQ || (s.gradQ = [])).push(k); else leave(s, k); return true; }
 /** Room k's loop leaves its room (paid for when ordered). */
 function leave(s: State, k: number) { if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; s.gradAt = s.t; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); }

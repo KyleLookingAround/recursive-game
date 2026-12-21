@@ -35,6 +35,10 @@ SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing
 # Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the ten rooms first.
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
 GRAD_ALL = {'casual': 9, 'active': 10}
+# and something new keeps coming (founder review of 21 Dec, 21:10, brief R): these profiles never go SPRINT minutes (REVEAL_RULES.
+# sprintGapMin in src/sim/sim.ts) from the Machine to the ending with nothing new, and their first graduation comes within
+# FIRST_GRAD minutes of the Machine
+SPRINT, FIRST_GRAD = ('casual', 'active'), 15
 # evals as a decision (founder play review of 21 Dec, 18:11, brief F'): these profiles refresh at least REFRESH_SETS
 # different held-out sets before the Machine, on every seed (not always the same one)
 REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
@@ -160,6 +164,20 @@ def balance(workers=None):
                 short.append(f'{prof} {seed}: {n} of {need}')
     out.append('rooms graduated before Omega (casual 9, active 10): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
     ok &= not short
+    slow = []
+    for seed in seeds:
+        for prof in SPRINT:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            slow += [f'{prof} {seed}: {m}' for m in r['sprint']]
+            mat, first = r['table']['machineAt'], r['grads'][0]['at'] if r['grads'] else None
+            if mat is None or first is None or first - mat > FIRST_GRAD * 60:
+                slow.append(f"{prof} {seed}: the first graduation {'never came' if first is None or mat is None else f'came {(first - mat) / 60:.0f} min after the Machine'}")
+    out.append(f'the sprint: something new every {FIRST_GRAD} min to the ending, a first graduation within {FIRST_GRAD} min of the Machine (casual, active): '
+               + ('ok' if not slow else 'FAIL\n  ' + '\n  '.join(slow)))
+    ok &= not slow
     out.append(f'graduations at least {GRAD_GAP} s apart (casual, active): ' + ('ok' if not spaced else
                f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
     ok &= not spaced

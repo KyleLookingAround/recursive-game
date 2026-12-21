@@ -59,7 +59,7 @@ export function graduateShop(s: State) {
     const G = L.derive(s);
     if (!s.machine && (G.machineReady || (s.rooms.hall && L.machineRooms(s)))) return;
     const nb = G.nextBuild, keep = nb > 0 ? L.BUILD(nb) : 0;
-    if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(k)).add(keep))) L.graduate(s, k);
+    if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(s)).add(keep))) L.graduate(s, k);
   }
 }
 // grad: graduates rooms on a shopping visit (graduateShop). Casual and active do; so does the cheater (any boost it can
@@ -111,7 +111,7 @@ export function nonFinite(s: State): string[] {
   return bad;
 }
 export const KEEP_GOING = { minutes: 600 };
-export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFrom: 150, grindGapMin: 15 };
+export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFrom: 150, grindGapMin: 15, sprintGapMin: 15 };
 /** The reveal-gap check: early on (first earlyMin minutes) no two reveals within minGap seconds; and no stretch
  *  longer than maxGapMin minutes without one, from the start until `until` (game seconds). Returns the problems. */
 export function revealProblems(list: [number, string][], until: number): string[] {
@@ -133,6 +133,17 @@ export function revealProblems(list: [number, string][], until: number): string[
   if (isFinite(until) && until > R.grindFrom * 60 && until - last > R.grindGapMin * 60) bad.push(`${((until - last) / 60).toFixed(0)} min with nothing new or to choose before the Machine, after ${lastWhat}`);
   return bad;
 }
+/** The sprint (founder review of 21 Dec, 21:10, brief R): from the Machine to the ending never more than sprintGapMin
+ *  minutes without something new: an era, a graduation, a room built or looping, a beat. A held-out set refreshed is a chore
+ *  by then, not news, so it does not count. */
+export function sprintProblems(list: [number, string][], machineAt: number | null, endedAt: number | null): string[] {
+  if (machineAt == null || endedAt == null) return ['the run never reached the ' + (machineAt == null ? 'Machine' : 'ending')];
+  const bad: string[] = []; let last = machineAt, lastWhat = 'the Machine';
+  for (const [t, what] of [...list.filter(([t, w]) => t > machineAt && t <= endedAt && !w.startsWith('refresh ')), [endedAt, 'the ending'] as [number, string]]) {
+    if (t - last > REVEAL_RULES.sprintGapMin * 60) bad.push(`${((t - last) / 60).toFixed(0)} min with nothing new after ${lastWhat} (${(last / 60).toFixed(0)} min), before ${what}`);
+    last = t; lastWhat = what; }
+  return bad;
+}
 // pull `--seed N` (default 1) out of the arguments; returns [seed, other args]
 export function seedArg(argv: string[]): [number, string[]] { const a = argv.slice(), i = a.indexOf('--seed'); let seed = 1;
   if (i >= 0) { seed = +a[i + 1]; a.splice(i, 2); if (!Number.isInteger(seed) || seed < 0) throw new Error('--seed needs a whole number'); }
@@ -143,8 +154,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (rest.includes('--reveals')) { // the casual player's reveal timeline and the reveal-gap check; exits 1 on a problem
     const list: [number, string][] = [], s = run(args[0] || 'casual', 12, { seed, reveals: list });
     for (const [t, what] of list) if (t < 3600 * 6) console.log((t / 60).toFixed(1).padStart(6) + ' min  ' + what);
-    const bad = revealProblems(list, s.machineAt ?? s.t);
-    console.log(bad.length ? 'reveal gaps: FAIL\n  ' + bad.join('\n  ') : 'reveal gaps: ok (one at a time early on, never ' + REVEAL_RULES.maxGapMin + ' min without something new before the Machine, never ' + REVEAL_RULES.grindGapMin + ' min from ' + REVEAL_RULES.grindFrom + ' min)');
+    const bad = [...revealProblems(list, s.machineAt ?? s.t), ...sprintProblems(list, s.machineAt, s.ended ? s.endedAt : null)];
+    console.log(bad.length ? 'reveal gaps: FAIL\n  ' + bad.join('\n  ') : 'reveal gaps: ok (one at a time early on, never ' + REVEAL_RULES.maxGapMin + ' min without something new before the Machine, never ' + REVEAL_RULES.grindGapMin + ' min from ' + REVEAL_RULES.grindFrom + ' min, never ' + REVEAL_RULES.sprintGapMin + ' min from the Machine to the ending)');
     process.exit(bad.length ? 1 : 0);
   }
   if (rest.includes('--keep-going')) { // the keep-going guard: every profile plays on past the ending to 600 min; every number must stay finite. Exits 1 if not
