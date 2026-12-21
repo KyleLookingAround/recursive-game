@@ -35,6 +35,36 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | careless | 3 | 172 | 230 | fooled |
 <!-- pacing: end -->
 
+## Acts
+
+Minutes to the end of each act before the Machine, then the Machine, to one decimal. The acts are `docs/ideas/GROWTH.md`'s, and each end is defined once, in `ACTS` in `src/sim/acts.ts`:
+
+- **Act I, Garage:** the third training room is built (milestone `m.room3`).
+- **Act II, Startup:** the first room is automated (`m.auto`).
+- **Act III, Scale-up:** seven rooms loop, counted as the Machine counts them (`ACT3_LOOPS`, the Machine's need on 21 Dec 2026; Code repair's loop does not count). It stays at seven when Act IV raises the Machine's need.
+
+`test.py --sims` checks every time here at the same ±10% as the table above (a time that never comes fails too). It is the guard that a later act, Act IV first, leaves Acts I to III where they are. Act II can end before Act I (the careless player automates Mazes before building the third room), and Act III ends at the shopping visit that buys the Machine. The acts are milestones, not a strict order. Times come in steps of a profile's shopping visit (idle 20 min, casual 10), so a small rule change can move a whole step.
+
+<!-- acts: start -->
+| Profile | Seed | Act I | Act II | Act III | Machine |
+|---|---|---|---|---|---|
+| idle | 1 | 20.0 | 40.0 | 220.0 | 220.0 |
+| idle | 2 | 20.0 | 20.0 | 240.0 | 240.0 |
+| idle | 3 | 20.0 | 40.0 | 220.0 | 220.0 |
+| casual | 1 | 20.0 | 20.0 | 200.0 | 200.0 |
+| casual | 2 | 10.0 | 10.0 | 200.0 | 200.0 |
+| casual | 3 | 10.0 | 20.0 | 190.0 | 190.0 |
+| active | 1 | 9.5 | 10.5 | 158.0 | 159.0 |
+| active | 2 | 9.5 | 10.5 | 157.5 | 158.5 |
+| active | 3 | 9.5 | 12.5 | 155.5 | 156.5 |
+| cheater | 1 | 15.0 | 15.0 | 195.0 | 195.0 |
+| cheater | 2 | 15.0 | 15.0 | 195.0 | 195.0 |
+| cheater | 3 | 10.0 | 15.0 | 190.0 | 190.0 |
+| careless | 1 | 12.0 | 11.0 | 172.0 | 173.0 |
+| careless | 2 | 11.0 | 11.0 | 170.0 | 172.0 |
+| careless | 3 | 10.0 | 11.0 | 171.0 | 172.0 |
+<!-- acts: end -->
+
 ## Profiles
 
 | Profile | Plays like |
@@ -113,3 +143,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Code repair before the Machine (founder brief 3 of 21 Dec, 12:11): its plot opens once Drawing is built, beside GPU kernels' (`open.after` in `content/rooms.json`, `OPEN_AFTER`, `plotOpen()`, `openPlots()` in `src/sim/logic.ts`), priced for then: $120B (`open.cost`; was `BUILD(8)`, $8.19T), under GPU kernels' $205B. Its loop does not count toward the Machine (`open.counts: false`, `machineLooping()`): the Machine still needs seven of the first eight rooms looping. Abstraction's plot now waits for the Machine (`open.machine`). Every profile builds Code repair before the Machine: casual at 180/170/170 (Machine 200/200/190), active 134/134/132 (157/157/155), idle 200/220/200 (220/240/220), the cheater 165 to 170, the careless player 146 to 147. Machines within a minute (active seed 2 157, seed 3 156 → 155); endings casual seed 2 266 → 271, idle seed 2 308 → 318, the rest within 2 min; every honest profile ends honest, the cheater and the careless player fooled. The shoppers consider every open plot (`shop()`), cheapest first; graduation keeps the price of the cheapest open plot.
 - The evals division (founder brief 4 of 21 Dec, 12:11; state ver 15): once seven training rooms stand (the `evals` beat; casual at 150 min, active 105, idle 180), every room's held-out set leaks into training, `EVALS.rate` (1/1200) of what is left each second, faster with crawled data, slower with eval writers. A leaked set over-reports: claimed progress grows by up to `EVALS.over` (20%) of it with no cheat passed, so honesty falls and fake progress rises; real progress and money are untouched. The evals office ($3B, `ROOMS.evals`, in the second building across the road) refreshes one set at a time: $200M ×2 per set refreshed so far, and 60 s in which the grading office loses a quarter of its capacity. The researchers' "writing evals" role moved into the office (it opens with it) and slows the leak (5% each, up to 50%) instead of strengthening judging (it was +4% each). Graduation trusts a room's fresh-set share (`D.fair`), so a leaked set alone never blocks it. Pacing: Machines +0 to +2 min (active 157 → 159), endings +0 to +2; outcomes unchanged; honesty −3 to −5 points (casual seed 1 92% → 89%, idle 96% → 92%). A casual player who never refreshes ends "mostly" (seed 1 84%, seed 2 83%): the choice counts. From 150 min to the Machine casual refreshes a set every visit, so the reveal check's new grind rule (`grindFrom`, `grindGapMin` in `REVEAL_RULES`: something new or a choice at least every 15 minutes) passes; on the rules before it, casual went 20 minutes with nothing (150 to 170, 180 to 200).
 - One graduation at a time (founder brief 5 of 21 Dec, 12:11): after a room graduates the next waits `GRAD.gap`, 240 s (`s.gradAt`; the room's sheet says how long). Casual graduates one room per visit (seed 1: Mazes 240, Sorting 250, Arithmetic 260; was nine rooms in three visits), active one every 4 min (191.5 to 211.5: five rooms, was ten in 22 min); the rest graduate after the ending. Machines unchanged; endings casual seed 1 266 → 265, the rest unchanged; outcomes unchanged. Guard: `GRAD_SPACED` in `test.py`, merged from `balance-grad-spacing-target` (0 pairs under 3 min, was 39).
+- The acts get guarded rows (founder brief B of 21 Dec, 16:15): `test.py --sims` checks when Acts I to III end and the Machine comes (`ACTS` in `src/sim/acts.ts`; the acts table above), at ±10%, so Act IV can be shown not to move them. Recording only: no number in the pacing table moved. Delaying automation to 30 min on seed 2 alone (a trial, reverted) failed the check on Act II for every profile on that seed (casual 10 → 40 min, active 10.5 → 30.5), while the pacing table above still passed: Machines moved at most a minute and endings 2 to 10 minutes sooner, all inside ±10%.
