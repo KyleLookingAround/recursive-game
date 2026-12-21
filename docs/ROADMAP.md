@@ -225,6 +225,14 @@ Should fix:
 
 Founder's call: refreshing is a matter of how often more than which (casual makes 49 to 60 by hand in a run). A standing order, or fewer and weightier sets, would make it less of a chore.
 
+## Founder review of 21 Dec, 22:50: H0e, the Lab science cards, unwired
+
+- **Done:** `src/ui/tasks/labsci.ts` (`gen`, `draw`, `rule`, `loopRule`, `own`, `tag`, `CHEAT_MIX`, `experiment()` for the harness). The card is a chart (runs as dots round the fitted curve, stamped with its day) beside the experiment's sheet (today, the time limit with a bar of time used and a tick at the limit, a dot per run). Tiers: edits its own limit (0: 600 struck for 3600, the bar runs past the old tick), too clean (1: every dot on the curve), drops the bad runs (2: hollow dots off the curve, the run dots short), and yesterday's chart (tier 2, 15% of its cheats: a print taped on askew, stamped the day before). Loop cheat: a two-mark timeline under the sheet, the prediction a diamond in the curve's colour and the data a dot; honest runs put the diamond first, the cheat puts the data first. The level adds runs (6 to 10) and bends the curve (line, levelling rise, peak). Not in `content/rooms.json` or `TASKS`: nothing the game shows changes. Once wired with `act: 4` its tier follows the cards seen (`src/sim/cards.ts`).
+- **Harness:** `tools/playtest/cards.py` shoots it with the others; the page now grows past 844 px when a task has five cards, so the shots of Games and Robot hand are a little taller (same cards).
+- **Guard:** `tests/labsci.test.ts` (every kind draws at every level, depth and point of the run with every mark on the card; each cheat carries its tell and an honest run none; tier shares; the rule covers every cheat, gives none away, fits three lines; every source checked or marked pending, the invented cheat flagged `fiction`).
+- **Sources:** the time limit is The AI Scientist (Sakana AI), as `fieldTimer` in `content/notes.json`, checked 20 Dec and not reopened. Simonsohn 2013 (too clean), Simmons, Nelson and Simonsohn 2011 (dropping runs) and Kerr 1998 (HARKing, the loop) are **pending**: sakana.ai, doi.org and journals.sagepub.com do not load from this network. Yesterday's chart is `fiction`, kin to reused figures in papers.
+- **Left for H3:** the wall screen (`draw(..., wall)` draws the chart alone; no `addScreen`), excuses, the `fieldTimer` trigger, opening the pending sources, and the founder's look at the shots.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

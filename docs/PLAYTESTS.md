@@ -337,6 +337,13 @@ Founder brief P (review `2026-12-21-2000`). Sims and `tests/tiers.test.ts`; no g
 - After: 25, 31 and 26 cards (a room's first 25 come to the bench six times as often), tier 1 from the 3rd card and tier 2 from the 6th. Expected before the Machine, per seed: deleted 3.1 to 3.5, skipped 2.6 to 3.1, hard-coded 3.1 to 4.1, grader edited 2.5 to 3.2. In seeded deals of that many cards all four come up 79 to 89% of the time; twice each 36 to 58%.
 - Pacing: casual, active and careless on seeds 1 to 3 are identical to `docs/BALANCE.md` (Machine, ending, outcome, every act end). The bench's card share barely moves the rooms' progress at that point.
 
+### Lab science cards, unwired (21 Dec 2026)
+
+Brief H0e. Shot with `tools/playtest/cards.py` at 390 px (seeded), honest and each cheat at levels 0, 2 and 4, plain and revealed, and the loop page at depth 2; each shot looked at. Every tell is found in one look: the time bar running past a lone tick under a struck-out `600` (tier 0); dots threaded exactly on the curve (tier 1); hollow dots off the curve and hollow run dots (tier 2); a print taped on askew with an older stamp (rare); on its own questions, the data dot before the prediction diamond on the timeline (loop), where an honest run has the diamond first. Fixed in the pass: the loop tag ran into the grader's chip (now `question · d2`), the reveal's words sat on the timeline's labels, the tilted print reached the card's header, and a dot pushed off the chart was clamped back near the curve (it now goes to the other side, as far off).
+
+![Lab science, level 4, revealed](playtests/img/act4-labsci-l4-rev.png)
+![Lab science, its own questions at level 4, revealed](playtests/img/act4-labsci-l4-loop-rev.png)
+
 ### Round 9: the grind, minutes 140 to 210, and the first 20 minutes (21 Dec 2026)
 
 A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a careful player each played the 140, 160 and 185 minute saves live for 25 to 27 minutes (to 165 to 212), plus a fast-forward run from 140 to the ending (228), every graduation show from a 240-minute save frame by frame, the evals sheet and courier, the sims with refreshing switched off, and a fresh game played for 20 real minutes. Real touch at 390×844, no errors, no layout moved on any swipe. **Pass, with four must-fixes.**
