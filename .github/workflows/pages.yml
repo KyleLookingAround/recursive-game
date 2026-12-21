@@ -1,10 +1,15 @@
 # Publish the game to GitHub Pages from main: build with Vite and deploy dist/ (one self-contained index.html).
 # The repository's Pages source is "GitHub Actions" (Settings, Pages). The build is not committed.
+# Only a green main ships (docs/PLAYBOOK.md): this runs when the `check` workflow finishes on a push to main, and
+# deploys that exact commit only if check succeeded and main hasn't moved on since (a newer commit's own check
+# run deploys it). To deploy again, re-run this workflow's run for that commit from the Actions tab.
+# GitHub reads a workflow_run trigger from the default branch's copy of this file.
 name: pages
 on:
-  push:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
     branches: [main]
-  workflow_dispatch:
 permissions:
   contents: read
   pages: write
@@ -14,22 +19,46 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      latest: ${{ steps.latest.outputs.latest }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Is this commit still the head of main?
+        id: latest
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" = "$SHA" ]; then echo "latest=true" >> "$GITHUB_OUTPUT"
+          else echo "latest=false" >> "$GITHUB_OUTPUT"; echo "main is at $head now, not $SHA: its own check run deploys it"; fi
       - uses: actions/setup-node@v4
+        if: steps.latest.outputs.latest == 'true'
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm run build
+      - if: steps.latest.outputs.latest == 'true'
+        run: npm ci
+      - if: steps.latest.outputs.latest == 'true'
+        run: npm run check
+      - if: steps.latest.outputs.latest == 'true'
+        run: npm run build
       - uses: actions/upload-pages-artifact@v3
+        if: steps.latest.outputs.latest == 'true'
         with:
           path: dist
   deploy:
     needs: build
+    if: needs.build.outputs.latest == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

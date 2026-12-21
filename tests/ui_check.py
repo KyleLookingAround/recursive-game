@@ -33,7 +33,9 @@
 12. Rooms are data: a test-only ninth training room, given to the page as a data entry and a placeholder wall-screen
    drawer (src/ui/testrooms.ts), opens its plot, builds from its sheet, trains, loops and draws its screen.
 
-test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
+test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
+so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
+last, on its own. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
 import asyncio, json, os, subprocess, sys
 
@@ -1141,41 +1143,75 @@ async def traffic(browser, saves):
     return out
 
 
-async def run(browser, url=None):
-    saves = {m: subprocess.check_output(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True).strip()
-             for m in (6, 12, 18, 50, 90, 200, 330)}
-    problems = []
-    for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50)]:
+class _TaskOut:
+    """Stands in for sys.stdout while the checks run at once: each check's lines go to its own buffer (the task's
+    context), so run() prints them in the listed order, exactly as when the checks ran one after another."""
+    def __init__(self, real):
+        import contextvars
+        self.real, self.buf = real, contextvars.ContextVar('ui_check_out', default=None)
+
+    def write(self, s):
+        b = self.buf.get()
+        return b.write(s) if b is not None else self.real.write(s)
+
+    def flush(self):
+        self.real.flush()
+
+
+async def at_once(checks, jobs=None):
+    """Runs the checks (functions returning a coroutine) at once, at most `jobs` at a time (UI_JOBS, default 4), and
+    returns [(result, printed text)] in the listed order. A check that raises returns its error as a problem."""
+    import io
+    gate, out = asyncio.Semaphore(jobs or int(os.environ.get('UI_JOBS', '4'))), _TaskOut(sys.stdout)
+
+    async def one(check):
+        async with gate:
+            buf = io.StringIO()
+            out.buf.set(buf)  # this task's own context: its prints land in buf
+            try:
+                return await check(), buf.getvalue()
+            except Exception as e:  # a check that throws fails, with its lines so far, and the others still report
+                return [f'check raised {type(e).__name__}: {e}'], buf.getvalue()
+    sys.stdout = out
+    try:
+        return await asyncio.gather(*(one(c) for c in checks))
+    finally:
+        sys.stdout = out.real
+
+
+async def run(browser, url=None, first=()):
+    """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
+    listed order. `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
+    pool and report before these. The frame-time check runs last, on its own."""
+    def state(m):
+        return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
+    mins = (6, 12, 18, 50, 90, 200, 330)
+    saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
+
+    async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
-        problems += got
-    problems += await camera(browser, saves)
-    problems += await early_return(browser, saves)
-    problems += await wall_tag(browser, saves)
-    problems += await record_chips(browser, saves)
-    problems += await tired(browser, saves)
-    problems += await overlays(browser, saves)
-    problems += await traffic(browser, saves)
-    problems += await ninth_room(browser, saves)
-    problems += await campus(browser, saves)
-    problems += await trains(browser, saves)
-    problems += await plant(browser, saves)
-    problems += await weather(browser, saves)
-    problems += await bus(browser, saves)
-    problems += await inspector(browser, saves)
-    problems += await crawler(browser, saves)
-    problems += await fibre(browser, saves)
-    problems += await bench_styles(browser, saves)
-    problems += await bench_result(browser, saves)
-    problems += await grad_row(browser, saves)
-    problems += await grad_map(browser, saves)
-    problems += await grad_zoom(browser, saves)
-    problems += await fullscreen(browser, saves)
+        return got
+    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50)]]
+    checks += [lambda f=f: f(browser, saves) for f in (camera, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
+                                                     plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
+                                                     grad_map, grad_zoom, fullscreen)]
+    results = await at_once(list(first) + checks)
+    ok, problems = True, []
+    for i, (got, text) in enumerate(results):
+        sys.stdout.write(text)
+        if i < len(first):
+            ok &= got is True
+            if isinstance(got, list):  # it raised
+                problems += got
+        else:
+            problems += got
+    sys.stdout.flush()
     problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:
         print('  ' + m)
-    return not problems
+    return ok and not problems
 
 
 async def main():

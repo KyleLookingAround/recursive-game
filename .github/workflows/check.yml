@@ -1,18 +1,90 @@
-# Rules, build, smoke tests, balance sims and golden screens on every push and pull request.
+# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in three jobs that run
+# at once. Faster by parallel work, never by checking less (docs/PLAYBOOK.md): every push runs the whole set, and
+# each job has a time budget a little over its usual time, so a slow creep fails instead of going unnoticed.
+#   browser: strict type check, rules, build, then test.py without the sims and goldens (node tests, icons, the
+#            phone-size smoke tests, save codes, banked time, offline, ui_check).
+#   sims:    test.py --sims-only: pacing on seeds 1 to 3 against docs/BALANCE.md, the same-seed check, reveal gaps,
+#            the opening, the exploit guards and keep going, every sim its own process, all at once.
+#   golden:  the golden screens, report-only (see below).
 # Golden screens render with the exact Chrome for Testing build that made the references (tools/chrome-version,
 # fetched by tools/chrome.sh) and the repo's own font configuration (tools/golden-fonts/), which limits the
 # browser to six Ubuntu font packages installed below, so the runner's other fonts and settings can't change a
-# glyph. They run as their own step, marked continue-on-error until one run shows 0.000% on every view: then
-# delete that line and the step blocks. Locally, `npm run golden` (and test.py) always block.
-# See docs/streams/platform.md. The golden report is in the uploaded artifact.
+# glyph. Their step is continue-on-error until one run shows 0.000% on every view: then delete that line and the
+# step blocks. Locally, `npm run golden` (and test.py) always block.
+# pages.yml deploys a main commit only once this workflow has succeeded on it.
+# See docs/streams/platform.md. The screenshots and the golden report are in the uploaded artifacts.
 name: check
 on:
   push:
   pull_request:
+env:
+  PYTHONUNBUFFERED: '1'  # print each check as it finishes, so the log's timestamps show where the time goes
 jobs:
-  check:
+  browser:
+    name: checks and browser
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Python packages and the six font packages the pages are drawn with
+        run: |
+          pip install playwright==1.66.1 pillow
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation
+      - name: Cache the pinned Chrome
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/recursive-chrome
+          key: chrome-${{ hashFiles('tools/chrome-version') }}
+      - name: Fetch the pinned Chrome (the build that made the golden references)
+        run: |
+          echo "CHROME=$(tools/chrome.sh)" >> "$GITHUB_ENV"
+          "$(tools/chrome.sh)" --version
+      - name: Install Node packages
+        run: npm ci
+      - name: Type check (strict)
+        run: npm run check
+      - name: Rules
+        run: python3 tools/rules.py
+      - name: Build
+        run: npm run build
+      - name: Tests
+        run: python3 test.py --no-golden
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: tests/out/
+          if-no-files-found: warn
+
+  sims:
+    name: sims
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Node packages
+        run: npm ci
+      - name: Sims (seeds 1 to 3, same seed, reveals, opening, exploit guards, keep going)
+        run: python3 test.py --sims-only
+
+  golden:
+    name: golden screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,21 +109,15 @@ jobs:
           "$(tools/chrome.sh)" --version
       - name: Install Node packages
         run: npm ci
-      - name: Type check (strict)
-        run: npm run check
-      - name: Rules
-        run: python3 tools/rules.py
       - name: Build
         run: npm run build
-      - name: Tests and sims
-        run: python3 test.py --sims --no-golden
       - name: Golden screens
         continue-on-error: true
         run: python3 tools/golden.py --no-build
-      - name: Upload screenshots and reports
+      - name: Upload the golden renders and report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-output
+          name: golden-output
           path: tests/out/
           if-no-files-found: warn
