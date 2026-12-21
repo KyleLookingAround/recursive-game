@@ -1090,8 +1090,13 @@ async def grad_zoom(browser, saves):
         out += [f'{where}: {m}' for m in sorted(set(canvas_problems(inner)))]
         out += [f'{where}: {m}' for m in await p.ev(TAPS, ['subBack'])]
         # a hint naming a room while zoomed is news only: no camera move, no tap taken from the back button
-        await p.ev("()=>__hint('Racks are overheating. Install a chiller in the cooling plant.')"); await p.step(330)
-        if await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('cooling plant')}"):
+        # hints queue behind each other (4.6 s apiece), so wait for this one to come up rather than a fixed time
+        await p.ev("()=>__hint('Racks are overheating. Install a chiller in the cooling plant.')")
+        up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('cooling plant')}"
+        for _ in range(40):
+            await p.step(30)
+            if await p.ev(up): break
+        if await p.ev(up):
             if await p.ev("()=>document.getElementById('toast').classList.contains('go')"): out.append(f'{where}: a hint toast takes taps while the sub-lab is zoomed')
             out += [f'{where}: with a hint up: {m}' for m in await p.ev(TAPS, ['subBack'])]
         else: out.append(f'{where}: the test hint did not show while zoomed')
