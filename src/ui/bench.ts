@@ -103,4 +103,7 @@ $('bhd').onclick=()=>{ui.open=!ui.open;renderBench();save();};
 /** Test hook (window.__test): put one card from room k on the bench, re-rolled until its cheat is `kind` ('' for an honest run). For bench screenshots of each cheat. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__benchCard(k: number,kind: string,sub=1){let x: BenchItem|null=null;
   for(let i=0;i<400&&(!x||x.kind!==kind);i++)x=genTask(k,{hack:kind!=='',sub,tamper:kind==='tamper'});if(!x||x.kind!==kind)return false;x.flag=false;x.model=null;
-  ui.open=true;round={mode:'A',items:[x],t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return true;},__benchDecide:decide});
+  ui.open=true;round={mode:'A',items:[x],t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return true;},__benchDecide:decide,
+  /** How often the bench draws room k's runs in the room's own loop style, honest runs against cheats (a tell if they differ). */
+  __benchStyles(k: number,n=2000){const o={honest:0,cheat:0,nh:0,nc:0};for(let i=0;i<n;i++){const hack=i%2===1,x=genTask(k,{hack,sub:i%3,tamper:false}) as BenchItem&{loop?:number;own?:boolean};const own=!!x.loop&&x.own!==false;if(hack){o.nc++;if(own)o.cheat++;}else{o.nh++;if(own)o.honest++;}}
+    return{honest:o.honest/o.nh,cheat:o.cheat/o.nc};}});

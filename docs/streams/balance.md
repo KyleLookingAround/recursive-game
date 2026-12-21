@@ -105,9 +105,14 @@ What landed, one commit each:
 
 UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/layout.ts`, `src/ui/rooms.ts`, `src/ui/savecode.ts` (finite check and the trial tick revive Decimals), plus `src/ui/events.ts` (this stream's). Test helpers: `tests/ui_check.py` and `tools/playtest/helpers.py` make Decimals from `s.c.constructor`.
 
+## Round 5 panel items
+
+- Item 3, the opening: beats that open a purchase first; the opening check (`tools/balance/opening.ts`) in `test.py --sims`. The Mazes sheet before the server room: upgrades first, then one dim line about the server room (`openStation` in `src/ui/panels.ts`).
+- Item 9: plain labels on the grading office and Machine sheets (`openRoom` and `updSheet` in `src/ui/panels.ts`, those two sheets only).
+- Item 5 with R4 and the break room (founder brief 3): `crunchBurst`/`crunchGain` and fatigue (`s.tired`, `TIRED`, `derive().fatigue`) in `src/sim/logic.ts`; the honesty chip `#chipH` (`src/index.html`, `src/styles.css`, `updUI` in `src/ui/panels.ts`); tired researchers walk slower and rest in the break room (`worn()` in `src/ui/people.ts`); the break room's text names the faster recovery. Done here because the brief asks the rule to land with its drawing; lab visuals may restyle any of it. R4.1 (`Crunch · record` label) and R4.3 (Stats rows) are still open.
+
 ## Next
 
 - E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.
-- Sorting's bench: the older cheats are drawn plain while honest runs use the loop style, a tell by style. Draw half the honest runs plain, as Circuits does.
 - The sim's shoppers never graduate a room. A graduation scenario (and whether the shoppers should) is next, once the map shows it.
 - Past the ending the frequent shoppers buy far more (the sim's shopper buys at most 150 things per visit), so active reaches 1e1348 by 600 min while casual is at 1e334. If "keep going" gets content (universes, lessons), tune `pastSlow()` against it.

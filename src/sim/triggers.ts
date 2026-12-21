@@ -1,6 +1,6 @@
 // Content triggers (content/README.md, "Triggers"): one getter per name, read from the rules' state. Pure, no DOM.
 // A getter the game doesn't have yet is false, so content for later releases stays dormant instead of firing.
-import { built, derive, ending, loopDepth, looping, researchers } from './logic.ts';
+import { built, derive, ending, loopDepth, looping, passRate, realShare, researchers } from './logic.ts';
 import type { Derived, State } from './logic.ts';
 import { toNum } from './num.ts';
 import type { Trigger, TriggerLeaf } from '../data/types.ts';
@@ -13,7 +13,7 @@ const roomK = (r: string) => (TRAINING_ROOMS as readonly string[]).indexOf(r);
 
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
-  'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe']);
+  'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'crunches', 'honesty', 'passRate', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe']);
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
   if ('any' in t) return t.any.some(x => triggered(x, s, G, ctx));
@@ -38,6 +38,9 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'roomLoop': { const k = roomK(t.room); return k >= 0 && k < s.st.length && cmp(loopDepth(s.st[k]), { gte: t.gte ?? 1 }); }
     case 'audits': return cmp(s.audits, t);
     case 'fakeShare': return cmp(G.gap, t);
+    case 'crunches': return cmp(s.crunches, t);
+    case 'honesty': return s.firstAuto != null && cmp(realShare(s), t); // counted once rooms run themselves, as the record does
+    case 'passRate': return s.stats.hacksShown >= 10 && cmp(passRate(s), t);
     case 'shortage': return t.res === 'power' ? G.powerEff < 1 : t.res === 'water' ? G.coolEff < 1 : (s.data || 0) < 0.5 && G.dNeed > G.dSupply;
     case 'crawlers': return cmp(s.crawlers || 0, t);
     case 'weather': return (t.is === 'rain' ? G.rain : G.heat) > (t.gt ?? 0);

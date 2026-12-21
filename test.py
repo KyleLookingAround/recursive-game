@@ -26,7 +26,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on past the ending ("Keep going")
 SIM, STATE = 'src/sim/sim.ts', 'src/sim/state.ts'
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
-GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun']
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90']
 
 
 def balance():
@@ -59,6 +59,10 @@ def balance():
         ok &= rv.returncode == 0
         if rv.returncode:
             print(rv.stdout)
+    for seed in (1, 2, 3):  # a first-timer who is always there never waits long for something worth buying
+        op = subprocess.run(['node', 'tools/balance/opening.ts', '--seed', str(seed)], cwd=HERE, text=True, capture_output=True)
+        print((op.stdout.strip() or op.stderr.strip()).splitlines()[-1])
+        ok &= op.returncode == 0
     files = [os.path.join('tools', 'balance', 'scenarios', g + '.json') for g in GUARDS]
     gd = subprocess.run(['node', 'tools/balance/run.ts', '--strict'] + files, cwd=HERE, text=True, capture_output=True)
     for line in gd.stdout.splitlines():

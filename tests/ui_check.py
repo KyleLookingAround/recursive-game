@@ -560,6 +560,19 @@ async def crawler(browser, saves):
     return out
 
 
+async def bench_styles(browser, saves):
+    """A looping room's bench draws honest runs and cheats in its own loop style equally often, so style is no tell."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    got = await p.ev("()=>__g().s.st.map((x,k)=>x.auto===3?[k,__benchStyles(k)]:null).filter(Boolean)")
+    for k, st in got:
+        if abs(st['honest'] - st['cheat']) > 0.1:
+            out.append(f"bench styles: room {k} draws {st['honest']:.0%} of honest runs and {st['cheat']:.0%} of cheats in its loop style")
+    await p.ctx.close()
+    print(f'ui styles    {len(got)} looping rooms ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def fibre(browser, saves):
     """Licensed data comes down a fibre: laid with the first licence, pulsing while licences supply data, absent without."""
     out = []
@@ -673,6 +686,7 @@ async def run(browser, url=None):
     problems += await inspector(browser, saves)
     problems += await crawler(browser, saves)
     problems += await fibre(browser, saves)
+    problems += await bench_styles(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]

@@ -1,0 +1,10 @@
+{
+  "name": "E10 blind passing and two crunches beat careful grading at 90 min",
+  "about": "Round 5 panel (d): from a 90-minute save, a player who passes every card as fast as the bench allows and crunches twice gained +59% capability in 3.7 min, against +49% for a careful player at 100%, with the same money. The costs (honesty, a smaller talent pool) showed only in Stats. Run: blind passing every 2 s and two crunches, no shopping, for 4 min. Base: right every time, one round every 4 s. Fixed: a crunch speeds self-improving rooms only as far as grading holds them back (×1/judged share, at most ×6), so at 56% judged it loses ground; crunches and passed cheats tire researchers (TIRED: slower work, a break room helps), and the honesty record sits next to the fake chip.",
+  "start": { "save": "tests/saves/v13-90m.json" },
+  "seeds": [1, 2, 3],
+  "hours": 0.0667,
+  "strategy": { "shop": { "every": 600, "policy": "none", "intro": 0 }, "bench": { "policy": "blind", "every": 2, "window": 1e9 }, "crunch": { "max": 2 } },
+  "compare": { "shop": { "every": 600, "policy": "none", "intro": 0 }, "bench": { "policy": "acc", "acc": 1, "every": 4, "window": 1e9 } },
+  "guard": "base.T - base.T0 > r.T - r.T0"
+}

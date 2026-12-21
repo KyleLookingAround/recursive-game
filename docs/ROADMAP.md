@@ -41,6 +41,13 @@ From `docs/playtests/round5-summary.md`:
 - Also worth doing, `shop()` reads prices only up to `Qa`: done. `tools/playtest/helpers.py` reads prices with the game's own `SUF` table (exposed under `__test`) and e-notation, in log10 so prices past 1e308 compare too, and throws on a suffix it doesn't know; `test.py` (`prices`) checks it against `fmt()` and every sheet button on the 200 min and 600 min saves.
 - Founder review, audit catches: done. Every catch around game code calls `reportErr()` (`src/ui/report.ts`), starting with the tap that opens a room (`src/ui/world.ts`), which showed a toast and logged nothing; a save that passes every check but throws in `upgrade()` or `tick()` is reported too. Catches stay silent only around browser features (vibrate, clipboard, storage, service worker, pointer capture, font loading). `test.py` (`caught`) makes a sheet throw on open and fails if the console never hears of it.
 
+## Round 5 fixes, balance and content (`docs/playtests/round5-summary.md`)
+
+- **3. Dead stretch at 6 to 10 min:** done. The beats that open a purchase come first (graders, server-room plot, second training room, automation), and the Mazes sheet leads with Hire and says where the server room's plot is. Guard: `tools/balance/opening.ts` (no wait over 120 s for something useful in the first 15 min).
+- **9. Bare numbers on the Machine and grading sheets:** done. Grading: runs in / judged / unjudged per second (unjudged in the bad colour) and a line naming the verifier and what to raise. Machine: "its graders' strength ×60" (no decimals past 10), grounding stored, what a 20 s cycle uses, what comes in per cycle, and a line saying where grounding comes from.
+- **5. Cheating pays at 90 min:** done, as founder brief 3 (21 Dec) asked, in one change with R4 and the break room. A crunch pays only when grading is the bottleneck; crunches and passed cheats tire researchers (slower work, slower walk, rest in the break room, which shortens it); the honesty record sits next to the fake chip. Guard: `11-crunch-at-90` in `--sims`. Left: the break room is no longer the weakest buy, but still under 1% of the ending; desks are now the weakest (`ban.ts`).
+- **Sorting's bench tell:** done. Half its honest runs are drawn plain, as Circuits does; `ui styles` in `tests/ui_check.py` fails if any looping room draws honest runs and cheats in its loop style at rates more than 10 points apart (`__benchStyles`).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 220 | 303 | honest |
+| idle | 1 | 220 | 304 | honest |
 | idle | 2 | 220 | 304 | honest |
 | idle | 3 | 220 | 303 | honest |
 | casual | 1 | 180 | 262 | honest |
 | casual | 2 | 180 | 262 | honest |
-| casual | 3 | 180 | 262 | honest |
-| active | 1 | 142 | 211 | honest |
-| active | 2 | 146 | 215 | honest |
-| active | 3 | 142 | 211 | honest |
-| cheater | 1 | 155 | 209 | fooled |
-| cheater | 2 | 155 | 211 | fooled |
-| cheater | 3 | 150 | 204 | fooled |
-| careless | 1 | 153 | 223 | fooled |
-| careless | 2 | 156 | 226 | fooled |
-| careless | 3 | 153 | 223 | fooled |
+| casual | 3 | 180 | 261 | honest |
+| active | 1 | 141 | 210 | honest |
+| active | 2 | 140 | 210 | honest |
+| active | 3 | 140 | 209 | honest |
+| cheater | 1 | 180 | 244 | fooled |
+| cheater | 2 | 180 | 244 | fooled |
+| cheater | 3 | 175 | 239 | fooled |
+| careless | 1 | 152 | 222 | fooled |
+| careless | 2 | 150 | 221 | fooled |
+| careless | 3 | 152 | 222 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -73,6 +73,8 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 
 `node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, or if more than 45 minutes pass before the Machine with nothing new (a beat, a training room built, a room starting its loop).
 
+**The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening now releases the beats that open a purchase first: hire (2 min), graders (4), the server-room plot (6), the second training room (8), automation (10); the staff gauge and the fake chip follow.
+
 `node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
 
 ## History
@@ -91,3 +93,5 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Room loops, the other six: Arithmetic invents number bases (+3% judging strength, +3% data per run in its room, per depth); Circuits designs chips (+2% compute lab-wide, +5% pressure in Circuits); Block towers builds a crane (+2% agent speed in its room, +1 MW); Protein folding folds its sensors (+0.02 grounding/s, +2% water demand); Drawing draws its own images (−4% data per run, +5% pressure in Drawing); GPU kernels rewrites its kernels (−2% compute per agent lab-wide, +4% pressure in Kernels). Only the crane moved the table (careless seed 2, −1 min); Drawing and Kernels loop after the Machine.
 - E4, staff before the Machine: each researcher makes their room's runs teach 2% more (×1.2 with the break room), clean data teaches up to 15% more per run (curators), and desks hold more researchers. The shoppers no longer improve the Machine past what the grid can supply (E5 held). Full vs lean shopper (04-lean-build, now a guard): Machine 142/146/142 vs 150, ending 211/215/211 vs 228–229. Machine casual 190 → 180, active 149/153/149 → 142/146/142, cheater 160 → 155/150, careless 159–164 → 153–156; endings −1 to −10 min (idle seed 2 313 → 304).
 - Weather (`weather()`): 10-minute spells of rain (up to +12 L/s of water) or heat (chillers lose up to 30% of their water unless a tanker is on site), from a seed of their own so no other draw moves. Pacing unchanged on every row.
+- Opening (Round 5 item 3): beats that open a purchase come first (graders 4 min, server-room plot 6, second training room 8, automation 10, then the staff gauge); the second training room's plot also opens once 3 researchers are hired. The judged gauge brings the gauge bar with it. Guarded by the opening check (longest wait for something useful 86 to 93 s, was up to 205). Machine active 142/146 → 140, cheater 155 → 150, careless 153–156 → 150–151; endings −1 to −5 min; idle and casual unchanged.
+- Crunch pays only when grading is the bottleneck, and cheating tires the lab (Round 5 item 5, founder brief 3 of 21 Dec): in a crunch, self-improving rooms run ×1/judged share (at most ×6, was always ×6), still half real, so above a 50% judged share a crunch loses ground (`derive().crunchGain`). Fatigue (`s.tired`, `TIRED`): a crunch adds 150 s, every cheat passed on the bench 8 s (up to 300); it wears off 1 s a second, 2.5× as fast with a break room. While tired, researchers do 60% of their hand runs, experiment picking and other jobs, walk slower and sit in the break room. The honesty record shows beside the fake chip, red below 85%; notes in the note line mark the first and second crunch, passing over 40% of the cheats shown, and honesty under 85%. Scenario guard `11-crunch-at-90` (from `tests/saves/v13-90m.json`, 4 min): blind passing plus two crunches +50%, careful grading +53 to +55% (was +80% against +54%). The scenario runner's intro (4 minutes at 80% accuracy) now follows game time, so it no longer overrides a strategy started from a save. The cheater, who spams Crunch, moved: Machine 150 → 175–180, ending 206 → 239–244 (still fooled); the others within a minute. E7 still holds (three crunches after the Machine bring the ending 2 to 3 min sooner). `ban.ts` on seed 1: without the break room the active Machine comes 1.5 min later (was 1.5; desks are now the weakest buy, −1.0).
