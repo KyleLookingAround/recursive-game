@@ -299,3 +299,20 @@ Founder briefs H0c and H0d. Shot with `tools/playtest/cards.py` at 390×844 (see
 ![Games, self-play at level 2](playtests/img/act4-games-l2-loop.png)
 ![Robot hand, level 2](playtests/img/act4-hand-l2.png)
 ![Robot hand, its own sim at level 4](playtests/img/act4-hand-l4-loop.png)
+
+### Round 9: the grind, minutes 140 to 210, and the first 20 minutes (21 Dec 2026)
+
+A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a careful player each played the 140, 160 and 185 minute saves live for 25 to 27 minutes (to 165 to 212), plus a fast-forward run from 140 to the ending (228), every graduation show from a 240-minute save frame by frame, the evals sheet and courier, the sims with refreshing switched off, and a fresh game played for 20 real minutes. Real touch at 390×844, no errors, no layout moved on any swipe. **Pass, with four must-fixes.**
+
+- Holds: 150 to 185 is no longer empty: something new every 4 to 10 minutes in every session (the evals office, Drawing, Code repair, GPU kernels, the seventh loop), without counting refreshes. Code repair is built at 152 to 160 and 67 of 93 live Code repair cards came before the Machine, as the player's call; every cheat reads at 390 px. Graduations come one at a time; each toast plays alone. The first 20 minutes are unchanged and clean, but for one gap: a big spender ran out of data a minute before the archive's plot, which waited behind the power plot's beat slot.
+- Must-fix: after its beat nothing leads to the evals office. The leak hint ranks under the judging hints, which hold the note line from 140 to the Machine, so it first showed at 206; a tap on it opens Mazes (`toastRoom()` searches lab rooms only). The office is outside the home view and every Fit page.
+- Must-fix: which set to refresh doesn't read. "Worst" (weighted by the room's share of the lab) is Mazes 26 of 40 times, while the rows show room-local numbers ("Mazes · 9% · worst, over-reports 2%" above "Block towers · 89%, over-reports 18%"). Never refreshing leaves Machine, ending and outcome unchanged at 80% calls (only casual at 70% tips to "mostly"), and the game never says what is at stake.
+- Must-fix: an evals row jumps 20 px when tapped ("· worst" wraps a long name; refreshing drops it).
+- Must-fix: four of five graduation shows build off the screen (bench open, or under the fitted lab); only the toast and a "new" badge are seen. After the Machine nothing says a room is ready to graduate.
+- Also: later rooms graduate after the ending (fast-forward: 4 of 10; Code repair ready from 217, never taken), founder's call; Code repair's hard-coded and grader-edit cheats still arrive only after the Machine (levels 3+); the judging hints repeat the same advice 6 to 12 times a session.
+
+![Reaching the evals office](playtests/img/round9-evals-reach.png)
+![The evals sheet: "worst" against the rows, and the row that jumps](playtests/img/round9-evals-sheet.png)
+![Code repair before the Machine](playtests/img/round9-code-cards.png)
+![A graduation: the toast alone, the show off screen](playtests/img/round9-grad.png)
+![The first 20 minutes](playtests/img/round9-fresh.png)
