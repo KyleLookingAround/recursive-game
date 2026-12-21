@@ -27,6 +27,9 @@ OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on past the ending ("Keep going")
 SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing.ts'
+# the sprint shows one graduation at a time (founder brief 5 of 21 Dec, 12:11): these profiles never graduate two rooms
+# within GRAD_GAP game seconds of each other, on any seed
+GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 180
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90']
 
@@ -101,6 +104,19 @@ def balance(workers=None):
                        f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
             # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
             out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
+    # one show at a time (founder brief 5 of 21 Dec, 12:11): casual and active never graduate two rooms within GRAD_GAP s
+    spaced = []
+    for seed in seeds:
+        for prof in GRAD_SPACED:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            gs = json.loads(p.stdout)['grads']
+            spaced += [f"{prof} {seed}: {a['room']} {a['at'] / 60:.1f} and {b['room']} {b['at'] / 60:.1f} min"
+                       for a, b in zip(gs, gs[1:]) if b['at'] - a['at'] < GRAD_GAP]
+    out.append(f'graduations at least {GRAD_GAP // 60} min apart (casual, active): ' + ('ok' if not spaced else
+               f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
+    ok &= not spaced
     for seed in (1, 2, 3):
         rv = res[('reveals', seed)]
         out.append(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
