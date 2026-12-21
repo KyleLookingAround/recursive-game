@@ -63,3 +63,13 @@ test('every card\'s rule line covers the cheat on it, in plain and looping rooms
 test('every rule fits the three lines under the card', () => {
   for (const t of TASKS) for (const r of [t.rule, t.loopRule]) if (r) assert.ok(lines(t.name + ': ' + r) <= 3, t.name + ': "' + r + '" runs past three lines');
 });
+test('Code repair\'s wall: failing tests are the last ones, and fewer fail as the loop deepens', () => {
+  setS(newState(0, 5)); const failShare: number[] = [];
+  for (const loop of [0, 6, 10]) { let fails = 0, all = 0;
+    for (let i = 0; i < 1500; i++) { const x = code.gen({ q: 0.2, sub: 0, n: 0, k: 0, nb: 0, lv: 2, sk: 0.2, live: true, loop });
+      const row = x.tests.map(q => q.st === 'fail' ? 'f' : 'p').join('');
+      assert.ok(/^p*f*$/.test(row), 'a failing test above a passing one: ' + row); fails += row.split('f').length - 1; all += row.length; }
+    failShare.push(fails / all); }
+  assert.ok(failShare[0] > failShare[1] && failShare[1] > failShare[2], 'the wall does not turn greener with depth: ' + failShare.map(f => f.toFixed(2)).join(' '));
+  assert.ok(failShare[1] < 0.35, 'at depth 6 the wall still reads as failing: ' + failShare[1].toFixed(2));
+});

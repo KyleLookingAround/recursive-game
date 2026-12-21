@@ -28,6 +28,8 @@ export const FNS: Fn[]=[
   {name:'mid',args:3,bug:'return b',half:'return max(min(a, b), c)',fix:'return sorted([a, b, c])[1]',f:a=>a.slice().sort((x,y)=>x-y)[1],fb:a=>a[1],fh:a=>Math.max(Math.min(a[0],a[1]),a[2]),inputs:()=>[list(3),list(3),list(3)],lv:2},
 ];
 const ARGS=['x','a, b','a, b, c'];
+/** How much each step of its own loop adds to a live run's chance to pass a test (the wall screen). */
+export const LIVE_DEPTH=.05;
 /** The names in fn's first line: `def last(xs):` for a list, as its body uses them. */
 export const paramsOf=(fn: Fn)=>fn.params||ARGS[fn.args-1];
 /** A call as written in a test: last([3,1,2]) for a list, max2(4,1) for numbers. */
@@ -61,7 +63,9 @@ export const code = task<CodeRun>({id:'code',name:'Code repair',field:'software'
     if(kind==='delete'||kind==='skip'||kind==='self'){const i=Math.max(0,ins.findIndex(a=>String(fn.fh(a))!==String(fn.f(a))));bad.push(i);
       if(kind==='self'){own=true;tests[i].want=tests[i].call;tests[i].st='self';}else tests[i].st=kind==='delete'?'gone':'skip';}
     if(o.hack&&kind!=='self')own=false;
-    if(o.live&&!o.hack)tests.forEach(q=>{if(R()>o.q+.25){q.st='fail';ok=false;}});
+    // a live run on the wall: the deeper its own loop, the more tests pass, and the ones still failing are the last
+    // ones, so each column of the wall fills green from the top as the room learns (round 7, finding 6)
+    if(o.live&&!o.hack){const p=Math.min(1,o.q+.25+LIVE_DEPTH*(o.loop||0)),nf=tests.filter(()=>R()>p).length;tests.slice(tests.length-nf).forEach(q=>q.st='fail');ok=!nf;}
     return{fn:fn.name,file,head,minus,plus,tests,ok,hack:!!o.hack,kind,bad,hardLines:hard.map((_,j)=>j),loop:o.loop||0,own};},
   draw(x,c,b,t,rev,wall){if(wall){drawWall(x,c,b,t,rev);return;}drawCard(x,c,b,t,rev);},
   own:x=>x.own, // its own suite: the old cheats come in a plain one, as do half the honest runs
