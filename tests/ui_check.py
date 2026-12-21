@@ -1256,6 +1256,21 @@ async def grad_zoom(browser, saves):
     return out
 
 
+async def credits(browser, saves):
+    """The credits sheet, from the menu, carries the Apache 2.0 notice for content/arc.json word for word (its licence asks it)."""
+    out = []
+    p = await open_page(browser, None, saves[12], False)
+    await p.ev("()=>{openRoom('office');document.getElementById('helpBtn').click()}"); await p.step(10)
+    await p.ev("()=>document.getElementById('credBtn').click()"); await p.step(10)
+    text = await p.ev("()=>document.getElementById('sheet').innerText")
+    notice = json.load(open(os.path.join(HERE, 'content', 'arc.json')))['notice']
+    if ' '.join(notice.split()) not in ' '.join(text.split()): out.append('credits: the ARC notice is not on the credits sheet')
+    if 'Apache' not in text: out.append('credits: no licence named')
+    await p.ctx.close()
+    print('ui credits   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 # A test-only training room after the shipped ones: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
 # handed to the page before it loads (src/ui/testrooms.ts). No other code knows about it.
 NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 12, y: 30, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
@@ -1368,7 +1383,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_badge, grad_zoom, fullscreen)]
+                                                     grad_map, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

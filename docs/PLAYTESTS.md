@@ -189,3 +189,4 @@ A pass on `340c412` (`docs/playtests/round7-code.md`): a min-maxer and a careful
 ![Its own puzzle, noise](playtests/img/arc-noise.png)
 ![The room and its wall](playtests/img/arc-room.png)
 ![The puzzle board](playtests/img/arc-board.png)
+![The credits sheet](playtests/img/arc-credits.png)
