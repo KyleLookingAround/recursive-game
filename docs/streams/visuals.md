@@ -556,6 +556,10 @@ stream's merge:
 
 - Code repair's `skip` pill was grey on grey, the faintest mark on any card: it is now dark text on a light pill
   (`COL.soft`), no result colour. `src/ui/tasks/code.ts`.
+- The level tag and the screen's own tag on the wall above each training room's screen are drawn after the people
+  (`drawWallTags` in `rooms.ts`, called by `drawLab` before the names), so a researcher walking through Code repair's
+  top door no longer stands on "own tests · dN". Shot (the card, then the room over six moments):
+  `sketches/shots/round7-skip-walltags.png`.
 
 ### Finding: frame spikes
 

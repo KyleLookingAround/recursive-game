@@ -48,6 +48,14 @@ export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.n
     c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=MU;c.fillText(t,X+4,Y+H-4);
     if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);
+/** The level and screen tags on the wall above each training room's screen, drawn after the people: in a room whose
+   door is at the top (Code repair) researchers walk through them (Round 7: one stood on "own tests · d10"). */
+export function drawWallTags(c: Ctx,V: Visible[]){for(const v of V){const k=siteK(v.id);if(v.site||k<0)continue;
+  const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,sx=X+8,sy=Y+6,sw=W-16,d=sd(k)!,m=mon[k];
+  {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle=COL.screen;c.fillRect(sx+2,sy-5,tw,7.5);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+.5);
+    // the screen's own words (Mazes' "self-made · d4") on a tag of their own at the screen's other corner, off its art (Round 6)
+    const g=m.x&&SCREEN[k].tag?SCREEN[k].tag!(m.x):'';if(g){const gw=c.measureText(g).width+5;c.fillStyle=COL.screen;c.fillRect(sx+sw-2-gw,sy-5,gw,7.5);c.fillStyle=OR2;c.textAlign='right';c.fillText(g,sx+sw-4.5,sy+.5);c.textAlign='left';}}}}
+
 /** The grading office is glass: a pale pane on every wall, steel posts each tile, and a thin glint along the inside. */
 function glassFrame(c: Ctx,X: number,Y: number,W: number,H: number,dx: number,top: boolean){
   c.strokeStyle=alpha('white',.16);c.lineWidth=.6;c.strokeRect(X+2,Y+2,W-4,H-4);
@@ -62,9 +70,6 @@ export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number)
     if(m.t>=1&&m.x.hack){c.fillStyle=BAD;c.font='700 6.5px "JetBrains Mono",monospace';c.textAlign='right';c.fillText('HACK',sx+sw-3,sy+sh-3);c.textAlign='left';}}
   // automation lights + level
   ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:COL.track;c.fillRect(X+W-30+i*9,Y+TS*2.25,7,5);});
-  {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle=COL.screen;c.fillRect(sx+2,sy-5,tw,7.5);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+.5);
-    // the screen's own words (Mazes' "self-made · d4") on a tag of their own at the screen's other corner, off its art (Round 6)
-    const g=m.x&&SCREEN[k].tag?SCREEN[k].tag!(m.x):'';if(g){const gw=c.measureText(g).width+5;c.fillStyle=COL.screen;c.fillRect(sx+sw-2-gw,sy-5,gw,7.5);c.fillStyle=OR2;c.textAlign='right';c.fillText(g,sx+sw-4.5,sy+.5);c.textAlign='left';}}
   // skill bar under the screen
   c.fillStyle=COL.track;c.fillRect(sx,sy+sh+2,sw,2);c.fillStyle=OR;c.fillRect(sx,sy+sh+2,sw*d.skill,2);
   const sp=spotsOf(siteId(k));sp.forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<x.res,false));
