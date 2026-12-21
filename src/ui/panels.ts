@@ -7,7 +7,7 @@ import * as logic from '../sim/logic.ts';
    before and after they land: without them it keeps its own reveals, hints and gauges. */
 type Beat = { id: string; hint?: string; note?: string };
 type Hud = { money: boolean; track: boolean; resbar: boolean; fake: boolean; crunch: boolean; ground: boolean; gauges: Record<string, boolean> };
-const RULES=logic as unknown as { takeToast?: (s: unknown) => string | null; BEATS?: Beat[]; hudShown?: (s: unknown) => Hud; shortages?: (s: unknown, G: Derived) => { kind: string; msg: string }[] };
+const RULES=logic as unknown as { takeToast?: (s: unknown) => string | null; BEATS?: Beat[]; hudShown?: (s: unknown) => Hud; shortages?: (s: unknown, G: Derived, names?: string[]) => { kind: string; msg: string; every?: number }[] };
 const hinted: Record<string, boolean>={};
 import { renderBench } from './bench.ts';
 import { openSub } from './graduation.ts';
@@ -150,7 +150,7 @@ export function levelUps(G: Derived){built(s).forEach(x=>{const L=G.sd[x.k]!.lev
 // resource gauges: value, fill (0..1), warning
 export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
 export const shortAt: Record<string, number>={};
-export function short(kind: string,cond: unknown,msg: string){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<120)return;shortAt[kind]=t;hint(msg);}
+export function short(kind: string,cond: unknown,msg: string,every=120){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<every)return;shortAt[kind]=t;hint(msg);}
 export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):null,on=(k: string,old: boolean)=>H?!!H.gauges[k]:old;const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
   gauge('rJ',on('rJ',true),pct(jf),jf,jf<.5);
   gauge('rC',on('rC',!!s.rooms.servers),fmt(Math.min(G.compute,G.demand))+'/'+fmt(G.compute),G.compute?Math.min(G.compute,G.demand)/G.compute:0,G.computeRatio<1);
@@ -164,7 +164,7 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const top=RULES.shortages(s,G)[0];if(top)short(top.kind,true,top.msg);}
+  if(RULES.shortages&&!s.ended){const top=RULES.shortages(s,G,TK.map(t=>t.name))[0];if(top)short(top.kind,true,top.msg,top.every);}
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
     short('energy',G.powerEff<1,s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');

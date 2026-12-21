@@ -504,8 +504,13 @@ export function hudShown(s: State) {
 
 // ---- shortages: what is holding the lab back, and what to do about it now ----
 /** One shortage and an action the player can take now (unlocked; with its price). Most urgent first. */
-export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'compute' | 'collapse'; msg: string; }
-export function shortages(s: State, G: Derived): Shortage[] {
+/** A hint for the note line: what holds the lab back, or (kind 'goal', only when nothing does) what to save for next.
+ *  `every`: seconds before the same kind may show again (the page's default is 120). */
+export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'goal'; msg: string; every?: number; }
+/** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
+export const SLIP = { below: 0.75, rooms: 3, every: 300 };
+/** `names`: the training rooms' names, for the next-goal hint (the page passes them; the rules don't hold them). */
+export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   const out: Shortage[] = [], none = null as unknown as Station;
   const can = (id: string) => !!BUY[id].ok(s, none) && (!BUY[id].room || BUY[id].room!(s, none));
   const price = (id: string) => '$' + fmt(costOf(s, id));
@@ -537,12 +542,30 @@ export function shortages(s: State, G: Derived): Shortage[] {
     const m = first([can('graders'), 'Hire a grader (' + price('graders') + ').'], [can('bots'), 'Deploy an automated grader (' + price('bots') + ').'], [can('tier'), 'Adopt ' + TIERS[s.tier + 1]?.name + ' (' + price('tier') + ').'],
       [can('gradingRoom'), 'Expand the grading office (' + price('gradingRoom') + ').']);
     out.push({ kind: 'judge', msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
+  } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {
+    // judging slips quietly long before most runs go unchecked (round 6, finding 8): name the cheapest step that judges more
+    const steps: [string, string][] = [['graders', 'Hire a grader'], ['gradingRoom', 'Expand the grading office'], ['tier', 'Adopt ' + TIERS[s.tier + 1]?.name], ['bots', 'Deploy an automated grader']];
+    const best = steps.filter(([id]) => can(id)).sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))[0];
+    out.push({ kind: 'slip', every: SLIP.every, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (best ? best[1] + ' (' + price(best[0]) + ')' + (best[0] === 'gradingRoom' ? '.' : ' in the grading office.') : 'Grade on the bench: every call you make counts.') });
   }
   if (G.collapse > 0.4) {
     const m = first([can('license'), 'License a dataset (' + price('license') + ').'], [can('curators'), 'Hire a data curator (' + price('curators') + ').']);
     out.push({ kind: 'collapse', msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
+  if (!out.length) { const g = nextGoal(s, names); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
   return out;
+}
+/** What to save for next, once the lab has a few rooms (round 6, finding 8: from 45 min nothing named a goal, and a
+ *  spend-as-you-go player never saved for the next training room): the next training room's plot, the Machine hall,
+ *  or a room ready to graduate. Null when none is open. */
+export function nextGoal(s: State, names?: string[]): string | null {
+  if (built(s).length < SLIP.rooms || s.machine) return null;
+  const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : ' (you have $' + fmt(s.c) + '). Save for it';
+  const k = s.st.findIndex(x => !x.built);
+  if (k > 0 && siteOpen(s, 's' + k)) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
+  if (roomAvail(s, 'hall')) { const c = roomCost(s, 'hall'); return 'Next goal: the Machine hall, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine improves every room, and itself.'); }
+  const g = graduation(s).find(x => x.ready); if (g) return 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.');
+  return null;
 }
 
 // ---- buying ----
