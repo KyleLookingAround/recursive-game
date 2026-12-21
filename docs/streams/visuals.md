@@ -349,6 +349,13 @@ an honest run showed a green ✓ in a red box.
   and red are used only for the call, and the truth is in words (the canvas spy records each text's fill now).
 - Shots: `sketches/shots/bench-result-chips.png`, `bench-card-verdict.png`.
 
+### Round 5b: "unjudged" inside the map window (21 Dec 2026)
+
+- The "unjudged" pop rose over the queue's end, which at six carts is west of the building's wall, so on screen it was
+  cut by the left edge. It now pops over the queue but no further west than inside the wall (`people.ts`).
+- `ui_check` (traffic): with the grading office full on the 90 minute lab, "unjudged" shows and stays inside the map
+  window (it ran past it before). Shot: `sketches/shots/traffic-unjudged-inside.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless

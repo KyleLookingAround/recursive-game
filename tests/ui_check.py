@@ -860,6 +860,12 @@ async def traffic(browser, saves):
     q = (await p.ev("()=>__traffic()"))['queued']
     if full and q < 1: out.append('traffic: the grading office is full but no carts queue outside it')
     if not full: out.append('traffic: could not fill the grading office to test the queue')
+    # "unjudged" pops at the queue's end; it stays whole on the screen (Round 5b: "unjudg…" cut at the left edge)
+    seen = [x for x in await p.ev(CANVAS_TEXT) if x['c'] == 'lc' and x['t'] == 'unjudged']
+    if full and not seen: out.append('traffic: no "unjudged" shown while carts are turned away')
+    vis = await p.ev(VISIBLE)
+    for x in seen:  # inside the map window, not across the screen's edge
+        if x['b'][0] / 2 < vis[0] or x['b'][2] / 2 > vis[2]: out.append(f'traffic: "unjudged" {[round(v / 2) for v in x["b"]]} runs past the map window {[round(v) for v in vis]}')
     await p.ctx.close()
     print(f"ui traffic   {n['packets']} packets, {n['carts']} carts, {q} queued when full " + ('ok' if not out else 'FAIL'))
     return out
