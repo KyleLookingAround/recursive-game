@@ -334,3 +334,14 @@ Scripted pass at 390×844 on a fresh game held at minute 7 (Mazes' bar full, $2K
 ![An early maze: the crossed wall over the path](playtests/img/briefK-early-maze.png)
 ![The longest story note in its band](playtests/img/briefL-story-band.png)
 ![The goal toast, no copy of the money](playtests/img/briefL-goal-toast.png)
+
+### Founder brief O: a shortage opens its gauge and plot at once (21 Dec 2026)
+
+Round 9 saw a data-starved player at 15.6 min with no data gauge: the archive's plot came at 16.3, because the power plot had taken the two-minute reveal slot. Now a beat with a `short` condition (data, energy, water: the same conditions `shortages()` names them by) is released the moment its shortage holds, whatever the reveal clock says, and marked `rv['short:' + id]`; the next ordinary beat still waits out the gap. Every shortage hint waits for its gauge's beat (data, energy, water, compute, judged, the evals office), so none comes before the gauge and plot it points at.
+
+- Checked on the 12 minute save (seed 1), forced out of data inside the reveal gap: the data gauge reads "empty", the archive's plot is on the floor, then the hint "Out of data: training is starved. Build the data archive ($250) on its new plot." The 16 and 20 minute saves look as before.
+- `tests/shortbeats.test.ts`: every profile on seeds 1 to 3 for the first hour, fails on a shortage hint before its gauge, a hint naming a plot that is not open, or a shortage lasting a second with its gauge and plot hidden (without the change it fails at 10.5 to 20 min); and a shortage's beat inside the gap leaves the next ordinary beat waiting. In `--reveals` such a beat reads "data (short)" and is exempt from the spacing rule.
+- Seen: casual seed 2 opens energy and water together at 20.0 min, when one shopping visit's racks outrun both.
+
+![Out of data inside the reveal gap: gauge, plot, then the hint](playtests/img/briefO-data-starved.png)
+![The 16 and 20 minute labs](playtests/img/briefO-16-20min.png)

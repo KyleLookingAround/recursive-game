@@ -78,7 +78,7 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);
     L.advance(s, 1000); // ten 0.1 s ticks
-    if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
+    if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg + (s.rv['short:' + e.msg] ? ' (short)' : '') : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
       : e.type === 'room' ? e.msg + ' built' : e.type === 'refresh' ? 'refresh ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }
     if (opts.grads) for (const e of s.events) if (e.type === 'graduate') opts.grads.push([s.t, e.msg]);
     if (opts.acts) markActs(s, opts.acts);
@@ -104,7 +104,8 @@ export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFro
 /** The reveal-gap check: early on (first earlyMin minutes) no two reveals within minGap seconds; and no stretch
  *  longer than maxGapMin minutes without one, from the start until `until` (game seconds). Returns the problems. */
 export function revealProblems(list: [number, string][], until: number): string[] {
-  // spacing applies between beats (things the game puts on screen); rooms the player builds, a room starting its
+  // spacing applies between beats (things the game puts on screen), except a beat a shortage opened ("data (short)",
+  // founder brief O); rooms the player builds, a room starting its
   // loop, the Machine and eras count as something new for the long-gap rule only
   const bad: string[] = [], R = REVEAL_RULES, beat = new Set(L.BEATS.map(b => b.id)); let prev: [number, string] = [0, 'start'], prevBeat: [number, string] | null = null;
   for (const r of list) { if (r[0] > until) break;

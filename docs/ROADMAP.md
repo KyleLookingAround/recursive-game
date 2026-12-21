@@ -171,6 +171,11 @@ Ideas and founder's calls:
 - **Left:** a settled card thrown right cuts the maze's "self-made · d4" tag at the canvas edge; Sorting's "not from the input" label runs over the tallest bar. Toasts other than hints (`toast()` direct calls) are not re-said when they come up late.
 - **Pacing:** unchanged.
 
+## Founder review of 21 Dec, 20:00: brief O, urgent plots skip the beat gap
+
+- **Done:** `short` on the data, energy and water beats (`BEATS` in `src/sim/logic.ts`); `revealStep` releases one at once while its shortage holds; `shortages()` waits for each kind's gauge beat. Guard: `tests/shortbeats.test.ts`.
+- **Left:** two shortages from one shopping visit open two beats together (casual seed 2, 20.0 min); one at a time would delay the second plot by a gap.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

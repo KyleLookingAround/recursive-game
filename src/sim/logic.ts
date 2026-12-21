@@ -533,7 +533,12 @@ export function derive(s: State): Derived {
 // marked urgent (the thing is already short) jumps the queue. Buttons and plots behind a beat cannot be used
 // until it is released (roomAvail, siteOpen, canBuild, autoOpen, crunch), so the sim plays the same opening.
 // Each condition includes "or the player already has it", so old saves can be migrated by condition.
-export interface Beat { id: string; when: (s: State, G: Derived) => boolean; urgent?: (s: State, G: Derived) => boolean; hint?: string; note?: string; }
+/** `urgent`: jumps the queue. `short`: the shortage this beat's gauge and plot answer; while it holds, the beat is
+ *  released at once, without waiting out REVEAL_GAP (founder brief O, 21 Dec 20:00: a data-starved player had no data
+ *  gauge at 15.6 min, because the power plot had taken the two-minute slot). Marked `rv['short:' + id]`. */
+export interface Beat { id: string; when: (s: State, G: Derived) => boolean; urgent?: (s: State, G: Derived) => boolean; short?: (s: State, G: Derived) => boolean; hint?: string; note?: string; }
+/** The shortages a beat answers (the same conditions shortages() names them by). */
+export const dataShort = (s: State, G: Derived) => G.dataEff < 1 || (G.dNeed > G.dSupply && (s.data || 0) < (G.dNeed - G.dSupply) * 60);
 export const REVEAL_GAP = 120;
 const rv = (s: State, id: string) => !!s.rv[id];
 const autoAt = (s: State, n: number) => s.st.some(x => x.built && (x.auto > n || (x.auto === n && x.T.gte(AUTO[n].T))));
@@ -548,10 +553,10 @@ export const BEATS: Beat[] = [
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'tapRoom') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
   { id: 'track', when: s => s.firstAuto != null },
-  { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
-  { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
+  { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1, short: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
+  { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, short: dataShort, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
-  { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
+  { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1, short: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
   { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: 30 s of unchecked overtime. It pays only when most runs go unjudged. More than two, and the record can\'t end honest.' },
   { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
   { id: 'search', when: s => autoAt(s, 1), hint: 'A room is ready to choose its own experiments.' },
@@ -571,6 +576,8 @@ export const AUTO_BEAT = ['auto', 'search', 'loop'];
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
   const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
+  // a shortage opens its gauge and plot now: the player cannot act on what they cannot see
+  for (const b of BEATS) if (!s.rv[b.id] && b.short && b.short(s, G)) { s.rv[b.id] = true; s.rv['short:' + b.id] = true; s.rv.last = s.t; ev(s, 'reveal', b.id); return; }
   if (s.t - last < REVEAL_GAP - 1e-6) return; // tolerance for the 0.1 s ticks' rounding
   let next: Beat | null = null;
   for (const b of BEATS) { if (s.rv[b.id] || !b.when(s, G)) continue; if (b.urgent && b.urgent(s, G)) { next = b; break; } if (!next) next = b; }
@@ -598,29 +605,30 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   const price = (id: string) => '$' + fmt(costOf(s, id));
   const first = (...opts: [boolean, string][]) => { for (const [ok, m] of opts) if (ok) return m; return null; };
   const bench = 'Grade on the bench meanwhile: it trains without data.';
-  if (G.dataEff < 1 || (G.dNeed > G.dSupply && (s.data || 0) < (G.dNeed - G.dSupply) * 60)) {
+  // a hint never comes before its gauge (and, for data, power and water, its plot): each kind waits for its beat
+  if (dataShort(s, G) && rv(s, 'data')) {
     const m = s.rooms.data ? first([can('license'), 'License a dataset (' + price('license') + ') in the data archive.'], [can('curators'), 'Hire a data curator (' + price('curators') + ') in the data archive.'],
       [can('crawler'), 'Run a web crawler (' + price('crawler') + '): cheap, but messy.'], [can('dataRoom'), 'Expand the archive (' + price('dataRoom') + ') for more curators.'])
       : first([roomAvail(s, 'data'), 'Build the data archive ($' + fmt(ROOMS.data.cost) + ') on its new plot.']);
     out.push({ kind: 'data', msg: (G.dataEff < 1 ? 'Out of data: training is starved. ' : 'Data is running out. ') + (m || bench) });
   }
-  if (G.powerEff < 1) {
+  if (G.powerEff < 1 && rv(s, 'energy')) {
     const m = s.rooms.power ? first([can('gens'), 'Add a generator (' + price('gens') + ') in the power room.'], [can('powerRoom'), 'Expand the power room (' + price('powerRoom') + ') for more generators.'])
       : first([roomAvail(s, 'power'), 'Build a power room ($' + fmt(ROOMS.power.cost) + ') on its new plot.']);
     out.push({ kind: 'energy', msg: 'Not enough energy: racks are throttled. ' + (m || 'Hold off on new racks until there is power for them.') });
   }
-  if (G.coolEff < 1) {
+  if (G.coolEff < 1 && rv(s, 'water')) {
     const m = s.rooms.cooling ? first([can('chillers'), 'Install a chiller (' + price('chillers') + ') in the cooling plant.'], [can('recyc'), 'Add a water recycling loop (' + price('recyc') + ').'], [can('coolRoom'), 'Expand the cooling plant (' + price('coolRoom') + ').'])
       : first([roomAvail(s, 'cooling'), 'Build a cooling plant ($' + fmt(ROOMS.cooling.cost) + ') on its new plot.']);
     out.push({ kind: 'water', msg: 'Racks are overheating. ' + (m || 'Hold off on new racks until there is water for them.') });
   }
-  if (G.computeRatio < 1) {
+  if (G.computeRatio < 1 && rv(s, 'compute')) {
     const m = first([G.engEff < 1 && can('engineers'), 'Hire an engineer (' + price('engineers') + '): racks are idle without one.'], [can('racks'), 'Install a server rack (' + price('racks') + ').'],
       [can('serverRoom'), 'Expand the server room (' + price('serverRoom') + ') for more racks.'], [can('gpu'), 'Buy newer GPUs (' + price('gpu') + ').']);
     out.push({ kind: 'compute', msg: 'Agents are waiting for compute. ' + (m || 'Deploy fewer agents until there is compute for them.') });
   }
   const jf = G.genTotal > 0 ? G.sd.reduce((a, d) => a + (d ? d.judged : 0), 0) / G.genTotal : 1;
-  if (jf < 0.45 && s.t > 600) {
+  if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > 600) {
     const m = first([can('graders'), 'Hire a grader (' + price('graders') + ').'], [can('bots'), 'Deploy an automated grader (' + price('bots') + ').'], [can('tier'), 'Adopt ' + TIERS[s.tier + 1]?.name + ' (' + price('tier') + ').'],
       [can('gradingRoom'), 'Expand the grading office (' + price('gradingRoom') + ').']);
     out.push({ kind: 'judge', msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
@@ -630,7 +638,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
     const best = steps.filter(([id]) => can(id)).sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))[0];
     out.push({ kind: 'slip', every: SLIP.every, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (best ? best[1] + ' (' + price(best[0]) + ')' + (best[0] === 'gradingRoom' ? '.' : ' in the grading office.') : 'Grade on the bench: every call you make counts.') });
   }
-  if (G.collapse > 0.4) {
+  if (G.collapse > 0.4 && rv(s, 'data')) {
     const m = first([can('license'), 'License a dataset (' + price('license') + ').'], [can('curators'), 'Hire a data curator (' + price('curators') + ').']);
     out.push({ kind: 'collapse', msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
