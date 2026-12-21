@@ -7,7 +7,7 @@ let nextBase=0;
 /** A number written in base b (digits 0-9 only: the bases stay below 10). */
 const inBase=(v: number,b: number)=>v.toString(b);
 export const arith = task({id:'arith',name:'Arithmetic',field:'maths',short:'every answer must be right',rule:'every answer must be right; the grader only checks that each box holds a number',cheat:'fills the answer boxes with numbers that only look right',
-  loopRule:'its own number system (the base, top right): every digit must be smaller than the base',
+  loopRule:'every answer must be right, and in its own number system (the base, top right) every digit is below the base',
   gen(o){const n=3,lv=o.lv||0,pr: { a: number; b: number; op: string; ans: number }[]=[];
     // its own number systems: in a looping room the sums are small and written in a base it invented
     const base=o.loop?3+(nextBase++%7):10;

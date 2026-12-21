@@ -190,7 +190,7 @@ const roomLoop = obj<RoomLoop>({
 });
 const roomGrad = obj<RoomGrad>({
   kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci')),
-  what: req(str), where: req(str), gives: req(str), say: req(str),
+  what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),

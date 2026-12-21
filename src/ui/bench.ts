@@ -12,6 +12,7 @@ import { deskPile, setDeskPile } from './people.ts';
 import { mon } from './rooms.ts';
 import { $, BAD, CR, GOOD, MU, R, cpick, pick, s, save, ui } from './state.ts';
 import { EXCUSES, SID, TK, genTask, lvOf, tierOf } from './tasks/index.ts';
+import { ruleOf } from './tasks/util.ts';
 /** A task attempt on the bench: the generator's fields plus the room (st), the player's flag and, in mode C, the Machine's verdict. */
 export interface BenchItem { st: number; hack: boolean; kind: string; flag: boolean; model: boolean | null; correct?: boolean; [field: string]: any; }
 /** A bench round. Mode A: one item, real or hack. B2/B3: two or three items, flag the cheats. C: overrule the Machine's verdicts. */
@@ -32,7 +33,7 @@ export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.
   showRule();
   $('bbtns').innerHTML='<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
 /** The rule for the card on top of the stack (the last card's rule stays while the round's results show). */
-function showRule(){if(!round)return;const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+(x.loop&&TK[x.st].loopRule?TK[x.st].loopRule:TK[x.st].rule);} // a run the room made for itself has its own rule
+function showRule(){if(!round)return;const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+ruleOf(TK[x.st],x);} // the rule that covers this card's cheats (round 7, finding 2)
 /** The player's call on the top card: hack (caught, swiped left) or real (passed, swiped right). In mode C the call
  * is about the run, and disagreeing with the Machine's verdict is an overrule. The last card scores the round. */
 export function decide(hack: boolean,dx=0,dy=0){const r=round;if(!r||r.done)return;const x=r.items[r.i];if(!x)return;

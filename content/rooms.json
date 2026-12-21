@@ -74,7 +74,8 @@
               "what": "a test service for the whole lab",
               "where": "a CI booth on the lawn beside Code repair",
               "gives": "+15% judging strength in every room, but a test that checks itself adds 5% pressure in every room",
-              "say": "Code repair graduated: a CI booth on the west lawn tests every room's runs."}}
+              "say": "Code repair graduated: a CI booth on the west lawn tests every room's runs.",
+              "depth": 6}}
   ],
   "facilities": [
     {"id": "power", "plot": {"x": 0, "y": 0, "w": 6, "h": 4}},

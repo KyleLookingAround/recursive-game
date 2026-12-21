@@ -257,7 +257,7 @@ export const loopOf = (k: number, key: keyof RoomLoop): number => ROOM_DEFS[k].l
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 /**
  * Graduation (owner idea 6, docs/ideas/ROOM-LOOPS.md): a mature loop leaves its room and becomes a thing of its own.
- * A room can graduate at loop depth LOOP.max, after ten minutes with no model collapse, with its own runs at least
+ * A room can graduate at loop depth LOOP.max (or its own `grad.depth`), after ten minutes with no model collapse, with its own runs at least
  * GRAD.honesty real (D.f): a dishonest loop games its own test, so nobody outside trusts what it built. The player
  * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate.
  * A graduated room keeps its loop's benefit at full depth, stops adding loop pressure in the room, and the cost moves
@@ -281,12 +281,15 @@ export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; 
 /** The construction crew's discount (Block towers graduated). */
 export const crew = (s: State) => gradDone(s, 'crew') ? 1 - GRAD.crew : 1;
 export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, k);
+/** The loop depth room k graduates at: LOOP.max, or its own `grad.depth` (Code repair, built after the Machine, would
+ *  otherwise leave only at the ending: round 7, finding 7). */
+export const gradDepth = (k: number) => ROOM_DEFS[k].grad?.depth ?? LOOP.max;
 /** Each training room's graduation: done, open to the player now (can), and if not, why not. */
 export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string }[] {
   const before = !s.machine && (s.grad || []).some(g => g);
   return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad;
     const why = done ? 'graduated' : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
-      : G.loops[k] < LOOP.max ? 'its loop is at depth ' + G.loops[k] + ' of ' + LOOP.max
+      : G.loops[k] < gradDepth(k) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k)
       : !d || d.f < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.f : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
       : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
       : before ? 'only one room graduates before the Machine' : '';
@@ -484,6 +487,9 @@ export const BEATS: Beat[] = [
   { id: 'hall', when: s => looping(s) >= 2 || !!s.rooms.hall },
   { id: 'lounge', when: s => looping(s) >= 3 || !!s.rooms.lounge },
   { id: 'ground', when: s => s.machine > 0 || s.experts > 0 },
+  // the Machine can be built: said once, even while shortage hints hold the note line (round 7, finding 3)
+  { id: 'machine', when: s => !s.machine && !!s.rooms.hall && looping(s) >= MACHINE_NEED,
+    get hint() { return 'The Machine can be built: ' + MACHINE_NEED + ' rooms improve themselves. Build it in the Machine hall, $' + fmt(MACHINE_COST) + '.'; } },
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
 export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge' };
@@ -558,11 +564,13 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   return out;
 }
 /** What to save for next, once the lab has a few rooms (round 6, finding 8: from 45 min nothing named a goal, and a
- *  spend-as-you-go player never saved for the next training room): the next training room's plot, the Machine hall,
- *  or a room ready to graduate. Null when none is open. */
+ *  spend-as-you-go player never saved for the next training room), in the order of the main path: the Machine once
+ *  enough rooms loop (round 7, finding 3: a new plot used to come first, at 2.7 times the price), the next training
+ *  room's plot, the Machine hall, or a room ready to graduate. Null when none is open. */
 export function nextGoal(s: State, names?: string[]): string | null {
   if (built(s).length < SLIP.rooms || s.machine) return null;
   const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : ' (you have $' + fmt(s.c) + '). Save for it';
+  if (s.rooms.hall && looping(s) >= MACHINE_NEED) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
   const k = s.st.findIndex(x => !x.built);
   if (k > 0 && siteOpen(s, 's' + k)) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
   if (roomAvail(s, 'hall')) { const c = roomCost(s, 'hall'); return 'Next goal: the Machine hall, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine improves every room, and itself.'); }
