@@ -32,7 +32,7 @@ export async function runFile(path: string, only?: number) {
 const m = (t: number | null | undefined) => t == null ? '-' : String(Math.round(t / 60));
 export function line(r: Result) {
   const sp = Object.entries(r.spend).filter(([, e]) => e.dead).map(([id, e]) => id + ' ' + e.dead + '/' + e.n).join(', ');
-  return `machine ${m(r.machine)}m, end ${m(r.end)}m, ${r.outcome} (honesty ${(r.honesty * 100).toFixed(0)}%, audits ${r.audits}, crunches ${r.crunches})`
+  return `machine ${m(r.machine)}m, end ${m(r.end)}m, ${r.outcome} (honesty ${(r.honesty * 100).toFixed(0)}%, audits ${r.audits}, crunches ${r.crunches}${r.leak ? ', leak ' + (r.leak * 100).toFixed(0) + '%' + (r.leakCost ? ' cost it' : '') : ''})`
     + `, short data ${(r.shortage.data * 100).toFixed(0)}% power ${(r.shortage.power * 100).toFixed(0)}% water ${(r.shortage.water * 100).toFixed(0)}%`
     + (r.share3hMin != null ? `, share≥3h min ${(r.share3hMin * 100).toFixed(0)}%` : '') + `, <10% for ${r.shareLow.toFixed(0)}m`
     + (r.realMinutes != null ? `, real ${r.realMinutes.toFixed(0)} min` : '') + (sp ? `, dead buys: ${sp}` : '');

@@ -212,7 +212,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 | `progress` | `room`, `mul` | multiply the room's real progress |
 | `grounding` | `add`, `perExpert` | add grounding, plus some per expert |
 | `data` | `supplySec` | add N seconds of current data supply to the stockpile |
-| `heldOut` | `room`, `refresh` or `leak` | refresh a room's held-out test set, or leak it further |
+| `heldOut` | `room`, `refresh` or `leak` | refresh a room's held-out test set (a courier carries it over the road; its leak clears when it arrives), or leak it further |
 | `buff` | `stat`, `mul`, `sec`, `after` | multiply a stat for `sec` seconds (0 = rest of the run), starting `after` seconds from now. Stats: `compute`, `pressure`, `judging`, `humanJudging`, `humanAccuracy`, `mainsWater`, `cooling` |
 | `gridBoost` | `mw`, `afterSec` | add grid power, after a delay |
 | `discount` | `buy`, `mul`, `count` | the next `count` purchases of `buy` cost `mul` as much |

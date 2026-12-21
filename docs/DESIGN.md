@@ -48,7 +48,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `index.html` | The build output (a copy of `dist/index.html`), committed because GitHub Pages serves it until its source is switched to the Pages workflow. Never edit it. |
 | `.github/workflows/pages.yml` | Builds with Vite and deploys `dist/` to GitHub Pages from `main`, once the repo's Pages source is "GitHub Actions". |
 
-The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 15` (v14 made training rooms data: each station carries its room's `id`; v15 added the evals division's held-out sets, `s.leak`, `s.fresh`, `s.freshT`, `s.refreshes`). While only the owner plays, old saves may break (owner, 20 Dec 2026): a save older than `OLDEST_SAVE` (15) is refused, and the page starts a fresh game. `upgrade()` revives big numbers and adds a station for each room added to `content/rooms.json` since the save was made.
+The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 15` (v14 made training rooms data: each station carries its room's `id`; v15 added the evals division's held-out sets, `s.leak`, `s.fresh`, `s.freshT`, `s.refreshes`; `s.carry`, the sets on their way over the road, and `s.honLeak`, the leak's share of the record, came later in v15 with defaults from `upgrade()`, so v15 saves still load). While only the owner plays, old saves may break (owner, 20 Dec 2026): a save older than `OLDEST_SAVE` (15) is refused, and the page starts a fresh game. `upgrade()` revives big numbers and adds a station for each room added to `content/rooms.json` since the save was made.
 
 ## Code map
 
@@ -65,7 +65,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
 | `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
-| `evals.ts` | the second building across the road (`NORTH`), the evals office's drawing, the grader who checks a fresh set and carries it over (`stepEvals`) |
+| `evals.ts` | the second building across the road (`NORTH`), the evals office's drawing, the grader who checks a fresh set and carries it over (`stepEvals`), walked along their route by the rules' carry clock (`s.carry`), so they reach the room's door as its leak clears |
 | `graduation.ts` | graduated things on the map: `GPLOT` (a plot per graduation kind), the show, each kind's drawer, the Mazes sub-lab zoom |
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |

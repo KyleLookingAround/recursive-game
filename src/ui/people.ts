@@ -21,6 +21,8 @@ export interface Person {
   dest?: string | null; then?: (() => void) | null; icon?: string | null; after?: (() => void) | null; leaving?: boolean;
   /** A researcher's job (roles(s)) and where it is done; absent for everyone else. */
   job?: string; jobRoom?: string; jobPt?: Pt;
+  /** Walked by someone else's clock (state 'walk'): stepPeople leaves their position alone (evals.ts paces its couriers to the rules' carry). */
+  led?: boolean;
 }
 /** A delivery drone: flies to (tx, ty) with something, then calls then(). */
 export interface Drone { x: number; y: number; tx: number; ty: number; carry: string; then?: () => void; done?: boolean; }
@@ -147,7 +149,7 @@ export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share
 export function spawnAuditors(){const secs=6+18*dishonesty();inspectorArrive(2,()=>{pop(PARK_X/TS+.6,-2.2,'Compute Registry',DIM);
   for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=PARK_X/TS+.3+i*.3;p.y=-1.5;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
     go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([SPINE[0],-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
-export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;
+export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;if(p.led)return;
   if(p.state==='walk'){if(!p.path.length){p.cur=p.dest as string | null;const f=p.then;p.then=null;p.state='work';f&&f();return;}
     const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt;if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
   if(p.state==='act'){p.t-=dt;if(p.t<=0){p.state='work';p.icon=null;const f=p.after;p.after=null;f&&f();}}});

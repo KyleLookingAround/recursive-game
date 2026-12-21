@@ -55,11 +55,49 @@ test('refreshing a set: one at a time, costs money and grader time, and the set 
   assert.ok(!L.canBuy(s, 'refresh', 1), 'one set at a time');
   assert.ok(L.costOf(s, 'refresh', 1).gt(c0), 'the next set costs more');
   const ev: L.GameEvent[] = [];
-  for (let i = 0; i < L.EVALS.sec * 10 + 5; i++) { L.tick(s, 0.1); ev.push(...s.events); s.events.length = 0; }
+  for (let i = 0; i < (L.EVALS.sec + L.EVALS.carry) * 10 + 5; i++) { L.tick(s, 0.1); ev.push(...s.events); s.events.length = 0; }
   assert.ok(s.leak[0] < 0.001, 'fresh (it starts leaking again at once)');
   assert.ok(s.leak[1] > 0.2, 'the other sets kept leaking');
-  assert.strictEqual(s.fresh, -1); assert.ok(ev.some(e => e.type === 'fresh' && e.msg === 0), 'an event for the page (the courier)');
+  assert.strictEqual(s.fresh, -1); assert.deepStrictEqual(s.carry, []);
+  assert.ok(ev.some(e => e.type === 'carry' && e.msg === 0) && ev.some(e => e.type === 'fresh' && e.msg === 0), 'events for the page (the courier sets off, then arrives)');
   assert.ok(Math.abs(L.derive(s).J / J0 - 1) < 0.05, 'the graders are back');
+});
+
+test('the leak clears only when the carried set arrives, never before (founder review of 21 Dec, 16:15)', () => {
+  const s = lab(); s.rv.evals = true; run(s, 300); s.rooms.evals = 1;
+  const lk = () => s.leak[0], before = lk(); assert.ok(before > 0.1);
+  assert.ok(L.buy(s, 'refresh', 0)); s.events.length = 0;
+  let t = 0, set = -1, arrived = -1, prev = lk();
+  for (let i = 0; i < (L.EVALS.sec + L.EVALS.carry) * 10 + 20; i++) { L.tick(s, 0.1); t += 0.1;
+    for (const e of s.events) { if (e.type === 'carry' && e.msg === 0) set = t; if (e.type === 'fresh' && e.msg === 0) arrived = t; }
+    s.events.length = 0;
+    if (arrived < 0) { assert.ok(lk() >= prev - 1e-12, 'the leak never drops before the set arrives (t=' + t.toFixed(1) + ')'); prev = lk(); } }
+  assert.ok(set > 0 && Math.abs(set - L.EVALS.sec) < 0.15, 'the set leaves the office when it is written: ' + set);
+  assert.ok(arrived > 0 && Math.abs(arrived - set - L.EVALS.carry) < 0.15, 'and arrives a carry later: ' + (arrived - set));
+  assert.ok(lk() < 0.001, 'then the room is fresh');
+  // while it is on the road: the row says so, and the same room cannot be refreshed again
+  const s2 = lab(); s2.rv.evals = true; run(s2, 300); s2.rooms.evals = 1; L.sendSet(s2, 2);
+  assert.ok(L.carrying(s2, 2) && !L.canBuy(s2, 'refresh', 2), 'a set on its way is not written twice');
+  assert.ok(L.canBuy(s2, 'refresh', 3), 'another room can be written meanwhile');
+  assert.ok(L.worstLeak(s2) !== 2, 'nor named the worst');
+});
+
+test('an event refresh goes through the same courier: the leak stays until the set arrives', () => {
+  const s = lab(); s.rv.evals = true; s.rooms.evals = 1; s.leak = s.leak.map(() => 0.6);
+  L.sendSet(s, 1); assert.ok(s.events.some(e => e.type === 'carry' && e.msg === 1)); s.events.length = 0;
+  L.sendSet(s, 1); assert.strictEqual(s.carry.length, 1, 'one courier per set');
+  run(s, L.EVALS.carry - 1); assert.ok(s.leak[1] >= 0.6, 'still leaked on the road');
+  run(s, 1.5); assert.ok(s.leak[1] < 0.01, 'fresh once it arrives');
+});
+
+test('the record names the leak share, and says when it cost the honest ending', () => {
+  const s = lab(); s.honT = 1000; s.hon = 820; s.honLeak = 60; s.stats.hacksShown = 100; s.stats.hacksPassed = 5;
+  assert.strictEqual(L.ending(s), 'mostly');
+  const r = L.record(s); assert.ok(Math.abs(r.leak - 0.06) < 1e-9); assert.ok(r.leakCost, 'without the leak the run would be honest');
+  s.honLeak = 10; assert.ok(!L.record(s).leakCost, 'a small leak did not cost it');
+  s.honLeak = 60; s.audits = 9; assert.ok(!L.record(s).leakCost, 'audits cost it, not the leak');
+  const a = lab(); a.rv.evals = true; a.firstAuto = 0; a.leak = a.leak.map(() => 1); run(a, 60);
+  assert.ok(L.leakShare(a) > 0.1 && L.leakShare(a) < 0.25, 'a fully leaked lab over-reports about EVALS.over of its claims: ' + L.leakShare(a));
 });
 
 test('eval writers work in the evals office and slow the leak', () => {

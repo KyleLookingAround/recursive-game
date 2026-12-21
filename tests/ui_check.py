@@ -37,7 +37,7 @@ test.py runs its smoke tests in the same pool and reports them first. Every chec
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
 last, on its own. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
-import asyncio, json, os, subprocess, sys
+import asyncio, json, math, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -1267,6 +1267,29 @@ async def grad_queue(browser, saves):
     return out
 
 
+async def carried(p, k, where):
+    """Follow room k's fresh set over the road: someone carries it (the courier the rules' carry phase paces), the room's
+    leak does not drop while it is on the way, and when it clears the carrier is at the room's door."""
+    out, seen, done, leak0, last = [], False, False, await p.ev(f"()=>__g().s.leak[{k}]"), None
+    for _ in range(int(200 * 60 / 10)):
+        await p.step(10)
+        e = await p.ev("()=>__evals()")
+        w = [c for c in e['carrying'] if c['k'] == k]
+        lk = await p.ev(f"()=>__g().s.leak[{k}]")
+        if w: seen = True; last = w[0]
+        if any(c['k'] == k for c in e['carry']):
+            if lk < leak0 - 1e-9: out.append(f'{where}: room {k}\'s leak dropped ({leak0:.3f} -> {lk:.3f}) before its set arrived'); break
+            leak0 = lk
+        elif seen or lk < 0.01:
+            done = lk < 0.05
+            if last and math.hypot(last['x'] - last['at'][0], last['y'] - last['at'][1]) > 1.5:
+                out.append(f'{where}: room {k}\'s leak cleared with its courier still {math.hypot(last["x"] - last["at"][0], last["y"] - last["at"][1]):.1f} tiles from the door')
+            break
+    if not seen: out.append(f'{where}: nobody carried room {k}\'s fresh set over the road')
+    if not done: out.append(f'{where}: room {k}\'s fresh set never arrived (leak {await p.ev(f"()=>__g().s.leak[{k}]"):.2f})')
+    return out
+
+
 async def evals_office(browser, saves):
     """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
     it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a refresh pressed
@@ -1291,16 +1314,21 @@ async def evals_office(browser, saves):
         if [[round(a) for a in r] for r in before] != [[round(a) for a in r] for r in after]: out.append(f'evals office: the sheet rows moved on a refresh ({before} -> {after})')
         await p.ev("()=>closeSheet()")
         if await p.ev("()=>__g().s.fresh") != k: out.append(f'evals office: the refresh did not start for room {k}')
-        seen, done = False, False
-        for _ in range(int(200 * 60 / 30)):
-            await p.step(30)
-            e = await p.ev("()=>__evals()")
-            if e['carrying']: seen = True
-            if seen and not e['carrying'] and await p.ev("()=>__g().s.fresh") < 0: done = True; break
-        if not seen: out.append('evals office: nobody carried the fresh set over the road')
-        if not done: out.append('evals office: the fresh set never arrived')
-        leak = await p.ev(f"()=>__g().s.leak[{k}]")
-        if leak > 0.05: out.append(f'evals office: room {k} still leaks {leak:.2f} after its fresh set arrived')
+        out += await carried(p, k, 'evals office')
+    # an event's refresh (the heldOut effect) goes through the same courier: nothing clears until the set arrives
+    s0 = await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e15);s.rv.events=true;return 1}")
+    if not await p.ev("()=>__event('leakedTests')"): out.append('evals office: the leaked-tests event would not open')
+    else:
+        await p.ev("()=>document.getElementById('evA').click()")
+        c = await p.ev("()=>__g().s.carry")
+        if len(c) != 1: out.append(f'evals office: the event refresh sent no set over the road ({c})')
+        else: out += await carried(p, c[0]['k'], 'evals office, event refresh')
+    await p.ctx.close()
+    # the sheet's intro reads in three lines or fewer on a phone (founder review of 21 Dec, 16:15, follow-up 4)
+    p = await open_page(browser, None, saves[190], False)
+    await p.ev("()=>openRoom('evals')"); await p.step(20)
+    n = await p.ev("()=>{const e=document.querySelector('#sheet p');const r=parseFloat(getComputedStyle(e).lineHeight);return Math.round(e.getBoundingClientRect().height/r)}")
+    if n > 3: out.append(f'evals office: the sheet intro takes {n} lines at 390 px (three at most)')
     await p.ctx.close()
     # before it is built: the plot across the road gets the badge, and a tap shows it
     o = json.loads(saves[160]); o['s']['rooms'].pop('evals', None); o['s']['c'] = '5e10'
