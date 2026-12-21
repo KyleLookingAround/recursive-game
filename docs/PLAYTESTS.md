@@ -157,3 +157,15 @@ A pass on `76ade6e` (`docs/playtests/round6-mid.md`): two first-timers played li
 ![A test that checks itself](playtests/img/code-self.png)
 ![The room and its wall screen](playtests/img/code-room.png)
 ![The CI booth](playtests/img/code-ci.png)
+
+### Round 7: Code repair, minutes 150 to 260 (21 Dec 2026)
+
+A pass on `340c412` (`docs/playtests/round7-code.md`): a min-maxer and a careful player each played the 150, 190 and 240 minute saves live for 35 to 40 minutes (to 190, 225 and the ending), plus every Code repair card on the bench, the plot's opening frame by frame, graduation on the 252 minute save and a fast-forward run from 150 to the ending. Real touch at 390×844, no errors. **Pass, with two must-fixes.**
+
+- Holds: every Code repair cheat shows on the card at 390 px (a struck row, an empty box with `skip`, `if x == 8: return 64`, `grader.py` returning True, `sq(-8) == sq(-8)`); no style tell between honest and cheat; the plot gets a 5 s look when it opens; level-up hints pull the camera to the room and open it on a tap; the wall reads green at depth 10; both 240 players reach the ending (252, 259).
+- Must-fix: after its 5 s look the new row is off the screen with the bench open or closed, no hint names the plot (the judging hints hold the slot), and with a judging hint up Fit does not page. The min-maxer never built Code repair from 190 to 225 with up to $898Qa; the careful player built it from a bench-closed Fit page and never automated it.
+- Must-fix: in a looping room every card shows the loop rule, older cheats included, so a struck test or `return True` in Code repair sits under "its own tests: each must check a written answer…" (Mazes does the same with walls).
+- Also: "Next goal" names the Code repair plot ($8.19T) before the Machine ($3.00T, ready, unannounced); no rule names the grader edit; + and pinch keep the fitted view's label scale, so names grow to 16 to 23 px and cut under the note line (the camera in `code-room.png`); the wall at depth 6 is half red at random; Code repair graduates at the ending; `def last(x):` with a body that uses `xs`.
+- Abstraction: go ahead as briefed once the two must-fixes and the next-goal order land.
+
+![Bench open: a struck test and a grader edit, both under the loop rule](playtests/img/round7-rule-line.png)
