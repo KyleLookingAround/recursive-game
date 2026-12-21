@@ -4,7 +4,7 @@ import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { alpha } from './paint.ts';
+import { FONT, alpha } from './paint.ts';
 import { LAY, TS, doorOf, roomName, siteCost, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
@@ -32,7 +32,7 @@ export function wall(c: Ctx,r: Plot,id: string,lit: boolean){const X=r.x*TS,Y=r.
   c.strokeStyle='rgba(255,255,255,.025)';c.lineWidth=1;for(let i=1;i<r.w;i++){c.beginPath();c.moveTo(X+i*TS,Y);c.lineTo(X+i*TS,Y+H);c.stroke();}for(let j=1;j<r.h;j++){c.beginPath();c.moveTo(X,Y+j*TS);c.lineTo(X+W,Y+j*TS);c.stroke();}
   const d=doorOf(id),dx=d.x*TS,top=LAY[id].door==='top',glass=id==='grading';c.strokeStyle=lit?OR:glass?alpha('slate',.42):WALL;c.lineWidth=glass?3:2;c.beginPath();
   if(top){c.moveTo(dx-10,Y);c.lineTo(X,Y);c.lineTo(X,Y+H);c.lineTo(X+W,Y+H);c.lineTo(X+W,Y);c.lineTo(dx+10,Y);}else{c.moveTo(dx+10,Y+H);c.lineTo(X+W,Y+H);c.lineTo(X+W,Y);c.lineTo(X,Y);c.lineTo(X,Y+H);c.lineTo(dx-10,Y+H);}c.stroke();if(glass)glassFrame(c,X,Y,W,H,dx,top);
-  c.font='500 8.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='left';c.fillText(roomName(id).toLowerCase(),X+4,Y+H-4);}
+  c.font=FONT.label;c.fillStyle=MU;c.textAlign='left';c.fillText(roomName(id).toLowerCase(),X+4,Y+H-4);}
 /** The grading office is glass: a pale pane on every wall, steel posts each tile, and a thin glint along the inside. */
 function glassFrame(c: Ctx,X: number,Y: number,W: number,H: number,dx: number,top: boolean){
   c.strokeStyle=alpha('white',.16);c.lineWidth=.6;c.strokeRect(X+2,Y+2,W-4,H-4);

@@ -10,7 +10,8 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, the server room under Crunch or the bank chip, and a hint toast outside the
-visible lab or over the room it announces.
+visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
+whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, and early room names under 11 px on screen.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -95,6 +96,24 @@ visible lab or over the room it announces.
   and clear of every overlay; the room built at the bottom of the 90 minute lab is clear of them too; the server room
   on the 90 minute lab is not under Crunch or the bank chip.
 - Screens: `sketches/shots/camera-data-plot-bench.png` (the plot above the bench at 18 min).
+
+### Round 5 fix 4: the early lab is drawn large (21 Dec 2026)
+
+- The auto camera's scale fits the lab's open columns to the screen's width: two columns early (scale 1.30, room
+  names 11.7 px on screen, up from 6.5), the whole width once a plot opens in the third column (about 13 to 18 min;
+  scale 0.86, a smooth zoom out, once). Plots in open columns never rescale it. It hangs the lab from its top visible
+  row just under the note line, so the empty map under the HUD is gone and opening the bench moves nothing.
+- Room names are 9 px in world units (`FONT.label`), drawn by `wall()` from the shared font.
+- The map bar: a dark backing at the window's foot under the zoom pill, the first hint (now two lines beside the pill)
+  and the bench button, mirroring the note line's at the top. When the lab is taller than the window, the camera
+  picks the nearest top at which no room name or plot title is cut by the note line's or bar's edge or sits under
+  Crunch or the bank chip (`clearOfOverlays`); names fully under a dark backing are hidden, not overprinted.
+- The note line's backing is solid to its last 4 px, so cars and rooms no longer show through its second line.
+- `ui_check` (overlays): room names and plot titles, read from the canvas, clear every overlay on the fresh, 6, 12,
+  90 and 200 minute labs, bench open and closed; early names at least 11 px. (camera): the third column zooms out
+  once and later plots never rescale.
+- Screens: `sketches/shots/camera-early-lab.png` and `camera-early-lab-bench.png` (a live play at 2 min),
+  `camera-early-lab-3min-bench.png`, `camera-data-plot-bench.png`, `camera-90min-map-bar.png`.
 
 ### Finding: frame spikes
 

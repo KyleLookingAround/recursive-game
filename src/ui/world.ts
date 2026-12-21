@@ -59,8 +59,8 @@ export function stepVacuum(dt: number){const v=vacuum,ys=[4.5,9.5,14.5,19.5,24.5
 export function drawVacuum(c: Ctx,now: number){const x=vacuum.x*TS,y=vacuum.y*TS;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+1,y+2,4.5,2.2,0,0,7);c.fill();c.fillStyle=COL.vacuum;c.beginPath();c.arc(x,y,4,0,7);c.fill();c.fillStyle=(now/500|0)%2?GOOD:COL.ledOff;c.fillRect(x-.8,y-1.6,1.6,1.6);}
 /* ---- camera ---- */
 export const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};export let camW=1,camH=1;
-/** How far the player can pan (the lab and the campus), and what the auto camera fits (the lab). */
-export const WORLD={x0:-3*TS,y0:-4.5*TS,x1:21.5*TS,y1:CAMPUS_Y1*TS},FIT={x0:-3*TS,y0:-4.5*TS,x1:21.5*TS,y1:31.5*TS};
+/** How far the player can pan (the lab and the campus). */
+export const WORLD={x0:-3*TS,y0:-4.5*TS,x1:21.5*TS,y1:CAMPUS_Y1*TS};
 export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
 // zoom by factor f keeping the world point under screen point (px,py) still
 export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,.55,4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
@@ -71,24 +71,43 @@ const occ: Record<string, number>={};
 export let benchCover=0;
 export function setBenchCover(v: number){benchCover=v;}
 
-/* The auto camera never rescales as the lab grows: its scale fits the whole building's width (every plot is a slot
-   that was already on screen). It fits the part of the map window that no overlay covers (`free`): the note line and
-   the Crunch and bank chips at the top, the zoom pill, the bench button, the first hint and the open bench at the
-   bottom. It shows the building from the top, or all of it when it fits, and only pans to bring a new plot or a room
-   being built into that free part. Hint toasts sit at the edge of the visible lab away from the room that is
+/* The auto camera fits what is built and open, inside the part of the map window that no overlay covers (`free`):
+   the note line and the Crunch and bank chips at the top, the map bar (the zoom pill, the first hint and the bench
+   button) and the open bench at the bottom. Its scale fits the lab's open columns to the screen's width, so the early lab (two columns) is
+   drawn large, and it zooms out once, smoothly, when a plot opens in the third column; plots in columns already shown
+   never rescale it. It shows the lab from its top row down, and pans only to bring a new plot or a room being built
+   into the free part of the window. Hint toasts sit at the edge of the visible lab away from the room that is
    announcing something (being built, or its screen glowing after a level or an automation). */
-export const FULLW=(SPINE[1]-SPINE[0])*TS+2*1.2*TS,TOPY=-2.3*TS;
-export let autoY=TOPY,focus: string | null=null;
-let toastKey='',seenSites: Record<string, 1> | null=null;
-/** The overlays' bands in the map window, in CSS px from its top: rooms, plots and focus are fitted between them. */
-export const free={top:0,bottom:0};
+export let autoY=0,focus: string | null=null;
+let toastKey='',seenSites: Record<string, 1> | null=null,autoReady=false;
+/** The overlays' bands in the map window, in CSS px from its top: rooms, plots and focus are fitted between `top`
+   and `bottom`; `note` is the note line's lower edge, `bar` where the map bar's fade ends (dark below). */
+export const free={top:0,bottom:0,note:0,bar:0};
 function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid')&&el.style.visibility!=='hidden'&&getComputedStyle(el).display!=='none';}
-function measureFree(H: number){let top=0,bot: number;
-  const log=$('log');if(log.textContent!.trim())top=log.offsetTop+log.offsetHeight;
+let barAt=-1;
+function measureFree(H: number){let note=0,top=0,bot: number;
+  const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+log.offsetHeight;
   for(const id of ['crunch','bankBtn']){const el=document.getElementById(id);if(!shown(el))continue;const box=id==='bankBtn'?$('bankSlot'):el!;top=Math.max(top,box.offsetTop+box.offsetHeight);}
   if(benchCover)bot=zoomEl.offsetTop-benchCover; // the zoom pill rides above the bench
-  else{bot=zoomEl.offsetTop;for(const id of ['revBtn','labhint']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
-  free.top=top+4;free.bottom=Math.max(free.top+80,bot-4);}
+  else{bot=zoomEl.offsetTop;for(const id of ['revBtn']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
+  const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
+  free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);}
+/** The lab's open columns, in tiles: the building's west wall to the east edge of the last open column. */
+function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>=SPINE[1]-1?[SPINE[0]-.55,SPINE[1]+.55]:[SPINE[0]-.55,x1+.3];}
+/** The auto camera's scale: the open columns across the whole screen width (the map shows beside the window too). */
+export function fitScale(V: Visible[],W: number){const[a,b]=openSpan(V);return clamp((W+2*view.x)/((b-a)*TS),.55,2.3);}
+let keep: string | null=null;
+/** Room names sit on each room's bottom wall, plot titles in the plot's middle. Returns the camera top nearest to `y`
+   (in [hi, lo]) at which none of them is cut by an overlay: fully under the note line's or the map bar's dark backing
+   is fine, but not across their edges, under Crunch or the bank chip, or in the map bar's fade. It keeps the last
+   room the camera was pointed at in the free part of the window if it can. */
+function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number){const f=free;
+  const ok=(y: number,k: string | null)=>{
+    for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11:(r.y+r.h)*TS-1,z=v.site?22:11,p1=(e-y)*ts+f.top,p0=p1-z*ts;
+      if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar)return false;}
+    if(k){const r=LAY[k];if(r.y*TS<y||((r.y+r.h)*TS-y)*ts+f.top>f.bottom)return false;}return true;};
+  for(const k of [keep,null])for(let d=0;d<=lo-hi;d+=2){if(y-d>=hi&&ok(y-d,k))return y-d;if(y+d<=lo&&ok(y+d,k))return y+d;}
+  return y;}
 /** The visible lab's top and bottom in world px (the bench covers the rest). */
 export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
 function placeToast(W: number,H: number,Hv: number){const lab=$('lab').getBoundingClientRect();let low=false;
@@ -112,12 +131,16 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
-  else{const ts=clamp(W/FULLW,.55,2.3),cw=W/ts,ch=fh/ts,wh=FIT.y1-FIT.y0;cam.s=ts;
-    if(wh<=ch)autoY=FIT.y0-(ch-wh)/2;
-    else{if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>autoY+ch)autoY=y1-ch;if(y0<autoY)autoY=y0;}
-      const lo=b3*TS-ch,hi=b1*TS;autoY=lo<=hi?clamp(autoY,lo,hi):clamp(autoY,hi,lo);}
+  else{const ts=fitScale(V,W),ch=fh/ts,[sa,sb]=openSpan(V);if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
+    // the scale glides (only when a new column opens); the pan follows the scale the camera is at
+    cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;
+    const lo=b3*TS-ch,hi=b1*TS;
+    if(lo<=hi)autoY=hi; // it all fits: the lab hangs from its top row, so the bench opens over empty map
+    else{if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>autoY+ch)autoY=y1-ch;if(y0<autoY)autoY=y0;keep=focus;}
+      autoY=clamp(autoY,hi,lo);
+      autoY=clearOfOverlays(V,autoY,hi,lo,ts);}
     focus=null;
-    const tx=((SPINE[0]+SPINE[1])/2)*TS-cw/2,ty=autoY-ft/ts;cam.ux=tx;cam.uy=ty;
+    const tx=((sa+sb)/2)*TS-W/2/cam.s,ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;
     cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
   placeToast(W,H,Hv);
   if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
@@ -167,5 +190,5 @@ lc.addEventListener('wheel',e=>{e.preventDefault();const p=lpos(e);zoomAt(Math.e
 $('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
 $('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
 $('zFit').onclick=()=>{cam.user=0;};
-// checks read the traffic pools (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;}}
+// checks read the traffic pools and the room names (tests set window.__test before load)
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__roomName=roomName;}}

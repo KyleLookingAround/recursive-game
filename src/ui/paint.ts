@@ -18,7 +18,7 @@ export function alpha(t: Colour, a: number): string {
 }
 
 export const FONT = {
-  label: '500 8.5px "JetBrains Mono",monospace',
+  label: '500 9px "JetBrains Mono",monospace',
   small: '500 7px "JetBrains Mono",monospace',
   tiny: '600 6px "JetBrains Mono",monospace',
   pop: '600 6.5px "JetBrains Mono",monospace',
