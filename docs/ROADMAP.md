@@ -164,6 +164,13 @@ Ideas and founder's calls:
 - **The judging hints say the same thing 6 to 12 times a session** from 140 to the Machine ("deploy an automated grader"). Once said, they could wait longer, which would also leave the note line to the leak hint and the next goal.
 - **A shortage before its plot (first 20 minutes).** A fresh game that spends everything on agents and racks ran out of data at 15.6 min, with no data gauge yet, and the archive's plot came at 16.3: the power plot (14.3) had taken the 2-minute beat slot, so the second urgent plot waited. On the 14-minute save (seed 2) "Not enough energy… Hold off on new racks" and "Racks are overheating… Hold off" showed within seconds of the power and cooling plots opening, so the advice did not name the plot that had just appeared. Two urgent beats could share a slot, or the hint could wait for the plot.
 
+## The new look (owner, 21 Dec 2026; `docs/ART.md`)
+
+- Milestone 1, light, walls, floors, furniture and grounds: done, waiting for the owner's look at `docs/playtests/img/look-m1-phone.png`.
+- Milestone 2, room sizes and shapes: planned in `ART.md`. After the graduation camera (E) and the chips (J).
+- Then: the second building, data halls and yard in the same materials; the sheets' type and spacing.
+- To watch: whether the dim floor alone is enough to spot a starved room (glance test, next panel).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

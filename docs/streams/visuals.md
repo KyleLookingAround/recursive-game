@@ -756,3 +756,17 @@ dashed cable under the road once built) with the evals office (`content/rooms.js
 seals colour by leak. On a refresh an idle grader walks over and checks the set at a desk (`pen`), then carries the
 binder (`set`) to the room. `outside(id)` keeps the office out of the auto camera (MAP rule 3); the edge badge and
 its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
+
+### The new look, milestone 1 (21 Dec 2026)
+
+`docs/ART.md` is the direction: a cutaway at night. New modules, so the shared files change little:
+
+- `theme.ts`: `LIGHT`, each room's floor (`lookOf`), and `outline`, the one path every floor, wall, shade and building site is drawn through.
+- `still.ts`: a cached still layer per room (floor, light, walls, furniture), made at the map's own scale and copied on whole pixels; remade one room a frame once the scale rests. Stretching a layer every frame, and painting the patterned lawn under the building, doubled the mean frame in software drawing while the median hid it: measure the mean too.
+- `setdress.ts`: the furniture and the training rooms' floor inlays (`INLAY`, by task; a room without one gets a plain frame).
+- `shell.ts`: the building, corridors, bare plots and plots for sale.
+- `grounds.ts`: the lawn, trees and street lamps.
+
+Live and new: a training room short of compute or data goes dim (`hungry` in `rooms.ts`), and wall screens stay lit at night. Desks keep clear of the robots' corner. Guards: `tests/art.test.ts` (contrast of text, floors and shirts; no page text under 9.5 px).
+
+Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after the graduation camera and the chips; then the second building, the data halls and the yard in the same materials; then the sheets' type and spacing.

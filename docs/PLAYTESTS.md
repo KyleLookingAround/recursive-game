@@ -316,3 +316,31 @@ A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a carefu
 ![Code repair before the Machine](playtests/img/round9-code-cards.png)
 ![A graduation: the toast alone, the show off screen](playtests/img/round9-grad.png)
 ![The first 20 minutes](playtests/img/round9-fresh.png)
+
+### The new look, milestone 1: light, walls, floors and furniture (21 Dec 2026)
+
+Shot with `tools/looks.py` (new): 21 fixed looks from seeded saves at 390×844, the same moment in both builds. The direction and its rules are in `docs/ART.md`.
+
+What was wrong with the old look, in order of harm:
+
+- **Flat.** Every floor was within a shade of the corridor's near-black, and every wall one grey line. Built rooms, bare plots and corridors ran together.
+- **All alike.** Take the names off and the training rooms differed only by their wall screens; your office was a bare brown box.
+- **Hollow.** At 12 minutes two thirds of the map was dashed boxes on black.
+- **Hard to read.** Price lines at 2.9 to 1 contrast; the hall's "the machine · 6/7" crossed by its own spokes.
+- **A mess on the campus.** The cooling water ran diagonally across the yard and the towers: a comment had swallowed the pipe's corner.
+
+Glance test (3 seconds, home view), my own reading; the panel should repeat it:
+
+| Save | Busy | Starved | Walking |
+|---|---|---|---|
+| 12 | Mazes: its floor is full of people | none | nobody at that moment |
+| 90 | the grading office, carts parked at its door | none | run carts in three corridors |
+| 200 | the grading office again | none | carts on the west side |
+
+With the data supply cut on the 90 minute save, the training rooms' floors go dim while the office and the grading office stay lit. It reads beside the lit rooms, and is mild on its own: a point for the panel.
+
+![Before above after, 200 minutes](playtests/img/look-m1-phone.png)
+![12, 90 and 200 minutes](playtests/img/look-m1.png)
+![Close up, 90 minutes](playtests/img/look-m1-close.png)
+![Night, 200 minutes](playtests/img/look-m1-night.png)
+![The street and the lawn](playtests/img/look-m1-campus.png)

@@ -63,7 +63,8 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `layout.ts` | `LAY` (every plot, from `content/rooms.json` through `floorPlan()`; `TS`=22 px per tile), `siteId`/`siteK` (training plots are `s0`, `s1`...), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
 | `notes.ts` | `NOTES` table, `note(key)`, `drawLog` |
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
-| `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
+| `rooms.ts` | `wall` (the still layer and what lights it), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
+| `theme.ts`, `still.ts`, `setdress.ts`, `shell.ts`, `grounds.ts` | the look (`docs/ART.md`): light, floors and room outlines; the cached still layer of each room; its furniture; the building and bare plots; lawn, trees and lamps |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
 | `evals.ts` | the second building across the road (`NORTH`), the evals office's drawing, the grader who checks a fresh set and carries it over (`stepEvals`), walked along their route by the rules' carry clock (`s.carry`), so they reach the room's door as its leak clears |
 | `graduation.ts` | graduated things on the map: `GPLOT` (a plot per graduation kind), the show, each kind's drawer, the Mazes sub-lab zoom |
