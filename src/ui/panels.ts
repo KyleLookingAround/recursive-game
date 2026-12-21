@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import * as logic from '../sim/logic.ts';
@@ -64,7 +64,7 @@ export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[
   // before the server room exists, lead with what can be done now (hire), and say plainly what automation waits for
   if(x.auto===0&&!s.rooms.servers)h+=ups+'<p class="next" style="font-size:13px;color:var(--dim)">Next: automate the work. AI agents need a server room first; '+(siteOpen(s,'servers')?'its plot is open on the map ($'+fmt(ROOMS.servers.cost)+').':'its plot opens as this room learns.')+'</p>';
   else{if(x.auto<3)h+='<div class="auto"><div class="k">next: automate the '+AUTO[x.auto].job.toLowerCase()+'</div><h3>'+AUTO[x.auto].job+'</h3><p>'+AUTO[x.auto].blurb+'</p><div class="pbar"><i id="aP"></i></div><div class="meta"><span id="aT"></span><span>needs '+fmt(AUTO[x.auto].T)+' here</span></div><button class="hbtn" id="aBtn"></button></div>';
-  else{const st=derive(s).sd[k];h+='<p style="font-size:13px;color:var(--or2)">This room improves itself. Its progress compounds while you watch'+(st&&st.steer>0?'; the researchers at its desks steer the loop: +'+Math.round(st.steer*100)+'% self-improvement.':'.')+'</p>'+gradRow();}
+  else{const st=derive(s).sd[k];h+='<p style="font-size:13px;color:var(--or2)">This room improves itself. Its progress compounds while you watch'+(st&&st.steer>0?'; the researchers at its desks steer the loop: +'+Math.round(st.steer*100)+'% self-improvement.':'.')+'</p>'+(ROOM_DEFS[k].grad?gradRow():'');}
   h+=ups;}
   show(h);updSheet(derive(s));}
 /** The graduate row of a looping room's sheet (R13): a fixed-height row, so the sheet never moves as its text changes.

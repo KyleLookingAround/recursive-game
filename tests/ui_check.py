@@ -952,6 +952,8 @@ async def ninth_room(browser, saves):
     await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-ninth-room.png'))
     await p.ev("()=>openRoom('s8')"); await p.step(10)
     if not await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('rooms: the ninth room\'s sheet did not open')
+    # it has no graduation (no `grad` in its entry), so its sheet shows no graduate row ("Graduate:" with nothing after it)
+    if await p.ev("()=>!!document.getElementById('gBtn')||/Graduat/.test(document.getElementById('sheet').innerText)"): out.append('rooms: a room with no graduation shows a graduate row')
     await p.ctx.close()
     print(f"ui rooms     ninth room: built {built}, drawn {got['drawn']} times, loop depth {got['depth']} " + ('ok' if not out else 'FAIL'))
     return out
