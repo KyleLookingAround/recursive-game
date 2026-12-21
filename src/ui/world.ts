@@ -7,7 +7,7 @@ import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { LAY, SPINE, TS, roomName, visibleRooms } from './layout.ts';
+import { LAY, SPINE, TS, roomName, siteId, siteK, visibleRooms } from './layout.ts';
 import type { Visible } from './layout.ts';
 import { buzz, toast } from './modals.ts';
 import { hint, hintUp, openRoom, openSite } from './panels.ts';
@@ -111,14 +111,14 @@ const TOAST_ROOM: [RegExp, string][]=[[/grading office|grader|grading/i,'grading
 let toastText='',toastId: string | null=null;
 function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(m!==hintUp)return null;
   if(m!==toastText){toastText=m;toastId=null;if(!/data hall/i.test(m)){
-    for(const v of V){const id=v.id;if(id[0]==='s'&&id.length===2&&new RegExp('\\b'+roomName(id).replace(/[^\w ]/g,'.')+'\\b','i').test(m)){toastId=id;break;}}
+    for(const v of V){const id=v.id;if(siteK(id)>=0&&new RegExp('\\b'+roomName(id).replace(/[^\w ]/g,'.')+'\\b','i').test(m)){toastId=id;break;}}
     if(!toastId)for(const [re,id] of TOAST_ROOM)if(re.test(m)){toastId=id;break;}}}
   return toastId&&V.some(v=>v.id===toastId)?toastId:null;}
 /** The home band's top (world px, in [hi, lo]) for a window `ch` world px tall: the highest top that shows the most
    of the lab whole, so it hangs from the top row of its busiest band. Your office and the training rooms count
    double: they are where the player works. */
 function homeY(V: Visible[],hi: number,lo: number,ch: number){let best=-1,a=hi;
-  for(let y=hi;y<=lo;y+=2){let n=0;for(const v of V){if(v.site)continue;const r=LAY[v.id];if(r.y*TS-4>=y&&(r.y+r.h)*TS+4<=y+ch)n+=v.id==='office'||v.id[0]==='s'&&v.id.length===2?2:1;}if(n>best){best=n;a=y;}}
+  for(let y=hi;y<=lo;y+=2){let n=0;for(const v of V){if(v.site)continue;const r=LAY[v.id];if(r.y*TS-4>=y&&(r.y+r.h)*TS+4<=y+ch)n+=v.id==='office'||siteK(v.id)>=0?2:1;}if(n>best){best=n;a=y;}}
   return a;}
 /** The overlays' bands in the map window, in CSS px from its top: rooms, plots and focus are fitted between `top`
    and `bottom`; `note` is the note line's lower edge, `bar` where the map bar's fade ends (dark below). */
@@ -159,7 +159,7 @@ export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
 function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('lab').getBoundingClientRect();let low=false;
   const below=(id: string)=>{const r=LAY[id];return !!r&&(r.y+r.h/2)*TS>cam.y+Hv/cam.s/2;};
   const tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
-  if(tgt)low=below(tgt);else{for(const id in buildFx)if(below(id))low=true;for(let k=0;k<mon.length;k++)if(mon[k].flash>0&&below('s'+k))low=true;}
+  if(tgt)low=below(tgt);else{for(const id in buildFx)if(below(id))low=true;for(let k=0;k<mon.length;k++)if(mon[k].flash>0&&below(siteId(k)))low=true;}
   const key=W+','+Hv+','+low+','+Math.round(lab.top);if(key===toastKey)return;toastKey=key;const t=$('toast');
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
   if(low){t.style.top=(lab.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+Math.min(H,Hv)+1.5)+8)+'px';}}
@@ -211,7 +211,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   const night=nightness();if(night>0){c.fillStyle=alpha('void',night*.66);c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,31*TS+4);}
   V.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
   if(night>0){for(const id in occ)occ[id]=0;for(const p of people)if(p.cur&&p.state!=='walk'&&p.role!=='auditor')occ[p.cur]=(occ[p.cur]||0)+1;
-    for(const v of V){if(v.site)continue;const id=v.id,k=id[0]==='s'&&id.length===2?+id[1]:-1;
+    for(const v of V){if(v.site)continue;const id=v.id,k=siteK(id);
       const lvl=occ[id]?1:(k>=0&&s.st[k].auto>=1)||id==='servers'||id==='power'||id==='cooling'||id==='hall'?.55:1-night*.85;
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
   drawTraffic(c);

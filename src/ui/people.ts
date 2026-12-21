@@ -1,10 +1,10 @@
 // People and drones: who works where, why they walk (runs, results, flags, faults, data, grounding, coffee), and drawing them.
-import { HONEST, built, cap, realShare, roles } from '../sim/logic.ts';
+import { HONEST, NS, ROOM_DEFS, built, cap, realShare, roles } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, SPINE, TS, doorOf, spotsOf } from './layout.ts';
+import { LAY, SPINE, TS, doorOf, siteId, siteK, spotsOf } from './layout.ts';
 import { isIn } from './lights.ts';
 import { mon } from './rooms.ts';
 import { stepCampus } from './campus.ts';
@@ -62,13 +62,13 @@ export function rackPt(i: number): Pt {const r=LAY.servers,col=i%8,row=(i/8)|0;r
 export function clockHour(){const d=new Date();return d.getHours()+d.getMinutes()/60;}
 const ROLES=['you','res','cur','grader','eng','expert'];
 /** A stable id per desk, so the same desk keeps the same shift whatever else is built. */
-export function deskId(role: string,room: string,spot: number){const r=room[0]==='s'&&room.length===2?+room[1]:8+['office','data','grading','servers','lounge'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
+export function deskId(role: string,room: string,spot: number){const r=siteK(room)>=0?siteK(room):NS+['office','data','grading','servers','lounge'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
 /** People at work right now (the car park shows one car each), and everyone on the books. */
 export let atWork=1,onBooks=1;let lastG: Derived | null=null;
 export function sendHome(p: Person){p.leaving=true;p.state='walk';p.carry=null;p.path=routeTo(p,null);p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
 export function syncPeople(){const want: [string, string, number][]=[];
   want.push(['you','office',0]);
-  built(s).forEach(x=>{const n=Math.min(Math.max(x.res,x.k===0&&!x.agents?1:0),cap.res(x));for(let i=0;i<n;i++)want.push(['res','s'+x.k,i]);});
+  built(s).forEach(x=>{const n=Math.min(Math.max(x.res,ROOM_DEFS[x.k].hand&&!x.agents?1:0),cap.res(x));for(let i=0;i<n;i++)want.push(['res',siteId(x.k),i]);});
   if(s.rooms.data)for(let i=0;i<Math.min(s.curators||0,9);i++)want.push(['cur','data',i]);
   for(let i=0;i<Math.min(s.graders,15);i++)want.push(['grader','grading',i]);
   if(s.rooms.servers)for(let i=0;i<Math.min(s.engineers,6);i++)want.push(['eng','servers',i]);
@@ -90,7 +90,7 @@ const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, numbe
   curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+2.2]:null,
   interp:(k,j)=>s.rooms.servers?['servers',LAY.servers.x+.9+(j%5)*1.05,LAY.servers.y+3.45]:null,
   watching:(k,j)=>s.rooms.hall?['hall',LAY.hall.x+1+(j%6)*.8,LAY.hall.y+LAY.hall.h-2.2]:null,
-  mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY['s'+o];return['s'+o,r.x+.6+(j%3)*.55,r.y+2.4];}};
+  mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY[siteId(o)];return[siteId(o),r.x+.6+(j%3)*.55,r.y+2.4];}};
 const jobN: Record<string, number>={};
 function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
   for(const k in jobN)jobN[k]=0;
@@ -102,24 +102,24 @@ function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e
     else if(p.state!=='act')goHome(p);}}
 /** Small laptop in front of a researcher testing their own room (red-teaming or writing evals). */
 function laptop(c: Ctx,X: number,Y: number){c.fillStyle=COL.panel;c.fillRect(X-3.5,Y+1,7,1.2);c.fillStyle=COL.slate;c.fillRect(X-3,Y-2.6,6,3.6);}
-export function installJob(k: number){const room='s'+k,r=LAY[room],tx=r.x+r.w-.7,ty=r.y+3.3;const e=s.rooms.servers?idle('eng'):null;
+export function installJob(k: number){const room=siteId(k),r=LAY[room],tx=r.x+r.w-.7,ty=r.y+3.3;const e=s.rooms.servers?idle('eng'):null;
   if(e){const h=homeOf(e);go(e,'servers',h[0],h[1],'box',()=>go(e,room,tx,ty,'box',()=>act(e,2,'wrench',()=>{pop(tx,ty-.6,'+agent',OR2);mon[k].flash=Math.max(mon[k].flash,.6);goHome(e);})));}
   else if(s.rooms.servers){const a=rackPt(0);drones.push({x:a[0],y:a[1],tx,ty,carry:'box',then:()=>pop(tx,ty-.6,'+agent',OR2)});}}
 export const acc: Record<number, number>={};export let faultAcc=0,goldAcc=0,diskAcc=0,crawlAcc=0,starveAcc=0;
 export function dispatch(dt: number,G: Derived){lastG=G;
   // runs travel from each training room to the grading office
   built(s).forEach(x=>{const d=G.sd[x.k];if(!d)return;const rate=(.6+.7*Math.log10(1+d.gen))/22;acc[x.k]=(acc[x.k]||0)+rate*dt;if(acc[x.k]<1)return;acc[x.k]=0;
-    const room='s'+x.k,ib=inboxPt(),res=idle('res',room),real=CR()<d.f,caught=!real&&CR()<.55;
+    const room=siteId(x.k),ib=inboxPt(),res=idle('res',room),real=CR()<d.f,caught=!real&&CR()<.55;
     const arrive=()=>{pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:COL.mu);afterGrading(x.k,real,caught);};
     if(res)go(res,'grading',ib[0]-.3+CR()*.3,ib[1]-.2,'paper',()=>act(res,1.2,null,()=>{arrive();goHome(res);}));
     else if(x.auto>=1)owed[x.k]=Math.min(3,owed[x.k]+1);});  // the room's next run cart brings the verdict
   stepTraffic(dt,G);stepCampus(dt,G);if(takeDropped()){const r=LAY.grading;pop(Math.max(queueEnd(),r.x+1.2),r.y+r.h+.2,'unjudged',DIM);} // over the queue, but inside the building's west wall
   // data: curators carry drives from the archive to training rooms; crawlers fetch from outside
-  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room='s'+x.k,r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+3.4,c=idle('cur');
+  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room=siteId(x.k),r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+3.4,c=idle('cur');
       if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data',COL.data);goHome(c);}));}
       else if(s.licenses){const a=LAY.data;drones.push({x:a.x+3,y:a.y+1,tx,ty,carry:'disk',then:()=>pop(tx,ty-.7,'+data',COL.data)});}}
     if(s.crawlers){crawlAcc+=Math.min(.4,.05*s.crawlers)*dt;if(crawlAcc>=1){crawlAcc=0;const a=LAY.data;drones.push({x:SPINE[0],y:-.8,tx:a.x+2+CR()*2,ty:a.y+1.5,carry:'web',then:()=>pop(a.x+3,a.y+1,'+scraped',DIM)});}}}
-  if(G.dataEff<1){starveAcc+=dt;if(starveAcc>3){starveAcc=0;const x=cpick(built(s)),r=LAY['s'+x.k];pop(r.x+r.w/2,r.y+1.2,'no data',BAD);}}
+  if(G.dataEff<1){starveAcc+=dt;if(starveAcc>3){starveAcc=0;const x=cpick(built(s)),r=LAY[siteId(x.k)];pop(r.x+r.w/2,r.y+1.2,'no data',BAD);}}
   // racks break down (more when they overheat); engineers walk over and fix them
   if(s.racks){faultAcc+=.012*Math.min(24,s.racks)*(1.3-G.engEff)*(1+2.5*(1-G.coolEff))*dt;if(faultAcc>=1&&faults.length<3){faultAcc=0;const i=CRI(Math.min(24,s.racks));if(!faults.some(f=>f.i===i))faults.push({i,taken:false});}}
   faults.forEach(f=>{if(f.taken)return;const e=idle('eng');if(!e)return;f.taken=true;const p=rackPt(f.i);go(e,'servers',p[0],p[1]+.2,null,()=>act(e,3,'wrench',()=>{faults=faults.filter(q=>q!==f);pop(p[0],p[1]-.8,'fixed',GOOD);goHome(e);}));});
@@ -138,7 +138,7 @@ setOnRun(cartVerdict);
 export function afterGrading(k: number,real: boolean,caught: boolean){
   const g=idle('grader');if(!g)return;
   if(caught&&CR()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
-  else if(real&&CR()<.25){const r=LAY['s'+k],tx=r.x+r.w/2,ty=r.y+3.4;go(g,'s'+k,tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
+  else if(real&&CR()<.25){const r=LAY[siteId(k)],tx=r.x+r.w/2,ty=r.y+3.4;go(g,siteId(k),tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
 /** How dishonest the lab's record looks to an auditor, 0..1: honesty under the honest line, or audits piling up. */
 export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share-realShare(s))/.2,(s.audits-1)/HONEST.audits)));}
 /** An audit: the Compute Registry's car drives up, two auditors walk in and go through the grading office's books

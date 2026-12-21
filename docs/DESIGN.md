@@ -32,7 +32,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `src/sim/num.ts` | Big numbers: the one door to `break_infinity.js`. `D()` makes a Decimal, `revive()` reads one from a save, `isFiniteNum()`, `toNum()`, comparisons. |
 | `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one self-contained page, `dist/index.html` (`npm run build`). |
 | `src/ui/` | The screen, as strict TypeScript modules (see Code map). `colours.ts` holds the colour tokens; `state.ts` the shared UI state, saving and the seeded UI random draws. |
-| `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw), `util.ts` shared helpers, `index.ts` the task table and `genTask`. |
+| `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw), `util.ts` shared helpers, `index.ts` the task table (`TK[k]`: room k's `task` in `content/rooms.json`) and `genTask`. |
 | `src/data/` | Types for the game content in `content/*.json` (`types.ts`, matching `content/README.md`), a checker (`check.ts`) that `tests/content.test.ts` runs on every file, and the loaders: `content.ts` (notes, events, milestones, whispers) and `rooms.ts` (the training rooms and the floor plan from `content/rooms.json`: `ROOM_DEFS`, `roomIndex`, `siteId`/`siteK` for plot ids `s0`, `s1`..., `floorPlan`, and `addRooms` for tests). Like `src/sim/`, no DOM; it imports only its own files and `content/*.json`. |
 | `src/fonts/` | Inter and JetBrains Mono (latin subset, variable weight, woff2) with their OFL licences. The build inlines them into the page; there are no outside requests. |
 | `src/types/` | Hand-written declarations: the few Node APIs used (`node.d.ts`) and the test hooks on `window` (`window.d.ts`). |
@@ -59,10 +59,12 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `state.ts` | `s` (the game state; replace it with `setS`), `ui`, `KEY`, `save`, `fresh`, seeded UI draws `R`/`RI`/`pick`, looks-only `CR`/`CRI`/`cpick`/`cosmetic`, `$` |
 | `colours.ts` | `COL`, the colour tokens; it also sets the CSS custom properties |
 | `canvas.ts` | canvas contexts, `fit`/`resizeAll`, `rr` (rounded rect) |
-| `layout.ts` | `LAY` (tile grid, `TS`=22 px per tile), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
+| `layout.ts` | `LAY` (every plot, from `content/rooms.json` through `floorPlan()`; `TS`=22 px per tile), `siteId`/`siteK` (training plots are `s0`, `s1`...), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
 | `notes.ts` | `NOTES` table, `note(key)`, `drawLog` |
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
-| `rooms.ts` | `wall` (floors), `drawTraining` (wall screens), `drawRoom` (per room), `drawBuildFx` |
+| `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
+| `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
+| `graduation.ts` | graduated things on the map: `GPLOT` (a plot per graduation kind), the show, each kind's drawer, the Mazes sub-lab zoom |
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |
 | `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
