@@ -108,6 +108,7 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 ## Round 5 panel items
 
 - Item 3, the opening: beats that open a purchase first; the opening check (`tools/balance/opening.ts`) in `test.py --sims`. The Mazes sheet before the server room: upgrades first, then one dim line about the server room (`openStation` in `src/ui/panels.ts`).
+- Item 9: plain labels on the grading office and Machine sheets (`openRoom` and `updSheet` in `src/ui/panels.ts`, those two sheets only).
 
 ## Next
 
