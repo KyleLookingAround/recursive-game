@@ -24,7 +24,7 @@ const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { drawPlant, plantState, stepPlant } from './plant.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState, stepFibre } from './fibre.ts';
-import { RAIL_Y, STOP_X, drawGlimpse, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
+import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[19.5,39.6],[19.3,42.9],[19.6,36.5]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
@@ -133,7 +133,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   c.restore();
-  drawGlimpse(c,view.x,W,view.y+Hv-(benchCover?1:64),cam.x,cam.y,cam.s,Hv,dt,night);} // a train on the line south of the campus, seen at the window's foot
+  }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
 export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=6/cam.s;let best: Visible | null=null,bd=1e9;

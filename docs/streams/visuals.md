@@ -134,6 +134,10 @@ the visible lab or over the room it announces.
 
 ### Trains in the default view: the glimpse (20 Dec 2026)
 
+**Removed (owner, 21 Dec 2026):** the band over the foot of the lab is gone. Trains stay outside, on the line south
+of the campus, seen by panning. Do not bring trains into the lab view.
+
+
 - The railway stays where it is, south of the campus. While a train runs on the stretch below the visible map and the
   line itself is off screen, a slim band (`drawGlimpse` in `src/ui/trains.ts`, about 16 px) slides up at the foot of
   the lab's window and shows that stretch of track, lined up with the map above (same x and scale), with the train
