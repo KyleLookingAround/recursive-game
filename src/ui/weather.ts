@@ -1,0 +1,67 @@
+// The weather on the map, drawn from the rules (`weather(s)` through derive: G.rain, G.heat, G.heatLoss, s.tanker).
+// Rain falls as hard as G.rain, in the same tick the water gauge rises by G.rainL: light streaks over the whole map
+// (fainter over the building's roof, so room names stay clear), the lawns darken, puddles take the drops and the
+// water tower's tank ripples. Nothing falls while G.rain is 0. Fixed pools, no per-frame allocation.
+import type { Derived } from '../sim/logic.ts';
+import type { Ctx } from './canvas.ts';
+import { SPINE, TS } from './layout.ts';
+import { alpha, hash } from './paint.ts';
+
+/* ---- rain: streaks in screen space, so the shower looks the same at any zoom ---- */
+const MAXR = 110;
+const rx = new Float32Array(MAXR), ry = new Float32Array(MAXR), rv = new Float32Array(MAXR);
+for (let i = 0; i < MAXR; i++) { rx[i] = hash(i * 3 + 1); ry[i] = hash(i * 3 + 2); rv[i] = 0.8 + 0.4 * hash(i * 3 + 3); }
+let drops = 0, wet = 0;
+const SLANT = 0.16; // wind: px across per px down
+
+/** Streaks to draw for a rain strength 0..1: none at 0, at least one above it. */
+export function rainDrops(rain: number) { return rain > 0 ? Math.max(1, Math.round(MAXR * Math.min(1, rain))) : 0; }
+
+/** Ease the wet ground toward the rain (wets in about 20 s, dries in about a minute). Call once a frame. */
+export function stepWet(G: Derived, dt: number) {
+  const t = Math.min(1, G.rain || 0), r = t > wet ? 1 / 20 : 1 / 60;
+  wet += Math.max(-r * dt, Math.min(r * dt, t - wet));
+}
+
+/** Puddles on the lawns and pads (tiles): they show with the wet ground and take the drops while it rains. */
+const PUDDLES = [[-1.6, 6.2, 0.9], [-1.4, 18.4, 0.7], [20, 11, 0.8], [19.9, 22.5, 0.7], [3.2, 30.9, 0.8], [9.6, 30.7, 0.6],
+  [19.8, 33.6, 0.9], [2.4, 43.6, 0.8], [15.5, 46.1, 0.7], [19.6, 40.2, 0.6], [6.5, -2.5, 0.8], [14.2, -2.4, 0.7]];
+
+/** Outside, under the building and over the lawns: the wet ground and the puddles. Draw before the night veil. */
+export function drawWet(c: Ctx, G: Derived, now: number, x0: number, y0: number, x1: number, y1: number) {
+  if (wet < 0.01) return;
+  c.fillStyle = alpha('void', wet * 0.22); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const rain = Math.min(1, G.rain || 0);
+  for (let i = 0; i < PUDDLES.length; i++) {
+    const [px, py, pr] = PUDDLES[i], x = px * TS, y = py * TS, r = pr * TS * (0.5 + 0.5 * wet);
+    c.fillStyle = alpha('void', 0.4 * wet); c.beginPath(); c.ellipse(x, y, r, r * 0.42, 0, 0, 7); c.fill();
+    c.fillStyle = alpha('water', 0.16 * wet); c.beginPath(); c.ellipse(x - r * 0.1, y - r * 0.05, r * 0.8, r * 0.3, 0, 0, 7); c.fill();
+    c.fillStyle = alpha('white', 0.22 * wet); c.fillRect(x - r * 0.5, y - r * 0.14, r * 0.55, 1);
+    if (rain > 0) for (let k = 0; k < 2; k++) { // rings where drops land
+      const ph = (now / 900 + hash(i * 7 + k * 31)) % 1, rr = 1 + ph * r * 0.55, ox = (hash(i * 11 + k) - 0.5) * r;
+      c.strokeStyle = alpha('silver', (1 - ph) * 0.4 * rain); c.lineWidth = 0.6;
+      c.beginPath(); c.ellipse(x + ox, y, rr, rr * 0.42, 0, 0, 7); c.stroke();
+    }
+  }
+}
+
+/** The streaks, over the whole map in screen px (the camera and the map window place the roof). */
+export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, cam: { x: number; y: number; s: number }, view: { x: number; y: number }) {
+  const n = rainDrops(G.rain || 0); drops = n; if (!n) return;
+  const fall = H * 1.25 * dt, len = 13, bx0 = (SPINE[0] * TS - 10 - cam.x) * cam.s + view.x, bx1 = (SPINE[1] * TS + 10 - cam.x) * cam.s + view.x;
+  const by0 = (-TS - 2 - cam.y) * cam.s + view.y, by1 = (30 * TS + 2 - cam.y) * cam.s + view.y;
+  for (let pass = 0; pass < 2; pass++) { // outside, then over the roof (fainter)
+    c.strokeStyle = pass ? alpha('slate', 0.2) : alpha('slate', 0.42); c.lineWidth = pass ? 0.8 : 1; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (!pass) { ry[i] += rv[i] * fall / H; rx[i] += rv[i] * fall * SLANT / W; if (ry[i] > 1) { ry[i] -= 1.05; rx[i] = hash(i * 13 + (now32++ & 1023)); } if (rx[i] > 1) rx[i] -= 1; }
+      const x = rx[i] * W, y = ry[i] * H, inRoof = x > bx0 && x < bx1 && y > by0 && y < by1;
+      if (inRoof !== !!pass) continue;
+      const l = len * rv[i]; c.moveTo(x, y); c.lineTo(x - l * SLANT, y - l);
+    }
+    c.stroke();
+  }
+}
+let now32 = 0;
+
+/** For checks: streaks drawn in the last frame, and how wet the ground is. */
+export function rainState() { return { drops, max: MAXR, wet }; }

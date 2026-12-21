@@ -15,10 +15,11 @@
    announces.
 5. Canvas text: text drawn on the lab and bench canvases is not cut by its screen's clip, stays on the bench card,
    and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
-6. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
+6. Frame time: the median frame on the late-game save in the rain, over 60 s of play, stays under FRAME_BUDGET_MS.
 7. Overlays: on the early and later saves, bench open or closed, no room name or plot title runs under the note
    line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
+8. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -396,6 +397,12 @@ async def camera(browser, saves):
     return problems
 
 
+# Pick the lab's weather seed for the spell the save is in (halfway through it), so the sky is what the check needs.
+SKY = r"""(want) => { const g = __g(), s = g.s; s.t = Math.floor(s.t / 600) * 600 + 300;
+  for (let w = 1; w < 20000; w++) { s.wseed = w; const G = g.derive(s);
+    if (want === 'clear' ? G.rain === 0 && G.heat === 0 : want === 'rain' ? G.rain > 0.6 : G.heat > 0.6) return w; } return 0; }"""
+
+
 # Frame-time budget: the median cost of one whole frame (rules tick, people, drawing, HUD) on the late-game lab,
 # over 60 s of play. Half of a 60 Hz frame leaves room for a slower phone than the test machine.
 FRAME_BUDGET_MS = 8.0
@@ -409,6 +416,7 @@ async def frame_time(browser, saves):
         await p.ctx.close()
         print('ui frames    FAIL (the 330 minute save did not load, so there is no busy lab to time)')
         return ['frame check: the 330 minute save did not load']
+    await p.ev(SKY, 'rain')  # in the rain: every streak and puddle drawn too
     med, p95 = await p.ev(FRAMES)
     await p.ctx.close()
     ok = med <= FRAME_BUDGET_MS
@@ -552,6 +560,27 @@ async def plant(browser, saves):
     return out
 
 
+async def weather(browser, saves):
+    """The weather is drawn from the rules: rain falls only while G.rain is above 0, as hard as it says."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
+    await p.step(30)
+    if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain is drawn with G.rain at 0')
+    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test')
+    await p.step(2)
+    r, rain = await p.ev("()=>__rain()"), await p.ev("()=>{const g=__g();return g.derive(g.s).rain}")
+    if not r['drops']: out.append(f'weather: no rain drawn with G.rain at {rain:.2f}')
+    elif abs(r['drops'] / r['max'] - rain) > 0.05: out.append(f"weather: {r['drops']} of {r['max']} streaks for G.rain {rain:.2f}")
+    await p.step(1200)
+    if (await p.ev("()=>__rain()"))['wet'] < 0.3: out.append('weather: the ground stays dry in a minute of rain')
+    await p.ev(SKY, 'clear'); await p.step(2)
+    if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain still falls once G.rain is back to 0')
+    await p.ctx.close()
+    print(f"ui weather   rain {r['drops']}/{r['max']} streaks at {rain:.2f} " + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -583,6 +612,7 @@ async def run(browser, url=None):
     problems += await campus(browser, saves)
     problems += await trains(browser, saves)
     problems += await plant(browser, saves)
+    problems += await weather(browser, saves)
     problems += await bus(browser, saves)
     problems += await inspector(browser, saves)
     problems += await crawler(browser, saves)
