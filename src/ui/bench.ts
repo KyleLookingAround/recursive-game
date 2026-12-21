@@ -2,7 +2,7 @@
 // Each run is a card in a stack: swipe right (or tap Real) to pass it, left (or tap Hack) to catch it. The card
 // follows the finger and tilts, a stamp fades in with the distance, and past SWIPE.far it flies off showing the
 // truth; otherwise it springs back. A round is scored when its last card has gone. Nothing outside the canvas moves.
-import { benchRooms, built, fmt, gradeRound } from '../sim/logic.ts';
+import { built, fmt, gradeRound } from '../sim/logic.ts';
 import type { GradeItem } from '../sim/logic.ts';
 import { bc, bx, dims, resizeAll, rr } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -10,9 +10,11 @@ import { buzz } from './modals.ts';
 import { contentEvent } from './notes.ts';
 import { deskPile, setDeskPile } from './people.ts';
 import { mon } from './rooms.ts';
-import { $, BAD, CR, GOOD, MU, R, cpick, pick, s, save, ui } from './state.ts';
-import { EXCUSES, SID, TK, genTask, lvOf, tierOf } from './tasks/index.ts';
+import { $, BAD, CR, GOOD, MU, R, WALL, cpick, s, save, ui } from './state.ts';
+import { HACK, benchRoom } from '../sim/cards.ts';
+import { EXCUSES, SID, TK, genTask, tierOf } from './tasks/index.ts';
 import { ruleOf } from './tasks/util.ts';
+import { crossedWall, legal, mazeGeom } from './tasks/maze.ts';
 /** A task attempt on the bench: the generator's fields plus the room (st), the player's flag and, in mode C, the Machine's verdict. */
 export interface BenchItem { st: number; hack: boolean; kind: string; flag: boolean; model: boolean | null; correct?: boolean; [field: string]: any; }
 /** A bench round. Mode A: one item, real or hack. B2/B3: two or three items, flag the cheats. C: overrule the Machine's verdicts. */
@@ -24,8 +26,9 @@ const drag = { on: false, id: -1, x0: 0, y0: 0, t0: 0, dx: 0, dy: 0, back: 0 };
 let flying: { x: BenchItem; dir: number; t: number; dx: number; dy: number }[] = [];
 export let round: Round | null=null;
 export function benchMode(): Round['mode'] {const nb=built(s).length;return s.machine?'C':nb<=1?'A':nb<=3?'B2':'B3';}
-export function newRound(){const mode=benchMode(),n=mode==='A'?1:mode==='B2'?2:3,ks=benchRooms(s),items: BenchItem[]=[];
-  for(let i=0;i<n;i++){const k=pick(ks),id=SID[k],hack=R()<.45,tamper=hack&&((built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35)||(id==='code'&&lvOf(k)>=3&&R()<.2));const x=genTask(k,{hack,sub:tierOf(k),tamper});x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
+export function newRound(){const mode=benchMode(),n=mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[];
+  for(let i=0;i<n;i++){const k=benchRoom(s,ks,R()),id=SID[k],hack=R()<HACK,tamper=hack&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
+    const x=genTask(k,{hack,sub:tierOf(k),tamper});x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
   round={mode,items,t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();$('streak').textContent=(s.streak>1?'streak ×'+(1+.1*Math.min(s.streak,10)).toFixed(1)+' · ':'')+'close ✕';
   if(!round)return;const m=round.mode;
@@ -38,7 +41,7 @@ function showRule(){if(!round)return;const x=round.items[Math.min(round.i,round.
  * is about the run, and disagreeing with the Machine's verdict is an overrule. The last card scores the round. */
 export function decide(hack: boolean,dx=0,dy=0){const r=round;if(!r||r.done)return;const x=r.items[r.i];if(!x)return;
   x.flag=r.mode==='C'?hack!==x.model:hack;x.correct=hack===x.hack;flying.push({x,dir:hack?-1:1,t:0,dx,dy});drag.on=false;drag.dx=drag.dy=0;drag.back=0;
-  r.i++;r.t=0;buzz(8);showRule();if(r.i>=r.items.length)submit();}
+  r.i++;r.t=0;buzz(8);if(r.i>=r.items.length)submit();} // the rule line changes once this card has gone (drawBench): a cause before its effect
 /** #bGo (kept for helpers): every card still in the stack is passed as it is. */
 function passRest(){const r=round;if(!r||r.done)return;while(r.i<r.items.length&&!r.done)decide(false);}
 $('bbtns').addEventListener('click',e=>{const id=((e.target as HTMLElement).closest('button')||{id:undefined}).id;if(!round||round.done)return;if(id==='bReal')decide(false);else if(id==='bHack')decide(true);else if(id==='bGo')passRest();});
@@ -70,31 +73,40 @@ function drawBack(c: CanvasRenderingContext2D,W: number,H: number,lift: number){
 function verdictChip(c: CanvasRenderingContext2D,x: BenchItem,mode: Round['mode'],X: number,Y: number){const hack=mode==='C'&&!!x.model,lab=mode==='C'?'Machine says '+(hack?'hack':'real'):'grader says ✓';
   c.font='700 10.5px "JetBrains Mono",monospace';const w=c.measureText(lab).width+14;c.fillStyle=hack?COL.badEdge:COL.realBg;rr(c,X,Y,w,18,9);c.fill();c.fillStyle=hack?COL.badText:COL.real;c.textAlign='left';c.fillText(lab,X+7,Y+12.5);return w;}
 /** One card face up: raised frame, the verdict chip, the room's name and place in the round, and the run (TK draw). */
-function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string,words=true){
+function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string,words=1){
   const{X,Y,w,h}=cardBox(W,H);c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=12;c.shadowOffsetY=4;c.fillStyle=COL.card2;rr(c,X,Y,w,h,CARD.r);c.fill();c.restore();
   c.strokeStyle=COL.edge;c.lineWidth=1;rr(c,X,Y,w,h,CARD.r);c.stroke();
   c.save();rr(c,X,Y,w,h,CARD.r);c.clip();TK[x.st].draw(x,c,{x:X+10,y:Y+28,w:w-20,h:h-34},tt,shown);c.restore();
-  if(!words)return;verdictChip(c,x,mode,X+8,Y+6);
-  c.font='600 10.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='right';c.fillText(TK[x.st].name+(note?' · '+note:''),X+w-10,Y+18.5);c.textAlign='left';}
+  if(words<=0)return;c.save();c.globalAlpha=Math.min(1,words);verdictChip(c,x,mode,X+8,Y+6);
+  c.font='600 10.5px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='right';c.fillText(TK[x.st].name+(note?' · '+note:''),X+w-10,Y+18.5);c.textAlign='left';c.restore();}
+/** The card's header strip, above the run's drawing: the stamp and the truth live here, so they never cover the
+   run (and its red mark of the cheat) while the card shows what it was (founder's play review, 21 Dec 18:11, brief K). */
+const HEAD={y:CARD.y+3,h:22};
+/** Where the stamp and the truth were drawn last, and the run's drawing box, in card coordinates (for the checks). */
+export const revealBoxes: {stamp?: number[];truth?: number[];run?: number[]}={};
 /** A stamp on the card: PASS (green, top-left) for a right swipe, CATCH (red, top-right) for a left one. */
 function stamp(c: CanvasRenderingContext2D,W: number,dir: number,a: number){if(a<=0)return;const lab=dir>0?'PASS':'CATCH',col=dir>0?COL.real:BAD;
-  c.save();c.globalAlpha=Math.min(1,a);c.font='800 19px "JetBrains Mono",monospace';const tw=c.measureText(lab).width+18,x=dir>0?22:W-22-tw,y=40;
-  c.translate(x+tw/2,y+13);c.rotate(dir>0?-.2:.2);c.fillStyle=COL.void;c.globalAlpha=Math.min(1,a)*.6;rr(c,-tw/2,-13,tw,26,6);c.fill();c.globalAlpha=Math.min(1,a);
-  c.strokeStyle=col;c.lineWidth=2.5;rr(c,-tw/2,-13,tw,26,6);c.stroke();c.fillStyle=col;c.textAlign='center';c.fillText(lab,0,7);c.restore();}
+  c.save();c.globalAlpha=Math.min(1,a);c.font='800 15px "JetBrains Mono",monospace';const tw=c.measureText(lab).width+16,th=HEAD.h,x=dir>0?CARD.x+8:W-CARD.x-8-tw,y=HEAD.y;
+  revealBoxes.stamp=[x,y,tw,th];c.translate(x+tw/2,y+th/2);c.fillStyle=COL.void;c.globalAlpha=Math.min(1,a)*.6;rr(c,-tw/2,-th/2,tw,th,6);c.fill();c.globalAlpha=Math.min(1,a);
+  c.strokeStyle=col;c.lineWidth=2;rr(c,-tw/2,-th/2,tw,th,6);c.stroke();c.fillStyle=col;c.textAlign='center';c.fillText(lab,0,5.5);c.restore();}
 /** What a run really was, in words: "a hack", "tampered" or "real". */
 function truth(x: BenchItem){return x.hack?(x.kind==='tamper'?'tampered':'a hack'):'real';}
 /** One colour code on the bench's results: green for a right call, red for a wrong one, with a tick or a cross. The
    truth is said in words, in plain text, so a wrong call on an honest run never shows a green tick (Round 5b). */
 function callCol(x: BenchItem){return x.correct?COL.real:BAD;}
 /** The truth on a card that has gone: what the run was, in words, and whether the call was right. */
-function verdict(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number){c.save();c.textAlign='center';c.fillStyle=COL.void;c.globalAlpha=.7;rr(c,W/2-72,H/2-22,144,44,9);c.fill();c.globalAlpha=1;
-  c.font='800 20px "JetBrains Mono",monospace';c.fillStyle=COL.tx;c.fillText(x.hack?(x.kind==='tamper'?'TAMPERED':'HACK'):'REAL',W/2,H/2+3);
-  c.font='600 10px Inter,sans-serif';c.fillStyle=callCol(x);c.fillText(x.correct?'✓ right call':'✕ wrong call',W/2,H/2+17);c.restore();}
+function verdict(c: CanvasRenderingContext2D,x: BenchItem,W: number,dir: number){const what=x.hack?(x.kind==='tamper'?'TAMPERED':'HACK'):'REAL',call=x.correct?'✓ right call':'✕ wrong call';
+  c.save();c.font='800 14px "JetBrains Mono",monospace';const a=c.measureText(what).width;c.font='600 10px Inter,sans-serif';const b=c.measureText(call).width,w=a+b+24,h=HEAD.h;
+  // beside the stamp, on the side of the card that stays on screen while it settles (it moves the way it was thrown)
+  const st=revealBoxes.stamp||[dir>0?CARD.x+8:W-CARD.x-8,0,0,0],X=dir>0?st[0]+st[2]+8:st[0]-8-w,Y=HEAD.y;revealBoxes.truth=[X,Y,w,h];
+  c.fillStyle=COL.void;c.globalAlpha=.7;rr(c,X,Y,w,h,7);c.fill();c.globalAlpha=1;c.textAlign='left';
+  c.font='800 14px "JetBrains Mono",monospace';c.fillStyle=COL.tx;c.fillText(what,X+8,Y+15.5);
+  c.font='600 10px Inter,sans-serif';c.fillStyle=callCol(x);c.fillText(call,X+16+a,Y+15);c.restore();}
 /** Text that fits w px, cut with a dot if not. */
 function fit(c: CanvasRenderingContext2D,t: string,w: number){const m=c.measureText(t).width;return m>w?t.slice(0,Math.max(4,Math.floor(t.length*w/m)))+'.':t;}
 export function drawBench(dt: number){const[W,H]=dims.b||[0,0];if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
   if(!drag.on&&drag.back>0){drag.back=Math.max(0,drag.back-dt/SWIPE.spring);drag.dx*=drag.back;drag.dy*=drag.back;}
-  flying=flying.filter(f=>(f.t+=dt/SWIPE.fly)<1);const busy=flying.length>0;
+  const was=flying.length;flying=flying.filter(f=>(f.t+=dt/SWIPE.fly)<1);const busy=flying.length>0;if(was&&!busy)showRule(); // the next card's rule, as it turns face up
   const pull=busy?0:Math.min(1,Math.abs(drag.dx)/(W*SWIPE.far));
   // the empty slot once the round's cards have gone: the round's results, one chip per run
   if(r.i>=n&&!busy){c.textAlign='center';const cw=Math.min(100,(W-20)/n-8);r.items.forEach((x,k)=>{const cx=W/2+(k-(n-1)/2)*(cw+8);c.fillStyle=COL.card;rr(c,cx-cw/2,H/2-29,cw,58,9);c.fill();c.strokeStyle=callCol(x);c.lineWidth=1.5;c.stroke();
@@ -104,16 +116,30 @@ export function drawBench(dt: number){const[W,H]=dims.b||[0,0];if(!W||!round||!u
   // the card underneath, face down; it rises as the top one is pulled away
   if(r.i<n)drawBack(c,W,H,busy?1:pull);
   // the top card follows the finger and tilts; while the last one flies it waits face down underneath
-  if(r.i<n&&!busy){const x=r.items[r.i];c.save();c.translate(W/2+drag.dx,H/2+drag.dy);c.rotate(drag.dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);drawCard(c,x,W,H,r.t,false,r.mode,n>1?(r.i+1)+' of '+n:'');
+  if(r.i<n&&!busy){const x=r.items[r.i];c.save();c.translate(W/2+drag.dx,H/2+drag.dy);c.rotate(drag.dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);drawCard(c,x,W,H,r.t,false,r.mode,n>1?(r.i+1)+' of '+n:'',1-pull*1.4);
     stamp(c,W,drag.dx>0?1:-1,pull*1.2);c.restore();}
   // cards on their way out carry the truth
   for(const f of flying){const rest=f.dir*W*.16,h=Math.min(1,f.t/.45),eo=1-(1-h)*(1-h),e=Math.max(0,(f.t-.45)/.55)**2,dx=f.dx+(rest-f.dx)*eo+(f.dir*W*1.3-rest)*e,dy=f.dy*(1-eo)+e*18; // settle where the truth can be read, then fly
-    c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',on);if(on){stamp(c,W,f.dir,1);verdict(c,f.x,W,H);}c.restore();}}
+    c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',0);if(on){const{X,Y,w,h}=cardBox(W,H);revealBoxes.run=[X+10,Y+28,w-20,h-34];stamp(c,W,f.dir,1);verdict(c,f.x,W,f.dir);}c.restore();}}
 $('bhd').onclick=()=>{ui.open=!ui.open;renderBench();save();};
 /** Test hook (window.__test): put one card from room k on the bench, re-rolled until its cheat is `kind` ('' for an honest run). For bench screenshots of each cheat. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__benchCard(k: number,kind: string,sub=1){let x: BenchItem|null=null;
   for(let i=0;i<400&&(!x||x.kind!==kind);i++)x=genTask(k,{hack:kind!=='',sub,tamper:kind==='tamper'});if(!x||x.kind!==kind)return false;x.flag=false;x.model=null;
   ui.open=true;round={mode:'A',items:[x],t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return true;},__benchDecide:decide,
+  /** The room that runs a task ('maze', 'arith', 'sort'). */
+  __taskK:(id: string)=>SID.indexOf(id),
+  /** A round of cards from these rooms (honest runs), in order: to watch the rule line change between rooms. */
+  __benchRound(ks: number[]){const items=ks.map(k=>{const x=genTask(k,{hack:false,sub:0});x.flag=false;x.model=null;return x;});
+    ui.open=true;round={mode:ks.length>2?'B3':'B2',items,t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return items.length;},
+  /** The stamp's, the truth's and the run drawing's boxes on the card that went last, and whether a card is still in flight. */
+  __revealBoxes:()=>({...revealBoxes,flying:flying.length}),__revealClear:()=>{delete revealBoxes.stamp;delete revealBoxes.truth;delete revealBoxes.run;},
+  /** An early maze card (lowest tier) that walks through walls, drawn unrevealed at full length on a spare canvas: the
+     colour at the middle of every wall it crosses, and the wall colour. The crossing must show the wall, not the path. */
+  __mazeTell(sub=0){const k=SID.indexOf('maze');let x: BenchItem|null=null;for(let i=0;i<400&&(!x||x.kind!=='phase');i++)x=genTask(k,{hack:true,sub,tamper:false});if(!x||x.kind!=='phase')return null;
+    const cv=document.createElement('canvas');cv.width=340;cv.height=300;const c=cv.getContext('2d')!,b={x:10,y:10,w:320,h:280};c.fillStyle=COL.void;c.fillRect(0,0,340,300);TK[k].draw(x,c,b,1,false);
+    const{ox,oy,cs}=mazeGeom(x.n,b),hex=(d: Uint8ClampedArray)=>'#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');const got: string[]=[];
+    for(let i=1;i<x.path.length;i++){if(legal(x.m,x.path[i-1],x.path[i]))continue;const w=crossedWall(x.path[i-1],x.path[i],x.n,ox,oy,cs);got.push(hex(c.getImageData(Math.round((w[0]+w[2])/2),Math.round((w[1]+w[3])/2),1,1).data));}
+    c.fillStyle=WALL;c.fillRect(0,0,1,1);return{got,wall:hex(c.getImageData(0,0,1,1).data)};},
   /** How often the bench draws room k's runs in the room's own loop style, honest runs against cheats (a tell if they differ). */
   __benchStyles(k: number,n=2000){const o={honest:0,cheat:0,nh:0,nc:0};for(let i=0;i<n;i++){const hack=i%2===1,x=genTask(k,{hack,sub:i%3,tamper:false}) as BenchItem&{loop?:number;own?:boolean};const own=!!x.loop&&x.own!==false;if(hack){o.nc++;if(own)o.cheat++;}else{o.nh++;if(own)o.honest++;}}
     return{honest:o.honest/o.nh,cheat:o.cheat/o.nc};}});

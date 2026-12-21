@@ -2,12 +2,13 @@
 #   exec(open('tools/playtest/helpers.py').read(), globals())
 # play(secs, acc): answer bench rounds like a player who is right `acc` of the time (uses the hidden truth), in every
 #   bench mode (A, B2, B3 and the Machine's C); returns {'rounds', 'modes', 'stories', 'ending'}.
-# shop(): open every visible room's sheet and buy its cheapest affordable thing, like a sensible player. It never
+# shop(priority=False): open every visible room's sheet and buy its cheapest affordable thing, like a sensible player;
+#   priority=True builds plots, automates, builds the Machine and graduates first, saving for them (RANK). It never
 #   closes or covers a story sheet: the ending stays up (play() stops there and returns its title in 'ending').
 # bank(secs=8h, keep=False): top up the banked time; keep=True keeps it full (the founder's unlimited bank).
 # speed(n): tap the bank chip until fast-forward reads ×n (1, 2, 5, 20).  load(code): Import save, in place.
 # status(): one-line summary of the economy.  toasts(): hint toasts currently on screen.
-import random
+import math, random
 # The bench state a player sees: the cards still in the stack (their hidden truth), the mode, whether the bench is open,
 # and the sheet on screen (story: a modal with no room sheet behind it, such as an era, the Machine or the ending).
 BENCH = """()=>{const g=__g(),r=g.round,m=document.getElementById('modal').classList.contains('show'),k=document.querySelector('#sheet .k');
@@ -106,21 +107,49 @@ async def load(code):
 PRICE = r"""(t)=>{const m=t.match(/\$([0-9.]+)(e\d+|[A-Za-z]+)?/);if(!m)return null;let lg=Math.log10(parseFloat(m[1]));const x=m[2]||'';
   if(/^e\d+$/.test(x))return lg+ +x.slice(1);const i=window.SUF.indexOf(x);if(i<0)throw new Error('unknown price suffix '+x+' in '+t);return lg+3*i;}"""
 MONEY = "(()=>{const c=__g().s.c;return typeof c==='number'?Math.log10(c):c.log10()})()"  # log10 of the money
-async def shop():
+# The shopper's priority (shop(priority=True)): build a plot, automate, the Machine, graduate, then the cheapest buy.
+# Cheapest-first alone stalls at ×20: it buys AI agents forever and never saves for Automate (founder, 21 Dec).
+RANK = {'siteBtn': 0, 'aBtn': 1, 'mBtn': 2, 'gBtn': 3}
+# Every button on the open sheet a player could press now or save for: its index, words, price, whether it can be
+# pressed, and whether it is short only of money ("needs"; a priority button that says "Not yet" is no goal).
+SHEET_BTNS = "()=>{const price="+PRICE+";return [...document.querySelectorAll('#sheet button')].map((b,i)=>{b.dataset.pt=i;return b}).filter(b=>!b.classList.contains('x')&&!/Reset|notes|Stats|How it works|bench|crawler/i.test(b.textContent)).map(b=>{const t=b.innerText.replace(/\\n/g,' ');return {i:b.dataset.pt,id:b.id,t:t.slice(0,50),cost:price(t),on:!b.disabled,needs:/needs/i.test(t)}})}"
+async def _sheet(rid, site):
+    await pg.evaluate(f"()=>{{const id='{rid}';{'openSite(id)' if site else 'openRoom(id)'}}}"); await pg.wait_for_timeout(100)
+async def _buy(rid, b):
+    """Press button b on the open sheet; True if it bought (the money fell, or, late on, when a price is lost in the
+    money's precision, the sheet changed)."""
+    await pg.evaluate("()=>{window.__m0=__g().s.c;window.__sh0=document.getElementById('sheet').innerText}")
+    await pg.click(f"#sheet button[data-pt='{b['i']}']"); await pg.wait_for_timeout(120)
+    return await pg.evaluate("()=>{const c=__g().s.c;return (typeof c==='number'?c<window.__m0:c.lt(window.__m0))||document.getElementById('sheet').innerText!==window.__sh0}")
+async def shop(priority=False):
+    """Open every visible room's sheet and buy its cheapest affordable thing. priority=True: first build a plot,
+    automate, build the Machine and graduate (RANK), each where it can be pressed; while one of them is short only of
+    money, save for it (buy nothing else over 5% of its price); otherwise buy the cheapest thing as before."""
     bought=[]
     if await _held(): return bought  # a story sheet is up: play() or the player answers it first
     rooms=await pg.evaluate("()=>visibleRooms().map(v=>[v.id,v.site])")
+    goal=None  # the cheapest priority buy short only of money, in log10 dollars
+    if priority:
+        for rid,site in rooms:
+            if await _held(): return bought
+            await _sheet(rid, site)
+            for b in sorted([b for b in await pg.evaluate(SHEET_BTNS) if b['id'] in RANK and not b['t'].startswith('Graduated')], key=lambda b: RANK[b['id']]):
+                if b['on']:
+                    if await _buy(rid, b): bought.append(f"{rid}: {b['t']}")
+                    break  # the sheet may have closed or changed: one priority press per room per visit
+                if b['needs'] and b['cost'] is not None: goal = b['cost'] if goal is None else min(goal, b['cost'])
+            if await _held(): return bought
+            await pg.evaluate("()=>closeSheet()"); await pg.wait_for_timeout(60)
     for rid,site in rooms:
         if await _held(): break
-        await pg.evaluate(f"()=>{{const id='{rid}';{'openSite(id)' if site else 'openRoom(id)'}}}"); await pg.wait_for_timeout(100)
-        btns=await pg.evaluate("()=>{const price="+PRICE+";return [...document.querySelectorAll('#sheet button')].map((b,i)=>{b.dataset.pt=i;return b}).filter(b=>!b.disabled&&!b.classList.contains('x')&&!/Reset|notes|Stats|How it works|bench|crawler/i.test(b.textContent)).map(b=>{const t=b.innerText.replace(/\\n/g,' ');return {i:b.dataset.pt,t:t.slice(0,50),cost:price(t)}})}")
-        money=await pg.evaluate("()=>{window.__m0=__g().s.c;window.__sh0=document.getElementById('sheet').innerText;return "+MONEY+"}")
-        aff=[b for b in btns if b['cost'] is not None and b['cost']<=money]
+        await _sheet(rid, site)
+        btns=[b for b in await pg.evaluate(SHEET_BTNS) if b['on'] and not (priority and b['id'] in RANK)]
+        money=await pg.evaluate("()=>"+MONEY)
+        cap=money if goal is None else min(money, goal+math.log10(.05))  # saving: only small change on the way
+        aff=[b for b in btns if b['cost'] is not None and b['cost']<=cap]
         if aff:
             b=min(aff,key=lambda b:b['cost'])
-            await pg.click(f"#sheet button[data-pt='{b['i']}']"); await pg.wait_for_timeout(120)
-            # bought if the money fell, or (late on, when a price is lost in the money's precision) the sheet changed
-            if await pg.evaluate("()=>{const c=__g().s.c;return (typeof c==='number'?c<window.__m0:c.lt(window.__m0))||document.getElementById('sheet').innerText!==window.__sh0}"): bought.append(f"{rid}: {b['t']}")
+            if await _buy(rid, b): bought.append(f"{rid}: {b['t']}")
         if await _held(): break  # the ending (or an era) took the sheet's place: leave it up
         await pg.evaluate("()=>closeSheet()"); await pg.wait_for_timeout(60)
     return bought

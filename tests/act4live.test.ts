@@ -1,7 +1,7 @@
 // Act IV in play (founder review 2026-12-21-1720, brief H1): a casual player meets Games' cards, its loop's cheat
 // included, before the Machine takes over the judging. Each casual run is played to the Machine, and every Games card the
 // bench shows is made with the page's own generator at the tier the page would use (tierOf), so a change to either counts.
-// Run: node --test tests/act4live.test.ts   Covers: src/sim/logic.ts (benchRooms, BENCH_FRONTIER), src/ui/tasks/index.ts
+// Run: node --test tests/act4live.test.ts   Covers: src/sim/cards.ts (benchRoom, seenTier: Games' first cards come up more often, and its tier follows them), src/ui/tasks/index.ts
 // (tierOf, genTask), src/ui/tasks/games.ts, content/rooms.json (games, machine)
 import test from 'node:test';
 import assert from 'node:assert';
@@ -21,13 +21,6 @@ function met(seed: number) {
       const x = genTask(K, { hack: !!it.hack, sub: tierOf(K) }); n[x.kind || 'honest'] = (n[x.kind || 'honest'] || 0) + 1; } } });
   assert.ok(end.machineAt, 'the run reaches the Machine'); return { cards, looping, n };
 }
-
-test('the bench shows a frontier room more often until the Machine is built, and every other room as before', () => {
-  const s = L.newState(0, 1); for (const k of [0, 1, 2]) s.st[k].built = true;
-  assert.deepStrictEqual(L.benchRooms(s), [0, 1, 2]);
-  s.st[K].built = true; assert.deepStrictEqual(L.benchRooms(s), [0, 1, 2, ...Array(L.BENCH_FRONTIER).fill(K)]);
-  s.machine = 1; assert.deepStrictEqual(L.benchRooms(s), [0, 1, 2, K]);
-});
 
 const all: Record<string, number> = {};
 for (const seed of [1, 2, 3]) test('casual, seed ' + seed + ': enough Games cards before the Machine to meet every cheat', () => {

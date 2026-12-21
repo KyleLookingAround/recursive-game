@@ -82,6 +82,10 @@ export function gradBusy() {
   for (let k = 0; k < NS; k++) if (fx[k] >= 0 || (g[k] && !shown[k])) return true;
   return false;
 }
+/** The room whose show is playing, or -1: the auto camera brings its plot into the free window for it (world.ts). */
+export function gradShowing() { for (let k = 0; k < NS; k++) if (fx[k] >= 0) return k; return -1; }
+/** Seconds a show takes, the spark's flight and the build. */
+export const SHOW_TIME = ARC + BUILD;
 /** How built the thing is (0..1): 1 when calm, rising under the scan line during the show. */
 function built(k: number) { return !shown[k] ? 0 : fx[k] < 0 ? 1 : Math.min(1, (fx[k] - ARC) / BUILD); }
 

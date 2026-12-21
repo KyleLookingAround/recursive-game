@@ -197,7 +197,7 @@ const roomGrad = obj<RoomGrad>({
 const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
-  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
+  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), leak: opt(num), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
   rank: opt(num), act: opt(int),
 });
 const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int) });

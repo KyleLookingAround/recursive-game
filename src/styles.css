@@ -46,7 +46,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .tn.goal i{border-radius:2px;transform:rotate(45deg) scale(.85);border-color:var(--or)}
 .tn span{font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:3px;white-space:nowrap}.tn.cur span{color:var(--tx)}.tn.goal span{color:var(--or)}
 /* the note line floats at the top edge of the map, on the end of the HUD's backdrop */
-.log{position:absolute;left:0;right:0;top:0;z-index:2;font-family:var(--mono);font-size:11px;color:var(--mu);height:46px;line-height:14px;white-space:normal;overflow:hidden;display:block;border:0;padding:2px 0 0;text-align:left;width:100%;
+.log{position:absolute;left:0;right:0;top:0;z-index:2;font-family:var(--mono);font-size:11px;color:var(--mu);height:46px;line-height:13px;white-space:normal;overflow:hidden;display:block;border:0;padding:0;text-align:left;width:100%;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 4px),transparent)}
 /* The map fills the screen; the HUD and the lab's controls float over it. #lab is the clear window the camera fits. */
 #lc{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;z-index:0;background:var(--void);touch-action:none}
@@ -101,7 +101,10 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .up:disabled{opacity:.45}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
 .up .l{flex:1}.up .t{font-size:14.5px;font-weight:600}.up .ds{font-size:12px;color:var(--mu);margin-top:2px;line-height:1.35}
 /* the evals office's held-out sets: every row the same size whatever its state (nothing moves on a refresh) */
-.evs .up .ds{min-height:calc(3em*1.35)}.evs .up .c{min-width:7.5em;text-align:right}
+/* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"
+   coming or going never wraps it; the text and the price share the line below, whose height is fixed */
+.evs .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}.evs .up .l{display:contents}
+.evs .up .t{grid-column:1/-1;white-space:nowrap}.evs .up .ds{grid-column:1;min-height:calc(3em*1.35)}.evs .up .c{grid-column:2;grid-row:2;min-width:7.5em;text-align:right}
 .up .c{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:10.5px}
 .sec{font-family:var(--mono);font-size:11px;color:var(--dim);margin:16px 2px 0}
 .crew{font-size:12.5px;line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}

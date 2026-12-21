@@ -4,6 +4,7 @@ import type * as LT from '../../src/sim/logic.ts';
 import type * as ST from '../../src/sim/sim.ts';
 import { D, Decimal, isFiniteNum, toNum } from '../../src/sim/num.ts';
 import type { Num } from '../../src/sim/num.ts';
+import { HACK, benchRoom } from '../../src/sim/cards.ts';
 type L = typeof LT; type S = typeof ST; type State = LT.State;
 
 export interface Strategy {
@@ -50,9 +51,9 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     if (sh.policy === 'none') return;
     if (sh.policy === 'sim') { // the sim's own shopper, logged through a proxy on buy()
       const n0 = new Map(Object.keys(L.BUY).map(id => [id, 0]));
-      const before = snapshot(s); S.shop(s); diffLog(before, s, spend, n0); return; }
+      const before = snapshot(s); S.shop(s, sh.never); diffLog(before, s, spend, n0); return; }
     if (sh.policy === 'cheapest') return cheapest(L, s, log, sh.never || []);
-    tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading);
+    tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading, S.REFRESH_AT);
   };
   let bl = 0, crunches = 0, evNext = 120, evRevealed = -1;
   const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }, shortPre = { data: 0, power: 0, water: 0 }; let shareMin: number | null = null, shareLow = 0;
@@ -104,7 +105,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
 function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: number }, intro: boolean) {
   if (b.policy === 'acc' || intro) return S.benchRound(s, intro ? 0.8 : b.acc);
   const bs = L.built(s), nb = bs.length, n = s.machine ? 3 : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [];
-  for (let i = 0; i < n; i++) { const x = bs[Math.floor(L.rand(s) * nb)], hack = L.rand(s) < 0.45;
+  for (let i = 0; i < n; i++) { const x = { k: benchRoom(s, bs.map(y => y.k), L.rand(s)) }, hack = L.rand(s) < HACK;
     if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
       if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model, catch: false }); // confirm everything
       else items.push({ k: x.k, ok: true, hack, hackAccepted: false, catch: model !== hack }); }
@@ -149,7 +150,7 @@ function cheapest(L: L, s: State, log: Log, never: string[]) {
 }
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
 /** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
-function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
+function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false, refreshAt = Infinity) {
   const W = (id: string, v: Num) => D(v).mul(wm[id] ?? 1);
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: [string, () => boolean] | null = null, bv: Decimal | null = null;
@@ -158,6 +159,8 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
     if (!s.machine && s.rooms.hall && L.machineRooms(s)) break;
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider('room:' + id, L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
+    // the evals division, as the sim's shopper: order a fresh set for the most leaked one while it passes REFRESH_AT (never: ['refresh'] skips it)
+    if (s.rooms.evals) { const k = L.worstLeak(s, G); if (k >= 0 && s.leak[k] > refreshAt) consider('refresh', L.costOf(s, 'refresh', k).mul(0.3), () => L.buy(s, 'refresh', k)); }
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));

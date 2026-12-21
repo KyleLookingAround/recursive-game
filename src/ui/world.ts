@@ -1,6 +1,6 @@
 // The world outside (road, trees, solar field, trucks, night), the robot vacuum, the camera, and drawing the whole lab scene.
 // Also the lab canvas's touch input: pan, pinch, wheel and forgiving taps.
-import { canAuto, canBuild, clamp } from '../sim/logic.ts';
+import { EVALS, canAuto, canBuild, clamp } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { renderBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
@@ -29,7 +29,7 @@ import { drawFibre, fibreState, stepFibre } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, setNameBoxes, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainsMidway, trainsOut } from './trains.ts';
-import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, freshGrad, gradBusy, gradPlot, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
+import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, freshGrad, gradBusy, gradPlot, gradShowing, SHOW_TIME, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[19.5,39.6],[19.3,42.9],[19.6,36.5]].map(([x,y])=>[x,y>30?y+DROP:y]).map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
@@ -102,6 +102,13 @@ export function setBenchCover(v: number){benchCover=v;}
    (`toastRoom`). The fit button returns to the same view. Hint toasts sit at the edge of the visible lab away from
    the room they announce. */
 export let autoY=0,focus: string | null=null;
+/* A graduation show is news the player should see (round 9, finding 4: four of five built off the screen): when one
+   starts, the auto camera brings its plot into the free window, across the lab, down to the campus or out to a lawn,
+   for the show and a second after it, then goes home. A player who has panned keeps their view; the edge badge
+   ("new") leads them there after. Paging with Fit ends, as when the bench opens. */
+let showK=-1,showWas=-1,showLook=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
+/** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
+const SHOW_AFTER=2;
 let toastKey='',seenSites: Record<string, 1> | null=null,autoReady=false;
 /** How long the auto camera looks at a new plot or a room being built before it goes back to its home band. */
 export const LOOK=5;
@@ -227,6 +234,7 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('la
   const ids: string[]=[],tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
   if(tgt)ids.push(tgt);else{for(const id in buildFx)ids.push(id);for(let k=0;k<mon.length;k++)if(mon[k].flash>0)ids.push(siteId(k));}
   let up=0,dn=0;for(const id of ids){up+=under(id,a0,a0+th);dn+=under(id,b1-th,b1);}
+  if(showLook>0&&showK>=0){const r=gradPlot(showK)!,t=(r.y*TS-cam.y)*cam.s,b=((r.y+r.h)*TS-cam.y)*cam.s,o=(y0: number,y1: number)=>Math.max(0,Math.min(b,y1)-Math.max(t,y0));up+=4*o(a0,a0+th);dn+=4*o(b1-th,b1);} // the show and its toast: the toast takes the other edge
   if(subOpen())low=false; // the sub-lab's back button sits at the window's top
   else low=up<=dn;
   const sh=$('modal').classList.contains('show')?Math.round($('sheet').getBoundingClientRect().top):0;
@@ -262,17 +270,24 @@ function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: s
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&!onScreen(r,W))id=v.id;continue;}if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
+  // last, the evals office while held-out sets are past EVALS.warn (round 9, finding 1: once built it sat outside every
+  // view with nothing pointing at it); a tap pans there and quiets it until another set crosses the line
+  const n=leakedSets();if(n<evalsAck)evalsAck=n;
+  if(!id&&n>evalsAck&&V.some(v=>v.id==='evals'&&!v.site)&&!onScreen(LAY.evals,W))id='evals';
   return id;}
+/** Built training rooms whose held-out set is past EVALS.warn. */
+function leakedSets(){let n=0;if(s.rooms.evals)for(const x of s.st)if(x.built&&(s.leak[x.k]||0)>=EVALS.warn)n++;return n;}
+let evalsAck=0;
 function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W,dt);
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const key=d+benchCover+(id&&id[0]==='g'?'g':'');if(key===edgeKey)return;edgeKey=key;
+  const lbl=!id?'':id[0]==='g'?'new':id==='evals'&&s.rooms.evals?'leak':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
-  edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=id![0]==='g'?'new':'build';}
+  edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
 edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
-  if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0; // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
+  if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0;if(id==='evals')evalsAck=leakedSets(); // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
     if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
     cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
   if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
@@ -283,12 +298,13 @@ function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBounding
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));const[,b1,,b3]=bounds(V); // V: the lab, which the auto camera fits; VA adds the second building across the road (drawn, tapped, badged)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);measureFree(H);stepGrad(dt);
+  {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&!subOpen()&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>.9){focus=id;look[id]=LOOK;}
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of V)if(v.site)seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
   for(const k in look){look[k]-=dt;if(look[k]<=0||!VA.some(v=>v.id===k))delete look[k];} // VA: a room built across the road gets its look too (below)
-  const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const hr=toastRoom(V);
-  if(hr!==tapId){tapId=hr;toastEl.classList.toggle('go',!!hr);}
+  const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
+  if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;}fitCover=benchCover;
   if(subOpen()){} // the camera holds while the sub-lab is zoomed, so closing it comes back to where it was
   else if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
@@ -312,10 +328,14 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     // a room just built across the road (the evals office): the camera crosses the road for its look, then comes back
     // to the lab (round 8; the auto camera otherwise keeps to the lab, MAP rule 3)
     {const la=lookAt();if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.6)*TS,y1=(r.y+r.h+.6)*TS;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;}}
+    let tx=((sa+sb)/2)*TS-W/2/cam.s;
+    // a graduation show: its plot into the free window (one too big for it: as much as fits, from the nearer edge)
+    if(showLook>0&&showK>=0){const r=gradPlot(showK)!,y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.4)*TS,x1=(r.x+r.w+.4)*TS,cw=W/cam.s;
+      autoY=clamp(autoY,Math.min(y1-ch,y0),Math.max(y1-ch,y0));if(x1-x0<=cw){if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
     focus=null;
-    const tx=((sa+sb)/2)*TS-W/2/cam.s,ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;
+    const ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;
     cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
-  placeToast(W,H,Hv,V);
+  placeToast(W,H,Hv,VA);
   if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
   $('zFit').classList.toggle('on',!!cam.user);
   // the Mazes zoom: the camera glides into the sub-lab and the small lab fades up over the window (graduation.ts)

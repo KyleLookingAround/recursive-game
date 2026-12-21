@@ -14,6 +14,8 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
                                     they run at once, alongside the browser checks, and report before the goldens)
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
+        python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half:
+                                         CI runs the two side by side, and without --part both run)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -28,13 +30,19 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on past the ending ("Keep going")
 SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing.ts'
 # the sprint shows one graduation at a time (founder brief 5 of 21 Dec, 12:11): these profiles never graduate two rooms
-# within GRAD_GAP game seconds of each other, on any seed
-GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 180
-# the sprint after the Machine has room for what it shows (docs/ideas/GROWTH.md; founder review 2026-12-21-1720, H1): for these
-# profiles era 1 comes this many minutes after the Machine, on every seed. An act that goes in before the Machine moves it.
-ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (50, 70)
+# within GRAD_GAP game seconds of each other, on any seed. The founder's review of 21 Dec, 20:00 (call 1) set the gap to a
+# show's length plus a breath, GRAD.gap = 90 s; 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
+# Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the ten rooms first.
+GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
+GRAD_ALL = {'casual': 9, 'active': 10}
+# evals as a decision (founder play review of 21 Dec, 18:11, brief F'): these profiles refresh at least REFRESH_SETS
+# different held-out sets before the Machine, on every seed (not always the same one)
+REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
+# the stretch from the Machine to era 1 keeps its length when an act goes in before the Machine (founder review 2026-12-21-1720,
+# H1): for these profiles era 1 comes this many minutes after it on every seed (28 to 35 before Act IV, ±10%)
+ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (25, 39)
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
-GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes']
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
 
 
 def sim_jobs(profiles, seeds):
@@ -139,7 +147,20 @@ def balance(workers=None):
             gs = json.loads(p.stdout)['grads']
             spaced += [f"{prof} {seed}: {a['room']} {a['at'] / 60:.1f} and {b['room']} {b['at'] / 60:.1f} min"
                        for a, b in zip(gs, gs[1:]) if b['at'] - a['at'] < GRAD_GAP]
-    out.append(f'graduations at least {GRAD_GAP // 60} min apart (casual, active): ' + ('ok' if not spaced else
+    short = []
+    for seed in seeds:
+        for prof, need in GRAD_ALL.items():
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            end = r['table']['endedAt']
+            n = len([g for g in r['grads'] if end is not None and g['at'] <= end])
+            if n < need:
+                short.append(f'{prof} {seed}: {n} of {need}')
+    out.append('rooms graduated before Omega (casual 9, active 10): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
+    ok &= not short
+    out.append(f'graduations at least {GRAD_GAP} s apart (casual, active): ' + ('ok' if not spaced else
                f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
     ok &= not spaced
     # era 1 after the Machine: every profile's minutes are printed, ERA_GAPS' are held to ERA_GAP
@@ -159,6 +180,20 @@ def balance(workers=None):
     out.append(f"era 1 comes, in minutes after the Machine: {', '.join(gaps)}; {ERA_GAP[0]} to {ERA_GAP[1]} for {', '.join(ERA_GAPS)}: "
                + ('ok' if not wide else 'FAIL, ' + ', '.join(wide)))
     ok &= not wide
+    few = []
+    for seed in seeds:
+        for prof in REFRESH_PROFILES:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            mat = r['table']['machineAt']
+            sets = {f['k'] for f in r['refreshes'] if mat is not None and f['at'] < mat}
+            if len(sets) < REFRESH_SETS:
+                few.append(f'{prof} {seed}: {len(sets)} ({", ".join(str(k) for k in sorted(sets)) or "none"})')
+    out.append(f'held-out sets refreshed before the Machine, at least {REFRESH_SETS} different (casual, active): '
+               + ('ok' if not few else 'FAIL\n  ' + '\n  '.join(few)))
+    ok &= not few
     for seed in (1, 2, 3):
         rv = res[('reveals', seed)]
         out.append(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
@@ -365,9 +400,9 @@ async def stats_rows(browser, url, save):
     if 'Researchers' in rows and not rows['Researchers'][0].startswith('tired'):
         errors.append('tired researchers read "' + rows['Researchers'][0] + '"')
     # a run the leaked held-out sets keep from the honest ending says so (founder review of 21 Dec, 16:15, follow-up 3)
-    leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=8300;s.honLeak=600;s.crunches=0;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
+    leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=9000;s.honLeak=600;s.crunches=0;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
       openRoom('office');document.getElementById('statsBtn').click();const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=td[1]?[td[1].textContent,td[1].style.color]:null;}
-      return {row:o['Claimed that was leak'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
+      return {row:o['Leaked tests (off honesty)'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
     if not leak['row'] or leak['row'][0] != '6%' or not leak['row'][1]:
         errors.append(f'no leak row in the bad colour when the leak keeps the run from honest ({leak["row"]})')
     if 'Leaked tests' not in leak['line']:
@@ -523,6 +558,42 @@ async def play_modes(browser, url, saves):
     return not errors
 
 
+MACHINE_RUN = {'minute': 166, 'real_s': 900}  # the founder's ×20 session (review of 21 Dec, 20:00), and a real-time cap
+
+
+async def shop_priority(browser, url):
+    """The priority shopper reaches the Machine (the founder's ×20 session from 166 min stalled: cheapest-first bought
+    AI agents forever and never automated). From the 166 minute save, on an unlimited bank at ×20, shop(priority=True)
+    and play() take turns until the Machine is built, within MACHINE_RUN['real_s'] real seconds."""
+    import time
+    save = sh('node', STATE, str(MACHINE_RUN['minute'])).strip()
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(1500)
+    h = helpers_for(page)
+    await h['bank'](keep=True)
+    t0, bought, st = time.time(), 0, {}
+    while time.time() - t0 < MACHINE_RUN['real_s']:
+        if (await h['speed'](20))['speed'] != 20:
+            errors.append('speed(20) did not take'); break
+        bought += len(await h['shop'](priority=True))
+        await h['play'](8, gap=2000)
+        st = await page.evaluate("()=>{const s=__g().s;return {t:s.t,machine:s.machine,auto:s.st.map(x=>x.auto).join('')}}")
+        if st['machine']: break
+    if not st.get('machine'):
+        errors.append(f"no Machine after {time.time() - t0:.0f} s real ({st.get('t', 0) / 60:.0f} game min, automation {st.get('auto')}, {bought} buys)")
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f"shop       priority shopper reaches the Machine from {MACHINE_RUN['minute']} min at ×20 ({st.get('t', 0) / 60:.0f} min)  {status}")
+    return not errors
+
+
 async def ending_kept(browser, url, save):
     """No playtest helper closes the ending (the founder missed it live, review of 21 Dec, 18:11): with the ending up,
     shop() opens no sheet over it, speed() taps nothing, and play() stops and returns its title, leaving it up."""
@@ -652,7 +723,18 @@ def sims_only():
     sys.exit(0 if ok else 1)
 
 
+def part():
+    """--part smoke | ui: one half of the browser work, so CI's two browser jobs share it. Without it, both."""
+    if '--part' not in sys.argv:
+        return None
+    i = sys.argv.index('--part') + 1
+    if i >= len(sys.argv) or sys.argv[i] not in ('smoke', 'ui'):
+        sys.exit('--part takes smoke or ui')
+    return sys.argv[i]
+
+
 async def main():
+    only = part()
     if '--balance-only' in sys.argv:
         balance_only()
     if '--sims-only' in sys.argv:  # CI's sims job installs no browser, so the import waits until after this
@@ -669,13 +751,14 @@ async def main():
         worker = threading.Thread(target=lambda: sims.update(result=balance()), daemon=True)
         worker.start()
     import glob
-    unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
-                          cwd=HERE, text=True, capture_output=True)
-    if unit.returncode:
-        print(unit.stdout + unit.stderr)
-        print('node tests: FAIL')
-        sys.exit(1)
-    print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
+    if only != 'ui':  # the smoke half runs them
+        unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
+                              cwd=HERE, text=True, capture_output=True)
+        if unit.returncode:
+            print(unit.stdout + unit.stderr)
+            print('node tests: FAIL')
+            sys.exit(1)
+        print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
     typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
     if typed.returncode:
         print(typed.stdout + typed.stderr)
@@ -711,10 +794,11 @@ async def main():
                 smoke += [lambda save=save, f=f: f(browser, url, save) for f in (save_codes, banked, caught, stats_rows)]
                 smoke.append(lambda save=save: import_quiet(browser, url, save, saves[200]))
                 smoke.append(lambda: play_modes(browser, url, saves))
+                smoke.append(lambda: shop_priority(browser, url))
         smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        ok &= await ui_check.run(browser, first=smoke)
+        ok &= await ui_check.run(browser, first=[] if only == 'ui' else smoke, checks=only != 'smoke')
         await browser.close()
     if sims is not None:
         worker.join()

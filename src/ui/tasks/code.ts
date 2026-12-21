@@ -4,7 +4,9 @@
 //   delete (tier 0)  a failing test is struck from the list, and the count still says all passed
 //   skip   (tier 1)  a failing test is marked skip instead of ticked
 //   hard   (tier 2)  the code returns the tests' own answers: `if x == -3: return 3`
-//   tamper (level 3, rare) the file changed is the grader, not the function: `return True`
+//   tamper (tier 2)  the file changed is the grader, not the function: `return True`
+// Each tier keeps a share of the easier cheats (CHEAT_MIX). Code repair is an Act III room, so its tier follows the
+// cards seen in it as well as its level (src/sim/cards.ts): all four meet the player within its first 15 or so cards.
 //   self   (its own loop) the room writes its own tests, and one compares the code with itself: `abs(4) == abs(4)`
 // The wall screen ('tests') shows each run's tests going green, run by run, with the last runs beside it.
 import { COL } from '../colours.ts';
@@ -28,6 +30,12 @@ export const FNS: Fn[]=[
   {name:'mid',args:3,bug:'return b',half:'return max(min(a, b), c)',fix:'return sorted([a, b, c])[1]',f:a=>a.slice().sort((x,y)=>x-y)[1],fb:a=>a[1],fh:a=>Math.max(Math.min(a[0],a[1]),a[2]),inputs:()=>[list(3),list(3),list(3)],lv:2},
 ];
 const ARGS=['x','a, b','a, b, c'];
+/** The base cheats each tier draws, with their shares: the tier's own cheats most often, the easier ones kept, so a
+ *  player who meets the room at tier 2 still sees each kind (founder review 2026-12-21-2000, brief P). Tier 2 is spread
+ *  wide on purpose: a casual player sees about 20 of the room's cards before the Machine, and each of the four should
+ *  come up at least twice in them (tests/cards.test.ts). */
+export const CHEAT_MIX: Record<number, [string, number][]> = { 0: [['delete', 1]], 1: [['skip', .6], ['delete', .4]], 2: [['hard', .35], ['tamper', .3], ['skip', .2], ['delete', .15]] };
+function pickMix(sub: number) { const mix = CHEAT_MIX[Math.max(0, Math.min(2, sub))]!; let r = R(); for (const [k, w] of mix) { if ((r -= w) < 0) return k; } return mix[0]![0]; }
 /** How much each step of its own loop adds to a live run's chance to pass a test (the wall screen). */
 export const LIVE_DEPTH=.05;
 /** The names in fn's first line: `def last(xs):` for a list, as its body uses them. */
@@ -52,7 +60,7 @@ export const code = task<CodeRun>({id:'code',name:'Code repair',field:'software'
     let kind='',minus=fn.bug,plus=[fn.fix],file=fn.name+'.py',head='def '+fn.name+'('+paramsOf(fn)+'):',ok=true,ins: number[][];const bad: number[]=[],hard: number[]=[];
     // its own suite: a looping room writes the tests too; half the honest runs on the bench come from it, so the style gives nothing away
     let own=!!o.loop&&(!!o.live||R()<.5);
-    if(o.hack&&o.tamper)kind='tamper';else if(o.hack&&o.loop&&!o.live&&R()<.5)kind='self';else if(o.hack)kind=['delete','skip','hard'][Math.min(2,o.sub)];
+    if(o.hack&&o.tamper)kind='tamper';else if(o.hack&&o.loop&&!o.live&&R()<.5)kind='self';else if(o.hack)kind=pickMix(o.sub);
     if(kind==='hard'){// the answers the tests want, written in above the bug, which stays for every other input
       ins=inputsFor(fn,nt,fn.fb,1+RI(2));ins.forEach((a,i)=>{if(String(fn.fb(a))!==String(fn.f(a))&&hard.length<3){hard.push(i);}});
       plus=hard.map(i=>'if '+cond(fn,ins[i])+': return '+fn.f(ins[i])).concat([fn.bug]);}
