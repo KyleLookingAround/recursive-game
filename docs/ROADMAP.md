@@ -182,6 +182,21 @@ Ideas and founder's calls:
 - **Numbers:** casual 3 → 10 rooms before Omega, active 5 → 10; the players who never refresh graduate 1. Pacing in `docs/BALANCE.md`.
 - **Left:** the shows' placement on screen is round 9 must-fix 4 (visuals); ten shows in 15 to 25 minutes is for round 9b to judge.
 
+## Founder's play review of 21 Dec, 18:11: briefs I, K, L (UI)
+
+- **I, disabled buttons say why (done):** `autoLabel`, `siteLabel`, and "needs" on upgrade and refresh rows (`panels.ts`). Guard: `WHY` and `why_disabled` in `tests/ui_check.py`.
+- **K, the reveal shows the tell (done):** stamp and truth in the card's header strip, the rule line after the old card has gone, early maze walls over the path (`bench.ts`, `tasks/maze.ts`). Guard: `reveal_tell`.
+- **L, small text (done):** the story band's line height, live hints (`hint(m, live)`), no money in the goal toast, pop-up words kept on screen. Guard: `small_text`.
+- **Left:** a settled card thrown right cuts the maze's "self-made · d4" tag at the canvas edge; Sorting's "not from the input" label runs over the tallest bar. Toasts other than hints (`toast()` direct calls) are not re-said when they come up late.
+- **Pacing:** unchanged.
+
+## Founder review of 21 Dec, 20:00: brief O, urgent plots skip the beat gap
+
+- **Done:** `short` on the data, energy and water beats (`BEATS` in `src/sim/logic.ts`); `revealStep` releases one at once while its shortage holds; `shortages()` waits for each kind's gauge beat. Guard: `tests/shortbeats.test.ts`.
+- **Left:** two shortages from one shopping visit open two beats together (casual seed 2, 20.0 min); one at a time would delay the second plot by a gap.
+
+- The playtest shopper can save up: `shop(priority=True)` buys plots, automation, the Machine and graduation before cheap items, and a smoke test holds it to reaching the Machine from the 166 min save.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

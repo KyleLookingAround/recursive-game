@@ -34,7 +34,7 @@ The helpers (`tools/playtest/helpers.py`):
 | Helper | What it does |
 |---|---|
 | `play(secs, acc=.85, gap=3000)` | Grades for `secs` real seconds by tapping Hack or Real on every card in the stack, right `acc` of the time (from the hidden truth), in every bench mode: A (one card), B2 and B3 (two or three) and C (the Machine's verdicts). Opens a closed bench, closes a room sheet, taps Continue on a story sheet (an era, the Machine) after printing its title. Stops at the ending and leaves it up. Returns `{'rounds', 'modes', 'stories', 'ending'}`. |
-| `shop()` | Opens every visible room's sheet and buys its cheapest affordable thing. It never closes or covers a story sheet: with one up it does nothing, so the ending stays on screen. |
+| `shop(priority=False)` | Opens every visible room's sheet and buys its cheapest affordable thing. It never closes or covers a story sheet: with one up it does nothing, so the ending stays on screen. `priority=True` buys what moves the game first (build a plot, automate, the Machine, graduate), and while one of those is short only of money it spends just the change on cheap items, so it saves up. `test.py` checks that 20× speed with `shop(priority=True)` from the 166 min save reaches the Machine; the plain shopper does not by 297 min. |
 | `bank(secs=8h, keep=False)` | Tops the banked time (`__g().ui.bank.bank`) up to `secs`. `keep=True` is the founder's unlimited bank: `play()`, `shop()` and `speed()` top it up again every step. |
 | `speed(n)` | Sets fast-forward to ×n (1, 2, 5, 20) as a player does, by tapping the bank chip until it reads ×n. Needs banked time and a room that runs itself (before that the game holds ×1). Returns `{'speed', 'live'}`: `live` is ×1 while the game holds it (a sheet, an event, a crunch). |
 | `load(code)` | Import save, in place: a save code or a save's JSON, such as `node src/sim/state.ts <minutes>`'s output. |
@@ -341,3 +341,32 @@ A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a carefu
 ![Code repair before the Machine](playtests/img/round9-code-cards.png)
 ![A graduation: the toast alone, the show off screen](playtests/img/round9-grad.png)
 ![The first 20 minutes](playtests/img/round9-fresh.png)
+
+### Founder's play review of 21 Dec, 18:11: briefs I, K and L (21 Dec 2026)
+
+Scripted pass at 390×844 on a fresh game held at minute 7 (Mazes' bar full, $2K, the Automate beat not yet released), the 6, 18, 50 and 90 minute saves (seed 1), bench open and closed.
+
+- **I, disabled buttons say why.** Held by the one-new-thing pacing, Automate reads "Not yet · opens soon" in the same box, then "Automate · $60" once the beat is released; a plot not yet open reads the same; a plot that has just been built reads "Being built" (then "Built"), never "Build it · $…". An upgrade row short of money shows "needs" above its price; so do the evals office's refresh rows. `ui_check` (`WHY` in every scene's sheets, and `why_disabled`) fails on any disabled sheet button whose label is only a name and a price.
+- **K, the reveal shows the tell.** On a gone card the stamp and the truth ("HACK ✓ right call") sit side by side in the card's header strip, on the side that stays on screen as it settles, never over the run: every red mark shows for each cheat in Mazes (phase, diag), Arithmetic (same, copy, off) and Sorting (short, dup, alien). The rule line keeps the old card's room until that card has gone. The first maze cards (the room's lowest tier) draw a crossed wall back over the path. `reveal_tell` fails on each.
+- **L, small text.** The story band now has 13 px lines from its top edge, so a three-line note ends 4 px above the band's fade instead of on the lab. The next-goal toast no longer quotes the money ("Save for it"), and a hint is said again from the state when it shows, or dropped if it no longer holds (a goal built while it waited). A pop-up word ("+generator" where the trucks stop) is moved in from the screen's edge. `small_text` fails on a note past the band, a toast quoting money more than 10% off the HUD, a goal toast shown after its goal was built, and a pop-up word off the screen.
+- Seen, left: on a settled card thrown right, the maze's "self-made · d4" tag is cut by the card's own clip at the canvas edge (it was before). Sorting's "not from the input" label runs over the tallest bar.
+
+![Automate held by the pacing says so](playtests/img/briefI-automate-held.png)
+![Upgrade rows short of money say "needs"](playtests/img/briefI-needs.png)
+![A plot not yet open](playtests/img/briefI-plot-not-yet.png)
+![Each cheat's reveal, the red mark clear](playtests/img/briefK-reveals.png)
+![The rule line mid-flight, after, and an early maze](playtests/img/briefK-rule-line.png)
+![An early maze: the crossed wall over the path](playtests/img/briefK-early-maze.png)
+![The longest story note in its band](playtests/img/briefL-story-band.png)
+![The goal toast, no copy of the money](playtests/img/briefL-goal-toast.png)
+
+### Founder brief O: a shortage opens its gauge and plot at once (21 Dec 2026)
+
+Round 9 saw a data-starved player at 15.6 min with no data gauge: the archive's plot came at 16.3, because the power plot had taken the two-minute reveal slot. Now a beat with a `short` condition (data, energy, water: the same conditions `shortages()` names them by) is released the moment its shortage holds, whatever the reveal clock says, and marked `rv['short:' + id]`; the next ordinary beat still waits out the gap. Every shortage hint waits for its gauge's beat (data, energy, water, compute, judged, the evals office), so none comes before the gauge and plot it points at.
+
+- Checked on the 12 minute save (seed 1), forced out of data inside the reveal gap: the data gauge reads "empty", the archive's plot is on the floor, then the hint "Out of data: training is starved. Build the data archive ($250) on its new plot." The 16 and 20 minute saves look as before.
+- `tests/shortbeats.test.ts`: every profile on seeds 1 to 3 for the first hour, fails on a shortage hint before its gauge, a hint naming a plot that is not open, or a shortage lasting a second with its gauge and plot hidden (without the change it fails at 10.5 to 20 min); and a shortage's beat inside the gap leaves the next ordinary beat waiting. In `--reveals` such a beat reads "data (short)" and is exempt from the spacing rule.
+- Seen: casual seed 2 opens energy and water together at 20.0 min, when one shopping visit's racks outrun both.
+
+![Out of data inside the reveal gap: gauge, plot, then the hint](playtests/img/briefO-data-starved.png)
+![The 16 and 20 minute labs](playtests/img/briefO-16-20min.png)
