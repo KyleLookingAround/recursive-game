@@ -669,28 +669,66 @@ export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip'
 export const HINT_WAIT = { times: 3, fall: 0.15 };
 /** The share of generated runs that are judged (the "judged" gauge). */
 export const judgedShare = (G: Derived) => G.genTotal > 0 ? G.sd.reduce((a, d) => a + (d ? d.judged : 0), 0) / G.genTotal : 1;
-/** The judging step to name: of the steps the player can take and afford now, the one that raises the judged share
- *  most (a cheaper one when it does nearly as much); the cheapest step when none is affordable. Never a trivial buy
- *  because it is cheapest (brief N: "Hire a grader ($2.75K)" with $400B in hand). Each step is tried on the state and
- *  undone. */
-function judgeAdvice(s: State, jf: number, can: (id: string) => boolean, price: (id: string) => string): string | null {
-  const steps: [string, string, string][] = [['graders', 'Hire a grader', ' in the grading office'], ['gradingRoom', 'Expand the grading office', ''], ['tier', 'Adopt ' + TIERS[s.tier + 1]?.name, ' in the grading office'], ['bots', 'Deploy an automated grader', ' in the grading office']];
-  const open = steps.filter(([id]) => can(id));
-  if (!open.length) return null;
-  const key = [s.graders, s.rlvl.grading, s.tier, s.bots || 0, s.racks, s.gpu || 0, built(s).length, Math.floor(Math.log10(Math.max(1, s.c.toNumber()))), Math.floor(s.t / 30)].join();
-  if (adviceMemo.key !== key) {
-    const none = null as unknown as Station, snap = [s.graders, s.rlvl.grading, s.tier, s.bots] as const;
-    const gain = (id: string) => { BUY[id].buy(s, none); const g = judgedShare(derive(s)) - jf; [s.graders, s.rlvl.grading, s.tier, s.bots] = snap; return g; };
-    const rich = open.filter(([id]) => s.c.gte(costOf(s, id)));
-    let best: [string, string, string] | null = null, bg = -1;
-    if (rich.length) for (const st of rich.sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))) { const g = gain(st[0]); if (g > bg * 1.25 + 1e-6) { bg = g; best = st; } }
-    else best = open.sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))[0];
-    adviceMemo.key = key; adviceMemo.id = best ? best[0] : '';
-  }
-  const st = open.find(x => x[0] === adviceMemo.id) || open[0];
-  return st[1] + ' (' + price(st[0]) + ')' + st[2] + '.';
+/** How a hint picks and sizes the purchase it names, one rule for every hint (round 9b: "Hire a grader ($3.96K)" with about
+ *  $1T in hand, one $27M generator with $250Qi): as many of a step as `spend` of the player's money buys (at least one),
+ *  but no more than ends the shortage or starts another. A step is named only if all of it moves the hint's own gauge by
+ *  `gain`, or by `part` of where it stands (a lab that judges almost nothing), or ends the shortage; and a dearer step
+ *  only if it does `better` times as much as a cheaper one. */
+export const ADVICE = { spend: 0.1, gain: 0.01, part: 0.05, better: 1.25 };
+/** A step a hint can name: BUY's id, its words for one and for n, and where to buy it. `fill`: what its new slots are for
+ *  (an expansion alone changes nothing, so it is tried with its slots filled). `last`: only when nothing else will do. */
+interface AdviceStep { id: string; one: string; many?: (n: number) => string; at?: string; fill?: string; last?: boolean; }
+const NO_X = null as unknown as Station;
+/** A copy of the state to try purchases on: nothing a lab-wide purchase changes is shared with the player's. */
+const trial = (s: State): State => ({ ...s, rlvl: { ...s.rlvl }, events: [] });
+/** Buys up to `n` of a lab-wide step on `t` while `budget` lasts; returns how many and what they cost. */
+function tryBuy(t: State, id: string, n: number, budget: Decimal): { n: number; cost: Decimal } {
+  let i = 0, cost = ZERO;
+  for (; i < n && BUY[id].ok(t, NO_X); i++) { const c = cost.add(BUY[id].cost(t, NO_X)); if (c.gt(budget)) break; BUY[id].buy(t, NO_X); cost = c; }
+  return { n: i, cost };
 }
-const adviceMemo = { key: '', id: '' };
+/** What `n` of a step would do to the gauge, and whether it leaves power and cooling no worse. */
+function tryStep(s: State, G: Derived, st: AdviceStep, n: number, budget: Decimal, gauge: (G: Derived) => number) {
+  const t = trial(s), b = tryBuy(t, st.id, n, budget); if (st.fill) tryBuy(t, st.fill, 400, budget.sub(b.cost));
+  const H = derive(t); return { gain: gauge(H) - gauge(G), end: gauge(H), fits: H.powerEff >= G.powerEff - 1e-9 && H.coolEff >= G.coolEff - 1e-9 };
+}
+const adviceMemo = new WeakMap<State, Record<string, { key: string; id: string; n: number }>>();
+/** The purchase a hint of `kind` names, by ADVICE's rule: `gauge` reads 0 to 1 and the shortage is over at `target`; ties
+ *  go to the step listed first. With nothing useful affordable, the first step worth saving for. Null when no purchase
+ *  would help: the hint then says what else to do. */
+function advise(s: State, G: Derived, kind: string, steps: AdviceStep[], gauge: (G: Derived) => number, target: number): string | null {
+  const memo = adviceMemo.get(s) || {}; adviceMemo.set(s, memo);
+  // five times a second is too often to try purchases: again when something is bought, the money grows tenfold, or after 30 s
+  const key = [s.graders, s.tier, s.bots, s.racks, s.engineers, s.gpu, s.gens, s.chillers, s.recyc, s.curators, s.licenses, s.crawlers, ...Object.values(s.rlvl), built(s).length, Math.floor(s.c.max(1).log10()), Math.floor(s.t / 30)].join();
+  if (memo[kind]?.key !== key) {
+    const open = steps.filter(({ id }) => BUY[id].ok(s, NO_X) && (!BUY[id].room || BUY[id].room!(s, NO_X)));
+    const least = Math.min(ADVICE.gain, ADVICE.part * gauge(G)), useful = (r: { gain: number; end: number }) => r.gain > 1e-9 && (r.gain >= least || r.end >= target - 1e-9);
+    let best: { id: string; n: number } | null = null, bg = 0;
+    for (const group of [open.filter(x => !x.last), open.filter(x => x.last)]) {
+      if (best) break;
+      for (const st of group) {
+        const one = costOf(s, st.id); if (one.gt(s.c)) continue;
+        const share = s.c.mul(ADVICE.spend), budget = share.gt(one) ? share : one, run = (n: number) => tryStep(s, G, st, n, budget, gauge);
+        let lo = 1, hi = st.many ? Math.max(1, tryBuy(trial(s), st.id, 400, budget).n) : 1; // the fewest that end the shortage, or all the budget buys
+        while (lo < hi) { const m = (lo + hi) >> 1, r = run(m); if (r.end >= target - 1e-9 || !r.fits) hi = m; else lo = m + 1; }
+        if (lo > 1 && !run(lo).fits) lo--;
+        const r = run(lo); if (useful(r) && r.gain > bg * ADVICE.better) { bg = r.gain; best = { id: st.id, n: lo }; }
+      }
+    }
+    if (!best) for (const st of open) { const c = costOf(s, st.id); if (c.gt(s.c) && useful(tryStep(s, G, st, 1, c, gauge))) { best = { id: st.id, n: 1 }; break; } }
+    memo[kind] = { key, id: best ? best.id : '', n: best ? best.n : 0 };
+  }
+  const { id, n } = memo[kind], st = steps.find(x => x.id === id); if (!st) return null;
+  return (n > 1 && st.many ? st.many(n) : st.one) + ' ($' + fmt(n > 1 ? tryBuy(trial(s), id, n, big(Infinity)).cost : costOf(s, id)) + ')' + (st.at || '') + '.';
+}
+/** The judging step to name, or null when none matters (grade on the bench then). Cheapest first: a dearer one must earn it. */
+function judgeAdvice(s: State, G: Derived): string | null {
+  const at = ' in the grading office', steps: AdviceStep[] = [
+    { id: 'graders', one: 'Hire a grader', many: n => 'Hire ' + n + ' graders', at },
+    { id: 'gradingRoom', one: 'Expand the grading office', many: n => 'Expand the grading office ' + n + ' times', at: ' for more graders', fill: 'graders' },
+    { id: 'tier', one: 'Adopt ' + TIERS[s.tier + 1]?.name, at }, { id: 'bots', one: 'Deploy an automated grader', many: n => 'Deploy ' + n + ' automated graders', at }];
+  return advise(s, G, 'judge', steps.sort((a, b) => costOf(s, a.id).cmp(costOf(s, b.id))), judgedShare, SLIP.below);
+}
 /** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
 export const SLIP = { below: 0.75, rooms: 3, every: 300 };
 /** `names`: the training rooms' names, for the next-goal hint (the page passes them; the rules don't hold them). */
@@ -724,11 +762,11 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   }
   const jf = judgedShare(G);
   if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > 600) {
-    const m = judgeAdvice(s, jf, can, price);
+    const m = judgeAdvice(s, G);
     out.push({ kind: 'judge', gauge: jf, msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
   } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {
     // judging slips quietly long before most runs go unchecked (round 6, finding 8): name the step that judges most for the money
-    const m = judgeAdvice(s, jf, can, price);
+    const m = judgeAdvice(s, G);
     out.push({ kind: 'slip', every: SLIP.every, gauge: jf, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (m || 'Grade on the bench: every call you make counts.') });
   }
   if (G.collapse > 0.4 && rv(s, 'data')) {

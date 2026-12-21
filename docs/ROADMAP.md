@@ -219,7 +219,7 @@ Must-fixes, before Act III is called closed:
 
 Should fix:
 
-3. **Judging advice names a trivial buy (rules, XS).** "Hire a grader ($3.96K)" with about $1T in hand. *Cause:* `judgeAdvice()` moves up from a cheaper step only if the dearer one gains over 1.25 times as much; a grader gains 0.44 points, an automated grader 0.54. *Done when:* a step under a thousandth of the player's money is never named while a bigger affordable gain exists, tested at 29 of 30 graders with the Formal verifier; ideally the line says how many to buy.
+3. ~~**Judging advice names a trivial buy (rules, XS).**~~ Done: `ADVICE` in `src/sim/logic.ts` names and counts a purchase that moves judging for a tenth of the money, or grading on the bench. Guard: "at 29 of 30 graders…" in `tests/evals.test.ts`. "Hire a grader ($3.96K)" with about $1T in hand. *Cause:* `judgeAdvice()` moves up from a cheaper step only if the dearer one gains over 1.25 times as much; a grader gains 0.44 points, an automated grader 0.54. *Done when:* a step under a thousandth of the player's money is never named while a bigger affordable gain exists, tested at 29 of 30 graders with the Formal verifier; ideally the line says how many to buy.
 4. **A sheet opens at the last sheet's scroll (UI, XS).** *Cause:* `show()` never resets `scrollTop`. *Done when:* a newly opened sheet starts at its title, and one refreshed in place keeps its scroll.
 5. **Small (XS each).** The record sheet lists the leaked tests with its other rows; energy, water and data hints get the spacing brief N gave judging, and name a buy that matters; "GPU kernels's" in the leak hint.
 

@@ -216,6 +216,21 @@ test('the judging advice names a step that matters at the player\'s money, not t
   assert.ok(hp && /Hire a grader/.test(hp.msg), 'with little money, the cheapest: ' + hp?.msg);
 });
 
+test('at 29 of 30 graders with the Formal verifier the advice is a purchase that moves judging, or the bench (round 9b)', () => {
+  const late = (c: number) => { const s = lab(); s.rv.graders = true; s.rooms.servers = 1; s.rlvl.servers = 9; s.rlvl.power = 11; s.rooms.power = s.rooms.cooling = 1; s.racks = 40; s.engineers = 6; s.gens = 34; s.chillers = 30; s.gpu = 4;
+    s.tier = L.TIERS.length - 1; s.rlvl.grading = 9; s.graders = 29; s.bots = 60; for (let k = 0; k < 7; k++) { s.st[k].agents = 60; s.st[k].T = D(1e12); s.st[k].P = D(1e12); } s.t = 1000; s.c = D(c); return s; };
+  const advice = (s: L.State) => L.shortages(s, L.derive(s), []).find(x => x.kind === 'slip' || x.kind === 'judge')!.msg;
+  const s = late(1e12), jf = L.judgedShare(L.derive(s)), msg = advice(s);
+  assert.ok(jf < L.SLIP.below && L.costOf(s, 'graders').lt(5e3), 'judging slips and a grader is a trivial buy: ' + jf);
+  assert.ok(!/Hire (a|1) grader/.test(msg), 'not the last grader: ' + msg);
+  const m = msg.match(/Deploy (\d+) automated graders \(\$/); assert.ok(m, 'it says how many to buy: ' + msg);
+  for (let i = 0; i < +m![1]; i++) assert.ok(L.buy(s, 'bots'), 'and the player can afford them all');
+  assert.ok(s.c.gte(1e12 * (1 - L.ADVICE.spend) * 0.999), 'for a tenth of the money at most'); assert.ok(L.judgedShare(L.derive(s)) >= jf + L.ADVICE.gain, 'which moves judging');
+  // when the automated graders cost too much to matter, nothing is worth naming: the bench is
+  const full = late(1e12); full.bots = 150; const f = advice(full); assert.ok(/Grade on the bench/.test(f) && !/\$/.test(f), f);
+  const now = JSON.stringify(s); advice(s); assert.strictEqual(JSON.stringify(s), now, 'trying purchases changes nothing');
+});
+
 test('a hint shown waits HINT_WAIT unless its gauge falls further; the slot passes down the list (brief N)', () => {
   const at: Record<string, number> = {}, slip = (g: number) => ({ kind: 'slip', every: L.SLIP.every, gauge: g, msg: 's' }), leak = { kind: 'leak', every: L.SLIP.every, gauge: 0.9, msg: 'l' };
   assert.strictEqual(L.nextHint([slip(0.6), leak], at, 0)?.kind, 'slip');

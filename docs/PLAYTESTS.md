@@ -413,5 +413,6 @@ A short re-check of `669fa2f` (`docs/playtests/round9b.md`): two live runs from 
 Scripted at 390×844, bench open, from the 240 minute save, with the capability set just past Omega so the rules fire the last era and the ending themselves.
 
 - **The ending** opens at its own height with the honesty line, the leak line and both buttons on screen, for all three endings; on a 568 px tall phone the text scrolls and the buttons stay. The Omega sheet waits for its Continue first. Before: 201 px tall, with a toast above it.
+- **Judging advice** says how many to buy ("Deploy 25 automated graders ($91.7T)" on the 190 minute save given $1Qa) and names a purchase only if a tenth of the money moves the judged share by a point; when none does (that save's own $11.9T) it says to grade on the bench.
 
 ![The ending before; the Omega sheet, then the ending now](playtests/img/round9bfix-ending.png)
