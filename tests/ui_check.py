@@ -727,15 +727,27 @@ async def fullscreen(browser, saves):
     """The map fills the screen, and a touch in the lab's clear window reaches the map, not an overlay."""
     out = []
     p = await open_page(browser, None, saves[90], False)
-    r = await p.ev(r"""()=>{const c=document.getElementById('lc').getBoundingClientRect(),l=document.getElementById('lab').getBoundingClientRect();
-      const hits=[];for(const [fx,fy] of [[.3,.4],[.5,.6],[.4,.85]]){const e=document.elementFromPoint(l.left+l.width*fx,l.top+l.height*fy);hits.push(e?e.id||e.className:null)}
-      return {c:[c.left,c.top,c.width,c.height],w:innerWidth,h:innerHeight,hits}}""")
+    r = await p.ev(HITS)
     if r['c'] != [0, 0, r['w'], r['h']]: out.append(f"fullscreen: the map canvas is {r['c']}, not the whole screen")
     for h in r['hits']:
         if h != 'lc': out.append(f'fullscreen: a touch in the lab window lands on {h!r}, not the map')
+    # a hint toast that takes taps keeps to the window's edge, off the middle and the bottom of the lab (Round 6)
+    await p.ev("()=>__hint('Test hint: act in the grading office.')")
+    for _ in range(40):
+        if await p.ev("()=>document.getElementById('toast').textContent.includes('Test hint')"): break
+        await p.step(10)
+    await p.step(60)
+    if not await p.ev("()=>document.getElementById('toast').classList.contains('go')"): out.append('fullscreen: the test hint is not a button')
+    for h in (await p.ev(HITS))['hits']:
+        if h != 'lc': out.append(f'fullscreen: with a hint up, a touch in the lab window lands on {h!r}, not the map')
     await p.ctx.close()
     print('ui fullscr   ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
+
+
+HITS = r"""()=>{const c=document.getElementById('lc').getBoundingClientRect(),l=document.getElementById('lab').getBoundingClientRect();
+      const hits=[];for(const [fx,fy] of [[.3,.4],[.5,.6],[.4,.85]]){const e=document.elementFromPoint(l.left+l.width*fx,l.top+l.height*fy);hits.push(e?e.id||e.className:null)}
+      return {c:[c.left,c.top,c.width,c.height],w:innerWidth,h:innerHeight,hits}}"""
 
 
 async def trains(browser, saves):

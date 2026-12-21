@@ -460,6 +460,14 @@ guards broke on the merge (ROADMAP "a hint's camera look breaks two guards").
   the bench open, hints naming the grading office, the cooling plant and the power room each leave every name clear
   once the camera has settled on the look.
 
+- **A hint toast leaves the lab's middle to taps.** A toast that is a button blocks taps where it sits. It went to
+  the window's bottom edge whenever its room was in the top half, so on the 90 minute lab the slip hint sat over the
+  lower rooms and took a tap meant for the map. Toasts now take the top slot, under the note line where news is
+  read, and the bottom slot only when the room the camera shows would be more under the top slot than the bottom.
+  `ui_check` (fullscreen): with a grading office hint up as a button, touches at the lab window's middle and lower
+  part still reach the map.
+- Shot: `sketches/shots/hint-toast-top-90min.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
