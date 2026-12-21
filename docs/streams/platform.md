@@ -1,6 +1,6 @@
 # Platform stream
 
-Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `src/ui/savecode.ts`, `src/ui/bank.ts` (new), the head of `src/index.html`, `public/`, `vite.config.ts`, `package.json`, `tsconfig.json`, `.github/`, `test.py`, `tools/golden.py`, `tools/rules.py`, `tools/playtest/`, `tools/icons.py`, `tools/chrome.sh`, `tools/chrome-version`, `src/types/`, and the tests `tests/savecode.test.ts` and `tests/bank.test.ts`.
+Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `src/ui/savecode.ts`, `src/ui/bank.ts` (new), `src/ui/report.ts` (new), the head of `src/index.html`, `public/`, `vite.config.ts`, `package.json`, `tsconfig.json`, `.github/`, `test.py`, `tools/golden.py`, `tools/rules.py`, `tools/playtest/`, `tools/icons.py`, `tools/chrome.sh`, `tools/chrome-version`, `src/types/`, and the tests `tests/savecode.test.ts` and `tests/bank.test.ts`.
 
 ## Status (20 Dec 2026)
 
@@ -56,6 +56,8 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 - **Console errors fail the build** (fix 10): `frame()` clamps `dt` to [0, 0.25] s. `watch_errors(page, errors)` in `tools/golden.py` records page errors and `console.error` (where the frame guard's `reportErr()` logs caught exceptions); `test.py`, `tests/ui_check.py` and the golden screens all use it.
 
 - **The shopper reads every price** (also worth doing): `PRICE` in `tools/playtest/helpers.py` parses `$<n><suffix>` with `window.SUF` (the game's table, set under `__test`) or e-notation, as log10; unknown suffixes throw. `prices()` in `test.py` guards it.
+
+- **Catch audit** (founder review): `reportErr()` lives in `src/ui/report.ts` (once per message, `console.error`). Game-code catches call it: the frame guards, the room tap in `world.ts` (it keeps its toast), the device save loader in `state.ts`, and import. `loadSave()` returns the exception as `err` when the game's own code throws on a save that passed every other check, and callers report it. Silent catches are only around browser features (storage, vibrate, clipboard, service worker, pointer capture, font loading); the `try` around `new Date()` in `nightness()` and `clockHour()` is gone, and `save()` serialises outside its storage `try`. Guard: `caught()` in `test.py`.
 
 ### One-command entry points
 

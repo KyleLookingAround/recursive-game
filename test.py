@@ -262,6 +262,38 @@ async def prices(browser, url, save):
     return not errors
 
 
+async def caught(browser, url, save):
+    """A caught error fails the build: a sheet that throws while it opens (from a tap on a room, whose catch shows
+    a toast) must still reach the console, so the error checks see it."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    seen, errors = [], []
+    watch_errors(page, seen)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    await page.wait_for_timeout(400)  # past the tap debounce
+    # the sheet's content can't be set: opening any room throws inside the tap's catch
+    tapped = await page.evaluate(r"""()=>{const sh=document.getElementById('sheet');
+      Object.defineProperty(sh,'innerHTML',{configurable:true,set(){throw new Error('deliberate sheet error')}});
+      const l=document.getElementById('lab').getBoundingClientRect();
+      for(let y=l.top+20;y<l.bottom;y+=8)for(let x=l.left+8;x<l.right;x+=8){const v=roomAt(x,y);if(v&&v.id!=='office'){tapAt(x,y);return v.id;}}
+      return null}""")
+    await page.wait_for_timeout(200)
+    if not tapped:
+        errors.append('found no room to tap')
+    elif not any('deliberate sheet error' in m for m in seen):
+        errors.append(f'an error opening the {tapped} sheet was caught without reaching the console, so no check would fail')
+    errors += [m for m in seen if 'deliberate sheet error' not in m]
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'caught     a throwing sheet reaches the console  {status}')
+    return not errors
+
+
 async def offline(browser):
     """Installable and offline: serve the build under /recursive-game/ (as GitHub Pages does), let the service
     worker install, then go offline and reload: the game must load and play. Also checks the manifest parses."""
@@ -361,6 +393,7 @@ async def main():
             if m == 90:
                 ok &= await save_codes(browser, url, save)
                 ok &= await banked(browser, url, save)
+                ok &= await caught(browser, url, save)
         ok &= await offline(browser)
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)

@@ -39,6 +39,7 @@ From `docs/playtests/round5-summary.md`:
 - Fix 10, caught exceptions never fail the build: done. The frame's `dt` is clamped to at least 0 (the first one was negative, so the tower screen read `bl[-1]`), and `test.py`, `tests/ui_check.py` and `tools/golden.py` fail on any `console.error` as well as page errors (`watch_errors()` in `tools/golden.py`). No other console errors showed up.
 - Fix 6, the octillion suffix reads as cents: done. Suffixes end at `Sp`; e-notation from 1e27 (`$4.73e28`). `tests/fmt.test.ts` fails on a suffix ending in a lowercase c or holding a letter that reads as a digit.
 - Also worth doing, `shop()` reads prices only up to `Qa`: done. `tools/playtest/helpers.py` reads prices with the game's own `SUF` table (exposed under `__test`) and e-notation, in log10 so prices past 1e308 compare too, and throws on a suffix it doesn't know; `test.py` (`prices`) checks it against `fmt()` and every sheet button on the 200 min and 600 min saves.
+- Founder review, audit catches: done. Every catch around game code calls `reportErr()` (`src/ui/report.ts`), starting with the tap that opens a room (`src/ui/world.ts`), which showed a toast and logged nothing; a save that passes every check but throws in `upgrade()` or `tick()` is reported too. Catches stay silent only around browser features (vibrate, clipboard, storage, service worker, pointer capture, font loading). `test.py` (`caught`) makes a sheet throw on open and fails if the console never hears of it.
 
 ## Backlog (rough priority)
 

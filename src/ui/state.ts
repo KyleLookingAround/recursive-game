@@ -6,6 +6,7 @@ import { COL } from './colours.ts';
 import { newBank, readBank, touch } from './bank.ts';
 import type { Bank } from './bank.ts';
 import { loadSave } from './savecode.ts';
+import { reportErr } from './report.ts';
 /** The element with this id. The page's elements always exist, so this is typed non-null; pick the element type with T. */
 export const $=<T extends HTMLElement = HTMLElement>(id: string)=>document.getElementById(id) as T;
 export const KEY='recursive-v5';
@@ -27,10 +28,11 @@ export interface UiState { open: boolean; notes: SeenNote[]; bank: Bank; }
 export let s=null as unknown as State,ui: UiState={open:true,notes:[],bank:newBank(Date.now())};
 export function setS(v: State){s=v;}
 // The same loader as import (savecode.ts): any released version up to the current one, through upgrade().
-try{const raw=localStorage.getItem(KEY);if(raw){const r=loadSave(JSON.parse(raw));if(r.ok){s=r.save.s;ui=Object.assign(ui,r.save.ui);}}}catch(e){}
+{let raw: string | null=null;try{raw=localStorage.getItem(KEY);}catch(e){/* storage may be refused */}
+  if(raw){try{const r=loadSave(JSON.parse(raw));if(r.ok){s=r.save.s;ui=Object.assign(ui,r.save.ui);}else if(r.err)reportErr(r.err);}catch(err){reportErr(err);}}}
 export const fresh=!s;if(!s)s=newState(0);if(window.__seed!=null)s.rng=window.__seed>>>0; // tests seed the page before load
 s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
 // Saves from before banked time have no bank: time away counts from their last save time.
 {let t0=Date.now();try{const v=+(localStorage.getItem(KEY+'-t') as string);if(v>0&&!fresh)t0=v;}catch(e){}ui.bank=readBank(ui.bank,t0);}
-export function save(){touch(ui.bank,Date.now());try{localStorage.setItem(KEY,JSON.stringify({s:Object.assign({},s,{events:[]}),ui}));localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){}}
+export function save(){touch(ui.bank,Date.now());const data=JSON.stringify({s:Object.assign({},s,{events:[]}),ui});try{localStorage.setItem(KEY,data);localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){/* storage may be full or refused */}}
 export function sd(k: number): StationDerived | null {return derive(s).sd[k];}
