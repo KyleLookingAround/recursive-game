@@ -24,6 +24,9 @@ IN, OUT_ = "document.getElementById('zIn').click()", "document.getElementById('z
 BENCH = "document.getElementById('revBtn').click()"
 SKY = r"""(want) => { const g = __g(), s = g.s; s.t = Math.floor(s.t / 600) * 600 + 300;
   for (let w = 1; w < 20000; w++) { s.wseed = w; if (g.derive(s).rain > 0.6) return w; } return 0; }"""  # a weather seed that rains now
+COMPUTE = "{const s=__g().s;s.racks=4;s.bots=2;document.getElementById('toast').style.visibility='hidden'}"  # a few racks for a lab of agents
+DATA = "{const s=__g().s;s.data=0;s.curators=0;s.licenses=0;s.crawlers=0;document.getElementById('toast').style.visibility='hidden'}"  # the archive is empty and little comes in
+NAMES = {'50-compute': 'short of compute', '50-data': 'out of data', '50-compute-n': 'short of compute, night', '50-data-n': 'out of data, night', '50-night': 'nothing short, night', '200-data': 'out of data, 200 minutes'}
 def at(x, y, s):  # the player's camera on a tile, at a scale
     return "{const g=__g();g.cam.user=1;g.cam.ts=g.cam.s=%s;g.cam.ux=g.cam.x=%s*22-195/%s;g.cam.uy=g.cam.y=%s*22-250/%s;}" % (s, x, s, y, s)
 # name: (save minutes or None for a new game, clock, action before the steps)
@@ -37,7 +40,12 @@ LOOKS = {
     '90-in':        (90, NOON, "closeBench;" + at(5, 7, 1.9)),
     '90-mid':       (90, NOON, "closeBench;" + at(6, 15, 1.9)),
     '90-sheet':     (90, NOON, "openRoom('servers')"),
-    '90-starved':   (90, NOON, "closeBench;" + at(9, 9, .86) + "const s=__g().s;s.data=0;s.curators=0;s.licenses=0;s.crawlers=0"),
+    '50-compute':   (50, NOON, "closeBench;" + COMPUTE),
+    '50-data':      (50, NOON, "closeBench;" + DATA),
+    '50-compute-n': (50, NIGHT, "closeBench;" + COMPUTE),
+    '50-data-n':    (50, NIGHT, "closeBench;" + DATA),
+    '50-night':     (50, NIGHT, "closeBench"),  # a fed lab at night, beside the starved ones
+    '200-data':     (200, NOON, "closeBench;" + DATA),
     '160-home':     (160, NOON, "closeBench"),
     '160-top':      (160, NOON, "closeBench;" + at(9, 7, .86)),
     '200-home':     (200, NOON, "closeBench"),
@@ -110,7 +118,7 @@ def strip(a, b, path, *names):
     out = Image.new('RGB', (2 * w + 10, 40 + len(names) * (h + 40)), (16, 18, 20)); d = ImageDraw.Draw(out)
     d.text((w / 2, 20), 'before', (140, 142, 145), font, 'mm'); d.text((w * 1.5 + 10, 20), 'after', (237, 115, 31), font, 'mm')
     for i, n in enumerate(names):
-        y = 40 + i * (h + 40); d.text((w + 5, y + 18), n.split('-')[0] + ' minutes', (244, 245, 246), font, 'mm')
+        y = 40 + i * (h + 40); d.text((w + 5, y + 18), NAMES.get(n, n.split('-')[0] + ' minutes'), (244, 245, 246), font, 'mm')
         for j, t in enumerate((a, b)):
             im = Image.open(os.path.join(OUT, t, n + '.png')).convert('RGB'); out.paste(im.crop((0, top * 2, 780, bot * 2)).resize((w, h), Image.LANCZOS), (j * (w + 10), y + 36))
     small(out, path)
