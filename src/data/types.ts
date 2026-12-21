@@ -313,8 +313,60 @@ export interface ArcFile {
   tasks: ArcTask[];
 }
 
+// ---- rooms.json ----
+
+/** A plot on the lab floor, in tiles (22 px each). Rooms open at the bottom unless door is 'top'. */
+export interface Plot { x: number; y: number; w: number; h: number; door?: 'top' }
+
+/** A training room's own loop (automation 3): each number is per depth, and a missing one is 0. "Own" numbers act in the
+ *  room itself; the rest act lab-wide. A negative number lowers the thing. */
+export interface RoomLoop {
+  self?: number; // own self-improvement, +share per depth
+  press?: number; // own pressure, +share per depth (it moves to the graduated thing)
+  judge?: number; // own judging strength, +share per depth
+  data?: number; // own data per run, +share per depth
+  agent?: number; // own agents' speed, +share per depth
+  learn?: number; // progress per run in every room, +share per depth
+  dataSave?: number; // data every room needs, −share per depth, up to dataSaveMax
+  dataSaveMax?: number;
+  compute?: number; // the lab's compute, +share per depth
+  agentCompute?: number; // compute each agent uses, +share per depth
+  mw?: number; // power draw, MW per depth
+  water?: number; // the lab's water demand, +share per depth
+  ground?: number; // grounding, per second per depth
+}
+/** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
+export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels';
+export interface RoomGrad {
+  kind: GradKind;
+  what: string; // what leaves the room
+  where: string; // where it stands on the map
+  gives: string; // what it does
+  say: string; // the toast when it arrives
+}
+/** A training room. Its place in the list is its place in the build order (and its costs grow with it). */
+export interface TrainingRoomDef extends Item {
+  task: string; // the bench task it teaches (src/ui/tasks/)
+  screen: string; // the wall-screen drawer (src/ui/screens.ts)
+  plot: Plot;
+  hand?: number; // runs a second by hand before anyone is hired (the first room's own researcher)
+  maths?: boolean; // maths-like: the proof checker judges it
+  loop: RoomLoop;
+  grad?: RoomGrad; // none: the room can't graduate
+}
+/** A plot for a room that isn't a training room (the office, the grading office, the server room and the like). */
+export interface FacilityPlot { id: string; plot: Plot }
+export interface RoomsFile {
+  file: string;
+  version: number;
+  comment?: string;
+  rooms: TrainingRoomDef[];
+  facilities: FacilityPlot[];
+}
+
 /** Every content file, by name. */
 export interface Content {
+  rooms: RoomsFile;
   notes: NotesFile;
   whispers: WhispersFile;
   milestones: MilestonesFile;
