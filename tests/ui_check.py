@@ -19,7 +19,8 @@
 7. Overlays: on the early and later saves, bench open or closed, no room name or plot title runs under the note
    line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
-8. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground.
+8. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
+   heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -561,7 +562,8 @@ async def plant(browser, saves):
 
 
 async def weather(browser, saves):
-    """The weather is drawn from the rules: rain falls only while G.rain is above 0, as hard as it says."""
+    """The weather is drawn from the rules: rain falls only while G.rain is above 0, as hard as it says; a heatwave
+    shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site)."""
     out = []
     p = await open_page(browser, None, saves[200], False)
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
@@ -576,8 +578,21 @@ async def weather(browser, saves):
     if (await p.ev("()=>__rain()"))['wet'] < 0.3: out.append('weather: the ground stays dry in a minute of rain')
     await p.ev(SKY, 'clear'); await p.step(2)
     if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain still falls once G.rain is back to 0')
+    h = await p.ev("()=>__heat()")
+    if h['shimmer'] or h['chill']: out.append(f'weather: heat drawn in a clear spell ({h})')
+    # a heatwave: shimmer as strong as G.heat, chillers dimmed by the share of water it takes; none of that with a tanker
+    if not await p.ev(SKY, 'heat'): out.append('weather: no heatwave spell to test')
+    await p.step(2)
+    h, G = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g(),G=g.derive(g.s);return {heat:G.heat,loss:G.heatLoss}}")
+    if abs(h['shimmer'] - G['heat']) > 0.02: out.append(f"weather: shimmer {h['shimmer']:.2f} for G.heat {G['heat']:.2f}")
+    if G['loss'] <= 0 or h['chill'] <= 0: out.append(f"weather: chillers not dimmed with G.heatLoss {G['loss']:.2f}")
+    await p.ev("()=>{__g().s.tanker=600}"); await p.step(2)
+    t, loss = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g();return g.derive(g.s).heatLoss}")
+    if loss != 0 or t['chill'] != 0: out.append(f"weather: chillers dimmed ({t['chill']:.2f}) with a tanker on site (G.heatLoss {loss})")
+    if t['shimmer'] <= 0: out.append('weather: no shimmer in a heatwave with a tanker on site')
     await p.ctx.close()
-    print(f"ui weather   rain {r['drops']}/{r['max']} streaks at {rain:.2f} " + ('ok' if not out else f'FAIL ({len(out)})'))
+    print(f"ui weather   rain {r['drops']}/{r['max']} streaks at {rain:.2f}, chillers {h['chill']:.2f} dim at heat loss {G['loss']:.2f} "
+          + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 

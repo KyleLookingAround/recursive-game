@@ -12,7 +12,8 @@ and purchases, a camera that rescales when plots appear, a new room or plot (the
 left under the bench or any overlay, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, early room names under 11 px on screen, and rain
-drawn when `G.rain` is 0 or missing (or out of step with it) when it is above 0.
+drawn when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
+that do not follow `G.heat` and `G.heatLoss`.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -197,11 +198,18 @@ of the campus, seen by panning. Do not bring trains into the lab view.
   and about half as bright over the building's roof, so room names stay clear. The lawns darken as the ground wets
   (about 20 s to wet, a minute to dry), a dozen puddles on the lawns and the campus take rings from the drops, and the
   water tower's tank ripples as it fills. Nothing falls at `G.rain` 0.
+- Heat: while `G.heat > 0`, a warm cast over the map (stronger outside) and shimmer lines rising off the grounds, as
+  strong as `G.heat`. The cooling plant's chillers dim by `G.heatLoss` against its most (`WEATHER.heatChill`): their
+  fans fade and their casings glow red, so the water gauge falling has a cause in the room. With a tanker on site
+  (`G.heatLoss` 0) the shimmer stays and the chillers run normally. The cooling towers' steam is left as it was (it
+  follows compute). The 200 minute goldens (day and night) sit at the start of a heatwave (`G.heat` 0.14), so their
+  chillers are a shade dimmer; accepted after looking.
 - `ui_check` (weather): on the 200 minute lab, no streaks in a clear spell, streaks matching `G.rain` (within 5%) in a
-  rain spell, the ground wet after a minute, and none once the spell is clear again. The frame check now times the
+  rain spell, the ground wet after a minute, and none once the spell is clear again; no heat drawn in a clear spell,
+  shimmer matching `G.heat` and chillers dimmed in a heatwave, and undimmed chillers once a tanker is on site. The frame check now times the
   330 minute lab in the rain: median about 2.2 ms (was 2.1).
 - Screens: `sketches/shots/weather-rain-90min.png` (the lab in the rain) and `weather-rain-campus.png` (puddles and
-  the water tower).
+  the water tower), `weather-heat-200min.png` and `weather-heat-cooling.png` (red chillers, shimmer on the campus).
 
 ### Finding: frame spikes
 

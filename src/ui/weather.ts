@@ -1,7 +1,10 @@
 // The weather on the map, drawn from the rules (`weather(s)` through derive: G.rain, G.heat, G.heatLoss, s.tanker).
 // Rain falls as hard as G.rain, in the same tick the water gauge rises by G.rainL: light streaks over the whole map
 // (fainter over the building's roof, so room names stay clear), the lawns darken, puddles take the drops and the
-// water tower's tank ripples. Nothing falls while G.rain is 0. Fixed pools, no per-frame allocation.
+// water tower's tank ripples. Nothing falls while G.rain is 0. A heatwave (G.heat) shimmers over the grounds and warms
+// the light; the chillers dim and run hot by the share of their water it takes (G.heatLoss, 0 while a tanker is on
+// site). Fixed pools, no per-frame allocation.
+import { WEATHER } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { SPINE, TS } from './layout.ts';
@@ -62,6 +65,29 @@ export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, c
   }
 }
 let now32 = 0;
+
+/* ---- heat ---- */
+let shimmer = 0, chill = 0;
+/** How hard the chillers are struggling, 0..1: the share of their water the heatwave takes, against its most. */
+export function chillDim(G: Derived) { chill = Math.min(1, Math.max(0, (G.heatLoss || 0) / WEATHER.heatChill)); return chill; }
+
+/** Outside, under the building: a warm cast and heat shimmer rising off the grounds, as strong as G.heat. */
+export function drawHeat(c: Ctx, G: Derived, now: number, x0: number, y0: number, x1: number, y1: number) {
+  const h = Math.min(1, G.heat || 0); shimmer = h; chillDim(G); if (h <= 0) return;
+  c.fillStyle = alpha('or', 0.07 * h); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const gap = 3.4 * TS, rise = (now / 45) % gap, a = -3 * TS, b = 21.5 * TS, top = -4.5 * TS, bot = 46.6 * TS;
+  c.strokeStyle = alpha('soft', 0.14 * h); c.lineWidth = 1.2; c.beginPath();
+  for (let y = bot - rise; y > top; y -= gap) {
+    for (let x = a; x <= b; x += 9) { const yy = y + Math.sin(x * 0.07 + now / 260 + y * 0.3) * 2.2; if (x === a) c.moveTo(x, yy); else c.lineTo(x, yy); }
+  }
+  c.stroke();
+}
+/** Over the whole map, after everything: the light warms a little in a heatwave. */
+export function drawHeatCast(c: Ctx, G: Derived, W: number, H: number) {
+  const h = Math.min(1, G.heat || 0); if (h > 0) { c.fillStyle = alpha('or', 0.04 * h); c.fillRect(0, 0, W, H); }
+}
+/** For checks: the shimmer's strength and how dim the chillers were drawn, in the last frame. */
+export function heatState() { return { shimmer, chill }; }
 
 /** For checks: streaks drawn in the last frame, and how wet the ground is. */
 export function rainState() { return { drops, max: MAXR, wet }; }

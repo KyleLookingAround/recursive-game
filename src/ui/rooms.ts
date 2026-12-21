@@ -14,6 +14,7 @@ const screenBox={x:0,y:0,w:0,h:0};
 import { drawGenTag, drawServerRoomLive, drawServerRoomStatic, rackSt, syncRacks } from './racks.ts';
 import { BAD, CR, DIM, MU, OR, OR2, WALL, cosmetic, s, sd } from './state.ts';
 import { TK, genTask } from './tasks/index.ts';
+import { chillDim } from './weather.ts';
 /* ---- live task on each training room's wall screen ---- */
 /** Room k's wall screen: the attempt shown (x), how far it has played (t, 0..1), how long it has been held, and a glow. */
 export interface Monitor { k: number; x: any; t: number; hold: number; flash: number; }
@@ -76,7 +77,8 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
   else if(id==='data'){const sh=Math.min(5,1+Math.floor((s.licenses||0)/2)+(s.rlvl.data||0));for(let i=0;i<sh;i++){const bx=X+8+i*25;c.fillStyle=COL.shelf;c.fillRect(bx,Y+8,20,30);for(let l=0;l<4;l++){const filled=((s.data/Math.max(1,G.dCap))*4)>l;c.fillStyle=filled?(l%2?COL.data:COL.dataDark):COL.panel;c.fillRect(bx+2,Y+33-l*7,16,4);}}
     const nc=Math.min(4,s.crawlers||0);for(let i=0;i<nc;i++){const a=now/700+i*1.7,cx=X+W-22+Math.cos(a)*9,cy=Y+20+Math.sin(a*1.3)*7;c.strokeStyle=COL.mu;c.lineWidth=.8;c.beginPath();for(let l=0;l<4;l++){const q=l*.8+Math.sin(now/90+l)*.2;c.moveTo(cx,cy);c.lineTo(cx+Math.cos(q)*4,cy+Math.sin(q)*4);c.moveTo(cx,cy);c.lineTo(cx-Math.cos(q)*4,cy+Math.sin(q)*4);}c.stroke();c.fillStyle=COL.dim;c.beginPath();c.arc(cx,cy,1.8,0,7);c.fill();}
     spotsOf('data').forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<(s.curators||0),false));}
-  else if(id==='cooling'){const n=Math.min(8,s.chillers||0),flow=G.coolEff;for(let i=0;i<n;i++){const gx=X+14+(i%4)*30,gy=Y+16+((i/4)|0)*24;c.fillStyle=COL.chiller;c.fillRect(gx-10,gy-9,20,18);c.strokeStyle=COL.chillerEdge;c.lineWidth=1;c.strokeRect(gx-10,gy-9,20,18);c.save();c.translate(gx,gy);c.rotate(now/180*(.4+flow));c.strokeStyle=COL.water;c.beginPath();for(let b=0;b<4;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*1.57)*6,Math.sin(b*1.57)*6);}c.stroke();c.restore();}
+  else if(id==='cooling'){const n=Math.min(8,s.chillers||0),flow=G.coolEff,dim=chillDim(G); // a heatwave takes the chillers' water: their fans dim and their casings run hot (weather.ts)
+    for(let i=0;i<n;i++){const gx=X+14+(i%4)*30,gy=Y+16+((i/4)|0)*24;c.fillStyle=COL.chiller;c.fillRect(gx-10,gy-9,20,18);if(dim>0){c.fillStyle=alpha('bad',dim*(.22+.06*Math.sin(now/300+i)));c.fillRect(gx-10,gy-9,20,18);}c.strokeStyle=COL.chillerEdge;c.lineWidth=1;c.strokeRect(gx-10,gy-9,20,18);c.save();c.translate(gx,gy);c.rotate(now/180*(.4+flow));c.strokeStyle=dim>0?alpha('water',1-.65*dim):COL.water;c.beginPath();for(let b=0;b<4;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*1.57)*6,Math.sin(b*1.57)*6);}c.stroke();c.restore();}
     for(let i=0;i<(s.recyc||0);i++){c.fillStyle=COL.tank;c.beginPath();c.arc(X+W-14,Y+H-22-i*12,5,0,7);c.fill();c.strokeStyle=COL.water;c.lineWidth=.8;c.stroke();}
     if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no chillers yet',X+8,Y+20);}}
   else if(id==='break'){c.fillStyle=COL.counter;c.fillRect(X+10,Y+10,14,10);c.fillStyle=OR2;c.fillRect(X+14,Y+12,6,4);for(let i=0;i<3;i++){const f=((now/1400+i/3)%1);c.fillStyle='rgba(220,220,220,'+(.25*(1-f))+')';c.beginPath();c.arc(X+17+Math.sin(f*6+i)*2,Y+9-f*10,1.4+f*1.5,0,7);c.fill();}
