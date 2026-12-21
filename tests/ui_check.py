@@ -1302,6 +1302,12 @@ async def evals_office(browser, saves):
         leak = await p.ev(f"()=>__g().s.leak[{k}]")
         if leak > 0.05: out.append(f'evals office: room {k} still leaks {leak:.2f} after its fresh set arrived')
     await p.ctx.close()
+    # the sheet's intro reads in three lines or fewer on a phone (founder review of 21 Dec, 16:15, follow-up 4)
+    p = await open_page(browser, None, saves[190], False)
+    await p.ev("()=>openRoom('evals')"); await p.step(20)
+    n = await p.ev("()=>{const e=document.querySelector('#sheet p');const r=parseFloat(getComputedStyle(e).lineHeight);return Math.round(e.getBoundingClientRect().height/r)}")
+    if n > 3: out.append(f'evals office: the sheet intro takes {n} lines at 390 px (three at most)')
+    await p.ctx.close()
     # before it is built: the plot across the road gets the badge, and a tap shows it
     o = json.loads(saves[160]); o['s']['rooms'].pop('evals', None); o['s']['c'] = '5e10'
     p = await open_page(browser, None, json.dumps(o), False)
