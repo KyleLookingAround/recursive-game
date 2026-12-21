@@ -39,8 +39,8 @@ GRAD_ALL = {'casual': 9, 'active': 10}
 # different held-out sets before the Machine, on every seed (not always the same one)
 REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
 # the stretch from the Machine to era 1 keeps its length when an act goes in before the Machine (founder review 2026-12-21-1720,
-# H1): for these profiles era 1 comes this many minutes after it on every seed (28 to 35 before Act IV, ±10%)
-ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (25, 39)
+# H1): for these profiles era 1 comes this many minutes after it on every seed (31 to 39 before Act IV, ±10%)
+ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 43)
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
 
