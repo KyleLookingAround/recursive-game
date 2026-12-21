@@ -484,6 +484,9 @@ export const BEATS: Beat[] = [
   { id: 'hall', when: s => looping(s) >= 2 || !!s.rooms.hall },
   { id: 'lounge', when: s => looping(s) >= 3 || !!s.rooms.lounge },
   { id: 'ground', when: s => s.machine > 0 || s.experts > 0 },
+  // the Machine can be built: said once, even while shortage hints hold the note line (round 7, finding 3)
+  { id: 'machine', when: s => !s.machine && !!s.rooms.hall && looping(s) >= MACHINE_NEED,
+    get hint() { return 'The Machine can be built: ' + MACHINE_NEED + ' rooms improve themselves. Build it in the Machine hall, $' + fmt(MACHINE_COST) + '.'; } },
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
 export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge' };
@@ -558,11 +561,13 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   return out;
 }
 /** What to save for next, once the lab has a few rooms (round 6, finding 8: from 45 min nothing named a goal, and a
- *  spend-as-you-go player never saved for the next training room): the next training room's plot, the Machine hall,
- *  or a room ready to graduate. Null when none is open. */
+ *  spend-as-you-go player never saved for the next training room), in the order of the main path: the Machine once
+ *  enough rooms loop (round 7, finding 3: a new plot used to come first, at 2.7 times the price), the next training
+ *  room's plot, the Machine hall, or a room ready to graduate. Null when none is open. */
 export function nextGoal(s: State, names?: string[]): string | null {
   if (built(s).length < SLIP.rooms || s.machine) return null;
   const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : ' (you have $' + fmt(s.c) + '). Save for it';
+  if (s.rooms.hall && looping(s) >= MACHINE_NEED) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
   const k = s.st.findIndex(x => !x.built);
   if (k > 0 && siteOpen(s, 's' + k)) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
   if (roomAvail(s, 'hall')) { const c = roomCost(s, 'hall'); return 'Next goal: the Machine hall, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine improves every room, and itself.'); }
