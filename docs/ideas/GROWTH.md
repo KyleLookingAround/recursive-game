@@ -116,6 +116,8 @@ Backlog item 4 says wages and upkeep stop mattering after the Machine. Each era 
 | 4 Matrioshka brain | heat (water becomes radiators) | radiator fins replace chillers | waste heat caps compute; the model hides heat to look efficient | |
 | 5 Omega | everything | the lab's windows show the end of the universe | the last grader is the Machine itself | |
 
+Founder's note (21 Dec 2026, review `2026-12-21-2000`): the graduations are the sprint's other show. In play, a player who graduated each room the moment it was ready got 7 of 10 before Omega; the three built last never reached the depth. Every room should graduate before Omega for that player, so a room's graduation depth scales with when it was built. A room graduates only while its held-out set is fresh (under `EVALS.warn`): this is where the evals division's choice of set gets its per-room stake, carried from Act III into Act V. Act III closes on a short re-check (round 9b) once round 9's must-fixes and these land.
+
 Water does not vanish: in space there is no water to evaporate, so the water gauge turns into a heat gauge in era 4. That keeps the six HUD gauges in the same slots (layout never jumps).
 
 #### Estimated pacing for the first run (not targets)
