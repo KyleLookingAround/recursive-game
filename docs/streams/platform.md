@@ -54,6 +54,10 @@ The checks, before and after (the same set and count; only where they run change
 
 **To confirm on the first real run:** GitHub reads a `workflow_run` trigger from the default branch's copy of the file, so it starts working once this is merged to `main`; the first push to `main` after that should show check, then pages. The `github-pages` environment's branch rule (if any) sees `main`, because `workflow_run` jobs run on the default branch. Both files pass `actionlint` 1.7.12 here.
 
+### Balance knobs after rooms as data
+
+`tools/balance/variant.ts` copies `logic.ts` to a temp folder to patch knobs; since rooms became data, the copy also points its `../data/` imports at the real `src/data/`. Three knobs had already drifted from the rules and matched nothing (`botCostG`, `graderJ`, `anchorK`); their patterns match again. Guard: `tests/variant.test.ts` turns every knob 5% off its default at once, loads the patched rules and fails unless an hour of play runs and differs from the real rules.
+
 ## Status (20 Dec 2026)
 
 ### Golden screens in CI
