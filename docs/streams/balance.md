@@ -101,7 +101,7 @@ What landed, one commit each:
 3. Agent speed and the loop multiplier stop growing at capability 1e100 (`T_FAST`), so per-room rates stay plain numbers.
 4. `break_infinity.js` behind `src/sim/num.ts`. Decimals: `c`, each room's `T` and `P`, `hacked`, growing costs (`BUY[id].cost`, `costOf`), `realRate`, `income`, `gross`, `G.T`, `G.P`. `fmt()` takes a Decimal (`1.23e1234` past 1e300). Saves store strings; `upgrade()` revives them on every load (`SAVE_VER` 12; older saves still load). Pacing identical on seeds 1 to 3. The sims run about 2.5× slower.
 5. Each order of magnitude past the ending is slower than the last: progress ×(L_end / L) (`pastSlow()`, `s.endL`).
-6. Guard: `node src/sim/sim.ts --keep-going --seed N` (every profile to 600 min, seeds 1 to 3, every number finite), a 600-minute keep-going save in the page smoke test, and `tests/saves/v12-600m-keepgoing.json`.
+6. Guard: `node src/sim/sim.ts --keep-going --seed N` (every profile to 600 min, seeds 1 to 3, every number finite), a 600-minute keep-going save in the page smoke test, and `tests/saves/v14-600m-keepgoing.json`.
 
 UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/layout.ts`, `src/ui/rooms.ts`, `src/ui/savecode.ts` (finite check and the trial tick revive Decimals), plus `src/ui/events.ts` (this stream's). Test helpers: `tests/ui_check.py` and `tools/playtest/helpers.py` make Decimals from `s.c.constructor`.
 

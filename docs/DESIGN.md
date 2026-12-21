@@ -32,8 +32,8 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `src/sim/num.ts` | Big numbers: the one door to `break_infinity.js`. `D()` makes a Decimal, `revive()` reads one from a save, `isFiniteNum()`, `toNum()`, comparisons. |
 | `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one self-contained page, `dist/index.html` (`npm run build`). |
 | `src/ui/` | The screen, as strict TypeScript modules (see Code map). `colours.ts` holds the colour tokens; `state.ts` the shared UI state, saving and the seeded UI random draws. |
-| `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw), `util.ts` shared helpers, `index.ts` the task table and `genTask`. |
-| `src/data/` | Types for the game content in `content/*.json` (`types.ts`, matching `content/README.md`) and a checker (`check.ts`) that `tests/content.test.ts` runs on every file. The game doesn't load content yet. Like `src/sim/`, no DOM and no imports from outside the folder. |
+| `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw), `util.ts` shared helpers, `index.ts` the task table (`TK[k]`: room k's `task` in `content/rooms.json`) and `genTask`. |
+| `src/data/` | Types for the game content in `content/*.json` (`types.ts`, matching `content/README.md`), a checker (`check.ts`) that `tests/content.test.ts` runs on every file, and the loaders: `content.ts` (notes, events, milestones, whispers) and `rooms.ts` (the training rooms and the floor plan from `content/rooms.json`: `ROOM_DEFS`, `roomIndex`, `siteId`/`siteK` for plot ids `s0`, `s1`..., `floorPlan`, and `addRooms` for tests). Like `src/sim/`, no DOM; it imports only its own files and `content/*.json`. |
 | `src/fonts/` | Inter and JetBrains Mono (latin subset, variable weight, woff2) with their OFL licences. The build inlines them into the page; there are no outside requests. |
 | `src/types/` | Hand-written declarations: the few Node APIs used (`node.d.ts`) and the test hooks on `window` (`window.d.ts`). |
 | `test.py` | One-command smoke test: rules, node tests, strict type check, Vite build, then headless phone-size runs of a fresh game and saves at 6, 12, 90 and 200 minutes. It checks the clock advances, there are no errors and every room sheet opens. Screenshots go to `tests/out/`. Add `--sims` to also run the balance sims, all at once, alongside the browser checks; `--sims-only` runs just the sims. |
@@ -42,12 +42,12 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `tools/rules.py` | The rules check (see Gotchas). `test.py` runs it first. |
 | `src/sim/sim.ts` | Headless balance sim. `node src/sim/sim.ts` (or `npm run sim`) runs the four player profiles; `node src/sim/sim.ts idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
 | `src/sim/state.ts` | `node src/sim/state.ts <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
-| `tests/*.test.ts` | Node's test runner (`node --test tests/*.test.ts`). `saves.test.ts` loads every fixture save in `tests/saves/` through `upgrade()`; `content.test.ts` checks every `content/*.json` against `src/data/types.ts`. |
+| `tests/*.test.ts` | Node's test runner (`node --test tests/*.test.ts`). `saves.test.ts` loads every fixture save in `tests/saves/` through `upgrade()`; `content.test.ts` checks every `content/*.json` against `src/data/types.ts`; `rooms.test.ts` adds a test-only ninth room and builds, runs and saves it. |
 | `package.json`, `tsconfig.json`, `vite.config.ts` | Scripts (`npm run check` is the strict type check), TypeScript settings, and the Vite build. `src/types/node.d.ts` declares the few Node APIs used, so no extra type package is needed. |
 | `index.html` | The build output (a copy of `dist/index.html`), committed because GitHub Pages serves it until its source is switched to the Pages workflow. Never edit it. |
 | `.github/workflows/pages.yml` | Builds with Vite and deploys `dist/` to GitHub Pages from `main`, once the repo's Pages source is "GitHub Actions". |
 
-The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 9` (v9 added the random seed `rng`), and `upgrade()` migrates v7 and v8 saves.
+The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "Recursive" (slug `37e0cc73-aa2a-42b1-a949-75cb914027c2`). To update it, call `publish_files` with the last `base_version`. The save key is `recursive-v5` in localStorage. State is `ver: 14` (v14 made training rooms data: each station carries its room's `id`). While only the owner plays, old saves may break (owner, 20 Dec 2026): a save older than `OLDEST_SAVE` (14) is refused, and the page starts a fresh game. `upgrade()` revives big numbers and adds a station for each room added to `content/rooms.json` since the save was made.
 
 ## Code map
 
@@ -59,27 +59,31 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `state.ts` | `s` (the game state; replace it with `setS`), `ui`, `KEY`, `save`, `fresh`, seeded UI draws `R`/`RI`/`pick`, looks-only `CR`/`CRI`/`cpick`/`cosmetic`, `$` |
 | `colours.ts` | `COL`, the colour tokens; it also sets the CSS custom properties |
 | `canvas.ts` | canvas contexts, `fit`/`resizeAll`, `rr` (rounded rect) |
-| `layout.ts` | `LAY` (tile grid, `TS`=22 px per tile), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
+| `layout.ts` | `LAY` (every plot, from `content/rooms.json` through `floorPlan()`; `TS`=22 px per tile), `siteId`/`siteK` (training plots are `s0`, `s1`...), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
 | `notes.ts` | `NOTES` table, `note(key)`, `drawLog` |
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
-| `rooms.ts` | `wall` (floors), `drawTraining` (wall screens), `drawRoom` (per room), `drawBuildFx` |
+| `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
+| `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
+| `graduation.ts` | graduated things on the map: `GPLOT` (a plot per graduation kind), the show, each kind's drawer, the Mazes sub-lab zoom |
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |
 | `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
 | `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
 | `report.ts` | `reportErr`: every catch around game code logs through it (once per message, `console.error`), so the browser checks fail |
+| `testrooms.ts` | test hook, imported first by `src/main.ts`: under `window.__test`, extra rooms (`window.__rooms`) and wall-screen drawers (`window.__screens`) join before the rules load |
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 
-`src/sim/logic.ts`: `RES` (resource numbers), `ROOMS`, `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
+`src/sim/logic.ts`: `RES` (resource numbers), `ROOM_DEFS` and `NS` (the training rooms, from `content/rooms.json`; station k is room k), `ROOMS` (the other rooms), `LOOP` and `loopOf` (room loops; their numbers are data), `GRAD`, `GRAD_K` and `gradDone` (graduation, by kind), `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
 
 ## Gotchas
 
 - **Test hooks**: when the page loads with `window.__test` set (test.py, golden.py and the playtest server set it), `main.ts` puts `__g()` (returns `{s, ui, derive, cam, round}`) and a few functions (`openRoom`, `openSite`, `closeSheet`, `visibleRooms`, `roomAt`, `tapAt`, `derive`, `fmt`, `SUF`, `built`, `ending`, `showEnding`) on `window`. Players never get them.
 - **Colours live in one token block** in `src/ui/colours.ts` (`COL`, which also sets the CSS custom properties). CSS uses `var(--name)`, canvas code `COL.name`. `tools/rules.py` rejects a hex colour anywhere else, `Math.random` outside `// cosmetic` lines, DOM names in `src/sim/` and `src/data/`, imports into those folders from anywhere but the folder itself and `node:`, and CommonJS (`require`) anywhere: the repo is ES modules. `test.py` runs it first.
 - **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.
-- New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. Saves from every release must load forever: add a fixture from the old version to `tests/saves/` (`v<ver>-<what>.json`); `tests/saves.test.ts` loads each through `upgrade()` and plays it for a minute. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
+- New state fields need defaults in `newState`, with a `ver` bump. For now old saves may break (owner, 20 Dec 2026): bump `SAVE_VER` and `OLDEST_SAVE`, refresh the fixtures in `tests/saves/` (`v<ver>-<what>.json`, from `node src/sim/state.ts <minutes>`), and move one old save to `tests/saves-old/`, which must be refused calmly (`tests/savecode.test.ts`). `tests/saves.test.ts` loads each fixture through `upgrade()` and plays it for a minute. Once saves must load forever again, migrate in `upgrade()` by `ver`, not by missing fields (`Object.assign(newState(), old)` fills defaults first).
+- **Training rooms are a list** (`content/rooms.json`). A room's index is its place in it: never reorder it, and add a room at the end. Code says `siteId(k)`/`siteK(id)` for plot ids, `GRAD_K`/`gradDone` for a graduation's room, and the room's data for anything room-specific; no room numbers in the code.
 - After changing the economy, run `node src/sim/sim.ts`. A purchase the sim never makes can hide a trap: check that it isn't a trap for real players too (wasted buys were found twice).
 
 ## How to test
@@ -97,7 +101,7 @@ Modules share state through ES module bindings. A module can't assign to another
 Build these in from the start of the TypeScript switch:
 
 1. **Fixed-step simulation.** The rules advance at a fixed 10 ticks a second, separate from drawing, using the seeded `rand(s)`. The same save and seed play out identically on any device, during fast-forward, and in `sim.ts`.
-2. **Content as data.** Rooms, upgrades, lab notes, events and tasks live in typed data files (for example `src/data/*.ts`), separate from the rules code, so content and balance changes don't touch rule code.
+2. **Content as data.** Rooms, upgrades, lab notes, events and tasks live in typed data files (for example `src/data/*.ts`), separate from the rules code, so content and balance changes don't touch rule code. **In:** notes, events, milestones and whispers (`content.ts`), and the training rooms (`content/rooms.json`: each room's task, wall screen, plot, loop numbers and graduation; a room's index is its place in that list).
 3. **One door into the state.** Only named actions (buy, build, automate, grade, and so on) change the state. The view reads state and calls actions; it never changes numbers itself.
 4. **Big numbers.** Use a big-number library for the quantities that grow without limit: capability, fake progress, money, costs, data and the like. `break_infinity.js` (fast, up to about 1e9e15) is the default choice; `break_eternity.js` only if the design ever needs more. Keep plain numbers for counts, ratios and rates that stay small. This dependency is approved. `fmt()` must format the library's values. **In:** `src/sim/num.ts` wraps the library. Decimals: money `c`, each room's `T` and `P`, fake progress `hacked`, the costs that rise without end (`BUY[id].cost`, `costOf`), and the rates that multiply them (`realRate`, `income`, `gross`, `G.T`, `G.P`). Everything else is a plain number: counts, levels, shares, `data` (bounded by the licence and crawler caps), agent speed and the room multiplier (they stop growing at `T_FAST`). Saves store Decimals as strings; `upgrade()` revives them on every load. The UI compares money with `s.c.gte(cost)` and formats with `fmt()`.
 5. **Drawing.** Plain Canvas 2D, no PixiJS. Draw what doesn't move (floors, walls, the outside) once into cached layers, and redraw them only when the lab changes.

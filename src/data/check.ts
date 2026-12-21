@@ -4,7 +4,7 @@
 import type {
   Achievement, ArcFile, ArcPair, ArcTask, Choice, Content, Effect, EventTiming, EventsFile, Grid, LabEventDef,
   Milestone, MilestonesFile, Note, NotesFile, Regulator, ReservedWhisper, Source, Trigger, TriggerLeaf, Whisper,
-  WhisperRules, WhispersFile,
+  WhisperRules, WhispersFile, FacilityPlot, Plot, RoomGrad, RoomLoop, RoomsFile, TrainingRoomDef,
 } from './types.ts';
 import { OTHER_ROOMS, TRAINING_ROOMS } from './types.ts';
 
@@ -182,9 +182,26 @@ const arcFile = obj<ArcFile>({
   counts: req(obj<ArcFile['counts']>({ same: req(int), grow: req(int), shrink: req(int) })), tasks: req(arr(arcTask)),
 });
 
+const plot = obj<Plot>({ x: req(num), y: req(num), w: req(num), h: req(num), door: opt(lit('top')) });
+const loopN = opt(num);
+const roomLoop = obj<RoomLoop>({
+  self: loopN, press: loopN, judge: loopN, data: loopN, agent: loopN, learn: loopN, dataSave: loopN, dataSaveMax: loopN,
+  compute: loopN, agentCompute: loopN, mw: loopN, water: loopN, ground: loopN,
+});
+const roomGrad = obj<RoomGrad>({
+  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels')),
+  what: req(str), where: req(str), gives: req(str), say: req(str),
+});
+export const trainingRoom = obj<TrainingRoomDef>({
+  id: req(str), since: req(release), retired: opt(release), comment: opt(str),
+  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad),
+});
+const facility = obj<FacilityPlot>({ id: req(str), plot: req(plot) });
+const roomsFile = obj<RoomsFile>({ file: req(str), version: req(int), comment: opt(str), rooms: req(arr(trainingRoom)), facilities: req(arr(facility)) });
+
 /** The type checker for each content file, by name. */
 export const FILES: { [K in keyof Content]: Check<Content[K]> } = {
-  notes: notesFile, whispers: whispersFile, milestones: milestonesFile, events: eventsFile, arc: arcFile,
+  rooms: roomsFile, notes: notesFile, whispers: whispersFile, milestones: milestonesFile, events: eventsFile, arc: arcFile,
 };
 
 // ---- rules across items and files (run only once every file has its types right) ----
@@ -215,6 +232,7 @@ export function crossCheck(c: Content): string[] {
   ids('achievements', c.milestones.achievements, /^a\.[a-z][A-Za-z0-9]*$/);
   const events = ids('events', c.events.events, camel);
   ids('arc', c.arc.tasks, /^[0-9a-f]{8}$/);
+  out.push(...roomRules(c.rooms.rooms, true, c.rooms.facilities));
   const triggerRefs = (at: string, t: Trigger) => leaves(t, l => {
     if (l.on === 'sinceNote' && !notes.has(l.note)) out.push(`${at}: sinceNote names unknown note ${l.note}`);
     if (l.on === 'eventChosen') {
@@ -283,5 +301,25 @@ export function crossCheck(c: Content): string[] {
   }
   for (const k of ['same', 'grow', 'shrink'] as const)
     if (counts[k] !== c.arc.counts[k]) out.push(`arc: counts.${k} is ${c.arc.counts[k]}, but ${counts[k]} tasks are ${k}`);
+  return out;
+}
+
+/** Rules for a list of training rooms: unique ids, one room per graduation kind, plots that don't overlap. `named`:
+ *  every id must be one of TRAINING_ROOMS (the names triggers use); a test fixture's extra room may skip that. */
+export function roomRules(rooms: TrainingRoomDef[], named: boolean, facilities: FacilityPlot[]): string[] {
+  const out: string[] = [], seen = new Set<string>(facilities.map(f => f.id)), kinds = new Set<string>();
+  rooms.forEach((r, i) => {
+    const at = 'rooms ' + r.id;
+    if (seen.has(r.id)) out.push(`rooms: id ${r.id} is used twice (rooms and facilities share ids)`);
+    seen.add(r.id);
+    if (!/^[a-z]+$/.test(r.id)) out.push(`${at}: id must be short lowercase`);
+    if (named && !(TRAINING_ROOMS as readonly string[]).includes(r.id)) out.push(`${at}: not one of TRAINING_ROOMS in src/data/types.ts`);
+    if (r.grad) { if (kinds.has(r.grad.kind)) out.push(`${at}: graduation kind ${r.grad.kind} is used twice`); kinds.add(r.grad.kind); }
+    if (r.loop.dataSave !== undefined && r.loop.dataSaveMax === undefined) out.push(`${at}: dataSave needs dataSaveMax`);
+    const p = r.plot;
+    if (p.w <= 0 || p.h <= 0) out.push(`${at}: plot needs a size`);
+    [...facilities, ...rooms.slice(0, i)].forEach(q => { const o = q.plot;
+      if (p.x < o.x + o.w && o.x < p.x + p.w && p.y < o.y + o.h && o.y < p.y + p.h) out.push(`${at}: plot overlaps ${q.id}'s`); });
+  });
   return out;
 }

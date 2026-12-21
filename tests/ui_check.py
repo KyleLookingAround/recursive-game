@@ -30,6 +30,8 @@
    box moving; a save that has graduated shows it standing, without the show. Tapping the Mazes sub-lab zooms into
    it: the small lab and its numbers fill the free window (no text cut or overlapping, a back button 44 px to the
    finger), nothing in the page moves, and the back button or a tap zooms out to the camera it left.
+12. Rooms are data: a test-only ninth training room, given to the page as a data entry and a placeholder wall-screen
+   drawer (src/ui/testrooms.ts), opens its plot, builds from its sheet, trains, loops and draws its screen.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -168,7 +170,7 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
-async def open_page(browser, url, save, bench=None, away=0):
+async def open_page(browser, url, save, bench=None, away=0, init=None):
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
@@ -177,6 +179,8 @@ async def open_page(browser, url, save, bench=None, away=0):
     await ctx.add_init_script(CANVAS_SPY)
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save': s})
     page = await ctx.new_page()
+    if init:  # more set-up before the page loads (ninth_room adds a room)
+        await ctx.add_init_script(init)
     golden.watch_errors(page, PAGE_ERRORS)
     await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html'))
     await page.evaluate("()=>document.fonts.ready")
@@ -919,6 +923,40 @@ async def grad_zoom(browser, saves):
     return out
 
 
+# A test-only ninth training room: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
+# handed to the page before it loads (src/ui/testrooms.ts). No other code knows about it.
+NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 12, y: 30, w: 6, h: 4}, loop: {self: 0.02}}];
+window.__screens = {fixture: {draw(x, c, b, t, rev) { window.__ninthDrawn = (window.__ninthDrawn || 0) + 1;
+  c.fillStyle = 'rgba(237,115,31,.5)'; c.fillRect(b.x, b.y, b.w * t, b.h); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = '8px monospace'; c.fillText('ninth room', b.x + 4, b.y + 12); }}};"""
+
+
+async def ninth_room(browser, saves):
+    """Rooms are data: a ninth room from a data entry plus a drawer opens its plot, builds from its sheet, runs and draws its screen."""
+    out = []
+    p = await open_page(browser, None, saves[200], False, init=NINTH)
+    n = await p.ev("()=>__g().s.st.length")
+    if n != 9: out.append(f'rooms: the ninth room did not join the list ({n} stations)')
+    await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30);for(const x of s.st.slice(0,8))x.built=true}"); await p.step(30)
+    if not await p.ev("()=>visibleRooms().some(v=>v.id==='s8'&&v.site)"): out.append('rooms: the ninth room\'s plot did not open')
+    await p.ev("()=>openSite('s8')"); await p.step(10)
+    await p.ev("()=>document.getElementById('siteBtn').click()"); await p.step(120)
+    built = await p.ev("()=>__g().s.st[8].built")
+    if not built: out.append('rooms: the ninth room did not build from its plot\'s sheet')
+    await p.ev("()=>{const s=__g().s,x=s.st[8];x.auto=3;x.agents=4;x.T=new s.c.constructor(1e8);window.__ninthDrawn=0}")
+    t0 = await p.ev("()=>__g().s.st[8].T.toNumber()")
+    await p.step(300)
+    got = await p.ev("()=>({T:__g().s.st[8].T.toNumber(),drawn:window.__ninthDrawn,depth:__g().derive(__g().s).loops[8]})")
+    if not got['T'] > t0: out.append(f'rooms: the ninth room does not train ({t0} -> {got["T"]})')
+    if not got['drawn']: out.append('rooms: the ninth room\'s wall screen was never drawn')
+    if not got['depth']: out.append('rooms: the ninth room\'s loop has no depth')
+    await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-ninth-room.png'))
+    await p.ev("()=>openRoom('s8')"); await p.step(10)
+    if not await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('rooms: the ninth room\'s sheet did not open')
+    await p.ctx.close()
+    print(f"ui rooms     ninth room: built {built}, drawn {got['drawn']} times, loop depth {got['depth']} " + ('ok' if not out else 'FAIL'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -956,6 +994,7 @@ async def run(browser, url=None):
     problems += await tired(browser, saves)
     problems += await overlays(browser, saves)
     problems += await traffic(browser, saves)
+    problems += await ninth_room(browser, saves)
     problems += await campus(browser, saves)
     problems += await trains(browser, saves)
     problems += await plant(browser, saves)

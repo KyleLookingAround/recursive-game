@@ -9,6 +9,7 @@ import { buzz, toast } from './modals.ts';
 import { contentEvent, note } from './notes.ts';
 import { $, R, pick, s } from './state.ts';
 import { TK } from './tasks/index.ts';
+import { roomIndex } from '../data/rooms.ts';
 const SUPPORTED=new Set<Effect['do']>(['spend','gain','audit','pause','graders','labels','fake','progress','grounding','data','tanker']);
 /** Events the game can run: every effect of every choice is supported. */
 export const EVENTS: LabEventDef[]=EVENT_DEFS.filter(e=>e.choices.every(c=>c.effects.every(f=>SUPPORTED.has(f.do))));
@@ -22,7 +23,7 @@ export function maybeEvent(dt: number){if(evCur||document.hidden||!s.rv.events)r
   $('evc').classList.add('show');buzz(15);$('evA').onclick=()=>endEvent(0);if(e.choices[1])$('evB').onclick=()=>endEvent(1);}
 /** Apply a choice's effects in order. Returns the {amount} for its toast, or null if a spend failed (its orToast shown). */
 function apply(e: LabEventDef,effects: Effect[]): string | null {let amount='';const G=derive(s),inc=(sec: number)=>Decimal.max(5,G.gross).mul(sec);
-  const room=(r: string)=>r==='event'?(evK!=null?s.st[evK]:null):s.st[TK.findIndex(t=>t.id===r)]||null;
+  const room=(r: string)=>r==='event'?(evK!=null?s.st[evK]:null):s.st[roomIndex(r)]||null;
   for(const f of effects){switch(f.do){
     case 'spend':{const c=inc(f.incomeSec);if(s.c.lt(c)){if(f.orToast)toast(f.orToast);return null;}s.c=s.c.sub(c);break;}
     case 'gain':{const v=inc(f.incomeSec);s.c=s.c.add(v);amount=fmt(v);break;}

@@ -114,3 +114,14 @@ A short pass on `1298aa8` (`docs/playtests/round5b-early.md`): a first-timer for
 - Fixed (finding 4): on the 6-minute lab (one researcher in Mazes, no break room, no crunch), with tiredness from passed cheats the hint reads "Chasing passed cheats tired the team. Researchers marked z work at 60% until they rest.", the note line types "We spent the afternoon chasing a cheat I passed. The team is tired: slower work until they rest.", and the researcher carries an orange z in a dark bubble, about 13 px on screen (screenshot checked). Found on the way: the Round 5 notes `crunch1`, `crunch2`, `passedMany` and `honestySlip` were tagged `since: R5` (the round, not the growth release), so the game (release R1) never showed them.
 
 ![6 min: a researcher tired from passed cheats carries a z](playtests/img/round5b-tired-mark.png)
+
+### Round 6: minutes 20 to 60 (21 Dec 2026)
+
+A pass on `76ade6e` (`docs/playtests/round6-mid.md`): two first-timers played live from a 20-minute save to 60 min, and a returner reopened the 25, 40 and 55 minute saves after 1 h, 3 h and 2 h. Real touch at 390×844, no errors. **Pass, with two must-fixes.**
+
+- Holds: the chips explain themselves when tapped; Crunch states its cost and the third press reads "Crunch · record"; the graduation line in the Mazes sheet ($10.0B, "depth 4 of 10"); self-made mazes; the bank's ×2/×5/×20; something to buy at every one of 80 passes, with capability about ×2 every 5 min.
+- Must-fix: with the bench open, the view stays on the top two rows from 31 to 60 min. Block towers, grading, Arithmetic, the Circuits plot, the data archive and the cooling plant are under it, while hints send the player there (overheating 23 to 31 min, data starved 25 to 44 min). Fit does nothing.
+- Must-fix: Block towers' honest runs have blocks hanging over the edge, against the card's rule "every block must rest fully on the one below".
+- Also: the welcome-back line is replaced after about a second by a pending hint; "Not enough compute to review it." means money, with compute idle; the lab shows through the HUD when the camera pans; tiredness from passed cheats blinks for 2 to 4 s; rain reads as grey rings; an empty "bank 0s" chip stays; from 45 min judging slips (94% to 54%) with no next goal named.
+
+![Bench open at 53 min: two rows; bench closed: the rest of the lab](playtests/img/round6-bench-open-frozen.png)

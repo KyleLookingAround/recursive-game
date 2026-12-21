@@ -1,4 +1,6 @@
-// The page's entry. The colour tokens come first, so the CSS custom properties exist before anything draws.
+// The page's entry. A test page's extra rooms come first (they must be in the room list before the rules load; players
+// never get them), then the colour tokens, so the CSS custom properties exist before anything draws.
+import './ui/testrooms.ts';
 import { COL } from './ui/colours.ts';
 import './ui/main.ts';
 

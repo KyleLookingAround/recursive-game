@@ -4,12 +4,12 @@ import { built, derive, ending, loopDepth, looping, passRate, realShare, researc
 import type { Derived, State } from './logic.ts';
 import { toNum } from './num.ts';
 import type { Trigger, TriggerLeaf } from '../data/types.ts';
-import { TRAINING_ROOMS } from '../data/types.ts';
+import { roomIndex } from '../data/rooms.ts';
 
 /** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice. */
 export interface TriggerCtx { catchK?: number; event?: string; choice?: number; }
 const cmp = (v: number, t: { gte?: number; gt?: number }) => (t.gte == null || v >= t.gte) && (t.gt == null || v > t.gt) && (t.gte != null || t.gt != null || v > 0);
-const roomK = (r: string) => (TRAINING_ROOMS as readonly string[]).indexOf(r);
+const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
