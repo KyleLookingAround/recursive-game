@@ -106,6 +106,14 @@ From `docs/playtests/round5-summary.md`:
 - **Guards:** `tests/rooms.test.ts` (Code repair opens with Drawing, before GPU kernels, cheaper; Abstraction waits for the Machine; Code repair's loop is not counted); `ui frontier` now uses a 160-minute save, where Code repair's plot is open and affordable (at 190 it is built).
 - **Left:** a $120B price fits seeds 1 to 3; $100B would bring casual's build to 170 on seed 1 too but leaves the break room under the 1% ban guard for casual (2.5 of 266 min), so it stays at $120B. Round 9's panel judges whether Code repair in 160 to 185 relieves the grind; brief 4 (the evals division) lands in the same stretch.
 
+## Founder review of 21 Dec, 12:11: brief 5, the sprint one show at a time
+
+- **Done (rules):** after a room graduates, the next waits `GRAD.gap` (4 min) while the lab settles the new thing in; the room's sheet says so ("the lab is still settling in the last one (3 min)"; `s.gradAt`, `graduation()` in `src/sim/logic.ts`). A cooldown rather than staggered `grad.depth`s, because a player who checks in every 10 minutes would still find several rooms ready at one visit, whatever their depths.
+- **In the sims:** casual graduates one room a visit, 10 min apart (seed 1: Mazes 240, Sorting 250, Arithmetic 260; ending 265); active one every 4 min (191.5, 199.5, 203.5, 207.5, 211.5; ending 213). Pacing: casual seed 1 ends a minute sooner, every other row unchanged; outcomes unchanged. The other rooms graduate after the ending, in "keep going".
+- **Guard:** brief 5's target from branch `balance-grad-spacing-target` (`GRAD_SPACED`, `GRAD_GAP` in `test.py`): casual and active never graduate two rooms within 3 min on seeds 1 to 3. It passes, unchanged. `tests/graduation.test.ts` checks the wait.
+- **The show on the page:** `stepGrad()` in `src/ui/graduation.ts` starts a show for each newly graduated room, not from a queue; it lasts 2.4 s and its toast 5.2 s, so with graduations at least 4 min apart in the rules no two can overlap. A loaded save shows what stands, without the show.
+- **Left:** casual now sees three or four graduations before the ending, lowest rooms first, so Code repair's CI booth and Abstraction's puzzle board come after the ending for the sims' shopper (a player picks the order). Round 9's panel should say whether the late rooms' graduations need to come earlier (a lower `grad.depth` or price).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

@@ -35,7 +35,7 @@ export interface State {
   strain?: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
-  grad: number[]; subT: Decimal; calmAt: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed (graduation())
+  grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
@@ -274,7 +274,9 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  * Graduation (owner idea 6, docs/ideas/ROOM-LOOPS.md): a mature loop leaves its room and becomes a thing of its own.
  * A room can graduate at loop depth LOOP.max (or its own `grad.depth`), after ten minutes with no model collapse, with its own runs at least
  * GRAD.honesty real (D.f): a dishonest loop games its own test, so nobody outside trusts what it built. The player
- * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate.
+ * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate. After a graduation
+ * the next waits GRAD.gap seconds while the lab settles the new thing in, so each one is its own show (founder brief 5 of
+ * 21 Dec, 12:11: two at once means neither is seen).
  * A graduated room keeps its loop's benefit at full depth, stops adding loop pressure in the room, and the cost moves
  * to the new thing, which the player manages:
  *   Mazes      -> a sub-lab inside the room that improves itself; a share of its real progress flows up to Mazes
@@ -290,7 +292,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  */
 export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
-  puzLearn: 0.1, puzPress: 0.05 };
+  puzLearn: 0.1, puzPress: 0.05, gap: 240 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
 export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
@@ -309,12 +311,13 @@ export function graduation(s: State, G = derive(s)): { k: number; done: boolean;
       : G.loops[k] < gradDepth(k) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k)
       : !d || d.f < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.f : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
       : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
-      : before ? 'only one room graduates before the Machine' : '';
+      : before ? 'only one room graduates before the Machine'
+      : s.gradAt != null && s.t - s.gradAt < GRAD.gap ? 'the lab is still settling in the last one (' + Math.ceil((GRAD.gap - (s.t - s.gradAt)) / 60) + ' min)' : '';
     return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '' }; }); }
 export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
 export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
-  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
+  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; s.gradAt = s.t; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 /** The oldest save this version reads. Older saves start a fresh game: while only the owner plays, a change may drop
  *  old saves instead of migrating them (owner, 20 Dec 2026). v14 made training rooms data (content/rooms.json). */

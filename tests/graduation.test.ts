@@ -18,7 +18,7 @@ test('a room graduates only at full depth, honest, calm, and by the player\'s ch
   for (let i = 0; i < 100; i++) L.tick(s, 0.1); assert.ok(!s.grad[0], 'never automatic');
 });
 
-test('Code repair, built after the Machine, graduates at its own depth (round 7, finding 7); the rest at full depth', () => {
+test('Code repair graduates at its own depth (round 7, finding 7); the rest at full depth', () => {
   const k = L.GRAD_K.ci, s = lab(); s.machine = 1; assert.strictEqual(L.gradDepth(k), 6); assert.strictEqual(L.gradDepth(0), L.LOOP.max);
   s.st[k].T = D(1e11); s.st[0].T = D(1e11); // depth 6
   assert.ok(L.graduation(s)[k].ready, L.graduation(s)[k].why); assert.ok(/depth 6 of 10/.test(L.graduation(s)[0].why), L.graduation(s)[0].why);
@@ -27,7 +27,15 @@ test('Code repair, built after the Machine, graduates at its own depth (round 7,
 
 test('only one room graduates before the Machine', () => {
   const s = lab(); assert.ok(L.graduate(s, 4)); assert.ok(!L.graduate(s, 3)); assert.ok(/only one/.test(L.graduation(s)[3].why));
-  s.machine = 1; assert.ok(L.canGraduate(s, 3));
+  s.machine = 1; s.t += L.GRAD.gap; assert.ok(L.canGraduate(s, 3));
+});
+
+test('one graduation at a time: the next waits while the lab settles the last one in (founder brief 5 of 21 Dec, 12:11)', () => {
+  const s = lab(); s.machine = 1; assert.ok(L.graduate(s, 4));
+  assert.ok(!L.canGraduate(s, 3) && /settling in the last one \(4 min\)/.test(L.graduation(s)[3].why), L.graduation(s)[3].why);
+  s.t += L.GRAD.gap - 1; assert.ok(!L.graduate(s, 3), 'not a second early');
+  s.t += 1; assert.ok(L.graduate(s, 3), 'then the next');
+  assert.ok(L.GRAD.gap >= 180, 'shows at least 3 minutes apart');
 });
 
 test('what each graduation gives, and what it costs', () => {
