@@ -10,7 +10,9 @@ room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden s
 (tools/golden.py; report in tests/out/golden.html).
 
 Usage:  python3 test.py            (needs node with `npm ci` done, playwright and google-chrome)
-        python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md)
+        python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md;
+                                    they run at once, alongside the browser checks, and report before the goldens)
+        python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
@@ -24,13 +26,48 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on past the ending ("Keep going")
-SIM, STATE = 'src/sim/sim.ts', 'src/sim/state.ts'
+SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing.ts'
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90']
 
 
-def balance():
-    """Sims on seeds 1-3 against the current pacing in docs/BALANCE.md (a guard against accidental change), plus a same-seed check."""
+def sim_jobs(profiles, seeds):
+    """Every process the sims run, as {key: command}. They are independent, so balance() runs them all at once."""
+    jobs = {}
+    for seed in seeds:  # pacing: each profile on each seed (tools/balance/pacing.ts plays it exactly as src/sim/sim.ts does)
+        for prof in profiles:
+            jobs[('pacing', seed, prof)] = ['node', PACING, prof, '--seed', str(seed)]
+    for prof in profiles:  # the same-seed check: seed 1 once more, compared with the pacing run above
+        jobs[('again', 1, prof)] = ['node', PACING, prof, '--seed', '1']
+    for seed in (1, 2, 3):  # the opening reveals one thing at a time, and nothing new is never far away
+        jobs[('reveals', seed)] = ['node', SIM, 'casual', '--reveals', '--seed', str(seed)]
+    for seed in (1, 2, 3):  # a first-timer who is always there never waits long for something worth buying
+        jobs[('opening', seed)] = ['node', 'tools/balance/opening.ts', '--seed', str(seed)]
+    for g in GUARDS:  # exploit scenarios that are fixed stay guarded: each seed of each scenario on its own
+        path = os.path.join('tools', 'balance', 'scenarios', g + '.json')
+        spec = json.load(open(os.path.join(HERE, path)))
+        for seed in spec.get('seeds') or [spec.get('seed', 1)]:
+            jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
+    for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite
+        for prof in profiles:
+            jobs[('keep', seed, prof)] = ['node', SIM, prof, '--keep-going', '--seed', str(seed)]
+    return jobs
+
+
+def run_all(jobs, workers):
+    """Runs every command at once, at most `workers` at a time, slowest kinds first. Returns {key: CompletedProcess}, in the order of jobs."""
+    from concurrent.futures import ThreadPoolExecutor
+    first = {'keep': 0, 'guard': 1}
+    order = sorted(jobs, key=lambda k: first.get(k[0], 2))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = {k: pool.submit(subprocess.run, jobs[k], cwd=HERE, text=True, capture_output=True) for k in order}
+        return {k: futs[k].result() for k in jobs}  # in the order of jobs, whatever order they finished in
+
+
+def balance(workers=None):
+    """Sims on seeds 1-3 against the current pacing in docs/BALANCE.md (a guard against accidental change), plus a same-seed check,
+    the reveal gaps, the opening, the exploit guards and keep going. Every sim runs as its own process, all at once; the report
+    reads in the same order as when they ran one after another. Returns (ok, report lines)."""
     import re
     doc = open(os.path.join(HERE, 'docs', 'BALANCE.md')).read()
     tol = float(re.search(r'Tolerance: ±(\d+(?:\.\d+)?)%', doc).group(1)) / 100
@@ -38,47 +75,54 @@ def balance():
     targets = {}
     for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
         targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
-    ok = True
-    print('pacing vs docs/BALANCE.md (update it in the same commit if the change is meant to move pacing)')
-    print('profile  seed  machine          ending           outcome')
-    for seed in sorted({k[1] for k in targets}):
-        for r in json.loads(sh('node', SIM, '--seed', str(seed), '--json')):
+    seeds = sorted({k[1] for k in targets})
+    profiles = sh('node', PACING, '--profiles').split()
+    res = run_all(sim_jobs(profiles, seeds), workers or os.cpu_count() or 2)
+    out, ok = [], True
+    out.append('pacing vs docs/BALANCE.md (update it in the same commit if the change is meant to move pacing)')
+    out.append('profile  seed  machine          ending           outcome')
+    for seed in seeds:
+        for prof in profiles:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                out.append(f'{prof:8} {seed:4}  sim failed  FAIL\n{p.stdout}{p.stderr}'); ok = False; continue
+            r = json.loads(p.stdout)
             want = targets.get((r['profile'], seed))
             if not want:
-                print(f"{r['profile']:8} {seed:4}  not in docs/BALANCE.md  FAIL"); ok = False; continue
+                out.append(f"{r['profile']:8} {seed:4}  not in docs/BALANCE.md  FAIL"); ok = False; continue
             bad = [n for n, got, w in (('machine', r['machine'], want[0]), ('ending', r['end'], want[1]))
                    if got is None or abs(got - w) > tol * w]
             if r['outcome'] != want[2]:
                 bad.append('outcome')
             ok &= not bad
-            print(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
-                  f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
-    for seed in (1, 2, 3):  # the opening reveals one thing at a time, and nothing new is never far away
-        rv = subprocess.run(['node', SIM, 'casual', '--reveals', '--seed', str(seed)], cwd=HERE, text=True, capture_output=True)
-        print(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
+            out.append(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
+                       f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
+    for seed in (1, 2, 3):
+        rv = res[('reveals', seed)]
+        out.append(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
         ok &= rv.returncode == 0
         if rv.returncode:
-            print(rv.stdout)
-    for seed in (1, 2, 3):  # a first-timer who is always there never waits long for something worth buying
-        op = subprocess.run(['node', 'tools/balance/opening.ts', '--seed', str(seed)], cwd=HERE, text=True, capture_output=True)
-        print((op.stdout.strip() or op.stderr.strip()).splitlines()[-1])
+            out.append(rv.stdout)
+    for seed in (1, 2, 3):
+        op = res[('opening', seed)]
+        out.append((op.stdout.strip() or op.stderr.strip()).splitlines()[-1])
         ok &= op.returncode == 0
-    files = [os.path.join('tools', 'balance', 'scenarios', g + '.json') for g in GUARDS]
-    gd = subprocess.run(['node', 'tools/balance/run.ts', '--strict'] + files, cwd=HERE, text=True, capture_output=True)
-    for line in gd.stdout.splitlines():
-        if line.startswith(('guarded', 'EXPLOIT')):
-            print(line)
-    print('exploit guards: ' + ('ok' if gd.returncode == 0 else 'FAIL'))
-    ok &= gd.returncode == 0
-    # keep going: every profile plays on past the ending to 600 min, and every number stays finite (seeds in parallel)
-    kg = [subprocess.Popen(['node', SIM, '--keep-going', '--seed', str(seed)], cwd=HERE, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for seed in (1, 2, 3)]
-    for p in kg:
-        out = p.communicate()[0]
-        print(out.rstrip())
-        ok &= p.returncode == 0
-    a, b = sh('node', SIM, '--seed', '1'), sh('node', SIM, '--seed', '1')
-    print('same seed, same table: ' + ('ok' if a == b else 'FAIL'))
-    return ok and a == b
+    guarded = True
+    for gd in (res[k] for k in res if k[0] == 'guard'):
+        out += [line for line in gd.stdout.splitlines() if line.startswith(('guarded', 'EXPLOIT'))]
+        if gd.returncode and not any(line.startswith('EXPLOIT') for line in gd.stdout.splitlines()):
+            out.append(gd.stdout + gd.stderr)
+        guarded &= gd.returncode == 0
+    out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
+    ok &= guarded
+    for seed in (1, 2, 3):
+        for prof in profiles:
+            kg = res[('keep', seed, prof)]
+            out.append((kg.stdout + kg.stderr).rstrip())
+            ok &= kg.returncode == 0
+    same = all(res[('again', 1, prof)].returncode == 0 and res[('again', 1, prof)].stdout == res[('pacing', 1, prof)].stdout for prof in profiles)
+    out.append('same seed, same table: ' + ('ok' if same else 'FAIL'))
+    return ok and same, out
 
 
 def sh(*cmd):
@@ -403,10 +447,19 @@ async def offline(browser):
 def balance_only():
     """npm run balance: the pacing check, then every scenario in tools/balance/scenarios/ (EXPLOIT marks a failed guard)."""
     import glob
-    ok = balance()
+    ok, report = balance()
+    print('\n'.join(report))
     scen = sorted(glob.glob(os.path.join(HERE, 'tools', 'balance', 'scenarios', '*.json')))
     ok &= subprocess.run(['node', 'tools/balance/run.ts'] + scen, cwd=HERE).returncode == 0
     print('BALANCE OK' if ok else 'BALANCE FAILURES')
+    sys.exit(0 if ok else 1)
+
+
+def sims_only():
+    """test.py --sims-only (CI's sims job): only what --sims adds, with no build and no browser."""
+    ok, report = balance()
+    print('\n'.join(report))
+    print('SIMS OK' if ok else 'SIMS FAILURES')
     sys.exit(0 if ok else 1)
 
 
@@ -414,10 +467,18 @@ async def main():
     from playwright.async_api import async_playwright
     if '--balance-only' in sys.argv:
         balance_only()
+    if '--sims-only' in sys.argv:
+        sims_only()
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
     print(rules.stdout.strip())
     if rules.returncode:
         sys.exit(1)
+    sims = None
+    if '--sims' in sys.argv:  # the sims need only node: they run alongside everything below, and report at the end
+        import threading
+        sims = {}
+        worker = threading.Thread(target=lambda: sims.update(result=balance()), daemon=True)
+        worker.start()
     import glob
     unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
                           cwd=HERE, text=True, capture_output=True)
@@ -439,8 +500,6 @@ async def main():
     if icons.returncode:
         sys.exit(1)
     ok = True
-    if '--sims' in sys.argv:
-        ok &= balance()
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}  # else Playwright's own Chromium
         browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
@@ -462,6 +521,11 @@ async def main():
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
         ok &= await ui_check.run(browser)
         await browser.close()
+    if sims is not None:
+        worker.join()
+        sims_ok, report = sims.get('result', (False, ['sims: FAIL (the sims thread raised; see above)']))
+        print('\n'.join(report))
+        ok &= sims_ok
     if '--no-golden' not in sys.argv:
         golden = ['python3', 'tools/golden.py', '--no-build'] + (['--report-only'] if '--golden-report-only' in sys.argv else [])
         ok &= subprocess.run(golden, cwd=HERE).returncode == 0

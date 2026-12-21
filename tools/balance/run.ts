@@ -1,5 +1,6 @@
 // Scenario runner: play scripted strategies on the real rules, from a fresh state or a save.
 //   node tools/balance/run.ts tools/balance/scenarios/*.json [--strict] [--json]
+//   node tools/balance/run.ts --seed N <files>   (only that seed of each file; test.py runs each seed of each guard at once)
 //   node tools/balance/run.ts --parity        (checks this runner reproduces src/sim/sim.ts exactly)
 // A scenario file holds { name, about, seed(s), hours, start, strategy, knobs, guard, compare }.
 // `guard` is what should hold once the exploit is fixed. A failing guard prints EXPLOIT; --strict exits 1.
@@ -10,11 +11,11 @@ import { play, chain, type Scenario, type Result } from './play.ts';
 
 export interface ScenarioFile extends Scenario { about?: string; seeds?: number[]; guard?: string; compare?: Scenario['strategy']; chain?: { resets: number } }
 
-export async function runFile(path: string) {
+export async function runFile(path: string, only?: number) {
   const f = JSON.parse(readFileSync(path, 'utf8')) as ScenarioFile;
   const { L, S } = await load(f.knobs || {});
   const rows: { seed: number; r: Result; base?: Result; pass: boolean | null; note?: string }[] = [];
-  for (const seed of f.seeds || [f.seed ?? 1]) {
+  for (const seed of (f.seeds || [f.seed ?? 1]).filter(x => only == null || x === only)) {
     const start = () => { if (!f.start?.save) return undefined; const o = JSON.parse(readFileSync(f.start.save, 'utf8')); const s = L.upgrade(Object.assign(L.newState(o.s.gen), o.s)); s.rng = seed >>> 0; s.events = []; return s; };
     const r = play(L, S, { ...f, seed }, start());
     const base = f.compare ? play(L, S, { ...f, seed, strategy: f.compare }, start()) : undefined;
@@ -59,9 +60,11 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const args = process.argv.slice(2);
   if (args.includes('--parity')) await parity();
   else {
-    const files = args.filter(a => !a.startsWith('--')), json = args.includes('--json'); let bad = 0; const out: object[] = [];
+    const si = args.indexOf('--seed'), only = si >= 0 ? +args[si + 1] : undefined;
+    const files = args.filter((a, i) => !a.startsWith('--') && (si < 0 || i !== si + 1)), json = args.includes('--json'); let bad = 0; const out: object[] = [];
     for (const p of files) {
-      const { f, rows } = await runFile(p);
+      const { f, rows } = await runFile(p, only);
+      if (only != null && !rows.length) { console.error(p + ' has no seed ' + only); process.exit(2); }
       for (const { seed, r, base, pass, note } of rows) {
         if (pass === false) bad++;
         if (json) { out.push({ file: p, seed, pass, machine: r.machine, end: r.end, outcome: r.outcome, honesty: r.honesty, audits: r.audits, crunches: r.crunches, base: base && { machine: base.machine, end: base.end, outcome: base.outcome } }); continue; }
