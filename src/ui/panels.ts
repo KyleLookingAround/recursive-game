@@ -162,7 +162,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   unghost($('track'),H.track);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
   $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
-  const cb=$<HTMLButtonElement>('crunch');cb.disabled=!G.crunchReady;cb.textContent=s.crunch>0?'Crunching… '+Math.ceil(s.crunch)+'s':s.crunchCd>0?'Crunch in '+Math.ceil(s.crunchCd)+'s':'Crunch';
+  const cb=$<HTMLButtonElement>('crunch');cb.disabled=!G.crunchReady;const rec=G.crunchLeft<=0&&s.crunch<=0;cb.textContent=s.crunch>0?'Crunching… '+Math.ceil(s.crunch)+'s':s.crunchCd>0?'Crunch in '+Math.ceil(s.crunchCd)+'s':rec?'Crunch · record':'Crunch';cb.classList.toggle('rec',rec); // past the honest limit the label says so, before the next press (R4.1)
   const rv=$('revBtn');vis(rv,!ui.open&&s.rounds>=3);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
   $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'audit the Machine: +grounding':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
   if(sheet)updSheet(G);}

@@ -27,6 +27,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .chip{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:5px;background:var(--panel);border:1px solid transparent;color:var(--mu);white-space:nowrap}
 #chipFake{min-width:78px;text-align:right}#chipH{min-width:88px;text-align:right}#chipR{min-width:126px;text-align:right}.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.hot{border-color:var(--hotEdge);color:var(--or2)}
 .crunch{position:absolute;left:8px;top:54px;z-index:2;width:112px;height:26px;padding:0;border-radius:7px;font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--badEdge);background:var(--crunchBg);color:var(--crunchText);white-space:nowrap;opacity:.94}.crunch:disabled{opacity:.7}
+.crunch.rec{color:var(--bad);border-color:var(--bad)}
 .crunch:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
 /* the bank (platform fills it at the first automation): reserved under Crunch from the start, so nothing moves */
 .bankslot{position:absolute;left:126px;top:54px;z-index:2;width:164px;height:26px;pointer-events:none}

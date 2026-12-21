@@ -211,9 +211,14 @@ async def scene(browser, url, name, save):
             problems.append(f'{where}: bench header title and close label are {gap:.0f} px apart')
         # every Crunch state keeps every box where it was
         base = await p.ev(BOXES)
-        for js in ("s.crunch=29;s.crunchCd=0", "s.crunch=0;s.crunchCd=148", "s.crunch=0;s.crunchCd=0"):
+        # past the honest limit (no crunches left) the ready label reads "Crunch · record" in the same box (R4.1)
+        for js in ("s.crunch=29;s.crunchCd=0", "s.crunch=0;s.crunchCd=148", "s._cr=s.crunches;s.crunches=99;s.crunch=0;s.crunchCd=0", "s.crunches=s._cr;delete s._cr;s.crunch=0;s.crunchCd=0"):
             await p.ev("()=>{const s=__g().s;" + js + "}")
             await p.step(20)
+            want = 'Crunch · record' if 'crunches=99' in js else None
+            got = await p.ev("()=>document.getElementById('crunch').textContent")
+            if want and got != want:
+                problems.append(f'{where}: crunch past the honest limit reads "{got}", not "{want}"')
             problems += [f'{where}: crunch {js}: {d}' for d in diff(base, await p.ev(BOXES))]
             problems += [f'{where}: crunch {js}: {m}' for m in await p.ev(CLIP, HUD)]
         if bench:
