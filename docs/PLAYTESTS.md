@@ -26,7 +26,7 @@ await pg.screenshot(path='tests/out/shot.png')
 PY
 ```
 
-To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save. A save code from the menu (Export save), or a fixture's JSON, loads in a running playtest page with `await pg.evaluate("c=>importSave(c)", code)` (it returns the reason if the code is refused).
+To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save. A save code from the menu (Export save), or a fixture's JSON, loads in a running playtest page with `await pg.evaluate("c=>importSave(c)", code)` (it returns the reason if the code is refused). Import takes the lab as it stands, as a reload does: beats, level-ups, notes, milestones, data halls and hardware the loaded save already has are marked seen quietly, so a sim save from `node src/sim/state.ts <minutes>` replays no old hint (`test.py`: `import`; the founder saw every early hint replay during the Machine, review of 21 Dec, 18:11).
 
 Banked time: the page banks the time since `ui.bank.lastSeen` (or, for older saves, `recursive-v5-t`). To give a playtest a bank, set `recursive-v5-t` to some hours ago in the init script; `setSpeed(20)` (a test hook) fast-forwards.
 

@@ -399,6 +399,42 @@ async def prices(browser, url, save):
     return not errors
 
 
+async def import_quiet(browser, url, save, later):
+    """Import save takes the lab as it stands, as a reload does (founder play review of 21 Dec, 18:11, brief M): a
+    sim save (`node src/sim/state.ts`) loaded with importSave into a running game replays no hint of a beat it has
+    already passed, and no data hall or level-up toast of the hardware it already has."""
+    beats = json.loads(sh('node', '-e', "import('./src/sim/logic.ts').then(L=>console.log(JSON.stringify("
+                          "L.BEATS.filter(b=>typeof b.hint==='string').map(b=>[b.id,b.hint]))))"))
+    rv = json.loads(later)['s']['rv']
+    stale = [h for i, h in beats if rv.get(i)]
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    why = await page.evaluate("c=>importSave(c)", later)
+    if why:
+        errors.append(f'the sim save was refused: {why}')
+    seen = set()
+    for _ in range(40):  # the hint queue shows one toast every 4.6 s: 12 s shows the first three of any replay
+        seen.update(await page.evaluate("()=>[...document.querySelectorAll('.toast')].map(x=>x.innerText)"))
+        await page.wait_for_timeout(300)
+    for t in seen:
+        if any(h in t for h in stale) or 'Data hall' in t or 'reached level' in t:
+            errors.append(f'replayed after import: {t[:70]!r}')
+    if not stale:
+        errors.append('the loaded save has passed no beat with a hint, so this checks nothing')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'import     a loaded save replays no old hint  {status}')
+    return not errors
+
+
 async def caught(browser, url, save):
     """A caught error fails the build: a sheet that throws while it opens (from a tap on a room, whose catch shows
     a toast) must still reach the console, so the error checks see it."""
@@ -551,6 +587,7 @@ async def main():
                 smoke.append(lambda save=save: honest_end(browser, url, save))
             if m == 90:
                 smoke += [lambda save=save, f=f: f(browser, url, save) for f in (save_codes, banked, caught, stats_rows)]
+                smoke.append(lambda save=save: import_quiet(browser, url, save, saves[200]))
         smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
