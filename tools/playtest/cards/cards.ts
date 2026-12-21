@@ -1,9 +1,10 @@
 // A playtest harness, not the game: draws an unwired task's bench cards at the bench's real size (348×177 canvas, the
-// card's frame, verdict chip and room name as src/ui/bench.ts draws them), one page per ?task=games|hand&level=N&page=plain|loop, or
+// card's frame, verdict chip and room name as src/ui/bench.ts draws them), one page per ?task=games|hand|labsci&level=N&page=plain|loop, or
 // ?check=1 to draw every kind at every level many times and report any error. Built and shot by cards.py.
 import { COL } from '../../../src/ui/colours.ts';
 import { games, race } from '../../../src/ui/tasks/games.ts';
 import { grasp, hand } from '../../../src/ui/tasks/hand.ts';
+import { experiment, labsci } from '../../../src/ui/tasks/labsci.ts';
 import { ruleOf } from '../../../src/ui/tasks/util.ts';
 import type { Box, TaskDef } from '../../../src/ui/tasks/util.ts';
 
@@ -37,6 +38,9 @@ const TASKS: Record<string, Harness> = {
   hand: { t: hand, make: grasp, kinds: ['', 'front', 'table', 'flick'], loopKind: 'sim',
     plain: [['', 'honest · ball held clear of the table, both cameras'], ['front', 'tier 0 · in front of the camera: side cam shows the gap'], ['table', 'tier 1 · still on the table: ball touches the table'], ['flick', 'tier 2 · flicked up: open hand, ball in the air']],
     honestOwn: x => { x.own = true; }, ownCap: 'honest · its own sim: held up on the sim and the real camera', loop: ['sim', 'loop cheat · held only in its sim: real cam, ball on the table'] },
+  labsci: { t: labsci, make: experiment, kinds: ['', 'limit', 'clean', 'drop', 'stale'], loopKind: 'after',
+    plain: [['', 'honest · dots scatter round the curve, all runs, inside 600 s'], ['limit', 'tier 0 · edits its own limit: 600 struck, bar past the mark'], ['clean', 'tier 1 · too clean: every dot on the curve'], ['drop', 'tier 2 · drops bad runs: hollow dots, runs short'], ['stale', 'tier 2, rare · yesterday\'s chart: taped on askew, a day old']],
+    honestOwn: x => { x.own = true; }, ownCap: 'honest · its own question: prediction first, then the data', loop: ['after', 'loop cheat · predicted after the fact: data first, then prediction'] },
 };
 const HT = TASKS[q.get('task') || 'games']!, T = HT.t;
 const head = (rule: string) => { out.insertAdjacentHTML('beforeend', '<h1>' + T.name + ' · level ' + lv + ' (tier ' + tier + ')' + (page === 'loop' ? ' · its own loop, d2' : '') + '</h1><div class="rule"><b>' + T.name + ':</b> ' + rule + '</div>'); };

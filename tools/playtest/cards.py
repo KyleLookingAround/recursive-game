@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bench cards not yet in the game, shot at phone size: the harness in tools/playtest/cards/ draws an unwired task's
-cards (today: Games and Robot hand, src/ui/tasks/games.ts and hand.ts) as the bench draws them, honest and each cheat, at levels 0, 2 and 4.
+cards (today: Games, Robot hand and Lab science, src/ui/tasks/games.ts, hand.ts and labsci.ts) as the bench draws them, honest and each cheat, at levels 0, 2 and 4.
 
 Usage:  python3 tools/playtest/cards.py            build, check, and write the shots to tests/out/cards-shots/
         python3 tools/playtest/cards.py --check    build and run only the error check (every kind, every level)
@@ -17,7 +17,7 @@ BUILD = os.path.join(HERE, 'tests', 'out', 'cards')
 SHOTS = os.path.join(HERE, 'tests', 'out', 'cards-shots')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 LEVELS = (0, 2, 4)
-TASKS = ('games', 'hand')
+TASKS = ('games', 'hand', 'labsci')
 
 
 def serve():
@@ -53,6 +53,8 @@ async def main(check_only):
                     for rev in ('0', '1'):
                         pg, errs = await page(f'?task={task}&level={lv}&page={kind}&rev={rev}')
                         out = os.path.join(SHOTS, f'{task}-l{lv}-{kind}' + ('-rev' if rev == '1' else '') + '.png')
+                        h = await pg.evaluate('document.documentElement.scrollHeight')  # five cards run past 844 px: grow the page to fit
+                        if h > 844: await pg.set_viewport_size({'width': 390, 'height': h}); await pg.wait_for_timeout(100)
                         await pg.screenshot(path=out); print(os.path.relpath(out, HERE), 'errors:', errs or 'none'); failed += errs; await pg.close()
         await b.close()
     srv.shutdown()
