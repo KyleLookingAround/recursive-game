@@ -361,6 +361,7 @@ export interface TrainingRoomDef extends Item {
   plot: Plot;
   hand?: number; // runs a second by hand before anyone is hired (the first room's own researcher)
   maths?: boolean; // maths-like: the proof checker judges it
+  leak?: number; // how fast its held-out set leaks, × EVALS.rate (default 1): a famous, much-copied test leaks faster
   loop: RoomLoop;
   grad?: RoomGrad; // none: the room can't graduate
   open?: RoomOpen; // none: opens once the room before it is built, at BUILD(k)

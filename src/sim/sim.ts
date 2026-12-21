@@ -7,11 +7,12 @@ import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 import { ACTS, markActs } from './acts.ts';
 
-/** The shopper refreshes the worst held-out set once its leak × its share of the lab's progress passes this. */
-export const REFRESH_AT = 0.04;
+/** The shopper refreshes the most leaked held-out set (worstLeak) once its leak passes this. */
+export const REFRESH_AT = 0.15;
 // which wage each hire pays (for the wage check before hiring)
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
-export function shop(s: State) {
+/** One shopping visit. `never`: purchase ids this player never makes (a scenario's player who ignores the evals office: ['refresh']). */
+export function shop(s: State, never?: string[]) {
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
@@ -19,9 +20,9 @@ export function shop(s: State) {
     if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break; // save up for the Machine
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
-    // the evals division: refresh the held-out set that over-reports the most of the lab's progress, once it matters
-    if (s.rooms.evals && s.fresh < 0) { const k = L.worstLeak(s, G), d = k >= 0 ? G.sd[k] : null;
-      if (d && G.realRate.gt(0) && s.leak[k] * d.realRate.div(G.realRate).toNumber() > REFRESH_AT) consider(L.costOf(s, 'refresh', k).mul(0.3), () => L.buy(s, 'refresh', k)); }
+    // the evals division: order a fresh set for the most leaked held-out set, once it matters (several a visit: the office writes them in turn)
+    if (s.rooms.evals && !never?.includes('refresh')) { const k = L.worstLeak(s, G);
+      if (k >= 0 && s.leak[k] > REFRESH_AT) consider(L.costOf(s, 'refresh', k).mul(0.3), () => L.buy(s, 'refresh', k)); }
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider(L.autoCost(x) * 0.4, () => L.doAuto(s, k));

@@ -270,6 +270,20 @@ Scripted pass at 390×844 on the 190 minute save (seed 1), bench closed: a refre
 ![Stats names the leak](playtests/img/briefA-stats.png)
 ![The "mostly" ending names the leak](playtests/img/briefA-ending.png)
 
+### Founder play review of 21 Dec, 18:11: brief F′, evals with stakes (21 Dec 2026)
+
+Sims first, then a scripted pass at 390×844 on the 175 and 245 minute saves (seed 1, `node src/sim/state.ts`): the evals sheet opened, three sets ordered from it, Stats.
+
+- Found before the change: what decides the ending is `realShare()` (the run share less the pass-rate penalty) against 85%. The leak entered only by diluting the run share (a leaked set's over-report was in the denominator), at most 20% × the leak × the share of the run after the evals beat: casual with its sets left leaking ended at 84% (the `12` guard), but idle and active at 88% to 89%, honest. So a player who ignored the office could still end honest, as the founder did at 90%. And `worstLeak()` weighed leak × the room's share of progress, so Mazes was "worst" at 28% beside six sets at 85%, and the sims refreshed Mazes almost every time.
+- Now (seed 1, refresh / never): idle 88.9% honest / 79.1% mostly, casual 87.5% / 74.1%, active 94.9% / 78.6%. The cheater and careless stay fooled (81.7%, 77.2%, with 29 and 52 audits).
+- Round 9 must-fix 2 folded in: each row now ends "A fresh set gives back N honesty points" (EVALS.rec × its leak ÷ the sets); the rows add up to the "off honesty now" box, so the worst row is the largest. Seen: Protein folding at 14% gives back 1.0 points, Mazes at 2% 0.1; the 15 s price reads $88.0B at 175 minutes.
+- Holds: the rows differ in one look. Arithmetic, Block towers and Code repair say "A famous test: leaks fast", Protein folding and Abstraction "Kept private: leaks slowly"; "worst" sits over the price of the most leaked set by % (seen: Protein folding at 14% while Circuits at 29% was on its way and Drawing at 28% being written). Ordering three sets marks them "ordered · 2nd, 3rd, 4th" in the same boxes; no row moves (checked by box, before and after). Each row's text is two lines at most. The price reads $88.0B at 175 minutes (15 s of income, +5.9B/s) and $1.30Qi at 245.
+- Seen, left: the sheet's rows are tall for one line of text (the shared `.up` row height); ten rows need a scroll at 245 minutes. A shorter row for this sheet is a visuals job.
+
+![The evals sheet at 175 minutes: rows that differ, "worst" by %](playtests/img/briefF-sheet.png)
+![Three sets ordered, written in turn](playtests/img/briefF-ordered.png)
+![After the Machine: ten sets, priced by the lab](playtests/img/briefF-sheet-245.png)
+
 ### Founder brief D: round 8 lab fixes (21 Dec 2026)
 
 Scripted pass at 390×844 on the 90, 160, 190 and 240 minute saves (seed 1).

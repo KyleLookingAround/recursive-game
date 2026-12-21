@@ -1367,6 +1367,9 @@ async def evals_office(browser, saves):
     lab = await room_rect(p, 'evals')
     if inside(lab, await p.ev(VISIBLE), 0) and await p.ev("()=>!__g().cam.user"):
         out.append('evals office: the home view pulls the camera across the road to the evals office')
+    for _ in range(30):  # start with the office idle: a set the save is writing, or has ordered, is written first
+        if await p.ev("()=>__g().s.fresh<0&&!(__g().s.queue||[]).length"): break
+        await p.step(600)
     await p.ev("()=>openRoom('evals')"); await p.step(20)
     rows = "()=>[...document.querySelectorAll('#sheet .up')].map(b=>{const r=b.getBoundingClientRect();return [r.top,r.height]})"
     before = await p.ev(rows)
@@ -1378,6 +1381,16 @@ async def evals_office(browser, saves):
         if [[round(a) for a in r] for r in before] != [[round(a) for a in r] for r in after]: out.append(f'evals office: the sheet rows moved on a refresh ({before} -> {after})')
         await p.ev("()=>closeSheet()")
         if await p.ev("()=>__g().s.fresh") != k: out.append(f'evals office: the refresh did not start for room {k}')
+        # a second set ordered while the first is written waits its turn, and its row says so without moving (brief F')
+        await p.ev("()=>openRoom('evals')"); await p.step(20)
+        k2 = await p.ev("()=>{const b=[...document.querySelectorAll('#sheet button.up')].find(b=>!b.disabled&&b.dataset.u.startsWith('refresh'));if(!b)return null;b.click();return +b.dataset.u.split('@')[1]}")
+        await p.step(20)
+        if k2 is None: out.append('evals office: no second set could be ordered while one is written')
+        else:
+            if await p.ev("()=>__g().s.queue") != [k2]: out.append(f'evals office: the second set ordered is not queued ({await p.ev("()=>__g().s.queue")})')
+            if 'ordered' not in await p.ev(f"()=>document.getElementById('uc_refresh@{k2}')?.textContent||''"): out.append('evals office: an ordered set\'s row does not say "ordered"')
+            if [[round(a) for a in r] for r in before] != [[round(a) for a in r] for r in await p.ev(rows)]: out.append('evals office: the sheet rows moved when a second set was ordered')
+        await p.ev("()=>closeSheet()")
         out += await carried(p, k, 'evals office')
     # an event's refresh (the heldOut effect) goes through the same courier: nothing clears until the set arrives
     s0 = await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e15);s.rv.events=true;return 1}")
