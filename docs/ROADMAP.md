@@ -131,6 +131,11 @@ From `docs/playtests/round5-summary.md`:
 - **Pacing:** unchanged (`docs/BALANCE.md`).
 - **Left:** which set to refresh is still rarely a choice (review follow-up 2; brief F waits for round 9).
 
+## Founder's play review of 21 Dec, 18:11: brief I (UI)
+
+- **I, disabled buttons say why (done):** `autoLabel`, `siteLabel`, and "needs" on upgrade and refresh rows (`panels.ts`). Guard: `WHY` and `why_disabled` in `tests/ui_check.py`.
+- **Pacing:** unchanged.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

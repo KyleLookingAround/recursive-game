@@ -101,6 +101,22 @@ HEADER = r"""() => { const b = document.getElementById('bench'); if (b.classList
 
 HUD = ['.top', '#resbar', '#track', '#log', '.lab', '#bench']  # .lab holds Crunch and the bank
 
+# Principle 4: a button that cannot be pressed says why; it never shows a price it will not take. A disabled button in
+# a sheet whose label is only a name and a price fails: an upgrade row needs a reason line in its price cell (a <small>:
+# "needs", "after this one", "no spare compute") or a reason under its name (.why), or no price at all ("full", "fresh");
+# a big button needs its reason in its own words ("Needs $60", "Not yet · opens soon", "Being built").
+WHY = r"""() => { const out = [];
+  for (const b of document.querySelectorAll('#sheet button:disabled')) {
+    if (!b.getClientRects().length || b.closest('.hid') || b.classList.contains('x')) continue;
+    const txt = e => (e ? e.textContent : '').replace(/\s+/g, ' ').trim(), all = txt(b);
+    if (b.classList.contains('up')) {
+      const c = b.querySelector('.c'), why = b.querySelector('.why');
+      if (!/\$/.test(txt(c)) || (c && txt(c.querySelector('small'))) || txt(why)) continue;
+    } else if (!/\$/.test(all) || /^(needs|not yet|being built|built)\b/i.test(all)) continue;
+    out.push('disabled button "' + all.slice(0, 60) + '" shows a price but not why it cannot be pressed');
+  }
+  return out; }"""
+
 
 # Before the virtual clock: keep the real clock (for frame times) and record canvas text while __crec is set,
 # with its box in device pixels and the rectangle it was clipped to, if any.
@@ -247,6 +263,7 @@ async def scene(browser, url, name, save):
                 await p.ev(f"()=>{{{'openSite' if site else 'openRoom'}('{rid}')}}")
                 await p.step(4)
                 problems += [f'{name} sheet {rid}: {m}' for m in await p.ev(CLIP, ['#sheet'])]
+                problems += [f'{name} sheet {rid}: {m}' for m in await p.ev(WHY)]
                 before = await p.ev(BOXES)
                 await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e300);}")  # money is a Decimal: make one from its class
                 await p.step(14)
@@ -1206,6 +1223,41 @@ async def grad_row(browser, saves):
     return out
 
 
+async def why_disabled(browser, saves):
+    """Principle 4 on the founder's three cases (play review 21 Dec, 18:11): Automate held by the reveal pacing with
+    the bar full and money in hand, a plot not yet open, and a plot being built. Each says why, in the same box."""
+    out = []
+    p = await open_page(browser, None, None, False)
+    # minute 7: a server room and a rack, the Mazes bar full, money for it, but the 'auto' beat not yet released
+    hold = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rooms.servers=1;s.racks=Math.max(1,s.racks);s.st[0].T=N(40);s.c=N(1e4);s.rv.auto=false;s.rv.build1=false;s.rv.last=s.t}"
+    await p.ev(hold); await p.step(2); await p.ev(hold)
+    await p.ev("()=>openRoom('s0')"); await p.step(4)
+    a = await p.ev("()=>{const b=document.getElementById('aBtn');return b&&{t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
+    if not a: out.append('why: the Mazes sheet has no automate button')
+    else:
+        if not a['dis'] or not a['t'].startswith('Not yet'): out.append(f"why: Automate held by the pacing reads {a['t']!r} (disabled {a['dis']})")
+        out += [f'why: Mazes: {m}' for m in await p.ev(WHY)]
+        await p.ev("()=>{const s=__g().s;s.rv.auto=true}"); await p.step(30)
+        b = await p.ev("()=>{const b=document.getElementById('aBtn');return {t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
+        if b['dis'] or not b['t'].startswith('Automate'): out.append(f"why: released, Automate reads {b['t']!r} (disabled {b['dis']})")
+        if b['box'] != a['box']: out.append(f"why: the automate button moved when its reason changed ({a['box']} -> {b['box']})")
+    await p.ev("()=>closeSheet()"); await p.ev(hold); await p.step(2)
+    # Sorting's plot before its beat, then while it is being built
+    await p.ev("()=>openSite('s1')"); await p.step(4)
+    t = await p.ev("()=>{const b=document.getElementById('siteBtn');return [b.textContent,b.disabled]}")
+    if t != ['Not yet · opens soon', True]: out.append(f'why: a plot not yet open reads {t}')
+    await p.ev("()=>{const s=__g().s;s.rv.build1=true}"); await p.step(30)
+    t = await p.ev("()=>{const b=document.getElementById('siteBtn');return [b.textContent,b.disabled]}")
+    if not t[0].startswith('Build it') or t[1]: out.append(f'why: an open plot with the money reads {t}')
+    await p.ev("()=>{const s=__g().s;s.st[1].built=true}"); await p.step(30)
+    t = await p.ev("()=>{const b=document.getElementById('siteBtn');return [b.textContent,b.disabled]}")
+    if not t[1] or 'Build it' in t[0]: out.append(f'why: a built plot reads {t}')
+    out += [f'why: plot: {m}' for m in await p.ev(WHY)]
+    await p.ctx.close()
+    print('ui why       ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*10)/10)}"
 PUT_AWAY = "()=>{for(let i=0;i<5;i++){const b=document.getElementById('mOk');if(b)b.click();else closeSheet();}}"
 
@@ -1628,7 +1680,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, evals_office, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, evals_office, why_disabled, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

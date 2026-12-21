@@ -236,3 +236,13 @@ Scripted pass at 390×844 on the 190 minute save (seed 1), bench closed: a refre
 ![The evals sheet: three-line intro, a set on its way](playtests/img/briefA-sheet.png)
 ![Stats names the leak](playtests/img/briefA-stats.png)
 ![The "mostly" ending names the leak](playtests/img/briefA-ending.png)
+
+### Founder's play review of 21 Dec, 18:11: brief I (21 Dec 2026)
+
+Scripted pass at 390×844 on a fresh game held at minute 7 (Mazes' bar full, $2K, the Automate beat not yet released), the 6, 12 and 50 minute saves (seed 1), bench open and closed.
+
+- **I, disabled buttons say why.** Held by the one-new-thing pacing, Automate reads "Not yet · opens soon" in the same box, then "Automate · $60" once the beat is released; a plot not yet open reads the same; a plot that has just been built reads "Being built" (then "Built"), never "Build it · $…". An upgrade row short of money shows "needs" above its price; so do the evals office's refresh rows. `ui_check` (`WHY` in every scene's sheets, and `why_disabled`) fails on any disabled sheet button whose label is only a name and a price.
+
+![Automate held by the pacing says so](playtests/img/briefI-automate-held.png)
+![Upgrade rows short of money say "needs"](playtests/img/briefI-needs.png)
+![A plot not yet open](playtests/img/briefI-plot-not-yet.png)
