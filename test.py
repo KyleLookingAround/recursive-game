@@ -501,6 +501,42 @@ async def play_modes(browser, url, saves):
     return not errors
 
 
+MACHINE_RUN = {'minute': 166, 'real_s': 900}  # the founder's ×20 session (review of 21 Dec, 20:00), and a real-time cap
+
+
+async def shop_priority(browser, url):
+    """The priority shopper reaches the Machine (the founder's ×20 session from 166 min stalled: cheapest-first bought
+    AI agents forever and never automated). From the 166 minute save, on an unlimited bank at ×20, shop(priority=True)
+    and play() take turns until the Machine is built, within MACHINE_RUN['real_s'] real seconds."""
+    import time
+    save = sh('node', STATE, str(MACHINE_RUN['minute'])).strip()
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(1500)
+    h = helpers_for(page)
+    await h['bank'](keep=True)
+    t0, bought, st = time.time(), 0, {}
+    while time.time() - t0 < MACHINE_RUN['real_s']:
+        if (await h['speed'](20))['speed'] != 20:
+            errors.append('speed(20) did not take'); break
+        bought += len(await h['shop'](priority=True))
+        await h['play'](8, gap=2000)
+        st = await page.evaluate("()=>{const s=__g().s;return {t:s.t,machine:s.machine,auto:s.st.map(x=>x.auto).join('')}}")
+        if st['machine']: break
+    if not st.get('machine'):
+        errors.append(f"no Machine after {time.time() - t0:.0f} s real ({st.get('t', 0) / 60:.0f} game min, automation {st.get('auto')}, {bought} buys)")
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f"shop       priority shopper reaches the Machine from {MACHINE_RUN['minute']} min at ×20 ({st.get('t', 0) / 60:.0f} min)  {status}")
+    return not errors
+
+
 async def ending_kept(browser, url, save):
     """No playtest helper closes the ending (the founder missed it live, review of 21 Dec, 18:11): with the ending up,
     shop() opens no sheet over it, speed() taps nothing, and play() stops and returns its title, leaving it up."""
@@ -689,6 +725,7 @@ async def main():
                 smoke += [lambda save=save, f=f: f(browser, url, save) for f in (save_codes, banked, caught, stats_rows)]
                 smoke.append(lambda save=save: import_quiet(browser, url, save, saves[200]))
                 smoke.append(lambda: play_modes(browser, url, saves))
+                smoke.append(lambda: shop_priority(browser, url))
         smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)

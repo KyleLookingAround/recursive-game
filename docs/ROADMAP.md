@@ -176,6 +176,8 @@ Ideas and founder's calls:
 - **Done:** `short` on the data, energy and water beats (`BEATS` in `src/sim/logic.ts`); `revealStep` releases one at once while its shortage holds; `shortages()` waits for each kind's gauge beat. Guard: `tests/shortbeats.test.ts`.
 - **Left:** two shortages from one shopping visit open two beats together (casual seed 2, 20.0 min); one at a time would delay the second plot by a gap.
 
+- The playtest shopper can save up: `shop(priority=True)` buys plots, automation, the Machine and graduation before cheap items, and a smoke test holds it to reaching the Machine from the 166 min save.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.
