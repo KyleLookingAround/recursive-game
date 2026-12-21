@@ -67,6 +67,13 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 
 - Done after the first Actions deploy from `main`: the root `index.html`, its copy step in `npm run build` and CI's staleness check are gone; `/index.html` and `dist/` are git-ignored (the leading slash keeps `src/index.html` tracked).
 
+### Rooms as data (founder brief 3, 21 Dec 2026)
+
+- Training rooms are `content/rooms.json` (typed in `src/data/types.ts`, loaded and checked by `src/data/rooms.ts`): id, bench task, wall-screen drawer key, plot, loop numbers and graduation, plus the other rooms' plots. A room's index is its place in the list, derived in one place (`siteId`/`siteK`, `roomIndex`, `GRAD_K`); `NS` is the list's length. `LAY` comes from the data (`floorPlan()` keeps the old drawing order).
+- Save v14 (stations carry their room `id`); older saves are refused calmly and the page starts a fresh game (`OLDEST_SAVE`, used by `loadSave()`). Fixtures refreshed; `tests/saves-old/v13-90m.json` guards the fresh start. A save gets stations for rooms added since.
+- A ninth room is a data entry plus a wall-screen drawer: `tests/rooms.test.ts` (rules) and `ui rooms` in `tests/ui_check.py` (the page, through the `src/ui/testrooms.ts` hook) build, run and draw a test-only room.
+- Pacing tables, every sim output (seeds 1 to 3, reveals, opening, keep-going, `state.ts` saves) and all nine goldens are identical to before.
+
 ## Requests
 
 1. **Visuals: carry every glyph the page draws in its own fonts.** Extend the `unicode-range` and subsets in `src/fonts/` (or add a small symbol font) to cover `→ ✕ ∞ ⤢ −` and whatever else falls back, and avoid emoji in drawn text. Then re-accept the goldens once, and CI no longer depends on the runner's fonts.

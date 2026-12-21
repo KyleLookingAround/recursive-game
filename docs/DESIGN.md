@@ -42,7 +42,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `tools/rules.py` | The rules check (see Gotchas). `test.py` runs it first. |
 | `src/sim/sim.ts` | Headless balance sim. `node src/sim/sim.ts` (or `npm run sim`) runs the four player profiles; `node src/sim/sim.ts idle` runs one. `--seed N` picks the seed (default 1); the same seed prints the same table. `--json` prints machine-readable results. |
 | `src/sim/state.ts` | `node src/sim/state.ts <minutes> [--seed N]` prints a save at that point in a sim run. Use it for screenshot tests. |
-| `tests/*.test.ts` | Node's test runner (`node --test tests/*.test.ts`). `saves.test.ts` loads every fixture save in `tests/saves/` through `upgrade()`; `content.test.ts` checks every `content/*.json` against `src/data/types.ts`. |
+| `tests/*.test.ts` | Node's test runner (`node --test tests/*.test.ts`). `saves.test.ts` loads every fixture save in `tests/saves/` through `upgrade()`; `content.test.ts` checks every `content/*.json` against `src/data/types.ts`; `rooms.test.ts` adds a test-only ninth room and builds, runs and saves it. |
 | `package.json`, `tsconfig.json`, `vite.config.ts` | Scripts (`npm run check` is the strict type check), TypeScript settings, and the Vite build. `src/types/node.d.ts` declares the few Node APIs used, so no extra type package is needed. |
 | `index.html` | The build output (a copy of `dist/index.html`), committed because GitHub Pages serves it until its source is switched to the Pages workflow. Never edit it. |
 | `.github/workflows/pages.yml` | Builds with Vite and deploys `dist/` to GitHub Pages from `main`, once the repo's Pages source is "GitHub Actions". |
@@ -71,6 +71,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
 | `report.ts` | `reportErr`: every catch around game code logs through it (once per message, `console.error`), so the browser checks fail |
+| `testrooms.ts` | test hook, imported first by `src/main.ts`: under `window.__test`, extra rooms (`window.__rooms`) and wall-screen drawers (`window.__screens`) join before the rules load |
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 

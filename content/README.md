@@ -112,6 +112,8 @@ Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task
 
 `facilities` holds the plots of the other rooms (office, grading office, server room and the rest) in drawing order; each training room's plot draws before the first facility after it in reading order. No two plots overlap.
 
+**A ninth room** is an entry here (with an id added to `TRAINING_ROOMS` if it's new), a bench task in `src/ui/tasks/` if none fits, and a wall-screen drawer in `src/ui/screens.ts` if none fits. `tests/rooms.test.ts` and `ui rooms` in `tests/ui_check.py` build, run and draw a test-only ninth room this way.
+
 ## notes.json
 
 ```json
