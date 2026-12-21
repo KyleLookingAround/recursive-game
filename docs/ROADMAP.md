@@ -97,6 +97,7 @@ From `docs/playtests/round5-summary.md`:
 
 - **Done:** casual, active, the cheater and the careless player graduate each room once they can afford it, at the start of a shopping visit, after builds and the Machine (`graduateShop()` in `src/sim/sim.ts`). Idle stays the baseline that never graduates. Every profile's graduation times print in `test.py --sims`, in `node src/sim/sim.ts` (`grads k@min`) and in the `--reveals` log. Pacing: casual seeds 1 and 2 end 1 min later (265 → 266), everything else unchanged.
 - **What it shows:** no room reaches its graduation depth before the Machine, so every graduation lands after it, in the sprint. Casual seed 1: Mazes 240, then Sorting, Arithmetic, Block towers and Code repair together at 250, Circuits, Protein folding, Drawing and Abstraction at 260 (GPU kernels never; ending 266). Active seed 1: ten rooms from 191 to 213 min. This is the input to brief 5.
+- **Brief 5's guard, as a target:** on branch `balance-grad-spacing-target` only, one commit on top of brief 2: `test.py --sims` fails if casual or active graduate two rooms under 3 min apart. It fails now (casual: four at one visit, twice per seed; active: most gaps 0 to 2.5 min; 39 pairs on seeds 1 to 3), so it stays off the green branch until brief 5 spreads the graduations; merge it with that fix.
 
 ## Backlog (rough priority)
 
