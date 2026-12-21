@@ -28,7 +28,7 @@ import { drawFibre, fibreState, stepFibre } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, rainState, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
-import { drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, gradState, stepGrad } from './graduation.ts';
+import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[19.5,39.6],[19.3,42.9],[19.6,36.5]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
@@ -158,8 +158,10 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   placeToast(W,H,Hv);
   if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
   $('zFit').classList.toggle('on',!!cam.user);
+  // the Mazes zoom: the camera glides into the sub-lab and the small lab fades up over the window (graduation.ts)
+  const Z=stepSub(dt);let zs=cam.s,zx=cam.x,zy=cam.y;if(Z>0){const q=subCam(Z,cam,W,free.top,free.bottom);zs=q.s;zx=q.x;zy=q.y;}subBack(Z);
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
-  c.save();c.translate(view.x,view.y);c.scale(cam.s,cam.s);c.translate(-cam.x,-cam.y);
+  c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
   drawOutside(c,now,dt,G);
   // the building: floor, outer wall, corridors and empty plots waiting to be built
@@ -181,13 +183,17 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));drawGradFx(c);
   c.restore();
   drawRain(c,G,dt,CW,CH,cam,view);drawHeatCast(c,G,CW,CH); // over everything, rain fainter over the roof
+  if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
   }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
 export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=6/cam.s;let best: Visible | null=null,bd=1e9;
   if(hallAt(wx,wy,m)>=0)return HALL_TAP; // a data hall opens the servers sheet
   visibleRooms().forEach(v=>{const L=LAY[v.id],x0=L.x*TS,y0=L.y*TS,x1=(L.x+L.w)*TS,y1=(L.y+L.h)*TS;const dx=Math.max(x0-wx,0,wx-x1),dy=Math.max(y0-wy,0,wy-y1),d=Math.hypot(dx,dy);if(d<=m&&d<bd){bd=d;best=v;}});return best as Visible | null;}
-export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
+export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
+  if(subOpen()){lastTap=now;closeSub();return;} // a tap anywhere on the map zooms back out of the sub-lab
+  {const r=$('lab').getBoundingClientRect();if(subAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,8/cam.s)){lastTap=now;openSub();buzz(8);return;}}
+  const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 lc.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,lpos(e));try{lc.setPointerCapture(e.pointerId);}catch(_){}
@@ -197,14 +203,18 @@ lc.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=l
   if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     zoomAt(d/Math.max(1,pinch.d),m[0],m[1]);cam.ux-=(m[0]-pinch.m[0])/cam.ts;cam.uy-=(m[1]-pinch.m[1])/cam.ts;clampCam();snapCam();pinch={d,m};return;}
   if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>14)drag.moved=true;
-  if(drag.moved){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}cam.ux-=(p[0]-drag.last[0])/cam.ts;cam.uy-=(p[1]-drag.last[1])/cam.ts;clampCam();snapCam();}drag.last=p;});
+  if(drag.moved&&!subOpen()){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}cam.ux-=(p[0]-drag.last[0])/cam.ts;cam.uy-=(p[1]-drag.last[1])/cam.ts;clampCam();snapCam();}drag.last=p;});
 export function endPtr(e: PointerEvent,cancel?: boolean){const was=ptrs.size;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
   if(was===1&&drag&&!drag.moved&&!drag.multi)tapAt(drag.x,drag.y);if(ptrs.size===0)drag=null;}
 lc.addEventListener('pointerup',e=>endPtr(e));lc.addEventListener('pointercancel',e=>endPtr(e,true));
 lc.addEventListener('click',e=>{if(!drag)tapAt(e.clientX,e.clientY);});
-lc.addEventListener('wheel',e=>{e.preventDefault();const p=lpos(e);zoomAt(Math.exp(-e.deltaY*.0015),p[0],p[1]);},{passive:false});
+lc.addEventListener('wheel',e=>{e.preventDefault();if(subOpen())return;const p=lpos(e);zoomAt(Math.exp(-e.deltaY*.0015),p[0],p[1]);},{passive:false});
 $('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
 $('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
 $('zFit').onclick=()=>{cam.user=0;};
+/** The back button over the sub-lab: shown while zoomed in, at the top of the free window. */
+const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);};
+function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__lay=LAY;W.__gradMap=gradState;}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__lay=LAY;W.__gradMap=gradState;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

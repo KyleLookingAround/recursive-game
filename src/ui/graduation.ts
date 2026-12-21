@@ -4,7 +4,7 @@
 // When a room graduates while the player watches, a spark leaves the room's wall screen for the plot and the thing
 // builds up under a scan line (about 2.4 s); then it is calm, moving only with a cause (data on the conveyor, a build
 // for the crane, power for the fab, water for the wet lab). Loaded saves show what has graduated, without the show.
-import { NS } from '../sim/logic.ts';
+import { NS, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -14,10 +14,12 @@ import type { Plot } from './layout.ts';
 import { LINE_X } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
 import { toast } from './modals.ts';
-import { pop } from './people.ts';
-import { buildFx, mon } from './rooms.ts';
+import { drawPerson, pop } from './people.ts';
+import type { Person } from './people.ts';
+import { buildFx, desk, mon } from './rooms.ts';
 import type { State } from '../sim/logic.ts';
-import { s } from './state.ts';
+import { cosmetic, s } from './state.ts';
+import { TK, genTask } from './tasks/index.ts';
 
 /** Each room's graduated thing, on its plot (tiles), reserved from the start. */
 export const GPLOT: Plot[] = [
@@ -207,3 +209,72 @@ export function drawGradFx(c: Ctx) {
 /** For checks: which things stand, which show is running, and each plot (tiles). */
 export function gradState() { return { shown: Array.from(shown), fx: Array.from(fx), drawn: Array.from(drawn), plots: GPLOT.map(p => [p.x, p.y, p.w, p.h]) }; }
 
+/* ---- the Mazes zoom: a lab inside the lab (R13.3) ----
+   Tapping the sub-lab on the Mazes screen (or "look inside" on the room's sheet) zooms the camera into it, and the
+   small lab fades up in the map window: one training room whose wall screen runs its own mazes, the bench next door,
+   two people between them, and its numbers from derive(s).sub. The HUD and the bench keep their slots; tapping the
+   map or "back to the lab" zooms out again. */
+const zoom = { want: false, t: 0 };
+const subMon: { x: any; t: number; hold: number } = { x: null, t: 0, hold: 0 };
+const ZOOM_S = .5; // seconds in or out
+export function openSub() { if (!(s.grad && s.grad[0]) || !s.st[0].built) return false; zoom.want = true; return true; }
+export function closeSub() { zoom.want = false; }
+export const subOpen = () => zoom.want;
+/** Ease the zoom; returns how far in it is (0..1, eased). */
+export function stepSub(dt: number) {
+  if (zoom.want && !(s.grad && s.grad[0])) zoom.want = false;
+  zoom.t = Math.max(0, Math.min(1, zoom.t + (zoom.want ? dt : -dt) / ZOOM_S));
+  const e = zoom.t; return e * e * (3 - 2 * e);
+}
+/** The sub-lab's rectangle on the map (world px) and whether a world point taps it. */
+export function subAt(wx: number, wy: number, m: number) { if (!(s.grad && s.grad[0]) || !shown[0]) return false; const p = GPLOT[0];
+  return wx >= p.x * TS - m && wx <= (p.x + p.w) * TS + m && wy >= p.y * TS - m && wy <= (p.y + p.h) * TS + m; }
+/** The camera while zooming: the sub-lab's centre glides to the middle of the free window as the scale grows. */
+export function subCam(e: number, cam: { x: number; y: number; s: number }, W: number, top: number, bottom: number) {
+  const p = GPLOT[0], cx = (p.x + p.w / 2) * TS, cy = (p.y + p.h / 2) * TS, Zs = Math.max(cam.s, (W - 24) / (p.w * TS));
+  const sc = cam.s * Math.pow(Zs / cam.s, e), px = ((cx - cam.x) * cam.s) * (1 - e) + (W / 2) * e, py = ((cy - cam.y) * cam.s) * (1 - e) + ((top + bottom) / 2) * e;
+  return { s: sc, x: cx - px / sc, y: cy - py / sc };
+}
+/** The box the zoomed view draws in (canvas px), for the back button and checks. */
+export const subBox = { x: 0, y: 0, w: 0, h: 0 };
+const fakePeople: Person[] = [0, 1].map(i => ({ role: 'res', room: 'sub', spot: i, skin: i ? COL.skin2 : COL.skin4, hair: i ? COL.walnut : COL.hairDark, x: 0, y: 0, path: [], state: 'walk', bob: i * 2 } as unknown as Person));
+/** Draw the sub-lab in the map window, faded up by a (0..1). */
+export function drawSub(c: Ctx, G: Derived, e: number, now: number, dt: number, vx: number, vy: number, W: number, top: number, bottom: number) {
+  const a = Math.max(0, Math.min(1, (e - .35) / .65)); if (a <= 0) return;
+  const X = vx + 10, Y = vy + top + 4, Wb = W - 20, Hb = Math.max(100, bottom - top - 8);
+  subBox.x = X; subBox.y = Y; subBox.w = Wb; subBox.h = Hb;
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = COL.void; c.fillRect(0, 0, W + 2 * vx, c.canvas.height); // the map goes dark around the small lab
+  c.strokeStyle = alpha('or', .55); c.lineWidth = 1; c.strokeRect(X + .5, Y + .5, Wb - 1, Hb - 1);
+  c.font = '500 11px "JetBrains Mono",monospace'; c.textAlign = 'right'; c.fillStyle = COL.or2; c.fillText('the lab inside mazes', X + Wb - 10, Y + 22);
+  // the small lab and its numbers (derive(s).sub): the lab over the numbers, or beside them when the bench leaves
+  // only a short window
+  const LW = 9.8 * TS, LH = 5.3 * TS, C0 = Y + 44, CH = Hb - 52, side = CH < 200, sub = G.sub;
+  const rows: [string, string][] = [['capability', fmt(sub.T)], [side ? 'grows' : 'improves itself', '+' + fmt(sub.rate) + '/s'], [side ? 'to Mazes' : 'flows up to Mazes', '+' + fmt(sub.up) + '/s']];
+  let u: number, lx: number, ly: number, nx0: number, nx1: number, ny: number;
+  if (side) { u = Math.max(.4, Math.min((CH - 4) / LH, (Wb * .5) / LW)); lx = X + 12; ly = C0 + Math.max(0, (CH - LH * u) / 2); nx0 = lx + LW * u + 16; nx1 = X + Wb - 12; ny = C0 + Math.max(12, (CH - 34) / 2 + 4); }
+  else { const NB = 46; u = Math.max(.6, Math.min((Wb - 24) / LW, (CH - NB - 18) / LH)); ly = C0 + Math.max(0, (CH - (LH * u + 18 + NB)) / 2); lx = X + Wb / 2 - LW * u / 2; nx0 = X + 14; nx1 = X + Wb - 14; ny = ly + LH * u + 18 + 12; }
+  rows.forEach(([l, v], i) => { const y = ny + i * 17; c.textAlign = 'left'; c.fillStyle = COL.mu; c.font = '500 11px "JetBrains Mono",monospace'; c.fillText(l, nx0, y);
+    c.textAlign = 'right'; c.fillStyle = i === 2 ? COL.or2 : COL.tx; c.font = '600 12px "JetBrains Mono",monospace'; c.fillText(v, nx1, y); });
+  c.textAlign = 'left';
+  c.translate(lx, ly); c.scale(u, u);
+  c.fillStyle = COL.shell; c.fillRect(-6, -6, LW + 12, LH + 12); c.strokeStyle = COL.shellEdge; c.lineWidth = 2; c.strokeRect(-6, -6, LW + 12, LH + 12);
+  c.fillStyle = COL.corridor; c.fillRect(-4, 4.2 * TS, LW + 8, TS);
+  const room = (x: number, w: number, floor: string, name: string) => { const R0 = x * TS, Wr = w * TS, Hr = 4 * TS, dx = R0 + Wr / 2;
+    c.fillStyle = floor; c.fillRect(R0, 0, Wr, Hr); c.strokeStyle = COL.edge; c.lineWidth = 2; c.beginPath(); c.moveTo(dx + 10, Hr); c.lineTo(R0 + Wr, Hr); c.lineTo(R0 + Wr, 0); c.lineTo(R0, 0); c.lineTo(R0, Hr); c.lineTo(dx - 10, Hr); c.stroke();
+    c.font = FONT.label; c.fillStyle = COL.mu; c.fillText(name, R0 + 4, Hr - 4); };
+  room(0, 6.4, COL.floor, 'training room'); room(6.8, 3, COL.floorOffice, 'bench');
+  // the wall screen runs the sub-lab's own mazes, as good as its capability
+  const q = Math.max(.05, Math.min(.95, sub.T.add(1).log10() / 24));
+  if (!subMon.x || subMon.hold > 1.4) { subMon.x = cosmetic(() => genTask(0, { live: true, q, hack: false, sub: 1, loop: 0 })); subMon.t = 0; subMon.hold = 0; }
+  if (subMon.t < 1) subMon.t = Math.min(1, subMon.t + dt / 1.7); else subMon.hold += dt;
+  const sx = 8, sy = 6, sw = 6.4 * TS - 16, sh = TS * 1.95;
+  c.fillStyle = COL.screen; c.fillRect(sx, sy, sw, sh); c.strokeStyle = COL.rule; c.lineWidth = 1.2; c.strokeRect(sx, sy, sw, sh);
+  c.save(); c.beginPath(); c.rect(sx + 1, sy + 1, sw - 2, sh - 2); c.clip(); TK[0].draw(subMon.x, c, { x: sx + 3, y: sy + 3, w: sw - 6, h: sh - 6 }, subMon.t, false); c.restore();
+  for (let i = 0; i < 3; i++) desk(c, (1.3 + i * 1.9) * TS, 3.0 * TS, true, i === 0);
+  desk(c, 8.3 * TS, 2.4 * TS, true, true); c.font = FONT.small; c.fillStyle = COL.or2; c.fillText('real or hack?', 6.95 * TS, 1.1 * TS);
+  // two researchers: one carries a run from the room to the bench, the other walks back
+  for (let i = 0; i < 2; i++) { const p = fakePeople[i], f = (now / 7000 + i * .5) % 1, k = f < .5 ? f * 2 : 2 - f * 2;
+    p.x = 3.2 + (8.3 - 3.2) * k; p.y = 4.7; p.bob += dt * 8; p.carry = (f < .5) === !i ? 'paper' : null; drawPerson(c, p); }
+  c.restore();
+}

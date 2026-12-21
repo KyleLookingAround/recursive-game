@@ -27,7 +27,9 @@
 11. Graduation: a looping room's sheet has a graduate row that says the rules' `why` while the room can't graduate,
    the price and what it gives once it can, and keeps its box (and the sheet header's) through both and the press.
    Graduating puts what the room built on its plot, reserved from load, after a short show, with no camera move or
-   box moving; a save that has graduated shows it standing, without the show.
+   box moving; a save that has graduated shows it standing, without the show. Tapping the Mazes sub-lab zooms into
+   it: the small lab and its numbers fill the free window (no text cut or overlapping, a back button 44 px to the
+   finger), nothing in the page moves, and the back button or a tap zooms out to the camera it left.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -734,6 +736,45 @@ async def grad_map(browser, saves):
     return out
 
 
+async def grad_zoom(browser, saves):
+    """Tapping the graduated Mazes sub-lab opens a lab inside the lab, which closes cleanly, back to where it was."""
+    out = []
+    for bench in (False, True):
+        where = f'grad zoom (bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[200], bench)
+        await p.ev("()=>__gradReady(0)"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
+        await p.ev("()=>{openRoom('s0');document.getElementById('gBtn').click()}"); await p.step(240)
+        cam, boxes = await p.ev(CAM), await p.ev(BOXES)
+        pl = (await p.ev("()=>__gradMap()"))['plots'][0]
+        pt = await p.ev(ROOMRECT, {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]})
+        await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", pt); await p.step(60)
+        z = await p.ev("()=>__sub()")
+        if not z['open'] or not z['back']: out.append(f'{where}: tapping the sub-lab did not zoom into it ({z})')
+        vis = await p.ev(VISIBLE)
+        b = z['box']
+        if b[1] < vis[1] - 2 or b[1] + b[3] > vis[3] + 2: out.append(f'{where}: the sub-lab view {b} runs outside the visible lab {vis}')
+        texts = await p.ev(CANVAS_TEXT)
+        inner = [x for x in texts if x['c'] == 'lc' and x['b'][0] >= b[0] * 2 - 2 and x['b'][1] >= b[1] * 2 - 2 and x['b'][2] <= (b[0] + b[2]) * 2 + 2 and x['b'][3] <= (b[1] + b[3]) * 2 + 2]
+        if not any(x['t'] == 'capability' for x in inner): out.append(f'{where}: the sub-lab view does not show its numbers')
+        out += [f'{where}: {m}' for m in sorted(set(canvas_problems(inner)))]
+        out += [f'{where}: {m}' for m in await p.ev(TAPS, ['subBack'])]
+        out += [f'{where}: {m}' for m in await p.ev(CLIP, ['.lab'])]
+        out += [f'{where}: open: {d}' for d in diff(boxes, await p.ev(BOXES))]
+        # out by the back button, and in again and out by a tap on the map
+        await p.ev("()=>document.getElementById('subBack').click()"); await p.step(60)
+        z = await p.ev("()=>__sub()")
+        if z['open'] or z['back']: out.append(f'{where}: the back button did not zoom out ({z})')
+        await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", pt); await p.step(60)
+        await p.ev("()=>tapAt(195,600)"); await p.step(60)
+        if (await p.ev("()=>__sub()"))['open']: out.append(f'{where}: a tap on the map did not zoom out')
+        if await p.ev(CAM) != cam: out.append(f'{where}: the camera did not come back {cam} -> {await p.ev(CAM)}')
+        out += [f'{where}: closed: {d}' for d in diff(boxes, await p.ev(BOXES))]
+        if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'{where}: a sheet opened behind the zoom')
+        await p.ctx.close()
+    print('ui grad zoom ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -774,6 +815,7 @@ async def run(browser, url=None):
     problems += await bench_styles(browser, saves)
     problems += await grad_row(browser, saves)
     problems += await grad_map(browser, saves)
+    problems += await grad_zoom(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]

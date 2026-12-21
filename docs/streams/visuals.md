@@ -257,6 +257,21 @@ of the campus, seen by panning. Do not bring trains into the lab view.
   once. Hook: `__gradMap()` (shown, show time, drawn this frame, plots).
   Shots: `sketches/shots/grad-show-fab.png` (the spark leaving Circuits), `grad-fab.png`, `grad-map-all.png`
   (every room graduated), `grad-sublab-inset.png`, `grad-wetlab-crane.png`.
+- **The Mazes zoom** (`openSub`, `drawSub` in `graduation.ts`): tapping the sub-lab on the Mazes screen, or "look
+  inside" on Mazes' graduated row, is a camera move: the camera glides into the sub-lab (0.5 s) while the map goes
+  dark and the small lab fades up in the free part of the window: a training room whose wall screen runs its own
+  mazes (the real maze task, plain, as good as `log10(sub.T)` says), the bench next door ("real or hack?"), and two
+  researchers carrying runs between them; under it, from `derive(s).sub`: capability (`T`), what it improves itself
+  by (`rate`) and what flows up to Mazes (`up`). With the bench open the window is short, so the lab sits beside
+  its numbers. The HUD and the bench keep their slots. "Back to the lab" (top left of the window, 46 px to the
+  finger), a tap anywhere on the map or Escape zooms out to the camera it left; panning and the wheel do nothing
+  while zoomed in.
+- `ui_check` (`ui grad zoom`, bench open and closed): tapping the graduated sub-lab zooms in, with the back button
+  shown, the view inside the visible lab, its numbers drawn, no canvas text in it cut or overlapping, the back button
+  answering 44 px and no page box moving; the back button zooms out, and a tap on the map zooms out after tapping in
+  again, with the camera back where it was and no sheet opened. Hook: `__sub()` (open, box, back shown).
+  Shots: `sketches/shots/grad-row-look-inside.png`, `grad-zoom-in.png` (mid-move), `grad-zoom-open.png`,
+  `grad-zoom-bench.png` (bench open).
 
 ### Finding: frame spikes
 
@@ -306,12 +321,20 @@ your call). Nothing else is needed on the page.
 Balance made weather a rule (`weather(s)`, `G.rain`, `G.rainL`, `G.heat`, `G.heatLoss`, `s.tanker`); the map draws it
 ("Weather from the rules" above).
 
-### V5. Graduated rooms (balance)
+### V5. Graduated rooms (balance): answered by R13
 
-Waiting on the graduation rule (OWNER-IDEAS 6, ROOM-LOOPS.md). To draw the zoom into a graduated room (a small lab
+Drawn ("Graduation on screen" above); the nested sub-lab is V6. The original request: waiting on the graduation rule (OWNER-IDEAS 6, ROOM-LOOPS.md). To draw the zoom into a graduated room (a small lab
 inside it, drawn like the player's own), the page needs `graduated(s): number[]` (rooms whose loop has left the
 room) and, per graduated room, what its inner lab holds (rooms built, people, a level) so the drawing has a cause.
 Weather has landed and is drawn (R14); graduation is not yet.
+
+### V6. The sub-lab's own contents (balance, after R13)
+
+The Mazes zoom draws one training room, the bench and two researchers as fixed scenery, with only the numbers from
+`derive(s).sub` (`T`, `rate`, `up`). When the sub-lab becomes a nested `State` (`s.sub[0]`, ROOM-LOOPS.md), the page
+will draw its people, desks and wall screen from it instead (researchers hired, agents, its level, its runs' real
+share), and its bench cards can come up in the bench while zoomed in. Until then nothing there has a cause beyond
+the three numbers.
 
 ### V3. Data halls (balance, optional)
 
