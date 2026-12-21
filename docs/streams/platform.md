@@ -2,6 +2,88 @@
 
 Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `src/ui/savecode.ts`, `src/ui/bank.ts` (new), `src/ui/report.ts` (new), the head of `src/index.html`, `public/`, `vite.config.ts`, `package.json`, `tsconfig.json`, `.github/`, `test.py`, `tools/golden.py`, `tools/rules.py`, `tools/playtest/`, `tools/icons.py`, `tools/chrome.sh`, `tools/chrome-version`, `src/types/`, and the tests `tests/savecode.test.ts` and `tests/bank.test.ts`.
 
+## Fast CI, same checks (founder brief 1, 21 Dec 2026)
+
+### Sims at once
+
+- `balance()` in `test.py` builds every sim as its own process (`sim_jobs()`) and runs them all at once, at most one per CPU, slowest first (`run_all()`); the report is printed in the same order as before, line for line. The jobs: pacing for each profile on each seed (15), seed 1 once more (5), reveal gaps (3), the opening (3), each seed of each exploit guard (24, `tools/balance/run.ts --seed N`), the dead-purchase guard (1, `tools/balance/ban.ts`) and keep going for each profile on each seed (15).
+- **Seed 1 twice, not three times.** Before, pacing ran `sim.ts --seed 1 --json`, then the same-seed check ran `sim.ts --seed 1` twice more. Now `tools/balance/pacing.ts <profile> --seed N` plays the same `run()` once and prints the pacing row, every number of the table line and a SHA-256 of the whole final state; the same-seed check compares the pacing run of seed 1 with one more run. It compares more than the table did, with one repeat instead of two.
+- `python3 test.py --sims` starts the sims on a thread right after the rules check, so they run alongside the node tests, the build and the browser checks, and prints their report before the goldens. `python3 test.py --sims-only` runs only the sims (CI's sims job).
+- Results identical: the sims report (pacing rows, reveals, opening, guards, keep going, same seed) is byte-for-byte the same as before the change, and every other check line matches.
+
+### CI in three jobs
+
+`check.yml` was one job, everything in series: about 12 minutes on `main` (4:45 run: 11 min in "Tests and sims"), 15 with queueing. Now three jobs run at once, each with a time budget (`timeout-minutes`):
+
+```
+browser  10 min budget
+ type check, rules, build
+ test.py --no-golden
+sims      8 min budget
+ test.py --sims-only
+golden    6 min budget
+ golden.py (report-only)
+```
+
+The checks, before and after (the same set and count; only where they run changed):
+
+| Check | Before (one job) | After |
+|---|---|---|
+| Type check, rules, build (CI steps) | 3 | 3, browser |
+| test.py: rules, node tests, type check, build, icons | 5 | 5, browser |
+| Smoke: fresh game and saves at 6, 12, 90, 200 and 600 (keep going) min | 6 | 6, browser |
+| Save code, bank, caught, stats, prices ×2, honest end, offline | 8 | 8, browser |
+| `ui_check` (`ui fresh` to `ui frames`) | 27 | 27, browser |
+| Pacing rows (5 profiles × seeds 1 to 3) | 15 | 15, sims |
+| Reveal gaps, opening (seeds 1 to 3 each) | 6 | 6, sims |
+| Exploit guards (8 scenarios × 3 seeds) | 24 | 24, sims |
+| Keep going (5 profiles × 3 seeds) | 15 | 15, sims |
+| Same seed, same table | 1 | 1, sims |
+| Golden screens (report-only in CI) | 9 | 9, golden |
+| **Total** | **119** | **119** |
+
+The counts are on the commit before this work. Merged since, from other work (122 checks now): `ui rooms` (rooms as data) and `ui wall tag` (visuals) in `ui_check`, which also makes a 50-minute save and checks the mid-game camera (`camera_mid`, inside `ui camera`) and hint taps; `tests/variant.test.ts` among the node tests (the balance knobs); all in the browser job. `dead purchases` (`tools/balance/ban.ts --strict desks room:break`, founder brief 4) is one more sims process, in the sims job.
+
+`PYTHONUNBUFFERED=1` makes each check line appear as it finishes, so the log's timestamps show where the time goes. The golden job uploads `golden-output`; the browser job still uploads `test-output`.
+
+**Measured here** (4 CPUs, shared with other sessions, load 3 to 12, so these are upper bounds): the sims alone took 281 to 344 s under load 11 to 13 (7.5 CPU-minutes, about 2 minutes on four idle CPUs); the browser checks alone 450 s (7.5 min) under load 3, three quarters of it `ui_check`. Before the change the whole `test.py --sims` took 1075 s under load 8 to 14.
+
+**To confirm on the first real run:** the three jobs' times against their budgets (estimates from the old run's 11 minutes and the timings below: browser about 4 to 5, sims about 3, golden about 2), and that the whole run is under 12 minutes. If a job runs close to its budget, raise the budget a little and note it here; if one outgrows it, split it.
+
+### Browser checks at once
+
+The browser checks were the long pole once the sims ran apart (7.5 minutes alone here, three quarters of it `ui_check`, one page after another). Every check already opened its own page, and `ui_check` drives the virtual clock, so they now run at once:
+
+- `ui_check.at_once()` runs the checks UI_JOBS (default 4) pages at a time. While they run, `sys.stdout` is a stand-in that sends each check's lines to its own buffer (a context variable, so each asyncio task has its own), and `run()` prints them in the listed order: the log reads exactly as before. A check that raises fails with its error; the others still report.
+- `test.py`'s smoke tests (fresh, the saves, save code, bank, caught, stats, prices, honest end, offline) join the same pool through `ui_check.run(browser, first=...)` and report first. The saves they load are made at once beforehand (`node src/sim/state.ts`, five runs, one thread each), as are `ui_check`'s six.
+- The frame-time check runs last, alone in the browser, so the other pages don't eat into its budget (it read 2.4 to 2.6 ms median throughout, as before).
+
+**Timings here** (4 CPUs; the machine is shared with other sessions, so the load is given):
+
+```
+test.py --sims, before
+ 11m48  load 14 to 3
+ 11m12  load 5 to 2.5
+test.py --sims, after
+  5m23  load 0 to 7
+test.py --no-golden, after
+  3m12  load 1 to 3
+test.py --sims-only
+  2m23  load 3 to 7
+```
+
+The output of the before and after runs has the same lines (pacing rows, reveals, opening, guards, keep going, same seed, smoke, `ui_check`, goldens 0.000% on all nine); only `ui frames`' measured milliseconds differ, and the sims report now prints after the browser checks instead of before them.
+
+### Pages waits for green
+
+`pages.yml` no longer runs on push. It runs when the `check` workflow completes on a push to `main` (`workflow_run`), and builds and deploys that exact commit (`head_sha`) only if check succeeded, the run came from this repository, and the commit is still the head of `main`. If `main` has moved on, the newer commit's own check run deploys it, so an older commit that finishes later never overwrites a newer one. `workflow_dispatch` is gone, since it could ship a commit check never passed; to deploy again, re-run the pages run for that commit from the Actions tab.
+
+**To confirm on the first real run:** GitHub reads a `workflow_run` trigger from the default branch's copy of the file, so it starts working once this is merged to `main`; the first push to `main` after that should show check, then pages. The `github-pages` environment's branch rule (if any) sees `main`, because `workflow_run` jobs run on the default branch. Both files pass `actionlint` 1.7.12 here.
+
+### Balance knobs after rooms as data
+
+`tools/balance/variant.ts` copies `logic.ts` to a temp folder to patch knobs; since rooms became data, the copy also points its `../data/` imports at the real `src/data/`. Three knobs had already drifted from the rules and matched nothing (`botCostG`, `graderJ`, `anchorK`); their patterns match again. Guard: `tests/variant.test.ts` turns every knob 5% off its default at once, loads the patched rules and fails unless an hour of play runs and differs from the real rules.
+
 ## Status (20 Dec 2026)
 
 ### Golden screens in CI

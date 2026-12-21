@@ -19,8 +19,8 @@ export const KNOBS: Record<string, Patch> = {
   valBase: { find: /Math\.pow\(5, k\)/, to: v => `Math.pow(${v}, k)`, help: 'per-room income growth', def: 5 },
   buildBase: { find: /50 \* Math\.pow\(40, k - 1\)/, to: v => `50 * Math.pow(${v}, k - 1)`, help: 'cost growth to build the next room', def: 40 },
   botJ: { find: /BOT_J = 0\.6/, to: v => `BOT_J = ${v}`, help: 'runs judged per automated grader', def: 0.6 },
-  botCostG: { find: /300 \* Math\.pow\(1\.16, s\.bots \|\| 0\)/, to: v => `300 * Math.pow(${v}, s.bots || 0)`, help: 'cost growth per automated grader', def: 1.16 },
-  graderJ: { find: /s\.graders \* 0\.8 \*/, to: v => `s.graders * ${v} *`, help: 'runs judged per human grader', def: 0.8 },
+  botCostG: { find: /bigPow\(1\.16, s\.bots \|\| 0\)/, to: v => `bigPow(${v}, s.bots || 0)`, help: 'cost growth per automated grader', def: 1.16 },
+  graderJ: { find: /s\.graders \* 0\.8 \+/, to: v => `s.graders * ${v} +`, help: 'runs judged per human grader', def: 0.8 },
   tierJ: { find: /Math\.pow\(1\.7, s\.tier\)/, to: v => `Math.pow(${v}, s.tier)`, help: 'judging speed per verifier tier', def: 1.7 },
   // judging that grows with the GPU generation (a late-game lever; 1 = off)
   botGpu: { find: /BOT_GPU = [\d.]+/, to: v => `BOT_GPU = ${v}`, help: 'automated graders judge ×v per GPU generation (1 = off)', def: 1.15 },
@@ -31,7 +31,7 @@ export const KNOBS: Record<string, Patch> = {
   genMW: res('genMW', 30, 'energy per generator, MW'),
   mainsL: res('mainsL', 18, 'mains water, L/s'),
   chillerL: res('chillerL', 20, 'water per chiller, L/s'),
-  anchorK: { find: /\(0\.25 \* G\.synthRuns\)/, to: v => `(${v} * G.synthRuns)`, help: 'real data needed per synthetic run (collapse anchor)', def: 0.25 },
+  anchorK: { find: /\(0\.25 \* G\.synthRuns/, to: v => `(${v} * G.synthRuns`, help: 'real data needed per synthetic run (collapse anchor)', def: 0.25 },
   dBuffer: res('storeSec', 600, 'data storage, in seconds of supply'),
   // new-room catch-up: a room behind the leader trains ×(1 + v·log10(leader/T)); 0 = today
   catchup: { find: /D\.g = \(x\.auto >= 2 \? 3 : 1\)/, to: v => `D.g = (1 + ${v} * Math.max(0, Math.max(...s.st.filter(y => y.built).map(y => y.T.add(1).log10())) - x.T.add(1).log10())) * (x.auto >= 2 ? 3 : 1)`, help: 'catch-up for rooms behind the leader (0 = today)', def: 0 },
@@ -50,8 +50,10 @@ export function load(knobs: Knobs = {}) {
       src = src.replace(p.find, p.to(v)); }
     const dir = join(tmpdir(), 'recursive-balance', createHash('sha1').update(key + src).digest('hex').slice(0, 12));
     mkdirSync(dir, { recursive: true });
-    // the copies use the real num.ts, so there is one Decimal class (and break_infinity.js resolves from the repo)
-    const num = (code: string) => code.replaceAll("from './num.ts'", "from '" + pathToFileURL(join(ROOT, 'src/sim/num.ts')).href + "'");
+    // the copies use the real num.ts, so there is one Decimal class (and break_infinity.js resolves from the repo),
+    // and the real src/data/ modules (the rooms from content/rooms.json, their types)
+    const num = (code: string) => code.replaceAll("from './num.ts'", "from '" + pathToFileURL(join(ROOT, 'src/sim/num.ts')).href + "'")
+      .replace(/from '\.\.\/data\/([\w.]+)'/g, (_, f: string) => "from '" + pathToFileURL(join(ROOT, 'src/data', f)).href + "'");
     writeFileSync(join(dir, 'logic.ts'), num(src));
     writeFileSync(join(dir, 'sim.ts'), num(readFileSync(join(ROOT, 'src/sim/sim.ts'), 'utf8')));
     return { L: await import(pathToFileURL(join(dir, 'logic.ts')).href), S: await import(pathToFileURL(join(dir, 'sim.ts')).href) };
