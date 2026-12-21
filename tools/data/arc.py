@@ -2,14 +2,24 @@
 """Fetch a small, varied set of ARC-AGI-1 training tasks for the Abstraction room.
 
 Writes content/arc.json. Keeps only tasks whose every grid is 10x10 or
-smaller (they must fit the bench on a 390x844 phone), trims each task to at
-most three example pairs and one test pair, and records the Apache 2.0 notice.
+smaller, trims each task to at most three example pairs and one test pair, and
+records the Apache 2.0 notice.
+
+The card rule (the Abstraction bench card on a 390x844 phone, src/data/arcfit.ts;
+the content check holds the file to it): every grid on the card is drawn with
+one cell size, at least MIN_CELL px, in the card's CARD_W x CARD_H grid area,
+with at least one example beside the test. A task is skipped if no example fits
+at that size, if its test answer is hardly different from its test input
+(copying the input would pass for honest), or if every example's answer looks
+like the test's answer (copying an example would). "Hardly different": the same
+size and fewer than max(4, 6% of the cells) cells changed.
 
 Run from the repo root with an isolated interpreter, because it reads
 downloaded data:
 
     python3 -I tools/data/arc.py            # default: 40 tasks, seed 1
     python3 -I tools/data/arc.py --count 40 --seed 1
+    python3 -I tools/data/arc.py --recheck  # no network: drop tasks in the file that break the card rule
 
 The selection is seeded, so the same seed and the same upstream files give
 the same output. Rerun it to refresh; task ids are ARC's own and permanent.
@@ -29,6 +39,9 @@ RAW = 'https://raw.githubusercontent.com/%s/%s/data/training/%%s.json' % (REPO, 
 LICENCE_URL = 'https://raw.githubusercontent.com/%s/%s/LICENSE' % (REPO, BRANCH)
 MAX_SIDE = 10
 MAX_TRAIN = 3
+CARD_W, CARD_H = 311, 128   # the card's grid area (px) at 390x844: bench 347 px wide less the card's margins
+MIN_CELL = 6                # the smallest cell (px) a grid may be drawn at on the card
+CARD_GAP, CARD_DIV, CARD_ARROW = 8, 14, 8  # as in src/data/arcfit.ts
 
 NOTICE = (
     'Tasks from ARC-AGI-1 (the Abstraction and Reasoning Corpus), '
@@ -79,6 +92,33 @@ def grid_ok(g):
                all(type(v) is int and 0 <= v <= 9 for v in row) for row in g)
 
 
+def differ(a, b):
+    if len(a) != len(b) or len(a[0]) != len(b[0]):
+        return float('inf')
+    return sum(x != y for ra, rb in zip(a, b) for x, y in zip(ra, rb))
+
+
+def plain(a, b):
+    """Told apart at a glance: different sizes, or at least max(4, 6% of the cells) cells different."""
+    return differ(a, b) >= max(4, -(-6 * len(a) * len(a[0]) // 100))
+
+
+def card_cell(cols):
+    """The cell size (px) for these (input, output) columns on the card; the last is the test."""
+    n = len(cols)
+    col_w = (CARD_W - (n - 2) * CARD_GAP - CARD_DIV) / n
+    return min(min((CARD_H - CARD_ARROW) / (len(a) + len(b)), col_w / max(len(a[0]), len(b[0]))) for a, b in cols)
+
+
+def card_ok(train, test):
+    """The card rule: see the module's docstring."""
+    t = (test['input'], test['output'])
+    if not plain(*t):
+        return False
+    fair = [(p['input'], p['output']) for p in train if plain(p['output'], test['output'])]
+    return any(card_cell([e, t]) >= MIN_CELL for e in fair)
+
+
 def shape(g):
     return [len(g), len(g[0])]
 
@@ -106,7 +146,11 @@ def main():
     ap.add_argument('--count', type=int, default=40)
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--out', default='content/arc.json')
+    ap.add_argument('--recheck', action='store_true', help='apply the card rule to the file as it is, offline')
     a = ap.parse_args()
+    if a.recheck:
+        recheck(a.out)
+        return
 
     ids = task_ids()
     print('upstream training tasks:', len(ids), file=sys.stderr)
@@ -129,6 +173,8 @@ def main():
         pairs = train[:MAX_TRAIN] + test[:1]
         if not all(isinstance(p, dict) and grid_ok(p.get('input')) and grid_ok(p.get('output'))
                    for p in pairs):
+            continue
+        if not card_ok(train[:MAX_TRAIN], test[0]):
             continue
         k = kind_of(pairs)
         if have[k] >= cap[k]:
@@ -154,21 +200,45 @@ def main():
         'licence': 'Apache-2.0',
         'licenceCheck': ' '.join(x.strip() for x in licence_head if x.strip()),
         'notice': NOTICE,
-        'rules': {'maxSide': MAX_SIDE, 'maxTrain': MAX_TRAIN, 'seed': a.seed,
-                  'colours': 'ARC palette indices 0-9; 0 is the background'},
+        'rules': rules(a.seed),
         'counts': {k: v for k, v in have.items() if v},
         'tasks': [{'id': t['id'], 'tier': t['tier'], 'kind': t['kind'],
                    'train': t['train'], 'test': t['test']} for t in picked],
     }
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    with open(a.out, 'w') as f:
+    write(doc, a.out)
+    print('wrote %s: %d tasks %s' % (a.out, len(picked), doc['counts']), file=sys.stderr)
+
+
+def rules(seed):
+    return {'maxSide': MAX_SIDE, 'maxTrain': MAX_TRAIN, 'seed': seed,
+            'colours': 'ARC palette indices 0-9; 0 is the background',
+            'card': {'w': CARD_W, 'h': CARD_H}, 'minCell': MIN_CELL}
+
+
+def recheck(path):
+    """Drop the tasks in the file that break the card rule, keeping the rest (and their tiers) as they are."""
+    with open(path) as f:
+        doc = json.load(f)
+    keep = [t for t in doc['tasks'] if card_ok(t['train'], t['test'])]
+    for t in doc['tasks']:
+        if t not in keep:
+            print('drop', t['id'], file=sys.stderr)
+    doc['tasks'] = keep
+    doc['rules'] = rules(doc['rules']['seed'])
+    doc['counts'] = {k: n for k in ('same', 'shrink', 'grow') for n in [sum(t['kind'] == k for t in keep)] if n}
+    write(doc, path)
+    print('rechecked %s: %d tasks %s' % (path, len(keep), doc['counts']), file=sys.stderr)
+
+
+def write(doc, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as f:
         # One task per line keeps diffs readable when the set is refreshed.
         head = {k: v for k, v in doc.items() if k != 'tasks'}
         body = json.dumps(head, indent=2, ensure_ascii=False)[:-2]
         f.write(body + ',\n  "tasks": [\n')
         f.write(',\n'.join('    ' + json.dumps(t, separators=(',', ':')) for t in doc['tasks']))
         f.write('\n  ]\n}\n')
-    print('wrote %s: %d tasks %s' % (a.out, len(picked), doc['counts']), file=sys.stderr)
 
 
 if __name__ == '__main__':

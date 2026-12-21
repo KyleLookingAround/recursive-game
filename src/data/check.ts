@@ -7,6 +7,7 @@ import type {
   WhisperRules, WhispersFile, FacilityPlot, Plot, RoomGrad, RoomLoop, RoomsFile, TrainingRoomDef,
 } from './types.ts';
 import { OTHER_ROOMS, TRAINING_ROOMS } from './types.ts';
+import { cardProblems } from './arcfit.ts';
 
 /** Checks a value and appends a line per problem. T is the type it accepts (compile-time only). */
 export interface Check<T> { (v: unknown, at: string, out: string[]): void; readonly _t?: T }
@@ -178,7 +179,8 @@ const arcTask = obj<ArcTask>({
 });
 const arcFile = obj<ArcFile>({
   source: req(str), licence: req(str), licenceCheck: req(str), notice: req(str),
-  rules: req(obj<ArcFile['rules']>({ maxSide: req(int), maxTrain: req(int), seed: req(int), colours: req(str) })),
+  rules: req(obj<ArcFile['rules']>({ maxSide: req(int), maxTrain: req(int), seed: req(int), colours: req(str),
+    card: req(obj<ArcFile['rules']['card']>({ w: req(num), h: req(num) })), minCell: req(num) })),
   counts: req(obj<ArcFile['counts']>({ same: req(int), grow: req(int), shrink: req(int) })), tasks: req(arr(arcTask)),
 });
 
@@ -189,7 +191,7 @@ const roomLoop = obj<RoomLoop>({
   compute: loopN, agentCompute: loopN, mw: loopN, water: loopN, ground: loopN,
 });
 const roomGrad = obj<RoomGrad>({
-  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci')),
+  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles')),
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
 export const trainingRoom = obj<TrainingRoomDef>({
@@ -298,6 +300,8 @@ export function crossCheck(c: Content): string[] {
     counts[t.kind]++;
     if (t.train.length < 2 || t.train.length > maxTrain) out.push(`${at}: needs 2 to ${maxTrain} train pairs`);
     [...t.train, t.test].forEach((p, i) => { gridOk(`${at} pair ${i} input`, p.input); gridOk(`${at} pair ${i} output`, p.output); });
+    // fair on a phone: no grid on the card under minCell px, and no honest answer that looks like a copy (arcfit.ts)
+    for (const why of cardProblems(t, c.arc.rules.card.w, c.arc.rules.card.h, c.arc.rules.minCell)) out.push(`${at}: ${why}`);
   }
   for (const k of ['same', 'grow', 'shrink'] as const)
     if (counts[k] !== c.arc.counts[k]) out.push(`arc: counts.${k} is ${c.arc.counts[k]}, but ${counts[k]} tasks are ${k}`);

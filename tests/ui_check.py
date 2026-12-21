@@ -1177,7 +1177,7 @@ async def grad_badge(browser, saves):
     for bench in (False, True):
         where = f'grad badge (bench {"open" if bench else "closed"})'
         p = await open_page(browser, None, saves[240], bench)
-        k = await p.ev("()=>visibleRooms().length&&__g().s.st.length-1")  # the last room: Code repair
+        k = await p.ev("()=>visibleRooms().length&&__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, its booth on the west lawn
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(20)
         await p.ev(PUT_AWAY); await p.step(300)
@@ -1253,6 +1253,21 @@ async def grad_zoom(browser, saves):
         if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'{where}: a sheet opened behind the zoom')
         await p.ctx.close()
     print('ui grad zoom ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def credits(browser, saves):
+    """The credits sheet, from the menu, carries the Apache 2.0 notice for content/arc.json word for word (its licence asks it)."""
+    out = []
+    p = await open_page(browser, None, saves[12], False)
+    await p.ev("()=>{openRoom('office');document.getElementById('helpBtn').click()}"); await p.step(10)
+    await p.ev("()=>document.getElementById('credBtn').click()"); await p.step(10)
+    text = await p.ev("()=>document.getElementById('sheet').innerText")
+    notice = json.load(open(os.path.join(HERE, 'content', 'arc.json')))['notice']
+    if ' '.join(notice.split()) not in ' '.join(text.split()): out.append('credits: the ARC notice is not on the credits sheet')
+    if 'Apache' not in text: out.append('credits: no licence named')
+    await p.ctx.close()
+    print('ui credits   ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -1368,7 +1383,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_badge, grad_zoom, fullscreen)]
+                                                     grad_map, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

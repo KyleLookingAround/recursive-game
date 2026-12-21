@@ -9,7 +9,7 @@ Everything in `content/` that comes from outside the game, with its licence. The
 - Source: the Abstraction and Reasoning Corpus, https://github.com/fchollet/ARC-AGI (training set)
 - Copyright 2019 Francois Chollet.
 - Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
-- Changes: 40 tasks selected by `tools/data/arc.py` (grids 10 × 10 or smaller), each trimmed to at most three example pairs and one test pair, and reformatted. The full notice is kept in the file's `notice` field and must appear on the credits screen.
+- Changes: 38 tasks selected by `tools/data/arc.py` (grids 10 × 10 or smaller, fair on the Abstraction card at 390×844), each trimmed to at most three example pairs and one test pair, and reformatted. The full notice is kept in the file's `notice` field and is shown word for word on the in-game credits sheet (menu, then Credits; `showCredits` in `src/ui/modals.ts`, checked by `ui credits`).
 
 ### Planned, not yet fetched
 

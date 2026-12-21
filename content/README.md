@@ -10,7 +10,7 @@ Game content as plain JSON, kept apart from the rules (architecture decision 2).
 | `milestones.json` | milestones (toast, note, Stats row) and achievements (Stats tab) | 13 + 18 |
 | `events.json` | lab events with their choices and effects, and the fictional regulator | 16 |
 | `tasks.md` | spec for the bench task of every new room, era, pool room and depth task (for the code stream; not loaded) | 8 + 5 + 10 + 4 |
-| `arc.json` | 40 ARC-AGI-1 tasks with every grid 10 × 10 or smaller, made by `tools/data/arc.py` | 40 |
+| `arc.json` | 38 ARC-AGI-1 tasks with every grid 10 × 10 or smaller that are fair on the Abstraction card, made by `tools/data/arc.py` | 38 |
 | `CREDITS.md` | every outside source and licence | |
 
 ## Rules for every file
@@ -108,12 +108,13 @@ Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task
 | Drawing | draws its own training images: −4% data per run, +5% pressure (drift to its own style) | its last image beside the new one |
 | GPU kernels | rewrites its kernels: −2% compute per agent, +4% pressure (a rare wrong kernel) | the kernel's time and output |
 | Code repair | writes its own tests: +2% agent speed, +5% pressure (a test that checks itself) | its own test list, one of which may compare the code with itself |
+| Abstraction | invents its own puzzles: +0.5% progress per judged run in every room, +6% pressure (a puzzle only it can solve) | its own puzzle, whose examples may be noise |
 
-`grad` is what the loop becomes when the room graduates: `kind` (one of `sublab`, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, `ci`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). Optional `depth`: the loop depth it graduates at (default `LOOP.max`, 10), for a room built so late that full depth comes only at the ending (Code repair: 6). A room without `grad` can't graduate.
+`grad` is what the loop becomes when the room graduates: `kind` (one of `sublab`, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, `ci`, `puzzles`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). Optional `depth`: the loop depth it graduates at (default `LOOP.max`, 10), for a room built so late that full depth comes only at the ending (Code repair and Abstraction: 6). A room without `grad` can't graduate.
 
 `facilities` holds the plots of the other rooms (office, grading office, server room and the rest) in drawing order; each training room's plot draws before the first facility after it in reading order. No two plots overlap.
 
-**A new room** is an entry here (with an id added to `TRAINING_ROOMS` if it's new), a bench task in `src/ui/tasks/` if none fits, and a wall-screen drawer in `src/ui/screens.ts` if none fits. `tests/rooms.test.ts` and `ui rooms` in `tests/ui_check.py` build, run and draw a test-only extra room this way. Code repair, the ninth, was added this way (founder brief 5): its plot is in a row south of the first six (`door: "top"`); the lab, its corridors and the campus grow to fit (`LAB_Y1`, `DROP` in `src/ui/layout.ts`).
+**A new room** is an entry here (with an id added to `TRAINING_ROOMS` if it's new), a bench task in `src/ui/tasks/` if none fits, and a wall-screen drawer in `src/ui/screens.ts` if none fits. `tests/rooms.test.ts` and `ui rooms` in `tests/ui_check.py` build, run and draw a test-only extra room this way. Code repair, the ninth, was added this way (founder brief 5): its plot is in a row south of the first six (`door: "top"`); the lab, its corridors and the campus grow to fit (`LAB_Y1`, `DROP` in `src/ui/layout.ts`). Abstraction, the tenth (founder brief 6), stands beside it in that row; its task reads `arc.json` through `src/data/arc.ts`.
 
 ## notes.json
 
@@ -218,3 +219,5 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 ## arc.json
 
 Made by `python3 -I tools/data/arc.py` (seeded; rerun to refresh). Top level: `source`, `licence`, `notice` (the Apache 2.0 notice, which must be shown on the credits screen), `rules`, `counts`, and `tasks`. Each task: `id` (ARC's own id, permanent), `tier` (1 easier, 2 harder: used by the Abstraction room's level ladder), `kind` (`same`, `grow` or `shrink`: how the output's size relates to the input's), `train` (2 or 3 pairs of `input` and `output` grids) and `test` (one pair). Grids are arrays of rows of colour indices 0 to 9; 0 is the background.
+
+**The card rule** (`rules.card`, `rules.minCell`; `src/data/arcfit.ts`, checked by `crossCheck` and when the game loads the file): on the Abstraction card at 390×844 (a 311 × 128 px grid area) every grid is drawn with one cell size, at least `minCell` (6) px, with at least one example beside the test. A task also needs a test answer plainly unlike its test input (else a copied input would pass for honest) and an example whose answer is plainly unlike the test's (else a copied example would). "Plainly unlike": another size, or at least max(4, 6% of the cells) cells different. `tools/data/arc.py` skips tasks that break it; `--recheck` applies it to the file offline.

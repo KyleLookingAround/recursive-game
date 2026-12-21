@@ -19,20 +19,20 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
 | idle | 1 | 220 | 291 | honest |
-| idle | 2 | 240 | 305 | honest |
+| idle | 2 | 240 | 308 | honest |
 | idle | 3 | 220 | 290 | honest |
-| casual | 1 | 200 | 266 | honest |
-| casual | 2 | 200 | 266 | honest |
-| casual | 3 | 190 | 257 | honest |
-| active | 1 | 157 | 214 | honest |
-| active | 2 | 157 | 214 | honest |
+| casual | 1 | 200 | 265 | honest |
+| casual | 2 | 200 | 265 | honest |
+| casual | 3 | 190 | 256 | honest |
+| active | 1 | 157 | 213 | honest |
+| active | 2 | 157 | 213 | honest |
 | active | 3 | 155 | 208 | honest |
 | cheater | 1 | 195 | 247 | fooled |
-| cheater | 2 | 195 | 246 | fooled |
+| cheater | 2 | 195 | 245 | fooled |
 | cheater | 3 | 190 | 242 | fooled |
-| careless | 1 | 171 | 231 | fooled |
-| careless | 2 | 169 | 229 | fooled |
-| careless | 3 | 169 | 229 | fooled |
+| careless | 1 | 171 | 230 | fooled |
+| careless | 2 | 169 | 228 | fooled |
+| careless | 3 | 169 | 228 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -100,3 +100,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Every buy earns its place (founder brief 4 of 21 Dec): researchers at their desks steer a self-improving room's loop, +3% self-improvement each (`STAFF_FX.steer`, `derive().sd[k].steer`), so desks matter all game, not only before automation; the break room's morale is ×1.25 (`MORALE`, was ×1.2) and multiplies the steering too. The base self-improvement rate drops 0.0012 → 0.00105 so a lab with full desks paces about as before. The lab draws it: a thin orange line with a pulse from each occupied desk up to the wall screen (fainter while tired, brighter with the break room) and a mug on every occupied desk once the break room is built. Endings move −13 to +5 min (idle seed 3 303 → 291, careless +4 to +5), Machine casual 180 → 190 on seeds 1 and 2 (one shopping visit later), the rest within 3 min; every honest profile still ends honest. `ban.ts` on seed 1, ending without each: desks active +6.1, casual +12.4 (were −1.0 and 0.0); break room active +7.2, casual +8.7 (were +1.5 and 0.0). Guard: `node tools/balance/ban.ts --strict desks room:break` in `test.py --sims` fails unless going without each puts the ending 1% or more later for both profiles.
 - Tiredness from passed cheats is a spell, not a blink (round 6, finding 6): each passed cheat adds 1 to a strain that fades a point every 40 s; at 5 the team is tired for 60 s (24 s with the break room) and the strain starts again (`TIRED`, `strain()`). Before, each pass added 8 s, so the tired state flipped on and off every few seconds. An 80% grader shopping every minute (seed 1, 20 to 60 min, break room built): 19 spells of 23 s instead of 125 of 3 s, tired 30% of the time either way. Endings: idle seed 1 301 → 291, active seed 3 210 → 205, the rest within a minute; Machines unchanged.
 - Code repair, the ninth training room (founder brief 5, 21 Dec): its plot opens once GPU kernels is built, in a new row south of the lab, and costs $8.19T (`BUILD(8)`). The Machine now needs 7 looping rooms (`MACHINE_NEED`, was 6), so the eighth room has to loop too; Code repair itself is not needed, and the sims build it about 10 minutes after the Machine (a player sees "build Code repair" as the next goal first). Its loop writes its own tests (+2% agent speed in its room, +5% pressure per depth); graduated, the CI booth gives +15% judging strength in every room and +5% pressure in every room. Machine +0 to +20 min (casual 190 → 200, active 143 → 157, idle seed 2 220 → 240), ending −1 to +5 min. The first era now comes 26 to 35 minutes after the Machine (was 30 to 45).
+- Abstraction, the tenth training room (founder brief 6, 21 Dec): real ARC-AGI-1 puzzles (`content/arc.json`). Its plot opens once Code repair is built, beside it in the seventh row, and costs $328T (`BUILD(9)`); nothing new gates the Machine (`MACHINE_NEED` stays 7), so it arrives after the Machine and after Code repair: casual builds it at 230 min (Code repair 210), loops at 250 and ends at loop depth 8; active 184, 193, depth 10; idle 260. Its loop invents its own puzzles: +0.5% progress per judged run in every room and +6% pressure in Abstraction per depth; graduated (depth 6), a puzzle board gives +10% progress per judged run in every room and +5% pressure in every room. Machines unchanged; endings −1 min for most profiles (one more looping room: `G.transfer`), idle seed 2 +3 (305 → 308).

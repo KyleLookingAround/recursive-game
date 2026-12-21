@@ -308,7 +308,9 @@ export interface ArcFile {
   licence: string;
   licenceCheck: string;
   notice: string; // shown on the credits screen
-  rules: { maxSide: number; maxTrain: number; seed: number; colours: string };
+  /** maxSide: the largest grid side kept. card: the Abstraction card's grid area (px) on a 390×844 phone, and minCell the
+   *  smallest cell (px) a grid may be drawn at there (src/data/arcfit.ts, tools/data/arc.py). */
+  rules: { maxSide: number; maxTrain: number; seed: number; colours: string; card: { w: number; h: number }; minCell: number };
   counts: Record<ArcKind, number>;
   tasks: ArcTask[];
 }
@@ -336,7 +338,7 @@ export interface RoomLoop {
   ground?: number; // grounding, per second per depth
 }
 /** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
-export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci';
+export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles';
 export interface RoomGrad {
   kind: GradKind;
   what: string; // what leaves the room

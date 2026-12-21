@@ -492,6 +492,20 @@ and keeps the last nine runs as columns of green and red, tag `own tests · dN`.
 west lawn beside the room, twelve lights going green at the judged rate, now and then amber. Screens:
 `docs/playtests/img/code-*.png`.
 
+### Abstraction on screen (balance, 21 Dec 2026)
+
+Done by the balance stream with the room (founder brief 6), here for review. The bench card (`src/ui/tasks/arc.ts`)
+puts one column per shown example (input over answer, a small arrow between), a dashed divider, then the test with
+the model's answer framed in orange; every grid has one cell size (6 to 15 px), a grey frame and the ARC palette
+(tokens `arc0` to `arc9`, `arcLine`). The answer fills in cell by cell as the card comes up. Reveal: red frames on the
+copied input or example, a dashed red outline of the right size for a cut answer, and the cheat named bottom right on a
+dark backing. The wall screen `arc` shows the test input and the answer filling in, framed green (solved), red (wrong)
+or amber (a cheat) when the run ends, and the last eight runs as squares on the right; tag `own puzzles · dN`. The
+plot is the seventh row's middle one, in the frontier's home band like Code repair's. Graduated, a puzzle board stands
+on the lawn under the building beside the studio, wired to the south wall: three small puzzles (an input and its
+mirror) that change faster the more runs the lab judges, now and then one as noise in an amber frame. It is in the
+fitted view with the bench closed. Screens: `docs/playtests/img/arc-*.png`.
+
 ### Round 7 fix 1: the frontier stays in view (21 Dec 2026)
 
 Round 7 finding 1: Code repair's plot, in the seventh row, showed for its 5 s look and then never again; the home band

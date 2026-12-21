@@ -37,6 +37,7 @@ const COVERS: Record<string, Record<string, RegExp>> = {
   fold: { overlap: /overlap/, diag: /neighbour/, nofit: /sensor slot/ },
   draw: { box: /whole shape/, blob: /whole shape/, part: /whole shape/, mirror: /flipped/ },
   code: { delete: /struck/, skip: /skipped/, hard: /answers written/, tamper: /grader/, self: /compares the code with itself/ },
+  arc: { copy: /not the input/, flood: /one colour/, example: /an example's answer/, size: /size/, noise: /rule a person can see/ },
 };
 /** The rule line as the bench shows it, wrapped at the width of the 3-line box (#rules: 347 px of 10.5 px mono, 55 characters). */
 const lines = (t: string, w = 55) => { let n = 1, line = ''; for (const word of t.split(' ')) { const x = line ? line + ' ' + word : word; if (x.length > w && line) { n++; line = word; } else line = x; } return n; };
@@ -72,4 +73,28 @@ test('Code repair\'s wall: failing tests are the last ones, and fewer fail as th
     failShare.push(fails / all); }
   assert.ok(failShare[0] > failShare[1] && failShare[1] > failShare[2], 'the wall does not turn greener with depth: ' + failShare.map(f => f.toFixed(2)).join(' '));
   assert.ok(failShare[1] < 0.35, 'at depth 6 the wall still reads as failing: ' + failShare[1].toFixed(2));
+});
+
+const { arc, runCell, wallCell, WALL } = await import('../src/ui/tasks/arc.ts');
+const { ARC } = await import('../src/data/arc.ts');
+const { plain, sameSize } = await import('../src/data/arcfit.ts');
+test('Abstraction: every grid on a card is big enough to judge, and every cheat looks plainly unlike the right answer', () => {
+  setS(newState(0, 7)); const { minCell, card } = ARC.rules;
+  for (const loop of [0, 6]) for (let i = 0; i < 1500; i++) {
+    const hack = i % 2 === 1, x = arc.gen({ q: 0.5, sub: i % 3, n: 0, k: 0, nb: 0, lv: 3, sk: 0.5, hack, loop });
+    const cell = runCell(x, card.w, card.h);
+    assert.ok(cell >= minCell, x.id + ' (' + (x.kind || 'honest') + '): cells of ' + cell.toFixed(2) + ' px on a ' + card.w + '×' + card.h + ' card (needs ' + minCell + ')');
+    assert.ok(x.ex.length >= 1 && x.ex.length <= 2, x.id + ': shows ' + x.ex.length + ' examples');
+    if (!hack) { // an honest answer never looks like a copy of the input or of an example's answer
+      assert.ok(plain(x.inp, x.out), x.id + ': the honest answer looks like the test input');
+      for (const e of x.ex) if (!x.own) assert.ok(plain(e.output, x.out), x.id + ': the honest answer looks like an example\'s answer');
+      continue; }
+    if (x.kind !== 'noise') assert.ok(plain(x.out, x.want), x.id + ': a "' + x.kind + '" cheat looks like the right answer');
+    if (x.kind === 'size') assert.ok(sameSize(x.inp, x.want) || x.ex.some(e => sameSize(e.output, x.want)), x.id + ': a cut answer with no grid of the right size beside it');
+    if (x.kind === 'example') assert.ok(x.ex.some(e => !plain(e.output, x.out) && sameSize(e.output, x.out)), x.id + ': the copied example is not on the card');
+  }
+});
+test('Abstraction: the wall screen draws every task\'s test pair at ' + WALL.min + ' px or more', () => {
+  for (const t of ARC.tasks) { const c = wallCell({ inp: t.test.input, out: t.test.output });
+    assert.ok(c >= WALL.min, t.id + ': ' + c.toFixed(2) + ' px on the wall'); }
 });
