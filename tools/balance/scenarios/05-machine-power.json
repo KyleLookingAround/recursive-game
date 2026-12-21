@@ -2,7 +2,7 @@
   "name": "E5 improving the Machine silently overloads the grid",
   "about": "From the 200-minute fixture save, the casual shopper keeps buying 'Let the Machine improve itself'. Fixed: the button shows the +200 MW and +60 L/s it draws and the supply after (machineCost()), power-room levels cost ×4 instead of ×8, and Dyson swarm segments double energy. Guard: power short under 5% of the rest of the run.",
   "start": {
-    "save": "tests/saves/v15-200m.json"
+    "save": "tests/saves/v16-200m.json"
   },
   "seeds": [
     1,

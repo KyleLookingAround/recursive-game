@@ -72,8 +72,8 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `heldOutLeak` | `gte` | held-out test sets at least half leaked (evals division, `EVALS.warn`) | `s.leak` |
 | `heldOutRefreshed` | `gte` | held-out test sets refreshed | `s.refreshes` |
 | `interpStudies` | `gte` | interpretability studies run | |
-| `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | |
-| `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | |
+| `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | `s.flops >= FLOP.marks[passes]` |
+| `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | `s.flops >= regulator.line` |
 | `eventChosen` | `event`, `choice` | the player picked that choice of that event | |
 | `machine` | | the Machine is built | `s.machine` |
 | `era` | `gte` | the current era (5 is Omega) | `e.type==='era'` |

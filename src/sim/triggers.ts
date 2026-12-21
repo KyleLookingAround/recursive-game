@@ -1,10 +1,12 @@
 // Content triggers (content/README.md, "Triggers"): one getter per name, read from the rules' state. Pure, no DOM.
 // A getter the game doesn't have yet is false, so content for later releases stays dormant instead of firing.
-import { EVALS, built, derive, ending, loopDepth, looping, passRate, realShare, researchers } from './logic.ts';
+import { EVALS, FLOP, built, derive, ending, loopDepth, looping, passRate, realShare, researchers } from './logic.ts';
 import type { Derived, State } from './logic.ts';
 import { toNum } from './num.ts';
 import type { Trigger, TriggerLeaf } from '../data/types.ts';
 import { roomIndex } from '../data/rooms.ts';
+import { REGULATOR } from '../data/content.ts';
+export { COMPUTE_MARKS } from './logic.ts';
 
 /** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice. */
 export interface TriggerCtx { catchK?: number; event?: string; choice?: number; }
@@ -14,7 +16,8 @@ const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
   'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'crunches', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'collapse', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe',
-  'buildingOpened', 'heldOutLeak', 'heldOutRefreshed']);
+  'buildingOpened', 'heldOutLeak', 'heldOutRefreshed', 'flops', 'regulatorLine']);
+
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
   if ('any' in t) return t.any.some(x => triggered(x, s, G, ctx));
@@ -57,6 +60,8 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'buildingOpened': return t.building === 'north' && !!s.rooms.evals; // the second building, across the road: the evals office opens it
     case 'heldOutLeak': return cmp(s.leak.filter(v => v >= EVALS.warn).length, t); // held-out sets at least half leaked (EVALS.warn)
     case 'heldOutRefreshed': return cmp(s.refreshes || 0, t);
+    case 'flops': return (s.flops || 0) >= FLOP.marks[t.passes]; // the compute counter passes a mark from the Epoch timeline
+    case 'regulatorLine': return (s.flops || 0) >= REGULATOR.line; // and the Registry's line (fiction; the Strict regulator trait waits for traits)
     default: return false; // not in the game yet
   }
 }

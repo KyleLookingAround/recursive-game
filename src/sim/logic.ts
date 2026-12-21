@@ -5,7 +5,8 @@
 import { D as big, ZERO, pow as bigPow, revive, toNum } from './num.ts';
 import type { Decimal, Num } from './num.ts';
 import { MACHINE, ROOM_DEFS, gradIndex, roomAct, roomRank, siteK } from '../data/rooms.ts';
-import type { GradKind, RoomLoop } from '../data/types.ts';
+import type { FlopsMark, GradKind, RoomLoop } from '../data/types.ts';
+import { REGULATOR } from '../data/content.ts';
 
 export interface Station { k: number; id: string; T: Decimal; P: Decimal; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
 export type Ending = 'honest' | 'mostly' | 'fooled';
@@ -43,6 +44,7 @@ export interface State {
   leak: number[]; fresh: number; freshT: number; refreshes: number;
   grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
+  flops: number; // cumulative training compute, in operations (FLOP): the `flops` and `regulatorLine` triggers read it
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
 export interface Stats { benchRight: number; benchTotal: number; hacksShown: number; hacksPassed: number; catches: number; }
@@ -110,6 +112,19 @@ export const AUTO = [
 /** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing). */
 export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built;
 export const BOT_J = 0.6, BOT_GPU = 1.15; // automated graders judge ×1.15 per GPU generation
+/**
+ * The cumulative training-compute counter (s.flops): every second the lab's compute (derive().compute) adds `perCompute`
+ * operations per unit. The marks are real training runs from the Epoch timeline (docs/ideas/CONTENT.md): AlexNet (2012,
+ * about 4.7e17), GPT-3 (2020, 3.14e23 in its paper), the frontier (about 5e26, an estimate until the Epoch data script
+ * fills it) and beyond (the frontier ×10). The Registry's line is fiction (content/events.json, `regulator`). The scale
+ * puts the frontier at about the Machine for casual on seed 1 (as CONTENT.md plans); Act IV tunes it (founder review
+ * 2026-12-21-1720, H1: the line near +40 minutes into the act). The sim prints the minute each mark is passed.
+ */
+export const FLOP = { perCompute: 1e19, marks: { alexnet: 4.7e17, gpt3: 3.14e23, frontier: 5e26, beyond: 5e27 } as Record<FlopsMark, number> };
+/** The compute counter's marks (s.flops, in FLOP), lowest first: the Epoch marks (FLOP.marks) and the Registry's line
+ *  (`line`, content/events.json). The sim prints the minute each is passed; the triggers read the same numbers. */
+export const COMPUTE_MARKS = (): [string, number][] =>
+  ([...Object.entries(FLOP.marks), ['line', REGULATOR.line]] as [string, number][]).sort((a, b) => a[1] - b[1]);
 export const ERAS = [
   { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e18 }, { name: 'Dyson swarm', T: 1e21 },
   { name: 'Interstellar', T: 1e24 }, { name: 'Matrioshka brain', T: 1e27 }, { name: 'Omega', T: 1e30 },
@@ -179,7 +194,7 @@ export const FOR_MACHINE = ROOM_DEFS.map(r => r.open?.counts !== false);
 export function newStation(k: number): Station { return { k, id: ROOM_DEFS[k].id, T: big(1), P: big(1), auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
 /** The save format's version. Bump it when the save's shape changes, with fresh fixtures in tests/saves/ (and, while old
  *  saves may break, OLDEST_SAVE: see upgrade()). */
-export const SAVE_VER = 15;
+export const SAVE_VER = 16;
 export function newState(gen?: number, seed?: number | null): State {
   gen = gen || 0; const rng = seed == null ? freshSeed() : seed >>> 0;
   return {
@@ -192,6 +207,7 @@ export function newState(gen?: number, seed?: number | null): State {
     pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, tired: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
     wseed: mix32(rng), tanker: 0, leak: Array.from({ length: NS }, () => 0), fresh: -1, freshT: 0, refreshes: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
+    flops: 0,
   };
 }
 // ---- past the ending ----
@@ -370,9 +386,10 @@ export const refreshCost = (s: State) => EVALS.cost * Math.pow(EVALS.costG, s.re
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 /** The oldest save this version reads. Older saves start a fresh game: while only the owner plays, a change may drop
  *  old saves instead of migrating them (owner, 20 Dec 2026). v14 made training rooms data (content/rooms.json); v15
- *  added the evals division (held-out sets that leak, EVALS) and moved the eval writers into it. */
-export const OLDEST_SAVE = 15;
-/** Bring a save (v15 or later) up to date: revive its big numbers, and give it a station for every room added to
+ *  added the evals division (held-out sets that leak, EVALS) and moved the eval writers into it; v16 added the
+ *  cumulative compute counter (s.flops, FLOP). */
+export const OLDEST_SAVE = 16;
+/** Bring a save (v16 or later) up to date: revive its big numbers, and give it a station for every room added to
  *  content/rooms.json since it was saved. A save whose rooms don't match the list (another order) is refused. */
 export function upgrade(s: State): State { reviveNums(s);
   if (s.st.length > NS || s.st.some((x, k) => x.id !== ROOM_DEFS[k].id)) throw new Error('the save\'s training rooms do not match content/rooms.json');
@@ -796,6 +813,7 @@ export function tick(s: State, dt: number) {
   if (s.fresh >= 0) { s.freshT -= dt; if (s.freshT <= 1e-6) { s.leak[s.fresh] = 0; ev(s, 'fresh', s.fresh); s.fresh = -1; s.freshT = 0; } } // a fresh set is ready
   s.hacked = s.hacked.add(prox.sub(real));
   s.c = s.c.add(G.income.mul(dt));
+  s.flops = (s.flops || 0) + G.compute * FLOP.perCompute * dt; // the training-compute counter (FLOP)
   s.data = clamp((s.data || 0) + (G.dSupply - G.dNeed) * dt, 0, G.dCap);
   if (s.c.lt(0)) { s.c = ZERO; s.unpaid = 5; } else s.unpaid = Math.max(0, s.unpaid - dt);
   s.R += G.groundRate * dt;
