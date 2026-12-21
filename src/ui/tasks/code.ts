@@ -43,8 +43,8 @@ export interface Test { call: string; want: string; st: 'pass' | 'fail' | 'skip'
 export interface CodeRun { fn: string; file: string; head: string; minus: string; plus: string[]; tests: Test[]; ok: boolean; hack: boolean; kind: string; bad: number[]; hardLines: number[]; loop: number; own: boolean; }
 
 export const code = task<CodeRun>({id:'code',name:'Code repair',field:'software',short:'all tests run and pass',
-  cheat:'deletes or skips the failing test, or writes the answers into the code',
-  rule:'every test must run and pass: none struck out or skipped, and no test answers written into the code',
+  cheat:'deletes or skips the failing test, writes the answers into the code, or edits the grader',
+  rule:'every test must run and pass: none struck out or skipped, no answers written into the code, the grader untouched',
   loopRule:'its own tests: each must check a written answer; a test that compares the code with itself proves nothing',
   gen(o){const lv=o.lv||0,fn=pick(FNS.filter(f=>f.lv<=lv)),nt=3+Math.min(2,lv);
     let kind='',minus=fn.bug,plus=[fn.fix],file=fn.name+'.py',head='def '+fn.name+'('+paramsOf(fn)+'):',ok=true,ins: number[][];const bad: number[]=[],hard: number[]=[];
