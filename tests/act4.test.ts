@@ -69,7 +69,7 @@ test('an Act IV room is left out of the self-improvement term', () => {
 });
 
 test('the Machine waits for Games to loop: an eighth loop from Acts I to III is no stand-in, and the lab says what is missing', () => {
-  const games = L.ROOM_DEFS.findIndex(r => r.id === 'games'), s = L.newState(0, 1); s.rooms.hall = 1; s.c = D(1e40);
+  const games = L.ROOM_DEFS.findIndex(r => r.id === 'games'), s = L.newState(0, 1); s.rooms.hall = 1; s.c = D(1e40); s.rv.machine = true;
   for (let k = 0; k < 7; k++) { s.st[k].built = true; s.st[k].auto = 3; }
   assert.strictEqual(L.machineLooping(s), 7); assert.ok(!L.machineRooms(s) && !L.derive(s).machineReady, 'seven loops were enough in Act III');
   s.st[7].built = true; s.st[7].auto = 3;
@@ -78,6 +78,7 @@ test('the Machine waits for Games to loop: an eighth loop from Acts I to III is 
   s.st[games].built = true; s.st[games].auto = 2;
   assert.ok(!L.machineRooms(s), 'Games stands, but does not loop, so its loop\'s cheat has not been seen'); assert.deepStrictEqual(L.machineToBuild(s), []); assert.strictEqual(L.machineToLoop(s), games);
   s.st[games].auto = 3; assert.ok(L.machineRooms(s) && L.derive(s).machineReady); assert.strictEqual(L.machineToLoop(s), -1);
+  s.rv.machine = false; assert.ok(!L.derive(s).machineReady && !L.buildMachine(s), 'not before its beat has said it can be built'); s.rv.machine = true;
   s.st[6].auto = s.st[7].auto = 2; assert.ok(!L.machineRooms(s), 'Games and six more are not enough');
 });
 
@@ -85,5 +86,6 @@ test('a frontier room\'s next step comes before saving for the Machine in the ne
   const games = L.ROOM_DEFS.findIndex(r => r.id === 'games'), s = L.newState(0, 1); s.rooms.hall = s.rooms.servers = 1; s.c = D(1e13); for (const b of L.AUTO_BEAT) s.rv[b] = true;
   for (let k = 0; k < 8; k++) { s.st[k].built = true; s.st[k].auto = 3; } s.st[games].built = true; s.st[games].auto = 2; s.st[games].T = D(4e5);
   const names = L.ROOM_DEFS.map(r => r.id), g = L.nextGoal(s, names)!; assert.ok(/automate the loop in games, \$2\.28T: you can afford it now\.$/.test(g), g);
+  s.st[games].T = D(5e3); assert.ok(/^Next goal: more progress in games \(5\.00K of 300K\).*Deploy AI agents there\.$/.test(L.nextGoal(s, names)!), L.nextGoal(s, names)!);
   s.st[games].auto = 3; assert.ok(/build the Machine/.test(L.nextGoal(s, names)!));
 });

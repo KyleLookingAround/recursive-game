@@ -138,11 +138,11 @@ export const FLOP = { perCompute: 1e19, marks: { alexnet: 4.7e17, gpt3: 3.14e23,
 export const COMPUTE_MARKS = (): [string, number][] =>
   ([...Object.entries(FLOP.marks), ['line', REGULATOR.line]] as [string, number][]).sort((a, b) => a[1] - b[1]);
 /** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
- *  times further on, so they start at 5e19, not 1e18: era 1 still comes as long after the Machine as it did before
+ *  times further on, so they start at 1e20, not 1e18: era 1 still comes as long after the Machine as it did before
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 5e19 }, { name: 'Dyson swarm', T: 5e22 },
-  { name: 'Interstellar', T: 5e25 }, { name: 'Matrioshka brain', T: 5e28 }, { name: 'Omega', T: 5e31 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e20 }, { name: 'Dyson swarm', T: 1e23 },
+  { name: 'Interstellar', T: 1e26 }, { name: 'Matrioshka brain', T: 1e29 }, { name: 'Omega', T: 1e32 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {
@@ -370,7 +370,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  *   Abstraction -> a puzzle set for the whole lab: every room learns more per judged run (what transfers), but a puzzle only it can solve now adds pressure everywhere
  *   Games -> an arena: old copies of every room's model race the new one, so every self-improving room improves faster; self-play finds the holes in every test, so pressure rises everywhere
  */
-export const GRAD = { honesty: 0.85, calm: 600, cost: 1e15, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
+export const GRAD = { honesty: 0.85, calm: 600, cost: 2e14, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
   puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 90, early: 30, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
@@ -612,7 +612,7 @@ export function derive(s: State): Derived {
   G.crunchGain = CRUNCH.real * G.crunchBurst; // real progress during a crunch, against none: below 1 it loses ground
   G.looping = machineLooping(s); // the looping rooms the Machine counts
   G.nextBuild = openPlots(s)[0] ?? -1; // the cheapest open training-room plot
-  G.machineReady = !s.machine && s.rooms.hall && machineRooms(s) && s.c.gte(MACHINE_COST);
+  G.machineReady = !s.machine && s.rooms.hall && machineRooms(s) && !!s.rv.machine && s.c.gte(MACHINE_COST); // and its beat said so: the frontier room's loop is met before the Machine takes over
   return G;
 }
 
@@ -809,6 +809,9 @@ export function nextGoal(s: State, names?: string[], G?: Derived): string | null
   // a frontier room's next step is on the way to the Machine and small change beside it, so it comes first
   const late = s.st.find(x => ACT[x.k] > TERM_ACT && autoOpen(s, x) && autoCost(x) < MACHINE_COST * SMALL_STEP);
   if (late) { const c = autoCost(late); return 'Next goal: automate the ' + AUTO[late.auto].job.toLowerCase() + ' in ' + (names?.[late.k] || 'the newest room') + ', $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine needs ' + MACHINE_NEED + ' rooms that improve themselves.'); }
+  const wait = machineToLoop(s); // the frontier room is short of progress for its next step, and only its loop is missing
+  if (wait >= 0 && s.st[wait].T.lt(AUTO[s.st[wait].auto].T)) return 'Next goal: more progress in ' + (names?.[wait] || 'the newest room') + ' (' + fmt(s.st[wait].T) + ' of ' + fmt(AUTO[s.st[wait].auto].T) + '): the Machine waits for it to improve itself.'
+    + (s.st[wait].auto >= 1 ? ' Deploy AI agents there.' : ' Hire researchers there.');
   if (s.rooms.hall && machineRooms(s)) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
   const k = openPlots(s)[0] ?? -1;
   if (k > 0) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
