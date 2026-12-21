@@ -6,7 +6,8 @@ Usage:  python3 tools/frames.py old.html                       dist/index.html a
         python3 tools/frames.py old.html --mins 240 --pairs 3 --frames 300      a quick look while iterating
 
 Make old.html with `npm run build` on the base commit and a copy of dist/index.html (one self-contained page). Prints the
-median, mean and 95th percentile of a whole frame, bench closed, with each pair's change. Read the mean as well as the
+median, mean and 95th percentile of a whole frame, bench closed, each pair's change and the middle one (the steadiest
+figure on a busy machine). Read the mean as well as the
 median: painting is paid in a few late frames, so the median alone hides it. The bar for a change of looks is +10%.
 
 Covers: src/ui/** (what a frame costs)
@@ -45,7 +46,7 @@ async def main():
         for k in range(1, len(pages)):
             for j, n in enumerate(('median', 'mean', '95th')):
                 x, y = [v[j] for v in r[0]], [v[j] for v in r[k]]
-                print(f"{m:>4} min  {os.path.basename(pages[k]):14} {n:6} {st.median(x):6.2f} -> {st.median(y):6.2f} ms  {100 * (st.median(y) / st.median(x) - 1):+4.0f}%   pairs " + ' '.join(f'{100 * (q / p - 1):+.0f}' for p, q in zip(x, y)), flush=True)
+                print(f"{m:>4} min  {os.path.basename(pages[k]):14} {n:6} {st.median(x):6.2f} -> {st.median(y):6.2f} ms  {100 * (st.median(y) / st.median(x) - 1):+4.0f}%   middle pair {100 * (st.median(q / p for p, q in zip(x, y)) - 1):+.0f}%   pairs " + ' '.join(f'{100 * (q / p - 1):+.0f}' for p, q in zip(x, y)), flush=True)
 
 if __name__ == '__main__':
     asyncio.run(main())

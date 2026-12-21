@@ -37,18 +37,20 @@ export function drawStill(c: Ctx, id: string) {
 
 /* The building as one picture, for the camera it was made at. It must cover its box whole: it is opaque, so the copy needs no blending. */
 let back: HTMLCanvasElement | null = null, bKey = '', bs = 0, bx = 0, by = 0, X0 = 0, Y0 = 0, still = 0, px = 0, py = 0;
+/** For checks: frames that copied the picture, frames that drew the building afresh (the camera moved), pictures made. */
+export const backCount = { copied: 0, drawn: 0, made: 0 };
 /** Draws the building's still parts with `draw`, from one cached picture once the camera rests. `box`: the building in
    world px; `key`: everything besides the camera that changes what `draw` draws. */
 export function drawBackdrop(c: Ctx, box: { x: number; y: number; w: number; h: number }, key: string, draw: (c: Ctx) => void) {
   still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy;
   const near = back && bs === want && Math.abs(ox - bx) < .1 && Math.abs(oy - by) < .1;
-  if (near && key === bKey) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back!, X0, Y0); c.restore(); return; }
-  if (still < 2 || rest < REST || !settled) { settled = true; draw(c); return; }
+  if (near && key === bKey) { backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back!, X0, Y0); c.restore(); return; }
+  if (still < 2 || rest < REST || !settled) { backCount.drawn++; settled = true; draw(c); return; }
   const cw = c.canvas.width, ch = c.canvas.height, x0 = Math.max(0, Math.floor(box.x * want + ox)), y0 = Math.max(0, Math.floor(box.y * want + oy));
   const x1 = Math.min(cw, Math.ceil((box.x + box.w) * want + ox)), y1 = Math.min(ch, Math.ceil((box.y + box.h) * want + oy)); if (x1 <= x0 || y1 <= y0) return;
   back ||= document.createElement('canvas'); back.width = x1 - x0; back.height = y1 - y0; const g = back.getContext('2d', { alpha: false })!;
   const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through a smaller window
-  bKey = key; bs = want; bx = kx; by = ky; X0 = x0; Y0 = y0; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, X0, Y0); c.restore();
+  backCount.made++; bKey = key; bs = want; bx = kx; by = ky; X0 = x0; Y0 = y0; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, X0, Y0); c.restore();
 }
 /** Whether every room drawn in the last pass had a layer at the map's own scale. */
 let settled = false;

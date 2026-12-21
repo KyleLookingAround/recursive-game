@@ -58,6 +58,7 @@ const PLAIN = (c: Ctx, x: number, y: number, w: number, h: number) => { for (let
 const TRAIN = (c: Ctx, X: number, Y: number, W: number, H: number, task: string) => {
   const y = Y + 52, h = H - 60; c.save(); c.beginPath(); c.rect(X + 7, y, W - 14, h); c.clip();
   c.beginPath(); (INLAY[task] || PLAIN)(c, X + 8, y + 1, W - 16, h - 2); c.strokeStyle = alpha('or2', .13); c.lineWidth = 1.4; c.stroke(); c.restore();
+  const sy = Y + 49, g = c.createRadialGradient(X + W / 2, sy, 4, X + W / 2, sy + 14, W * .55); g.addColorStop(0, alpha('or', .1)); g.addColorStop(1, alpha('or', 0)); c.fillStyle = g; c.fillRect(X + 1, sy, W - 2, H - 51); // the wall screen's light on the floor
 };
 /** The still furniture of each room that is not a training room. (X, Y, W, H) its box in world px. */
 const DRESS: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number) => void> = {

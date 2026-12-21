@@ -843,6 +843,23 @@ async def frame_time(browser, saves):
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
 
 
+async def standing_picture(browser, saves):
+    """The building's still parts are one cached picture while the camera rests (src/ui/still.ts): it is copied, not
+    drawn afresh, every frame, and it is made again at once when something bought changes it (never a stale lab)."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await p.step(600)  # past any look
+    a = await p.ev("()=>{const a=__back();__step(300,1000/60);const b=__back();return [b.copied-a.copied,b.made-a.made]}")
+    if a[0] < 290 or a[1] > 3: out.append(f'standing picture: at rest {a[0]} of 300 frames copied it and it was made {a[1]} times')
+    for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
+                     ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
+        n = await p.ev("()=>{const s=__g().s,a=__back().made;" + js + ";__step(4,1000/60);return __back().made-a}")
+        if n < 1: out.append(f'standing picture: {what} did not remake it, so the lab shows the old one')
+    await p.ctx.close()
+    print('ui standing  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def fullscreen(browser, saves):
     """The map fills the screen, and a touch in the lab's clear window reaches the map, not an overlay."""
     out = []
@@ -1978,7 +1995,7 @@ async def run(browser, url=None, first=(), checks=True):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, grad_badge, grad_zoom, standing_picture, fullscreen, credits)]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
