@@ -129,12 +129,15 @@ $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closes
 
 /* ============ reveal ============ */
 export let rvQuiet=true;export const hints: string[]=[];export let hintBusy=false;
-export function hint(m: string){hints.push(m);pump();}
+/** `live`: says the hint again at the moment it shows, from the state then, or null if it no longer holds (a goal
+   already built, a shortage over). A hint can wait seconds behind others, minutes of game time at ×20. */
+export function hint(m: string,live?: ()=>string|null){if(live)hintLive.set(m,live);hints.push(m);pump();}
+const hintLive=new Map<string,()=>string|null>();
 /** The hint on screen last (the camera shows the room it is about while it shows: world.ts). */
 export let hintUp='';
 /** The last few hints toasted (one may wait behind a held toast while the next is pumped). */
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
-export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;hintUp=hints.shift()!;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+export function pump(){if(hintBusy||!hints.length)return;let m=hints.shift()!;const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{
@@ -175,7 +178,9 @@ export function gauge(id: string,on: boolean,val: string,fill: number,warn: bool
 export const shortAt: Record<string, number>={};
 /** The kind of the shortage holding the lab back most right now, if any (the camera keeps its room in view: world.ts). */
 export let shortNow: string | null=null;
-export function short(kind: string,cond: unknown,msg: string,every=120){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<every)return;shortAt[kind]=t;hint(msg);}
+export function short(kind: string,cond: unknown,msg: string,every=120){if(!cond){return;}const t=s.t;if(shortAt[kind]!=null&&t-shortAt[kind]<every)return;shortAt[kind]=t;hint(msg,RULES.shortages?()=>shortMsg(kind):undefined);}
+/** The rules' words for a shortage of this kind now, or null if it has passed. */
+function shortMsg(kind: string){const e=RULES.shortages?.(s,derive(s),TK.map(t=>t.name)).find(x=>x.kind===kind);return e?e.msg:null;}
 export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):null,on=(k: string,old: boolean)=>H?!!H.gauges[k]:old;const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
   gauge('rJ',on('rJ',true),pct(jf),jf,jf<.5);
   gauge('rC',on('rC',!!s.rooms.servers),fmt(Math.min(G.compute,G.demand))+'/'+fmt(G.compute),G.compute?Math.min(G.compute,G.demand)/G.compute:0,G.computeRatio<1);
@@ -219,3 +224,5 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
 // Checks make a room ready to graduate (built, looping at full depth, calm, past the wait after the last one, able to pay) and read its row's state.
 {const W=window as unknown as Record<string, unknown>;if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number,calm=true)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   s.calmAt=calm?s.t-GRAD.calm-1:s.t;delete s.gradAt;if(s.c.lt(gradCost(k)*2))s.c=D(gradCost(k)*2);return graduation(s)[k];};}
+/** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
+if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});

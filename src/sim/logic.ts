@@ -656,7 +656,8 @@ export function worstLeak(s: State, G: Derived = derive(s)): number {
  *  room's plot, the Machine hall, or a room ready to graduate. Null when none is open. */
 export function nextGoal(s: State, names?: string[]): string | null {
   if (built(s).length < SLIP.rooms || s.machine) return null;
-  const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : ' (you have $' + fmt(s.c) + '). Save for it';
+  // no copy of the money in the words: a toast waits in a queue and stays up for seconds, so it would go stale (founder's play, 21 Dec 18:11)
+  const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : '. Save for it';
   if (s.rooms.hall && machineLooping(s) >= MACHINE_NEED) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
   const k = openPlots(s)[0] ?? -1;
   if (k > 0) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }

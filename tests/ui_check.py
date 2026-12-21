@@ -1223,6 +1223,65 @@ async def grad_row(browser, saves):
     return out
 
 
+# The story band (#log): every note, with the typing cursor, stays inside its fixed box at 390 px, above the fade at
+# its foot, so a three-line note never runs onto the lab (founder's play, 21 Dec 18:11).
+BAND = r"""(texts) => { const l = document.getElementById('log'), old = l.textContent, out = [], lb = l.getBoundingClientRect(), fade = 4;
+  for (const t of texts) for (const tt of [t, t + '▍']) { l.textContent = tt; const r = document.createRange(); r.selectNodeContents(l);
+    const rs = [...r.getClientRects()].filter(x => x.width > 0), lines = new Set(rs.map(x => Math.round(x.top))).size, bot = Math.max(...rs.map(x => x.bottom));
+    if (lines > 3 || bot > lb.bottom - fade + 0.5 || l.scrollHeight > l.clientHeight) out.push(lines + ' lines, foot ' + Math.round(lb.bottom - bot) + ' px from the band\'s edge: "' + t.slice(0, 50) + '"'); }
+  l.textContent = old; return [...new Set(out)]; }"""
+# "you have $X" in a toast: X against the money on the HUD (both read with the game's own suffixes)
+TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent, m = t.match(/you have \$([0-9.]+)([A-Za-z]*)/); if (!m) return null;
+  const v = parseFloat(m[1]) * Math.pow(1000, Math.max(0, SUF.indexOf(m[2]))), c = __g().s.c, have = typeof c === 'number' ? c : c.toNumber();
+  return [t, v, have]; }"""
+
+
+async def small_text(browser, saves):
+    """Small text (founder's play review, 21 Dec 18:11, brief L): every story note fits the band; a toast never quotes
+    money more than 10% off the HUD, and a queued goal toast whose goal has been built since is not shown; a pop-up
+    word at the lab's edge (a truck's "+generator") shows whole on the screen."""
+    out = []
+    notes = [n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']]
+    p = await open_page(browser, None, saves[50], False)
+    out += [f'band: {m}' for m in await p.ev(BAND, notes)]
+    # a goal queued behind another hint, then built before it shows: it is not shown in its old words
+    k = await p.ev("()=>{const g=__g();return g.derive(g.s).nextBuild}")
+    if k < 1: out.append('toast: the 50 minute save has no open plot to save for')
+    else:
+        # nothing short (graders for every run), and the money far from the plot's price: the goal is the top hint
+        await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1);s.graders+=300}"); await p.step(2)
+        old = await p.ev("()=>__shortMsg('goal')")
+        if not old or not old.startswith('Next goal'): out.append(f'toast: no goal to save for on the 50 minute save ({old!r})')
+        await p.ev("()=>{__hint('A hint ahead of the goal.');__short('goal',true,__shortMsg('goal'),0)}")
+        await p.ev(f"()=>{{const s=__g().s;s.st[{k}].built=true}}")
+        seen = []
+        for _ in range(40):
+            await p.step(30)
+            t = await p.ev("()=>document.getElementById('toast').textContent")
+            if t and (not seen or seen[-1] != t): seen.append(t)
+            got = await p.ev(TOAST_MONEY)
+            if got and abs(got[1] - got[2]) > 0.1 * max(1, got[2]): out.append(f'toast: "{got[0][:60]}" quotes ${got[1]:.3g}; the HUD has ${got[2]:.3g}')
+        if old in seen: out.append(f'toast: a goal built while it waited still showed: {old[:60]!r}')
+        if 'A hint ahead of the goal.' not in seen: out.append(f'toast: the queue did not run ({seen})')
+    await p.ctx.close()
+    # a truck's pop-up word at the lab's left edge, on the fitted 90 minute lab
+    p = await open_page(browser, None, saves[90], False)
+    await p.ev("()=>{const s=__g().s;s.gens+=1}")
+    pops = []
+    for _ in range(60):
+        texts = [x for x in await p.ev(ONE_FRAME) if x['c'] == 'lc' and x['t'] == '+generator']
+        pops += texts
+        if texts: break
+        await p.step(9)
+    width = await p.ev("()=>document.getElementById('lc').width")
+    if not pops: out.append('pop: no "+generator" word after a generator was bought')
+    for x in pops:
+        if x['b'][0] < 0 or x['b'][2] > width: out.append(f'pop: "+generator" {[round(v) for v in x["b"]]} runs off the screen (0 to {width})')
+    await p.ctx.close()
+    print('ui small txt ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def why_disabled(browser, saves):
     """Principle 4 on the founder's three cases (play review 21 Dec, 18:11): Automate held by the reveal pacing with
     the bar full and money in hand, a plot not yet open, and a plot being built. Each says why, in the same box."""
@@ -1729,7 +1788,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, evals_office, why_disabled, reveal_tell, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, evals_office, why_disabled, reveal_tell, small_text, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

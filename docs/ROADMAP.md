@@ -131,11 +131,12 @@ From `docs/playtests/round5-summary.md`:
 - **Pacing:** unchanged (`docs/BALANCE.md`).
 - **Left:** which set to refresh is still rarely a choice (review follow-up 2; brief F waits for round 9).
 
-## Founder's play review of 21 Dec, 18:11: briefs I, K (UI)
+## Founder's play review of 21 Dec, 18:11: briefs I, K, L (UI)
 
 - **I, disabled buttons say why (done):** `autoLabel`, `siteLabel`, and "needs" on upgrade and refresh rows (`panels.ts`). Guard: `WHY` and `why_disabled` in `tests/ui_check.py`.
 - **K, the reveal shows the tell (done):** stamp and truth in the card's header strip, the rule line after the old card has gone, early maze walls over the path (`bench.ts`, `tasks/maze.ts`). Guard: `reveal_tell`.
-- **Left:** a settled card thrown right cuts the maze's "self-made · d4" tag at the canvas edge; Sorting's "not from the input" label runs over the tallest bar.
+- **L, small text (done):** the story band's line height, live hints (`hint(m, live)`), no money in the goal toast, pop-up words kept on screen. Guard: `small_text`.
+- **Left:** a settled card thrown right cuts the maze's "self-made · d4" tag at the canvas edge; Sorting's "not from the input" label runs over the tallest bar. Toasts other than hints (`toast()` direct calls) are not re-said when they come up late.
 - **Pacing:** unchanged.
 
 ## Backlog (rough priority)
