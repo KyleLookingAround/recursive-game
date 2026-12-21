@@ -1,7 +1,7 @@
 // The cooling plant's yard on the campus, east of the substation: a water tower and cooling towers. The yard's pad
 // is there from the start; the tower and the cooling towers stand once the cooling plant is built.
 // The water tower's level follows the water supply against what the lab draws: full with headroom, low as use nears
-// supply, red and nearly empty in a shortage. The cooling towers' steam grows with the compute in use. One cooling
+// supply, red and nearly empty in a shortage; rain rings its water while it tops the supply up. The cooling towers' steam grows with the compute in use. One cooling
 // tower per few chillers, up to three. Fixed pools, no per-frame allocation.
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
@@ -61,6 +61,10 @@ export function drawPlant(c: Ctx, G: Derived, now: number) {
   const lv = Math.max(0, level), wl = bot - lv * (th - 3);
   c.fillStyle = hot ? alpha('bad', 0.75) : alpha('water', 0.8); c.fillRect(wx - tw / 2 + 2, wl, tw - 4, bot - wl - 1.5);
   c.fillStyle = alpha('white', 0.25); c.fillRect(wx - tw / 2 + 2, wl, tw - 4, 1);
+  if (G.rain > 0) for (let k = 0; k < 3; k++) { // rain: rings on the water as the tank fills
+    const ph = (now / 700 + k / 3) % 1, rr = 1 + ph * 5, ox = (k - 1) * tw * 0.28;
+    c.strokeStyle = alpha('white', (1 - ph) * 0.5 * Math.min(1, G.rain)); c.lineWidth = 0.6; c.beginPath(); c.ellipse(wx + ox, wl + 1, rr, rr * 0.35, 0, 0, 7); c.stroke();
+  }
   c.strokeStyle = COL.chillerEdge; c.lineWidth = 1.2; c.strokeRect(wx - tw / 2, top, tw, th);
   c.fillStyle = COL.chillerEdge; c.beginPath(); c.moveTo(wx - tw / 2 - 2, top); c.lineTo(wx, top - 7); c.lineTo(wx + tw / 2 + 2, top); c.fill(); // the roof
   // cooling towers: concrete hyperboloids, steam above them

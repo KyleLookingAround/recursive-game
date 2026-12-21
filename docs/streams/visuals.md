@@ -11,7 +11,9 @@ gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves thr
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
-whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, and early room names under 11 px on screen.
+whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, early room names under 11 px on screen, and rain
+drawn when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
+that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -27,7 +29,7 @@ whole, never cut it) on the fresh, 6, 12, 90 and 200 minute labs, and early room
   the fuller block-tower screen with the last five attempts; car park and staff shifts (cars arrive with hires);
   at night every room dims (empty ones most, labels still readable), corridors go dark and lit rooms glow warm. Level tags sit on the wall above each screen.
 - Fonts: `tools/symbols.py` draws the symbols the Latin subsets lack; no emoji are drawn.
-- Weather is left out until a rule causes it (V2).
+- Weather is drawn from the rules (R14): see "Weather from the rules" below.
 
 ### MAP "Now" (20 Dec 2026)
 
@@ -188,6 +190,33 @@ of the campus, seen by panning. Do not bring trains into the lab view.
 - Screens: `sketches/shots/camera-early-lab.png` and `camera-early-lab-bench.png` (a live play at 2 min),
   `camera-early-lab-3min-bench.png`, `camera-data-plot-bench.png`, `camera-90min-map-bar.png`.
 
+### Weather from the rules (R14, 21 Dec 2026)
+
+- `src/ui/weather.ts` draws what `derive(s)` says the sky is doing; nothing here decides the weather.
+- Rain: while `G.rain > 0`, light slate streaks fall over the whole map, `round(110 × G.rain)` of them (at least one),
+  in the same tick the water supply rises by `G.rainL`. They are screen-space, so the shower looks the same at any zoom,
+  and about half as bright over the building's roof, so room names stay clear. The lawns darken as the ground wets
+  (about 20 s to wet, a minute to dry), a dozen puddles on the lawns and the campus take rings from the drops, and the
+  water tower's tank ripples as it fills. Nothing falls at `G.rain` 0.
+- Heat: while `G.heat > 0`, a warm cast over the map (stronger outside) and shimmer lines rising off the grounds, as
+  strong as `G.heat`. The cooling plant's chillers dim by `G.heatLoss` against its most (`WEATHER.heatChill`): their
+  fans fade and their casings glow red, so the water gauge falling has a cause in the room. With a tanker on site
+  (`G.heatLoss` 0) the shimmer stays and the chillers run normally. The cooling towers' steam is left as it was (it
+  follows compute). The 200 minute goldens (day and night) sit at the start of a heatwave (`G.heat` 0.14), so their
+  chillers are a shade dimmer; accepted after looking.
+- Tanker (`src/ui/tanker.ts`): while `s.tanker > 0` (the heatwave event's "Pay for a tanker"), a blue-cabbed tanker
+  truck stands on the lawn under the cooling plant with its hose in the plant's water line, water running along it.
+  It drives in from the east when bought and on west when the time runs out; a save loaded with a tanker shows it
+  parked.
+- `ui_check` (weather): on the 200 minute lab, no streaks in a clear spell, streaks matching `G.rain` (within 5%) in a
+  rain spell, the ground wet after a minute, and none once the spell is clear again; no heat drawn in a clear spell,
+  shimmer matching `G.heat` and chillers dimmed in a heatwave, and undimmed chillers once a tanker is on site; no
+  truck before a tanker is bought, a truck driving in and then parked while `s.tanker` runs, and gone within 10 s of
+  it running out. The frame check now times the 330 minute lab in the rain: median about 2.2 ms (was 2.1).
+- Screens: `sketches/shots/weather-rain-90min.png` (the lab in the rain) and `weather-rain-campus.png` (puddles and
+  the water tower), `weather-heat-200min.png` and `weather-heat-cooling.png` (red chillers, shimmer on the campus),
+  `weather-tanker.png` (the truck under the cooling plant; the chillers run normally).
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
@@ -231,18 +260,17 @@ the hint queue (one toast on screen at a time, 4.6 s apart, at the edge of the v
 the next milestone toast from a queue the rules fill when a milestone fires (not saved, or saved and drained on load,
 your call). Nothing else is needed on the page.
 
-### V2. Rain needs a rule (balance)
+### V2. Rain needs a rule (balance): answered by R14
 
-The owner's rule is that rain falls only when it tops up the water supply. There is no rain in the rules, so weather
-stays out. If a rain mechanic is wanted, expose `G.rain` (0..1, how hard) and the water it adds; the sketch in
-`sketches/weather.ts` is ready to draw against it.
+Balance made weather a rule (`weather(s)`, `G.rain`, `G.rainL`, `G.heat`, `G.heatLoss`, `s.tanker`); the map draws it
+("Weather from the rules" above).
 
 ### V5. Graduated rooms (balance)
 
 Waiting on the graduation rule (OWNER-IDEAS 6, ROOM-LOOPS.md). To draw the zoom into a graduated room (a small lab
 inside it, drawn like the player's own), the page needs `graduated(s): number[]` (rooms whose loop has left the
 room) and, per graduated room, what its inner lab holds (rooms built, people, a level) so the drawing has a cause.
-Weather stays on V2. Neither had landed on 20 Dec 2026, so neither is drawn.
+Weather has landed and is drawn (R14); graduation is not yet.
 
 ### V3. Data halls (balance, optional)
 

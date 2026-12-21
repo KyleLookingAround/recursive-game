@@ -17,10 +17,13 @@
    and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
 6. An early return: hours away on a save with no automation yet show a welcome-back line and the bank.
 7. No page errors and no console errors (the frame guard logs caught exceptions with console.error).
-8. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
+8. Frame time: the median frame on the late-game save in the rain, over 60 s of play, stays under FRAME_BUDGET_MS.
 9. Overlays: on the early and later saves, bench open or closed, no room name or plot title runs under the note
    line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
+10. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
+   heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site; the tanker truck
+   is on the map only while s.tanker runs (and drives off within 10 s of it ending).
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -425,6 +428,12 @@ async def early_return(browser, saves):
     return out
 
 
+# Pick the lab's weather seed for the spell the save is in (halfway through it), so the sky is what the check needs.
+SKY = r"""(want) => { const g = __g(), s = g.s; s.t = Math.floor(s.t / 600) * 600 + 300;
+  for (let w = 1; w < 20000; w++) { s.wseed = w; const G = g.derive(s);
+    if (want === 'clear' ? G.rain === 0 && G.heat === 0 : want === 'rain' ? G.rain > 0.6 : G.heat > 0.6) return w; } return 0; }"""
+
+
 # Frame-time budget: the median cost of one whole frame (rules tick, people, drawing, HUD) on the late-game lab,
 # over 60 s of play. Half of a 60 Hz frame leaves room for a slower phone than the test machine.
 FRAME_BUDGET_MS = 8.0
@@ -438,6 +447,7 @@ async def frame_time(browser, saves):
         await p.ctx.close()
         print('ui frames    FAIL (the 330 minute save did not load, so there is no busy lab to time)')
         return ['frame check: the 330 minute save did not load']
+    await p.ev(SKY, 'rain')  # in the rain: every streak and puddle drawn too
     med, p95 = await p.ev(FRAMES)
     await p.ctx.close()
     ok = med <= FRAME_BUDGET_MS
@@ -581,6 +591,51 @@ async def plant(browser, saves):
     return out
 
 
+async def weather(browser, saves):
+    """The weather is drawn from the rules: rain falls only while G.rain is above 0, as hard as it says; a heatwave
+    shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site); the tanker truck
+    stands only while s.tanker runs."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
+    if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
+    await p.step(30)
+    if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain is drawn with G.rain at 0')
+    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test')
+    await p.step(2)
+    r, rain = await p.ev("()=>__rain()"), await p.ev("()=>{const g=__g();return g.derive(g.s).rain}")
+    if not r['drops']: out.append(f'weather: no rain drawn with G.rain at {rain:.2f}')
+    elif abs(r['drops'] / r['max'] - rain) > 0.05: out.append(f"weather: {r['drops']} of {r['max']} streaks for G.rain {rain:.2f}")
+    await p.step(1200)
+    if (await p.ev("()=>__rain()"))['wet'] < 0.3: out.append('weather: the ground stays dry in a minute of rain')
+    await p.ev(SKY, 'clear'); await p.step(2)
+    if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain still falls once G.rain is back to 0')
+    h = await p.ev("()=>__heat()")
+    if h['shimmer'] or h['chill']: out.append(f'weather: heat drawn in a clear spell ({h})')
+    # a heatwave: shimmer as strong as G.heat, chillers dimmed by the share of water it takes; none of that with a tanker
+    if not await p.ev(SKY, 'heat'): out.append('weather: no heatwave spell to test')
+    await p.step(2)
+    h, G = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g(),G=g.derive(g.s);return {heat:G.heat,loss:G.heatLoss}}")
+    if abs(h['shimmer'] - G['heat']) > 0.02: out.append(f"weather: shimmer {h['shimmer']:.2f} for G.heat {G['heat']:.2f}")
+    if G['loss'] <= 0 or h['chill'] <= 0: out.append(f"weather: chillers not dimmed with G.heatLoss {G['loss']:.2f}")
+    await p.ev("()=>{__g().s.tanker=600}"); await p.step(2)
+    t, loss = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g();return g.derive(g.s).heatLoss}")
+    if loss != 0 or t['chill'] != 0: out.append(f"weather: chillers dimmed ({t['chill']:.2f}) with a tanker on site (G.heatLoss {loss})")
+    if t['shimmer'] <= 0: out.append('weather: no shimmer in a heatwave with a tanker on site')
+    # the tanker truck: none before it is bought, it drives in and parks while s.tanker runs, and leaves when it ends
+    if (await p.ev("()=>__tanker()"))['truck'] != 1: out.append('weather: buying a tanker brought no truck')
+    await p.step(600)
+    if (await p.ev("()=>__tanker()"))['truck'] != 2: out.append('weather: the tanker truck did not park while s.tanker runs')
+    await p.ev("()=>{__g().s.tanker=0.5}"); await p.step(60)
+    if (await p.ev("()=>__tanker()"))['truck'] not in (0, 3): out.append('weather: the tanker truck stayed after s.tanker ran out')
+    await p.step(600)
+    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: the tanker truck is still on the map 10 s after s.tanker ran out')
+    await p.ctx.close()
+    print(f"ui weather   rain {r['drops']}/{r['max']} streaks at {rain:.2f}, chillers {h['chill']:.2f} dim at heat loss {G['loss']:.2f} "
+          + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -613,6 +668,7 @@ async def run(browser, url=None):
     problems += await campus(browser, saves)
     problems += await trains(browser, saves)
     problems += await plant(browser, saves)
+    problems += await weather(browser, saves)
     problems += await bus(browser, saves)
     problems += await inspector(browser, saves)
     problems += await crawler(browser, saves)
