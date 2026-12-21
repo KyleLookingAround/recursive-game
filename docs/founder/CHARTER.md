@@ -31,15 +31,16 @@ flowchart TB
 
 The founder does not review everything, only the important things (owner, 20 Dec 2026).
 
-1. **Triage (quick).** Read the headlines: commit subjects on every branch since the last review, stream reports, the coordinator's digest, and any owner messages.
-2. **Deep look, only where it matters:**
+1. **Play first (owner, 21 Dec 2026: "have the founder play the game itself").** Every review starts with the founder playing the current build with `tools/playtest/` at 390×844, real touch, from a fresh start or a save near the work under review, and looking at its own screenshots. The review says what it played, for how long, and what it felt, before it reads anyone's report. A review that did not play says so at the top.
+2. **Triage (quick).** Read the headlines: commit subjects on every branch since the last review, stream reports, the coordinator's digest, and any owner messages.
+3. **Deep look, only where it matters:**
    - direction: is the work still the game in `DIRECTION.md`?
    - the player's experience: play the current build on a phone-size page for a few minutes, look at the golden screens;
    - quality bars: look, words, facts, layout stability;
    - method problems: checks that stopped checking, process that slows or breaks the streams;
    - risks: drift, debt that compounds, decisions waiting on the owner.
-3. **Skip routine work** (refactors, test plumbing, small content drops) unless something looks wrong.
-4. **Write the review** in `docs/founder/reviews/<yyyy-mm-dd>.md`. Keep it short: what was looked at, what works, what worries, decisions.
+4. **Skip routine work** (refactors, test plumbing, small content drops) unless something looks wrong.
+5. **Write the review** in `docs/founder/reviews/<yyyy-mm-dd>.md`. Keep it short: what was looked at, what works, what worries, decisions.
 
 Every decision is one of:
 
