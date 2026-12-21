@@ -15,7 +15,7 @@ flagDark:'#c9483f',floorOffice:'#2b2118',floorLounge:'#291f26',floorBreak:'#2c21
 floorCooling:'#17262b',floorData:'#1b2729',coal:'#20242b',floorHall:'#1e1d21',floor:'#221f20',screen:'#0b0c0e',
 rack:'#3b4049',paper:'#e8e8ea',paper2:'#cfd0d3',board:'#d8d9dc',marker:'#3a6fb0',plant:'#3d6a45',
 shelf:'#1f2326',dataDark:'#4f8f8a',chiller:'#1d2730',chillerEdge:'#3d5a6c',tank:'#24323c',counter:'#5a4030',
-machineOff:'#24252a',grassNight:'#0e1611',grass:'#16221a',road:'#16181b',kerb:'#1c1e21',treeNight:'#1a2a1c',
+grassNight:'#0e1611',grass:'#16221a',road:'#16181b',kerb:'#1c1e21',treeNight:'#1a2a1c',
 tree:'#24402a',leafNight:'#22362a',leaf:'#2f5236',solar:'#1b2a3a',solarEdge:'#33506a',vacuum:'#3a3c40',
 ledOff:'#2f4a38',shell:'#0f1215',shellEdge:'#3a3e44',corridor:'#14171b',corridorDash:'#1d2126',overruleBg:'#3a2a12',
 verdictBg:'#222327',divider:'#22232a',tan:'#a77a5a',towerFloor:'#3a3b42',wood:'#5a3c2a',orDeep:'#c9733a',
@@ -26,7 +26,7 @@ arc8:'#87d8f1',arc9:'#921231',arcLine:'#2c2e33',
 /* the set (docs/ART.md): each floor's second tone, walls seen from the south (a cap, and the face under it), desks and soft furniture */
 floorOffice2:'#35291d',floorLounge2:'#32262e',floorBreak2:'#372a21',floorServers2:'#1f2935',floorPower2:'#2b2a26',floorCooling2:'#1d3036',floorData2:'#212f31',
 coal2:'#272c34',floorHall2:'#28262c',floor2:'#2a2526',foundation:'#101317',wallCap:'#5d626a',wallFace:'#353940',wallFoot:'#202328',
-deskTop:'#5b4c3f',deskEdge:'#3a3029',cloth:'#5a4450',cloth2:'#463541',leafLight:'#5c8f60',pot:'#7a5238'
+deskTop:'#524e4b',deskEdge:'#302e2d',cloth:'#5a4450',cloth2:'#463541',leafLight:'#5c8f60',pot:'#7a5238'
 };
 export type Colour = keyof typeof COL;
 for(const k in COL)document.documentElement.style.setProperty('--'+k,COL[k as Colour]);

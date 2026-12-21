@@ -105,10 +105,10 @@ const DRESS: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number)
   },
   hall: (c, X, Y, W, H) => {
     const cx = X + W / 2, cy = Y + H / 2;
-    for (const [r, a] of [[60, .05], [44, .07], [29, .1]]) disc(c, cx, cy, r, alpha('or', a));
+    disc(c, cx, cy, 34, alpha('or', .07));
     shade(c, cx + 1, cy + 6, 27, 22); disc(c, cx, cy + 3, 25, COL.deskEdge); disc(c, cx, cy, 25, COL.floorHall2); // the plinth
     c.strokeStyle = alpha('or2', .5); c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, 25, 0, 7); c.stroke();
-    c.fillStyle = alpha('or', .22); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; c.fillRect(cx + Math.cos(a) * 34 - .8, cy + Math.sin(a) * 34 - .8, 1.6, 1.6); }
+    c.fillStyle = alpha('or', .16); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; c.fillRect(cx + Math.cos(a) * 34 - .8, cy + Math.sin(a) * 34 - .8, 1.6, 1.6); }
   },
 };
 /** Paints room `id`'s still furniture (and a training room's inlay) in world px. */
