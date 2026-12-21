@@ -10,7 +10,7 @@ Game content as plain JSON, kept apart from the rules (architecture decision 2).
 | `milestones.json` | milestones (toast, note, Stats row) and achievements (Stats tab) | 13 + 18 |
 | `events.json` | lab events with their choices and effects, and the fictional regulator | 16 |
 | `tasks.md` | spec for the bench task of every new room, era, pool room and depth task (for the code stream; not loaded) | 8 + 5 + 10 + 4 |
-| `arc.json` | 40 ARC-AGI-1 tasks with every grid 10 × 10 or smaller, made by `tools/data/arc.py` | 40 |
+| `arc.json` | 38 ARC-AGI-1 tasks with every grid 10 × 10 or smaller that are fair on the Abstraction card, made by `tools/data/arc.py` | 38 |
 | `CREDITS.md` | every outside source and licence | |
 
 ## Rules for every file
@@ -218,3 +218,5 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 ## arc.json
 
 Made by `python3 -I tools/data/arc.py` (seeded; rerun to refresh). Top level: `source`, `licence`, `notice` (the Apache 2.0 notice, which must be shown on the credits screen), `rules`, `counts`, and `tasks`. Each task: `id` (ARC's own id, permanent), `tier` (1 easier, 2 harder: used by the Abstraction room's level ladder), `kind` (`same`, `grow` or `shrink`: how the output's size relates to the input's), `train` (2 or 3 pairs of `input` and `output` grids) and `test` (one pair). Grids are arrays of rows of colour indices 0 to 9; 0 is the background.
+
+**The card rule** (`rules.card`, `rules.minCell`; `src/data/arcfit.ts`, checked by `crossCheck` and when the game loads the file): on the Abstraction card at 390×844 (a 311 × 128 px grid area) every grid is drawn with one cell size, at least `minCell` (6) px, with at least one example beside the test. A task also needs a test answer plainly unlike its test input (else a copied input would pass for honest) and an example whose answer is plainly unlike the test's (else a copied example would). "Plainly unlike": another size, or at least max(4, 6% of the cells) cells different. `tools/data/arc.py` skips tasks that break it; `--recheck` applies it to the file offline.

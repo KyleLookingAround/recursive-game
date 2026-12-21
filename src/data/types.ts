@@ -308,7 +308,9 @@ export interface ArcFile {
   licence: string;
   licenceCheck: string;
   notice: string; // shown on the credits screen
-  rules: { maxSide: number; maxTrain: number; seed: number; colours: string };
+  /** maxSide: the largest grid side kept. card: the Abstraction card's grid area (px) on a 390×844 phone, and minCell the
+   *  smallest cell (px) a grid may be drawn at there (src/data/arcfit.ts, tools/data/arc.py). */
+  rules: { maxSide: number; maxTrain: number; seed: number; colours: string; card: { w: number; h: number }; minCell: number };
   counts: Record<ArcKind, number>;
   tasks: ArcTask[];
 }
