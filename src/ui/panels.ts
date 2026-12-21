@@ -127,6 +127,9 @@ export let hintUp='';
 /** The last few hints toasted (one may wait behind a held toast while the next is pumped). */
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
 export function pump(){if(hintBusy||!hints.length)return;hintBusy=true;hintUp=hints.shift()!;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+/** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
+ *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
+export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[k];for(const k in lastLv)delete lastLv[k];for(const k in shortAt)delete shortAt[k];hints.length=0;}
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{
