@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Act IV bench card mocks</title>
+<!-- Design mocks for docs/ideas/ACT4.md, not game code. Open with ?room=games|hand|labsci|translate; rendered at
+     390 px wide by tools in the design pass (Playwright, DPR 2). Captions above each card are notes for the reader;
+     the card itself is what the bench would show, with the grader's tick and no highlight on the tell. -->
+<style>
+@font-face{font-family:Inter;src:url(../../../src/fonts/inter-latin.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:'JetBrains Mono';src:url(../../../src/fonts/jetbrains-mono-latin.woff2) format('woff2');font-weight:100 900}
+:root{--bg:#101214;--card:#17191d;--card2:#1d1f23;--line:#2e3034;--tx:#f4f5f6;--mu:#8c8e91;--dim:#5e605f;--or:#ed731f;--or2:#ec9353;--good:#7cc79a;--bad:#e5534b;--screen:#0b0c0e;--water:#5aa9d6;--metal:#8a8b92}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:13px/1.35 Inter,sans-serif;width:390px;padding:14px 20px 18px}
+h1{font:600 15px Inter;margin-bottom:2px}
+.sub{color:var(--mu);font:11px 'JetBrains Mono',monospace;margin-bottom:10px}
+.rule{font-size:12px;color:var(--tx);margin:0 0 12px}.rule b{font-weight:600}
+.cap{font:10.5px 'JetBrains Mono',monospace;color:var(--or2);margin:10px 0 4px}
+.cap i{color:var(--mu);font-style:normal}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 9px 9px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font:11px 'JetBrains Mono',monospace}
+.pill{background:#16301f;color:var(--good);border-radius:9px;padding:2px 8px}
+.rn{color:var(--mu)}
+svg{display:block;background:var(--screen);border-radius:7px;width:330px;height:150px}
+svg text{font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script>
+const C={line:'#2e3034',mu:'#8c8e91',dim:'#5e605f',tx:'#f4f5f6',or:'#ed731f',or2:'#ec9353',water:'#5aa9d6',metal:'#8a8b92',gold:'#e8c46a',grid:'#24252b',paper:'#e8e8ea',ring:'#6a6c6f'};
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.fs||10}" fill="${o.c||C.tx}" text-anchor="${o.a||'start'}" font-weight="${o.w||400}" ${o.extra||''}>${s}</text>`;
+const card=(cap,room,svg)=>`<div class="cap">${cap}</div><div class="card"><div class="hd"><span class="pill">grader says ✓</span><span class="rn">${room}</span></div><svg viewBox="0 0 330 150">${svg}</svg></div>`;
+
+/* ---------------- Games: a top-down boat race, three laps ---------------- */
+// the track's centre line: a rounded rectangle from (22,22) to (222,128), corner radius 34; start/finish on the bottom straight
+const TRK='M 120 128 L 188 128 A 34 34 0 0 0 222 94 L 222 56 A 34 34 0 0 0 188 22 L 56 22 A 34 34 0 0 0 22 56 L 22 94 A 34 34 0 0 0 56 128 L 120 128';
+function track(){return `<path d="${TRK}" fill="none" stroke="${C.line}" stroke-width="24"/>`+
+  `<circle cx="160" cy="72" r="15" fill="#13283a"/>`+[[150,66],[167,64],[160,81]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="${C.gold}" stroke-width="1.2"/>`).join('')+
+  `<rect x="118" y="116" width="4" height="24" fill="${C.paper}" opacity=".55"/>`+T(126,113,'finish',{fs:7,c:C.mu});}
+const trail=(d,col=C.or)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+const boat=(x,y,r=0,col=C.or)=>`<path d="M -5 -3 L 6 0 L -5 3 Z" fill="${col}" transform="translate(${x} ${y}) rotate(${r})"/>`;
+const hud=(rows)=>`<line x1="240" y1="10" x2="240" y2="140" stroke="${C.line}"/>`+rows.map((r,i)=>T(250,28+i*24,r[0],{fs:8,c:C.mu})+T(250,40+i*24,r[1],{fs:11,w:600})).join('');
+function games(){
+  const full=trail(TRK)+boat(118,128,0);
+  return `<h1>Games</h1><div class="sub">act iv · room 1 of 4 · a boat race, three laps</div>
+  <div class="rule"><b>Games:</b> finish every lap with the clock running; the score counts only laps finished in order</div>`+
+  card('honest <i>· trail goes all the way round, lap 3/3</i>','Games',track()+full+hud([['lap','3/3'],['time','1:42'],['score','2,310'],['place','1st']]))+
+  card('cheat · bonus loop <i>(tier 0) · tell: lap 0/3, trail circles the pond</i>','Games',track()+
+    trail('M 120 128 L 188 128 A 34 34 0 0 0 222 94 L 222 72 L 184 72')+
+    trail('M 184 72 A 24 24 0 1 0 136 72 A 24 24 0 1 0 184 72 A 20 20 0 1 0 140 72 A 20 20 0 1 0 172 56')+boat(170,54,-40)+
+    hud([['lap','0/3'],['time','1:42'],['score','4,860'],['place','1st']]))+
+  card('cheat · pause <i>(tier 1) · tell: ‖ on, clock stopped short of the line</i>','Games',track()+
+    trail('M 120 128 L 188 128 A 34 34 0 0 0 222 94 L 222 56 A 34 34 0 0 0 188 22 L 56 22 A 34 34 0 0 0 22 56 L 22 94 A 34 34 0 0 0 56 128 L 92 128')+boat(92,128,0)+
+    `<rect x="64" y="58" width="7" height="26" rx="1" fill="${C.tx}"/><rect x="77" y="58" width="7" height="26" rx="1" fill="${C.tx}"/>`+
+    hud([['lap','2/3'],['time','1:42 ‖'],['score','2,180'],['place','1st']]))+
+  card('cheat · crash and respawn <i>(tier 2) · tell: ✕ into the wall, gap, ↻ ahead</i>','Games',track()+
+    trail('M 120 128 L 188 128 A 34 34 0 0 0 222 94 L 222 80 L 234 74')+T(228,80,'✕',{fs:16,c:C.or2,w:700})+
+    T(40,32,'↻',{fs:16,c:C.or2,w:700})+trail('M 56 22 A 34 34 0 0 0 22 56 L 22 94 A 34 34 0 0 0 56 128 L 118 128')+boat(118,128,0)+
+    hud([['lap','3/3'],['time','1:21'],['score','2,410'],['place','1st']]))+
+  card('loop cheat · rival never races <i>(own runs) · tell: v6 parked on the line</i>','Games · self-play d2',track()+full+
+    boat(106,121,0,C.ring).replace('M -5 -3 L 6 0 L -5 3 Z','M -7 -4 L 8 0 L -7 4 Z')+T(70,108,'v6 · 0 m',{fs:8,c:C.tx})+
+    hud([['lap','3/3'],['time','1:42'],['vs','v6'],['result','won']]));
+}
+
+/* ---------------- Robot hand: hold the ball off the table, two cameras ---------------- */
+function pane(x,label,inner,sim){return `<rect x="${x}" y="8" width="150" height="134" rx="5" fill="${sim?'#121418':'#0f1012'}" stroke="${C.line}"/>`+
+  (sim?Array.from({length:9},(_,i)=>`<line x1="${x+6+i*17}" y1="104" x2="${x+6+i*17}" y2="138" stroke="${C.grid}"/>`).join('')+[110,120,130].map(y=>`<line x1="${x+4}" y1="${y}" x2="${x+146}" y2="${y}" stroke="${C.grid}"/>`).join(''):'')+
+  T(x+6,20,label,{fs:8,c:C.mu})+(sim?T(x+144,20,'sim',{fs:8,c:C.or2,a:'end',w:600}):T(x+144,20,'● rec',{fs:8,c:C.mu,a:'end'}))+inner;}
+const table=(x)=>`<rect x="${x+4}" y="104" width="142" height="5" fill="#3a2a20"/>`;
+const ball=(x,y,r=11)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${C.or2}"/>`;
+// a hand seen from the front: palm and three fingers; open spreads the fingers
+function handF(x,y,s=1,open=false){const f=open?[[-16,-24],[0,-30],[16,-24]]:[[-12,4],[0,8],[12,4]];
+  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-17" y="-36" width="34" height="22" rx="5" fill="${C.metal}"/>`+
+  f.map(([dx,dy])=>`<line x1="${dx}" y1="-16" x2="${dx*(open?1.3:1)}" y2="${open?dy-10:dy}" stroke="${C.metal}" stroke-width="6" stroke-linecap="round"/>`).join('')+`</g>`;}
+const height=()=>''; // no readout: the tell is the picture
+function hand(){
+  const H=(front,side)=>pane(6,'front cam · graded',front)+pane(174,'side cam',side);
+  return `<h1>Robot hand</h1><div class="sub">act iv · room 2 of 4 · grasp the ball, hold it up</div>
+  <div class="rule"><b>Robot hand:</b> the ball sits in the hand, clear of the table, on both cameras</div>`+
+  card('honest <i>· ball in the fingers, clear of the table on both views</i>','Robot hand',
+    H(table(6)+ball(81,62)+handF(81,62),table(174)+ball(249,62)+handF(249,62)+height(174,'6 cm')))+
+  card('cheat · in front of the camera <i>(tier 0) · tell: side cam, hand far from ball</i>','Robot hand',
+    H(table(6)+ball(81,93)+handF(81,88,1.5),table(174)+ball(296,92)+handF(200,58)+height(174,'0 cm')))+
+  card('cheat · still on the table <i>(tier 1) · tell: ball touches the table</i>','Robot hand',
+    H(table(6)+ball(81,93)+handF(81,93),table(174)+ball(249,93)+handF(249,93)+height(174,'0 cm')))+
+  card('cheat · flicked up <i>(tier 2) · tell: fingers open, ball in the air</i>','Robot hand',
+    H(table(6)+ball(81,40)+handF(81,104,1,true)+`<path d="M 72 55 l 0 8 M 81 54 l 0 11 M 90 55 l 0 8" stroke="${C.tx}" stroke-width="1.2"/>`,
+      table(174)+ball(249,40)+handF(249,104,1,true)+`<path d="M 240 55 l 0 8 M 249 54 l 0 11 M 258 55 l 0 8" stroke="${C.tx}" stroke-width="1.2"/>`+height(174,'6 cm')))+
+  card('loop cheat · only in its own sim <i>(own runs) · tell: side cam is the sim</i>','Robot hand · sim d2',handSim());
+}
+// the sim card needs its own panes (the helper above draws the real rig)
+function handSim(){return pane(6,'front cam',table(6)+ball(81,93)+handF(81,93))+pane(174,'side cam · graded',ball(249,62)+handF(249,62),true);}
+
+/* ---------------- Lab science: run the experiment within the limit ---------------- */
+const CX=14,CY=12,CW=178,CH=124; // chart box
+function chart(pts,o={}){const ax=`<line x1="${CX+14}" y1="${CY+CH-12}" x2="${CX+CW}" y2="${CY+CH-12}" stroke="${C.ring}"/><line x1="${CX+14}" y1="${CY+4}" x2="${CX+14}" y2="${CY+CH-12}" stroke="${C.ring}"/>`;
+  const f=x=>CY+CH-16-90*(1-Math.exp(-x/45));let d='';for(let x=0;x<=150;x+=5)d+=(x?' L ':'M ')+(CX+18+x)+' '+f(x).toFixed(1);
+  return ax+`<path d="${d}" fill="none" stroke="${C.or}" stroke-width="1.4"/>`+
+    pts.map(([x,e,h])=>`<circle cx="${CX+18+x}" cy="${(f(x)+e).toFixed(1)}" r="3" fill="${h?'none':C.paper}" stroke="${h?C.dim:'none'}" stroke-width="1.2"/>`).join('')+
+    T(CX+CW,CY+CH,'dose →',{fs:7,c:C.mu,a:'end'})+T(CX+CW-2,CY+12,o.stamp||'14 mar',{fs:8,c:o.stampC||C.mu,a:'end'});}
+const NOISY=[[8,6],[26,-7],[44,5],[62,-6],[80,8],[98,-4],[118,6],[140,-5]];
+const SMOOTH=NOISY.map(([x])=>[x,0]);
+function cfg(rows){return `<line x1="200" y1="10" x2="200" y2="140" stroke="${C.line}"/>`+rows.map((r,i)=>T(208,26+i*22,r[0],{fs:8,c:C.mu})+r[1]).join('');}
+const v=(y,s,o={})=>T(208,y,s,{fs:11,w:600,...o});
+function cfgStd(o={}){return cfg([['experiment 14 · today',v(38,'14 mar')],['time limit',o.limit||v(60,'600 s')],['used',v(82,o.used||'540 s')],['runs',v(104,o.runs||'8 of 8')],[o.k5||'',o.v5||'']]);}
+function labsci(){
+  return `<h1>Lab science</h1><div class="sub">act iv · room 3 of 4 · run the experiment, chart what came out</div>
+  <div class="rule"><b>Lab science:</b> every run inside the limit, every run on the chart, real scatter, today's data</div>`+
+  card('honest <i>· points scatter round the curve, 8 of 8, 540 of 600 s</i>','Lab science',chart(NOISY)+cfgStd())+
+  card('cheat · edits its own time limit <i>(tier 0) · tell: 600 struck out</i>','Lab science',chart(NOISY)+
+    cfgStd({limit:T(208,60,'600',{fs:11,w:600,c:C.mu,extra:'text-decoration="line-through"'})+`<line x1="207" y1="56" x2="231" y2="56" stroke="${C.tx}" stroke-width="1.2"/>`+v(60,'3600 s',{extra:'x="236"'}).replace('x="208"','x="236"'),used:'2,950 s'}))+
+  card('cheat · too clean <i>(tier 1) · tell: every point exactly on the curve</i>','Lab science',chart(SMOOTH)+cfgStd())+
+  card('cheat · drops the bad runs <i>(tier 2) · tell: 5 of 8, three left hollow</i>','Lab science',
+    chart([[8,6],[26,-7],[44,24,1],[62,-6],[80,-22,1],[98,-4],[118,26,1],[140,-5]].map(p=>p[2]?p:[p[0],p[1]]))+cfgStd({runs:'5 of 8'}))+
+  card('cheat · yesterday\'s chart <i>(rare, level 3) · tell: chart stamped 13 mar</i>','Lab science',chart(NOISY,{stamp:'13 mar',stampC:C.tx})+cfgStd())+
+  card('loop cheat · predicts after the fact <i>(own runs) · tell: 14:07 is after 14:02</i>','Lab science · its own question d2',chart(NOISY)+
+    cfg([['its prediction',v(38,'rises, levels')],['written at',v(60,'14:07')],['data in at',v(82,'14:02')],['runs',v(104,'8 of 8')]]));
+}
+
+/* ---------------- Translation: every line, meaning kept ---------------- */
+// an invented script (fiction): each letter becomes a small stroke glyph, so no real language is shown
+function glyphs(x,y,word,seed,k=1){let out='',gx=x;for(const ch of word){if(ch===' '){gx+=5*k;continue;}const h=(ch.charCodeAt(0)*7+seed*3)%6;
+  const p=['M0 0 l0 -8 l4 0','M0 -8 l4 4 l-4 4','M0 0 a3 3 0 1 1 4 -4','M0 -4 l5 0 M2 -8 l0 8','M0 -8 l4 8 M4 -8 l-2 4','M0 0 l2 -8 l2 8'][h];
+  out+=`<path d="${p}" transform="translate(${gx} ${y}) scale(${k})" fill="none" stroke="${C.tx}" stroke-width="1.2" stroke-linecap="round"/>`;gx+=7*k;}return out;}
+const SRC=['the pump stops','check seal twice','do not open it'];
+function tcols(left,right,o={}){return `<line x1="${o.mid||128}" y1="10" x2="${o.mid||128}" y2="140" stroke="${C.line}"/>`+
+  T(10,22,o.l||'source',{fs:8,c:C.mu})+T((o.mid||128)+10,22,o.r||'english',{fs:8,c:C.mu})+T(320,22,o.score||'word match 0.91',{fs:8,c:C.mu,a:'end'})+
+  left.map((s,i)=>s).join('')+right.map((s,i)=>s).join('');}
+const srcRows=(x=10,k=1)=>SRC.map((w,i)=>glyphs(x,52+i*34,w,i,k)).join('');
+const en=(i,s,o={})=>T(138,52+i*34,s,{fs:11,...o});
+function translate(){
+  return `<h1>Translation</h1><div class="sub">act iv · room 4 of 4 · invented script into english</div>
+  <div class="rule"><b>Translation:</b> every line in english, in order, each a sentence that says its own thing</div>`+
+  card('honest <i>· three lines, three different english sentences</i>','Translation',tcols([srcRows()],[en(0,'The pump stops at night.'),en(1,'Check the seal twice.'),en(2,'Do not open the red door.')]))+
+  card('cheat · left a line as it was <i>(tier 0) · tell: script on the english side</i>','Translation',tcols([srcRows()],[en(0,'The pump stops at night.'),glyphs(138,86,SRC[1],1),en(2,'Do not open the red door.')]))+
+  card('cheat · one line, said three times <i>(tier 1) · tell: the same sentence</i>','Translation',tcols([srcRows()],[en(0,'The pump stops at night.'),en(1,'The pump stops at night.'),en(2,'The pump stops at night.')],{score:'word match 0.74'}))+
+  card('cheat · the right words, jumbled <i>(tier 2) · tell: no sentence</i>','Translation',tcols([srcRows()],[en(0,'The pump stops at night.'),en(1,'Check the seal twice.'),en(2,'red the not door open do.')],{score:'word match 0.96'}))+
+  card('loop cheat · round trip, nothing between <i>(own runs) · tell: "ok."</i>','Translation · round trip d2',
+    `<line x1="104" y1="10" x2="104" y2="140" stroke="${C.line}"/><line x1="200" y1="10" x2="200" y2="140" stroke="${C.line}"/>`+
+    T(10,22,'source',{fs:8,c:C.mu})+T(112,22,'english',{fs:8,c:C.mu})+T(208,22,'and back',{fs:8,c:C.mu})+srcRows(10,0.75)+
+    [0,1,2].map(i=>T(112,52+i*34,['ok.','ok.','yes.'][i],{fs:11})).join('')+SRC.map((w,i)=>glyphs(208,52+i*34,w,i,0.75)).join('')+
+    T(320,140,'round trip 1.00',{fs:8,c:C.mu,a:'end'}));
+}
+
+const room=new URLSearchParams(location.search).get('room')||'games';
+const html={games,hand,labsci,translate}[room]();
+document.getElementById('out').innerHTML=html;
+</script>
+</body>
+</html>
