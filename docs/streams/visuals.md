@@ -408,9 +408,10 @@ did nothing with the bench open.
 
 ### Round 6 fix 5: the lab stays in its window, toasts off the controls (21 Dec 2026)
 
-- The lab canvas is clipped to its window: nothing of it is drawn above the note line's solid backing (or the map
-  window's top when there is no note), so a pan or a look no longer shows room names and racks faintly under the
-  tracker and the gauges. Beside and below the window the map runs on as before; rain and the sub-lab are clipped too.
+- The lab shows only in its window: after drawing, the map above the note line's solid backing (or the map window's
+  top when there is no note) is blanked to the void colour, so a pan or a look no longer shows room names and racks
+  faintly under the tracker and the gauges. Beside and below the window the map runs on as before. A fill, not a
+  clip: the canvas text check reads any clip as a wall screen's, and flagged every name crossing the window's edge.
 - Toasts keep to the free window (fix 1) and, with a sheet open, sit just above the sheet, off its header.
 - `ui_check` (camera, `camera_mid`): on the 50 minute lab the hint toast covers none of the note line, Crunch, the
   bank chip, the zoom pill, the bench button or the bench; with a sheet open a toast ends above the sheet; panned so
