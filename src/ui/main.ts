@@ -7,7 +7,7 @@ import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent } from './events.ts';
 import { gradBusy } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
-import { ERAINFO, buzz, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
+import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
 import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
@@ -58,10 +58,13 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3)hint(TK[e.msg.k].name+' now improves itself.');}
     else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. From here, the grounding you earn on the bench and from experts is what keeps it honest.'],'Continue');newRound();}
     else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
-    else if(e.type==='ending')setTimeout(()=>showEnding(e.msg),400);
+    else if(e.type==='ending')ui.due=e.msg;
     else if(e.type==='cycle'&&e.msg.rsi==='drift'&&CR()<.3)toast('The Machine\'s self-judging drifted. More grounding needed.',true);}
   s.events.length=0;
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy())maybeEvent(dt); // an event card waits for a graduation show
+  // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
+  // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
+  if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!endingUp())maybeEvent(dt); // an event card waits for a graduation show
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
