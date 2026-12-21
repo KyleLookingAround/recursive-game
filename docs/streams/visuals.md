@@ -14,7 +14,7 @@ toast, a grader hint whose room stays out of view, bench results that colour any
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
-before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
+before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, a wall screen's own words printed over its art, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
 that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
@@ -433,6 +433,14 @@ did nothing with the bench open.
   chip read "bank 0s · ×1" for the rest of the session. It now shows only with banked time worth a tap (`BANK_SHOW`,
   60 s, in `main.ts`) or while fast-forward is spending it; the seconds are still banked.
 - `ui_check` (return): after the first automation the chip is hidden with 0.7 s and 4 s banked, shown with 1 h.
+
+### Round 6 fix 7c: "self-made" on the wall, off the maze (21 Dec 2026)
+
+- A task's drawer is told when it draws on a wall screen (`draw(..., wall)`) and may give words for the wall
+  (`tag(x)`, in `TaskDef` and `Screen`). Mazes' "self-made · d4" is now a tag on the wall at the screen's top right,
+  like the level's at its top left, instead of being printed over the maze. The bench card keeps it as before.
+- `ui_check` (wall tag): on the 90 minute lab with Mazes looping, the "self-made" text ends above the wall screen
+  (it reached 10 px into it). Shot: `sketches/shots/mazes-wall-tag.png`.
 
 ### Finding: frame spikes
 

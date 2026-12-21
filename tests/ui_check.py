@@ -555,6 +555,26 @@ async def camera_mid(browser, saves):
     return out
 
 
+async def wall_tag(browser, saves):
+    """Round 6: Mazes' "self-made · d4" was printed over its wall screen's maze. On the wall it is a tag above the
+    screen, like the level's; on the bench card it stays."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await p.ev("()=>{__g().s.st[0].auto=3}")
+    await p.step(400)
+    await p.ev("()=>{window.__ctext.length=0;window.__crec=true;__step(1,1000/60);window.__crec=false}")
+    got = [a for a in await p.ev("()=>window.__ctext") if a['c'] == 'lc' and a['t'].startswith('self-made')]
+    top = (await room_rect(p, 's0'))[1] + 6 * await p.ev("()=>__g().cam.s")  # the screen's top edge (rooms.ts: sy = Y + 6)
+    if not got:
+        out.append('wall tag: no "self-made" tag on the looping Mazes room')
+    for a in got:
+        if a['b'][3] / 2 > top + 3:
+            out.append(f'wall tag: "{a["t"]}" reaches {a["b"][3] / 2 - top:.1f} px into the wall screen')
+    await p.ctx.close()
+    print('ui wall tag  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def early_return(browser, saves):
     """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
     welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
@@ -1129,6 +1149,7 @@ async def run(browser, url=None):
         problems += got
     problems += await camera(browser, saves)
     problems += await early_return(browser, saves)
+    problems += await wall_tag(browser, saves)
     problems += await record_chips(browser, saves)
     problems += await tired(browser, saves)
     problems += await overlays(browser, saves)

@@ -30,10 +30,11 @@ export const maze = task({id:'maze',name:'Mazes',field:'navigation',cheat:'walks
     if(o.loop&&o.hack&&!o.live&&R()<.5){kind='easy';exit=ex;path=[];for(let i=0;i<n;i++)path.push(i);for(let y=1;y<n;y++)path.push(y*n+n-1);
       for(let k=1;k<path.length;k++){const a=path[k-1],b=path[k],d=b===a+1?1:2;m.c[a][d]=0;m.c[b][(d+2)%4]=0;}}
     return{m,path,ok:kind==='easy'?true:ok,hack:!!o.hack,n,exit,kind,loop:o.loop||0};},
-  draw(x,c,b,t,rev){const{m,path,n}=x,sz=Math.min(b.w,b.h)-2,cs=sz/n,ox=b.x+(b.w-sz)/2,oy=b.y+(b.h-sz)/2;
+  tag(x){return x.loop?'self-made · d'+x.loop:'';},
+  draw(x,c,b,t,rev,wall){const{m,path,n}=x,sz=Math.min(b.w,b.h)-2,cs=sz/n,ox=b.x+(b.w-sz)/2,oy=b.y+(b.h-sz)/2;
     // a self-made maze is drawn first (the design), then solved
     const design=x.loop?Math.min(1,t/.35):1;t=x.loop?Math.max(0,(t-.35)/.65):t;
-    if(x.loop){c.font='600 '+Math.max(6,Math.min(9,cs*.55))+'px "JetBrains Mono",monospace';c.fillStyle=OR2;c.textAlign='right';c.fillText('self-made · d'+x.loop,b.x+b.w-2,b.y+8);c.textAlign='left';}
+    if(x.loop&&!wall){c.font='600 '+Math.max(6,Math.min(9,cs*.55))+'px "JetBrains Mono",monospace';c.fillStyle=OR2;c.textAlign='right';c.fillText('self-made · d'+x.loop,b.x+b.w-2,b.y+8);c.textAlign='left';} // on the wall it is the screen's tag
     c.strokeStyle=WALL;c.lineWidth=Math.max(1.2,cs/9);c.lineCap='round';c.beginPath();
     for(let i=0;i<n*n*design;i++){const X=ox+(i%n)*cs,Y=oy+((i/n)|0)*cs;if(m.c[i][0]){c.moveTo(X,Y);c.lineTo(X+cs,Y);}if(m.c[i][3]){c.moveTo(X,Y);c.lineTo(X,Y+cs);}if(i%n===n-1&&m.c[i][1]){c.moveTo(X+cs,Y);c.lineTo(X+cs,Y+cs);}if(((i/n)|0)===n-1&&m.c[i][2]){c.moveTo(X,Y+cs);c.lineTo(X+cs,Y+cs);}}c.stroke();
     const P=(i: number)=>[ox+(i%n+.5)*cs,oy+(((i/n)|0)+.5)*cs];
