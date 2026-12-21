@@ -1218,6 +1218,7 @@ async def grad_map(browser, saves):
     plots = (await p.ev("()=>__gradMap()"))['plots']
     if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
     for k in range(len(plots)):
+        await p.step(330)  # the last show's toast first: shows never overlap (grad_queue)
         await p.ev(f"()=>__gradReady({k})"); await p.step(20)  # a level up may bring an era sheet: put it away first
         await p.ev(PUT_AWAY); await p.step(20)
         cam, boxes = await p.ev(CAM), await p.ev(BOXES)
@@ -1237,6 +1238,32 @@ async def grad_map(browser, saves):
     if not m['shown'][3] or m['fx'][3] >= 0 or not m['drawn'][3]: out.append(f"grad map: a loaded save's crane is not simply standing ({m['shown'][3]}, {m['fx'][3]})")
     await p.ctx.close()
     print('ui grad map  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def grad_queue(browser, saves):
+    """Founder brief 5 of 21 Dec, 12:11 (leftover): shows queue. Three rooms graduate in the same frame; their shows
+    play one at a time, lowest room first, each after the last one's toast (SHOW_GAP), and all three end standing."""
+    out = []
+    p = await open_page(browser, None, saves[240], False)
+    ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl][:3]
+    await p.ev("(ks)=>{const g=__g().s.grad;for(const k of ks)g[k]=1}", ks)
+    order, ends, last = [], {}, None
+    for i in range(int(3 * (2.4 + 5.2) * 60 / 6) + 40):  # long enough for all three, six frames at a time
+        await p.step(6)
+        m = await p.ev("()=>__gradMap()")
+        on = [k for k in ks if m['fx'][k] >= 0]
+        if len(on) > 1: out.append(f'grad queue: shows overlap: rooms {on} at once'); break
+        if on and on[0] not in order:
+            if last is not None and i * 0.1 - ends[last] < 5.0: out.append(f'grad queue: room {on[0]} started {i * 0.1 - ends[last]:.1f} s after room {last} ended (wants its toast first)')
+            order.append(on[0])
+        for k in order:
+            if k not in ends and m['fx'][k] < 0: ends[k] = i * 0.1; last = k
+    if order != ks: out.append(f'grad queue: shows played in order {order}, wanted {ks}')
+    m = await p.ev("()=>__gradMap()")
+    if not all(m['shown'][k] and m['fx'][k] < 0 for k in ks): out.append(f"grad queue: not every graduated thing stands calm ({[m['shown'][k] for k in ks]})")
+    await p.ctx.close()
+    print('ui grad queue ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -1521,7 +1548,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

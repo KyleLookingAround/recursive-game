@@ -45,26 +45,32 @@ export const gradPlot = plotOf;
 /** The room that graduates into this kind, if it is built into the room list and its thing stands. */
 const K = GRAD_K, up = (kind: GradKind) => K[kind] >= 0 && !!shown[K[kind]];
 const ARC = 1.2, BUILD = 1.2; // seconds: the spark's flight, then the build
+/** Seconds after a show before the next may start: its toast's time, so two shows never overlap (founder brief 5 of
+ *  21 Dec, 12:11: two at once means neither is seen). Rooms that graduate together wait their turn, lowest first. */
+export const SHOW_GAP = 5.2;
 
 /* ---- which rooms have graduated, and the show when one does ---- */
 const shown = new Uint8Array(NS); // 1 once the thing stands on its plot
 const fx = new Float32Array(NS).fill(-1); // seconds into the show, or -1
 /** 1 for a room that graduated while the lab was open, until the player has seen what it built (world.ts clears it). */
 export const freshGrad = new Uint8Array(NS);
-let seenS: State | null = null;
-/** Follow s.grad: a room that graduates while the lab is open gets the show; a loaded save just stands. */
+let seenS: State | null = null, hold = 0; // hold: seconds until the next show may start
+/** Follow s.grad: a room that graduates while the lab is open gets the show, one at a time; a loaded save just stands. */
 export function stepGrad(dt: number) {
   const g = s.grad || []; drawn.fill(0);
-  if (seenS !== s) { seenS = s; for (let k = 0; k < NS; k++) { shown[k] = g[k] ? 1 : 0; fx[k] = -1; freshGrad[k] = 0; } return; }
+  if (seenS !== s) { seenS = s; hold = 0; for (let k = 0; k < NS; k++) { shown[k] = g[k] ? 1 : 0; fx[k] = -1; freshGrad[k] = 0; } return; }
+  hold = Math.max(0, hold - dt);
+  let busy = false;
   for (let k = 0; k < NS; k++) {
-    if (g[k] && !shown[k] && fx[k] < 0) { fx[k] = 0; mon[k].flash = 2; }
     if (!g[k]) { shown[k] = 0; fx[k] = -1; freshGrad[k] = 0; continue; }
     if (fx[k] >= 0) {
-      const was = fx[k]; fx[k] += dt;
+      busy = true; const was = fx[k]; fx[k] += dt;
       if (was < ARC && fx[k] >= ARC) shown[k] = 1;
-      if (fx[k] >= ARC + BUILD) { fx[k] = -1; freshGrad[k] = 1; const p = plotOf(k)!; pop(p.x + p.w / 2, p.y + Math.min(p.h, 2) / 2, 'graduated', COL.or2); toast(ROOM_DEFS[k].grad!.say, false, 5200); }
+      if (fx[k] >= ARC + BUILD) { fx[k] = -1; busy = false; hold = SHOW_GAP; freshGrad[k] = 1; const p = plotOf(k)!; pop(p.x + p.w / 2, p.y + Math.min(p.h, 2) / 2, 'graduated', COL.or2); toast(ROOM_DEFS[k].grad!.say, false, SHOW_GAP * 1000); }
     }
   }
+  if (busy || hold > 0) return;
+  for (let k = 0; k < NS; k++) if (g[k] && !shown[k] && fx[k] < 0) { fx[k] = 0; mon[k].flash = 2; break; } // the next waiting room's show
 }
 /** How built the thing is (0..1): 1 when calm, rising under the scan line during the show. */
 function built(k: number) { return !shown[k] ? 0 : fx[k] < 0 ? 1 : Math.min(1, (fx[k] - ARC) / BUILD); }
@@ -245,7 +251,7 @@ export function drawGradFx(c: Ctx) {
     if (fx[k] <= ARC) { at(t, o); c.fillStyle = COL.or2; c.beginPath(); c.arc(o[0], o[1], 3.2, 0, 7); c.fill(); c.fillStyle = alpha('or', .25); c.beginPath(); c.arc(o[0], o[1], 7, 0, 7); c.fill(); } }
 }
 /** For checks: which things stand, which show is running, and each plot (tiles). */
-export function gradState() { return { shown: Array.from(shown), fx: Array.from(fx), fresh: Array.from(freshGrad), drawn: Array.from(drawn), plots: ROOM_DEFS.map((r, k) => { const p = plotOf(k); return p ? [p.x, p.y, p.w, p.h] : null; }) }; }
+export function gradState() { return { hold, shown: Array.from(shown), fx: Array.from(fx), fresh: Array.from(freshGrad), drawn: Array.from(drawn), plots: ROOM_DEFS.map((r, k) => { const p = plotOf(k); return p ? [p.x, p.y, p.w, p.h] : null; }) }; }
 
 /* ---- the Mazes zoom: a lab inside the lab (R13.3) ----
    Tapping the sub-lab on the Mazes screen (or "look inside" on the room's sheet) zooms the camera into it, and the
