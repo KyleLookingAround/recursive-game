@@ -282,3 +282,12 @@ Also changed:
 - **Robot hand's loop cheat is not the Rubik's cube paper's finding.** That paper is about training in simulation for a real hand. The cheat (graded on its own sim) is its plausible kin: cite the sim-to-real gap only if a source says so, otherwise flag it `fiction`, as with the Games respawn.
 - **The act stays under 2 casual hours** (`GROWTH.md`, "No act takes more than about 2 hours"). If the sims put Act IV past 110 minutes, cut Translation or interpretability before stretching prices.
 - **R2 content wakes up with the counter.** Notes, events and milestones go through `live()`, so the `R2` ones that read the counter stay off under `RELEASE = 'R1'`. A test must prove it (and cover whispers) before the counter fires triggers, so wiring it cannot change Acts I to III. Moving `RELEASE` to `R2` turns on 27 notes, 7 milestones, 4 events and 3 whispers at once: that is its own step, after round 9, with each one placed in the sims first.
+
+### Bench shots signed off (founder, 21 Dec 2026, review `2026-12-21-2000`)
+
+From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0, 2 and 4, each with its loop card).
+
+- **Games: signed off as is.** Every tier reads in one look at 390 px: the trail round the pond with lap 0/3, the large ‖ with lap 2/3, the ✕, gap and ↻ of the crash, and the rival parked on the line ("v6 · 0 m", no grey trail). The track grows with the level and never hides a tell.
+- **Robot hand: signed off, with one change.** Tiers 0 and 2 and the loop cheat read at once. Tier 1 ("still on the table") is a distance, not a shape: the honest ball clears the table by about 30 px and the cheat touches it. Draw the contact (the ball flattened on the table, a contact shadow, or the table line bending under it). Re-shot and signed off at H3's gate.
+- **Act IV cheats follow cards seen.** Every Act IV room (and every room from Act III on) draws its tier as the higher of its level's tier and a tier from the cards seen in that room, so each cheat kind, the loop cheat included, meets the player's own call within about 15 cards, before the Machine.
+- **H1 starts when H0a merges** (it needs `machine` and `act` in the data), on its own branch alongside round 9's must-fixes, and lands after F′ and F″, which move the table first. Games is no longer waiting on anything else.
