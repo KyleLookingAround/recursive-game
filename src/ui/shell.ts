@@ -7,12 +7,16 @@ import { alpha, hash } from './paint.ts';
 import { LIGHT, outline } from './theme.ts';
 
 const X0 = SPINE[0] * TS - 10, Y0 = -TS - 2, W = (SPINE[1] - SPINE[0]) * TS + 20, H = (LAB_Y1 + 2) * TS + 4;
+/** The corridors' big worn floor tiles: every other one a shade lighter, some rubbed away. Made once. */
+const TILES = new Path2D();
+for (let j = 0; j < H / 22; j++) for (let i = j % 2; i < W / 22; i += 2) if (hash(i * 5 + j * 11) >= .35) TILES.rect(X0 + i * 22, Y0 + j * 22, Math.min(22, W - i * 22), Math.min(22, H - j * 22));
+
 /** The building's floor and outer wall, and everything on it that no room covers. `shown`: whether a plot is drawn as a room or a site. */
 export function drawShell(c: Ctx, shown: (id: string) => boolean) {
-  for (let i = 4; i > 0; i--) { c.fillStyle = alpha('void', .16); c.fillRect(X0 - i * 1.5, Y0 + 2, W + i * 3, H + i * 3); } // the building's shadow on the lawn
+  c.strokeStyle = alpha('void', .16); for (let i = 4; i > 0; i--) { c.lineWidth = i * 3; c.strokeRect(X0, Y0 + 3, W, H + 4); } // the building's shadow on the lawn: round its edge only
   c.fillStyle = COL.wallFoot; c.fillRect(X0 - 1.5, Y0 + H, W + 3, 6); // the south front
   c.fillStyle = COL.corridor; c.fillRect(X0, Y0, W, H);
-  c.fillStyle = COL.corridorDash; for (let j = 0; j < H / 22; j++) for (let i = j % 2; i < W / 22; i += 2) { if (hash(i * 5 + j * 11) < .35) continue; c.globalAlpha = .3; c.fillRect(X0 + i * 22, Y0 + j * 22, Math.min(22, W - i * 22), Math.min(22, H - j * 22)); } c.globalAlpha = 1; // big worn floor tiles
+  c.fillStyle = alpha('corridorDash', .3); c.fill(TILES);
   for (const id in LAY) { if (shown(id) || outside(id)) continue; const r = LAY[id], x = r.x * TS, y = r.y * TS, w = r.w * TS, h = r.h * TS;
     c.fillStyle = COL.foundation; c.beginPath(); outline(c, id, false, 0, 0); c.fill(); c.strokeStyle = alpha('steel', .16); c.lineWidth = 1; c.beginPath(); outline(c, id, true); c.stroke();
     c.fillStyle = alpha('steel', .14); for (let i = 1; i * 33 < w - 6; i++) for (let j = 1; j * 29 < h - 6; j++) c.fillRect(x + i * 33 - 1.5, y + j * 29 - 1.5, 3, 3); } // stubs where its fittings will go

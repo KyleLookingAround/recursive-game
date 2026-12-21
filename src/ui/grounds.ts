@@ -13,8 +13,11 @@ function lawnTile(c: Ctx, dark: boolean): CanvasPattern {
   for (let i = 0; i < 260; i++) { const x = hash(i * 2 + 700) * T, y = hash(i * 2 + 701) * (T - 4), v = hash(i + 1700); g.fillStyle = v > .45 ? alpha('leaf', dark ? .22 : .42) : alpha('void', .35); g.fillRect(x, y, .9, 1.5 + v * 1.8); if (v > .8) g.fillRect(x + 1.6, y + .8, .9, 1.6); }
   const p = c.createPattern(el, 'repeat')!; p.setTransform(new DOMMatrix([1 / Q, 0, 0, 1 / Q, 0, 0])); return p;
 }
-/** The lawn over a box in world px, darker at night. */
-export function drawLawn(c: Ctx, x: number, y: number, w: number, h: number, night: boolean) { const i = night ? 1 : 0; c.fillStyle = tiles[i] || (tiles[i] = lawnTile(c, night)); c.fillRect(x, y, w, h); }
+/** The lawn over a box in world px, darker at night: only round the lab, which covers the rest (a pattern is dear to paint). */
+export function drawLawn(c: Ctx, x: number, y: number, w: number, h: number, night: boolean) {
+  const i = night ? 1 : 0, X0 = SPINE[0] * TS - 8, X1 = SPINE[1] * TS + 8, Y0 = -TS, Y1 = (LAB_Y1 + 1) * TS; c.fillStyle = tiles[i] || (tiles[i] = lawnTile(c, night));
+  c.fillRect(x, y, w, Y0 - y); c.fillRect(x, Y0, X0 - x, Y1 - Y0); c.fillRect(X1, Y0, x + w - X1, Y1 - Y0); c.fillRect(x, Y1, w, y + h - Y1);
+}
 
 /** One tree from above: a shadow on the lawn, a dark skirt, the crown in clumps, and light on its upper left. sw: its sway (px). */
 export function drawTree(c: Ctx, x: number, y: number, r: number, seed: number, sw: number, night: boolean) {

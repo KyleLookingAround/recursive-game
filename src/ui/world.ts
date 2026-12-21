@@ -21,7 +21,7 @@ import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawNames, drawWallTags, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
 import { drawLamps, drawLawn, drawTree } from './grounds.ts';
 import { drawShell } from './shell.ts';
-import { setStillScale } from './still.ts';
+import { setStillView } from './still.ts';
 import { startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
@@ -331,7 +331,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawOutside(c,now,dt,G);
   // the building: floor, outer wall, corridors and empty plots waiting to be built
   if(railSpy)shellAt=onCanvas(c,SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4); // for the no-train-inside check
-  drawShell(c,id=>VA.some(v=>v.id===id));setStillScale(zs*dims.l[2]);
+  drawShell(c,id=>VA.some(v=>v.id===id));{const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d);}
   // utility lines: power and water to the server room
   if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();{const jx=sv.x*TS;c.moveTo(jx-5,1*TS);c.lineTo(jx+5,1*TS);}c.stroke();c.setLineDash([]);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4,a=doorOf('cooling'),b=doorOf('servers');c.moveTo(a.x*TS,LAY.cooling.y*TS);c.lineTo(a.x*TS,a.yCor*TS);c.lineTo(px,a.yCor*TS);c.lineTo(px,b.yCor*TS);c.lineTo(b.x*TS,b.yCor*TS);c.lineTo(b.x*TS,(sv.y+sv.h)*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}

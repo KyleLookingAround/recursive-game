@@ -1,6 +1,7 @@
 // Each room's still layer: floor, light, walls and furniture that never change, painted once into a canvas and copied
-// every frame (architecture decision 5). The layer is remade when the map's scale needs a sharper or a smaller one, at
-// most one room a frame, so a pinch never stalls.
+// every frame (architecture decision 5). A layer is made at the map's own scale and set down on whole pixels, so the copy
+// needs no resampling, which is most of its cost. While the scale moves (a pinch, the camera's glide) the old layer is
+// stretched; once it rests, the rooms in view are remade one a frame.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LAY, TS, doorOf } from './layout.ts';
@@ -8,33 +9,38 @@ import { alpha, hash } from './paint.ts';
 import { dress } from './setdress.ts';
 import { DOOR, LIGHT, lookOf, outline } from './theme.ts';
 
-/** World px of margin round a room in its layer: its front wall's foot, its shadow and the doorway's light. */
-const M = 16;
-const STEPS = [2, 3, 5, 8];
+/** World px of margin round a room in its layer, for its walls' caps at the sides and its foot, shadow and doorway light
+   above and below. As small as they allow: every copied pixel costs, seen or not. */
+const MX = 3, MY = 13;
 interface Still { q: number; el: HTMLCanvasElement }
 const stills = new Map<string, Still>();
-let want = 2, spare = 1;
-/** Once a frame, before the rooms: the scale the map is drawn at, in canvas px per world px. */
-export function setStillScale(s: number) { want = STEPS.find(q => q >= s - .15) || STEPS[STEPS.length - 1]; spare = 1; }
+let want = 2, spare = 1, rest = 0, ox = 0, oy = 0;
+/** Frames the scale must hold before the layers are remade. */
+const REST = 6;
+/** Once a frame, before the rooms: the scale the map is drawn at (canvas px per world px) and where world (0, 0) falls on the canvas. */
+export function setStillView(s: number, x: number, y: number) { rest = Math.abs(s - want) < 1e-6 ? rest + 1 : 0; want = s; ox = x; oy = y; spare = 1; }
 
 /** Copies room `id`'s floor, walls and furniture onto the map. */
 export function drawStill(c: Ctx, id: string) {
-  const r = LAY[id]; let t = stills.get(id);
-  if (!t || (t.q !== want && spare-- > 0)) { t = make(id, want, t?.el); stills.set(id, t); }
-  c.drawImage(t.el, r.x * TS - M, r.y * TS - M, r.w * TS + 2 * M, r.h * TS + 2 * M);
+  const r = LAY[id], x = (r.x * TS - MX) * want + ox, y = (r.y * TS - MY) * want + oy, w = (r.w * TS + 2 * MX) * want, h = (r.h * TS + 2 * MY) * want;
+  if (x > c.canvas.width || y > c.canvas.height || x + w < 0 || y + h < 0) return;
+  let t = stills.get(id); if (!t || (t.q !== want && rest >= REST && spare-- > 0)) { t = make(id, want, t?.el); stills.set(id, t); }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  if (t.q === want) c.drawImage(t.el, Math.round(x), Math.round(y)); else c.drawImage(t.el, x, y, w, h);
+  c.restore();
 }
 function make(id: string, q: number, old?: HTMLCanvasElement): Still {
-  const r = LAY[id], el = old || document.createElement('canvas'); el.width = Math.ceil((r.w * TS + 2 * M) * q); el.height = Math.ceil((r.h * TS + 2 * M) * q);
-  const c = el.getContext('2d')!; c.setTransform(q, 0, 0, q, (M - r.x * TS) * q, (M - r.y * TS) * q); paint(c, id); return { q, el };
+  const r = LAY[id], el = old || document.createElement('canvas'); el.width = Math.ceil((r.w * TS + 2 * MX) * q); el.height = Math.ceil((r.h * TS + 2 * MY) * q);
+  const c = el.getContext('2d')!; c.setTransform(q, 0, 0, q, (MX - r.x * TS) * q, (MY - r.y * TS) * q); paint(c, id); return { q, el };
 }
 
 function paint(c: Ctx, id: string) {
   const r = LAY[id], L = lookOf(id), X = r.x * TS, Y = r.y * TS, W = r.w * TS, H = r.h * TS, top = r.door === 'top', dx = doorOf(id).x * TS, wy = top ? Y : Y + H, out = top ? -1 : 1;
   // light from the doorway on the corridor floor
-  { const g = c.createLinearGradient(0, wy, 0, wy + out * 15); g.addColorStop(0, alpha('lamp', LIGHT.spill)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g;
-    c.beginPath(); c.moveTo(dx - DOOR, wy); c.lineTo(dx + DOOR, wy); c.lineTo(dx + DOOR * 1.7, wy + out * 15); c.lineTo(dx - DOOR * 1.7, wy + out * 15); c.fill(); }
+  { const g = c.createLinearGradient(0, wy, 0, wy + out * MY); g.addColorStop(0, alpha('lamp', LIGHT.spill)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g;
+    c.beginPath(); c.moveTo(dx - DOOR, wy); c.lineTo(dx + DOOR, wy); c.lineTo(dx + DOOR * 1.7, wy + out * MY); c.lineTo(dx - DOOR * 1.7, wy + out * MY); c.fill(); }
   // the front wall's foot and its shadow, broken at the door
-  c.save(); c.beginPath(); c.rect(X - M, Y + H / 2, W + 2 * M, H); if (!top) c.rect(dx - DOOR, Y + H - 1, 2 * DOOR, M + 1); c.clip('evenodd');
+  c.save(); c.beginPath(); c.rect(X - MX, Y + H / 2, W + 2 * MX, H); if (!top) c.rect(dx - DOOR, Y + H - 1, 2 * DOOR, MY + 1); c.clip('evenodd');
   for (let i = 3; i > 0; i--) { c.fillStyle = alpha('void', LIGHT.shadow * .4); c.beginPath(); outline(c, id, false, 0, LIGHT.foot + i * 1.5); c.fill(); }
   c.fillStyle = COL.wallFoot; c.beginPath(); outline(c, id, false, 0, LIGHT.foot); c.fill(); c.restore();
   // the floor, its light and its furniture, inside the outline
