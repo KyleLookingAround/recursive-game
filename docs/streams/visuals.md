@@ -453,6 +453,13 @@ guards broke on the merge (ROADMAP "a hint's camera look breaks two guards").
   holds while zoomed, so closing the zoom comes back to where it was. `ui_check` (grad zoom): a room hint fired while
   zoomed leaves the back button answering and the toast not a button.
 
+- **A hint's look cuts no names.** With the bench open on the 90 minute lab, the slip hint's look at the grading
+  office hung the top row's names across the window's top edge, half under the HUD and half under the note line.
+  `clearOfOverlays` took a name above the note line's lower edge as hidden; a name across the window's top edge
+  now counts as cut, so the look settles a little lower. `ui_check` (overlays): on the 90 and 200 minute labs with
+  the bench open, hints naming the grading office, the cooling plant and the power room each leave every name clear
+  once the camera has settled on the look.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless

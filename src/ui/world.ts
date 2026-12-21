@@ -178,7 +178,7 @@ function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number
   const inFree=(id: string,y: number)=>{const r=LAY[id];return r.y*TS>=y&&((r.y+r.h)*TS-y)*ts+f.top<=f.bottom;};
   const ok=(y: number,ks: string[],whole: boolean)=>{
     const lk=LABEL.k;for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11*lk:(r.y+r.h)*TS-1,z=(v.site?22:11)*lk,p1=(e-y)*ts+f.top,p0=p1-z*ts;
-      if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar)return false;
+      if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar||p0<0&&p1>0)return false; // nor across the window's top edge, half under the HUD
       if(whole&&((r.y+r.h)*TS-y)*ts+f.top>f.note-4&&(r.y*TS-y)*ts+f.top<f.top)return false;}
     for(const k of ks)if(!inFree(k,y))return false;return true;};
   const seen=V.filter(v=>inFree(v.id,y)).map(v=>v.id);if(keep&&!seen.includes(keep))seen.push(keep);

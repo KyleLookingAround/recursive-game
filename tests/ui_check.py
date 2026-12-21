@@ -339,6 +339,16 @@ async def overlays(browser, saves):
                 if hidden(r, occ): continue
                 out += [f'overlays: {name} (bench {"open" if bench else "closed"}): {m}' for m in clear_of(r, occ, f'"{t}"')]
                 if name in EARLY: small[name] = min(small.get(name, 99), px)
+            if bench and name in ('save90m', 'save200m'):  # a hint's look keeps every name clear too (Round 6: the slip hint's look cut the top row)
+                for room in ('grading office', 'cooling plant', 'power room'):
+                    await p.ev("(r)=>__hint('Test hint: act in the '+r+'.')", room)
+                    for _ in range(40):  # it may wait behind a hint already up
+                        if await p.ev("(r)=>document.getElementById('toast').textContent.includes(r)", room): break
+                        await p.step(10)
+                    await p.step(120)  # the camera has settled on the look, the toast still up
+                    occ = await p.ev(OVERLAYS)
+                    for t, r, px in await labels(p):
+                        if not hidden(r, occ): out += [f'overlays: {name} (bench open, {room} hint): {m}' for m in clear_of(r, occ, f'"{t}"')]
             await p.ctx.close()
     for name, px in small.items():
         if px < MIN_LABEL_PX: out.append(f'overlays: {name}: room names are {px:.1f} px on screen (at least {MIN_LABEL_PX})')
