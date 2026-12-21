@@ -445,6 +445,7 @@ async def camera(browser, saves):
     await p.step(420)  # past the look at any plot that opened meanwhile
     problems += await lab_in_view(p, 'fit with the bench open')
     await p.ctx.close()
+    problems += await camera_mid(browser, saves)
     # the auto camera keeps the top row (the server room) out from under Crunch and the bank chip
     p = await open_page(browser, None, saves[90], False)
     await p.ev("()=>{__g().s.rv.crunch=true}")
@@ -455,6 +456,71 @@ async def camera(browser, saves):
     await p.ctx.close()
     print('ui camera    ' + ('ok' if not problems else f'FAIL ({len(problems)})'))
     return problems
+
+
+async def room_rect(p, rid):
+    return await p.ev(ROOMRECT, await p.ev(f"()=>__lay['{rid}']"))
+
+
+async def whole_in_view(p, rid):
+    """Whether room rid is whole in the visible lab and clear of every overlay but the HUD's and the note line's backing."""
+    room, vis = await room_rect(p, rid), await p.ev(VISIBLE)
+    return inside(room, vis) and not clear_of(room, [o for o in await p.ev(OVERLAYS) if o[0] != 'HUD'], rid)
+
+
+async def camera_mid(browser, saves):
+    """Minutes 40 to 55 with the bench open (Round 6 finding 1: the same two rows from 31 to 60 min, while the hints
+    named rooms under the bench). A lasting shortage keeps its room in view after its toast; the fit button pages
+    through every room and plot and comes back; a hint that names a room is a button that opens that room's sheet
+    and brings it into view."""
+    out = []
+    p = await open_page(browser, None, saves[50], True)
+    await p.ev("()=>{const s=__g().s;s.chillers=0}")  # the cooling plant overheats too (the round's 23 to 31 minutes)
+    await p.step(900)  # past the shortage hints' toasts
+    pin = await p.ev("()=>__pin()")
+    if not pin:
+        out.append('camera (50 min, bench open): no lasting shortage is kept in view (the save has one: data or water)')
+    elif not await whole_in_view(p, pin):
+        out.append(f'camera (50 min, bench open): the {pin} room of a lasting shortage is not in view after its toast')
+    # fit pages through the lab: every room and plot is whole in view on some page, and it comes back home
+    rooms = await p.ev("()=>visibleRooms().map(v=>v.id)")
+    seen, home = set(), None
+    for i in range(10):
+        await p.ev("()=>document.getElementById('zFit').click()")
+        await p.step(150)
+        now = [r for r in rooms if await whole_in_view(p, r)]
+        seen.update(now)
+        if pin and pin in now and i > 0:
+            home = i
+            break
+    missing = [r for r in rooms if r not in seen]
+    if missing:
+        out.append(f'camera (50 min, bench open): fit never shows {missing}')
+    if pin and home is None:
+        out.append('camera (50 min, bench open): fit does not come back to the shortage room')
+    # a hint naming a room: its toast is a button; a tap opens the room's sheet and the room is in view after
+    want = 'cooling'
+    await p.ev("()=>__hint('Racks are overheating. Install a chiller ($9.99M) in the cooling plant.')")
+    for _ in range(40):
+        await p.step(15)
+        if await p.ev("()=>__tapId()") == want:
+            break
+    if await p.ev("()=>__tapId()") != want:
+        out.append('camera (50 min, bench open): the cooling plant hint toast is not a button for the cooling plant')
+    else:
+        await p.step(30)
+        t = await p.ev("()=>{const r=document.getElementById('toast').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+        await p.page.touchscreen.tap(t[0], t[1])
+        await p.step(10)
+        sh = await p.ev("()=>__sheetOf()")
+        if not sh or sh.get('id') != want:
+            out.append(f'camera (50 min, bench open): a tap on the cooling plant hint opened {sh}, not its sheet')
+        await p.ev("()=>closeSheet()")
+        await p.step(60)
+        if not await whole_in_view(p, want):
+            out.append('camera (50 min, bench open): the cooling plant is not in view after its hint was tapped')
+    await p.ctx.close()
+    return out
 
 
 async def early_return(browser, saves):
@@ -982,9 +1048,9 @@ async def traffic(browser, saves):
 
 async def run(browser, url=None):
     saves = {m: subprocess.check_output(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True).strip()
-             for m in (6, 12, 18, 90, 200, 330)}
+             for m in (6, 12, 18, 50, 90, 200, 330)}
     problems = []
-    for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m != 18]:
+    for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50)]:
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got

@@ -112,6 +112,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .pips{display:flex;gap:6px;margin-top:8px}.pip{flex:1;text-align:center;font-family:var(--mono);font-size:11px;padding:6px 0;border-radius:7px;border:1.5px solid var(--edge);color:var(--dim)}.pip.on{border-color:var(--or);color:var(--or2)}
 .toast{position:fixed;left:20px;bottom:20px;width:300px;background:var(--card);border:1.5px solid var(--or);font-family:var(--mono);font-size:11.5px;line-height:15px;padding:6px 10px;border-radius:9px;z-index:120;opacity:0;transition:opacity .35s;pointer-events:none}
 .toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
+/* a hint that names a room is a button: a tap opens that room (world.ts); the arrow says so */
+.toast.go.show{pointer-events:auto;cursor:pointer}.toast.go:after{content:" ›";color:var(--or2);font-weight:700}
 .shake{animation:shk .45s}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .capbad{color:var(--bad);font-style:normal}

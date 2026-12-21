@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -369,6 +369,33 @@ scratches on the screen.
 - `ui_check` (weather): on the 12 minute lab with no water gauge, a rain spell draws nothing and wets nothing (it drew
   79 streaks before); once the gauge shows, it rains.
 - Shot: `sketches/shots/weather-rain-90min.png` (redone).
+
+### Round 6 fix 1: hints lead to their rooms, fit pages the lab (21 Dec 2026)
+
+Round 6: with the bench open the camera showed the same two rows from 31 to 60 min, while the hints named rooms under
+the bench ("Install a chiller in the cooling plant", "Out of data… in the data archive", the Circuits plot), and fit
+did nothing with the bench open.
+
+- **Hints are buttons.** A hint toast that names a room ends in an orange "›" and takes taps (`.toast.go`): a tap
+  takes the toast down, opens that room's sheet (its plot's, if unbuilt) and gives the room a look of twice `LOOK`,
+  so it is in view when the sheet closes. A hint is about the room it names last ("Racks are overheating. Install a
+  chiller in the cooling plant" is the plant's, not the server room's, as the keyword "rack" had it); keywords only
+  when no room is named.
+- **A lasting shortage keeps its room in view.** `shortNow` (panels.ts) is the top shortage the rules name; once it
+  has lasted `PIN_AFTER` (4 s, about its toast's time) the home band must show its room whole (`homeY`'s `need`), and
+  it lets go 3 s after the shortage ends.
+- **Fit pages.** From a camera the player moved, fit goes home as before. Pressed again while the lab does not fit,
+  it pages down a row at a time (`nextPage`: the first row not yet whole hangs from the window's top), then wraps to
+  the top and back home. A page wins over the shortage pin; looks and hint toasts still move from it. Opening or
+  closing the bench, or panning, ends paging.
+- A toast that takes taps must not take them from a control: toasts sit inside the free window now, below the note
+  line and Crunch's and the bank chip's tap areas, above the zoom pill's (`placeToast`). The tap-target check caught
+  the toast over Crunch and the zoom pill on the 6 minute lab.
+- `ui_check` (camera, `camera_mid`): on a 50 minute save with the bench open and the plant overheating, the
+  shortage's room is whole in view after its toast; fit shows every room and plot on some page and comes back to the
+  shortage's room; the cooling plant hint is a button whose tap opens the plant's sheet, and the plant is in view
+  after. Hooks: `__pin`, `__tapId`, `__sheetOf`.
+- Shots: `sketches/shots/camera-shortage-pin-50min.png`, `camera-hint-tap-50min.png`, `camera-fit-page-50min.png`.
 
 ### Finding: frame spikes
 

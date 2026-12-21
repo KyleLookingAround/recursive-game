@@ -18,6 +18,8 @@ export let tt: ReturnType<typeof setTimeout> | undefined;let tq: [string, boolea
 export function toast(m: string,bad?: boolean,ms?: number){
   if(tUp){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}return;}
   const t=$('toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');tUp=m;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
+/** Take the toast on screen down now (it was tapped); the next waiting one follows. */
+export function dropToast(){if(tUp){clearTimeout(tt);endToast();}}
 function endToast(){const t=$('toast');t.className=t.className.replace(' show','');tt=setTimeout(()=>{tUp='';const n=tq.shift();if(n)toast(n[0],n[1],n[2]);},300);}
 export function buzz(p: number | number[]){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 export const ERAINFO: Record<number, [string, string, string]>={1:['era 1','Superintelligence','The Machine is better than any human at every job in the lab, including judging. Chip fabs unlock: it designs the hardware that runs it.'],2:['era 2','Dyson swarm','Compute is now limited by sunlight. The Machine starts wrapping the sun in collectors.'],3:['era 3','Interstellar','Self-copying probes carry stations to other stars. Every copy still needs judging.'],4:['era 4','Matrioshka brain','A star wrapped in shells of thinking matter.'],5:['era 5','Omega','The last era. Everything that can think is part of the loop.']};
