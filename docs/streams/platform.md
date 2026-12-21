@@ -11,6 +11,43 @@ Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `s
 - `python3 test.py --sims` starts the sims on a thread right after the rules check, so they run alongside the node tests, the build and the browser checks, and prints their report before the goldens. `python3 test.py --sims-only` runs only the sims (CI's sims job).
 - Results identical: the sims report (pacing rows, reveals, opening, guards, keep going, same seed) is byte-for-byte the same as before the change, and every other check line matches.
 
+### CI in three jobs
+
+`check.yml` was one job, everything in series: about 12 minutes on `main` (4:45 run: 11 min in "Tests and sims"), 15 with queueing. Now three jobs run at once, each with a time budget (`timeout-minutes`):
+
+```
+browser  12 min budget
+ type check, rules, build
+ test.py --no-golden
+sims      8 min budget
+ test.py --sims-only
+golden    6 min budget
+ golden.py (report-only)
+```
+
+The checks, before and after (the same set and count; only where they run changed):
+
+| Check | Before (one job) | After |
+|---|---|---|
+| Type check, rules, build (CI steps) | 3 | 3, browser |
+| test.py: rules, node tests, type check, build, icons | 5 | 5, browser |
+| Smoke: fresh game and saves at 6, 12, 90, 200 and 600 (keep going) min | 6 | 6, browser |
+| Save code, bank, caught, stats, prices ×2, honest end, offline | 8 | 8, browser |
+| `ui_check` (`ui fresh` to `ui frames`) | 27 | 27, browser |
+| Pacing rows (5 profiles × seeds 1 to 3) | 15 | 15, sims |
+| Reveal gaps, opening (seeds 1 to 3 each) | 6 | 6, sims |
+| Exploit guards (8 scenarios × 3 seeds) | 24 | 24, sims |
+| Keep going (5 profiles × 3 seeds) | 15 | 15, sims |
+| Same seed, same table | 1 | 1, sims |
+| Golden screens (report-only in CI) | 9 | 9, golden |
+| **Total** | **119** | **119** |
+
+`PYTHONUNBUFFERED=1` makes each check line appear as it finishes, so the log's timestamps show where the time goes. The golden job uploads `golden-output`; the browser job still uploads `test-output`.
+
+**Measured here** (4 CPUs, shared with other sessions, load 3 to 12, so these are upper bounds): the sims alone took 281 to 344 s under load 11 to 13 (7.5 CPU-minutes, about 2 minutes on four idle CPUs); the browser checks alone 450 s (7.5 min) under load 3, three quarters of it `ui_check`. Before the change the whole `test.py --sims` took 1075 s under load 8 to 14.
+
+**To confirm on the first real run:** the three jobs' times against their budgets (estimates from the old run's 11 minutes: browser about 8, sims about 3, golden about 2), and that the whole run is under 12 minutes. If a job runs close to its budget, raise the budget a little and note it here; if one outgrows it, split it.
+
 ## Status (20 Dec 2026)
 
 ### Golden screens in CI
