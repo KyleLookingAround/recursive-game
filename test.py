@@ -14,6 +14,8 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
                                     they run at once, alongside the browser checks, and report before the goldens)
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
+        python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half:
+                                         CI runs the two side by side, and without --part both run)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -701,7 +703,18 @@ def sims_only():
     sys.exit(0 if ok else 1)
 
 
+def part():
+    """--part smoke | ui: one half of the browser work, so CI's two browser jobs share it. Without it, both."""
+    if '--part' not in sys.argv:
+        return None
+    i = sys.argv.index('--part') + 1
+    if i >= len(sys.argv) or sys.argv[i] not in ('smoke', 'ui'):
+        sys.exit('--part takes smoke or ui')
+    return sys.argv[i]
+
+
 async def main():
+    only = part()
     if '--balance-only' in sys.argv:
         balance_only()
     if '--sims-only' in sys.argv:  # CI's sims job installs no browser, so the import waits until after this
@@ -718,13 +731,14 @@ async def main():
         worker = threading.Thread(target=lambda: sims.update(result=balance()), daemon=True)
         worker.start()
     import glob
-    unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
-                          cwd=HERE, text=True, capture_output=True)
-    if unit.returncode:
-        print(unit.stdout + unit.stderr)
-        print('node tests: FAIL')
-        sys.exit(1)
-    print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
+    if only != 'ui':  # the smoke half runs them
+        unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
+                              cwd=HERE, text=True, capture_output=True)
+        if unit.returncode:
+            print(unit.stdout + unit.stderr)
+            print('node tests: FAIL')
+            sys.exit(1)
+        print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
     typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
     if typed.returncode:
         print(typed.stdout + typed.stderr)
@@ -764,7 +778,7 @@ async def main():
         smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        ok &= await ui_check.run(browser, first=smoke)
+        ok &= await ui_check.run(browser, first=[] if only == 'ui' else smoke, checks=only != 'smoke')
         await browser.close()
     if sims is not None:
         worker.join()
