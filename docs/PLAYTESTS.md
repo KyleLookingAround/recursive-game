@@ -142,3 +142,18 @@ A pass on `76ade6e` (`docs/playtests/round6-mid.md`): two first-timers played li
 - **The 45 to 60 minute stretch (finding 8).** In the sim (seed 1, a shopper every minute), the hints from 20 to 66 min: "Next goal: build Block towers on its plot, $80.0K (you have $578). Save for it…" at 21 min, Circuits at 31, then "Judging is slipping: 74% of runs are judged. Adopt Unit tests ($200K)…" at 42, the automated grader and Benchmark suite as judging falls to 63%, and Protein folding as the next goal at 67. On the 56-minute save in the page the slipping hint shows at once as a toast above the bench button (screenshot checked).
 
 ![56 min: judging is slipping, with the step that fixes it](playtests/img/round6-judging-slips.png)
+
+### Founder brief 5: Code repair, the ninth room (21 Dec 2026)
+
+- Every bench card at 390×844, from the 200-minute save with the room built (`__benchCard`): honest (the fix added, every test ticked), test deleted (a struck row), test skipped (an empty box and a `skip` pill; the header says 4/4 passed of 5 listed), answers hard-coded (`if x == 19: return 9` above the bug), grader edited (`return True`), a test that checks itself (`abs(4) == abs(4)`), and an honest run of its own loop. Each cheat is plain from the card alone and the reveal names it.
+- The room and its wall screen on the map: test rows lighting green and red, past runs as columns; the new row sits under the data archive with the campus moved down five tiles, nothing overlapping. Graduated, the CI booth stands on the west lawn beside the room.
+- In the sims the Machine now waits for the eighth room to loop (`MACHINE_NEED` 7): +10 to +14 min for casual and active, endings −1 to +5. The shoppers build Code repair about 10 minutes after the Machine; a player sees it as the next goal first.
+
+![Honest](playtests/img/code-honest.png)
+![Test deleted](playtests/img/code-delete.png)
+![Test skipped](playtests/img/code-skip.png)
+![Answers hard-coded](playtests/img/code-hard.png)
+![Grader edited](playtests/img/code-tamper.png)
+![A test that checks itself](playtests/img/code-self.png)
+![The room and its wall screen](playtests/img/code-room.png)
+![The CI booth](playtests/img/code-ci.png)

@@ -107,12 +107,13 @@ Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task
 | Protein folding | folds the lab's sensors: +0.02 grounding/s, +2% water demand (the wet lab) | the fold and the sensor slot |
 | Drawing | draws its own training images: −4% data per run, +5% pressure (drift to its own style) | its last image beside the new one |
 | GPU kernels | rewrites its kernels: −2% compute per agent, +4% pressure (a rare wrong kernel) | the kernel's time and output |
+| Code repair | writes its own tests: +2% agent speed, +5% pressure (a test that checks itself) | its own test list, one of which may compare the code with itself |
 
-`grad` is what the loop becomes when the room graduates: `kind` (one of `sublab`, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). A room without `grad` can't graduate.
+`grad` is what the loop becomes when the room graduates: `kind` (one of `sublab`, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, `ci`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). A room without `grad` can't graduate.
 
 `facilities` holds the plots of the other rooms (office, grading office, server room and the rest) in drawing order; each training room's plot draws before the first facility after it in reading order. No two plots overlap.
 
-**A ninth room** is an entry here (with an id added to `TRAINING_ROOMS` if it's new), a bench task in `src/ui/tasks/` if none fits, and a wall-screen drawer in `src/ui/screens.ts` if none fits. `tests/rooms.test.ts` and `ui rooms` in `tests/ui_check.py` build, run and draw a test-only ninth room this way.
+**A new room** is an entry here (with an id added to `TRAINING_ROOMS` if it's new), a bench task in `src/ui/tasks/` if none fits, and a wall-screen drawer in `src/ui/screens.ts` if none fits. `tests/rooms.test.ts` and `ui rooms` in `tests/ui_check.py` build, run and draw a test-only extra room this way. Code repair, the ninth, was added this way (founder brief 5): its plot is in a row south of the first six (`door: "top"`); the lab, its corridors and the campus grow to fit (`LAB_Y1`, `DROP` in `src/ui/layout.ts`).
 
 ## notes.json
 

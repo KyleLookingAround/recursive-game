@@ -780,10 +780,11 @@ async def campus(browser, saves):
     after = await p.ev("()=>{const c=__g().cam;return [c.x,c.y,c.s]}")
     if any(abs(a - b) > 0.5 for a, b in zip(before, after)):
         out.append(f'campus: a data hall coming online moved the camera {before} -> {after}')
-    await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=-40;c.uy=c.y=32*22-60}")
+    drop = await p.ev("()=>Math.max(...Object.values(__lay).map(r=>r.y+r.h))-29")  # the campus sits lower once the lab has a seventh row
+    await p.ev(f"()=>{{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=-40;c.uy=c.y=({32 + drop})*22-60}}")
     await p.step(2)
     hit = await p.ev(r"""()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect();
-      const x=(3*22-c.x)*c.s+l.left,y=(35*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""")
+      const x=(3*22-c.x)*c.s+l.left,y=(%d*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""" % (35 + drop))
     if hit != 'servers': out.append(f'campus: tapping data hall 1 answers {hit!r}, not the servers')
     await p.ctx.close()
     print('ui campus    ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -1039,12 +1040,13 @@ PUT_AWAY = "()=>{for(let i=0;i<5;i++){const b=document.getElementById('mOk');if(
 
 
 async def grad_map(browser, saves):
-    """Each room's graduated thing appears on its reserved plot after a short show, and nothing moves."""
+    """Each room's graduated thing appears on its reserved plot after a short show, and nothing moves. On a save after
+    the Machine (only one room graduates before it) with every room built."""
     out = []
-    p = await open_page(browser, None, saves[200], False)
+    p = await open_page(browser, None, saves[240], False)
     plots = (await p.ev("()=>__gradMap()"))['plots']
     if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
-    for k in range(8):
+    for k in range(len(plots)):
         await p.ev(f"()=>__gradReady({k})"); await p.step(20)  # a level up may bring an era sheet: put it away first
         await p.ev(PUT_AWAY); await p.step(20)
         cam, boxes = await p.ev(CAM), await p.ev(BOXES)
@@ -1058,7 +1060,7 @@ async def grad_map(browser, saves):
         if await p.ev(CAM) != cam: out.append(f'grad map: room {k} graduating moved the camera {cam} -> {await p.ev(CAM)}')
         out += [f'grad map: room {k}: {d}' for d in diff(boxes, await p.ev(BOXES))]
     await p.ctx.close()
-    save = json.loads(saves[200]); save['s']['grad'] = [0, 0, 0, 1, 0, 0, 0, 0]
+    save = json.loads(saves[240]); save['s']['grad'] = [int(k == 3) for k in range(len(plots))]
     p = await open_page(browser, None, json.dumps(save), False)
     m = await p.ev("()=>__gradMap()")
     if not m['shown'][3] or m['fx'][3] >= 0 or not m['drawn'][3]: out.append(f"grad map: a loaded save's crane is not simply standing ({m['shown'][3]}, {m['fx'][3]})")
@@ -1117,39 +1119,40 @@ async def grad_zoom(browser, saves):
     return out
 
 
-# A test-only ninth training room: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
+# A test-only training room after the shipped ones: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
 # handed to the page before it loads (src/ui/testrooms.ts). No other code knows about it.
-NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 12, y: 30, w: 6, h: 4}, loop: {self: 0.02}}];
+NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 12, y: 30, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
 window.__screens = {fixture: {draw(x, c, b, t, rev) { window.__ninthDrawn = (window.__ninthDrawn || 0) + 1;
   c.fillStyle = 'rgba(237,115,31,.5)'; c.fillRect(b.x, b.y, b.w * t, b.h); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = '8px monospace'; c.fillText('ninth room', b.x + 4, b.y + 12); }}};"""
 
 
 async def ninth_room(browser, saves):
-    """Rooms are data: a ninth room from a data entry plus a drawer opens its plot, builds from its sheet, runs and draws its screen."""
+    """Rooms are data: a room after the shipped ones, from a data entry plus a drawer opens its plot, builds from its sheet, runs and draws its screen."""
     out = []
     p = await open_page(browser, None, saves[200], False, init=NINTH)
+    k = len(json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms'])  # the test room goes after the shipped ones
     n = await p.ev("()=>__g().s.st.length")
-    if n != 9: out.append(f'rooms: the ninth room did not join the list ({n} stations)')
-    await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30);for(const x of s.st.slice(0,8))x.built=true}"); await p.step(30)
-    if not await p.ev("()=>visibleRooms().some(v=>v.id==='s8'&&v.site)"): out.append('rooms: the ninth room\'s plot did not open')
-    await p.ev("()=>openSite('s8')"); await p.step(10)
+    if n != k + 1: out.append(f'rooms: the test room did not join the list ({n} stations, {k} shipped)')
+    await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30);for(const x of s.st.slice(0,%d))x.built=true}" % k); await p.step(30)
+    if not await p.ev("()=>visibleRooms().some(v=>v.id==='s%d'&&v.site)" % k): out.append('rooms: the test room\'s plot did not open')
+    await p.ev("()=>openSite('s%d')" % k); await p.step(10)
     await p.ev("()=>document.getElementById('siteBtn').click()"); await p.step(120)
-    built = await p.ev("()=>__g().s.st[8].built")
-    if not built: out.append('rooms: the ninth room did not build from its plot\'s sheet')
-    await p.ev("()=>{const s=__g().s,x=s.st[8];x.auto=3;x.agents=4;x.T=new s.c.constructor(1e8);window.__ninthDrawn=0}")
-    t0 = await p.ev("()=>__g().s.st[8].T.toNumber()")
+    built = await p.ev("()=>__g().s.st[%d].built" % k)
+    if not built: out.append('rooms: the test room did not build from its plot\'s sheet')
+    await p.ev("()=>{const s=__g().s,x=s.st[%d];x.auto=3;x.agents=4;x.T=new s.c.constructor(1e8);window.__ninthDrawn=0}" % k)
+    t0 = await p.ev("()=>__g().s.st[%d].T.toNumber()" % k)
     await p.step(300)
-    got = await p.ev("()=>({T:__g().s.st[8].T.toNumber(),drawn:window.__ninthDrawn,depth:__g().derive(__g().s).loops[8]})")
-    if not got['T'] > t0: out.append(f'rooms: the ninth room does not train ({t0} -> {got["T"]})')
-    if not got['drawn']: out.append('rooms: the ninth room\'s wall screen was never drawn')
-    if not got['depth']: out.append('rooms: the ninth room\'s loop has no depth')
+    got = await p.ev("()=>({T:__g().s.st[%d].T.toNumber(),drawn:window.__ninthDrawn,depth:__g().derive(__g().s).loops[%d]})" % (k, k))
+    if not got['T'] > t0: out.append(f'rooms: the test room does not train ({t0} -> {got["T"]})')
+    if not got['drawn']: out.append('rooms: the test room\'s wall screen was never drawn')
+    if not got['depth']: out.append('rooms: the test room\'s loop has no depth')
     await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-ninth-room.png'))
-    await p.ev("()=>openRoom('s8')"); await p.step(10)
-    if not await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('rooms: the ninth room\'s sheet did not open')
+    await p.ev("()=>openRoom('s%d')" % k); await p.step(10)
+    if not await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('rooms: the test room\'s sheet did not open')
     # it has no graduation (no `grad` in its entry), so its sheet shows no graduate row ("Graduate:" with nothing after it)
     if await p.ev("()=>!!document.getElementById('gBtn')||/Graduat/.test(document.getElementById('sheet').innerText)"): out.append('rooms: a room with no graduation shows a graduate row')
     await p.ctx.close()
-    print(f"ui rooms     ninth room: built {built}, drawn {got['drawn']} times, loop depth {got['depth']} " + ('ok' if not out else 'FAIL'))
+    print(f"ui rooms     test room: built {built}, drawn {got['drawn']} times, loop depth {got['depth']} " + ('ok' if not out else 'FAIL'))
     return out
 
 
@@ -1218,14 +1221,14 @@ async def run(browser, url=None, first=()):
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 50, 90, 200, 330)
+    mins = (6, 12, 18, 50, 90, 200, 240, 330)
     saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50)]]
+    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_zoom, fullscreen)]

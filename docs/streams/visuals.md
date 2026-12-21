@@ -481,6 +481,17 @@ lab's south wall once a row stands under it; the Sorting conveyor runs on down t
 `DROP` is 0 and every drawing is as before. The row is there from the start, as empty plots, so nothing jumps when
 its first room opens.
 
+### Code repair on screen (balance, 21 Dec 2026)
+
+Done by the balance stream with the room, here for review. The bench card (`src/ui/tasks/code.ts`) splits into the
+code (a short diff: the bug line struck, the fix added) and the tests (one per row, a drawn tick or cross, a struck
+row for a deleted test, an empty box and a `skip` pill for a skipped one; the header counts only the tests that ran).
+A hard-coded cheat shows `if x == 19: return 9` lines; a grader cheat shows `grader.py` returning `True`; a test
+that checks itself reads `abs(4) == abs(4)`. The wall screen `tests` lights the current run's rows square by square
+and keeps the last nine runs as columns of green and red, tag `own tests · dN`. Graduated, a CI booth stands on the
+west lawn beside the room, twelve lights going green at the judged rate, now and then amber. Screens:
+`docs/playtests/img/code-*.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
