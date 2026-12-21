@@ -202,3 +202,11 @@ A pass on `78a8ebe` (`docs/playtests/round8-late.md`): a min-maxer and a careful
 
 ![Each Abstraction cheat at 390 px](playtests/img/round8-arc-cards.png)
 ![The "new" badge that never clears](playtests/img/round8-badge.png)
+
+### Founder brief 3: Code repair before the Machine (21 Dec 2026)
+
+Sims only (no live session; round 9's panel plays this stretch). Code repair's plot opens once Drawing stands, at $120B, so its cards come to the bench at 170 to 180 min for casual, 20 to 30 min before the Machine, when the player's calls still count; before, every Code repair card came under "Machine says hack" (round 7: 50 of 50). The 160-minute save (seed 1) shows both plots, GPU kernels' and Code repair's, open with $428B in hand; the next-goal line names the cheaper, Code repair. Abstraction now opens with the Machine.
+
+### Founder brief 5: one graduation at a time (21 Dec 2026)
+
+Sims only. Round 8 saw graduations bunch (five in 3.3 min, three in one pass) and most shows go unseen. Now a room graduates, then the lab settles it in for 4 minutes before the next can: casual graduates one room per 10-minute visit (Mazes 240, Sorting 250, Arithmetic 260 on seed 1), active one every 4 minutes (191.5 to 211.5). The page's show lasts 2.4 s and its toast 5.2 s, so none overlap. Round 9's panel should check that each show is seen, and whether the later rooms' graduations (Code repair, Abstraction) come too late now: the sims' shopper reaches them only after the ending.

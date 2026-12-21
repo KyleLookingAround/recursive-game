@@ -99,6 +99,21 @@ From `docs/playtests/round5-summary.md`:
 - **What it shows:** no room reaches its graduation depth before the Machine, so every graduation lands after it, in the sprint. Casual seed 1: Mazes 240, then Sorting, Arithmetic, Block towers and Code repair together at 250, Circuits, Protein folding, Drawing and Abstraction at 260 (GPU kernels never; ending 266). Active seed 1: ten rooms from 191 to 213 min. This is the input to brief 5.
 - **Brief 5's guard, as a target:** on branch `balance-grad-spacing-target` only, one commit on top of brief 2: `test.py --sims` fails if casual or active graduate two rooms under 3 min apart. It fails now (casual: four at one visit, twice per seed; active: most gaps 0 to 2.5 min; 39 pairs on seeds 1 to 3), so it stays off the green branch until brief 5 spreads the graduations; merge it with that fix.
 
+## Founder review of 21 Dec, 12:11: brief 3, Code repair before the Machine
+
+- **Done:** Code repair's plot opens once Drawing is built, beside GPU kernels', at $120B (was $8.19T after GPU kernels), so every profile builds it before the Machine: casual 170 to 180 min (Machine 190 to 200), active 132 to 134 (155 to 157), idle 200 to 220 (220 to 240). Its cards reach the bench while the player's calls still decide. It does not join `MACHINE_NEED`: the Machine counts seven looping rooms of the first eight (`machineLooping()`), and Code repair's own loop ($512T for its third automation) comes after the Machine anyway. Abstraction's plot opens with the Machine (it used to open with Code repair). Rooms say all this as data: `open` in `content/rooms.json` (`after`, `cost`, `machine`, `counts`), checked by `roomRules()`.
+- **Pacing:** Machines within a minute; endings casual seed 2 +5 (266 → 271), idle seed 2 +10 (308 → 318), the rest within 2 min; outcomes unchanged. `docs/BALANCE.md` updated.
+- **Guards:** `tests/rooms.test.ts` (Code repair opens with Drawing, before GPU kernels, cheaper; Abstraction waits for the Machine; Code repair's loop is not counted); `ui frontier` now uses a 160-minute save, where Code repair's plot is open and affordable (at 190 it is built).
+- **Left:** a $120B price fits seeds 1 to 3; $100B would bring casual's build to 170 on seed 1 too but leaves the break room under the 1% ban guard for casual (2.5 of 266 min), so it stays at $120B. Round 9's panel judges whether Code repair in 160 to 185 relieves the grind; brief 4 (the evals division) lands in the same stretch.
+
+## Founder review of 21 Dec, 12:11: brief 5, the sprint one show at a time
+
+- **Done (rules):** after a room graduates, the next waits `GRAD.gap` (4 min) while the lab settles the new thing in; the room's sheet says so ("the lab is still settling in the last one (3 min)"; `s.gradAt`, `graduation()` in `src/sim/logic.ts`). A cooldown rather than staggered `grad.depth`s, because a player who checks in every 10 minutes would still find several rooms ready at one visit, whatever their depths.
+- **In the sims:** casual graduates one room a visit, 10 min apart (seed 1: Mazes 240, Sorting 250, Arithmetic 260; ending 265); active one every 4 min (191.5, 199.5, 203.5, 207.5, 211.5; ending 213). Pacing: casual seed 1 ends a minute sooner, every other row unchanged; outcomes unchanged. The other rooms graduate after the ending, in "keep going".
+- **Guard:** brief 5's target from branch `balance-grad-spacing-target` (`GRAD_SPACED`, `GRAD_GAP` in `test.py`): casual and active never graduate two rooms within 3 min on seeds 1 to 3. It passes, unchanged. `tests/graduation.test.ts` checks the wait.
+- **The show on the page:** `stepGrad()` in `src/ui/graduation.ts` starts a show for each newly graduated room, not from a queue; it lasts 2.4 s and its toast 5.2 s, so with graduations at least 4 min apart in the rules no two can overlap. A loaded save shows what stands, without the show.
+- **Left:** casual now sees three or four graduations before the ending, lowest rooms first, so Code repair's CI booth and Abstraction's puzzle board come after the ending for the sims' shopper (a player picks the order). Round 9's panel should say whether the late rooms' graduations need to come earlier (a lower `grad.depth` or price).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

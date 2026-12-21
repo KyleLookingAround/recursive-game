@@ -4,7 +4,7 @@
 import type {
   Achievement, ArcFile, ArcPair, ArcTask, Choice, Content, Effect, EventTiming, EventsFile, Grid, LabEventDef,
   Milestone, MilestonesFile, Note, NotesFile, Regulator, ReservedWhisper, Source, Trigger, TriggerLeaf, Whisper,
-  WhisperRules, WhispersFile, FacilityPlot, Plot, RoomGrad, RoomLoop, RoomsFile, TrainingRoomDef,
+  WhisperRules, WhispersFile, FacilityPlot, Plot, RoomGrad, RoomLoop, RoomOpen, RoomsFile, TrainingRoomDef,
 } from './types.ts';
 import { OTHER_ROOMS, TRAINING_ROOMS } from './types.ts';
 import { cardProblems } from './arcfit.ts';
@@ -194,9 +194,10 @@ const roomGrad = obj<RoomGrad>({
   kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles')),
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
+const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), counts: opt(bool) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
-  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad),
+  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
 });
 const facility = obj<FacilityPlot>({ id: req(str), plot: req(plot) });
 const roomsFile = obj<RoomsFile>({ file: req(str), version: req(int), comment: opt(str), rooms: req(arr(trainingRoom)), facilities: req(arr(facility)) });
@@ -319,6 +320,8 @@ export function roomRules(rooms: TrainingRoomDef[], named: boolean, facilities: 
     if (!/^[a-z]+$/.test(r.id)) out.push(`${at}: id must be short lowercase`);
     if (named && !(TRAINING_ROOMS as readonly string[]).includes(r.id)) out.push(`${at}: not one of TRAINING_ROOMS in src/data/types.ts`);
     if (r.grad) { if (kinds.has(r.grad.kind)) out.push(`${at}: graduation kind ${r.grad.kind} is used twice`); kinds.add(r.grad.kind); }
+    if (r.open?.after !== undefined && !rooms.slice(0, i).some(q => q.id === r.open!.after)) out.push(`${at}: open.after must name an earlier room`);
+    if (r.open?.cost !== undefined && !(r.open.cost > 0)) out.push(`${at}: open.cost must be above 0`);
     if (r.loop.dataSave !== undefined && r.loop.dataSaveMax === undefined) out.push(`${at}: dataSave needs dataSaveMax`);
     const p = r.plot;
     if (p.w <= 0 || p.h <= 0) out.push(`${at}: plot needs a size`);

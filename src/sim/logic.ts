@@ -35,7 +35,7 @@ export interface State {
   strain?: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
-  grad: number[]; subT: Decimal; calmAt: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed (graduation())
+  grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
@@ -146,7 +146,14 @@ export function gauss(s: State): number { let u = 0; while (!u) u = rand(s); ret
 export function clamp(x: number, a: number, b: number): number { return Math.max(a, Math.min(b, x)); }
 export const CS = (k: number) => Math.pow(15, k);
 export const VAL = (k: number) => Math.pow(5, k);
-export const BUILD = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
+/** A training room's price: ×40 a room, or its own `open.cost` (content/rooms.json) when it opens out of turn. */
+export const BUILD = (k: number) => ROOM_DEFS[k]?.open?.cost ?? (k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1));
+/** The room whose build opens room k's plot: the one before it, or its own `open.after` (founder brief 3 of 21 Dec, 12:11:
+ *  Code repair opens beside GPU kernels, once Drawing is built, so its cards meet the player before the Machine). */
+export const OPEN_AFTER = ROOM_DEFS.map((r, k) => r.open?.after ? ROOM_DEFS.findIndex(q => q.id === r.open!.after) : k - 1);
+/** Whether room k's loop counts toward the Machine's MACHINE_NEED (Code repair's does not: the Machine still needs
+ *  seven of the first eight rooms looping). */
+export const FOR_MACHINE = ROOM_DEFS.map(r => r.open?.counts !== false);
 
 export function newStation(k: number): Station { return { k, id: ROOM_DEFS[k].id, T: big(1), P: big(1), auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
 /** The save format's version. Bump it when the save's shape changes, with fresh fixtures in tests/saves/ (and, while old
@@ -201,6 +208,14 @@ export const built = (s: State) => s.st.filter(x => x.built);
 export const totT = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.T) : a, ZERO);
 export const totP = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.P) : a, ZERO);
 export const looping = (s: State) => s.st.filter(x => x.built && x.auto >= 3).length;
+/** The looping rooms the Machine counts (MACHINE_NEED): every looping room but those whose `open.counts` is false. */
+export const machineLooping = (s: State) => s.st.filter(x => x.built && x.auto >= 3 && FOR_MACHINE[x.k]).length;
+/** Whether training room k's plot is open: not built, the room that opens it built (OPEN_AFTER), Sorting's beat
+ *  released, and the Machine built for a room that waits for it. */
+export function plotOpen(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[OPEN_AFTER[k]].built)
+  && (k !== 1 || !!s.rv.build1) && (!ROOM_DEFS[k].open?.machine || s.machine > 0); }
+/** The open training-room plots, cheapest first. */
+export const openPlots = (s: State) => s.st.map((x, k) => k).filter(k => plotOpen(s, k)).sort((a, b) => BUILD(a) - BUILD(b) || a - b);
 export const researchers = (s: State) => s.st.reduce((a, x) => a + x.res, 0);
 /**
  * The talent pool: how many researchers will work for the lab. Each milestone the lab reaches (a training room, a
@@ -259,7 +274,9 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  * Graduation (owner idea 6, docs/ideas/ROOM-LOOPS.md): a mature loop leaves its room and becomes a thing of its own.
  * A room can graduate at loop depth LOOP.max (or its own `grad.depth`), after ten minutes with no model collapse, with its own runs at least
  * GRAD.honesty real (D.f): a dishonest loop games its own test, so nobody outside trusts what it built. The player
- * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate.
+ * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate. After a graduation
+ * the next waits GRAD.gap seconds while the lab settles the new thing in, so each one is its own show (founder brief 5 of
+ * 21 Dec, 12:11: two at once means neither is seen).
  * A graduated room keeps its loop's benefit at full depth, stops adding loop pressure in the room, and the cost moves
  * to the new thing, which the player manages:
  *   Mazes      -> a sub-lab inside the room that improves itself; a share of its real progress flows up to Mazes
@@ -275,7 +292,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  */
 export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
-  puzLearn: 0.1, puzPress: 0.05 };
+  puzLearn: 0.1, puzPress: 0.05, gap: 240 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
 export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
@@ -283,7 +300,7 @@ export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; 
 /** The construction crew's discount (Block towers graduated). */
 export const crew = (s: State) => gradDone(s, 'crew') ? 1 - GRAD.crew : 1;
 export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, k);
-/** The loop depth room k graduates at: LOOP.max, or its own `grad.depth` (Code repair, built after the Machine, would
+/** The loop depth room k graduates at: LOOP.max, or its own `grad.depth` (Code repair and Abstraction, built late, would
  *  otherwise leave only at the ending: round 7, finding 7). */
 export const gradDepth = (k: number) => ROOM_DEFS[k].grad?.depth ?? LOOP.max;
 /** Each training room's graduation: done, open to the player now (can), and if not, why not. */
@@ -294,12 +311,13 @@ export function graduation(s: State, G = derive(s)): { k: number; done: boolean;
       : G.loops[k] < gradDepth(k) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k)
       : !d || d.f < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.f : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
       : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
-      : before ? 'only one room graduates before the Machine' : '';
+      : before ? 'only one room graduates before the Machine'
+      : s.gradAt != null && s.t - s.gradAt < GRAD.gap ? 'the lab is still settling in the last one (' + Math.ceil((GRAD.gap - (s.t - s.gradAt)) / 60) + ' min)' : '';
     return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '' }; }); }
 export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
 export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
-  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
+  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; s.gradAt = s.t; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 /** The oldest save this version reads. Older saves start a fresh game: while only the owner plays, a change may drop
  *  old saves instead of migrating them (owner, 20 Dec 2026). v14 made training rooms data (content/rooms.json). */
@@ -450,8 +468,8 @@ export function derive(s: State): Derived {
   G.crunchReady = !!s.rv.crunch && s.firstAuto != null && s.crunchCd <= 0 && s.crunch <= 0;
   G.crunchBurst = Math.min(CRUNCH.self, 1 / Math.max(G.share, 1e-6)); // how much faster self-improving rooms run with judging skipped: as fast as the unjudged runs would let them
   G.crunchGain = CRUNCH.real * G.crunchBurst; // real progress during a crunch, against none: below 1 it loses ground
-  G.looping = looping(s);
-  G.nextBuild = s.st.findIndex(x => !x.built);
+  G.looping = machineLooping(s); // the looping rooms the Machine counts
+  G.nextBuild = openPlots(s)[0] ?? -1; // the cheapest open training-room plot
   G.machineReady = !s.machine && s.rooms.hall && G.looping >= MACHINE_NEED && s.c.gte(MACHINE_COST);
   return G;
 }
@@ -490,7 +508,7 @@ export const BEATS: Beat[] = [
   { id: 'lounge', when: s => looping(s) >= 3 || !!s.rooms.lounge },
   { id: 'ground', when: s => s.machine > 0 || s.experts > 0 },
   // the Machine can be built: said once, even while shortage hints hold the note line (round 7, finding 3)
-  { id: 'machine', when: s => !s.machine && !!s.rooms.hall && looping(s) >= MACHINE_NEED,
+  { id: 'machine', when: s => !s.machine && !!s.rooms.hall && machineLooping(s) >= MACHINE_NEED,
     get hint() { return 'The Machine can be built: ' + MACHINE_NEED + ' rooms improve themselves. Build it in the Machine hall, $' + fmt(MACHINE_COST) + '.'; } },
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
@@ -572,9 +590,9 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
 export function nextGoal(s: State, names?: string[]): string | null {
   if (built(s).length < SLIP.rooms || s.machine) return null;
   const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : ' (you have $' + fmt(s.c) + '). Save for it';
-  if (s.rooms.hall && looping(s) >= MACHINE_NEED) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
-  const k = s.st.findIndex(x => !x.built);
-  if (k > 0 && siteOpen(s, 's' + k)) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
+  if (s.rooms.hall && machineLooping(s) >= MACHINE_NEED) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
+  const k = openPlots(s)[0] ?? -1;
+  if (k > 0) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
   if (roomAvail(s, 'hall')) { const c = roomCost(s, 'hall'); return 'Next goal: the Machine hall, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine improves every room, and itself.'); }
   const g = graduation(s).find(x => x.ready); if (g) return 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.');
   return null;
@@ -623,14 +641,14 @@ export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k
 export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && (x.auto > 0 || !!s.rooms.servers) && !!s.rv[AUTO_BEAT[x.auto]]; }
 export function canAuto(s: State, k: number) { const x = s.st[k]; return autoOpen(s, x) && s.c.gte(autoCost(x)); }
 export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
-export function canBuild(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1) && s.c.gte(buildCost(s, k)); }
+export function canBuild(s: State, k: number): boolean { return plotOpen(s, k) && s.c.gte(buildCost(s, k)); }
 /** A training room's price, less the construction crew's share once Block towers has graduated. */
 export const buildCost = (s: State, k: number) => BUILD(k) * crew(s);
 export const roomCost = (s: State, id: string) => ROOMS[id].cost * crew(s);
 export function build(s: State, k: number): boolean { if (!canBuild(s, k)) return false; s.c = s.c.sub(buildCost(s, k)); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
 export function roomAvail(s: State, id: string): boolean { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)) && (!ROOM_BEAT[id] || !!s.rv[ROOM_BEAT[id]]); }
 /** Whether a plot on the lab floor is open to build: rooms ('servers') and training rooms ('s1'). The page draws a site for it. */
-export function siteOpen(s: State, id: string): boolean { const k = siteK(id); if (k >= 0) { return k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1); } return roomAvail(s, id); }
+export function siteOpen(s: State, id: string): boolean { const k = siteK(id); if (k >= 0) return plotOpen(s, k); return roomAvail(s, id); }
 export function canRoom(s: State, id: string): boolean { return roomAvail(s, id) && s.c.gte(roomCost(s, id)); }
 export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) return false; s.c = s.c.sub(roomCost(s, id)); s.rooms[id] = 1; ev(s, 'room', id); return true; }
 export function buildMachine(s: State): boolean { if (!derive(s).machineReady) return false; s.c = s.c.sub(MACHINE_COST); s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }

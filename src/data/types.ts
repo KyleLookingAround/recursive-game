@@ -347,7 +347,14 @@ export interface RoomGrad {
   say: string; // the toast when it arrives
   depth?: number; // the loop depth it graduates at (default LOOP.max): lower for a room built so late it would leave only at the ending
 }
-/** A training room. Its place in the list is its place in the build order (and its costs grow with it). */
+/** When a training room's plot opens and what it costs, if not the default (the room before it built, BUILD(k)). */
+export interface RoomOpen {
+  after?: string; // the earlier room whose build opens this plot (default: the one before it in the list)
+  cost?: number; // its price (default BUILD(k), ×40 a room): a room opened early is priced for when it opens
+  machine?: boolean; // the plot also waits for the Machine
+  counts?: boolean; // false: its loop doesn't count toward the rooms the Machine needs (MACHINE_NEED)
+}
+/** A training room. Its place in the list is its place in the build order (and its costs grow with it), unless `open` says otherwise. */
 export interface TrainingRoomDef extends Item {
   task: string; // the bench task it teaches (src/ui/tasks/)
   screen: string; // the wall-screen drawer (src/ui/screens.ts)
@@ -356,6 +363,7 @@ export interface TrainingRoomDef extends Item {
   maths?: boolean; // maths-like: the proof checker judges it
   loop: RoomLoop;
   grad?: RoomGrad; // none: the room can't graduate
+  open?: RoomOpen; // none: opens once the room before it is built, at BUILD(k)
 }
 /** A plot for a room that isn't a training room (the office, the grading office, the server room and the like). */
 export interface FacilityPlot { id: string; plot: Plot }

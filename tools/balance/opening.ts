@@ -34,7 +34,7 @@ export function opening(seed: number) {
       const cands: [Decimal, string, () => boolean][] = [];
       const c = (v: Num, id: string, fn: () => boolean) => { const d = D(v); if (d.lte(s.c)) cands.push([d, id, fn]); };
       for (const id in L.ROOMS) if (L.roomAvail(s, id)) c(L.ROOMS[id].cost, 'room:' + id, () => L.buildRoom(s, id));
-      const nb = L.derive(s).nextBuild; if (nb > 0 && L.siteOpen(s, 's' + nb)) c(L.BUILD(nb), 'build', () => L.build(s, nb));
+      for (const nb of L.openPlots(s)) if (nb > 0) c(L.BUILD(nb), 'build', () => L.build(s, nb));
       s.st.forEach((x, k) => { if (!x.built) return;
         if (L.canAuto(s, k)) c(L.autoCost(x), 'auto', () => L.doAuto(s, k));
         for (const id of ['res', 'agents', 'desks']) if (L.canBuy(s, id, k)) c(L.costOf(s, id, k), id, () => L.buy(s, id, k)); });

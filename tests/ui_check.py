@@ -583,14 +583,14 @@ EDGE = "()=>{const e=document.getElementById('edge');if(e.classList.contains('hi
 
 
 async def frontier(browser, saves):
-    """Round 7 finding 1: at 190 minutes Code repair's plot (the seventh row) is open and affordable, and the player
-    never saw it. The home view shows the lab's frontier, bench open or closed; fit pages through the lab while a
+    """Round 7 finding 1: Code repair's plot (the seventh row) was open and affordable, and the player never saw it.
+    Since founder brief 3 of 21 Dec, 12:11 it opens once Drawing stands, before the Machine: at 160 minutes it is open. The home view shows the lab's frontier, bench open or closed; fit pages through the lab while a
     judging hint is up; and once the plot is off the screen an edge badge points at it, clear of the hint toast and
     every control, and a tap on it brings the plot into view."""
     out = []
     for bench in (True, False):
-        where = f'frontier (190 min, bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[190], bench)
+        where = f'frontier (160 min, bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[160], bench)
         site = await p.ev("()=>{const v=visibleRooms().find(v=>v.id==='s8');return v?v.site:null}")
         if site is not True:
             out.append(f'{where}: Code repair is not an open plot on the save ({site})')
@@ -631,8 +631,8 @@ async def frontier(browser, saves):
             await p.step(120)
             if not await whole_in_view(p, 's8'):
                 out.append(f'{where}: a tap on the edge badge did not bring Code repair\'s plot into view')
-            if await p.ev(EDGE):
-                out.append(f'{where}: the edge badge still shows with the plot in view')
+            if await p.ev(EDGE) and await p.ev("()=>__edge()") == 's8':  # GPU kernels' plot, open too, may have the badge now
+                out.append(f'{where}: the edge badge still points at Code repair\'s plot with the plot in view')
         await p.ctx.close()
     print('ui frontier  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1511,14 +1511,14 @@ async def run(browser, url=None, first=()):
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 50, 90, 190, 200, 240, 330)
+    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 330)
     saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
+    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_badge, grad_zoom, fullscreen, credits)]
