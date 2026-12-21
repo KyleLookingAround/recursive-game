@@ -15,7 +15,7 @@ visible lab or over the room it announces, a room name or plot title under an ov
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
 before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, a wall screen's own words printed over its art, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
-that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot). Since the founder review of 21 Dec, 16:15: it also follows the carrier for a sheet refresh and for the leaked-tests event's refresh, and fails if a room's leak drops while its set is on the road, clears with the courier away from the door, or the evals sheet's intro passes three lines at 390 px. Since brief D (21 Dec): `ui no-train` also fails on run carts coupled nose to tail, waiting or driving. `ui grad row` fails on a graduated row framed or priced like a buy row; `ui grad event` on an event card during a graduation show; `ui evals office` if building the office does not bring it into view for a look. Since round 9 (21 Dec): `evals_office` also fails if refreshing a long-named worst row moves any row or a title wraps, if the leak hint's toast is not a button for the office (or moves the camera on its own, or its tap does not cross the road and open the sheet), or if the "leak" badge does not lead there. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
+that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot). Since the founder review of 21 Dec, 16:15: it also follows the carrier for a sheet refresh and for the leaked-tests event's refresh, and fails if a room's leak drops while its set is on the road, clears with the courier away from the door, or the evals sheet's intro passes three lines at 390 px. Since brief D (21 Dec): `ui no-train` also fails on run carts coupled nose to tail, waiting or driving. `ui grad row` fails on a graduated row framed or priced like a buy row; `ui grad event` on an event card during a graduation show; `ui evals office` if building the office does not bring it into view for a look. Since round 9 (21 Dec): `evals_office` also fails if refreshing a long-named worst row moves any row or a title wraps, if the leak hint's toast is not a button for the office (or moves the camera on its own, or its tap does not cross the road and open the sheet), or if the "leak" badge does not lead there; `ui grad queue` if a show builds off the screen, bench open or closed, or a show moves a camera the player has panned. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -701,6 +701,22 @@ grader with $400B in hand.
   and no line shows more than 4 times; the advice at $400B is not a grader; `nextHint`'s waits. `ui evals office`: the
   leak hint's toast is a button for the office, does not move the camera on its own, and a tap opens the office's sheet
   with the camera across the road, the office whole in view when it closes; the "leak" badge, its tap, and its rest.
+
+### Round 9 fix 4: each graduation on the screen, and a ready one named (21 Dec 2026)
+
+Round 9 finding 4: four of five graduation shows built off the screen (bench open, or under the fitted lab); after
+the Machine nothing said a room was ready.
+
+- When a show starts (`gradShowing()`, `graduation.ts`) the auto camera brings its plot into the free window for the
+  show and two seconds after it (`SHOW_AFTER`, enough for it to count as seen), then goes home: down to the campus, up
+  to the top row, or sideways to a lawn; a thing too big for the window shows as much as fits. Fit's paging ends, as
+  when the bench opens. A player who has panned keeps their view; the "new" badge leads them there after.
+- After the Machine `nextGoal()` names a ready room ("Next goal: graduate Mazes, $10.0B …"), and the goal takes its
+  turn on the note line whatever else is short; its toast opens the room's sheet, where the graduate row is.
+- `ui grad queue` graduates every room at once, bench open and closed: each show's plot is in the visible lab while
+  it builds, and none is left "new"; a player who has panned keeps the camera. `ui grad map` wants the camera home
+  after each show's look. `ui grad bdg` now pans before graduating (the badge is for a player who looks elsewhere).
+  `tests/graduation.test.ts`: the ready room is named after the Machine and gets the note line in its turn.
 
 ### Round 7: the skip pill and the wall tags (21 Dec 2026)
 

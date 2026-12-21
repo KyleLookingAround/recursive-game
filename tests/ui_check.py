@@ -1247,11 +1247,21 @@ async def grad_row(browser, saves):
 
 CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*10)/10)}"
 PUT_AWAY = "()=>{for(let i=0;i<5;i++){const b=document.getElementById('mOk');if(b)b.click();else closeSheet();}}"
+PANNED = "()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=c.y}"  # the player takes the camera where it is
+
+
+async def no_toast(p, frames=900):
+    """Steps until no toast is up (at most `frames`), then 1.5 s more for the camera to settle."""
+    for _ in range(frames // 30):
+        if not await p.ev("()=>document.getElementById('toast').classList.contains('show')"): break
+        await p.step(30)
+    await p.step(90)
 
 
 async def grad_map(browser, saves):
     """Each room's graduated thing appears on its reserved plot after a short show, and nothing moves. On a save after
-    the Machine (only one room graduates before it) with every room built."""
+    the Machine (only one room graduates before it) with every room built. The camera looks at the show (grad_queue)
+    and comes home after it."""
     out = []
     p = await open_page(browser, None, saves[240], False)
     plots = (await p.ev("()=>__gradMap()"))['plots']
@@ -1260,6 +1270,7 @@ async def grad_map(browser, saves):
         await p.step(330)  # the last show's toast first: shows never overlap (grad_queue)
         await p.ev(f"()=>__gradReady({k})"); await p.step(20)  # a level up may bring an era sheet: put it away first
         await p.ev(PUT_AWAY); await p.step(20)
+        await no_toast(p)  # home: no hint toast pointing the camera at a room ("Next goal: graduate …")
         cam, boxes = await p.ev(CAM), await p.ev(BOXES)
         await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(30)
         m = await p.ev("()=>__gradMap()")
@@ -1268,7 +1279,8 @@ async def grad_map(browser, saves):
         m = await p.ev("()=>__gradMap()")
         if not m['shown'][k] or m['fx'][k] >= 0 or not m['drawn'][k]: out.append(f"grad map: room {k}'s thing is not standing calm after the show ({m['shown'][k]}, {m['fx'][k]:.2f})")
         if m['plots'][k] != plots[k]: out.append(f'grad map: room {k} built on {m["plots"][k]}, not its reserved plot {plots[k]}')
-        if await p.ev(CAM) != cam: out.append(f'grad map: room {k} graduating moved the camera {cam} -> {await p.ev(CAM)}')
+        await p.step(240); await no_toast(p)  # the show's look (round 9, finding 4) and its toast are over: the camera is home
+        if await p.ev(CAM) != cam: out.append(f'grad map: room {k} graduating left the camera at {await p.ev(CAM)}, not home at {cam}')
         out += [f'grad map: room {k}: {d}' for d in diff(boxes, await p.ev(BOXES))]
     await p.ctx.close()
     save = json.loads(saves[240]); save['s']['grad'] = [int(k == 3) for k in range(len(plots))]
@@ -1281,27 +1293,57 @@ async def grad_map(browser, saves):
 
 
 async def grad_queue(browser, saves):
-    """Founder brief 5 of 21 Dec, 12:11 (leftover): shows queue. Three rooms graduate in the same frame; their shows
-    play one at a time, lowest room first, each after the last one's toast (SHOW_GAP), and all three end standing."""
-    out = []
-    p = await open_page(browser, None, saves[240], False)
-    ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl][:3]
-    await p.ev("(ks)=>{const g=__g().s.grad;for(const k of ks)g[k]=1}", ks)
-    order, ends, last = [], {}, None
-    for i in range(int(3 * (2.4 + 5.2) * 60 / 6) + 40):  # long enough for all three, six frames at a time
-        await p.step(6)
+    """Founder brief 5 of 21 Dec, 12:11 (leftover): shows queue. Every room graduates in the same frame; their shows
+    play one at a time, lowest room first, each after the last one's toast (SHOW_GAP), and all end standing.
+    Round 9, finding 4 (four of five shows built off the screen): bench open and closed, the auto camera brings each
+    show's plot into the visible lab while it builds (most of a small thing, or a third of the window for a big one),
+    so each is seen without a tap (no "new" left). A player who has panned keeps their view through a show."""
+    async def one(bench):
+        out, where = [], f'grad queue (bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[240], bench)
+        plots = (await p.ev("()=>__gradMap()"))['plots']
+        ks = [k for k, pl in enumerate(plots) if pl]
+        await p.ev("(ks)=>{const g=__g().s.grad;for(const k of ks)g[k]=1}", ks)
+        order, ends, last, shown = [], {}, None, set()
+        for i in range(int(len(ks) * (2.4 + 5.2) * 60 / 6) + 40):  # long enough for all of them, six frames at a time
+            await p.step(6)
+            m = await p.ev("()=>__gradMap()")
+            on = [k for k in ks if m['fx'][k] >= 0]
+            if len(on) > 1: out.append(f'{where}: shows overlap: rooms {on} at once'); break
+            if on and on[0] not in order:
+                if last is not None and i * 0.1 - ends[last] < 5.0: out.append(f'{where}: room {on[0]} started {i * 0.1 - ends[last]:.1f} s after room {last} ended (wants its toast first)')
+                order.append(on[0])
+            if on and m['fx'][on[0]] >= 1.8:  # building, under the scan line
+                pl = plots[on[0]]; r, v = await p.ev(ROOMRECT, {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}), await p.ev(VISIBLE)
+                a = max(0, min(r[0] + r[2], v[2]) - max(r[0], v[0])) * max(0, min(r[1] + r[3], v[3]) - max(r[1], v[1]))
+                if a >= 0.7 * r[2] * r[3] or a >= 0.3 * (v[2] - v[0]) * (v[3] - v[1]): shown.add(on[0])
+            for k in order:
+                if k not in ends and m['fx'][k] < 0: ends[k] = i * 0.1; last = k
+        if order != ks: out.append(f'{where}: shows played in order {order}, wanted {ks}')
         m = await p.ev("()=>__gradMap()")
-        on = [k for k in ks if m['fx'][k] >= 0]
-        if len(on) > 1: out.append(f'grad queue: shows overlap: rooms {on} at once'); break
-        if on and on[0] not in order:
-            if last is not None and i * 0.1 - ends[last] < 5.0: out.append(f'grad queue: room {on[0]} started {i * 0.1 - ends[last]:.1f} s after room {last} ended (wants its toast first)')
-            order.append(on[0])
-        for k in order:
-            if k not in ends and m['fx'][k] < 0: ends[k] = i * 0.1; last = k
-    if order != ks: out.append(f'grad queue: shows played in order {order}, wanted {ks}')
-    m = await p.ev("()=>__gradMap()")
-    if not all(m['shown'][k] and m['fx'][k] < 0 for k in ks): out.append(f"grad queue: not every graduated thing stands calm ({[m['shown'][k] for k in ks]})")
-    await p.ctx.close()
+        if not all(m['shown'][k] and m['fx'][k] < 0 for k in ks): out.append(f"{where}: not every graduated thing stands calm ({[m['shown'][k] for k in ks]})")
+        names = [await p.ev(f"()=>__roomName('s{k}')") for k in ks if k not in shown]
+        if names: out.append(f'{where}: shows built off the screen: {names}')
+        stale = [k for k in ks if m['fresh'][k]]
+        if stale: out.append(f'{where}: still marked new after their shows: rooms {stale}')
+        await p.ctx.close()
+        return out
+
+    async def panned():
+        out = []
+        p = await open_page(browser, None, saves[240], True)
+        k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='code')")  # the CI booth, off the view
+        await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=c.y}"); await p.step(30)
+        cam = await p.ev(CAM)
+        await p.ev(f"()=>{{__g().s.grad[{k}]=1}}")
+        for _ in range(8):
+            await p.step(30)
+            if await p.ev(CAM) != cam: out.append(f'grad queue (panned): the show moved the camera the player had placed {cam} -> {await p.ev(CAM)}'); break
+        if (await p.ev("()=>__gradMap()"))['fx'][k] >= 0 or not (await p.ev("()=>__gradMap()"))['shown'][k]: out.append('grad queue (panned): the show did not play')
+        await p.ctx.close()
+        return out
+    got = await asyncio.gather(one(True), one(False), panned())
+    out = [o for g in got for o in g]
     print('ui grad queue ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
@@ -1483,13 +1525,16 @@ async def grad_badge(browser, saves):
     Round 8 finding 2: the badge never cleared for a thing too big for the screen (Sorting's conveyor, bench open or
     closed; the chip fab, bench open), and came back after every tap. Every room's graduated thing, bench open and
     closed: one tap on its badge at most, which pans to it and clears it for good; with no badge, it is on the screen.
-    A show played under a sheet that hides it leaves the badge until it has been seen."""
+    A show played under a sheet that hides it leaves the badge until it has been seen.
+    Since round 9 (finding 4) the auto camera brings each show into view (grad_queue), so the badge is for a player who
+    has panned: booth and every keep the player's view (the fitted one) through the show."""
     async def booth(bench):
         out = []
         where = f'grad badge (bench {"open" if bench else "closed"})'
         p = await open_page(browser, None, saves[240], bench)
         k = await p.ev("()=>visibleRooms().length&&__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, its booth on the west lawn
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
+        await p.ev(PANNED); await p.step(20)  # the player has panned (here: kept the fitted view), so the show does not move the camera
         await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(20)
         await p.ev(PUT_AWAY); await p.step(300)
         pl = (await p.ev("()=>__gradMap()"))['plots'][k]
@@ -1526,6 +1571,7 @@ async def grad_badge(browser, saves):
             if await p.ev("()=>__g().cam.user"):
                 await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
             await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
+            await p.ev(PANNED); await p.step(20)
             await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(20)
             await p.ev(PUT_AWAY); await p.step(300)
             box = {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}
@@ -1588,6 +1634,7 @@ async def grad_zoom(browser, saves):
         p = await open_page(browser, None, saves[200], bench)
         await p.ev("()=>__gradReady(0)"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev("()=>{openRoom('s0');document.getElementById('gBtn').click()}"); await p.step(240)
+        await no_toast(p)  # the show's look and its toast are over: the camera is home (round 9, finding 4)
         cam, boxes = await p.ev(CAM), await p.ev(BOXES)
         pl = (await p.ev("()=>__gradMap()"))['plots'][0]
         pt = await p.ev(ROOMRECT, {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]})

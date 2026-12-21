@@ -667,7 +667,8 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
       : roomAvail(s, 'evals') ? 'Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' : null;
     if (m) out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - G.over, msg: 'Held-out tests have leaked: ' + Math.round(G.over * 100) + '% of judged progress is the model remembering answers. ' + m });
   }
-  if (!out.length) { const g = nextGoal(s, names); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
+  // the next goal fills a quiet line; after the Machine (a ready graduation, round 9 finding 4) it also takes its turn
+  if (!out.length || s.machine) { const g = nextGoal(s, names, G); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
   return out;
 }
 /** The hint the note line shows now, from `shortages()`: the most urgent one whose own pause (`every`, else 120 s)
@@ -695,16 +696,17 @@ export function worstLeak(s: State, G: Derived = derive(s)): number {
 /** What to save for next, once the lab has a few rooms (round 6, finding 8: from 45 min nothing named a goal, and a
  *  spend-as-you-go player never saved for the next training room), in the order of the main path: the Machine once
  *  enough rooms loop (round 7, finding 3: a new plot used to come first, at 2.7 times the price), the next training
- *  room's plot, the Machine hall, or a room ready to graduate. Null when none is open. */
-export function nextGoal(s: State, names?: string[]): string | null {
-  if (built(s).length < SLIP.rooms || s.machine) return null;
+ *  room's plot, the Machine hall, or a room ready to graduate; after the Machine, a room ready to graduate. Null when none is open. */
+export function nextGoal(s: State, names?: string[], G?: Derived): string | null {
+  if (built(s).length < SLIP.rooms) return null;
   const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : ' (you have $' + fmt(s.c) + '). Save for it';
+  const grad = () => { const g = graduation(s, G).find(x => x.ready); return g ? 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.') : null; };
+  if (s.machine) return grad(); // after the Machine a ready room is the only goal left to name (round 9, finding 4: Mazes sat ready 17 minutes)
   if (s.rooms.hall && machineLooping(s) >= MACHINE_NEED) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
   const k = openPlots(s)[0] ?? -1;
   if (k > 0) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
   if (roomAvail(s, 'hall')) { const c = roomCost(s, 'hall'); return 'Next goal: the Machine hall, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine improves every room, and itself.'); }
-  const g = graduation(s).find(x => x.ready); if (g) return 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.');
-  return null;
+  return grad();
 }
 
 // ---- buying ----
