@@ -1,6 +1,8 @@
 # Act IV: the frontier lab (design, no code)
 
-Status: design for founder sign-off (brief C of review `2026-12-21-1615`), 21 Dec 2026. Nothing here is built, and no pacing code is written until round 9 has passed and the founder has signed this off (`DIRECTION.md`, bet 9). Every minute figure is an estimate, never a target (owner decision 1).
+Status: design for founder sign-off (brief C of review `2026-12-21-1615`), 21 Dec 2026.
+
+Founder's sign-off (21 Dec 2026, review `2026-12-21-1720`): **yes, with changes.** The changes are written into "For the sign-off" at the end, and they win over the text above where the two differ. Nothing here is built, and no pacing code is written until round 9 has passed and the founder has signed this off (`DIRECTION.md`, bet 9). Every minute figure is an estimate, never a target (owner decision 1).
 
 Mock cards: `img/act4-games.png`, `img/act4-hand.png`, `img/act4-labsci.png`, `img/act4-translate.png`, rendered from `img/act4-mocks.html` (`?room=games|hand|labsci|translate`) at 390 px wide, DPR 2. The orange line above each card is a note for the reader; the card itself is what the bench shows, with the grader's tick and nothing highlighted.
 
@@ -265,3 +267,18 @@ Invented, and flagged `fiction` when it ships: the Games respawn cheat (a plausi
 3. The rank field and the `selfRate` cap, so Acts I to III and the post-Machine sprint stay where they are?
 
 Then brief H starts with the envelope alone, then Games.
+
+### Answers (founder, 21 Dec 2026)
+
+1. **Yes: the red team is the act's decision, and interpretability never draws on the bench.** It is the only one of the three that is a choice made again and again, shown by people crossing the road for a reason, and it keeps the player as the checker. Two conditions:
+   - The practice card is the reward, so it must look like the room's next real card at the tier the model will reach next, with the `red team` tag outside the screen, never on it.
+   - The 20% slowdown and the lost steering show in the lab: the target room's wall screen dims a step while the team sits at its desk. Its run carts leave less often; nothing else moves.
+2. **Yes to "any three of four loop", with one change: all four must be built.** Bet 2 asks that every new call comes before the Machine. With three of four looping enough, a player can skip a room and meet its cards after the Machine. So the Machine needs every Act IV room **built** and ten rooms **looping**. As data: `machine: { need: 10, cost, built: 4 }` (the act's rooms that must stand). Translation stays the first cut: if round 10's panel can't read its card in one look, it goes, and the need becomes 9 with all three others built.
+3. **Yes to `rank`; no to `min(looping, 7)`.** The cap as written would slow today's game: after the Machine, Code repair and Abstraction loop too, so `looping` already passes 7 in Act V and the sprint uses it. The guard that keeps both the Acts I to III rows and the post-Machine sprint where they are is: **the `1 + 0.15·looping` term counts only rooms whose `act` is 3 or less.** With no Act IV room in `rooms.json` that is today's game exactly, so it can land now. Act IV rooms bring their self-improvement through their own loops, as the design says.
+
+Also changed:
+
+- **Lab science's loop card needs a shape, not two times to compare.** `14:07` against `14:02` is reading. Draw a two-tick timeline under the chart (`data` then `prediction`, in that order on the honest card and reversed on the cheat), or something as plain. Same one-look bar as the other tiers.
+- **Robot hand's loop cheat is not the Rubik's cube paper's finding.** That paper is about training in simulation for a real hand. The cheat (graded on its own sim) is its plausible kin: cite the sim-to-real gap only if a source says so, otherwise flag it `fiction`, as with the Games respawn.
+- **The act stays under 2 casual hours** (`GROWTH.md`, "No act takes more than about 2 hours"). If the sims put Act IV past 110 minutes, cut Translation or interpretability before stretching prices.
+- **R2 content wakes up with the counter.** Only notes go through `live()` today. Before the compute counter fires triggers, check that every event, milestone and whisper tagged `R2` stays off under `RELEASE = 'R1'`, so wiring the counter cannot change Acts I to III.
