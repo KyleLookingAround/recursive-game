@@ -16,7 +16,7 @@ addRooms([FIXTURE]);
 const L = await import('../src/sim/logic.ts'); // after addRooms: the rules read the room list when they load
 
 test('the shipped rooms come from content/rooms.json, in build order', () => {
-  assert.deepStrictEqual(ROOM_DEFS.slice(0, SHIPPED).map(r => r.id), ['maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel', 'code']);
+  assert.deepStrictEqual(ROOM_DEFS.slice(0, SHIPPED).map(r => r.id), ['maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel', 'code', 'arc']);
   assert.strictEqual(roomIndex('kernel'), 7);
   assert.strictEqual(siteK(siteId(11)), 11);
   assert.strictEqual(siteK('servers'), -1);

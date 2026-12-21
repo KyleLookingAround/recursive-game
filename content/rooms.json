@@ -75,6 +75,15 @@
               "where": "a CI booth on the lawn beside Code repair",
               "gives": "+15% judging strength in every room, but a test that checks itself adds 5% pressure in every room",
               "say": "Code repair graduated: a CI booth on the west lawn tests every room's runs.",
+              "depth": 6}},
+    {"id": "arc", "since": "R1", "task": "arc", "screen": "arc",
+     "plot": {"x": 6, "y": 30, "w": 6, "h": 4, "door": "top"},
+     "loop": {"learn": 0.005, "press": 0.06},
+     "grad": {"kind": "puzzles",
+              "what": "a puzzle set for the whole lab",
+              "where": "a puzzle board on the lawn under Abstraction",
+              "gives": "+10% progress per judged run in every room, but puzzles only it can solve add 5% pressure in every room",
+              "say": "Abstraction graduated: a puzzle board under the lab sets every room new puzzles.",
               "depth": 6}}
   ],
   "facilities": [

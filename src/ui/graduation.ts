@@ -25,6 +25,7 @@ import { TK, genTask } from './tasks/index.ts';
 
 const SUB_AT = GRAD_K.sublab >= 0 ? ROOM_DEFS[GRAD_K.sublab].plot : { x: 0, y: 0 }; // the room the sub-lab lives in
 const CI_AT = GRAD_K.ci >= 0 ? ROOM_DEFS[GRAD_K.ci].plot : { x: 0, y: 30 }; // the room the CI booth stands beside
+const PUZ_AT = GRAD_K.puzzles >= 0 ? ROOM_DEFS[GRAD_K.puzzles].plot : { x: 6, y: 30, w: 6, h: 4 }; // the room the puzzle board stands under
 /** Each kind of graduated thing, on its plot (tiles), reserved from the start. */
 export const GPLOT: Record<GradKind, Plot> = {
   sublab: { x: SUB_AT.x + 12 / TS, y: SUB_AT.y + 12 / TS, w: 32 / TS, h: 32 / TS }, // Mazes: the sub-lab, at the left of the room's wall screen
@@ -36,6 +37,7 @@ export const GPLOT: Record<GradKind, Plot> = {
   studio: { x: 3.1, y: 30.65 + DROP, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
   ci: { x: -2.95, y: CI_AT.y + .6, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
+  puzzles: { x: PUZ_AT.x + .9, y: LAB_Y1 + 1.6, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
 };
 /** Room k's graduated thing's plot (none for a room that can't graduate). */
 const plotOf = (k: number) => { const g = ROOM_DEFS[k].grad; return g ? GPLOT[g.kind] : null; };
@@ -169,6 +171,25 @@ function drawCI(c: Ctx, G: Derived, now: number) {
     c.fillStyle = i < lit ? (self ? alpha('or2', .85) : alpha('good', .85)) : alpha('slate', .3); c.fillRect(cx, cy, 4.5, 4.5); }
   c.font = FONT.tiny; c.fillStyle = COL.mu; c.textAlign = 'left'; c.fillText('ci', X + 4, Y + H - 4);
 }
+/** Abstraction's puzzle board: a low board on the lawn under the room, wired to it, setting the lab three puzzles at a
+ * time (an input and its answer each). A new set comes up faster the more runs the grading office judges (G.J); now and
+ * then one is noise in an amber frame: a puzzle only the model can solve. */
+const PUZ_SHAPES = [0b111101111, 0b010111010, 0b100110111, 0b111010010, 0b001011111, 0b101010101, 0b110011001];
+function drawPuzzles(c: Ctx, G: Derived, now: number) {
+  const p = GPLOT.puzzles, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
+  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W / 2, Y); c.lineTo(X + W / 2, (LAB_Y1 + 1) * TS); c.stroke(); // wired to the lab's south wall
+  c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
+  c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .5); c.lineWidth = 1.4; c.strokeRect(X, Y, W, H);
+  const set = Math.floor(now / (900 + 2600 * (1 - Math.min(1, (G.J || 0) / 40)))); // a new set the faster the lab judges
+  const cols = [COL.arc1, COL.arc2, COL.arc3, COL.arc4, COL.arc6, COL.arc8], q = 2.6;
+  for (let i = 0; i < 3; i++) { const bx = X + 5 + i * (W - 10) / 3, by = Y + 4, k = set * 3 + i, shape = PUZ_SHAPES[k % PUZ_SHAPES.length]!, col = cols[(k * 5) % cols.length]!;
+    const junk = (k * 7) % 23 === 0; // now and then a puzzle only the model can solve
+    for (let g = 0; g < 2; g++) for (let n = 0; n < 9; n++) { const r = Math.floor(n / 3), cc = n % 3, m = g ? 2 - cc : cc; // the answer: the input mirrored
+      const on = junk && g ? (k * 31 + n * 17) % 3 > 0 : (shape >> (r * 3 + m)) & 1;
+      c.fillStyle = on ? (junk && g ? cols[(k + n) % cols.length]! : col) : COL.arc0; c.fillRect(bx + g * (3 * q + 4) + cc * q, by + r * q, q - .4, q - .4); }
+    if (junk) { c.strokeStyle = alpha('or2', .9); c.lineWidth = .8; c.strokeRect(bx + 3 * q + 3.5, by - .5, 3 * q + 1, 3 * q + 1); } }
+  c.font = FONT.tiny; c.fillStyle = COL.mu; c.textAlign = 'left'; c.fillText('puzzles', X + W - 30, Y + H - 4);
+}
 /** Drawing's studio: a low building under the data archive with three easels, each picture drawn from the last. */
 function drawStudio(c: Ctx, now: number) {
   const p = GPLOT.studio, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
@@ -210,6 +231,7 @@ export function drawGradGrounds(c: Ctx, G: Derived, now: number) {
   if (up('wetlab')) reveal(c, K.wetlab, built(K.wetlab), () => drawWet(c, G, now));
   if (up('studio')) reveal(c, K.studio, built(K.studio), () => drawStudio(c, now));
   if (up('ci')) reveal(c, K.ci, built(K.ci), () => drawCI(c, G, now));
+  if (up('puzzles')) reveal(c, K.puzzles, built(K.puzzles), () => drawPuzzles(c, G, now));
 }
 export function drawGradCrane(c: Ctx, now: number, dt: number) { if (up('crew')) reveal(c, K.crew, built(K.crew), () => drawCrane(c, now, dt)); }
 /** The show: a spark flies from the room's wall screen to the plot, leaving a fading trail. */

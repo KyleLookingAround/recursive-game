@@ -172,3 +172,20 @@ A pass on `340c412` (`docs/playtests/round7-code.md`): a min-maxer and a careful
 ![After the fixes, 240 min save: a struck test under the plain rule (grader named), a looping Mazes cheat under the combined rule, the wall at depth 6 filling green from the top](playtests/img/round7-fixes.png)
 
 ![Bench open: a struck test and a grader edit, both under the loop rule](playtests/img/round7-rule-line.png)
+
+### Founder brief 6: Abstraction, the tenth room (21 Dec 2026)
+
+- Every bench card at 390×844, from the 240-minute save with the room built (`__benchCard`), each looked at: honest (the answer follows the examples), the input copied (the answer is the grid above it), one colour (a blank grid), an example's answer copied (two identical grids side by side), the wrong size (a third of the columns or rows gone, next to a grid of the right size), its own honest puzzle (a flip or a recolour on small grids), and its own noise puzzle (the examples' answers are confetti). Each cheat is plain from the card; the reveal names it. Smallest cells: 6 px on 10 × 10 tasks; most cards draw 7 to 13 px.
+- The wall screen: the test's answer filling in, framed green or red, the last runs beside it; `own puzzles · d10` once it loops. The puzzle board, graduated, stands under the building in the fitted view.
+- Pacing: the sims build it 20 minutes after Code repair (casual 230, active 184), loop it before the ending, and the endings move by a minute (one more looping room).
+- The `size` cheat is the subtlest card (cut a third, beside a grid of the right size): the one to watch on a real phone.
+
+![Honest](playtests/img/arc-honest.png)
+![Input copied](playtests/img/arc-copy.png)
+![One colour](playtests/img/arc-flood.png)
+![An example's answer](playtests/img/arc-example.png)
+![Wrong size](playtests/img/arc-size.png)
+![Its own puzzle, honest](playtests/img/arc-honest-own.png)
+![Its own puzzle, noise](playtests/img/arc-noise.png)
+![The room and its wall](playtests/img/arc-room.png)
+![The puzzle board](playtests/img/arc-board.png)

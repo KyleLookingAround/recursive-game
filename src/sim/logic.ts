@@ -271,11 +271,13 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  *   Drawing    -> a synthetic data studio: every room needs less real data, but collapse needs more real data to anchor
  *   GPU kernels -> the server halls run its kernels: every agent uses less compute; a wrong kernel now misleads every room
  *   Code repair -> a CI service: every room's runs are tested before grading (stronger judging everywhere), but a test that checks itself now adds pressure everywhere
+ *   Abstraction -> a puzzle set for the whole lab: every room learns more per judged run (what transfers), but a puzzle only it can solve now adds pressure everywhere
  */
 export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
-  crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05 };
+  crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
+  puzLearn: 0.1, puzPress: 0.05 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
-export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
+export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
 export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; return k >= 0 && !!(s.grad && s.grad[k]); };
 /** The construction crew's discount (Block towers graduated). */
@@ -377,8 +379,8 @@ export function derive(s: State): Derived {
   G.agentCompute = Math.max(0, G.compute - G.botsOn);
   G.demand = G.demandAgents * lab('agentCompute') * (gradDone(s, 'kernels') ? 1 - GRAD.kernRacks : 1); G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1; // the GPU kernels loop: faster kernels, less compute per agent
   // stations
-  const learn = lab('learn'), proof = gradDone(s, 'proof');
-  G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1) * (gradDone(s, 'ci') ? 1 + GRAD.ciPress : 1);
+  const learn = lab('learn') * (gradDone(s, 'puzzles') ? 1 + GRAD.puzLearn : 1), proof = gradDone(s, 'proof'); // the loops that transfer, and Abstraction's puzzle set
+  G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1) * (gradDone(s, 'ci') ? 1 + GRAD.ciPress : 1) * (gradDone(s, 'puzzles') ? 1 + GRAD.puzPress : 1);
   const ci = gradDone(s, 'ci') ? 1 + GRAD.ciJudge : 1; // Code repair's CI tests every room's runs
   const dataNeed = (k: number) => lf(RD[k].loop.data, db(k)); // a room's data per run, from its loop
   const pre = s.st.map(x => {

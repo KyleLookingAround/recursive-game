@@ -1,6 +1,6 @@
 // The game's content, loaded from content/*.json and checked against src/data/types.ts (src/data/check.ts) when it
 // loads, so a bad content drop fails loudly in the tests instead of quietly in the game. arc.json is not loaded here
-// (the Abstraction room will load it). Whispers are loaded but not used yet: they wait for a readable notes log.
+// (src/data/arc.ts loads it for the Abstraction room). Whispers are loaded but not used yet: they wait for a readable notes log.
 import notesJson from '../../content/notes.json' with { type: 'json' };
 import eventsJson from '../../content/events.json' with { type: 'json' };
 import milestonesJson from '../../content/milestones.json' with { type: 'json' };

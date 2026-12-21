@@ -20,7 +20,9 @@ tree:'#24402a',leafNight:'#22362a',leaf:'#2f5236',solar:'#1b2a3a',solarEdge:'#33
 ledOff:'#2f4a38',shell:'#0f1113',shellEdge:'#26282b',corridor:'#131518',corridorDash:'#1e2023',overruleBg:'#3a2a12',
 verdictBg:'#222327',divider:'#22232a',tan:'#a77a5a',towerFloor:'#3a3b42',wood:'#5a3c2a',orDeep:'#c9733a',
 metal:'#8a8b92',metalLight:'#bbb',wire:'#7a5a44',gate:'#6a6b72',lamp:'#ffd27a',lampOff:'#2a2b30',
-grid:'#24252b',chain:'#a8683c',chainDim:'#5e4636',guide:'#4a4b53'
+grid:'#24252b',chain:'#a8683c',chainDim:'#5e4636',guide:'#4a4b53',
+arc0:'#000000',arc1:'#1e93ff',arc2:'#f93c31',arc3:'#4fcc30',arc4:'#ffdc00',arc5:'#999999',arc6:'#e53aa3',arc7:'#ff851b',
+arc8:'#87d8f1',arc9:'#921231',arcLine:'#2c2e33'
 };
 export type Colour = keyof typeof COL;
 for(const k in COL)document.documentElement.style.setProperty('--'+k,COL[k as Colour]);
