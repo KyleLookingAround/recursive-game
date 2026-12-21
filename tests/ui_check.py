@@ -1429,11 +1429,12 @@ async def grad_badge(browser, saves):
     Round 8 finding 2: the badge never cleared for a thing too big for the screen (Sorting's conveyor, bench open or
     closed; the chip fab, bench open), and came back after every tap. Every room's graduated thing, bench open and
     closed: one tap on its badge at most, which pans to it and clears it for good; with no badge, it is on the screen.
-    A show played under a sheet that hides it leaves the badge until it has been seen."""
+    A show played under a sheet that hides it leaves the badge until it has been seen.
+    The save is at 250 min: at 240 Abstraction's plot waits, affordable, and a plot to build takes the badge first."""
     async def booth(bench):
         out = []
         where = f'grad badge (bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[240], bench)
+        p = await open_page(browser, None, saves[250], bench)
         k = await p.ev("()=>visibleRooms().length&&__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, its booth on the west lawn
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(20)
@@ -1463,7 +1464,7 @@ async def grad_badge(browser, saves):
 
     async def every(bench):
         out = []
-        p = await open_page(browser, None, saves[240], bench)
+        p = await open_page(browser, None, saves[250], bench)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         for k, pl in enumerate(plots):
             if not pl: continue
@@ -1504,7 +1505,7 @@ async def grad_badge(browser, saves):
     async def covered():
         """Mazes graduates from its sheet, then the menu covers the lab through the whole show: still new after."""
         out, where = [], 'grad badge (show under a sheet)'
-        p = await open_page(browser, None, saves[240], False)
+        p = await open_page(browser, None, saves[250], False)
         k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='maze')")
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click();document.getElementById('brand').click()}}"); await p.step(300)
@@ -1693,14 +1694,14 @@ async def run(browser, url=None, first=()):
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 330)
+    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 250, 330)
     saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
+    checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, evals_office, grad_badge, grad_zoom, fullscreen, credits)]
