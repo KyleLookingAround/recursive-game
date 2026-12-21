@@ -70,6 +70,10 @@ def balance():
             print(line)
     print('exploit guards: ' + ('ok' if gd.returncode == 0 else 'FAIL'))
     ok &= gd.returncode == 0
+    # every buy earns its place (founder brief 4): going without desks or the break room must put the ending 1% or more later
+    bn = subprocess.run(['node', 'tools/balance/ban.ts', '--strict', 'desks', 'room:break'], cwd=HERE, text=True, capture_output=True)
+    print((bn.stdout.strip() or bn.stderr.strip()).splitlines()[-1])
+    ok &= bn.returncode == 0
     # keep going: every profile plays on past the ending to 600 min, and every number stays finite (seeds in parallel)
     kg = [subprocess.Popen(['node', SIM, '--keep-going', '--seed', str(seed)], cwd=HERE, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for seed in (1, 2, 3)]
     for p in kg:

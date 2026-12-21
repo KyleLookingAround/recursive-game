@@ -1,5 +1,5 @@
 // Drawing the rooms: floors and walls, each room's furniture, the training rooms' live wall screens, and the build reveal.
-import { MACHINE_NEED, NS, ROOM_DEFS, clamp, fmt } from '../sim/logic.ts';
+import { MACHINE_NEED, NS, ROOM_DEFS, STAFF_FX, clamp, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
@@ -66,7 +66,16 @@ export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number)
   // skill bar under the screen
   c.fillStyle=COL.track;c.fillRect(sx,sy+sh+2,sw,2);c.fillStyle=OR;c.fillRect(sx,sy+sh+2,sw*d.skill,2);
   const sp=spotsOf(siteId(k));sp.forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<x.res,false));
+  if(s.rooms.break)sp.forEach((p,i)=>{if(i<x.res)mug(c,p[0]*TS+9,p[1]*TS-6);}); // the break room's morale: a mug on every occupied desk
+  if(d.steer>0)steerLines(c,sp,Math.min(x.res,sp.length),d.steer/(STAFF_FX.steer*x.res),X+W/2,sy+sh+5,now);
   if(x.auto>=1)drawRobots(c,siteId(k),agentState(k,x.agents,ratio,fmt),now);}
+/** A coffee mug from the break room (its morale), beside a researcher's desk. */
+function mug(c: Ctx,x: number,y: number){c.fillStyle=COL.paper;c.fillRect(x-1.5,y-3,3,3);c.strokeStyle=COL.paper;c.lineWidth=.6;c.beginPath();c.arc(x+2,y-1.5,1,-1.6,1.6);c.stroke();}
+/** Researchers steering a self-improving room's loop (STAFF_FX.steer): a thin line from each occupied desk up to the wall
+   screen, a pulse riding it towards the screen. Brighter with the break room's morale, faint while they are tired. */
+function steerLines(c: Ctx,sp: [number,number][],n: number,str: number,tx: number,ty: number,now: number){const a=clamp(.12+.22*str,.08,.42);
+  for(let i=0;i<n;i++){const x0=sp[i][0]*TS,y0=sp[i][1]*TS-12,ex=tx+(x0-tx)*.35;c.strokeStyle='rgba(237,115,31,'+a+')';c.lineWidth=.7;c.beginPath();c.moveTo(x0,y0);c.lineTo(ex,ty);c.stroke();
+    const f=((now/2200)*(.6+.4*str)+i*.37)%1;c.fillStyle='rgba(255,170,110,'+(a+.25)+')';c.beginPath();c.arc(x0+(ex-x0)*f,y0+(ty-y0)*f,1.1,0,7);c.fill();}}
 /** Rooms being built: id -> seconds of reveal left. */
 export const buildFx: Record<string, number>={};
 export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS,t=buildFx[id];const y=Y+H*(1-t);
