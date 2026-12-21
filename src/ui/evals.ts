@@ -12,7 +12,7 @@ import { COL } from './colours.ts';
 import { LAY, SPINE, TS, siteId, spotsOf } from './layout.ts';
 import type { Plot } from './layout.ts';
 import { FONT, alpha } from './paint.ts';
-import { act, go, goHome, idle, newPerson, people, pop, setPeople } from './people.ts';
+import { act, go, goHome, idle, newPerson, people, pop, routeTo, setPeople } from './people.ts';
 import type { Person } from './people.ts';
 import { desk, mon } from './rooms.ts';
 import { s } from './state.ts';
@@ -79,29 +79,53 @@ export function drawEvalsRoom(c: Ctx, r: Plot, now: number, G: Derived) {
 }
 
 /* ---- a fresh set crosses the road ---- */
-let lastFresh = -2, checker: Person | null = null, couriers = 0;
+/** One courier per set on its way (the rules' s.carry): who carries it, and the route they walk, with its length. */
+interface Walk { k: number; p: Person; pts: [number, number][]; len: number; spawned: boolean; }
+let lastFresh = -2, checker: Person | null = null, walks: Walk[] = [];
 /** Where a fresh set is put down in training room k (by the door), and the evals office's desk for the grader checking it. */
 function dropPt(k: number): [number, number] { const r = LAY[siteId(k)]; return [r.x + r.w - 1, r.y + r.h - 0.8]; }
 function checkPt(): [number, number] { const r = LAY.evals; return [r.x + r.w - 0.8, r.y + 2.5]; }
 /** The set arrives: the room's screen flashes and says so. */
 function arrive(k: number) { const [tx, ty] = dropPt(k); pop(tx, ty - 0.8, 'fresh tests', COL.good); if (mon[k]) mon[k].flash = Math.max(mon[k].flash, 0.8); }
-/** Follow the rules' refresh: when one starts an idle grader crosses the road to check it (the grading office's lost
-   time); when it is done that grader carries the set to its room, or, if no grader went, someone from the evals office
-   does. A loaded save starts with nothing on the way. */
-export function stepEvals() {
-  if (lastFresh === -2 || !s.rooms.evals) { lastFresh = s.fresh; return; }
-  if (s.fresh === lastFresh) return;
-  const done = lastFresh; lastFresh = s.fresh;
-  if (done >= 0) {
-    const k = done, [tx, ty] = dropPt(k), p = checker && people.includes(checker) && !checker.leaving ? checker : null; checker = null;
-    if (p) { p.state = 'work'; p.after = null; p.icon = null; go(p, siteId(k), tx, ty, 'set', () => act(p, 1, null, () => { arrive(k); goHome(p); })); }
-    else if (couriers < 3) { const [cx, cy] = checkPt(), q = newPerson('courier', 'evals', 0, false); q.x = cx; q.y = cy; q.cur = 'evals'; couriers++;
-      setPeople([...people, q]);
-      go(q, siteId(k), tx, ty, 'set', () => act(q, 1, null, () => { arrive(k); go(q, 'evals', cx, cy, null, () => { setPeople(people.filter(o => o !== q)); couriers--; }); })); }
-  }
-  if (s.fresh >= 0 && !checker) { const g = idle('grader'), [cx, cy] = checkPt();
-    if (g) { checker = g; const h = g; go(h, 'evals', cx, cy, null, () => act(h, 1e6, 'pen', () => {})); } }
+/** Someone sets off with room k's fresh set: the grader who checked it if they are in the office, else a courier from
+   the evals office. Their route is fixed now; stepEvals walks them along it by the rules' clock. */
+function setOff(k: number) {
+  const c0 = checker && people.includes(checker) && !checker.leaving ? checker : null, g = c0 && c0.cur === 'evals' && c0.state === 'act' ? c0 : null; checker = null;
+  if (c0 && !g) { c0.after = null; c0.icon = null; goHome(c0); } // still on the way over: no set to carry yet, so back to work
+  let p: Person, spawned = false;
+  if (g) { p = g; p.after = null; p.icon = null; }
+  else { const [cx, cy] = checkPt(); p = newPerson('courier', 'evals', 0, false); p.x = cx; p.y = cy; p.cur = 'evals'; spawned = true; setPeople([...people, p]); }
+  const [tx, ty] = dropPt(k), pts: [number, number][] = [[p.x, p.y], ...routeTo(p, siteId(k), tx, ty) as [number, number][]];
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  p.state = 'walk'; p.led = true; p.path = []; p.then = null; p.dest = siteId(k); p.carry = 'set';
+  walks.push({ k, p, pts, len, spawned });
 }
-/** For checks: the refresh the page follows, the grader checking it, and the couriers on the way. */
-export function evalsState() { return { lastFresh, checker: checker ? { x: checker.x, y: checker.y, state: checker.state, carry: checker.carry } : null, couriers,
-  carrying: people.filter(p => p.carry === 'set').map(p => ({ x: p.x, y: p.y, role: p.role })) }; }
+/** Put a courier where the share f (0..1) of their route takes them. */
+function place(w: Walk, f: number) { let d = Math.max(0, Math.min(1, f)) * w.len;
+  for (let i = 1; i < w.pts.length; i++) { const [ax, ay] = w.pts[i - 1], [bx, by] = w.pts[i], l = Math.hypot(bx - ax, by - ay);
+    if (d <= l || i === w.pts.length - 1) { const q = l > 0 ? Math.min(1, d / l) : 1; w.p.x = ax + (bx - ax) * q; w.p.y = ay + (by - ay) * q; return; } d -= l; } }
+/** The set is in: the room's leak cleared this tick (the rules), so the courier hands it over and goes back. */
+function handOver(w: Walk) { const p = w.p; place(w, 1); p.led = false; p.carry = null; p.cur = siteId(w.k); p.state = 'work'; arrive(w.k);
+  if (!w.spawned) act(p, 1, null, () => goHome(p));
+  else { const [cx, cy] = checkPt(); act(p, 1, null, () => go(p, 'evals', cx, cy, null, () => setPeople(people.filter(o => o !== p)))); } }
+/** Follow the rules' refresh. When one starts, an idle grader crosses the road to check it (the grading office's lost
+   time). When it is written, that grader (or, if none went, a courier from the evals office) carries it over the road,
+   walked by the rules' clock so they reach the room's door exactly as the carry ends and the room's leak clears: the
+   number never moves before its cause. A set an event hands over (the heldOut effect) goes the same way. A loaded
+   save picks up any set already on the road, part of the way there. */
+export function stepEvals() {
+  const on = (s.carry || []);
+  if (lastFresh === -2 || !s.rooms.evals) { lastFresh = s.fresh; if (!s.rooms.evals) return; }
+  for (const w of walks.slice()) { const c = on.find(c => c.k === w.k);
+    if (!people.includes(w.p)) { walks = walks.filter(o => o !== w); continue; }
+    if (c) place(w, 1 - c.t / EVALS.carry); else { walks = walks.filter(o => o !== w); handOver(w); } }
+  for (const c of on) if (!walks.some(w => w.k === c.k)) { setOff(c.k); place(walks[walks.length - 1], 1 - c.t / EVALS.carry); }
+  if (s.fresh !== lastFresh) { lastFresh = s.fresh;
+    if (s.fresh >= 0 && !checker) { const g = idle('grader'), [cx, cy] = checkPt();
+      if (g) { checker = g; const h = g; go(h, 'evals', cx, cy, null, () => act(h, 1e6, 'pen', () => {})); } } }
+}
+/** For checks: the refresh the page follows, the grader checking it, and the sets on their way (who carries each,
+   where they are, how far along their route, and the rules' seconds left). */
+export function evalsState() { return { lastFresh, checker: checker ? { x: checker.x, y: checker.y, state: checker.state, carry: checker.carry } : null,
+  couriers: walks.length, carry: (s.carry || []).map(c => ({ k: c.k, t: c.t })),
+  carrying: walks.map(w => ({ k: w.k, x: w.p.x, y: w.p.y, role: w.p.role, at: dropPt(w.k) })) }; }

@@ -103,7 +103,7 @@ function updEvals(G: Derived){const pct=(v: number)=>Math.round(v*100)+'%',ks=bu
   $('eO').textContent=pct(G.over);$('eO').style.color=G.over>EVALS.hint?'var(--bad)':'';$('eH').textContent=s.leak.filter((v,k)=>s.st[k].built&&v>=EVALS.warn).length+' / '+ks.length;
   $('eW').textContent=String(G.roles.evals||0);$('eG').textContent=s.fresh>=0?'−'+pct(EVALS.graders)+' · '+Math.ceil(s.freshT)+' s':'none';
   for(const k of ks){const key=keyOf('refresh',k),el=$<HTMLButtonElement>('u_'+key);if(!el)continue;const d=G.sd[k],lk=s.leak[k]||0,on=s.fresh===k,u=BUY.refresh;
-    const tt=TK[k].name+' · '+pct(lk)+' leaked'+(k===worst&&!on?' · worst':''),dd=u.desc(s,s.st[k],d!),cc=on?'<small>writing</small>'+Math.ceil(s.freshT)+' s':lk<EVALS.min?'fresh':s.fresh>=0?'<small>after this one</small>$'+fmt(refreshCost(s)):'$'+fmt(refreshCost(s));
+    const tt=TK[k].name+' · '+pct(lk)+' leaked'+(k===worst&&!on?' · worst':''),dd=u.desc(s,s.st[k],d!),cw=(s.carry||[]).find(c=>c.k===k),cc=on?'<small>writing</small>'+Math.ceil(s.freshT)+' s':cw?'<small>on its way</small>'+Math.ceil(cw.t)+' s':lk<EVALS.min?'fresh':s.fresh>=0?'<small>after this one</small>$'+fmt(refreshCost(s)):'$'+fmt(refreshCost(s));
     if($('ut_'+key).textContent!==tt)$('ut_'+key).textContent=tt;if($('ud_'+key).textContent!==dd)$('ud_'+key).textContent=dd;if($('uc_'+key).innerHTML!==cc)$('uc_'+key).innerHTML=cc;
     const ok=!!canBuy(s,'refresh',k);el.disabled=!ok;el.classList.toggle('ok',ok);}}
 $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;const id=b.id;

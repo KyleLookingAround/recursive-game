@@ -21,7 +21,8 @@ export type GameEvent =
   | { type: 'ending'; msg: Ending }
   | { type: 'reveal'; msg: string }
   | { type: 'refresh'; msg: number } // a fresh held-out set is begun for room k (EVALS)
-  | { type: 'fresh'; msg: number }   // and is ready
+  | { type: 'carry'; msg: number }   // it is written and checked: a grader sets off carrying it over the road
+  | { type: 'fresh'; msg: number }   // and it has arrived in room k: the room's leak clears
   | { type: 'leak'; msg: number };   // room k's held-out set has passed EVALS.warn
 /** What the player has revealed so far: named flags, plus `ups` for upgrade buttons (keyOf(id, k) -> shown). */
 export interface Reveals { ups: Record<string, boolean>; [key: string]: boolean | number | Record<string, boolean> | undefined; }
@@ -39,12 +40,15 @@ export interface State {
   acc?: number; // milliseconds not yet ticked (advance())
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   /** The evals division (EVALS): each training room's held-out set, the share of it that has leaked into training (0..1);
-   *  the room whose fresh set is being written (-1 for none), the seconds it has left, and how many sets have been refreshed. */
-  leak: number[]; fresh: number; freshT: number; refreshes: number;
+   *  the room whose fresh set is being written (-1 for none), the seconds it has left, the sets on their way over the road
+   *  (room, seconds until it arrives), and how many sets have been refreshed. */
+  leak: number[]; fresh: number; freshT: number; carry: Carry[]; refreshes: number;
   grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
+/** A fresh held-out set on its way to room k: it arrives (and the room's leak clears) in t seconds (EVALS.carry). */
+export interface Carry { k: number; t: number; }
 export interface Stats { benchRight: number; benchTotal: number; hacksShown: number; hacksPassed: number; catches: number; }
 /** Per-station rates, from derive(). */
 export interface StationDerived {
@@ -182,7 +186,7 @@ export function newState(gen?: number, seed?: number | null): State {
     machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
     pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, tired: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
-    wseed: mix32(rng), tanker: 0, leak: Array.from({ length: NS }, () => 0), fresh: -1, freshT: 0, refreshes: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
+    wseed: mix32(rng), tanker: 0, leak: Array.from({ length: NS }, () => 0), fresh: -1, freshT: 0, carry: [], refreshes: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
 }
@@ -342,12 +346,17 @@ export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k))
  * evals office across the road. Refreshing a set (BUY.refresh, in the evals office) costs money (`cost`, ×`costG` per
  * set refreshed so far) and grader time: for `sec` seconds the grading office loses `graders` of its capacity to
  * check the new set (basis: SWE-bench Verified, a held-out set cleaned by people). One set is written at a time; when
- * it is done the room's leak is 0 and someone carries the set over. `warn`: a set this leaked is news (an event);
+ * it is done a grader carries it over the road for `carry` seconds, and only when it arrives is the room's leak 0
+ * (the number never moves before its cause; the page paces the courier to that phase). `warn`: a set this leaked is news (an event);
  * `hint`: lab-wide over-reporting past this names a refresh on the note line.
  */
-export const EVALS = { rate: 1 / 1200, mess: 1, over: 0.2, cost: 2e8, costG: 2, sec: 60, graders: 0.25, min: 0.02, warn: 0.5, hint: 0.04 };
+export const EVALS = { rate: 1 / 1200, mess: 1, over: 0.2, cost: 2e8, costG: 2, sec: 60, carry: 15, graders: 0.25, min: 0.02, warn: 0.5, hint: 0.04 };
 /** Progress as the graders report it: a leaked set's over-report (share `over` of the claim) added to what was made. */
 export const claimed = (made: Decimal, over: number) => over > 0 && over < 1 ? made.div(1 - over) : made;
+/** Is a fresh set for room k on its way over the road? */
+export const carrying = (s: State, k: number) => (s.carry || []).some(c => c.k === k);
+/** A fresh set for room k sets off over the road (a refresh written, or one an event hands over): its leak clears when it arrives. */
+export function sendSet(s: State, k: number) { if (!s.carry) s.carry = []; if (carrying(s, k)) return; s.carry.push({ k, t: EVALS.carry }); ev(s, 'carry', k); }
 /** The price of the next fresh held-out set. */
 export const refreshCost = (s: State) => EVALS.cost * Math.pow(EVALS.costG, s.refreshes || 0);
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
@@ -362,6 +371,7 @@ export function upgrade(s: State): State { reviveNums(s);
   for (let k = s.st.length; k < NS; k++) s.st.push(newStation(k));
   s.grad = s.grad || []; for (let k = s.grad.length; k < NS; k++) s.grad.push(0);
   for (let k = s.leak.length; k < NS; k++) s.leak.push(0);
+  s.carry = s.carry || [];
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
 export function reviveNums(s: State) { s.c = revive(s.c); s.hacked = revive(s.hacked); s.subT = revive(s.subT ?? 0); for (const x of s.st || []) { x.T = revive(x.T); x.P = revive(x.P); } }
@@ -634,7 +644,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
  *  real progress), or -1. Where a refresh does the most good: the evals office lists every set, this one first. */
 export function worstLeak(s: State, G: Derived = derive(s)): number {
   let k = -1, w = 0; const tot = G.realRate;
-  for (const x of s.st) { const d = G.sd[x.k]; if (!d || !(s.leak[x.k] > EVALS.min)) continue;
+  for (const x of s.st) { const d = G.sd[x.k]; if (!d || !(s.leak[x.k] > EVALS.min) || carrying(s, x.k)) continue;
     const v = s.leak[x.k] * (tot.gt(0) ? d.realRate.div(tot).toNumber() : 0); if (v > w) { w = v; k = x.k; } }
   return k;
 }
@@ -660,9 +670,10 @@ export const BUY: Record<string, Upgrade> = {
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: () => '+2 desks for researchers. Once this room improves itself, each researcher at a desk steers its loop: +' + Math.round(STAFF_FX.steer * 100) + '% self-improvement, ' + Math.round((MORALE - 1) * 100) + '% more with a break room.', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   refresh: { name: 'Write a fresh held-out set', st: true,
-    desc: (s, x, d) => s.fresh === x.k ? 'Being written and checked: ' + Math.ceil(s.freshT) + ' s left, then someone carries it over.'
+    desc: (s, x, d) => s.fresh === x.k ? 'Being written and checked: ' + Math.ceil(s.freshT) + ' s left, then a grader carries it over.'
+      : carrying(s, x.k) ? 'On its way over the road: the leak clears when it arrives.'
       : 'Leaked ' + Math.round((s.leak[x.k] || 0) * 100) + '%: it over-reports ' + Math.round((d ? d.over : 0) * 100) + '% of its progress. ' + EVALS.sec + ' s to write; checking takes ' + Math.round(EVALS.graders * 100) + '% of grading.',
-    cost: s => big(refreshCost(s)), ok: (s, x) => !!s.rooms.evals && s.fresh < 0 && x.built && (s.leak[x.k] || 0) >= EVALS.min,
+    cost: s => big(refreshCost(s)), ok: (s, x) => !!s.rooms.evals && s.fresh < 0 && x.built && !carrying(s, x.k) && (s.leak[x.k] || 0) >= EVALS.min,
     buy: (s, x) => { s.fresh = x.k; s.freshT = EVALS.sec; s.refreshes = (s.refreshes || 0) + 1; ev(s, 'refresh', x.k); } },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => big(20 * Math.pow(1.2, s.graders)), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
@@ -776,7 +787,8 @@ export function tick(s: State, dt: number) {
   if (G.collapse > 0) s.calmAt = s.t; // graduation needs ten calm minutes
   if (G.leakRate > 0) for (const x of s.st) { if (!x.built) continue; const was = s.leak[x.k] || 0; s.leak[x.k] = was + (1 - was) * Math.min(1, G.leakRate * dt); // held-out sets leak (EVALS)
     if (was < EVALS.warn && s.leak[x.k] >= EVALS.warn) ev(s, 'leak', x.k); }
-  if (s.fresh >= 0) { s.freshT -= dt; if (s.freshT <= 1e-6) { s.leak[s.fresh] = 0; ev(s, 'fresh', s.fresh); s.fresh = -1; s.freshT = 0; } } // a fresh set is ready
+  if (s.carry?.length) { for (const c of s.carry) { c.t -= dt; if (c.t <= 1e-6) { s.leak[c.k] = 0; ev(s, 'fresh', c.k); } } s.carry = s.carry.filter(c => c.t > 1e-6); } // a fresh set arrives: only now does its room's leak clear
+  if (s.fresh >= 0) { s.freshT -= dt; if (s.freshT <= 1e-6) { const k = s.fresh; s.fresh = -1; s.freshT = 0; sendSet(s, k); } } // written and checked: a grader carries it over the road
   s.hacked = s.hacked.add(prox.sub(real));
   s.c = s.c.add(G.income.mul(dt));
   s.data = clamp((s.data || 0) + (G.dSupply - G.dNeed) * dt, 0, G.dCap);

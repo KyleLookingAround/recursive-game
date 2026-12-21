@@ -1,6 +1,6 @@
 // Lab events, from content/events.json: when each can happen, its card, its choices and what each choice does.
 // An event whose effects the game doesn't support yet is not offered (content for later releases stays dormant).
-import { audit, built, caughtCheat, clamp, derive, fmt, passedCheat } from '../sim/logic.ts';
+import { audit, built, caughtCheat, clamp, derive, fmt, passedCheat, sendSet } from '../sim/logic.ts';
 import { triggered } from '../sim/triggers.ts';
 import { Decimal } from '../sim/num.ts';
 import { EVENT_DEFS, EVENT_TIMING, REGULATOR } from '../data/content.ts';
@@ -40,7 +40,7 @@ function apply(e: LabEventDef,effects: Effect[]): string | null {let amount='';c
     case 'grounding':{const v=f.add+(f.perExpert||0)*s.experts;s.R+=v;amount=fmt(v);break;}
     case 'data':s.data=clamp((s.data||0)+G.dSupply*f.supplySec,0,G.dCap);break;
     case 'tanker':s.tanker=Math.max(s.tanker||0,f.sec);break; // water trucked in: the heatwave can't strain the chillers
-    case 'heldOut':{const x=room(f.room);if(x){if(f.refresh){s.leak[x.k]=0;s.refreshes=(s.refreshes||0)+1;}if(f.leak!=null)s.leak[x.k]=Math.max(s.leak[x.k]||0,f.leak);}break;} // a room's held-out set (EVALS): written fresh, or left read
+    case 'heldOut':{const x=room(f.room);if(x){if(f.refresh){sendSet(s,x.k);s.refreshes=(s.refreshes||0)+1;}if(f.leak!=null)s.leak[x.k]=Math.max(s.leak[x.k]||0,f.leak);}break;} // a room's held-out set (EVALS): written fresh (a courier carries it over the road), or left read
     default:break;}}
   if(e.id==='shortcut'&&effects.some(f=>f.do==='spend'))caughtCheat(s); // patching the shortcut caught it
   return amount;}
@@ -50,3 +50,6 @@ export function endEvent(i: number){if(!evCur)return;const e=evCur.e;
   const ch=e.choices[i]||e.choices[0],k=e.choices[i]?i:0;evCur=null;$('evc').classList.remove('show');
   const amount=apply(e,ch.effects);if(amount!=null&&ch.toast)toast(ch.toast.replace('{amount}',amount));if(amount!=null&&ch.note)note(ch.note);contentEvent({event:e.id,choice:k});
   evNext=EVENT_TIMING.gapMin+R()*EVENT_TIMING.gapRand;}
+/** Test hook (window.__test): open event `id`'s card now, as maybeEvent would when its turn came (checks of what a choice does). */
+{const W=window as unknown as Record<string, unknown>;if(W.__test)W.__event=(id: string)=>{if(evCur)return false;const all=EVENTS.splice(0);EVENTS.push(...all.filter(e=>e.id===id));const n=evNext;evNext=0;
+  try{maybeEvent(0);}finally{EVENTS.splice(0,EVENTS.length,...all);if(!evCur)evNext=n;}return !!evCur;};}
