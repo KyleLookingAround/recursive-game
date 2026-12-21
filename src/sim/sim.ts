@@ -15,7 +15,7 @@ export function shop(s: State) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
     if (G.machineReady) { L.buildMachine(s); continue; }
-    if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break; // save up for the Machine
+    if (!s.machine && s.rooms.hall && L.machineRooms(s)) break; // save up for the Machine
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
     // the evals division: refresh the held-out set that over-reports the most of the lab's progress, once it matters
@@ -52,7 +52,7 @@ export function benchRound(s: State, acc: number) {
 export function graduateShop(s: State) {
   for (let k = 0; k < s.st.length; k++) {
     const G = L.derive(s);
-    if (!s.machine && (G.machineReady || (s.rooms.hall && G.looping >= L.MACHINE_NEED))) return;
+    if (!s.machine && (G.machineReady || (s.rooms.hall && L.machineRooms(s)))) return;
     const nb = G.nextBuild, keep = nb > 0 ? L.BUILD(nb) : 0;
     if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(k)).add(keep))) L.graduate(s, k);
   }

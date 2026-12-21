@@ -364,13 +364,18 @@ export interface TrainingRoomDef extends Item {
   loop: RoomLoop;
   grad?: RoomGrad; // none: the room can't graduate
   open?: RoomOpen; // none: opens once the room before it is built, at BUILD(k)
+  rank?: number; // its place on the cost curve (BUILD, CS, VAL) in place of its index; none: its index
+  act?: number; // the act it belongs to, 1 to 5; none: derived from its place (rooms.ts, derivedAct)
 }
+/** What the Machine needs: `need` looping rooms that count, `built` rooms of an act after Act III standing, and `cost`. */
+export interface MachineDef { need: number; cost: number; built: number }
 /** A plot for a room that isn't a training room (the office, the grading office, the server room and the like). */
 export interface FacilityPlot { id: string; plot: Plot }
 export interface RoomsFile {
   file: string;
   version: number;
   comment?: string;
+  machine: MachineDef;
   rooms: TrainingRoomDef[];
   facilities: FacilityPlot[];
 }

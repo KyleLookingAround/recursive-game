@@ -77,7 +77,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 
-`src/sim/logic.ts`: `RES` (resource numbers), `ROOM_DEFS` and `NS` (the training rooms, from `content/rooms.json`; station k is room k), `ROOMS` (the other rooms), `LOOP` and `loopOf` (room loops; their numbers are data), `GRAD`, `GRAD_K` and `gradDone` (graduation, by kind), `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
+`src/sim/logic.ts`: `RES` (resource numbers), `ROOM_DEFS` and `NS` (the training rooms, from `content/rooms.json`; station k is room k), `RANK` and `ACT` (each room's place on the cost curve, used by `BUILD`, `CS` and `VAL`, and its act; `TERM_ACT`: only Acts I to III's looping rooms raise every room's self-improvement, `termLooping`), `MACHINE_NEED`, `MACHINE_COST` and `MACHINE_BUILT` (`machine` in `content/rooms.json`; `machineRooms()` says whether the lab has the rooms it needs), `ROOMS` (the other rooms), `LOOP` and `loopOf` (room loops; their numbers are data), `GRAD`, `GRAD_K` and `gradDone` (graduation, by kind), `WAGE`, `cap`, `newState`, `upgrade`, `derive` (every rate: compute, energy, water, data, collapse, grading allocation), `BUY` (every purchase), `tick`, `gradeRound`, `ending`.
 
 ## Gotchas
 
