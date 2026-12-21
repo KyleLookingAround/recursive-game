@@ -153,13 +153,16 @@ function frontier(V: Visible[]): string | null {let k=-1;for(const v of V)k=Math
   if(!benchCover)return siteId(k);const x=s.st[k];return (!x.built&&canBuild(s,k))||(x.built&&x.auto<3&&canAuto(s,k))?siteId(k):null;}
 /* The fit button: from a camera the player moved, it goes home. Pressed again while the lab does not fit (the bench
    is open, or a tall late lab), it pages down the lab a row at a time: the next page hangs the first row that is not
-   yet whole in view from the window's top, and after the last row it comes back home. Opening or closing the bench,
+   yet whole in view from the window's top, and after the last row (or a page that would not move: the bench open on a
+   tall lab, Round 8 finding 7) it comes back home. Opening or closing the bench,
    or panning, ends the paging. */
 let fitY: number | null=null,fitNext=false,fitCover=-1,baseY=0;
-function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number){
+function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number): number | null {
   const rows=[...new Set(V.map(v=>LAY[v.id].y))].sort((a,b)=>a-b);let y: number | null=null;
-  for(const t of rows){const r1=Math.max(...V.filter(v=>LAY[v.id].y===t).map(v=>(LAY[v.id].y+LAY[v.id].h)*TS));if(t*TS>cur+4&&r1>cur+ch-4){y=(t-.6)*TS;break;}}
-  if(y==null)y=hi;y=clamp(y,hi,lo);return Math.abs(y-home)<TS*.5?null:y;}
+  for(const t of rows){const r1=Math.max(...V.filter(v=>LAY[v.id].y===t).map(v=>(LAY[v.id].y+LAY[v.id].h)*TS));if((t-.6)*TS>cur+4&&r1>cur+ch-4){y=(t-.6)*TS;break;}} // a row already hung from the top that is taller than the window is passed
+  if(y!=null&&clamp(y,hi,lo)<=cur+4)y=null; // the last row cannot hang any higher (the camera's lowest top): this was the last page
+  if(y==null)y=hi;y=clamp(y,hi,lo);if(Math.abs(y-home)>=TS*.5)return y;
+  return Math.abs(cur-home)<TS*.5&&y>cur+4?nextPage(V,y,ch,hi,lo,home):null;} // from home, a page that is home is passed: every press moves
 /** The overlays' bands in the map window, in CSS px from its top: rooms, plots and focus are fitted between `top`
    and `bottom`; `note` is the note line's lower edge, `bar` where the map bar's fade ends (dark below). */
 export const free={top:0,bottom:0,note:0,bar:0};
@@ -232,7 +235,7 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('la
    the player's). No name, toast or hint goes there (the first hint steps aside for it), so nothing can crowd it out.
    It waits a moment before it shows, so a passing look never flickers it. The newest such plot wins.
    After a plot, what a room built when it graduated while the lab was open (Round 7 finding 7: the CI booth stood on
-   the west lawn, off the fitted view), until it has been on the screen for a second: "new", and a tap pans there. */
+   the west lawn, off the fitted view), until it has been seen (see edgeTarget): "new", and a tap pans there. */
 const edgeEl=$('edge'),edgeA=$('edgeA'),edgeT=$('edgeT');let edgeId: string | null=null,edgeWait=0,edgeKey='';
 const gradSeen=new Float32Array(freshGrad.length);
 type Box={x: number;y: number;w: number;h: number};
@@ -241,11 +244,20 @@ function edgeBox(id: string): Box {return id[0]==='g'?gradPlot(+id.slice(1))!:LA
 /** Whether a box (tiles) is whole in the free part of the window at the camera as drawn. */
 function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
   return x0>=-2&&x1<=W+2&&y0>=free.top-2&&y1<=free.bottom+2;}
+/** Whether enough of a graduated thing is in the free part of the window, above any open sheet, to call it seen:
+   most of a small thing, or a third of the window's area for one too big for it (Sorting's conveyor, the chip fab with
+   the bench open; Round 8 finding 2). */
+function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
+  let bot=free.bottom;if($('modal').classList.contains('show'))bot=Math.min(bot,$('sheet').getBoundingClientRect().top-$('lab').getBoundingClientRect().top);
+  const a=Math.max(0,Math.min(x1,W)-Math.max(x0,0))*Math.max(0,Math.min(y1,bot)-Math.max(y0,free.top));
+  return a>0&&(a>=.7*(x1-x0)*(y1-y0)||a>=.3*W*(free.bottom-free.top));}
+/* A room's graduated thing stays "new" until enough of it has been on the screen for a second, uncovered (inside
+   the building too: a show under a sheet or with the camera elsewhere leaves the badge), or the player taps the badge
+   that pans to it. */
 function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}}
-  for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k])continue;const p=gradPlot(k);
-    if(!p||p.x>=SPINE[0]&&p.x+p.w<=SPINE[1]&&p.y+p.h<=LAB_Y1){freshGrad[k]=0;continue;} // inside the building: seen with its room
-    if(onScreen(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else if(!id)id='g'+k;}
+  for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
+    if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   return id;}
 function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W,dt);
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
@@ -256,7 +268,8 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=id![0]==='g'?'new':'build';}
 edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
-  if(id[0]==='g'){const r=edgeBox(id);if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
+  if(id[0]==='g'){const r=edgeBox(id);freshGrad[+id.slice(1)]=0; // the tap pans to it: that is seeing it, however big it is
+    if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
     cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
   if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
@@ -284,7 +297,10 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     const lo=b3*TS-ch,hi=b1*TS;
     if(lo<=hi){autoY=hi;fitY=null;fitNext=false;} // it all fits: the lab hangs from its top row, so the bench opens over empty map
     else{const home=homeY(V,hi,lo,ch,[pin,frontier(V)]);
-      if(fitNext){fitNext=false;fitY=nextPage(V,baseY,ch,hi,lo,home);}
+      if(fitNext){fitNext=false;let f=nextPage(V,baseY,ch,hi,lo,home); // a page the overlays would push back to where the camera is gives way to the next
+        const k0=keep;keep=null; // as the page will be drawn: nothing kept in view
+        for(let i=0;i<8&&f!=null&&Math.abs(clearOfOverlays(V,clamp(f,hi,lo),hi-1.5*TS,lo,ts)-autoY)<TS*.5;i++)f=nextPage(V,f,ch,hi,lo,home);
+        keep=k0;fitY=f;}
       let y=fitY!=null?clamp(fitY,hi,lo):home;baseY=y;
       const tgt=fitY==null?lookAt()||hr:null;keep=tgt||(fitY==null?pin:null); // home, moved just enough to show what the game points at; a page the player asked for wins (a hint never freezes fit)
       if(tgt){const r=LAY[tgt],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>y+ch)y=y1-ch;if(y0<y)y=y0;}
