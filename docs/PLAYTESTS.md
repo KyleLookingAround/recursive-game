@@ -339,6 +339,8 @@ Glance test (3 seconds, home view), my own reading; the panel should repeat it:
 
 With the data supply cut on the 90 minute save, the training rooms' floors go dim while the office and the grading office stay lit. It reads beside the lit rooms, and is mild on its own: a point for the panel.
 
+Frame time on the 240 minute save, old build against new: median 2.8 to 2.9 ms on the first build of the look (load about 3). The final build was only timed under load: medians 5.6 and 6.5 against 7.2 and 6.8 ms. The mean, which also catches the browser's software painting, is still up about 15 to 40% depending on the run. No single drawing step explained it. Time it again on a quiet machine.
+
 ![Before above after, 200 minutes](playtests/img/look-m1-phone.png)
 ![12, 90 and 200 minutes](playtests/img/look-m1.png)
 ![Close up, 90 minutes](playtests/img/look-m1-close.png)
