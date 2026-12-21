@@ -114,6 +114,13 @@ From `docs/playtests/round5-summary.md`:
 - **The show on the page:** `stepGrad()` in `src/ui/graduation.ts` queues the shows: one at a time, lowest room first, each after the last one's toast (`SHOW_GAP`, 5.2 s; the show lasts 2.4 s). Rooms that graduate in the same frame (an event, a test hook, a save from a later rule) wait their turn. A loaded save shows what stands, without the show. Guard: `ui grad queue` in `tests/ui_check.py` (three rooms at once: no overlap, in order, all standing).
 - **Left:** casual now sees three or four graduations before the ending, lowest rooms first, so Code repair's CI booth and Abstraction's puzzle board come after the ending for the sims' shopper (a player picks the order). Round 9's panel should say whether the late rooms' graduations need to come earlier (a lower `grad.depth` or price).
 
+## Founder review of 21 Dec, 12:11: brief 4, the evals division and the second building
+
+- **Rules (done):** `EVALS`, `s.leak`, `s.fresh`, `BUY.refresh`, `worstLeak()` and the `evals` beat in `src/sim/logic.ts` (state ver 15). From the seventh training room each room's held-out set leaks into training; a leaked set over-reports claimed progress (up to 20%) with no cheat passed. The evals office ($3B) refreshes one set at a time for money ($200M, ×2 a set) and a minute of a quarter of the grading office's time. The "writing evals" role opens with the office and slows the leak (it no longer strengthens judging). The note line names the set worth refreshing (`leak` shortage). Content that waited for it now fires: the `evals`, `fieldFresh`, `fieldVerified` and `building2` notes, the `m.second` milestone and the `w.leak` whisper (`buildingOpened`, `heldOutLeak`, `heldOutRefreshed` in `src/sim/triggers.ts`; the second building's id is `north`).
+- **Pacing:** Machines +0 to +2 min, endings +0 to +2, outcomes unchanged (`docs/BALANCE.md`). A casual player who never refreshes ends "mostly", so the refresh is a real choice. Casual refreshes a set every visit from 150 min to the Machine.
+- **Guards:** `tests/evals.test.ts` (the beat, the leak, over-reporting without cheats, a refresh's money and grader time, one at a time, eval writers, the hint, graduation); the reveal check's grind rule (from 150 min to the Machine, nothing new or to choose for 15 min fails; casual seeds 1 to 3).
+- **Left:** casual always refreshes Mazes, whose loop carries most of the lab's progress: the choice is real (refresh or not, now or later) but which set rarely changes. Round 9's panel should say whether the evals office reads as a decision or a chore; per-room prices would spread it.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

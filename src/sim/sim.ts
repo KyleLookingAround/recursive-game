@@ -6,6 +6,8 @@ import { D, Decimal, isFiniteNum } from './num.ts';
 import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 
+/** The shopper refreshes the worst held-out set once its leak × its share of the lab's progress passes this. */
+export const REFRESH_AT = 0.04;
 // which wage each hire pays (for the wage check before hiring)
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
 export function shop(s: State) {
@@ -16,6 +18,9 @@ export function shop(s: State) {
     if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break; // save up for the Machine
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
+    // the evals division: refresh the held-out set that over-reports the most of the lab's progress, once it matters
+    if (s.rooms.evals && s.fresh < 0) { const k = L.worstLeak(s, G), d = k >= 0 ? G.sd[k] : null;
+      if (d && G.realRate.gt(0) && s.leak[k] * d.realRate.div(G.realRate).toNumber() > REFRESH_AT) consider(L.costOf(s, 'refresh', k).mul(0.3), () => L.buy(s, 'refresh', k)); }
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider(L.autoCost(x) * 0.4, () => L.doAuto(s, k));
@@ -71,7 +76,8 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);
     L.advance(s, 1000); // ten 0.1 s ticks
-    if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates' : null; if (what) opts.reveals.push([s.t, what]); }
+    if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
+      : e.type === 'room' ? e.msg + ' built' : e.type === 'refresh' ? 'refresh ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }
     if (opts.grads) for (const e of s.events) if (e.type === 'graduate') opts.grads.push([s.t, e.msg]);
     s.events.length = 0;
     if (opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
@@ -91,7 +97,7 @@ export function nonFinite(s: State): string[] {
   return bad;
 }
 export const KEEP_GOING = { minutes: 600 };
-export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45 };
+export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFrom: 150, grindGapMin: 15 };
 /** The reveal-gap check: early on (first earlyMin minutes) no two reveals within minGap seconds; and no stretch
  *  longer than maxGapMin minutes without one, from the start until `until` (game seconds). Returns the problems. */
 export function revealProblems(list: [number, string][], until: number): string[] {
@@ -103,6 +109,13 @@ export function revealProblems(list: [number, string][], until: number): string[
     if (r[0] - prev[0] > R.maxGapMin * 60) bad.push(`${((r[0] - prev[0]) / 60).toFixed(0)} min with nothing new before ${r[1]} at ${(r[0] / 60).toFixed(0)} min`);
     prev = r; }
   if (until - prev[0] > R.maxGapMin * 60 && isFinite(until)) bad.push(`${((until - prev[0]) / 60).toFixed(0)} min with nothing new after ${prev[1]}`);
+  // the grind (founder brief 4 of 21 Dec, 12:11): from grindFrom minutes to the Machine, something new or a real choice (a
+  // held-out set refreshed, a facility built) at least every grindGapMin minutes
+  let last = R.grindFrom * 60, lastWhat = 'the start of the grind';
+  for (const r of list) { if (r[0] <= last) continue; if (r[0] > until) break;
+    if (r[0] - last > R.grindGapMin * 60) bad.push(`${((r[0] - last) / 60).toFixed(0)} min with nothing new or to choose after ${lastWhat} (${(last / 60).toFixed(0)} min), before ${r[1]}`);
+    last = r[0]; lastWhat = r[1]; }
+  if (isFinite(until) && until > R.grindFrom * 60 && until - last > R.grindGapMin * 60) bad.push(`${((until - last) / 60).toFixed(0)} min with nothing new or to choose before the Machine, after ${lastWhat}`);
   return bad;
 }
 // pull `--seed N` (default 1) out of the arguments; returns [seed, other args]
@@ -116,7 +129,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const list: [number, string][] = [], s = run(args[0] || 'casual', 12, { seed, reveals: list });
     for (const [t, what] of list) if (t < 3600 * 6) console.log((t / 60).toFixed(1).padStart(6) + ' min  ' + what);
     const bad = revealProblems(list, s.machineAt ?? s.t);
-    console.log(bad.length ? 'reveal gaps: FAIL\n  ' + bad.join('\n  ') : 'reveal gaps: ok (one at a time early on, never ' + REVEAL_RULES.maxGapMin + ' min without something new before the Machine)');
+    console.log(bad.length ? 'reveal gaps: FAIL\n  ' + bad.join('\n  ') : 'reveal gaps: ok (one at a time early on, never ' + REVEAL_RULES.maxGapMin + ' min without something new before the Machine, never ' + REVEAL_RULES.grindGapMin + ' min from ' + REVEAL_RULES.grindFrom + ' min)');
     process.exit(bad.length ? 1 : 0);
   }
   if (rest.includes('--keep-going')) { // the keep-going guard: every profile plays on past the ending to 600 min; every number must stay finite. Exits 1 if not
