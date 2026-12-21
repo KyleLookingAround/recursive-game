@@ -11,12 +11,12 @@ import { D } from '../src/sim/num.ts';
 const SHIPPED = ROOM_DEFS.length;
 const throws = (f: () => unknown, re: RegExp) => { try { f(); } catch (e) { return re.test(String(e)); } return false; };
 /** The test room: a Sorting task on a placeholder screen, its own loop, no graduation, a plot south of the cooling plant. */
-export const FIXTURE = { id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: { x: 12, y: 30, w: 6, h: 4 }, loop: { self: 0.02, compute: 0.01 } };
+export const FIXTURE = { id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: { x: 12, y: 30, w: 6, h: 4, door: 'top' as const }, loop: { self: 0.02, compute: 0.01 } };
 addRooms([FIXTURE]);
 const L = await import('../src/sim/logic.ts'); // after addRooms: the rules read the room list when they load
 
 test('the shipped rooms come from content/rooms.json, in build order', () => {
-  assert.deepStrictEqual(ROOM_DEFS.slice(0, SHIPPED).map(r => r.id), ['maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel']);
+  assert.deepStrictEqual(ROOM_DEFS.slice(0, SHIPPED).map(r => r.id), ['maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel', 'code']);
   assert.strictEqual(roomIndex('kernel'), 7);
   assert.strictEqual(siteK(siteId(11)), 11);
   assert.strictEqual(siteK('servers'), -1);

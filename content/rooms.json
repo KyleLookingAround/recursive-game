@@ -66,7 +66,15 @@
               "what": "new kernels for every rack",
               "where": "the server room's racks",
               "gives": "every agent uses 20% less compute; a wrong kernel adds 5% pressure in every room",
-              "say": "GPU kernels graduated: every rack runs the kernels it wrote."}}
+              "say": "GPU kernels graduated: every rack runs the kernels it wrote."}},
+    {"id": "code", "since": "R1", "task": "code", "screen": "tests",
+     "plot": {"x": 0, "y": 30, "w": 6, "h": 4, "door": "top"},
+     "loop": {"agent": 0.02, "press": 0.05},
+     "grad": {"kind": "ci",
+              "what": "a test service for the whole lab",
+              "where": "a CI booth on the lawn beside Code repair",
+              "gives": "+15% judging strength in every room, but a test that checks itself adds 5% pressure in every room",
+              "say": "Code repair graduated: a CI booth on the west lawn tests every room's runs."}}
   ],
   "facilities": [
     {"id": "power", "plot": {"x": 0, "y": 0, "w": 6, "h": 4}},

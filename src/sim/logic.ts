@@ -95,7 +95,7 @@ export const AUTO = [
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
   { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
-export const MACHINE_NEED = 6, MACHINE_COST = 3e12, BOT_J = 0.6, BOT_GPU = 1.15; // automated graders judge ×1.15 per GPU generation
+export const MACHINE_NEED = 7, MACHINE_COST = 3e12, BOT_J = 0.6, BOT_GPU = 1.15; // automated graders judge ×1.15 per GPU generation
 export const ERAS = [
   { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e18 }, { name: 'Dyson swarm', T: 1e21 },
   { name: 'Interstellar', T: 1e24 }, { name: 'Matrioshka brain', T: 1e27 }, { name: 'Omega', T: 1e30 },
@@ -270,11 +270,12 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  *   Protein folding -> a wet lab: grounding per second (what the Machine cannot make itself), and it draws water
  *   Drawing    -> a synthetic data studio: every room needs less real data, but collapse needs more real data to anchor
  *   GPU kernels -> the server halls run its kernels: every agent uses less compute; a wrong kernel now misleads every room
+ *   Code repair -> a CI service: every room's runs are tested before grading (stronger judging everywhere), but a test that checks itself now adds pressure everywhere
  */
 export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
-  crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05 };
+  crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
-export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
+export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
 export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; return k >= 0 && !!(s.grad && s.grad[k]); };
 /** The construction crew's discount (Block towers graduated). */
@@ -374,7 +375,8 @@ export function derive(s: State): Derived {
   G.demand = G.demandAgents * lab('agentCompute') * (gradDone(s, 'kernels') ? 1 - GRAD.kernRacks : 1); G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1; // the GPU kernels loop: faster kernels, less compute per agent
   // stations
   const learn = lab('learn'), proof = gradDone(s, 'proof');
-  G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1);
+  G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1) * (gradDone(s, 'ci') ? 1 + GRAD.ciPress : 1);
+  const ci = gradDone(s, 'ci') ? 1 + GRAD.ciJudge : 1; // Code repair's CI tests every room's runs
   const dataNeed = (k: number) => lf(RD[k].loop.data, db(k)); // a room's data per run, from its loop
   const pre = s.st.map(x => {
     if (!x.built) return null;
@@ -388,7 +390,7 @@ export function derive(s: State): Derived {
       * (1 + STAFF_FX.insight * x.res * G.morale * G.fatigue) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * lf(RD[x.k].loop.judge, db(x.k))
-      * (proof && RD[x.k].maths ? 1 + GRAD.proofS : 1); // the proof checker
+      * (proof && RD[x.k].maths ? 1 + GRAD.proofS : 1) * ci; // the proof checker, and the CI
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
       * lf(RD[x.k].loop.press, dp(x.k))
       * G.gradPress; // the Sorting pipeline and the GPU kernels racks can be contaminated, lab-wide

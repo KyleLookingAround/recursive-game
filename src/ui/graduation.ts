@@ -11,7 +11,7 @@ import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { FONT, alpha } from './paint.ts';
-import { LAY, SPINE, TS, siteId } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, siteId } from './layout.ts';
 import type { Plot } from './layout.ts';
 import { LINE_X } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
@@ -24,16 +24,18 @@ import { cosmetic, s } from './state.ts';
 import { TK, genTask } from './tasks/index.ts';
 
 const SUB_AT = GRAD_K.sublab >= 0 ? ROOM_DEFS[GRAD_K.sublab].plot : { x: 0, y: 0 }; // the room the sub-lab lives in
+const CI_AT = GRAD_K.ci >= 0 ? ROOM_DEFS[GRAD_K.ci].plot : { x: 0, y: 30 }; // the room the CI booth stands beside
 /** Each kind of graduated thing, on its plot (tiles), reserved from the start. */
 export const GPLOT: Record<GradKind, Plot> = {
   sublab: { x: SUB_AT.x + 12 / TS, y: SUB_AT.y + 12 / TS, w: 32 / TS, h: 32 / TS }, // Mazes: the sub-lab, at the left of the room's wall screen
   pipeline: { x: SPINE[0] - .3, y: 4.8, w: SPINE[1] - SPINE[0] + .3, h: 20.1 }, // Sorting: the conveyor, along the corridors' south edges
   proof: { x: -2.95, y: 11.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
-  crew: { x: 20.45, y: 32.6, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
-  fab: { x: -6.1, y: 37.4, w: 3.2, h: 3.4 },                                  // Circuits: the fab, west of the substation, on the power line
+  crew: { x: 20.45, y: 32.6 + DROP, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
+  fab: { x: -6.1, y: 37.4 + DROP, w: 3.2, h: 3.4 },                                  // Circuits: the fab, west of the substation, on the power line
   wetlab: { x: 21.9, y: 25.5, w: 2.8, h: 3 },                                 // Protein folding: the wet lab, east of the cooling plant
-  studio: { x: 3.1, y: 30.65, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
+  studio: { x: 3.1, y: 30.65 + DROP, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
+  ci: { x: -2.95, y: CI_AT.y + .6, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
 };
 /** Room k's graduated thing's plot (none for a room that can't graduate). */
 const plotOf = (k: number) => { const g = ROOM_DEFS[k].grad; return g ? GPLOT[g.kind] : null; };
@@ -74,14 +76,14 @@ function reveal(c: Ctx, k: number, b: number, draw: () => void) {
 
 /* ---- the things ---- */
 let beltPhase = 0;
-const BELT_Y = [4.86, 9.86, 14.86, 19.86], BELT_X = SPINE[0] - .25, DOOR_X = LAY.data.x + LAY.data.w / 2, ARCHIVE_Y = 24.86;
+const BELT_Y = [4.86, 9.86, 14.86, 19.86, ...CORRIDOR_YS.filter(y => y > 25).map(y => y + .36)], BELT_X = SPINE[0] - .25, DOOR_X = LAY.data.x + LAY.data.w / 2, ARCHIVE_Y = 24.86;
 const DASH_BELT = [2.2, 7], DASH_WATER = [4, 3], DASH_POWER = [5, 4], NONE: number[] = [];
 /** Sorting's conveyor on the corridor floors, from the data archive's door to every row of rooms; data rides it only while it flows. */
 export function drawConveyor(c: Ctx, G: Derived, dt: number) {
   const k = K.pipeline, b = k >= 0 ? built(k) : 0; if (!b) return;
   reveal(c, k, b, () => {
     const x0 = BELT_X * TS, x1 = SPINE[1] * TS + 6;
-    c.beginPath(); c.moveTo(DOOR_X * TS, ARCHIVE_Y * TS); c.lineTo(x0, ARCHIVE_Y * TS); c.lineTo(x0, BELT_Y[0] * TS);
+    c.beginPath(); c.moveTo(DOOR_X * TS, ARCHIVE_Y * TS); c.lineTo(x0, ARCHIVE_Y * TS); c.lineTo(x0, BELT_Y[0] * TS); c.moveTo(x0, ARCHIVE_Y * TS); c.lineTo(x0, Math.max(ARCHIVE_Y, ...BELT_Y) * TS); // and down to the rows under the archive
     for (const y of BELT_Y) { c.moveTo(x0, y * TS); c.lineTo(x1, y * TS); }
     c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke();
     c.strokeStyle = alpha('white', .07); c.lineWidth = 3.4; c.setLineDash([1, 3]); c.stroke();
@@ -151,10 +153,23 @@ function drawWet(c: Ctx, G: Derived, now: number) {
   c.strokeStyle = COL.or2; c.lineWidth = 1; c.beginPath(); const sx = X + W - 16, sy = Y + 6; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI * 2 + now / 1600; const px = sx + i * 1.4, py = sy + Math.sin(a) * 1.6; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
   c.font = FONT.small; c.fillStyle = COL.mu; c.textAlign = 'left'; c.fillText('wet lab', X + 4, Y + H - 4);
 }
+/** Code repair's CI booth: a rack of test lights on the lawn, wired to the lab. Its lights go green in turn, faster the more
+ * runs the grading office judges (G.J), and now and then one is amber: a test that only checks itself. */
+function drawCI(c: Ctx, G: Derived, now: number) {
+  const p = GPLOT.ci, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
+  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W, Y + H * .3); c.lineTo(SPINE[0] * TS - 10, Y + H * .3); c.stroke();
+  c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
+  c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .5); c.lineWidth = 1.4; c.strokeRect(X, Y, W, H);
+  c.fillStyle = COL.screen; c.fillRect(X + 4, Y + 5, W - 8, H - 16);
+  const lit = Math.floor(now / (500 + 1500 * (1 - Math.min(1, (G.J || 0) / 40)))) % 13; // faster the more runs the lab judges
+  for (let i = 0; i < 12; i++) { const cx = X + 7 + (i % 3) * 7, cy = Y + 8 + Math.floor(i / 3) * 7.5, self = (i * 5 + Math.floor(now / 9000)) % 11 === 0;
+    c.fillStyle = i < lit ? (self ? alpha('or2', .85) : alpha('good', .85)) : alpha('slate', .3); c.fillRect(cx, cy, 4.5, 4.5); }
+  c.font = FONT.tiny; c.fillStyle = COL.mu; c.textAlign = 'left'; c.fillText('ci', X + 4, Y + H - 4);
+}
 /** Drawing's studio: a low building under the data archive with three easels, each picture drawn from the last. */
 function drawStudio(c: Ctx, now: number) {
   const p = GPLOT.studio, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, 30.1 * TS); c.stroke();
+  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, (LAB_Y1 + 1.1) * TS); c.stroke();
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.floorOffice; c.fillRect(X, Y, W, H); c.strokeStyle = COL.edge; c.lineWidth = 1.6; c.strokeRect(X, Y, W, H);
   const step = Math.floor(now / 1500);
@@ -191,6 +206,7 @@ export function drawGradGrounds(c: Ctx, G: Derived, now: number) {
   if (up('fab')) reveal(c, K.fab, built(K.fab), () => drawFab(c, G, now));
   if (up('wetlab')) reveal(c, K.wetlab, built(K.wetlab), () => drawWet(c, G, now));
   if (up('studio')) reveal(c, K.studio, built(K.studio), () => drawStudio(c, now));
+  if (up('ci')) reveal(c, K.ci, built(K.ci), () => drawCI(c, G, now));
 }
 export function drawGradCrane(c: Ctx, now: number, dt: number) { if (up('crew')) reveal(c, K.crew, built(K.crew), () => drawCrane(c, now, dt)); }
 /** The show: a spark flies from the room's wall screen to the plot, leaving a fading trail. */

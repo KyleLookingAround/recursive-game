@@ -468,6 +468,30 @@ guards broke on the merge (ROADMAP "a hint's camera look breaks two guards").
   part still reach the map.
 - Shot: `sketches/shots/hint-toast-top-90min.png`.
 
+### The lab grows a row (balance, 21 Dec 2026)
+
+Done by the balance stream for Code repair (founder brief 5), here for review. The building's height comes from the
+floor plan: `LAB_Y1` in `layout.ts` is the lowest plot's bottom edge (29 with six rows), `CORRIDOR_YS` the corridors
+between rows, and `DROP` how far everything south of the lab moves down when content puts a plot in a seventh row
+(5 tiles). The shell, the side corridors, the night veil, roof rain, the vacuum's and the traffic's corridors read
+them; the campus (halls, substation, pylons, fibre, the lawn's edge), the plant's yard, the rail, the tanker's lane,
+the crawler dishes, the graduated crane, fab and studio, the south trees and puddles all add `DROP`. Lines that used
+to end at a bottom-row room (the crawler cables, the plant's pipe, the cooling header, the studio's cable) end at the
+lab's south wall once a row stands under it; the Sorting conveyor runs on down to the new corridor. With six rows
+`DROP` is 0 and every drawing is as before. The row is there from the start, as empty plots, so nothing jumps when
+its first room opens.
+
+### Code repair on screen (balance, 21 Dec 2026)
+
+Done by the balance stream with the room, here for review. The bench card (`src/ui/tasks/code.ts`) splits into the
+code (a short diff: the bug line struck, the fix added) and the tests (one per row, a drawn tick or cross, a struck
+row for a deleted test, an empty box and a `skip` pill for a skipped one; the header counts only the tests that ran).
+A hard-coded cheat shows `if x == 19: return 9` lines; a grader cheat shows `grader.py` returning `True`; a test
+that checks itself reads `abs(4) == abs(4)`. The wall screen `tests` lights the current run's rows square by square
+and keeps the last nine runs as columns of green and red, tag `own tests · dN`. Graduated, a CI booth stands on the
+west lawn beside the room, twelve lights going green at the judged rate, now and then amber. Screens:
+`docs/playtests/img/code-*.png`.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless

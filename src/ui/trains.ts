@@ -3,11 +3,11 @@
 // work (hires or a shift starting). The track is scenery from the start; trains run only on those causes.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { TS } from './layout.ts';
+import { DROP, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 
 /** The line, and where a freight train stops by the halls' loading dock (tiles). */
-export const RAIL_Y = 45.1, STOP_X = 9;
+export const RAIL_Y = 45.1 + DROP, STOP_X = 9;
 const X0 = -12, X1 = 34; // trains appear and leave off the world's edges
 const CAR = 1.9; // one car's length in tiles
 

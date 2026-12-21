@@ -7,7 +7,7 @@ import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { LAY, SPINE, TS, roomName, siteId, siteK, visibleRooms } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, roomName, siteId, siteK, visibleRooms } from './layout.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, sheet, shortNow } from './panels.ts';
@@ -31,7 +31,7 @@ import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trains
 import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
-export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[19.5,39.6],[19.3,42.9],[19.6,36.5]].map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
+export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[19.5,39.6],[19.3,42.9],[19.6,36.5]].map(([x,y])=>[x,y>30?y+DROP:y]).map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
 /** A delivery truck on the road: it stops at the entrance for `stop` seconds, then announces `what`. */
 export interface Truck { x: number; v: number; stop: number; what: string; col: string; gen?: number; }
 type Hardware = { racks: number; gens: number; chillers: number; lic: number; gpu: number };
@@ -68,7 +68,7 @@ export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers
   if(lastCrew>=0&&atWork-lastCrew>=4){if(sendCommuter(Math.ceil((atWork-lastCrew)/4)))lastCrew=atWork;}else if(lastCrew<0||atWork<lastCrew)lastCrew=atWork;
   const h=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0));if(lastHalls>=0&&h>lastHalls)toast('Data hall '+h+' is online, south of the lab.');lastHalls=h;}
 // a robot vacuum patrols the corridors
-export function stepVacuum(dt: number){const v=vacuum,ys=[4.5,9.5,14.5,19.5,24.5];if(v.leg===0){v.x+=v.dir*dt*1.1;if(v.x>SPINE[1]||v.x<SPINE[0]){v.x=clamp(v.x,SPINE[0],SPINE[1]);v.leg=1;v.ty=ys[CRI(ys.length)];}}else{const d=v.ty!-v.y;if(Math.abs(d)<.05){v.leg=0;v.dir=v.x>9?-1:1;}else v.y+=Math.sign(d)*Math.min(Math.abs(d),dt*1.1);}}
+export function stepVacuum(dt: number){const v=vacuum,ys=CORRIDOR_YS;if(v.leg===0){v.x+=v.dir*dt*1.1;if(v.x>SPINE[1]||v.x<SPINE[0]){v.x=clamp(v.x,SPINE[0],SPINE[1]);v.leg=1;v.ty=ys[CRI(ys.length)];}}else{const d=v.ty!-v.y;if(Math.abs(d)<.05){v.leg=0;v.dir=v.x>9?-1:1;}else v.y+=Math.sign(d)*Math.min(Math.abs(d),dt*1.1);}}
 export function drawVacuum(c: Ctx,now: number){const x=vacuum.x*TS,y=vacuum.y*TS;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+1,y+2,4.5,2.2,0,0,7);c.fill();c.fillStyle=COL.vacuum;c.beginPath();c.arc(x,y,4,0,7);c.fill();c.fillStyle=(now/500|0)%2?GOOD:COL.ledOff;c.fillRect(x-.8,y-1.6,1.6,1.6);}
 /* ---- camera ---- */
 export const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};export let camW=1,camH=1;
@@ -249,15 +249,15 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
   drawOutside(c,now,dt,G);
   // the building: floor, outer wall, corridors and empty plots waiting to be built
-  c.fillStyle=COL.shell;c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,31*TS+4);c.strokeStyle=COL.shellEdge;c.lineWidth=2;c.strokeRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,31*TS+4);
-  c.fillStyle=COL.corridor;const ys=[4.5,9.5,14.5,19.5,24.5];ys.forEach(y=>{c.fillRect(SPINE[0]*TS-8,(y-.5)*TS,(SPINE[1]-SPINE[0])*TS+16,TS);});c.fillRect(SPINE[0]*TS-8,-TS,16,30*TS);c.fillRect(SPINE[1]*TS-8,-TS,16,30*TS);
+  c.fillStyle=COL.shell;c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);c.strokeStyle=COL.shellEdge;c.lineWidth=2;c.strokeRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);
+  c.fillStyle=COL.corridor;CORRIDOR_YS.forEach(y=>{c.fillRect(SPINE[0]*TS-8,(y-.5)*TS,(SPINE[1]-SPINE[0])*TS+16,TS);});c.fillRect(SPINE[0]*TS-8,-TS,16,(LAB_Y1+1)*TS);c.fillRect(SPINE[1]*TS-8,-TS,16,(LAB_Y1+1)*TS);
   c.setLineDash([2,4]);c.strokeStyle=COL.corridorDash;c.lineWidth=1;for(const id in LAY){if(V.some(v=>v.id===id))continue;const r=LAY[id];c.strokeRect(r.x*TS+3,r.y*TS+3,r.w*TS-6,r.h*TS-6);}c.setLineDash([]);
   // utility lines: power and water to the server room
   if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();c.moveTo(6*TS-2,1*TS);c.lineTo(6*TS+6,1*TS);c.stroke();c.setLineDash([]);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4;c.moveTo(15*TS,25*TS);c.lineTo(15*TS,24.5*TS);c.lineTo(px,24.5*TS);c.lineTo(px,4.5*TS);c.lineTo(9*TS,4.5*TS);c.lineTo(9*TS,4*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has graduated
   // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
-  const night=nightness();if(night>0){c.fillStyle=alpha('void',night*.66);c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,31*TS+4);}
+  const night=nightness();if(night>0){c.fillStyle=alpha('void',night*.66);c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);}
   V.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
   if(night>0){for(const id in occ)occ[id]=0;for(const p of people)if(p.cur&&p.state!=='walk'&&p.role!=='auditor')occ[p.cur]=(occ[p.cur]||0)+1;
     for(const v of V){if(v.site)continue;const id=v.id,k=siteK(id);

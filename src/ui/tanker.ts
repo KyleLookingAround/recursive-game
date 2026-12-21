@@ -4,11 +4,11 @@
 // when the time is up. A save loaded with a tanker on site shows it parked.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { TS } from './layout.ts';
+import { DROP, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
-const Y = 30.3, PARK = 12.75, FROM = 23, TO = -5, LINE_X = 15; // tiles: the lane, where its cab stops, the ends, the plant's line
+const Y = 30.3 + DROP, PARK = 12.75, FROM = 23, TO = -5, LINE_X = 15; // tiles: the lane, where its cab stops, the ends, the plant's line
 const LEN = 1.9; // the truck's length (tiles), cab first (it faces west)
 const T = { Away: 0, In: 1, Parked: 2, Out: 3 } as const;
 let st: number = T.Away, x = FROM, ready = false;

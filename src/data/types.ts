@@ -336,7 +336,7 @@ export interface RoomLoop {
   ground?: number; // grounding, per second per depth
 }
 /** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
-export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels';
+export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci';
 export interface RoomGrad {
   kind: GradKind;
   what: string; // what leaves the room

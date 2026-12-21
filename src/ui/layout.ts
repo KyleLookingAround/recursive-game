@@ -11,6 +11,14 @@ export interface Visible { id: string; site: boolean; }
 export const LAY: Record<string, Plot>=floorPlan();
 export { siteId, siteK };
 export const SPINE=[-.75,18.75];
+/** The lab's last row of rooms ends here (tiles): the lowest plot's bottom edge. Rows are 4 tiles of room and a corridor;
+   six rows end at 29. The building grows a row when content/rooms.json puts a plot in one, and everything south of it
+   (the campus, the lanes, the dishes) moves down by DROP, so a new row never lands on top of anything. */
+export const LAB_Y1=Math.max(...Object.values(LAY).map(r=>r.y+r.h));
+/** How far everything south of the lab sits below where it sat with six rows (tiles). */
+export const DROP=LAB_Y1-29;
+/** The corridors between the rows (tile y of each one's middle): one above every row but the first. */
+export const CORRIDOR_YS: number[]=[];for(let y=4.5;y<LAB_Y1-1;y+=5)CORRIDOR_YS.push(y);
 export function doorOf(id: string){const r=LAY[id],top=r.door==='top';const dx=r.x+r.w/2;return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:top?r.y-.5:r.y+r.h+.5};}
 export function roomName(id: string){const k=siteK(id);return k>=0?TK[k].name:ROOMS[id].name;}
 export function isBuilt(id: string){const k=siteK(id);return k>=0?s.st[k].built:!!s.rooms[id];}

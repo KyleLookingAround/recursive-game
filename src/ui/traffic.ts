@@ -5,13 +5,13 @@ import { NS, clamp } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, SPINE, TS, doorOf, siteId } from './layout.ts';
+import { CORRIDOR_YS, LAY, SPINE, TS, doorOf, siteId } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
 /* ---- routes: polylines in tiles along the corridors, made once (the plots never move) ---- */
 interface Route { x: Float32Array; y: Float32Array; d: Float32Array; total: number; }
-const CORRIDORS = [4.5, 9.5, 14.5, 19.5, 24.5];
+const CORRIDORS = CORRIDOR_YS;
 const HALL = LAY.hall;
 /** A horizontal run along corridor y from x1 to x2 is open: a real corridor, and not through the machine hall. */
 function open(y: number, x1: number, x2: number) {

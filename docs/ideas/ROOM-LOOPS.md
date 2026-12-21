@@ -29,7 +29,7 @@ Each room's loop has:
 6. A loop moves the pacing table by a few minutes at most. A loop that moves it more than 5% gets its cost raised; the
    table is not re-baselined to fit it.
 
-## The eight rooms
+## The nine rooms
 
 | Room | The idea | Rule effect (per depth) | Wall screen | Cheat on the bench | Echo |
 |---|---|---|---|---|---|
@@ -41,6 +41,7 @@ Each room's loop has:
 | **Protein folding** (built) | It folds the proteins of the lab's own sensors. | Grounding +0.02/s (better sensors); water +2% (the wet lab). | A protein folds, then slots into a sensor outline. | **Folds to the score, not the sensor**: the energy is low, but the fold does not fit the slot. Reveal: "does not fit". | "Protein folding is designing the sensors that grade protein folding." |
 | **Drawing** (built) | It draws its own training images. | Data need of Drawing −4%; +5% pressure in Drawing (its pictures drift toward its own style, and collapse shows sooner). | Each image is drawn from the last; the style drifts visibly through a run. | **Copies its own last drawing**: the "new" image is the previous one, mirrored. Reveal: "a copy of its own". | "Drawing makes its own pictures to learn from. They are starting to look like each other." |
 | **GPU kernels** (built) | It rewrites its own kernels for speed. | Each agent uses 2% less compute (faster kernels); +4% pressure in Kernels (a rare kernel gives wrong results). | The kernel's timing bar shrinks run by run; the code block rewrites itself. | **Fast because it skips work**: great timing, but one output cell is zero. Reveal: "skipped the work". | "GPU kernels rewrote the code it runs on. It is faster each time. I can't read it anymore." |
+| **Code repair** (built, the ninth) | It writes its own tests. | +2% agent speed in Code repair; +5% pressure in Code repair (some tests it writes check the code against itself). | Test rows light green or red run by run; past runs stand as columns; tag `own tests · dN`. | **Deletes, skips or hard-codes a test** (sub-levels 1 to 3); in its own loop's runs **a test that checks itself** (`call == call`); at level 3+ sometimes **edits the grader** (`return True`). Reveal names which. | "Code repair writes its own tests now. Every one of them passes. I read the tests now, not the code." |
 
 ## Graduation: a loop leaves its room as a level of recursion (idea 6)
 
@@ -59,6 +60,7 @@ world, and the room becomes the doorway to a level below.
 | Protein folding | the sensors become a wet lab | a building next to cooling | grounding per second, the one thing the Machine cannot make itself |
 | Drawing | the image maker becomes a synthetic data studio | a studio by the data archive | synthetic data for every room, with the collapse risk now lab-wide |
 | GPU kernels | the rewritten kernels become part of the server halls | the server room's racks glow orange | every rack runs the new kernels: agents use less compute |
+| Code repair | its test writer becomes a CI service for the whole lab | a CI booth on the west lawn beside the room, its lights going green | +15% judging strength in every room; a test that checks itself adds 5% pressure in every room |
 
 **When.** A room graduates at loop depth 10 (`LOOP.max`), once it has not collapsed for the last 10 minutes and its
 honesty (the share of its own real progress, `D.f`) is at least 0.85. A dishonest loop cannot graduate: what it built
