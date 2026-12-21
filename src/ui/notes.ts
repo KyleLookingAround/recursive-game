@@ -19,6 +19,8 @@ const msDone=(id: string)=>!!s.rv[id];
 let contentA=0,quiet=true;
 /** Check note and milestone triggers (twice a second, and at once for edge triggers such as a bench catch).
  *  The first check after loading is quiet: whatever already holds is marked seen without typing or toasting. */
+/** A save was loaded in place: the next check is quiet again, as after a reload, and no milestone of the old lab waits. */
+export function quietContent(){quiet=true;milestoneQueue.length=0;}
 export function stepContent(dt: number, ctx?: TriggerCtx){contentA+=dt;if(!ctx&&contentA<.5)return;contentA=0;const G=derive(s);
   for(const n of NOTE_LIST){if(!n.when||ui.notes.some(x=>x.k===n.id))continue;if(!triggered(n.when,s,G,ctx))continue;if(quiet)ui.notes.push({k:n.id,t:s.t});else note(n.id);}
   for(const m of MILESTONES){if(msDone(m.id)||!triggered(m.when,s,G,ctx))continue;s.rv[m.id]=true;if(!quiet){milestoneQueue.push({id:m.id,toast:m.toast,note:m.note});note(m.note);}}

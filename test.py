@@ -10,7 +10,7 @@ room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden s
 (tools/golden.py; report in tests/out/golden.html).
 
 Usage:  python3 test.py            (needs node with `npm ci` done, playwright and google-chrome)
-        python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing in docs/BALANCE.md;
+        python3 test.py --sims     (also checks the sims on seeds 1-3 against the current pacing and act ends in docs/BALANCE.md;
                                     they run at once, alongside the browser checks, and report before the goldens)
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
@@ -80,6 +80,13 @@ def balance(workers=None):
     targets = {}
     for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
         targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
+    # the acts table: when Acts I to III end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
+    acts_table = doc.split('<!-- acts: start -->')[1].split('<!-- acts: end -->')[0]
+    act_names = [c.strip() for c in acts_table.strip().splitlines()[0].strip('|').split('|')][2:]
+    act_want = {}
+    for line in acts_table.strip().splitlines()[2:]:
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        act_want[(cells[0], int(cells[1]))] = [None if c == '-' else float(c) for c in cells[2:]]
     seeds = sorted({k[1] for k in targets})
     profiles = sh('node', PACING, '--profiles').split()
     res = run_all(sim_jobs(profiles, seeds), workers or os.cpu_count() or 2)
@@ -102,6 +109,19 @@ def balance(workers=None):
             ok &= not bad
             out.append(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
                        f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
+            # when each act ends, then the Machine (founder brief B of 21 Dec, 16:15), each at the same tolerance as the table
+            got_acts = [None if a['at'] is None else round(a['at'] / 60, 1) for a in r['acts']]
+            mat = r['table']['machineAt']
+            got_acts.append(None if mat is None else round(mat / 60, 1))
+            want_acts = act_want.get((r['profile'], seed))
+            if not want_acts or len(want_acts) != len(got_acts):
+                out.append(f"{'':15}acts: not in docs/BALANCE.md's acts table  FAIL"); ok = False
+            else:
+                bad_acts = [n for n, got, w in zip(act_names, got_acts, want_acts)
+                            if (got is None) != (w is None) or (got is not None and abs(got - w) > tol * w + 1e-9)]
+                ok &= not bad_acts
+                out.append(f"{'':15}acts: " + ', '.join(f'{n} {g} (was {w})' for n, g, w in zip(act_names, got_acts, want_acts))
+                           + ('  ok' if not bad_acts else '  FAIL ' + ', '.join(bad_acts)))
             # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
             out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
     # one show at a time (founder brief 5 of 21 Dec, 12:11): casual and active never graduate two rooms within GRAD_GAP s
@@ -399,6 +419,120 @@ async def prices(browser, url, save):
     return not errors
 
 
+async def import_quiet(browser, url, save, later):
+    """Import save takes the lab as it stands, as a reload does (founder play review of 21 Dec, 18:11, brief M): a
+    sim save (`node src/sim/state.ts`) loaded with importSave into a running game replays no hint of a beat it has
+    already passed, and no data hall or level-up toast of the hardware it already has."""
+    beats = json.loads(sh('node', '-e', "import('./src/sim/logic.ts').then(L=>console.log(JSON.stringify("
+                          "L.BEATS.filter(b=>typeof b.hint==='string').map(b=>[b.id,b.hint]))))"))
+    rv = json.loads(later)['s']['rv']
+    stale = [h for i, h in beats if rv.get(i)]
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    why = await page.evaluate("c=>importSave(c)", later)
+    if why:
+        errors.append(f'the sim save was refused: {why}')
+    seen = set()
+    for _ in range(40):  # the hint queue shows one toast every 4.6 s: 12 s shows the first three of any replay
+        seen.update(await page.evaluate("()=>[...document.querySelectorAll('.toast')].map(x=>x.innerText)"))
+        await page.wait_for_timeout(300)
+    for t in seen:
+        if any(h in t for h in stale) or 'Data hall' in t or 'reached level' in t:
+            errors.append(f'replayed after import: {t[:70]!r}')
+    if not stale:
+        errors.append('the loaded save has passed no beat with a hint, so this checks nothing')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'import     a loaded save replays no old hint  {status}')
+    return not errors
+
+
+def helpers_for(page):
+    """The playtest helpers (tools/playtest/helpers.py), bound to one page: each page keeps its own bank and ending state."""
+    h = {'pg': page}
+    exec(open(os.path.join(HERE, 'tools', 'playtest', 'helpers.py')).read(), h)
+    return h
+
+
+async def play_modes(browser, url, saves):
+    """The playtest helpers play every bench mode (founder play review of 21 Dec, 18:11, brief M): play() grades for
+    60 s on a fresh game (mode A, one card), the 12 and 90 minute saves (B2 and B3, two and three cards) and the
+    600 minute keep-going save (C, the Machine's verdicts), and plays several rounds in each. On the Machine's save it
+    plays at ×20 on an unlimited bank: bank(keep=True) and speed(20), set by tapping the bank chip."""
+    async def one(mode, save):
+        ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+        await ctx.add_init_script('window.__test=true')
+        if save:
+            await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                                      "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+        page = await ctx.new_page()
+        errors = []
+        watch_errors(page, errors)
+        await page.goto(url)
+        await page.wait_for_timeout(1500)
+        h = helpers_for(page)
+        if mode == 'C':
+            await h['bank'](keep=True)
+            sp = await h['speed'](20)
+            if sp['speed'] != 20:
+                errors.append(f'speed(20) left fast-forward at {sp}')
+        out = await h['play'](60, gap=2000)
+        if out['modes'] != [mode]:
+            errors.append(f'{mode}: played modes {out["modes"]}')
+        if out['rounds'] < 4:
+            errors.append(f'{mode}: only {out["rounds"]} rounds in 60 s (stalled?)')
+        if mode == 'C':
+            g = await page.evaluate("()=>{const g=__g();return {bank:g.ui.bank.bank,speed:g.speed}}")
+            if g['bank'] < 8 * 3600 - 600 or g['speed'] != 20:  # topped up every step: never more than a step's spend below full
+                errors.append(f'the unlimited bank ran down or fast-forward dropped: {g}')
+        await ctx.close()
+        return errors
+    errors = sum(await asyncio.gather(one('A', None), one('B2', saves[12]), one('B3', saves[90]), one('C', saves['600k'])), [])
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'play()     the helper plays bench modes A, B2, B3, C  {status}')
+    return not errors
+
+
+async def ending_kept(browser, url, save):
+    """No playtest helper closes the ending (the founder missed it live, review of 21 Dec, 18:11): with the ending up,
+    shop() opens no sheet over it, speed() taps nothing, and play() stops and returns its title, leaving it up."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    h = helpers_for(page)
+    await page.evaluate("()=>{const s=__g().s;s.ended=true;s.endedAt=s.t;showEnding('honest')}")
+    up = "()=>document.getElementById('modal').classList.contains('show')&&document.querySelector('#sheet .k').textContent.startsWith('ending')"
+    await h['shop']()
+    if not await page.evaluate(up):
+        errors.append('shop() closed or covered the ending')
+    await h['bank']()
+    await h['speed'](20)
+    out = await h['play'](4, gap=1000)
+    if not await page.evaluate(up):
+        errors.append('speed() or play() closed the ending')
+    if out['ending'] != 'The Aligned Bloom':
+        errors.append(f'play() did not stop at the ending: {out}')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'helpers    shop(), speed(), play() leave the ending up  {status}')
+    return not errors
+
+
 async def caught(browser, url, save):
     """A caught error fails the build: a sheet that throws while it opens (from a tap on a room, whose catch shows
     a toast) must still reach the console, so the error checks see it."""
@@ -545,12 +679,16 @@ async def main():
         for m in SAVES:
             save = saves[m]
             smoke.append(lambda m=m, save=save: check(browser, url, f'save{m}m', save=save))
+            if m == 200:
+                smoke.append(lambda save=save: ending_kept(browser, url, save))
             if m in (200, '600k'):
                 smoke.append(lambda save=save: prices(browser, url, save))
             if m == '600k':
                 smoke.append(lambda save=save: honest_end(browser, url, save))
             if m == 90:
                 smoke += [lambda save=save, f=f: f(browser, url, save) for f in (save_codes, banked, caught, stats_rows)]
+                smoke.append(lambda save=save: import_quiet(browser, url, save, saves[200]))
+                smoke.append(lambda: play_modes(browser, url, saves))
         smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)

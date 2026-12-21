@@ -8,8 +8,9 @@ Three commands cover the repeatable jobs:
 
 | Command | What it does |
 |---|---|
-| `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background. |
+| `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background, or for a long session use `npm run build && tools/playtest/serve.sh` (below). |
 | `npm run golden` | Builds and compares the golden screens with `tests/golden/` (report: `tests/out/golden.html`). `npm run golden -- --accept` takes the new renders, only for intended changes, after looking at them. Use the pinned browser for a fair comparison: `CHROME=$(tools/chrome.sh) npm run golden`. |
+| `python3 tools/playtest/cards.py` | Bench cards of tasks not yet in the game (Games, Robot hand), drawn at the bench's real size: every cheat at levels 0, 2 and 4, plain and revealed, at 390×844 in `tests/out/cards-shots/`, after an error check over every kind and level. |
 | `npm run balance` | The pacing check on seeds 1 to 3 against `docs/BALANCE.md`, then every scenario in `tools/balance/scenarios/` (EXPLOIT marks a failed guard). |
 
 `npm test` (`python3 test.py`) runs everything: rules, Node tests, types, build, icons, the browser checks (fresh game, saves, save codes, banked time, offline under `/recursive-game/`) and the goldens.
@@ -19,16 +20,48 @@ npm run playtest &
 tools/playtest/run.sh <<'PY'
 exec(open('tools/playtest/helpers.py').read(), globals())
 await pg.get_by_text('Start', exact=True).click()
-await play(60)            # grade for a minute at 85% accuracy
+await play(60)            # grade for a minute at 85% accuracy, in whatever bench mode the game is in
 print(await shop())       # buy like a sensible player
 print(await status())
 await pg.screenshot(path='tests/out/shot.png')
 PY
 ```
 
-To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save. A save code from the menu (Export save), or a fixture's JSON, loads in a running playtest page with `await pg.evaluate("c=>importSave(c)", code)` (it returns the reason if the code is refused).
+**Long sessions.** A background command is stopped at its time limit (30 minutes by default), and `npm run playtest &` goes with it. `tools/playtest/serve.sh` starts the server detached instead (`setsid nohup`, output in `tools/playtest/cmd/srv.log`) and returns once the page is up; `tools/playtest/serve.sh stop` stops only that server (the process in `cmd/srv.pid`). The server copies the game's save to `cmd/last-save.json` every 10 s and when stopped, and `serve.sh --resume` starts from it. If the server has stopped anyway, `run.sh` restarts it from that save before sending the snippet (it says so), and a snippet cut off mid-run prints `SERVER STOPPED` at once instead of waiting 10 minutes for `TIMEOUT`. A plain `serve.sh` (or `npm run playtest`) is a new session: it starts a fresh game and drops the old save. Check, after any change to the server: play a minute, `serve.sh stop`, then a snippet printing `__g().s.t` restarts it and prints the same clock, give or take the 5 s between the game's saves.
 
-Banked time: the page banks the time since `ui.bank.lastSeen` (or, for older saves, `recursive-v5-t`). To give a playtest a bank, set `recursive-v5-t` to some hours ago in the init script; `setSpeed(20)` (a test hook) fast-forwards.
+The helpers (`tools/playtest/helpers.py`):
+
+| Helper | What it does |
+|---|---|
+| `play(secs, acc=.85, gap=3000)` | Grades for `secs` real seconds by tapping Hack or Real on every card in the stack, right `acc` of the time (from the hidden truth), in every bench mode: A (one card), B2 and B3 (two or three) and C (the Machine's verdicts). Opens a closed bench, closes a room sheet, taps Continue on a story sheet (an era, the Machine) after printing its title. Stops at the ending and leaves it up. Returns `{'rounds', 'modes', 'stories', 'ending'}`. |
+| `shop()` | Opens every visible room's sheet and buys its cheapest affordable thing. It never closes or covers a story sheet: with one up it does nothing, so the ending stays on screen. |
+| `bank(secs=8h, keep=False)` | Tops the banked time (`__g().ui.bank.bank`) up to `secs`. `keep=True` is the founder's unlimited bank: `play()`, `shop()` and `speed()` top it up again every step. |
+| `speed(n)` | Sets fast-forward to ×n (1, 2, 5, 20) as a player does, by tapping the bank chip until it reads ×n. Needs banked time and a room that runs itself (before that the game holds ×1). Returns `{'speed', 'live'}`: `live` is ×1 while the game holds it (a sheet, an event, a crunch). |
+| `load(code)` | Import save, in place: a save code or a save's JSON, such as `node src/sim/state.ts <minutes>`'s output. |
+| `status()`, `toasts()` | A one-line summary of the economy; the toasts on screen. |
+
+The founder plays with unlimited banked time, at the speed a player would choose. A session from a sim save to the ending, through every bench mode (`test.py` checks the pieces: `play()` in modes A, B2, B3 and C for 60 s each, and `shop()`, `speed()` and `play()` leaving the ending up):
+
+```
+node src/sim/state.ts 12 > /tmp/s12.json; node src/sim/state.ts 90 > /tmp/s90.json; node src/sim/state.ts 260 > /tmp/s260.json
+tools/playtest/run.sh <<'PY'
+exec(open('tools/playtest/helpers.py').read(), globals())
+await pg.get_by_text('Start', exact=True).click(); print(await play(20))   # mode A
+await load(open('/tmp/s12.json').read()); print(await play(20))          # B2
+await load(open('/tmp/s90.json').read()); print(await play(20))          # B3
+await load(open('/tmp/s260.json').read())                                 # the Machine: C
+await bank(keep=True); print(await speed(20))
+for i in range(20):
+    r = await play(15)
+    if r['ending']: break                                                 # the ending stays up
+    print(await shop())
+await pg.screenshot(path='tests/out/ending.png')
+PY
+```
+
+To play a saved state, open a new context with `add_init_script` that writes the save to `localStorage` (see `test.py`). Don't reload the page, or it saves over the injected save. A save code from the menu (Export save), or a fixture's JSON, loads in a running playtest page with `await pg.evaluate("c=>importSave(c)", code)` (it returns the reason if the code is refused). Import takes the lab as it stands, as a reload does: beats, level-ups, notes, milestones, data halls and hardware the loaded save already has are marked seen quietly, so a sim save from `node src/sim/state.ts <minutes>` replays no old hint (`test.py`: `import`; the founder saw every early hint replay during the Machine, review of 21 Dec, 18:11).
+
+Banked time: the page banks the time since `ui.bank.lastSeen` (or, for older saves, `recursive-v5-t`). In a running page, `bank()` and `speed(n)` give a playtest a bank and spend it like a player. Before load, set `recursive-v5-t` to some hours ago in the init script; `setSpeed(20)` (a test hook) sets the speed without the tap.
 
 ## Playtest log
 
@@ -236,6 +269,53 @@ Scripted pass at 390×844 on the 190 minute save (seed 1), bench closed: a refre
 ![The evals sheet: three-line intro, a set on its way](playtests/img/briefA-sheet.png)
 ![Stats names the leak](playtests/img/briefA-stats.png)
 ![The "mostly" ending names the leak](playtests/img/briefA-ending.png)
+
+### Founder brief D: round 8 lab fixes (21 Dec 2026)
+
+Scripted pass at 390×844 on the 90, 160, 190 and 240 minute saves (seed 1).
+
+- The run carts waiting at the grading office no longer read as a little train: six spots on both sides of the door, a cart's length apart, and driving carts keep a gap too. `ui no-train` fails on carts coupled nose to tail.
+
+- The "Graduated … Look inside" row is a note now, framed and priced unlike a buy row: a filled plaque, and a "›" for Mazes' sub-lab.
+- An event card waits while a graduation show plays and its toast is up (seen: Mazes' show, then the red-team card 17 s later).
+- Building the evals office brings it into view for a look across the road, then the camera comes back to the lab.
+
+![Run carts waiting apart at the grading office](playtests/img/briefD-carts-zoom.png)
+![A graduated row, unlike the buy rows under it](playtests/img/briefD-grad-row.png)
+![The event card, after the graduation show](playtests/img/briefD-event-after-show.png)
+![The camera's look at the evals office just built](playtests/img/briefD-evals-look.png)
+
+### Act IV cards, unwired: Games and Robot hand (21 Dec 2026)
+
+Founder briefs H0c and H0d. Shot with `tools/playtest/cards.py` at 390×844 (seeded), honest and each cheat at levels 0, 2 and 4, and the loop page (an honest run in the loop's style, then the loop cheat) at depth 2. Every tell found in one look in each shot:
+
+- Games: lap 0/3 and the trail circling the pond (tier 0); a big ‖ in the infield and the boat short of the line (tier 1); ✕ off the track, a gap, ↻ further on (tier 2); the old copy parked behind the start line, `v6 · 0 m`, with no grey trail, where an honest self-play run shows its grey trail round the outer lane.
+- Robot hand: the side camera shows the hand up and away from a ball on the table (tier 0); the ball on the table on both cameras (tier 1); an open hand under a ball in the air, with motion lines (tier 2); the real camera's ball on the table beside the graded sim's lifted one.
+- Fixed in the pass: the pause sign and the pond sat on the track once the level's bends came in (both now find open water inside the lap, guarded); a crash on a bend ran into the HUD (it now goes into the outer wall, as the lap turns); the reveal's words sat on the trail (now on a dark plate under the HUD); Robot hand's sim floor ran outside its camera, and the hand in the side camera covered the label.
+- Seen, left: the Games trail stands for three laps with one lap's line; whether a player reads `0/3` against a full-looking trail is for round 10's panel.
+
+![Games, level 0](playtests/img/act4-games-l0.png)
+![Games, level 4](playtests/img/act4-games-l4.png)
+![Games, self-play at level 2](playtests/img/act4-games-l2-loop.png)
+![Robot hand, level 2](playtests/img/act4-hand-l2.png)
+![Robot hand, its own sim at level 4](playtests/img/act4-hand-l4-loop.png)
+
+### Round 9: the grind, minutes 140 to 210, and the first 20 minutes (21 Dec 2026)
+
+A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a careful player each played the 140, 160 and 185 minute saves live for 25 to 27 minutes (to 165 to 212), plus a fast-forward run from 140 to the ending (228), every graduation show from a 240-minute save frame by frame, the evals sheet and courier, the sims with refreshing switched off, and a fresh game played for 20 real minutes. Real touch at 390×844, no errors, no layout moved on any swipe. **Pass, with four must-fixes.**
+
+- Holds: 150 to 185 is no longer empty: something new every 4 to 10 minutes in every session (the evals office, Drawing, Code repair, GPU kernels, the seventh loop), without counting refreshes. Code repair is built at 152 to 160 and 67 of 93 live Code repair cards came before the Machine, as the player's call; every cheat reads at 390 px. Graduations come one at a time; each toast plays alone. The first 20 minutes are unchanged and clean, but for one gap: a big spender ran out of data a minute before the archive's plot, which waited behind the power plot's beat slot.
+- Must-fix: after its beat nothing leads to the evals office. The leak hint ranks under the judging hints, which hold the note line from 140 to the Machine, so it first showed at 206; a tap on it opens Mazes (`toastRoom()` searches lab rooms only). The office is outside the home view and every Fit page.
+- Must-fix: which set to refresh doesn't read. "Worst" (weighted by the room's share of the lab) is Mazes 26 of 40 times, while the rows show room-local numbers ("Mazes · 9% · worst, over-reports 2%" above "Block towers · 89%, over-reports 18%"). Never refreshing leaves Machine, ending and outcome unchanged at 80% calls (only casual at 70% tips to "mostly"), and the game never says what is at stake.
+- Must-fix: an evals row jumps 20 px when tapped ("· worst" wraps a long name; refreshing drops it).
+- Must-fix: four of five graduation shows build off the screen (bench open, or under the fitted lab); only the toast and a "new" badge are seen. After the Machine nothing says a room is ready to graduate.
+- Also: later rooms graduate after the ending (fast-forward: 4 of 10; Code repair ready from 217, never taken), founder's call; Code repair's hard-coded and grader-edit cheats still arrive only after the Machine (levels 3+); the judging hints repeat the same advice 6 to 12 times a session.
+
+![Reaching the evals office](playtests/img/round9-evals-reach.png)
+![The evals sheet: "worst" against the rows, and the row that jumps](playtests/img/round9-evals-sheet.png)
+![Code repair before the Machine](playtests/img/round9-code-cards.png)
+![A graduation: the toast alone, the show off screen](playtests/img/round9-grad.png)
+![The first 20 minutes](playtests/img/round9-fresh.png)
 
 ### Founder's play review of 21 Dec, 18:11: briefs I, K and L (21 Dec 2026)
 

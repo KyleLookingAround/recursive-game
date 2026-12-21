@@ -73,8 +73,9 @@ export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[
    It says what leaves the room and what it gives, with the price; when it can't be pressed, why not, in plain words. */
 export function gradRow(){return '<div class="sec">Graduation</div><button class="up grad" id="gBtn"><div class="l"><div class="t" id="gT"></div><div class="ds" id="gD"></div></div><div class="c" id="gC"></div></button>';}
 function updGrad(k: number,G: Derived){const b=$<HTMLButtonElement>('gBtn');if(!b)return;const g=graduation(s,G)[k];if(!g)return;
-  const tt=g.done?'Graduated: '+g.what:'Graduate: '+g.what,cap=(x: string)=>x.charAt(0).toUpperCase()+x.slice(1)+'.',dd=g.done?(k===GRAD_K.sublab?'A small lab now runs inside this room, on the left of its screen. Look inside.':'Now '+g.where+'.'):cap(g.ready?g.gives:g.why);
-  const cc=g.done?(k===GRAD_K.sublab?'look<br>inside':'done'):g.ready&&!g.can?'<small>needs</small>$'+fmt(g.cost):'$'+fmt(g.cost);
+  const tt=g.done?'Graduated: '+g.what:'Graduate: '+g.what,cap=(x: string)=>x.charAt(0).toUpperCase()+x.slice(1)+'.',dd=g.done?(k===GRAD_K.sublab?'A small lab now runs inside this room, on the left of its screen. Tap to look inside.':'Now '+g.where+'.'):cap(g.ready?g.gives:g.why);
+  // graduated, the row is a note, not a buy row (round 8): no frame, no price column; Mazes' opens its sub-lab (›)
+  const cc=g.done?(k===GRAD_K.sublab?'<span class="go">›</span>':''):g.ready&&!g.can?'<small>needs</small>$'+fmt(g.cost):'$'+fmt(g.cost);
   if($('gT').textContent!==tt)$('gT').textContent=tt;if($('gD').textContent!==dd)$('gD').textContent=dd;if($('gC').innerHTML!==cc)$('gC').innerHTML=cc;
   $('gD').classList.toggle('why',!g.done&&!g.ready);b.disabled=g.done?k!==0:!g.can;b.classList.toggle('ok',g.can);b.classList.toggle('done',g.done);}
 export function openSite(id: string){sheet={type:'site',id};const st=siteK(id)>=0;const t=(st?TK[siteK(id)]:null) as TaskDef;
@@ -138,6 +139,9 @@ export let hintUp='';
 /** The last few hints toasted (one may wait behind a held toast while the next is pumped). */
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
 export function pump(){if(hintBusy||!hints.length)return;let m=hints.shift()!;const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+/** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
+ *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
+export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[k];for(const k in lastLv)delete lastLv[k];for(const k in shortAt)delete shortAt[k];hints.length=0;hintLive.clear();}
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{

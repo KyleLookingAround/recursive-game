@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<link rel="icon" href="data:,">
+<title>Bench cards not yet in the game</title>
+<!-- A playtest harness, not the game: draws an unwired task's bench cards (src/ui/tasks/games.ts) at the bench's real
+     size, honest and each cheat, at one level. Built and shot by tools/playtest/cards.py. -->
+<link rel="stylesheet" href="../../../src/styles.css">
+<style>
+body{width:390px;padding:10px 21px;background:var(--bg);color:var(--tx);overflow:hidden}
+h1{font:600 13px Inter,sans-serif;margin:0 0 2px;color:var(--tx)}
+.rule{font:10.5px/1.35 "JetBrains Mono",monospace;color:var(--mu);margin:0 0 4px}.rule b{color:var(--tx)}
+.say{font:10px "JetBrains Mono",monospace;color:var(--or2);margin:6px 0 0}
+canvas{display:block;width:348px;height:177px}
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script type="module" src="./cards.ts"></script>
+</body>
+</html>

@@ -2,21 +2,23 @@
 //   node tools/balance/pacing.ts <profile> [--seed N]
 //   node tools/balance/pacing.ts --profiles      (the profile names, in the sim's order)
 // Plays the profile exactly as `node src/sim/sim.ts <profile> --seed N` does (the same run(), 12 hours) and prints
-// one JSON line: the pacing row of `sim.ts --json` (machine, end, outcome, audits, in minutes), its graduations, every number of
+// one JSON line: the pacing row of `sim.ts --json` (machine, end, outcome, audits, in minutes), when each act ends, its graduations, every number of
 // the sim's table line (built, machine, eras, end, T, audits, honesty, ending, staff, racks), and a digest of the
 // whole final state. test.py runs every profile and seed as its own process, all at once, and the same-seed check
 // compares seed 1's output with a second run of seed 1: one repeat, and it compares more than the table did.
 import * as L from '../../src/sim/logic.ts';
 import { run, seedArg, PROFILES } from '../../src/sim/sim.ts';
+import { ACTS } from '../../src/sim/acts.ts';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export function pacing(name: string, seed: number) {
-  const grads: [number, number][] = [], s = run(name, 12, { seed, grads });
+  const grads: [number, number][] = [], acts: (number | null)[] = ACTS.map(() => null), s = run(name, 12, { seed, grads, acts });
   const r = (v: number | null) => v == null ? null : Math.round(v / 60);
   const state = createHash('sha256').update(JSON.stringify(s)).digest('hex');
   return {
     profile: name, seed, machine: r(s.machineAt), end: s.ended ? r(s.endedAt) : null, outcome: L.ending(s), audits: s.audits,
+    acts: ACTS.map((a, i) => ({ act: a.id, at: acts[i] })), // when each act ends (src/sim/acts.ts): game seconds, null if it never did
     grads: grads.map(([t, k]) => ({ k, room: L.ROOM_DEFS[k].id, at: t })), // every graduation: room index, id, game seconds
     table: { built: s.builtAt, machineAt: s.machineAt, eras: s.eraAt.slice(1), endedAt: s.ended ? s.endedAt : null, T: L.fmt(L.totT(s)),
       honesty: L.realShare(s), staff: L.staff(s), racks: s.racks },
