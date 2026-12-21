@@ -72,8 +72,8 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `heldOutLeak` | `gte` | held-out test sets at least half leaked (evals division, `EVALS.warn`) | `s.leak` |
 | `heldOutRefreshed` | `gte` | held-out test sets refreshed | `s.refreshes` |
 | `interpStudies` | `gte` | interpretability studies run | |
-| `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | |
-| `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | |
+| `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | `s.flops >= FLOP.marks[passes]` |
+| `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | `s.flops >= regulator.line` |
 | `eventChosen` | `event`, `choice` | the player picked that choice of that event | |
 | `machine` | | the Machine is built | `s.machine` |
 | `era` | `gte` | the current era (5 is Omega) | `e.type==='era'` |
@@ -113,6 +113,10 @@ Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task
 `grad` is what the loop becomes when the room graduates: `kind` (one of `sublab`, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, `ci`, `puzzles`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). Optional `depth`: the loop depth it graduates at (default `LOOP.max`, 10), for a room built so late that full depth comes only at the ending (Code repair and Abstraction: 6). A room without `grad` can't graduate.
 
 `open` (optional) is when the room's plot opens and what it costs, if not the default (once the room before it is built, at `BUILD(k)`, ×40 a room): `after` (an earlier room's id: its build opens this plot), `cost` (the price), `machine` (true: the plot also waits for the Machine), `counts` (false: its loop is not one of the rooms the Machine needs). Code repair opens with GPU kernels once Drawing stands, at $120B, and does not count; Abstraction waits for the Machine (founder brief 3 of 21 Dec, 12:11).
+
+`rank` (optional) is the room's place on the cost curve: `BUILD`, `CS` and `VAL` use it in place of its index (absent: its index). `act` (optional, 1 to 5) is the act the room belongs to; absent, the first three rooms are Act I's, the next three Act II's and the rest Act III's (`derivedAct` in `src/data/check.ts`), and every room after the tenth must say it. Only the looping rooms of Acts I to III count in the `1 + 0.15·looping` self-improvement term (`TERM_ACT`); a later act's rooms bring theirs through their own loops (founder review `2026-12-21-1720`). An Act IV room carries `act: 4` and a `rank` (`docs/ideas/ACT4.md`).
+
+`machine` (file level) is what the Machine needs: `need` looping rooms it counts (1 to the rooms that count and can loop before it), `built` rooms after Act III standing (0 to how many there are), and its price `cost`. Today `{"need": 7, "cost": 3e12, "built": 0}`; Act IV raises `need` and `built` as each of its rooms lands.
 
 `facilities` holds the plots of the other rooms (office, grading office, server room and the rest) in drawing order; each training room's plot draws before the first facility after it in reading order. No two plots overlap.
 

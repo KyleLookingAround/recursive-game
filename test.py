@@ -124,6 +124,8 @@ def balance(workers=None):
                            + ('  ok' if not bad_acts else '  FAIL ' + ', '.join(bad_acts)))
             # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
             out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
+            # the minute the compute counter passes each mark (brief H0b: Act IV tunes the Registry's line from these)
+            out.append('               compute marks: ' + (', '.join(f"{c['mark']} {c['at'] / 60:.1f}" for c in r.get('marks', [])) or 'none'))
     # one show at a time (founder brief 5 of 21 Dec, 12:11): casual and active never graduate two rooms within GRAD_GAP s
     spaced = []
     for seed in seeds:

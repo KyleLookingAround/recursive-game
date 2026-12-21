@@ -4,7 +4,7 @@
 import type {
   Achievement, ArcFile, ArcPair, ArcTask, Choice, Content, Effect, EventTiming, EventsFile, Grid, LabEventDef,
   Milestone, MilestonesFile, Note, NotesFile, Regulator, ReservedWhisper, Source, Trigger, TriggerLeaf, Whisper,
-  WhisperRules, WhispersFile, FacilityPlot, Plot, RoomGrad, RoomLoop, RoomOpen, RoomsFile, TrainingRoomDef,
+  WhisperRules, WhispersFile, FacilityPlot, Plot, MachineDef, RoomGrad, RoomLoop, RoomOpen, RoomsFile, TrainingRoomDef,
 } from './types.ts';
 import { OTHER_ROOMS, TRAINING_ROOMS } from './types.ts';
 import { cardProblems } from './arcfit.ts';
@@ -198,9 +198,11 @@ const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(b
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
   task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
+  rank: opt(num), act: opt(int),
 });
+const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int) });
 const facility = obj<FacilityPlot>({ id: req(str), plot: req(plot) });
-const roomsFile = obj<RoomsFile>({ file: req(str), version: req(int), comment: opt(str), rooms: req(arr(trainingRoom)), facilities: req(arr(facility)) });
+const roomsFile = obj<RoomsFile>({ file: req(str), version: req(int), comment: opt(str), machine: req(machineDef), rooms: req(arr(trainingRoom)), facilities: req(arr(facility)) });
 
 /** The type checker for each content file, by name. */
 export const FILES: { [K in keyof Content]: Check<Content[K]> } = {
@@ -235,7 +237,7 @@ export function crossCheck(c: Content): string[] {
   ids('achievements', c.milestones.achievements, /^a\.[a-z][A-Za-z0-9]*$/);
   const events = ids('events', c.events.events, camel);
   ids('arc', c.arc.tasks, /^[0-9a-f]{8}$/);
-  out.push(...roomRules(c.rooms.rooms, true, c.rooms.facilities));
+  out.push(...roomRules(c.rooms.rooms, true, c.rooms.facilities), ...machineRules(c.rooms.machine, c.rooms.rooms));
   const triggerRefs = (at: string, t: Trigger) => leaves(t, l => {
     if (l.on === 'sinceNote' && !notes.has(l.note)) out.push(`${at}: sinceNote names unknown note ${l.note}`);
     if (l.on === 'eventChosen') {
@@ -323,10 +325,31 @@ export function roomRules(rooms: TrainingRoomDef[], named: boolean, facilities: 
     if (r.open?.after !== undefined && !rooms.slice(0, i).some(q => q.id === r.open!.after)) out.push(`${at}: open.after must name an earlier room`);
     if (r.open?.cost !== undefined && !(r.open.cost > 0)) out.push(`${at}: open.cost must be above 0`);
     if (r.loop.dataSave !== undefined && r.loop.dataSaveMax === undefined) out.push(`${at}: dataSave needs dataSaveMax`);
+    if (r.rank !== undefined && !(r.rank >= 0 && Number.isFinite(r.rank))) out.push(`${at}: rank must be a number, 0 or more`);
+    if (r.act !== undefined && !(r.act >= 1 && r.act <= ACTS)) out.push(`${at}: act must be 1 to ${ACTS}`);
+    if (named && r.act === undefined && i >= DERIVED_ROOMS) out.push(`${at}: a room after the first ${DERIVED_ROOMS} needs its act`);
     const p = r.plot;
     if (p.w <= 0 || p.h <= 0) out.push(`${at}: plot needs a size`);
     [...facilities, ...rooms.slice(0, i)].forEach(q => { const o = q.plot;
       if (p.x < o.x + o.w && o.x < p.x + p.w && p.y < o.y + o.h && o.y < p.y + p.h) out.push(`${at}: plot overlaps ${q.id}'s`); });
   });
+  return out;
+}
+
+/** How many acts the game has (docs/ideas/GROWTH.md). */
+export const ACTS = 5;
+/** The shipped rooms whose act may be left out (derivedAct); every room after them says its act. */
+export const DERIVED_ROOMS = 10;
+/** A room's act when it doesn't say: the first three rooms are Act I's, the next three Act II's, the rest Act III's
+ *  (docs/ideas/GROWTH.md, "Acts"). Only rooms of Acts I to III count in the self-improvement term (logic.ts, TERM_ACT). */
+export const derivedAct = (k: number) => k < 3 ? 1 : k < 6 ? 2 : 3;
+/** The rules for the Machine's need (rooms.json, `machine`): `need` no more than the rooms that count and can loop before
+ *  it, `built` no more than the rooms after Act III, and a price above 0. */
+export function machineRules(m: MachineDef, rooms: TrainingRoomDef[]): string[] {
+  const out: string[] = [], act = (r: TrainingRoomDef, k: number) => r.act ?? derivedAct(k);
+  const can = rooms.filter(r => r.open?.counts !== false && !r.open?.machine).length, late = rooms.filter((r, k) => act(r, k) > 3).length;
+  if (!(m.need >= 1 && m.need <= can)) out.push(`rooms machine: need must be 1 to ${can} (the rooms that count and can loop before the Machine)`);
+  if (!(m.built >= 0 && m.built <= late)) out.push(`rooms machine: built must be 0 to ${late} (the rooms after Act III)`);
+  if (!(m.cost > 0 && Number.isFinite(m.cost))) out.push('rooms machine: cost must be above 0');
   return out;
 }

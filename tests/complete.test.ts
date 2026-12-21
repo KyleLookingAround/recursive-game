@@ -13,7 +13,7 @@ const ID: Record<L.PastId, string> = { machine: 'improve', fabs: 'fabs', swarm: 
 const load = (f: string) => { const o = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'saves', f), 'utf8')) as { s: L.State }; return L.upgrade(Object.assign(L.newState(o.s.gen), o.s)); };
 
 test('on the 600 min keep-going save no purchase worth under ×1.01 is offered', () => {
-  const s = load('v15-600m-keepgoing.json'); s.c = D('1e9000'); // money is no excuse
+  const s = load('v16-600m-keepgoing.json'); s.c = D('1e9000'); // money is no excuse
   for (const id of L.PAST_IDS) {
     const m = L.nextMult(s, id, L.PAST_X[id]);
     if (m < L.COMPLETE_BELOW) assert.ok(L.complete(s, id) && !L.canBuy(s, ID[id]), id + ' adds ×' + m + ' but is still for sale');
@@ -22,14 +22,14 @@ test('on the 600 min keep-going save no purchase worth under ×1.01 is offered',
   assert.ok(L.PAST_IDS.every(id => L.complete(s, id)), 'every one is complete 335 min past the ending');
 });
 test('nothing is complete before the ending or just after it', () => {
-  const s = load('v15-600m-keepgoing.json'), e = s.endLv!;
+  const s = load('v16-600m-keepgoing.json'), e = s.endLv!;
   for (const id of L.PAST_IDS) s[id] = e[id];
   assert.ok(L.PAST_IDS.every(id => !L.complete(s, id) && L.nextMult(s, id, L.PAST_X[id]) === L.PAST_X[id]), 'the first step past the ending counts in full');
   delete s.endLv; s.machine = 10000;
   assert.ok(!L.complete(s, 'machine'), 'before the ending nothing is complete');
 });
 test('a step goes complete once it adds under 1%, and stays complete', () => {
-  const s = load('v15-600m-keepgoing.json'), e = s.endLv!;
+  const s = load('v16-600m-keepgoing.json'), e = s.endLv!;
   s.machine = e.machine; let n = 0; while (!L.complete(s, 'machine')) { s.machine++; n++; }
   assert.ok(n > 10 && n < 200, 'the Machine completes after ' + n + ' levels past the ending');
   assert.ok(L.nextMult(s, 'machine', 1.8) < 1.01); s.machine++; assert.ok(L.complete(s, 'machine'));

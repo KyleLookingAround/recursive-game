@@ -3,12 +3,12 @@
 // derive().sd and the plot ids ('s0', 's1'...) all follow it. Ids and order are permanent; a new room goes at the end.
 // Pure: no DOM. Tests may add rooms with addRooms() before the rules load (tests/rooms.test.ts, src/ui/testrooms.ts).
 import roomsJson from '../../content/rooms.json' with { type: 'json' };
-import { FILES, roomRules, trainingRoom } from './check.ts';
-import type { FacilityPlot, GradKind, Plot, RoomsFile, TrainingRoomDef } from './types.ts';
+import { FILES, derivedAct, machineRules, roomRules, trainingRoom } from './check.ts';
+import type { FacilityPlot, GradKind, MachineDef, Plot, RoomsFile, TrainingRoomDef } from './types.ts';
 
 function load(v: unknown): RoomsFile {
   const out: string[] = []; FILES.rooms(v, 'rooms', out);
-  if (!out.length) { const f = v as RoomsFile; out.push(...roomRules(f.rooms, true, f.facilities)); }
+  if (!out.length) { const f = v as RoomsFile; out.push(...roomRules(f.rooms, true, f.facilities), ...machineRules(f.machine, f.rooms)); }
   if (out.length) throw new Error('content/rooms.json does not match its type:\n' + out.slice(0, 5).join('\n'));
   return v as RoomsFile;
 }
@@ -17,6 +17,8 @@ const file = load(roomsJson);
 export const ROOM_DEFS: TrainingRoomDef[] = file.rooms.slice();
 /** The plots of the rooms that aren't training rooms, in the order the floor lists them. */
 export const FACILITIES: FacilityPlot[] = file.facilities;
+/** What the Machine needs (rooms.json, `machine`): looping rooms, rooms after Act III built, and its price. */
+export const MACHINE: MachineDef = file.machine;
 
 /** Add rooms after the shipped ones (tests only: call it before anything imports src/sim/logic.ts). Checked like the file. */
 export function addRooms(defs: unknown[]): void {
@@ -27,6 +29,10 @@ export function addRooms(defs: unknown[]): void {
   ROOM_DEFS.push(...defs as TrainingRoomDef[]);
 }
 
+/** Training room k's act: its own `act`, or the one its place gives it (derivedAct). */
+export const roomAct = (k: number) => ROOM_DEFS[k].act ?? derivedAct(k);
+/** Training room k's place on the cost curve (BUILD, CS, VAL): its own `rank`, or its index. */
+export const roomRank = (k: number) => ROOM_DEFS[k].rank ?? k;
 /** A training room's index by id, or -1. */
 export const roomIndex = (id: string) => ROOM_DEFS.findIndex(r => r.id === id);
 /** The index of the room that graduates into this kind, or -1. */

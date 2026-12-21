@@ -16,7 +16,7 @@ export function shop(s: State) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
     if (G.machineReady) { L.buildMachine(s); continue; }
-    if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break; // save up for the Machine
+    if (!s.machine && s.rooms.hall && L.machineRooms(s)) break; // save up for the Machine
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
     // the evals division: refresh the held-out set that over-reports the most of the lab's progress, once it matters
@@ -53,7 +53,7 @@ export function benchRound(s: State, acc: number) {
 export function graduateShop(s: State) {
   for (let k = 0; k < s.st.length; k++) {
     const G = L.derive(s);
-    if (!s.machine && (G.machineReady || (s.rooms.hall && G.looping >= L.MACHINE_NEED))) return;
+    if (!s.machine && (G.machineReady || (s.rooms.hall && L.machineRooms(s)))) return;
     const nb = G.nextBuild, keep = nb > 0 ? L.BUILD(nb) : 0;
     if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(k)).add(keep))) L.graduate(s, k);
   }
@@ -69,9 +69,11 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // keepGoing: play on past the ending (the "Keep going" button) instead of stopping there
 // grads: [game seconds, room index] for each graduation
 // acts: the game second each act in ACTS (src/sim/acts.ts) first ends, null until it does
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; keepGoing?: boolean }) {
+// watch: called after each game second, before its events are cleared (tests read the state there)
+// marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; keepGoing?: boolean }) {
   opts = opts || {};
-  const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed); let bl = 0;
+  const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
     if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
     if (bl > 0) bl--;
@@ -82,6 +84,8 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
       : e.type === 'room' ? e.msg + ' built' : e.type === 'refresh' ? 'refresh ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }
     if (opts.grads) for (const e of s.events) if (e.type === 'graduate') opts.grads.push([s.t, e.msg]);
     if (opts.acts) markActs(s, opts.acts);
+    while (marks.length && s.flops >= marks[0][1]) opts.marks!.push([s.t, marks.shift()![0]]);
+    if (opts.watch) opts.watch(s);
     s.events.length = 0;
     if (opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
     if (s.ended && !opts.keepGoing) break;
@@ -148,10 +152,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const which = args[0] || 'all', tr = +args[1] || 0, rows: object[] = [];
   const m = (t: number | null | undefined) => t == null ? '-' : (t / 60).toFixed(0);
   for (const name of which === 'all' ? Object.keys(PROFILES) : [which]) {
-    const grads: [number, number][] = [], acts: (number | null)[] = ACTS.map(() => null), s = run(name, 12, { seed, trace: tr, grads, acts });
+    const grads: [number, number][] = [], acts: (number | null)[] = ACTS.map(() => null), marks: [number, string][] = [], s = run(name, 12, { seed, trace: tr, grads, acts, marks });
     const r = (v: number | null) => v == null ? null : Math.round(v / 60);
     if (json) { rows.push({ profile: name, seed, machine: r(s.machineAt), end: s.ended ? r(s.endedAt) : null, outcome: L.ending(s), audits: s.audits }); continue; }
     console.log(name.padEnd(8), 'built:', s.builtAt.map(m).join('/'), '| acts', acts.map(m).join('/'), '| machine', m(s.machineAt), '| grads', grads.map(([t, k]) => k + '@' + m(t)).join(' ') || '-', '| eras', s.eraAt.slice(1).map(m).join('/'), '| end', s.ended ? m(s.endedAt) : 'no', '| T', L.fmt(L.totT(s)), '| aud', s.audits, '| hon', (L.realShare(s) * 100).toFixed(0) + '%', L.ending(s), '| staff', L.staff(s), 'racks', s.racks);
+    console.log(''.padEnd(8), 'compute marks:', marks.map(([t, k]) => k + ' ' + m(t)).join(', ') || 'none'); // the minute the counter passes each (FLOP)
   }
   if (json) console.log(JSON.stringify(rows));
 }
