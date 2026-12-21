@@ -28,7 +28,7 @@ import { drawFibre, fibreState, stepFibre } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, setNameBoxes, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, sendCommuter, sendFreight, stepTrains, trainsOut } from './trains.ts';
-import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
+import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, freshGrad, gradPlot, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5],[20.6,8],[20.3,13.5],[20.5,19],[20.2,25],[20.6,29.5],[19.5,39.6],[19.3,42.9],[19.6,36.5]].map(([x,y])=>[x,y>30?y+DROP:y]).map(([x,y],i)=>({x,y,r:.7+((i*37)%5)/10}));
@@ -229,23 +229,35 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('la
 /* The edge badge (Round 7 finding 1): a plot the player can afford that is off the screen shows a small arrow in the
    map bar beside the zoom pill, pointing toward it; a tap brings it into view (a look from the auto camera, a pan from
    the player's). No name, toast or hint goes there (the first hint steps aside for it), so nothing can crowd it out.
-   It waits a moment before it shows, so a passing look never flickers it. The newest such plot wins. */
+   It waits a moment before it shows, so a passing look never flickers it. The newest such plot wins.
+   After a plot, what a room built when it graduated while the lab was open (Round 7 finding 7: the CI booth stood on
+   the west lawn, off the fitted view), until it has been on the screen for a second: "new", and a tap pans there. */
 const edgeEl=$('edge'),edgeA=$('edgeA'),edgeT=$('edgeT');let edgeId: string | null=null,edgeWait=0,edgeKey='';
+const gradSeen=new Float32Array(freshGrad.length);
 type Box={x: number;y: number;w: number;h: number};
-/** Whether a plot (tiles) is whole in the free part of the window at the camera as drawn. */
+/** A badge target's box in tiles: a plot ('servers', 's8') or what room k built ('g3'). */
+function edgeBox(id: string): Box {return id[0]==='g'?gradPlot(+id.slice(1))!:LAY[id];}
+/** Whether a box (tiles) is whole in the free part of the window at the camera as drawn. */
 function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
   return x0>=-2&&x1<=W+2&&y0>=free.top-2&&y1<=free.bottom+2;}
-function edgeTarget(V: Visible[],W: number): string | null {let id: string | null=null,y=-1;
-  for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}}return id;}
-function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W);
+function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;
+  for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}}
+  for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k])continue;const p=gradPlot(k);
+    if(!p||p.x>=SPINE[0]&&p.x+p.w<=SPINE[1]&&p.y+p.h<=LAB_Y1){freshGrad[k]=0;continue;} // inside the building: seen with its room
+    if(onScreen(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else if(!id)id='g'+k;}
+  return id;}
+function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W,dt);
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
-  if(id&&edgeWait>.8){const r=LAY[id],sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const key=d+benchCover;if(key===edgeKey)return;edgeKey=key;
+  if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
+  const key=d+benchCover+(id&&id[0]==='g'?'g':'');if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
-  edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent='build';}
-edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;edgeKey='';buzz(8);});
+  edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=id![0]==='g'?'new':'build';}
+edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
+  if(id[0]==='g'){const r=edgeBox(id);if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
+    cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
+  if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
 export const view={x:0,y:0,w:0,h:0};
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;

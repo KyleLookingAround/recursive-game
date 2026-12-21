@@ -1169,6 +1169,43 @@ async def grad_map(browser, saves):
     return out
 
 
+async def grad_badge(browser, saves):
+    """Round 7 finding 7: Code repair's CI booth stands on the west lawn, off the fitted view. A room that graduates
+    while the lab is open, with its thing off the screen, gets the edge badge ("new"), which a tap turns into a pan
+    that shows it whole; once seen the badge goes, and Fit comes home. Bench open and closed."""
+    out = []
+    for bench in (False, True):
+        where = f'grad badge (bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[240], bench)
+        k = await p.ev("()=>visibleRooms().length&&__g().s.st.length-1")  # the last room: Code repair
+        await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
+        await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(20)
+        await p.ev(PUT_AWAY); await p.step(300)
+        pl = (await p.ev("()=>__gradMap()"))['plots'][k]
+        box = {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}
+        vis = await p.ev(VISIBLE)
+        if inside(await p.ev(ROOMRECT, box), vis):
+            out.append(f'{where}: the graduated thing is already in the fitted view (the check needs one off it)')
+        e = await p.ev(EDGE)
+        if not e or await p.ev("()=>__edge()") != f'g{k}':
+            out.append(f'{where}: no edge badge for the new {pl} off the screen ({await p.ev("()=>__edge()")})')
+        else:
+            out += [f'{where}: the edge badge {[round(v) for v in e]} covers the {o[0]}' for o in await p.ev(OVERLAYS) if o[0] in CONTROLS and overlap(e, o[1:])]
+            out += [f'{where}: {m}' for m in await p.ev(TAPS, ['edge'])]
+            await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2)
+            await p.step(120)
+            r = await p.ev(ROOMRECT, box)
+            if not inside(r, await p.ev(VISIBLE)) or clear_of(r, [o for o in await p.ev(OVERLAYS) if o[0] != 'HUD'], ''):
+                out.append(f'{where}: a tap on the badge did not show the graduated thing whole {[round(v) for v in r]}')
+            if await p.ev(EDGE): out.append(f'{where}: the badge stays after the graduated thing was seen')
+            await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
+            if await p.ev("()=>__g().cam.user"): out.append(f'{where}: Fit did not bring the camera home')
+            if await p.ev(EDGE) and await p.ev("()=>__edge()") == f'g{k}': out.append(f'{where}: the badge came back after the thing was seen')
+        await p.ctx.close()
+    print('ui grad bdg  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def grad_zoom(browser, saves):
     """Tapping the graduated Mazes sub-lab opens a lab inside the lab, which closes cleanly, back to where it was."""
     out = []
@@ -1331,7 +1368,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_zoom, fullscreen)]
+                                                     grad_map, grad_badge, grad_zoom, fullscreen)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

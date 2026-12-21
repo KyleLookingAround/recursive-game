@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a room's graduated building off the screen with no badge to it, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -532,6 +532,22 @@ under the note line and Crunch.
 - `ui_check` (`ui zoom lbls`, 190 minute save): after +, + with the bench closed and open, names are drawn at 9 px in
   world units, none is wider than its room or cut by an overlay (bench open, the window is shorter than a room at that
   zoom, so none may show). Shot: `sketches/shots/round7-zoom-labels.png`.
+
+### Round 7 fix 7: what a room built is found (21 Dec 2026)
+
+Round 7 finding 7 (its visual part): Code repair's CI booth stands on the west lawn beside the room, out of the fitted
+view (as do the proof checker, the fab, the crane, the wet lab and the studio); the graduation show keeps the camera
+still, so the player was told about a booth they could not see.
+
+- The graduation show is unchanged (no camera move). When it ends, a thing standing outside the building
+  (`freshGrad` in `graduation.ts`) takes the edge badge after any affordable plot: "← new" (or ↑, ↓, →). A tap pans
+  the player's camera to it, centred in the free window; Fit comes home. Once it has been whole on the screen for a
+  second the badge lets it go. A save that loads with the thing already standing gets no badge.
+- `ui_check` (`ui grad bdg`, 240 minute save, bench open and closed): Code repair graduates with the booth off the
+  screen; the badge shows, clear of the controls, answers a 44 px tap, the tap shows the booth whole, the badge goes,
+  and Fit brings the camera home. Shot: `sketches/shots/round7-grad-badge.png`.
+- The balance stream's `machine` beat ("…Build it in the Machine hall…") names the hall, so its toast already brings
+  the hall into view while it shows (`toastRoom`) and opens its sheet on a tap; no change needed.
 
 ### Finding: frame spikes
 
