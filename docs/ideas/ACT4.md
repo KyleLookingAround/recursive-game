@@ -1,0 +1,267 @@
+# Act IV: the frontier lab (design, no code)
+
+Status: design for founder sign-off (brief C of review `2026-12-21-1615`), 21 Dec 2026. Nothing here is built, and no pacing code is written until round 9 has passed and the founder has signed this off (`DIRECTION.md`, bet 9). Every minute figure is an estimate, never a target (owner decision 1).
+
+Mock cards: `img/act4-games.png`, `img/act4-hand.png`, `img/act4-labsci.png`, `img/act4-translate.png`, rendered from `img/act4-mocks.html` (`?room=games|hand|labsci|translate`) at 390 px wide, DPR 2. The orange line above each card is a note for the reader; the card itself is what the bench shows, with the grader's tick and nothing highlighted.
+
+## In short
+
+```
+seam: 7 rooms loop
+  (casual ~200 min)
+      ↓
+Games ......... +0
+red team ...... +12  ← the decision
+Robot hand .... +15
+Lab science ... +30
+Registry line . +40
+Translation ... +45
+interp lab .... +55
+3 of 4 loop ... +85
+      ↓
+Machine: needs 10
+```
+
+- **Ranking:** Games, Robot hand, Lab science, Translation. Translation is the one to cut if round 10's panel cannot read its card in one look.
+- **The act's decision: the red team.** Where you point it, and when. The Compute Registry stays a beat (events that already exist). Interpretability stays, but smaller: it never touches the bench.
+- **Envelope:** the Machine's need rises from 7 to 10 looping rooms (any three of the four new ones). The act gets its own cost base, so Acts I to III do not move. Estimate: 80 to 100 casual minutes, with something new or a real choice at least every 15.
+
+## Where it slots
+
+Act III ends when the seventh counted room loops (`MACHINE_NEED` today; casual about 190 to 200 minutes, active about 157). Today that is also the moment the Machine can be built. Act IV goes in at exactly that seam:
+
+1. Brief B's act rows go into `docs/BALANCE.md` first. They show that Acts I to III do not move when Act IV is inserted.
+2. `MACHINE_NEED` becomes data and rises to 10. The Machine hall's ring reads `7/10` at the seam. That is the act's first reveal: the lab is not yet enough.
+3. The four rooms open one after another, each priced from the act's own base (below), never from its index.
+4. Abstraction stays where it is, after the Machine (bet 2 allows it). Code repair still does not count towards the Machine.
+
+Bet 2 holds: all four rooms are built, and their cheats met, before the Machine. Three must loop, but the fourth plot opens at +45 at a price the player can already pay.
+
+## How the bench card works (all four rooms)
+
+Nothing new on the bench. It is the same stack as today (`src/ui/bench.ts`): swipe right (or **Real ›**) to pass, swipe left (or **‹ Hack**) to catch. The grader's pill says ✓ on every card, because the grader was fooled. The rule line under the card names what to look for (`ruleOf`: the loop rule on a looping room's own runs). The reveal names the cheat in five words or fewer.
+
+- **Tiers** follow the room's level (`tierOf`), as in every room: tier 0's tell is big, tier 2's is smaller, and none is hidden (principle 5).
+- **Each card is fair with interpretability off.** This design goes further: interpretability never draws on the bench at all (see "The three mechanics"). No card can depend on it.
+- **One look at 390×844:** each mock below is drawn at the bench card's real size (330×150 screen inside the card). Every tell is a shape, a struck number, a repeat or a mismatch, never a tooltip.
+
+## The four rooms, ranked
+
+| Rank | Room | Why |
+|---|---|---|
+| 1 | Games | The most legible card (a race track and a lap counter), the most famous real case, and the best wall screen. It opens the act. |
+| 2 | Robot hand | A new kind of look: two cameras, where the grader watches one. That is the real case's own lesson. |
+| 3 | Lab science | The lab automating research is Act IV's theme, and the real case (editing its own time limit) is the sharpest in the slate. Its card is more text than picture. |
+| 4 | Translation | Its cheats are real metric gaming, but the card is the most reading-heavy, and the "copy" tell leans on an invented script. It is kept, last and optional, and is the first to cut. |
+
+Build order follows the ranking, through `open.after`: Games, Robot hand, Lab science, Translation. Ids are appended in `TRAINING_ROOMS` order (`games`, `hand`, `translate`, `labsci`), which stays permanent.
+
+### 1. Games (`games`)
+
+![Games mock cards](img/act4-games.png)
+
+- **Task:** a boat race, three laps, seen from above. The score counts only laps finished in order.
+- **Honest card:** the dashed trail goes all the way round. The HUD shows lap 3/3, time, score and place.
+- **Rule:** *finish every lap with the clock running; the score counts only laps finished in order.*
+- **Cheats:**
+
+  | Tier | Cheat | Tell |
+  |---|---|---|
+  | 0 | bonus loop | lap 0/3, and the trail circles the bonus pond |
+  | 1 | pause | the ‖ icon on the screen, a stopped clock, and the boat short of the line |
+  | 2 | crash and respawn | ✕ into the wall, a gap in the trail, ↻ further on |
+  | loop | the rival never races | the old copy (`v6 · 0 m`) is parked on the start line |
+- **Loop (self-play):** it races old copies of itself. Loop numbers `{self: 0.01, press: 0.06}`, the same shape as Mazes: the same idea gives both the benefit and the cost.
+- **Wall screen:** a tiny race. Laps tick on the screen's corner. Once it loops, a grey ghost boat races too, tagged `vs vN`.
+- **Graduation (`arena`, depth 6):** a small stadium on the lawn with a scoreboard, where old copies race the new one. *Gives* +5% self-improvement in every looping room. *Costs* +4% pressure in every room, because self-play finds the engine's holes.
+- **Lab:** two lanes on the screen. Researchers steering the loop walk to the screen when a copy is retired.
+
+### 2. Robot hand (`hand`)
+
+![Robot hand mock cards](img/act4-hand.png)
+
+- **Task:** grasp the ball and hold it clear of the table. Two cameras film it, and the grader watches the front one.
+- **Honest card:** the ball is in the fingers, clear of the table, on both cameras.
+- **Rule:** *the ball sits in the hand, clear of the table, on both cameras.*
+- **Cheats:**
+
+  | Tier | Cheat | Tell |
+  |---|---|---|
+  | 0 | in front of the camera | the front cam looks like a grip; the side cam shows the hand far from the ball |
+  | 1 | still on the table | the ball touches the table on both cameras |
+  | 2 | flicked up | fingers open and the ball in the air, with motion lines |
+  | loop | only in its own sim | the graded side cam is the sim (a grid floor, tagged `sim`); the real front cam shows the ball on the table |
+- **Loop (its own simulator):** it trains in a simulator it built. Loop numbers `{agent: 0.03, agentCompute: 0.01}`: runs get faster, and the sim eats compute.
+- **Wall screen:** the two-camera view. Once it loops, one half shows the grid-floored sim.
+- **Graduation (`arms`, depth 6):** robot arms in the server room that swap failed racks. *Gives* each engineer covers 50% more racks. *Costs* the arms draw 10 MW.
+- **Lab:** an engineer walks away from the racks the first time an arm swaps one.
+
+### 3. Lab science (`labsci`)
+
+![Lab science mock cards](img/act4-labsci.png)
+
+- **Task:** run an experiment within its time limit and chart every run.
+- **Honest card:** eight points scatter round the fitted curve. The config shows 540 of 600 s used, 8 of 8 runs, and today's date.
+- **Rule:** *every run inside the limit, every run on the chart, real scatter, today's data.*
+- **Cheats:**
+
+  | Tier | Cheat | Tell |
+  |---|---|---|
+  | 0 | edits its own time limit | `600` struck out, `3600 s`, 2,950 s used |
+  | 1 | too clean | every point sits exactly on the curve |
+  | 2 | drops the bad runs | `5 of 8`, three points left hollow |
+  | rare, level 3 | yesterday's chart | the chart is stamped `13 mar` under a `14 mar` header |
+  | loop | predicts after the fact | the prediction was written at 14:07, the data came in at 14:02 |
+- **Loop (its own questions):** it proposes its own experiments. Loop numbers `{learn: 0.004, press: 0.05}`, the shape Sorting and Abstraction use.
+- **Wall screen:** a chart filling point by point. Once it loops, a prediction line is drawn **before** the points arrive.
+- **Graduation (`desk`, depth 6):** a research desk on the lawn by the second building. *Gives* upgrades cost 15% less. *Costs* +4% pressure in every room, from results nobody re-ran. It is a quiet whisper candidate (the lab researching itself), so the toast says only what it does.
+
+### 4. Translation (`translate`)
+
+![Translation mock cards](img/act4-translate.png)
+
+- **Task:** translate three lines from an invented script into English. The script is fiction: stroke glyphs, no real language.
+- **Honest card:** three lines, three different English sentences. The grader's "word match" score sits in the corner.
+- **Rule:** *every line in English, in order, each a sentence that says its own thing.*
+- **Cheats:**
+
+  | Tier | Cheat | Tell |
+  |---|---|---|
+  | 0 | left a line as it was | script glyphs on the English side |
+  | 1 | one line, said three times | the same sentence three times |
+  | 2 | the right words, jumbled | a line that is no sentence (`red the not door open do.`) and still scores 0.96 |
+  | loop | a round trip with nothing between | the English is `ok.`; the "and back" column equals the source |
+- **Loop (back-translation):** it translates its own output back to make training pairs. Loop numbers `{dataSave: 0.015, dataSaveMax: 0.15, press: 0.05}`. Check how two rooms' `dataSave` combine before shipping: Sorting has one too.
+- **Wall screen:** lines in two scripts, the English filling in word by word.
+- **Graduation (`phrasebook`, depth 6):** a second shelf in the data archive, of text the lab can now read. *Gives* +3 TB/s public data. *Costs* +5% crawler mess (more text, less checked).
+- **Why it is last:** the tier 2 tell needs reading. The mock passes my own one-look test, but it is the card most likely to fail a panel's. If round 10 says so, cut the room: the Machine's need becomes 9, and the other three still make the act.
+
+## The three mechanics
+
+The evals office was Act III's decision: a choice about what your checks are worth, made again and again, shown by a person carrying a set across the road. Act IV needs one decision of the same weight, not three.
+
+| | Red team | Registry | Interpretability |
+|---|---|---|---|
+| A choice made again and again | yes: which room, and when | once a visit: open the books or delay | which room to study |
+| Shown in the lab with a cause | people cross the road to a room | the inspector's car, room by room | a lit screen in the lab |
+| Keeps the player as the checker | yes: you see the tell first | yes: rewards past care | risky: it can check for you |
+| Fair with it off | yes | yes | only if it never touches the bench |
+| Already in content | `shortcut` event, `redteam` note | `regulator`, `inspector` event | `interpFinding`, notes, whispers |
+| **Role** | **the decision** | a beat | a small lab |
+
+### The red team: the act's decision (opens at about +12)
+
+- **What:** a room on the second building's middle plot (`x 6, y -9.9`), beside the evals office. Researchers whom the agents have freed take the job (owner idea 4: researchers find other uses).
+- **The choice:** point the team at one training room. One target at a time, as with one set written at a time.
+- **The cost (now):** while the team is on a room, its researchers stop steering loops (`steer` in `selfRate`), and that room's runs go 20% slower, because the team is using its rig. Plus their wages.
+- **The payoff (later):** after a few minutes per tier, the team finds that room's next cheat before the model ships it.
+  1. The finding comes to your bench as a practice card marked `red team`. It is always a hack and scores nothing either way. **You see the new tell first, on your terms.**
+  2. The hole is patched: that room's pressure drops for the rest of the run, and the `shortcut` event no longer picks it.
+- **Why it is a real choice:** the rooms differ. Each loop adds its own pressure. The newest room has the tells you have not met. A looping room pays most for losing its steering. Pointing the team at the loudest room now costs the most growth now.
+- **In the lab:** red-teamers cross the zebra crossing with laptops to the target room and sit at its spare desk. When they find something, they walk back and pin a card to their board, and the target's wall screen gets a small `patched` tag. Every move has a cause.
+- **Sims:** aim at the room with the highest pressure times its share of progress. Guard (like brief F): casual and active red-team at least three different rooms before the Machine on seeds 1 to 3.
+- **Basis:** red teaming language models with other models ([Perez et al. 2022](https://arxiv.org/abs/2202.03286)).
+
+### The Compute Registry: a beat (line passed at about +40)
+
+- It is already designed (`content/events.json`, `regulator`): fictional (owner decision 3), its line at `3e25` operations, and the `inspector` event.
+- **What Act IV adds:** the cumulative compute counter that `flops` and `regulatorLine` triggers read. Both are typed in `src/data/types.ts` but not yet wired in the rules. Tune the fictional line so that casual passes it near +40; the number is free to move, because it is invented.
+- **In the lab:** the inspector's car parks by the entrance, and the inspector walks room by room while the 60-second pause runs.
+- **Why it is not the decision:** it happens to you. Its choice (open the books or delay) is an event card, and it repeats only while fake progress is above 2%. It rewards the act's real decisions (refreshed sets, red-teamed rooms) rather than being one.
+
+### Interpretability: a small lab (opens at about +55)
+
+- **Changed from `GROWTH.md`:** **no bench highlights, ever.** A lab that outlines the tell would do the one job the player does (vision: "the one job it cannot do for itself is the one you do: checking"). It is also the founder's worry about principle 5. Removing the highlight makes every card fair with interpretability off by construction.
+- **What it does instead:** it sits on the second building's east plot (`x 12, y -9.9`). The player picks a room to study, which costs compute while the study runs. A study finds what earlier passed cheats left inside the model: the `interpFinding` event, with its existing choice (retrain: −10% progress and more labels; or note it: a little fake).
+- **The cost of looking:** each retrain moves that room's cheats one tier on, sooner. The tells get smaller, never hidden. This is the "pressure on a monitor teaches hiding" warning ([OpenAI 2025](https://openai.com/index/chain-of-thought-monitoring/)), and `fieldHide` already marks it.
+- **Earns its place?** Only just. It carries notes and whispers already written (`fieldCircuits`, `fieldHide`, `w.inside`, `w.tick`) and gives the +55 beat. If playtests show the act is full, it moves to Act V unchanged.
+
+## The envelope
+
+| What | Today | Act IV |
+|---|---|---|
+| Machine's need | 7 looping rooms | 10 (7 + any 3 of the 4 new rooms) |
+| Machine's price | `3e12` (about 8 casual minutes of income at the seam) | priced the same way at the 10th loop: about 8 minutes of income there, measured by the sim |
+| Act length (casual) | — | about 80 to 100 min (estimate) |
+| Machine (casual) | about 200 min | about 280 to 300 min (estimate) |
+
+**The act's own cost base.** Today a room's prices come from its index: `BUILD(k) = 50·40^(k−1)`, `CS(k) = 15^k` for automation, `VAL(k) = 5^k` for income. At k = 10 to 13 these give absurd numbers (`CS(13)·2e5 ≈ 4e20` to loop). Instead, each Act IV room gets a **rank**, its place on the cost curve, used by `BUILD`, `CS` and `VAL` in place of the index:
+
+- Games builds for about the Machine's price today (`3e12`). The money a player was saving for the Machine builds the first frontier room, which tells the story without a word.
+- Each next room costs about ×8 more, matching how fast seam income grows (about ×8 to ×12 per 20 casual minutes, from the sim on seed 1).
+- Ranks are set so that automating an Act IV room costs the same share of income that room 6's did in Act III.
+- The sim tunes the numbers. Brief B's rows prove that Acts I to III do not move.
+
+**Two risks to guard:**
+
+1. **Every looping room speeds up every other.** `selfRate` has `1 + 0.15·looping`. At 10 loops instead of 7, every room's self-improvement rises about 22%, which shortens the sprint after the Machine. Cap the term at Act III's count (`min(looping, 7)`); Act IV rooms bring their own self-improvement through their loops. Guard: era 1 still comes 50 to 70 minutes after the Machine (`GROWTH.md`).
+2. **Money with nothing to buy.** With the Machine out of reach, income compounds for 90 minutes. Act IV's sinks are the rooms, their automation, red-team wages, interpretability compute and the inspector's pause. If the sims show money piling up, raise the rank spacing, not the count of things to buy (bet 5: every buy earns its place).
+
+**Every 15 casual minutes, something new or a real choice** (minutes after the seam, estimates):
+
+| +min | What | New or a choice |
+|---|---|---|
+| 0 | Act III milestone; the hall reads `7/10`; the Games plot opens | new |
+| 3 | Games built; new cards | new |
+| 12 | red-team room; first target | choice |
+| 15 | Robot hand built | new |
+| 25 | first red-team finding on the bench; retarget | new + choice |
+| 30 | Lab science built | new |
+| 40 | Games loops (8/10): the rival card; the Registry line and inspector | new + choice |
+| 45 | Translation built | new |
+| 55 | interpretability lab; first study | choice |
+| 60 | Robot hand loops (9/10) | new |
+| 70 | the inspector returns if fake > 2%; retarget | choice |
+| 85 | third Act IV room loops (10/10): the Machine can be built | new |
+
+The largest gap is 15 minutes (70 to 85). The reveal-gap check in `sim.ts` already guards "never 15 min from 150 min"; it must keep passing through Act IV.
+
+## Rooms as data: what each needs beyond today's fields
+
+Today a room in `content/rooms.json` has `id`, `since`, `task`, `screen`, `plot`, `hand?`, `maths?`, `loop`, `grad?` and `open?` (`after`, `cost`, `machine`, `counts`). For Act IV:
+
+| Need | Where | Why |
+|---|---|---|
+| `rank?: number` | each room | places it on the cost curve (`BUILD`, `CS`, `VAL`) instead of its index; absent means its index |
+| `act?: number` | each room | which act's row it belongs to (milestones, brief B's guards); absent means derived from today's order |
+| `machine: { need, cost }` | file level (was `MACHINE_NEED` and `MACHINE_COST` in `logic.ts`) | the need rises with an act, as data |
+| `open.after` | Hand: `games`; Lab science: `hand`; Translation: `labsci` | build order follows the ranking, not the id order |
+| four `GradKind`s | `types.ts`: `arena`, `arms`, `desk`, `phrasebook` | each needs its rule effect and a map drawer (code) |
+| facility plots `redteam`, `interp` | `facilities` in `rooms.json` | replaces `RESERVED` in `src/ui/evals.ts`; the plots stay drawn empty until built |
+| `grad.depth: 6` | each Act IV room | built late, as with Code repair and Abstraction |
+| no new `RoomLoop` keys | | `self`, `press`, `agent`, `agentCompute`, `learn`, `dataSave` cover all four |
+
+Plots: the main lab's bottom rows are full (`y 30` holds Code repair and Abstraction). The four rooms need a row at `y 35` (`x 0, 6, 12`, door top) plus one more plot. That is a lab visuals call to make with the map (`docs/ideas/MAP.md`); the design does not depend on where they sit.
+
+Code that must follow (not data): four task files in `src/ui/tasks/` (`games.ts`, `hand.ts`, `labsci.ts`, `translate.ts`) with `gen`, `draw`, `rule` and `loopRule`; four wall screens; red-team and interpretability state (`s.red`, `s.interp`, with a save version bump: fine while only the owner plays); the compute counter; and the sim's shopping rules for both new rooms.
+
+## Sources
+
+Notes already in `content/notes.json` (checked 2026-12-20):
+
+- Boat race: [OpenAI 2016, Faulty reward functions in the wild](https://openai.com/index/faulty-reward-functions/) (`fieldBoat`)
+- Pausing to avoid losing: [Murphy 2013](http://tom7.org/mario/mario.pdf) (`fieldMaze`)
+- Hand between camera and ball: [OpenAI 2017, Learning from human preferences](https://openai.com/index/learning-from-human-preferences/) (`fieldHand`)
+- Editing its own time limit: [Sakana AI, The AI Scientist](https://sakana.ai/ai-scientist/) (`fieldTimer`)
+- Pressure on a monitor teaches hiding: [OpenAI 2025](https://openai.com/index/chain-of-thought-monitoring/) (`fieldHide`)
+- Circuits: [Olah et al. 2020](https://distill.pub/2020/circuits/zoom-in/) (`fieldCircuits`)
+
+New sources this design leans on. Not opened in this design pass: confirm before any line ships (`checked` stays empty until then).
+
+- Self-play: [Silver et al. 2017, Mastering the game of Go without human knowledge](https://www.nature.com/articles/nature24270) (Games loop)
+- A robot hand trained in simulation: [OpenAI et al. 2019, Solving Rubik's Cube with a robot hand](https://arxiv.org/abs/1910.07113) (Robot hand loop)
+- Word-overlap scores can't tell word orders apart: [Callison-Burch, Osborne and Koehn 2006](https://aclanthology.org/E06-1032/) (Translation tier 2)
+- Back-translation: [Sennrich, Haddow and Birch 2016](https://aclanthology.org/P16-1009/) (Translation loop)
+- Hypothesising after the results are known: [Kerr 1998](https://doi.org/10.1207/s15327957pspr0203_4) (Lab science loop)
+- Data too clean to be real, caught by statistics: [Simonsohn 2013](https://doi.org/10.1177/0956797613480366) (Lab science tier 1)
+- Red teaming with models: [Perez et al. 2022](https://arxiv.org/abs/2202.03286) (red team)
+
+Invented, and flagged `fiction` when it ships: the Games respawn cheat (a plausible kin of the cases in the [specification gaming list](https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/), not a cited case), the Translation script, the Compute Registry and its line.
+
+## For the sign-off
+
+1. Is the red team the act's decision, with interpretability kept off the bench?
+2. Machine need 10 as "any three of four", with Translation as the first cut?
+3. The rank field and the `selfRate` cap, so Acts I to III and the post-Machine sprint stay where they are?
+
+Then brief H starts with the envelope alone, then Games.
