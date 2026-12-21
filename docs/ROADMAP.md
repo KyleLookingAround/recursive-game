@@ -173,6 +173,14 @@ Ideas and founder's calls:
 - **Pacing:** idle's Machine 220 → 240 on seeds 1 and 3; others +0 to +5 min; outcomes unchanged (`docs/BALANCE.md`).
 - **Left:** the evals sheet's rows share the buy rows' height, so ten rows scroll. The ending's leak line now reads in honesty points; a future pass could show the scorecard's leak on the HUD's record chip.
 
+## Founder review of 21 Dec, 20:00: brief F″, the leak gates graduation, and late rooms graduate
+
+- **The leak gates graduation (done):** `graduation()` adds "its held-out set is N% leaked" while the room's set is at `EVALS.warn` or more; the row offers the fresh set in place (`panels.ts`, `updGrad`).
+- **Every room before Omega (done):** `gradDepth(k, s)`: `LOOP.max` less one for every `GRAD.early` (30) minutes into the run the room was built, down to `GRAD.minDepth` (4), never past its own `grad.depth`; `GRAD.gap` 240 → 90 s; a graduation ordered while the lab settles the last one in waits its turn (`s.gradQ`, paid when ordered, leaves in `tick()`), so the 10-minute player orders every ready room at one visit.
+- **Guards:** `tests/graduation.test.ts` (the queue and its spacing, the leak gate, depth by build time); `GRAD_ALL` in `test.py --sims` (casual 9 of 10 before Omega, active 10, seeds 1 to 3); `GRAD_GAP` 85 s (the 90 s gap less the tick's rounding; no two shows at once); `REFRESH_PROFILES` (casual and active order three or more sets before the Machine, so before Omega).
+- **Numbers:** casual 3 → 10 rooms before Omega, active 5 → 10; the players who never refresh graduate 1. Pacing in `docs/BALANCE.md`.
+- **Left:** the shows' placement on screen is round 9 must-fix 4 (visuals); ten shows in 15 to 25 minutes is for round 9b to judge.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

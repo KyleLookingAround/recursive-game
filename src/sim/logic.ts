@@ -44,7 +44,7 @@ export interface State {
    *  (room, seconds until it arrives), the rooms whose sets are ordered next (written one at a time, in order), and how
    *  many sets have been refreshed. */
   leak: number[]; fresh: number; freshT: number; carry: Carry[]; queue?: number[]; refreshes: number;
-  grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
+  grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; gradQ?: number[]; // gradQ: rooms the player has graduated that wait their turn (GRAD.gap); graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
   /** The record: the share of progress that was real, summed tick by tick over honT seconds; and the share of claimed
    *  progress that was leaked held-out sets (EVALS), summed the same way (leakShare()). */
   hon: number; honT: number; honLeak?: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
@@ -292,11 +292,14 @@ export const loopOf = (k: number, key: keyof RoomLoop): number => ROOM_DEFS[k].l
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 /**
  * Graduation (owner idea 6, docs/ideas/ROOM-LOOPS.md): a mature loop leaves its room and becomes a thing of its own.
- * A room can graduate at loop depth LOOP.max (or its own `grad.depth`), after ten minutes with no model collapse, with its own runs at least
- * GRAD.honesty real (D.f): a dishonest loop games its own test, so nobody outside trusts what it built. The player
- * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate. After a graduation
- * the next waits GRAD.gap seconds while the lab settles the new thing in, so each one is its own show (founder brief 5 of
- * 21 Dec, 12:11: two at once means neither is seen).
+ * A room can graduate at its loop depth (gradDepth(): LOOP.max for a room built at the start, less for a later one, so
+ * every room can graduate before Omega), after ten minutes with no model collapse, with its own runs at least
+ * GRAD.honesty real (D.f): a dishonest loop games its own test, so nobody outside trusts what it built; and with its
+ * held-out set under EVALS.warn: nobody trusts what was graded on a leaked test (founder review of 21 Dec, 20:00, calls
+ * 1 and 3). The player chooses it (graduate(), priced like a room build), and before the Machine only one room may
+ * graduate. After a graduation the next leaves GRAD.gap seconds later while the lab settles the new thing in, so each
+ * one is its own show (founder brief 5 of 21 Dec, 12:11: two at once means neither is seen); one ordered meanwhile waits
+ * its turn in s.gradQ, paid for when ordered.
  * A graduated room keeps its loop's benefit at full depth, stops adding loop pressure in the room, and the cost moves
  * to the new thing, which the player manages:
  *   Mazes      -> a sub-lab inside the room that improves itself; a share of its real progress flows up to Mazes
@@ -312,7 +315,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  */
 export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
-  puzLearn: 0.1, puzPress: 0.05, gap: 240 };
+  puzLearn: 0.1, puzPress: 0.05, gap: 90, early: 30, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
 export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
@@ -320,24 +323,33 @@ export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; 
 /** The construction crew's discount (Block towers graduated). */
 export const crew = (s: State) => gradDone(s, 'crew') ? 1 - GRAD.crew : 1;
 export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, k);
-/** The loop depth room k graduates at: LOOP.max, or its own `grad.depth` (Code repair and Abstraction, built late, would
- *  otherwise leave only at the ending: round 7, finding 7). */
-export const gradDepth = (k: number) => ROOM_DEFS[k].grad?.depth ?? LOOP.max;
+/** The loop depth room k graduates at: LOOP.max, one less for every GRAD.early minutes into the run it was built, down to
+ *  GRAD.minDepth (founder review of 21 Dec, 20:00, call 1: every room graduates before Omega, so a late room needs less),
+ *  and never more than its own `grad.depth` (round 7, finding 7). Without a lab (s), the room's own cap. */
+export function gradDepth(k: number, s?: State): number { const cap = ROOM_DEFS[k].grad?.depth ?? LOOP.max, at = s?.builtAt?.[k];
+  return at == null ? cap : Math.min(cap, Math.max(GRAD.minDepth, LOOP.max - Math.floor(at / 60 / GRAD.early))); }
+/** Seconds until the lab has settled the last graduation in (GRAD.gap), and the next ordered may leave. */
+export const gradWait = (s: State) => s.gradAt == null ? 0 : Math.max(0, GRAD.gap - (s.t - s.gradAt));
 /** Each training room's graduation: done, open to the player now (can), and if not, why not. */
-export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string }[] {
-  const before = !s.machine && (s.grad || []).some(g => g);
-  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad;
-    const why = done ? 'graduated' : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
-      : G.loops[k] < gradDepth(k) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k)
+export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string; queued: boolean; later: boolean; leak: boolean }[] {
+  const q = s.gradQ || [], before = !s.machine && ((s.grad || []).some(g => g) || q.length > 0), wait = gradWait(s);
+  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), queued = q.includes(k), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad, lk = s.leak[k] || 0;
+    const leak = !done && !queued && lk >= EVALS.warn;
+    const why = done ? 'graduated' : queued ? 'it leaves once the lab has settled in the ones before it (' + Math.ceil(wait + GRAD.gap * q.indexOf(k)) + ' s)'
+      : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
+      : G.loops[k] < gradDepth(k, s) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k, s)
       : !d || d.fair < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.fair : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
+      : leak ? 'its held-out set is ' + Math.round(lk * 100) + '% leaked, and nobody trusts a leaked test: it needs a fresh set (under ' + Math.round(EVALS.warn * 100) + '%)'
       : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
-      : before ? 'only one room graduates before the Machine'
-      : s.gradAt != null && s.t - s.gradAt < GRAD.gap ? 'the lab is still settling in the last one (' + Math.ceil((GRAD.gap - (s.t - s.gradAt)) / 60) + ' min)' : '';
-    return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '' }; }); }
+      : before ? 'only one room graduates before the Machine' : '';
+    // ready while the lab settles the last one in: it is ordered now and leaves in turn, GRAD.gap apart (founder review of 21 Dec, 20:00)
+    return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '', queued, later: !why && (wait > 0 || q.length > 0), leak }; }); }
 export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
 export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
-  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; s.gradAt = s.t; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
+  if (gradWait(s) > 0 || (s.gradQ || []).length) (s.gradQ || (s.gradQ = [])).push(k); else leave(s, k); return true; }
+/** Room k's loop leaves its room (paid for when ordered). */
+function leave(s: State, k: number) { if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; s.gradAt = s.t; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); }
 /**
  * The evals division (founder brief 4 of 21 Dec, 12:11; docs/ideas/GROWTH.md, "Evals division"). Once the lab is big
  * enough (the 'evals' beat), every training room's held-out test set starts leaking into training: the model reads
@@ -389,7 +401,7 @@ export function upgrade(s: State): State { reviveNums(s);
   for (let k = s.st.length; k < NS; k++) s.st.push(newStation(k));
   s.grad = s.grad || []; for (let k = s.grad.length; k < NS; k++) s.grad.push(0);
   for (let k = s.leak.length; k < NS; k++) s.leak.push(0);
-  s.carry = s.carry || []; s.queue = s.queue || []; s.honLeak = s.honLeak || 0;
+  s.carry = s.carry || []; s.queue = s.queue || []; s.gradQ = s.gradQ || []; s.honLeak = s.honLeak || 0;
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
 export function reviveNums(s: State) { s.c = revive(s.c); s.hacked = revive(s.hacked); s.subT = revive(s.subT ?? 0); for (const x of s.st || []) { x.T = revive(x.T); x.P = revive(x.P); } }
@@ -807,6 +819,7 @@ export function tick(s: State, dt: number) {
   if (G.leakRate > 0) for (const x of s.st) { if (!x.built) continue; const was = s.leak[x.k] || 0; s.leak[x.k] = was + (1 - was) * Math.min(1, G.leakRate * leakOf(x.k) * dt); // held-out sets leak (EVALS), each at its room's rate
     if (was < EVALS.warn && s.leak[x.k] >= EVALS.warn) ev(s, 'leak', x.k); }
   if (s.carry?.length) { for (const c of s.carry) { c.t -= dt; if (c.t <= 1e-6) { s.leak[c.k] = 0; ev(s, 'fresh', c.k); } } s.carry = s.carry.filter(c => c.t > 1e-6); } // a fresh set arrives: only now does its room's leak clear
+  if (s.gradQ?.length && gradWait(s) <= 1e-6) leave(s, s.gradQ.shift()!); // the next graduation ordered leaves once the lab has settled the last one in
   if (s.fresh >= 0) { s.freshT -= dt; if (s.freshT <= 1e-6) { const k = s.fresh; s.fresh = -1; s.freshT = 0; sendSet(s, k); // written and checked: a grader carries it over the road
     const q = s.queue || []; if (q.length) { s.fresh = q.shift()!; s.freshT = EVALS.sec; } } } // and the office starts the next set ordered
   s.hacked = s.hacked.add(prox.sub(real));

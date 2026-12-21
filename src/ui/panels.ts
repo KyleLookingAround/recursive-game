@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, BUY, EVALS, refreshCost, scoreLeak, worstLeak, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, BUY, EVALS, ordered, refreshCost, scoreLeak, worstLeak, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import * as logic from '../sim/logic.ts';
@@ -73,11 +73,13 @@ export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[
    It says what leaves the room and what it gives, with the price; when it can't be pressed, why not, in plain words. */
 export function gradRow(){return '<div class="sec">Graduation</div><button class="up grad" id="gBtn"><div class="l"><div class="t" id="gT"></div><div class="ds" id="gD"></div></div><div class="c" id="gC"></div></button>';}
 function updGrad(k: number,G: Derived){const b=$<HTMLButtonElement>('gBtn');if(!b)return;const g=graduation(s,G)[k];if(!g)return;
-  const tt=g.done?'Graduated: '+g.what:'Graduate: '+g.what,cap=(x: string)=>x.charAt(0).toUpperCase()+x.slice(1)+'.',dd=g.done?(k===GRAD_K.sublab?'A small lab now runs inside this room, on the left of its screen. Tap to look inside.':'Now '+g.where+'.'):cap(g.ready?g.gives:g.why);
+  const tt=g.done?'Graduated: '+g.what:g.queued?'Graduating next: '+g.what:'Graduate: '+g.what,cap=(x: string)=>x.charAt(0).toUpperCase()+x.slice(1)+'.',dd=g.done?(k===GRAD_K.sublab?'A small lab now runs inside this room, on the left of its screen. Tap to look inside.':'Now '+g.where+'.'):cap(g.ready?g.gives:g.why);
+  // a leaked set blocks it (founder review of 21 Dec, 20:00, call 3): the row offers the fresh set in place
+  const fr=g.leak&&!!s.rooms.evals,frOk=fr&&!!canBuy(s,'refresh',k);
   // graduated, the row is a note, not a buy row (round 8): no frame, no price column; Mazes' opens its sub-lab (›)
-  const cc=g.done?(k===GRAD_K.sublab?'<span class="go">›</span>':''):g.ready&&!g.can?'<small>needs</small>$'+fmt(g.cost):'$'+fmt(g.cost);
+  const cc=g.done?(k===GRAD_K.sublab?'<span class="go">›</span>':''):g.queued?'<small>ordered</small>paid':fr?'<small>fresh set</small>'+(ordered(s,k)?'on its way':'$'+fmt(refreshCost(s))):g.ready&&!g.can?'<small>needs</small>$'+fmt(g.cost):(g.later?'<small>after the last</small>':'')+'$'+fmt(g.cost);
   if($('gT').textContent!==tt)$('gT').textContent=tt;if($('gD').textContent!==dd)$('gD').textContent=dd;if($('gC').innerHTML!==cc)$('gC').innerHTML=cc;
-  $('gD').classList.toggle('why',!g.done&&!g.ready);b.disabled=g.done?k!==0:!g.can;b.classList.toggle('ok',g.can);b.classList.toggle('done',g.done);}
+  $('gD').classList.toggle('why',!g.done&&!g.ready);b.disabled=g.done?k!==0:!(g.can||frOk);b.classList.toggle('ok',g.can||frOk);b.classList.toggle('done',g.done);}
 export function openSite(id: string){sheet={type:'site',id};const st=siteK(id)>=0;const t=(st?TK[siteK(id)]:null) as TaskDef;
   show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.':{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Staff work '+Math.round((MORALE-1)*100)+'% better, the researchers steering self-improving rooms included, and tired researchers recover '+TIRED.rest+'× as fast.',hall:'Space for the Machine: one model that does everything.',lounge:'Somewhere for domain experts, who supply grounding.',data:'Every training run eats data. Without a steady supply, training slows to a crawl.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.',evals:'An evals office in the empty building across the road: held-out tests the model has never seen, written fresh and checked by your graders.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
 export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?: number)=>{const key=keyOf(id,k),el=$<HTMLButtonElement>('u_'+key);if(!el)return;const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,d=(k!=null?G.sd[k]:null) as StationDerived;const nm=typeof u.name==='function'?u.name(s):u.name;const n=u.n?u.n(s,x):null,mx=u.max?u.max(s,x):null;
@@ -109,7 +111,7 @@ function updEvals(G: Derived){const pct=(v: number)=>Math.round(v*100)+'%',ks=bu
     const ok=!!canBuy(s,'refresh',k);el.disabled=!ok;el.classList.toggle('ok',ok);}}
 $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;const id=b.id;
   if(b.dataset.u){const [uid,ks]=b.dataset.u.split('@'),k=ks!=null?+ks:undefined;if(buy(s,uid,k)){buzz(10);if(uid==='res')note('hire');if(uid==='graders')note('grader');syncPeople();sheet!.type==='st'?updSheet(derive(s)):openRoom(sheet!.id!);}return;}
-  if(id==='gBtn'&&sheet&&sheet.type==='st'){const k=sheet.k!;if(s.grad&&s.grad[k]){if(k===GRAD_K.sublab){closeSheet();openSub();}}else if(graduate(s,k)){buzz([30,40,60]);closeSheet();}return;}
+  if(id==='gBtn'&&sheet&&sheet.type==='st'){const k=sheet.k!;if(s.grad&&s.grad[k]){if(k===GRAD_K.sublab){closeSheet();openSub();}}else if(graduation(s)[k]?.leak){if(buy(s,'refresh',k)){buzz(10);updSheet(derive(s));}}else if(graduate(s,k)){buzz([30,40,60]);closeSheet();}return;}
   if(id==='aBtn'&&sheet&&sheet.type==='st'){if(doAuto(s,sheet.k!)){buzz([20,30,40]);mon[sheet.k!].flash=1.5;openStation(sheet.k!);}}
   else if(id==='siteBtn'&&sheet&&sheet.type==='site'){const r=sheet.id!;const ok=siteK(r)>=0?build(s,siteK(r)):buildRoom(s,r);if(ok){buzz([20,30,40]);closeSheet();}}
   else if(id==='mBtn'){if(buildMachine(s)){buzz([30,40,60]);closeSheet();}}
@@ -213,4 +215,4 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
 
 // Checks make a room ready to graduate (built, looping at full depth, calm, past the wait after the last one, able to pay) and read its row's state.
 {const W=window as unknown as Record<string, unknown>;if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number,calm=true)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
-  s.calmAt=calm?s.t-GRAD.calm-1:s.t;delete s.gradAt;if(s.c.lt(gradCost(k)*2))s.c=D(gradCost(k)*2);return graduation(s)[k];};}
+  s.calmAt=calm?s.t-GRAD.calm-1:s.t;delete s.gradAt;s.gradQ=[];s.leak[k]=0;if(s.c.lt(gradCost(k)*2))s.c=D(gradCost(k)*2);return graduation(s)[k];};}

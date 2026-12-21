@@ -28,8 +28,11 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on past the ending ("Keep going")
 SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing.ts'
 # the sprint shows one graduation at a time (founder brief 5 of 21 Dec, 12:11): these profiles never graduate two rooms
-# within GRAD_GAP game seconds of each other, on any seed
-GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 180
+# within GRAD_GAP game seconds of each other, on any seed. The founder's review of 21 Dec, 20:00 (call 1) set the gap to a
+# show's length plus a breath, GRAD.gap = 90 s; 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
+# Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the ten rooms first.
+GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
+GRAD_ALL = {'casual': 9, 'active': 10}
 # evals as a decision (founder play review of 21 Dec, 18:11, brief F'): these profiles refresh at least REFRESH_SETS
 # different held-out sets before the Machine, on every seed (not always the same one)
 REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
@@ -137,7 +140,20 @@ def balance(workers=None):
             gs = json.loads(p.stdout)['grads']
             spaced += [f"{prof} {seed}: {a['room']} {a['at'] / 60:.1f} and {b['room']} {b['at'] / 60:.1f} min"
                        for a, b in zip(gs, gs[1:]) if b['at'] - a['at'] < GRAD_GAP]
-    out.append(f'graduations at least {GRAD_GAP // 60} min apart (casual, active): ' + ('ok' if not spaced else
+    short = []
+    for seed in seeds:
+        for prof, need in GRAD_ALL.items():
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            end = r['table']['endedAt']
+            n = len([g for g in r['grads'] if end is not None and g['at'] <= end])
+            if n < need:
+                short.append(f'{prof} {seed}: {n} of {need}')
+    out.append('rooms graduated before Omega (casual 9, active 10): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
+    ok &= not short
+    out.append(f'graduations at least {GRAD_GAP} s apart (casual, active): ' + ('ok' if not spaced else
                f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
     ok &= not spaced
     few = []

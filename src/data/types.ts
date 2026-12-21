@@ -345,7 +345,7 @@ export interface RoomGrad {
   where: string; // where it stands on the map
   gives: string; // what it does
   say: string; // the toast when it arrives
-  depth?: number; // the loop depth it graduates at (default LOOP.max): lower for a room built so late it would leave only at the ending
+  depth?: number; // the most loop depth it needs to graduate (default LOOP.max); gradDepth() also lowers it for a room built late
 }
 /** When a training room's plot opens and what it costs, if not the default (the room before it built, BUILD(k)). */
 export interface RoomOpen {
