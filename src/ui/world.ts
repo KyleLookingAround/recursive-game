@@ -110,6 +110,7 @@ const TOAST_ROOM: [RegExp, string][]=[[/grading office|grader|grading/i,'grading
   [/break room/i,'break'],[/expert lounge|domain expert/i,'lounge'],[/machine hall/i,'hall']];
 let toastText='',toastId: string | null=null;
 function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(!isHint(m))return null;
+  if(subOpen()){toastText=m;toastId=null;return null;} // a hint that shows while the sub-lab is zoomed is news only: it neither moves the camera nor takes taps
   if(m!==toastText){toastText=m;toastId=null;if(!/data hall/i.test(m)){
     let at=-1;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;toastId=v.id;}} // the room named last: "Racks are overheating. Install a chiller in the cooling plant." is about the plant
     if(!toastId)for(const [re,id] of TOAST_ROOM)if(re.test(m)){toastId=id;break;}}}
@@ -177,7 +178,7 @@ function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number
   const inFree=(id: string,y: number)=>{const r=LAY[id];return r.y*TS>=y&&((r.y+r.h)*TS-y)*ts+f.top<=f.bottom;};
   const ok=(y: number,ks: string[],whole: boolean)=>{
     const lk=LABEL.k;for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11*lk:(r.y+r.h)*TS-1,z=(v.site?22:11)*lk,p1=(e-y)*ts+f.top,p0=p1-z*ts;
-      if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar)return false;
+      if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar||p0<0&&p1>0)return false; // nor across the window's top edge, half under the HUD
       if(whole&&((r.y+r.h)*TS-y)*ts+f.top>f.note-4&&(r.y*TS-y)*ts+f.top<f.top)return false;}
     for(const k of ks)if(!inFree(k,y))return false;return true;};
   const seen=V.filter(v=>inFree(v.id,y)).map(v=>v.id);if(keep&&!seen.includes(keep))seen.push(keep);
@@ -187,12 +188,19 @@ function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number
 /** The visible lab's top and bottom in world px (the bench covers the rest). */
 export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
 /* Toasts sit in a slot that covers no control: inside the free window (below the note line, Crunch and the bank
-   chip, clear of their 44 px tap areas; above the zoom pill, the bench button and the open bench), at its top or bottom edge away from the room the
-   camera shows. With a sheet open, just above the sheet, so its header stays readable (Round 6 finding 5). */
-function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('lab').getBoundingClientRect();let low=false;
-  const below=(id: string)=>{const r=LAY[id];return !!r&&(r.y+r.h/2)*TS>cam.y+(free.top+free.bottom)/2/cam.s;};
-  const tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
-  if(tgt)low=below(tgt);else{for(const id in buildFx)if(below(id))low=true;for(let k=0;k<mon.length;k++)if(mon[k].flash>0&&below(siteId(k)))low=true;}
+   chip, clear of their 44 px tap areas; above the zoom pill, the bench button and the open bench). The top edge by
+   default, under the note line where news is read, so a hint that takes taps leaves the middle and the bottom of the
+   lab to the player's taps; the bottom edge when the room the camera shows (or one announcing itself) would be more
+   under the top slot than under the bottom one. With a sheet open, just above the sheet, so its header stays readable
+   (Round 6 finding 5). */
+function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('lab').getBoundingClientRect();let low=true;
+  const th=toastEl.offsetHeight+8,a0=free.top+8-4,b1=free.bottom+4; // the two slots, in CSS px from the window's top, with a little margin
+  const under=(id: string,y0: number,y1: number)=>{const r=LAY[id];if(!r)return 0;const t=(r.y*TS-cam.y)*cam.s,b=((r.y+r.h)*TS-cam.y)*cam.s;return Math.max(0,Math.min(b,y1)-Math.max(t,y0));};
+  const ids: string[]=[],tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
+  if(tgt)ids.push(tgt);else{for(const id in buildFx)ids.push(id);for(let k=0;k<mon.length;k++)if(mon[k].flash>0)ids.push(siteId(k));}
+  let up=0,dn=0;for(const id of ids){up+=under(id,a0,a0+th);dn+=under(id,b1-th,b1);}
+  if(subOpen())low=false; // the sub-lab's back button sits at the window's top
+  else low=up<=dn;
   const sh=$('modal').classList.contains('show')?Math.round($('sheet').getBoundingClientRect().top):0;
   const key=W+','+Hv+','+low+','+Math.round(lab.top)+','+free.top+','+free.bottom+','+sh;if(key===toastKey)return;toastKey=key;const t=toastEl;
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
@@ -212,7 +220,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const hr=toastRoom(V);
   if(hr!==tapId){tapId=hr;toastEl.classList.toggle('go',!!hr);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;}fitCover=benchCover;
-  if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
+  if(subOpen()){} // the camera holds while the sub-lab is zoomed, so closing it comes back to where it was
+  else if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}

@@ -341,6 +341,16 @@ async def overlays(browser, saves):
                 if hidden(r, occ): continue
                 out += [f'overlays: {name} (bench {"open" if bench else "closed"}): {m}' for m in clear_of(r, occ, f'"{t}"')]
                 if name in EARLY: small[name] = min(small.get(name, 99), px)
+            if bench and name in ('save90m', 'save200m'):  # a hint's look keeps every name clear too (Round 6: the slip hint's look cut the top row)
+                for room in ('grading office', 'cooling plant', 'power room'):
+                    await p.ev("(r)=>__hint('Test hint: act in the '+r+'.')", room)
+                    for _ in range(40):  # it may wait behind a hint already up
+                        if await p.ev("(r)=>document.getElementById('toast').textContent.includes(r)", room): break
+                        await p.step(10)
+                    await p.step(120)  # the camera has settled on the look, the toast still up
+                    occ = await p.ev(OVERLAYS)
+                    for t, r, px in await labels(p):
+                        if not hidden(r, occ): out += [f'overlays: {name} (bench open, {room} hint): {m}' for m in clear_of(r, occ, f'"{t}"')]
             await p.ctx.close()
     for name, px in small.items():
         if px < MIN_LABEL_PX: out.append(f'overlays: {name}: room names are {px:.1f} px on screen (at least {MIN_LABEL_PX})')
@@ -719,15 +729,27 @@ async def fullscreen(browser, saves):
     """The map fills the screen, and a touch in the lab's clear window reaches the map, not an overlay."""
     out = []
     p = await open_page(browser, None, saves[90], False)
-    r = await p.ev(r"""()=>{const c=document.getElementById('lc').getBoundingClientRect(),l=document.getElementById('lab').getBoundingClientRect();
-      const hits=[];for(const [fx,fy] of [[.3,.4],[.5,.6],[.4,.85]]){const e=document.elementFromPoint(l.left+l.width*fx,l.top+l.height*fy);hits.push(e?e.id||e.className:null)}
-      return {c:[c.left,c.top,c.width,c.height],w:innerWidth,h:innerHeight,hits}}""")
+    r = await p.ev(HITS)
     if r['c'] != [0, 0, r['w'], r['h']]: out.append(f"fullscreen: the map canvas is {r['c']}, not the whole screen")
     for h in r['hits']:
         if h != 'lc': out.append(f'fullscreen: a touch in the lab window lands on {h!r}, not the map')
+    # a hint toast that takes taps keeps to the window's edge, off the middle and the bottom of the lab (Round 6)
+    await p.ev("()=>__hint('Test hint: act in the grading office.')")
+    for _ in range(40):
+        if await p.ev("()=>document.getElementById('toast').textContent.includes('Test hint')"): break
+        await p.step(10)
+    await p.step(60)
+    if not await p.ev("()=>document.getElementById('toast').classList.contains('go')"): out.append('fullscreen: the test hint is not a button')
+    for h in (await p.ev(HITS))['hits']:
+        if h != 'lc': out.append(f'fullscreen: with a hint up, a touch in the lab window lands on {h!r}, not the map')
     await p.ctx.close()
     print('ui fullscr   ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
+
+
+HITS = r"""()=>{const c=document.getElementById('lc').getBoundingClientRect(),l=document.getElementById('lab').getBoundingClientRect();
+      const hits=[];for(const [fx,fy] of [[.3,.4],[.5,.6],[.4,.85]]){const e=document.elementFromPoint(l.left+l.width*fx,l.top+l.height*fy);hits.push(e?e.id||e.className:null)}
+      return {c:[c.left,c.top,c.width,c.height],w:innerWidth,h:innerHeight,hits}}"""
 
 
 async def trains(browser, saves):
@@ -1067,6 +1089,12 @@ async def grad_zoom(browser, saves):
         if not any(x['t'] == 'capability' for x in inner): out.append(f'{where}: the sub-lab view does not show its numbers')
         out += [f'{where}: {m}' for m in sorted(set(canvas_problems(inner)))]
         out += [f'{where}: {m}' for m in await p.ev(TAPS, ['subBack'])]
+        # a hint naming a room while zoomed is news only: no camera move, no tap taken from the back button
+        await p.ev("()=>__hint('Racks are overheating. Install a chiller in the cooling plant.')"); await p.step(330)
+        if await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('cooling plant')}"):
+            if await p.ev("()=>document.getElementById('toast').classList.contains('go')"): out.append(f'{where}: a hint toast takes taps while the sub-lab is zoomed')
+            out += [f'{where}: with a hint up: {m}' for m in await p.ev(TAPS, ['subBack'])]
+        else: out.append(f'{where}: the test hint did not show while zoomed')
         out += [f'{where}: {m}' for m in await p.ev(CLIP, ['.lab'])]
         out += [f'{where}: open: {d}' for d in diff(boxes, await p.ev(BOXES))]
         # out by the back button, and in again and out by a tap on the map
