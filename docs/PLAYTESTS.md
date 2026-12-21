@@ -8,7 +8,7 @@ Three commands cover the repeatable jobs:
 
 | Command | What it does |
 |---|---|
-| `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background. |
+| `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background, or for a long session use `npm run build && tools/playtest/serve.sh` (below). |
 | `npm run golden` | Builds and compares the golden screens with `tests/golden/` (report: `tests/out/golden.html`). `npm run golden -- --accept` takes the new renders, only for intended changes, after looking at them. Use the pinned browser for a fair comparison: `CHROME=$(tools/chrome.sh) npm run golden`. |
 | `npm run balance` | The pacing check on seeds 1 to 3 against `docs/BALANCE.md`, then every scenario in `tools/balance/scenarios/` (EXPLOIT marks a failed guard). |
 
@@ -25,6 +25,8 @@ print(await status())
 await pg.screenshot(path='tests/out/shot.png')
 PY
 ```
+
+**Long sessions.** A background command is stopped at its time limit (30 minutes by default), and `npm run playtest &` goes with it. `tools/playtest/serve.sh` starts the server detached instead (`setsid nohup`, output in `tools/playtest/cmd/srv.log`) and returns once the page is up; `tools/playtest/serve.sh stop` stops only that server (the process in `cmd/srv.pid`). The server copies the game's save to `cmd/last-save.json` every 10 s and when stopped, and `serve.sh --resume` starts from it. If the server has stopped anyway, `run.sh` restarts it from that save before sending the snippet (it says so), and a snippet cut off mid-run prints `SERVER STOPPED` at once instead of waiting 10 minutes for `TIMEOUT`. A plain `serve.sh` (or `npm run playtest`) is a new session: it starts a fresh game and drops the old save. Check, after any change to the server: play a minute, `serve.sh stop`, then a snippet printing `__g().s.t` restarts it and prints the same clock, give or take the 5 s between the game's saves.
 
 The helpers (`tools/playtest/helpers.py`):
 
