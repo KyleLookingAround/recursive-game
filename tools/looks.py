@@ -3,8 +3,12 @@
 
 Usage:  python3 tools/looks.py shoot before            every look into tests/out/looks/before/ (renders dist/: build first)
         python3 tools/looks.py shoot after 90 rain     only the looks whose name contains one of these words
+        python3 tools/looks.py shoot before --page old.html   render another build's page instead of dist/
         python3 tools/looks.py sheet before after      contact sheet of the pairs: tests/out/looks/before-after.png
         python3 tools/looks.py pair before after 90-home docs/playtests/img/x.png   one pair, phone size, as a small PNG
+
+        python3 tools/looks.py strip before after out.png 12-home 90-home 200-home   the map alone, a row a look, to show on a phone
+        python3 tools/looks.py stack before after out.png 200-home   before above after at a phone's width
 
 Seeded saves on golden.py's virtual clock, so the same look is the same moment in both builds. A save is made once
 per rules version (tests/out/looks/saves/); delete that folder after a change to the rules or the save version.
@@ -55,7 +59,7 @@ def saves(mins):
         out[m] = open(f).read()
     return out
 
-async def shoot(tag, only):
+async def shoot(tag, only, page=None):
     from playwright.async_api import async_playwright
     names = [n for n in LOOKS if not only or any(o in n for o in only)]
     sv = saves({LOOKS[n][0] for n in names if LOOKS[n][0] is not None})
@@ -69,7 +73,7 @@ async def shoot(tag, only):
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
             await ctx.add_init_script(CLOCK % {'seed': 1, 't0': ms(clock), 'save': save})
             pg = await ctx.new_page(); errors = []; watch_errors(pg, errors)
-            await pg.goto(page_file()); await pg.evaluate("()=>document.fonts.ready"); await pg.evaluate("()=>__step(2,1000/60)")
+            await pg.goto('file://' + os.path.abspath(page) if page else page_file()); await pg.evaluate("()=>document.fonts.ready"); await pg.evaluate("()=>__step(2,1000/60)")
             if action: await pg.evaluate("()=>{" + action.replace('closeBench', "if(__g().ui.open)document.getElementById('bhd').click()") + "}")
             await pg.evaluate("()=>__step(240,1000/60)")
             await pg.screenshot(path=os.path.join(d, n + '.png'), animations='disabled', caret='hide')
@@ -77,12 +81,17 @@ async def shoot(tag, only):
             await ctx.close()
         await b.close()
 
+def small(im, path):
+    """A palette PNG that keeps the few blues and greens (a plain median cut turns them grey)."""
+    from PIL import Image
+    im.quantize(256, Image.Quantize.MAXCOVERAGE, kmeans=2, dither=Image.Dither.NONE).save(path, optimize=True)
+
 def pair(a, b, name, path, w=390):
     from PIL import Image, ImageDraw
     ims = [Image.open(os.path.join(OUT, t, name + '.png')).convert('RGB') for t in (a, b)]
     h = round(ims[0].height * w / ims[0].width); out = Image.new('RGB', (2 * w + 8, h), (244, 245, 246))
     for i, im in enumerate(ims): out.paste(im.resize((w, h), Image.LANCZOS), (i * (w + 8), 0))
-    out.quantize(200).save(path, optimize=True) if path else None
+    if path: small(out, path)
     return out
 
 def sheet(a, b):
@@ -93,9 +102,36 @@ def sheet(a, b):
     for i, im in enumerate(ps): out.paste(im, ((i % cols) * (w + 20), i // cols * (h + 20)))
     path = os.path.join(OUT, f'{a}-{b}.png'); out.save(path); print(path)
 
+def strip(a, b, path, *names):
+    """Before and after in two columns, the map only (no HUD), labelled, one row a look."""
+    from PIL import Image, ImageDraw, ImageFont
+    w, top, bot = 385, 205, 775; h = round((bot - top) * w / 390)
+    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 20)
+    out = Image.new('RGB', (2 * w + 10, 40 + len(names) * (h + 40)), (16, 18, 20)); d = ImageDraw.Draw(out)
+    d.text((w / 2, 20), 'before', (140, 142, 145), font, 'mm'); d.text((w * 1.5 + 10, 20), 'after', (237, 115, 31), font, 'mm')
+    for i, n in enumerate(names):
+        y = 40 + i * (h + 40); d.text((w + 5, y + 18), n.split('-')[0] + ' minutes', (244, 245, 246), font, 'mm')
+        for j, t in enumerate((a, b)):
+            im = Image.open(os.path.join(OUT, t, n + '.png')).convert('RGB'); out.paste(im.crop((0, top * 2, 780, bot * 2)).resize((w, h), Image.LANCZOS), (j * (w + 10), y + 36))
+    small(out, path)
+
+def stack(a, b, path, name, top='262', bottom='640'):
+    """Before above after at a phone's full width: the one image to show the owner. top, bottom: the crop in CSS px."""
+    from PIL import Image, ImageDraw, ImageFont
+    y0, y1 = int(top) * 2, int(bottom) * 2; h = y1 - y0; font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 30)
+    out = Image.new('RGB', (780, 2 * (h + 60)), (16, 18, 20)); d = ImageDraw.Draw(out)
+    for i, (t, col) in enumerate(((a, (140, 142, 145)), (b, (237, 115, 31)))):
+        d.text((390, i * (h + 60) + 30), ('before', 'after')[i], col, font, 'mm')
+        out.paste(Image.open(os.path.join(OUT, t, name + '.png')).convert('RGB').crop((0, y0, 780, y1)), (0, i * (h + 60) + 60))
+    small(out, path)
+
 if __name__ == '__main__':
     cmd, *r = sys.argv[1:] or ['']
-    if cmd == 'shoot' and r: asyncio.run(shoot(r[0], r[1:]))
+    page = r.pop(r.index('--page') + 1) if '--page' in r else None
+    r = [x for x in r if x != '--page']
+    if cmd == 'shoot' and r: asyncio.run(shoot(r[0], r[1:], page))
+    elif cmd == 'stack' and len(r) in (4, 6): stack(*r)
+    elif cmd == 'strip' and len(r) > 3: strip(*r)
     elif cmd == 'sheet' and len(r) == 2: sheet(*r)
     elif cmd == 'pair' and len(r) == 4: pair(*r)
     else: sys.exit(__doc__)
