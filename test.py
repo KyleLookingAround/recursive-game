@@ -232,6 +232,62 @@ async def banked(browser, url, save):
     return not errors
 
 
+async def stats_rows(browser, url, save):
+    """Stats shows the record beside its honest limits and how tired the researchers are (R4.3); a number past its
+    limit is in the bad colour."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    rows = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.tired=200;s.crunches=3;openRoom('office');document.getElementById('statsBtn').click();
+      const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=[td[1].textContent,td[1].style.color];}return o}""")
+    for label, bad in (('Audits', False), ('Crunches', True), ('Cheats caught', False), ('Cheats passed', False), ('Honesty so far', None), ('Researchers', True)):
+        if label not in rows:
+            errors.append(f'no "{label}" row')
+        elif bad is not None and bool(rows[label][1]) != bad:
+            errors.append(f'"{label}" {rows[label][0]} is {"not " if bad else ""}in the bad colour')
+    if 'Researchers' in rows and not rows['Researchers'][0].startswith('tired'):
+        errors.append('tired researchers read "' + rows['Researchers'][0] + '"')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(dict.fromkeys(errors))
+    print(f'stats      the record beside its limits, tiredness  {status}')
+    return not errors
+
+
+async def honest_end(browser, url, save):
+    """Past the ending the list ends honestly (founder brief 5): on the 600 min keep-going save no upgrade row on any
+    sheet offers a buy worth ×1, and the Machine's sheet folds the complete ones into one quiet line."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    folded = False
+    for rid in await page.evaluate("()=>visibleRooms().filter(v=>!v.site).map(v=>v.id)"):
+        await page.evaluate(f"()=>openRoom('{rid}')")
+        await page.wait_for_timeout(60)
+        errors += await page.evaluate("()=>[...document.querySelectorAll('#sheet .up')].map(b=>b.innerText.replace(/\\n/g,' '))"
+                                      ".filter(t=>/×1(\\.0+)?\\./.test(t)).map(t=>'"+rid+": '+t.slice(0,60))")
+        folded |= await page.evaluate("()=>!!document.getElementById('upDone')")
+        await page.evaluate("()=>closeSheet()")
+    if not folded:
+        errors.append('no sheet folds its complete upgrades into one line')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(dict.fromkeys(errors))
+    print(f'honest end no row past the ending offers a ×1 buy  {status}')
+    return not errors
+
+
 async def prices(browser, url, save):
     """The playtest shopper (tools/playtest/helpers.py) reads every price the game prints: fmt() at every power of
     ten up to 1e40 and past 1e308 reads back within 1%, and every button on every sheet of a late save parses."""
@@ -394,10 +450,13 @@ async def main():
             ok &= await check(browser, url, f'save{m}m', save=save)
             if m in (200, '600k'):
                 ok &= await prices(browser, url, save)
+            if m == '600k':
+                ok &= await honest_end(browser, url, save)
             if m == 90:
                 ok &= await save_codes(browser, url, save)
                 ok &= await banked(browser, url, save)
                 ok &= await caught(browser, url, save)
+                ok &= await stats_rows(browser, url, save)
         ok &= await offline(browser)
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)

@@ -57,15 +57,17 @@ The rule (`lv()` in `src/sim/logic.ts`): the Machine levels and era buildings he
 
 That alone still left capability gaining several orders of magnitude a minute (seed 1 casual at 1e1815 by 600 min), too fast to read. So each order of magnitude past the ending also takes longer than the last (`pastSlow()`): progress is ×(L_end / L), where L is log10 of the lab's capability and L_end its value at the ending. Twice the digits, half the speed. The digits then grow roughly like the square root of time, and buying still speeds them up. Nothing before the ending changes.
 
-**Guard (test.py --sims):** `node src/sim/sim.ts --keep-going --seed N` plays every profile on past the ending to 600 min on seeds 1 to 3 and fails if any number in the state or in `derive()` is NaN or infinite. The page smoke test also loads a 600-minute keep-going save (`node src/sim/state.ts 600 --keep-going`), lets it tick and checks the same, and `tests/saves/v12-600m-keepgoing.json` does it in Node. Where the profiles stand at 600 min (seed 1; not targets, the shoppers buy at most 150 things per visit, so the frequent shoppers buy far more):
+The list ends honestly (founder brief 5, 21 Dec; `complete()` in `src/sim/logic.ts`): once the next Machine level or era building would add under ×1.01 (its biggest effect, `PAST_X`, to the power of the step in `lv()`), it is complete and no longer for sale. The Machine's sheet folds the complete ones into one dim line ("Complete: the Machine, chip fabs, … Capability keeps climbing on its own."), and a row that is still for sale says what the next adds to two decimals (`×1.03`, never a bare `×1`). The Machine completes about 85 levels past its count at the ending, reverse entropy about 160. Capability keeps climbing through the rooms and `pastSlow()`; nothing new is offered until a real next layer (`docs/ideas/GROWTH.md`) has a plan.
+
+**Guard (test.py --sims):** `node src/sim/sim.ts --keep-going --seed N` plays every profile on past the ending to 600 min on seeds 1 to 3 and fails if any number in the state or in `derive()` is NaN or infinite. The page smoke test also loads a 600-minute keep-going save (`node src/sim/state.ts 600 --keep-going`), lets it tick and checks the same, and `tests/saves/v12-600m-keepgoing.json` does it in Node. `tests/complete.test.ts` fails if that save offers a purchase worth under ×1.01, and `test.py` (`honest end`) fails if any sheet on the 600-minute save shows a row worth ×1. Where the profiles stand at 600 min (seed 1; not targets. The shoppers buy at most 150 things per visit, so the frequent shoppers reach complete on everything and then only rooms and `pastSlow()` move them; every profile ends with the Machine at 94 to 102 levels):
 
 | Profile | Ending | Capability at 600 min | Money |
 |---|---|---|---|
-| idle | 303 | 1.6e204 | 5.1e181 |
-| casual | 265 | 1.1e334 | 2.2e294 |
-| active | 218 | 8.4e1347 | 1.1e1161 |
-| cheater | 214 | 2.5e508 | 2.3e443 |
-| careless | 229 | 5.0e1091 | 3.3e942 |
+| idle | 304 | 1.8e203 | 1.7e181 |
+| casual | 262 | 8.3e345 | 2.7e304 |
+| active | 210 | 2.0e847 | 5.2e732 |
+| cheater | 244 | 3.8e374 | 3.2e328 |
+| careless | 222 | 3.4e716 | 1.7e621 |
 
 ## Reveals
 

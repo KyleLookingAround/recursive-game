@@ -1,6 +1,6 @@
 # Past the ending: end the list honestly (proposal, round 5 item 7)
 
-Founder brief 5 (21 Dec): no new goal past the ending; end the list honestly. A proposal for the balance stream, not started.
+Founder brief 5 (21 Dec): no new goal past the ending; end the list honestly. Done (21 Dec): `complete()` in `src/sim/logic.ts`, guarded by `tests/complete.test.ts` and `honest end` in `test.py`. The Machine and era buildings use their biggest effect per level (`PAST_X`), and rows still for sale show two decimals.
 
 ## What the player sees now
 
