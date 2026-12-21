@@ -71,3 +71,15 @@ test('the Mazes sub-lab improves itself and feeds Mazes', () => {
   const T0 = s.st[0].T, sub0 = s.subT; for (let i = 0; i < 600; i++) { L.tick(s, 0.1); s.events.length = 0; }
   assert.ok(s.subT.gt(sub0), 'the sub-lab grows'); assert.ok(L.derive(s).sub.up.gt(0) && s.st[0].T.gt(T0));
 });
+
+test('after the Machine a room ready to graduate is named on the note line, in its turn (round 9, finding 4)', () => {
+  const names = L.ROOM_DEFS.map((r, k) => 'Room' + k);
+  const s = lab(); s.machine = 1; assert.ok(L.graduate(s, 0));
+  // the next room can be ordered while the lab settles the last one in (it waits in s.gradQ), so it is named at once; an ordered room is not
+  const g = L.nextGoal(s, names); assert.ok(g && /^Next goal: graduate Room1, \$/.test(g), String(g));
+  assert.ok(L.graduate(s, 1)); assert.deepStrictEqual(s.gradQ, [1]); assert.ok(!/Room[01],/.test(L.nextGoal(s, names) || ''), 'neither the settling room nor the ordered one: ' + L.nextGoal(s, names));
+  const at: Record<string, number> = {}, list = L.shortages(s, L.derive(s), names);
+  assert.ok(list.some(x => x.kind === 'goal'), 'the goal is on the list, whatever else is short: ' + list.map(x => x.kind));
+  let seen = 0; for (let t = 0; t < 900; t++) if (L.nextHint(list, at, s.t + t)?.kind === 'goal') seen++;
+  assert.ok(seen >= 3, 'named every ' + L.SLIP.every + ' s: ' + seen + ' times in 15 min');
+});

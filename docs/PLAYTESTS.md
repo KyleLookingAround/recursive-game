@@ -382,3 +382,16 @@ Round 9 saw a data-starved player at 15.6 min with no data gauge: the archive's 
 
 ![Out of data inside the reveal gap: gauge, plot, then the hint](playtests/img/briefO-data-starved.png)
 ![The 16 and 20 minute labs](playtests/img/briefO-16-20min.png)
+
+### Round 9 must-fixes 1, 3 and 4, with brief N (21 Dec 2026)
+
+Scripted shots at 390×844 on the 190 and 240 minute saves (seed 1), bench open.
+
+- The leak hint, whose toast now leads across the road: a tap opens the office's sheet with the camera on the office, and it is whole in view when the sheet closes. The edge badge says "leak" while a set is past half read. In the `state.ts` run from 140 minutes to the Machine without refreshing, the leak hint showed 4 times and no line more than 4 (the judging line used to hold the note line).
+- The judging advice at $400B names a verifier, not a $2.75K grader.
+- An evals row keeps 95 px whether or not it says "worst": "Protein folding · 100% leaked · worst" fits on one line.
+- Graduating Mazes or Circuits with the bench open: the camera goes to the sub-lab or the fab for the show (the fab is off the lab's west wall), then home. A hint toast up when the show starts goes, so it never sits on the show. After the Machine the note line says "Next goal: graduate Mazes, $10.0B".
+
+![The leak hint, its tap, and the office](playtests/img/round9fix-leak.png)
+![A graduation with the bench open: before, during, after](playtests/img/round9fix-grad.png)
+![An evals row with "worst" on one line](playtests/img/round9fix-evals-row.png)
