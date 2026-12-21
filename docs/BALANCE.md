@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 240 | 295 | honest |
-| idle | 2 | 240 | 322 | honest |
-| idle | 3 | 240 | 294 | honest |
-| casual | 1 | 200 | 267 | honest |
-| casual | 2 | 200 | 273 | honest |
-| casual | 3 | 190 | 257 | honest |
-| active | 1 | 158 | 214 | honest |
-| active | 2 | 158 | 214 | honest |
-| active | 3 | 157 | 209 | honest |
-| cheater | 1 | 200 | 247 | fooled |
-| cheater | 2 | 200 | 246 | fooled |
-| cheater | 3 | 195 | 244 | fooled |
-| careless | 1 | 174 | 233 | fooled |
-| careless | 2 | 172 | 230 | fooled |
-| careless | 3 | 172 | 230 | fooled |
+| idle | 1 | 280 | 327 | honest |
+| idle | 2 | 280 | 351 | honest |
+| idle | 3 | 280 | 327 | honest |
+| casual | 1 | 230 | 295 | honest |
+| casual | 2 | 230 | 306 | honest |
+| casual | 3 | 220 | 285 | honest |
+| active | 1 | 183 | 235 | honest |
+| active | 2 | 183 | 235 | honest |
+| active | 3 | 181 | 230 | honest |
+| cheater | 1 | 220 | 266 | fooled |
+| cheater | 2 | 220 | 265 | fooled |
+| cheater | 3 | 215 | 262 | fooled |
+| careless | 1 | 199 | 257 | fooled |
+| careless | 2 | 196 | 254 | fooled |
+| careless | 3 | 197 | 255 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -47,23 +47,23 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 `test.py --sims` checks every time here at the same ±10% as the table above (a time that never comes fails too). It is the guard that a later act leaves the ones before it where they are. Act II can end before Act I (the careless player automates Mazes before building the third room), and Act IV ends at a shopping visit, with the Machine a visit or more later while its price is saved for. The acts are milestones, not a strict order. Times come in steps of a profile's shopping visit (idle 20 min, casual 10), so a small rule change can move a whole step.
 
 <!-- acts: start -->
-| Profile | Seed | Act I | Act II | Act III | Machine |
-|---|---|---|---|---|---|
-| idle | 1 | 20.0 | 40.0 | 240.0 | 240.0 |
-| idle | 2 | 20.0 | 20.0 | 240.0 | 240.0 |
-| idle | 3 | 20.0 | 40.0 | 240.0 | 240.0 |
-| casual | 1 | 20.0 | 20.0 | 200.0 | 200.0 |
-| casual | 2 | 10.0 | 10.0 | 200.0 | 200.0 |
-| casual | 3 | 10.0 | 20.0 | 190.0 | 190.0 |
-| active | 1 | 9.5 | 10.5 | 156.5 | 157.5 |
-| active | 2 | 9.5 | 10.5 | 156.5 | 158.0 |
-| active | 3 | 9.5 | 12.5 | 155.5 | 156.5 |
-| cheater | 1 | 15.0 | 15.0 | 195.0 | 200.0 |
-| cheater | 2 | 15.0 | 15.0 | 195.0 | 200.0 |
-| cheater | 3 | 10.0 | 15.0 | 195.0 | 195.0 |
-| careless | 1 | 12.0 | 11.0 | 173.0 | 174.0 |
-| careless | 2 | 11.0 | 11.0 | 170.0 | 172.0 |
-| careless | 3 | 10.0 | 11.0 | 171.0 | 172.0 |
+| Profile | Seed | Act I | Act II | Act III | Act IV | Machine |
+|---|---|---|---|---|---|---|
+| idle | 1 | 20.0 | 40.0 | 240.0 | 280.0 | 280.0 |
+| idle | 2 | 20.0 | 20.0 | 240.0 | 280.0 | 280.0 |
+| idle | 3 | 20.0 | 40.0 | 240.0 | 280.0 | 280.0 |
+| casual | 1 | 20.0 | 20.0 | 200.0 | 220.0 | 230.0 |
+| casual | 2 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
+| casual | 3 | 10.0 | 20.0 | 190.0 | 210.0 | 220.0 |
+| active | 1 | 9.5 | 10.5 | 156.5 | 163.5 | 182.5 |
+| active | 2 | 9.5 | 10.5 | 156.5 | 161.5 | 182.5 |
+| active | 3 | 9.5 | 12.5 | 155.5 | 161.5 | 180.5 |
+| cheater | 1 | 15.0 | 15.0 | 195.0 | 215.0 | 220.0 |
+| cheater | 2 | 15.0 | 15.0 | 195.0 | 210.0 | 220.0 |
+| cheater | 3 | 10.0 | 15.0 | 195.0 | 210.0 | 215.0 |
+| careless | 1 | 12.0 | 11.0 | 173.0 | 180.0 | 199.0 |
+| careless | 2 | 11.0 | 11.0 | 170.0 | 178.0 | 196.0 |
+| careless | 3 | 10.0 | 11.0 | 171.0 | 178.0 | 197.0 |
 <!-- acts: end -->
 
 ## Profiles
