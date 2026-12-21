@@ -200,7 +200,7 @@ export const trainingRoom = obj<TrainingRoomDef>({
   task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), leak: opt(num), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
   rank: opt(num), act: opt(int),
 });
-const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int) });
+const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int), early: req(int) });
 const facility = obj<FacilityPlot>({ id: req(str), plot: req(plot) });
 const roomsFile = obj<RoomsFile>({ file: req(str), version: req(int), comment: opt(str), machine: req(machineDef), rooms: req(arr(trainingRoom)), facilities: req(arr(facility)) });
 
@@ -349,7 +349,9 @@ export const derivedAct = (k: number) => k < 3 ? 1 : k < 6 ? 2 : 3;
  *  it, `built` no more than the rooms after Act III, and a price above 0. */
 export function machineRules(m: MachineDef, rooms: TrainingRoomDef[]): string[] {
   const out: string[] = [], act = (r: TrainingRoomDef, k: number) => r.act ?? derivedAct(k);
-  const can = rooms.filter(r => r.open?.counts !== false && !r.open?.machine).length, late = rooms.filter((r, k) => act(r, k) > 3).length;
+  const counts = (r: TrainingRoomDef) => r.open?.counts !== false && !r.open?.machine, old = rooms.filter((r, k) => counts(r) && act(r, k) <= 3).length;
+  const can = Math.min(m.early, old) + rooms.filter((r, k) => counts(r) && act(r, k) > 3).length, late = rooms.filter((r, k) => act(r, k) > 3).length;
+  if (!(m.early >= 1 && m.early <= old)) out.push(`rooms machine: early must be 1 to ${old} (the rooms of Acts I to III that count)`);
   if (!(m.need >= 1 && m.need <= can)) out.push(`rooms machine: need must be 1 to ${can} (the rooms that count and can loop before the Machine)`);
   if (!(m.built >= 0 && m.built <= late)) out.push(`rooms machine: built must be 0 to ${late} (the rooms after Act III)`);
   if (!(m.cost > 0 && Number.isFinite(m.cost))) out.push('rooms machine: cost must be above 0');

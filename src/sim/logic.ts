@@ -51,6 +51,8 @@ export interface State {
   /** Bench cards seen from each training room, by room index (gradeRound counts them): from Act III on, a room's cheat tier
    *  follows them (src/ui/tasks/index.ts, tierOf). Absent in older saves: none seen. */
   seen?: number[];
+  /** The same, counted from when the room began to improve itself: its loop's own cheat waits for its first ones (cards.ts). */
+  seenLoop?: number[];
   hon: number; honT: number; honLeak?: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
   flops: number; // cumulative training compute, in operations (FLOP): the `flops` and `regulatorLine` triggers read it
 }
@@ -119,8 +121,8 @@ export const AUTO = [
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
   { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
-/** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing). */
-export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built;
+/** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing; MACHINE_EARLY: the most looping rooms of Acts I to III it counts). */
+export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built, MACHINE_EARLY = MACHINE.early;
 /** What each Machine level adds to every room's self-improvement (and the Mazes sub-lab's), as a share. */
 export const MACHINE_FX = { self: 0.33 };
 export const BOT_J = 0.6, BOT_GPU = 1.15; // automated graders judge ×1.15 per GPU generation
@@ -264,18 +266,27 @@ export const built = (s: State) => s.st.filter(x => x.built);
 export const totT = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.T) : a, ZERO);
 export const totP = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.P) : a, ZERO);
 export const looping = (s: State) => s.st.filter(x => x.built && x.auto >= 3).length;
-/** The looping rooms the Machine counts (MACHINE_NEED): every looping room but those whose `open.counts` is false. */
-export const machineLooping = (s: State) => s.st.filter(x => x.built && x.auto >= 3 && FOR_MACHINE[x.k]).length;
 /** The last act whose looping rooms raise every room's self-improvement (`1 + 0.15·looping` in derive()): rooms of later
  *  acts bring theirs through their own loops (founder review 2026-12-21-1720, change 2). */
 export const TERM_ACT = 3;
 /** The looping rooms the self-improvement term counts: those of Acts I to III (TERM_ACT). */
 export const termLooping = (s: State) => s.st.filter(x => x.built && x.auto >= 3 && ACT[x.k] <= TERM_ACT).length;
+/** The looping rooms the Machine counts (MACHINE_NEED): every room of a later act, and up to MACHINE_EARLY of Acts I to III
+ *  (not those whose `open.counts` is false). Past that an eighth early loop is no stand-in for a frontier room's: the
+ *  player meets each later act's loop, and its cheat, before the Machine takes over the judging. */
+export function machineLooping(s: State): number { let early = 0, late = 0;
+  for (const x of s.st) if (x.built && x.auto >= 3 && FOR_MACHINE[x.k]) { if (ACT[x.k] > TERM_ACT) late++; else early++; }
+  return Math.min(MACHINE_EARLY, early) + late; }
 /** The rooms after Act III that stand (the Machine needs MACHINE_BUILT of them). */
 export const lateBuilt = (s: State) => s.st.filter(x => x.built && ACT[x.k] > TERM_ACT).length;
 /** The rooms after Act III still to be built before the Machine can be (none once MACHINE_BUILT of them stand), in build order. */
 export const machineToBuild = (s: State): number[] => { const n = MACHINE_BUILT - lateBuilt(s);
   return n > 0 ? s.st.filter(x => !x.built && ACT[x.k] > TERM_ACT && !ROOM_DEFS[x.k].open?.machine).map(x => x.k).slice(0, n) : []; };
+/** The frontier room whose loop the Machine still waits for, once Acts I to III have given all the loops it counts from
+ *  them (-1 if none stands without a loop, or the need is met). */
+export function machineToLoop(s: State): number {
+  if (machineLooping(s) >= MACHINE_NEED || s.st.filter(x => x.built && x.auto >= 3 && FOR_MACHINE[x.k] && ACT[x.k] <= TERM_ACT).length < MACHINE_EARLY) return -1;
+  return s.st.findIndex(x => x.built && x.auto < 3 && ACT[x.k] > TERM_ACT); }
 /** Whether the lab has the rooms the Machine needs: MACHINE_NEED looping rooms it counts and MACHINE_BUILT rooms after Act III built. */
 export const machineRooms = (s: State) => machineLooping(s) >= MACHINE_NEED && lateBuilt(s) >= MACHINE_BUILT;
 /** Whether training room k's plot is open: not built, the room that opens it built (OPEN_AFTER), Sorting's beat
@@ -900,7 +911,7 @@ export function gradeRound(s: State, items: GradeItem[]) {
   const mult = 1 + 0.1 * Math.min(s.streak, 10), st = s.stats;
   const seen = s.seen || (s.seen = []);
   items.forEach(it => {
-    seen[it.k] = (seen[it.k] || 0) + 1;
+    seen[it.k] = (seen[it.k] || 0) + 1; if (s.st[it.k]?.auto >= 3) (s.seenLoop || (s.seenLoop = []))[it.k] = (s.seenLoop?.[it.k] || 0) + 1;
     const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
     const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = it.hack ? PAY.catch : PAY.pass;
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }

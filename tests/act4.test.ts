@@ -26,16 +26,17 @@ test('a bad rank or act is refused', () => {
 });
 
 test('a bad machine is refused', () => {
-  const ok: MachineDef = { need: 7, cost: 3e12, built: 0 }, bad = (m: Partial<MachineDef>) => machineRules({ ...ok, ...m }, SHIPPED_DEFS);
+  const ok: MachineDef = { need: 7, cost: 3e12, built: 0, early: 7 }, bad = (m: Partial<MachineDef>) => machineRules({ ...ok, ...m }, SHIPPED_DEFS);
   assert.deepStrictEqual(machineRules(ok, SHIPPED_DEFS), []);
-  assert.ok(bad({ need: 0 }).length && bad({ need: 10 }).length, 'need is 1 to the rooms that count and can loop before the Machine (9 today)');
+  assert.ok(bad({ need: 0 }).length && bad({ need: 9 }).length, 'need is 1 to the loops it can count before the Machine: 7 of Acts I to III and Games');
+  assert.ok(bad({ early: 0 }).length && bad({ early: 9 }).length, 'early is 1 to the rooms of Acts I to III that count (8 today)');
   assert.ok(bad({ cost: 0 }).length && bad({ cost: Infinity }).length);
   assert.ok(bad({ built: 2 }).length && bad({ built: -1 }).length, 'one room after Act III is in the shipped list');
   assert.deepStrictEqual(machineRules({ ...ok, built: 2 }, [...SHIPPED_DEFS, ACT4 as TrainingRoomDef]), [], 'with a second Act IV room, built 2 is fine');
 });
 
 test('the first ten rooms are Acts I to III, priced by their index; Games is Act IV; and the Machine is data', () => {
-  assert.deepStrictEqual({ need: MACHINE.need, built: MACHINE.built }, { need: 8, built: 1 }); // seven rooms of Acts I to III and Games, or an eighth; Games stands either way
+  assert.deepStrictEqual({ need: MACHINE.need, built: MACHINE.built, early: MACHINE.early }, { need: 8, built: 1, early: 7 }); // seven rooms of Acts I to III, and Games
   assert.ok(MACHINE.cost > 3e12, 'priced for Act IV');
   assert.deepStrictEqual(SHIPPED_DEFS.map((r, k) => r.act ?? derivedAct(k)), [1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4]);
   assert.ok(SHIPPED_DEFS.slice(0, 10).every(r => r.rank === undefined && r.act === undefined), 'the first ten need neither');
@@ -67,18 +68,17 @@ test('an Act IV room is left out of the self-improvement term', () => {
   try { assert.ok(L.derive(s).sd[0]!.selfRate > a.sd[0]!.selfRate, 'an Act III room in its place would count'); } finally { L.ACT[K] = asAct3; }
 });
 
-test('the Machine waits for its Act IV rooms, looping or not, and the lab says which is missing', () => {
+test('the Machine waits for Games to loop: an eighth loop from Acts I to III is no stand-in, and the lab says what is missing', () => {
   const games = L.ROOM_DEFS.findIndex(r => r.id === 'games'), s = L.newState(0, 1); s.rooms.hall = 1; s.c = D(1e40);
   for (let k = 0; k < 7; k++) { s.st[k].built = true; s.st[k].auto = 3; }
-  assert.ok(!L.machineRooms(s) && !L.derive(s).machineReady, 'seven loops were enough in Act III');
+  assert.strictEqual(L.machineLooping(s), 7); assert.ok(!L.machineRooms(s) && !L.derive(s).machineReady, 'seven loops were enough in Act III');
   s.st[7].built = true; s.st[7].auto = 3;
-  assert.strictEqual(L.machineLooping(s), 8); assert.strictEqual(L.lateBuilt(s), 0);
-  assert.ok(!L.machineRooms(s), 'eight loops, but no Act IV room stands');
-  assert.deepStrictEqual(L.machineToBuild(s), [games], 'Games is still to build');
-  s.st[games].built = true;
-  assert.ok(L.machineRooms(s) && L.derive(s).machineReady); assert.deepStrictEqual(L.machineToBuild(s), []);
-  s.st[7].auto = 2; assert.ok(!L.machineRooms(s), 'Games stands, but only seven loop');
-  s.st[games].auto = 3; assert.ok(L.machineRooms(s), 'Games\' own loop counts');
+  assert.strictEqual(L.looping(s), 8); assert.strictEqual(L.machineLooping(s), 7, 'at most seven of Acts I to III count'); assert.strictEqual(L.lateBuilt(s), 0);
+  assert.deepStrictEqual(L.machineToBuild(s), [games], 'Games is still to build'); assert.strictEqual(L.machineToLoop(s), -1);
+  s.st[games].built = true; s.st[games].auto = 2;
+  assert.ok(!L.machineRooms(s), 'Games stands, but does not loop, so its loop\'s cheat has not been seen'); assert.deepStrictEqual(L.machineToBuild(s), []); assert.strictEqual(L.machineToLoop(s), games);
+  s.st[games].auto = 3; assert.ok(L.machineRooms(s) && L.derive(s).machineReady); assert.strictEqual(L.machineToLoop(s), -1);
+  s.st[6].auto = s.st[7].auto = 2; assert.ok(!L.machineRooms(s), 'Games and six more are not enough');
 });
 
 test('a frontier room\'s next step comes before saving for the Machine in the next goal', () => {

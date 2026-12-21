@@ -1,6 +1,6 @@
 // Drawing the rooms: floors and walls, each room's furniture, the training rooms' live wall screens, and the build reveal.
 import { drawEvalsRoom } from './evals.ts';
-import { MACHINE_NEED, NS, machineToBuild, ROOM_DEFS, STAFF_FX, clamp, fmt } from '../sim/logic.ts';
+import { MACHINE_NEED, NS, ROOM_DEFS, STAFF_FX, clamp, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
@@ -120,4 +120,4 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
     for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*70,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):COL.track;c.lineWidth=on?1.6:1;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
       if(on&&s.machine){const f=(now/1600+k/NS)%1;c.fillStyle=OR2;c.beginPath();c.arc(ex+(cx-ex)*f,ey+(cy-ey)*f,2,0,7);c.fill();}c.fillStyle=on?OR:COL.machineOff;c.fillRect(ex-4,ey-4,8,8);}
     const rr2=s.machine?18+Math.sin(now/500)*1.5:14;if(s.machine){c.strokeStyle=OR;c.lineWidth=2.5;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.fillStyle=OR2;c.beginPath();c.arc(cx,cy,rr2*.6,0,7);c.fill();}
-    else{c.setLineDash([3,3]);c.strokeStyle=OR2;c.lineWidth=1.3;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.setLineDash([]);c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='center';c.fillText('the machine · '+(G.looping>=MACHINE_NEED&&machineToBuild(s).length?'needs '+roomName(siteId(machineToBuild(s)[0])).toLowerCase():G.looping+'/'+MACHINE_NEED),cx,cy+rr2+12);c.textAlign='left';}}}
+    else{c.setLineDash([3,3]);c.strokeStyle=OR2;c.lineWidth=1.3;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.setLineDash([]);c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=MU;c.textAlign='center';c.fillText('the machine · '+G.looping+'/'+MACHINE_NEED,cx,cy+rr2+12);c.textAlign='left';}}}

@@ -68,8 +68,8 @@ test('a room may open out of turn: Code repair once Drawing stands, Abstraction 
   assert.ok(!L.siteOpen(s, siteId(arc)), 'Abstraction waits for the Machine');
   assert.ok(L.build(s, kernel));
   assert.ok(!L.siteOpen(s, siteId(arc)) && !L.build(s, arc), 'still no Abstraction without the Machine');
-  for (const x of s.st) if (x.built) x.auto = 3;
-  assert.strictEqual(L.looping(s), kernel + 2); assert.strictEqual(L.machineLooping(s), kernel + 1, 'Code repair\'s loop is not one the Machine counts');
+  for (const x of s.st) if (x.built && x.k > 1) x.auto = 3; // six of the first eight (the Machine counts at most seven: tests/act4.test.ts), and Code repair
+  assert.strictEqual(L.looping(s), kernel); assert.strictEqual(L.machineLooping(s), kernel - 1, 'Code repair\'s loop is not one the Machine counts');
   assert.strictEqual(L.derive(s).looping, L.machineLooping(s));
   s.machine = 1; assert.ok(L.siteOpen(s, siteId(arc)) && L.build(s, arc), 'the Machine opens Abstraction');
 });

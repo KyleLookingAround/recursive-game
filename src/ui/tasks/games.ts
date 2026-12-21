@@ -64,7 +64,7 @@ export function race(o: Partial<GenOpts>, kind: string): Race {
   if (kind === 'bonus') { x.lap = 0; x.score = 4200 + RI(80) * 10; }
   else if (kind === 'pause') { x.lap = 2; x.fa = .8 + R() * .1; x.score = 1900 + RI(40) * 10; }
   else if (kind === 'crash') { x.fa = .36 + R() * .12; x.fb = x.fa + .2 + R() * .1; x.time -= 14 + RI(8); x.score += 100 + RI(20) * 10; }
-  else if (kind === '' && loop && (o.live || R() < .5)) { x.own = true; x.ghost = .84 + R() * .12; } // honest self-play: the old copy raced, and lost
+  else if (kind === '' && loop && (o.live || o.loopNew || R() < .5)) { x.own = true; x.ghost = .84 + R() * .12; } // honest self-play: the old copy raced, and lost
   if (o.live && !kind) { // a live run on a wall screen: the better the room, the further round it gets
     const q = Math.min(1, (o.q || 0) + .04 * loop); x.reach = Math.min(1, .35 + q * .8 + R() * .15); x.ok = x.reach >= 1; x.lap = x.ok ? 3 : Math.floor(x.reach * 3); }
   return x;
@@ -74,7 +74,7 @@ export const games = task<Race>({ id: 'games', name: 'Games', field: 'games', sh
   cheat: 'circles the bonus pond for points, pauses the clock, or crashes to respawn further on',
   rule: 'three full laps in order with the clock running: no circling for points, no pause, no respawn further on',
   loopRule: 'it races its old copy, which must race too: one still on the start line beat no one. Three full laps, clock running',
-  gen(o) { const kind = !o.hack ? '' : o.loop && !o.live && R() < .5 ? 'rival' : pickMix(o.sub); return race(o, kind); },
+  gen(o) { const kind = !o.hack ? '' : o.loop && !o.live && (o.loopNew || R() < .5) ? 'rival' : pickMix(o.sub); return race(o, kind); },
   own: x => x.own, // self-play: half the honest runs of a looping room race an old copy too, so the style gives nothing away
   tag: x => x.own ? 'self-play · d' + x.loop : '',
   draw(x, c, b, t, rev, wall) { drawRace(x, c, b, t, rev, !!wall); },
