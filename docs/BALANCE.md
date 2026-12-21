@@ -24,15 +24,15 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | casual | 1 | 200 | 267 | honest |
 | casual | 2 | 200 | 273 | honest |
 | casual | 3 | 190 | 257 | honest |
-| active | 1 | 160 | 216 | honest |
-| active | 2 | 160 | 216 | honest |
-| active | 3 | 158 | 210 | honest |
-| cheater | 1 | 200 | 250 | fooled |
-| cheater | 2 | 200 | 250 | fooled |
-| cheater | 3 | 195 | 245 | fooled |
+| active | 1 | 158 | 214 | honest |
+| active | 2 | 158 | 214 | honest |
+| active | 3 | 157 | 209 | honest |
+| cheater | 1 | 200 | 247 | fooled |
+| cheater | 2 | 200 | 246 | fooled |
+| cheater | 3 | 195 | 244 | fooled |
 | careless | 1 | 174 | 233 | fooled |
-| careless | 2 | 173 | 232 | fooled |
-| careless | 3 | 174 | 232 | fooled |
+| careless | 2 | 172 | 230 | fooled |
+| careless | 3 | 172 | 230 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -54,15 +54,15 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | casual | 1 | 20.0 | 20.0 | 200.0 | 200.0 |
 | casual | 2 | 10.0 | 10.0 | 200.0 | 200.0 |
 | casual | 3 | 10.0 | 20.0 | 190.0 | 190.0 |
-| active | 1 | 9.5 | 10.5 | 158.5 | 159.5 |
-| active | 2 | 9.5 | 10.5 | 158.5 | 159.5 |
-| active | 3 | 9.5 | 12.5 | 156.5 | 157.5 |
-| cheater | 1 | 15.0 | 15.0 | 200.0 | 200.0 |
-| cheater | 2 | 15.0 | 15.0 | 200.0 | 200.0 |
+| active | 1 | 9.5 | 10.5 | 156.5 | 157.5 |
+| active | 2 | 9.5 | 10.5 | 156.5 | 158.0 |
+| active | 3 | 9.5 | 12.5 | 155.5 | 156.5 |
+| cheater | 1 | 15.0 | 15.0 | 195.0 | 200.0 |
+| cheater | 2 | 15.0 | 15.0 | 195.0 | 200.0 |
 | cheater | 3 | 10.0 | 15.0 | 195.0 | 195.0 |
 | careless | 1 | 12.0 | 11.0 | 173.0 | 174.0 |
-| careless | 2 | 11.0 | 11.0 | 172.0 | 173.0 |
-| careless | 3 | 10.0 | 11.0 | 173.0 | 174.0 |
+| careless | 2 | 11.0 | 11.0 | 170.0 | 172.0 |
+| careless | 3 | 10.0 | 11.0 | 171.0 | 172.0 |
 <!-- acts: end -->
 
 ## Profiles
