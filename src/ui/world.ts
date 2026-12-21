@@ -19,6 +19,7 @@ import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawNames, drawWallTags, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
+import { drawLamps, drawLawn, drawTree } from './grounds.ts';
 import { drawShell } from './shell.ts';
 import { setStillScale } from './still.ts';
 import { startRefit } from './racks.ts';
@@ -41,7 +42,7 @@ type Hardware = { racks: number; gens: number; chillers: number; lic: number; gp
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:SPINE[0],y:4.5,dir:1,leg:0},lastHW: Hardware | null=null;
 export function nightness(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}
 export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=nightness();
-  c.fillStyle=n>.5?COL.grassNight:COL.grass;c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);
+  drawLawn(c,WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200,n>.5);
   // road along the top, pavement, and the entrance path
   const ry=-3.6*TS;c.fillStyle=COL.road;c.fillRect(WORLD.x0-200,ry-TS*.7,WORLD.x1-WORLD.x0+400,TS*1.4);c.strokeStyle=COL.rule;c.lineWidth=1;c.setLineDash([8,8]);c.beginPath();c.moveTo(WORLD.x0-200,ry);c.lineTo(WORLD.x1+200,ry);c.stroke();c.setLineDash([]);
   c.fillStyle=COL.kerb;c.fillRect(WORLD.x0-200,ry+TS*.7,WORLD.x1-WORLD.x0+400,4);c.fillRect(SPINE[0]*TS-6,ry+TS*.7,12,(-1-(-3.6+.7))*TS+2);
@@ -51,7 +52,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   drawNorth(c); // the second building, across the road (evals.ts)
   drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now); // what graduated rooms built, on their plots (graduation.ts)
   // trees (they sway a little)
-  TREES.forEach((t,i)=>{const x=t.x*TS,y=t.y*TS,r=t.r*TS,sw=Math.sin(now/1400+i)*1.2;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+3,y+4,r,r*.6,0,0,7);c.fill();c.fillStyle=n>.5?COL.treeNight:COL.tree;c.beginPath();c.arc(x+sw,y,r,0,7);c.fill();c.fillStyle=n>.5?COL.leafNight:COL.leaf;c.beginPath();c.arc(x+sw-r*.25,y-r*.25,r*.55,0,7);c.fill();});
+  TREES.forEach((t,i)=>drawTree(c,t.x*TS,t.y*TS,t.r*TS,i,Math.sin(now/1400+i)*1.2,n>.5));
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21+(i%2)*1.1)*TS-4,py=(1+((i/2)|0)*1.2)*TS;if(py>30*TS)break;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
@@ -65,7 +66,8 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   // rain wets the lawns and fills the puddles; a heatwave shimmers (weather.ts)
   showSky(!!s.rv.water);stepWet(G,dt);drawWet(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);drawHeat(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);
   // night falls outside the building
-  if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);}}
+  if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);}
+  drawLamps(c,n);}
 export const park=new CarPark();let parkReady=false;
 /** A save was loaded in place: the hardware and halls already there are the loaded lab's, not deliveries (no trucks, no hall toasts), as after a reload. */
 export function quietWorld(){lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);}
