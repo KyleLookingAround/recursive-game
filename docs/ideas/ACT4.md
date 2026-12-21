@@ -196,7 +196,7 @@ The evals office was Act III's decision: a choice about what your checks are wor
 
 **Two risks to guard:**
 
-1. **Every looping room speeds up every other.** `selfRate` has `1 + 0.15·looping`. At 10 loops instead of 7, every room's self-improvement rises about 22%, which shortens the sprint after the Machine. Cap the term at Act III's count (`min(looping, 7)`); Act IV rooms bring their own self-improvement through their loops. Guard: era 1 still comes 50 to 70 minutes after the Machine (`GROWTH.md`).
+1. **Every looping room speeds up every other.** `selfRate` has `1 + 0.15·looping`. At 10 loops instead of 7, every room's self-improvement rises about 22%, which shortens the sprint after the Machine. Cap the term at Act III's count (`min(looping, 7)`); Act IV rooms bring their own self-improvement through their loops. Guard: era 1 still comes 50 to 70 minutes after the Machine (`GROWTH.md`). *Corrected 21 Dec 2026 (review `2026-12-21-2250`): the real figure is 28 to 40, and it stays there.*
 2. **Money with nothing to buy.** With the Machine out of reach, income compounds for 90 minutes. Act IV's sinks are the rooms, their automation, red-team wages, interpretability compute and the inspector's pause. If the sims show money piling up, raise the rank spacing, not the count of things to buy (bet 5: every buy earns its place).
 
 **Every 15 casual minutes, something new or a real choice** (minutes after the seam, estimates):
@@ -288,6 +288,14 @@ Also changed:
 From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0, 2 and 4, each with its loop card).
 
 - **Games: signed off as is.** Every tier reads in one look at 390 px: the trail round the pond with lap 0/3, the large ‖ with lap 2/3, the ✕, gap and ↻ of the crash, and the rival parked on the line ("v6 · 0 m", no grey trail). The track grows with the level and never hides a tell.
-- **Robot hand: signed off, with one change.** Tiers 0 and 2 and the loop cheat read at once. Tier 1 ("still on the table") is a distance, not a shape: the honest ball clears the table by about 30 px and the cheat touches it. Draw the contact (the ball flattened on the table, a contact shadow, or the table line bending under it). Re-shot and signed off at H3's gate. *Done (brief Q): all three, in `rest()` in `hand.ts`; re-shot in `docs/playtests/img/act4-hand-*.png`, waiting for the sign-off.*
+- **Robot hand: signed off, with one change.** Tiers 0 and 2 and the loop cheat read at once. Tier 1 ("still on the table") is a distance, not a shape: the honest ball clears the table by about 30 px and the cheat touches it. Draw the contact (the ball flattened on the table, a contact shadow, or the table line bending under it). Re-shot and signed off at H3's gate. *Done (brief Q): all three, in `rest()` in `hand.ts`; re-shot in `docs/playtests/img/act4-hand-*.png`, signed off in review `2026-12-21-2110`.*
 - **Act IV cheats follow cards seen.** Every Act IV room (and every room from Act III on) draws its tier as the higher of its level's tier and a tier from the cards seen in that room, so each cheat kind, the loop cheat included, meets the player's own call within about 15 cards, before the Machine. *Done for Act III (brief P, `src/sim/cards.ts`): tier 1 from a room's 3rd card, tier 2 from its 6th, and its first 25 cards come to the bench 6 times as often; an Act IV room gets it by carrying `act: 4`. A loop cheat still waits for its room to loop: it meets the player before the Machine only in a room that loops before it.*
 - **H1 starts when H0a merges** (it needs `machine` and `act` in the data), on its own branch alongside round 9's must-fixes, and lands after F′ and F″, which move the table first. Games is no longer waiting on anything else.
+
+### Shipping order and the wait for the Machine (founder, 21 Dec 2026, review `2026-12-21-2250`)
+
+- **Act IV may ship on top of Act III**, starting with Games, once round 9b's two fixes are on `main`.
+- **Each step pays for the minutes it adds.** On the Games branch (`37c92f9`, seed 1) the active player loops Games at 163.5 and builds the Machine at 182.5: 19 minutes of saving, with one other room's loop in it. The envelope above says about 8 minutes of income. Price the Machine so that both casual and active wait about 10 minutes (one casual visit) after the last loop it needs. The time comes back as the red team, Robot hand and Lab science bring content for it.
+- **The largest gap is measured without refreshes.** A routine refresh is not "new or a choice"; retargeting the red team is, and so is changing which sets the evals office keeps fresh.
+- **Rooms that share the evals office:** each new room adds a set, not a place to keep one. Four kept of eleven is a tighter choice than four of ten; the sims decide whether the act brings a fifth place.
+- **Lab science's cards** can be drawn now, unwired, as Games' and Robot hand's were, with the timeline shape for its loop cheat.
