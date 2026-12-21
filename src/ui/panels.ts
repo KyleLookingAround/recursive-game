@@ -122,6 +122,8 @@ export function updReveals(G: Derived){
   reveal('ground',s.machine>0||s.experts>0,null);}
   const chk=(id: string,k?: number)=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,key=keyOf(id,k);if(s.rv.ups[key]||!u.ok(s,x)||(u.era&&s.era<u.era))return;if(s.c.gte(u.cost(s,x).mul(.5))||(u.n&&u.n(s,x)>0)){s.rv.ups[key]=true;}};
   if(s.rv.fake&&!s.rv.chipsSeen){s.rv.chipsSeen=true;if(!rvQuiet)hint('Fake now: how much of the lab\'s claimed progress is fake right now. Record: how real the lab has been so far. Tap either.');}
+  // the first time the researchers are tired, say why and how to spot them (Round 5b finding 4; the mark is drawn in people.ts)
+  if(G.tired&&!s.rv.tiredSeen){s.rv.tiredSeen=true;if(!rvQuiet)hint((s.crunches?'The crunch':'Chasing passed cheats')+' tired the team. Researchers marked z work at '+Math.round(TIRED.work*100)+'% until they rest'+(s.rooms.break?'; the break room helps.':'.'));}
   built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
   rvQuiet=false;}
 export function vis(el: HTMLElement,on: boolean){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}

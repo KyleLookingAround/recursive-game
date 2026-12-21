@@ -166,6 +166,10 @@ export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9
   if(icon==='wrench'){c.strokeStyle=COL.metalLight;c.beginPath();c.moveTo(x-2.4,y+2.4);c.lineTo(x+1,y-1);c.stroke();c.beginPath();c.arc(x+1.6,y-1.6,1.4,0,7);c.stroke();}
   else if(icon==='coffee'){c.fillStyle=COL.paper;c.fillRect(x-2.2,y-1.4,3.6,3.4);c.strokeStyle=COL.paper;c.beginPath();c.arc(x+1.9,y+.3,1,-1.6,1.6);c.stroke();c.fillStyle=COL.brown;c.fillRect(x-1.8,y-1,2.8,.9);}
   else{c.fillStyle=COL.walnut;c.fillRect(x-2.2,y-2.6,4.4,5.4);c.fillStyle=COL.paper;c.fillRect(x-1.6,y-1.8,3.2,4.2);c.fillStyle=COL.mu;c.fillRect(x-1,y-.8,2,.5);c.fillRect(x-1,y+.6,2,.5);}}
+/** A small drawn z in a bubble over a tired researcher (the rules' fatigue): drawn with lines, not text, so it never crowds the room labels. */
+let marks=0;
+{const W=window as unknown as Record<string, unknown>;if(W.__test)W.__tiredMarks=()=>{const n=marks;marks=0;return n;};} // tests: tired marks drawn since the last call
+function tiredMark(c: Ctx,X: number,Y: number){marks++;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,Y-5,10,9,3);c.fill();c.strokeStyle=OR2;c.lineWidth=1.1;c.beginPath();c.moveTo(X-2.2,Y-2.4);c.lineTo(X+2.2,Y-2.4);c.lineTo(X-2.2,Y+1.9);c.lineTo(X+2.2,Y+1.9);c.stroke();}
 export function drawPerson(c: Ctx,p: Person){const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(X,Y+4,4,1.6,0,0,7);c.fill();
   c.fillStyle=SHIRT[p.role];rr(c,X-3.3,Y-3+b,6.6,6.5,2.5);c.fill();
@@ -173,6 +177,7 @@ export function drawPerson(c: Ctx,p: Person){const X=p.x*TS,Y=p.y*TS,walking=p.s
   c.fillStyle=p.hair;c.beginPath();c.arc(X,Y-6+b,2.7,Math.PI,0);c.fill();
   drawItem(c,p.carry,X+2.6,Y-1.5+b);
   if((p.job==='redteam'||p.job==='evals')&&p.state==='work')laptop(c,X,Y+1.5);
+  if(p.role==='res'&&p.state!=='act'&&worn())tiredMark(c,X,Y-14+b);
   if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();drawIcon(c,p.icon,X,iy-.5);}
   if(p.role==='you'){c.strokeStyle=OR;c.lineWidth=1.2;c.beginPath();c.arc(X,Y-1,8.5,0,7);c.stroke();}}
 export function drawExtras(c: Ctx,now: number){

@@ -475,6 +475,31 @@ async def record_chips(browser, saves):
     return out
 
 
+async def tired(browser, saves):
+    """Round 5b finding 4: tiredness shows where the player looks when it happens. The first time the researchers are
+    worn out (here from passed cheats, before any crunch or break room) a hint says why and names the mark, the note
+    line says it, and each tired researcher on screen carries a drawn z; rested researchers carry none."""
+    out = []
+    p = await open_page(browser, None, saves[6], True)
+    await p.step(30)
+    if await p.ev("()=>__tiredMarks()"):
+        out.append('tired: rested researchers carry the tired mark')
+    await p.ev("()=>{const s=__g().s;s.tired=40;delete s.rv.tiredSeen}")
+    await p.step(60)
+    got = await p.ev("()=>({toast:document.getElementById('toast').textContent,marks:__tiredMarks()})")
+    await p.step(150)  # the note types out
+    got['log'] = await p.ev("()=>document.getElementById('log').textContent")
+    if 'passed cheats' not in got['toast'] or 'marked z' not in got['toast']:
+        out.append(f"tired: no hint says passed cheats tired the team and names the mark (toast {got['toast']!r})")
+    if 'tired' not in got['log']:
+        out.append(f"tired: the note line does not say the team is tired (log {got['log']!r})")
+    if not got['marks']:
+        out.append('tired: no tired researcher on screen carries the mark')
+    await p.ctx.close()
+    print('ui tired     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 # Pick the lab's weather seed for the spell the save is in (halfway through it), so the sky is what the check needs.
 SKY = r"""(want) => { const g = __g(), s = g.s; s.t = Math.floor(s.t / 600) * 600 + 300;
   for (let w = 1; w < 20000; w++) { s.wseed = w; const G = g.derive(s);
@@ -841,6 +866,7 @@ async def run(browser, url=None):
     problems += await camera(browser, saves)
     problems += await early_return(browser, saves)
     problems += await record_chips(browser, saves)
+    problems += await tired(browser, saves)
     problems += await overlays(browser, saves)
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
