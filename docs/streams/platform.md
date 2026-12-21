@@ -16,7 +16,7 @@ Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `s
 `check.yml` was one job, everything in series: about 12 minutes on `main` (4:45 run: 11 min in "Tests and sims"), 15 with queueing. Now three jobs run at once, each with a time budget (`timeout-minutes`):
 
 ```
-browser  12 min budget
+browser  10 min budget
  type check, rules, build
  test.py --no-golden
 sims      8 min budget
@@ -46,7 +46,31 @@ The checks, before and after (the same set and count; only where they run change
 
 **Measured here** (4 CPUs, shared with other sessions, load 3 to 12, so these are upper bounds): the sims alone took 281 to 344 s under load 11 to 13 (7.5 CPU-minutes, about 2 minutes on four idle CPUs); the browser checks alone 450 s (7.5 min) under load 3, three quarters of it `ui_check`. Before the change the whole `test.py --sims` took 1075 s under load 8 to 14.
 
-**To confirm on the first real run:** the three jobs' times against their budgets (estimates from the old run's 11 minutes: browser about 8, sims about 3, golden about 2), and that the whole run is under 12 minutes. If a job runs close to its budget, raise the budget a little and note it here; if one outgrows it, split it.
+**To confirm on the first real run:** the three jobs' times against their budgets (estimates from the old run's 11 minutes and the timings below: browser about 4 to 5, sims about 3, golden about 2), and that the whole run is under 12 minutes. If a job runs close to its budget, raise the budget a little and note it here; if one outgrows it, split it.
+
+### Browser checks at once
+
+The browser checks were the long pole once the sims ran apart (7.5 minutes alone here, three quarters of it `ui_check`, one page after another). Every check already opened its own page, and `ui_check` drives the virtual clock, so they now run at once:
+
+- `ui_check.at_once()` runs the checks UI_JOBS (default 4) pages at a time. While they run, `sys.stdout` is a stand-in that sends each check's lines to its own buffer (a context variable, so each asyncio task has its own), and `run()` prints them in the listed order: the log reads exactly as before. A check that raises fails with its error; the others still report.
+- `test.py`'s smoke tests (fresh, the saves, save code, bank, caught, stats, prices, honest end, offline) join the same pool through `ui_check.run(browser, first=...)` and report first. The saves they load are made at once beforehand (`node src/sim/state.ts`, five runs, one thread each), as are `ui_check`'s six.
+- The frame-time check runs last, alone in the browser, so the other pages don't eat into its budget (it read 2.4 to 2.6 ms median throughout, as before).
+
+**Timings here** (4 CPUs; the machine is shared with other sessions, so the load is given):
+
+```
+test.py --sims, before
+ 11m48  load 14 to 3
+ 11m12  load 5 to 2.5
+test.py --sims, after
+  5m23  load 0 to 7
+test.py --no-golden, after
+  3m12  load 1 to 3
+test.py --sims-only
+  2m23  load 3 to 7
+```
+
+The output of the before and after runs has the same lines (pacing rows, reveals, opening, guards, keep going, same seed, smoke, `ui_check`, goldens 0.000% on all nine); only `ui frames`' measured milliseconds differ, and the sims report now prints after the browser checks instead of before them.
 
 ### Pages waits for green
 

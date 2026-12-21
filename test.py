@@ -503,23 +503,25 @@ async def main():
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}  # else Playwright's own Chromium
         browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
-        ok &= await check(browser, url, 'fresh', fresh=True)
+        def state(m):
+            return sh('node', STATE, str(m).rstrip('k'), *(['--keep-going'] if str(m).endswith('k') else [])).strip()
+        saves = dict(zip(SAVES, await asyncio.gather(*(asyncio.to_thread(state, m) for m in SAVES))))
+
+        # the smoke tests, each its own page: they run in ui_check's pool, at once with its checks, and report first
+        smoke = [lambda: check(browser, url, 'fresh', fresh=True)]
         for m in SAVES:
-            save = sh('node', STATE, str(m).rstrip('k'), *(['--keep-going'] if str(m).endswith('k') else [])).strip()
-            ok &= await check(browser, url, f'save{m}m', save=save)
+            save = saves[m]
+            smoke.append(lambda m=m, save=save: check(browser, url, f'save{m}m', save=save))
             if m in (200, '600k'):
-                ok &= await prices(browser, url, save)
+                smoke.append(lambda save=save: prices(browser, url, save))
             if m == '600k':
-                ok &= await honest_end(browser, url, save)
+                smoke.append(lambda save=save: honest_end(browser, url, save))
             if m == 90:
-                ok &= await save_codes(browser, url, save)
-                ok &= await banked(browser, url, save)
-                ok &= await caught(browser, url, save)
-                ok &= await stats_rows(browser, url, save)
-        ok &= await offline(browser)
+                smoke += [lambda save=save, f=f: f(browser, url, save) for f in (save_codes, banked, caught, stats_rows)]
+        smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        ok &= await ui_check.run(browser)
+        ok &= await ui_check.run(browser, first=smoke)
         await browser.close()
     if sims is not None:
         worker.join()
