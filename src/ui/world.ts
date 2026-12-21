@@ -284,7 +284,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   for(const id in buildFx)if(buildFx[id]>.9){focus=id;look[id]=LOOK;}
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of V)if(v.site)seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
-  for(const k in look){look[k]-=dt;if(look[k]<=0||!V.some(v=>v.id===k))delete look[k];}
+  for(const k in look){look[k]-=dt;if(look[k]<=0||!VA.some(v=>v.id===k))delete look[k];} // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const hr=toastRoom(V);
   if(hr!==tapId){tapId=hr;toastEl.classList.toggle('go',!!hr);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;}fitCover=benchCover;
@@ -304,9 +304,12 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
         for(let i=0;i<8&&f!=null&&Math.abs(clearOfOverlays(V,clamp(f,hi,lo),hi-1.5*TS,lo,ts)-autoY)<TS*.5;i++)f=nextPage(V,f,ch,hi,lo,home);
         keep=k0;fitY=f;}
       let y=fitY!=null?clamp(fitY,hi,lo):home;baseY=y;
-      const tgt=fitY==null?lookAt()||hr:null;keep=tgt||(fitY==null?pin:null); // home, moved just enough to show what the game points at; a page the player asked for wins (a hint never freezes fit)
+      const la=lookAt(),tgt=fitY==null?(la&&!outside(la)?la:null)||hr:null;keep=tgt||(fitY==null?pin:null); // home, moved just enough to show what the game points at; a page the player asked for wins (a hint never freezes fit)
       if(tgt){const r=LAY[tgt],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>y+ch)y=y1-ch;if(y0<y)y=y0;}
       autoY=clearOfOverlays(V,clamp(y,hi,lo),hi-1.5*TS,lo,ts);} // it may hang the lab a little lower rather than lift its top row under the chips
+    // a room just built across the road (the evals office): the camera crosses the road for its look, then comes back
+    // to the lab (round 8; the auto camera otherwise keeps to the lab, MAP rule 3)
+    {const la=lookAt();if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.6)*TS,y1=(r.y+r.h+.6)*TS;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;}}
     focus=null;
     const tx=((sa+sb)/2)*TS-W/2/cam.s,ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;
     cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}

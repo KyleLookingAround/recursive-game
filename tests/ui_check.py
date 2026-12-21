@@ -1379,6 +1379,17 @@ async def evals_office(browser, saves):
         await p.step(120)
         if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the edge badge did not show the plot across the road')
     await p.ctx.close()
+    # round 8: built from its sheet, the office gets the auto camera's look (it crosses the road), then the lab again
+    p = await open_page(browser, None, json.dumps(o), False)
+    await p.step(300)
+    await p.ev("()=>{openSite('evals');document.getElementById('siteBtn').click();closeSheet()}"); await p.step(90)
+    if not await p.ev("()=>!!__g().s.rooms.evals"): out.append('evals office: building it from its sheet did not build it')
+    elif await p.ev("()=>!!__g().cam.user") or not await whole_in_view(p, 'evals'):
+        out.append('evals office: the camera does not cross the road to show the office just built')
+    else:
+        await p.step(600)
+        if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the look')
+    await p.ctx.close()
     print('ui evals office ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 

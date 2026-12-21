@@ -226,13 +226,15 @@ Scripted pass at 390×844 on the 152, 165 and 190 minute saves (seed 1), bench c
 
 ### Founder brief D: round 8 lab fixes (21 Dec 2026)
 
-Scripted pass at 390×844 on the 90, 190 and 240 minute saves (seed 1).
+Scripted pass at 390×844 on the 90, 160, 190 and 240 minute saves (seed 1).
 
 - The run carts waiting at the grading office no longer read as a little train: six spots on both sides of the door, a cart's length apart, and driving carts keep a gap too. `ui no-train` fails on carts coupled nose to tail.
 
 - The "Graduated … Look inside" row is a note now, framed and priced unlike a buy row: a filled plaque, and a "›" for Mazes' sub-lab.
 - An event card waits while a graduation show plays and its toast is up (seen: Mazes' show, then the red-team card 17 s later).
+- Building the evals office brings it into view for a look across the road, then the camera comes back to the lab.
 
 ![Run carts waiting apart at the grading office](playtests/img/briefD-carts-zoom.png)
 ![A graduated row, unlike the buy rows under it](playtests/img/briefD-grad-row.png)
 ![The event card, after the graduation show](playtests/img/briefD-event-after-show.png)
+![The camera's look at the evals office just built](playtests/img/briefD-evals-look.png)
