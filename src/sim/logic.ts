@@ -661,7 +661,7 @@ export function hudShown(s: State) {
 /** A hint for the note line: what holds the lab back, or (kind 'goal', only when nothing does) what to save for next.
  *  `every`: seconds before the same kind may show again (the page's default is 120). */
 export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'leak' | 'goal'; msg: string; every?: number;
-  /** For a hint that would repeat while a lasting state holds (judging, the leak): how well it stands, 0..1, lower worse.
+  /** For a hint that would repeat while a lasting state holds (every one but the goal): how well it stands, 0..1, lower worse.
    *  Once shown, such a hint waits HINT_WAIT.times × SLIP.every unless this falls HINT_WAIT.fall further (brief N). */
   gauge?: number; }
 /** Brief N (founder review of 21 Dec, 20:00: 14 of 14 note lines were the same judging hint): a hint with a gauge waits
@@ -687,10 +687,11 @@ function tryBuy(t: State, id: string, n: number, budget: Decimal): { n: number; 
   for (; i < n && BUY[id].ok(t, NO_X); i++) { const c = cost.add(BUY[id].cost(t, NO_X)); if (c.gt(budget)) break; BUY[id].buy(t, NO_X); cost = c; }
   return { n: i, cost };
 }
-/** What `n` of a step would do to the gauge, and whether it leaves power and cooling no worse. */
+/** What `n` of a step would do to the gauge, and whether it starts no shortage of its own: power still covers as much,
+ *  and the racks still run as well (a generator needs water too, but is worth it). */
 function tryStep(s: State, G: Derived, st: AdviceStep, n: number, budget: Decimal, gauge: (G: Derived) => number) {
   const t = trial(s), b = tryBuy(t, st.id, n, budget); if (st.fill) tryBuy(t, st.fill, 400, budget.sub(b.cost));
-  const H = derive(t); return { gain: gauge(H) - gauge(G), end: gauge(H), fits: H.powerEff >= G.powerEff - 1e-9 && H.coolEff >= G.coolEff - 1e-9 };
+  const H = derive(t); return { gain: gauge(H) - gauge(G), end: gauge(H), fits: H.powerEff >= G.powerEff - 1e-9 && H.compute >= G.compute * (1 - 1e-9) };
 }
 const adviceMemo = new WeakMap<State, Record<string, { key: string; id: string; n: number }>>();
 /** The purchase a hint of `kind` names, by ADVICE's rule: `gauge` reads 0 to 1 and the shortage is over at `target`; ties
@@ -698,8 +699,8 @@ const adviceMemo = new WeakMap<State, Record<string, { key: string; id: string; 
  *  would help: the hint then says what else to do. */
 function advise(s: State, G: Derived, kind: string, steps: AdviceStep[], gauge: (G: Derived) => number, target: number): string | null {
   const memo = adviceMemo.get(s) || {}; adviceMemo.set(s, memo);
-  // five times a second is too often to try purchases: again when something is bought, the money grows tenfold, or after 30 s
-  const key = [s.graders, s.tier, s.bots, s.racks, s.engineers, s.gpu, s.gens, s.chillers, s.recyc, s.curators, s.licenses, s.crawlers, ...Object.values(s.rlvl), built(s).length, Math.floor(s.c.max(1).log10()), Math.floor(s.t / 30)].join();
+  // five times a second is too often to try purchases: again when something is bought, the money grows tenfold, or after a minute
+  const key = [s.graders, s.tier, s.bots, s.racks, s.engineers, s.gpu, s.gens, s.chillers, s.recyc, s.curators, s.licenses, s.crawlers, ...Object.values(s.rlvl), built(s).length, Math.floor(s.c.max(1).log10()), Math.floor(s.t / 60)].join();
   if (memo[kind]?.key !== key) {
     const open = steps.filter(({ id }) => BUY[id].ok(s, NO_X) && (!BUY[id].room || BUY[id].room!(s, NO_X)));
     const least = Math.min(ADVICE.gain, ADVICE.part * gauge(G)), useful = (r: { gain: number; end: number }) => r.gain > 1e-9 && (r.gain >= least || r.end >= target - 1e-9);
@@ -712,7 +713,8 @@ function advise(s: State, G: Derived, kind: string, steps: AdviceStep[], gauge: 
         let lo = 1, hi = st.many ? Math.max(1, tryBuy(trial(s), st.id, 400, budget).n) : 1; // the fewest that end the shortage, or all the budget buys
         while (lo < hi) { const m = (lo + hi) >> 1, r = run(m); if (r.end >= target - 1e-9 || !r.fits) hi = m; else lo = m + 1; }
         if (lo > 1 && !run(lo).fits) lo--;
-        const r = run(lo); if (useful(r) && r.gain > bg * ADVICE.better) { bg = r.gain; best = { id: st.id, n: lo }; }
+        const r = run(lo); for (let a = 1; a < lo;) { const m = (a + lo) >> 1; if (run(m).end >= r.end - 1e-3) lo = m; else a = m + 1; } // no more than do the good (racks past the engineers' reach add nothing)
+         if (useful(r) && r.gain > bg * ADVICE.better) { bg = r.gain; best = { id: st.id, n: lo }; }
       }
     }
     if (!best) for (const st of open) { const c = costOf(s, st.id); if (c.gt(s.c) && useful(tryStep(s, G, st, 1, c, gauge))) { best = { id: st.id, n: 1 }; break; } }
@@ -729,36 +731,39 @@ function judgeAdvice(s: State, G: Derived): string | null {
     { id: 'tier', one: 'Adopt ' + TIERS[s.tier + 1]?.name, at }, { id: 'bots', one: 'Deploy an automated grader', many: n => 'Deploy ' + n + ' automated graders', at }];
   return advise(s, G, 'judge', steps.sort((a, b) => costOf(s, a.id).cmp(costOf(s, b.id))), judgedShare, SLIP.below);
 }
+const LICENSE: AdviceStep = { id: 'license', one: 'License a dataset', many: n => 'License ' + n + ' datasets' }, CURATORS: AdviceStep = { id: 'curators', one: 'Hire a data curator', many: n => 'Hire ' + n + ' data curators' };
 /** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
 export const SLIP = { below: 0.75, rooms: 3, every: 300 };
 /** `names`: the training rooms' names, for the next-goal hint (the page passes them; the rules don't hold them). */
 export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
-  const out: Shortage[] = [], none = null as unknown as Station;
-  const can = (id: string) => !!BUY[id].ok(s, none) && (!BUY[id].room || BUY[id].room!(s, none));
-  const price = (id: string) => '$' + fmt(costOf(s, id));
-  const first = (...opts: [boolean, string][]) => { for (const [ok, m] of opts) if (ok) return m; return null; };
+  const out: Shortage[] = [];
+  // every shortage's advice follows one rule (ADVICE), and its gauge gives it judging's spacing (HINT_WAIT)
+  const site = (id: string, what: string) => roomAvail(s, id) ? 'Build ' + what + ' ($' + fmt(roomCost(s, id)) + ') on its new plot.' : null;
   const bench = 'Grade on the bench meanwhile: it trains without data.';
   // a hint never comes before its gauge (and, for data, power and water, its plot): each kind waits for its beat
   if (dataShort(s, G) && rv(s, 'data')) {
-    const m = s.rooms.data ? first([can('license'), 'License a dataset (' + price('license') + ') in the data archive.'], [can('curators'), 'Hire a data curator (' + price('curators') + ') in the data archive.'],
-      [can('crawler'), 'Run a web crawler (' + price('crawler') + '): cheap, but messy.'], [can('dataRoom'), 'Expand the archive (' + price('dataRoom') + ') for more curators.'])
-      : first([roomAvail(s, 'data'), 'Build the data archive ($' + fmt(ROOMS.data.cost) + ') on its new plot.']);
-    out.push({ kind: 'data', msg: (G.dataEff < 1 ? 'Out of data: training is starved. ' : 'Data is running out. ') + (m || bench) });
+    const have = (D: Derived) => D.dNeed > 0 ? Math.min(1, D.dSupply / D.dNeed) : 1, at = ' in the data archive';
+    const m = s.rooms.data ? advise(s, G, 'data', [{ ...LICENSE, at }, { ...CURATORS, at },
+      { id: 'dataRoom', one: 'Expand the archive', many: n => 'Expand the archive ' + n + ' times', at: ' for more curators', fill: 'curators' },
+      { id: 'crawler', one: 'Run a web crawler', many: n => 'Run ' + n + ' web crawlers', at: ': cheap, but messy', last: true }], have, 1) : site('data', 'the data archive');
+    out.push({ kind: 'data', gauge: have(G), msg: (G.dataEff < 1 ? 'Out of data: training is starved. ' : 'Data is running out. ') + (m || bench) });
   }
   if (G.powerEff < 1 && rv(s, 'energy')) {
-    const m = s.rooms.power ? first([can('gens'), 'Add a generator (' + price('gens') + ') in the power room.'], [can('powerRoom'), 'Expand the power room (' + price('powerRoom') + ') for more generators.'])
-      : first([roomAvail(s, 'power'), 'Build a power room ($' + fmt(ROOMS.power.cost) + ') on its new plot.']);
-    out.push({ kind: 'energy', msg: 'Not enough energy: racks are throttled. ' + (m || 'Hold off on new racks until there is power for them.') });
+    const m = s.rooms.power ? advise(s, G, 'energy', [{ id: 'gens', one: 'Add a generator', many: n => 'Add ' + n + ' generators', at: ' in the power room' },
+      { id: 'powerRoom', one: 'Expand the power room', many: n => 'Expand the power room ' + n + ' times', at: ' for more generators', fill: 'gens' }], D => D.powerEff, 1) : site('power', 'a power room');
+    out.push({ kind: 'energy', gauge: G.powerEff, msg: 'Not enough energy: racks are throttled. ' + (m || 'Hold off on new racks until there is power for them.') });
   }
   if (G.coolEff < 1 && rv(s, 'water')) {
-    const m = s.rooms.cooling ? first([can('chillers'), 'Install a chiller (' + price('chillers') + ') in the cooling plant.'], [can('recyc'), 'Add a water recycling loop (' + price('recyc') + ').'], [can('coolRoom'), 'Expand the cooling plant (' + price('coolRoom') + ').'])
-      : first([roomAvail(s, 'cooling'), 'Build a cooling plant ($' + fmt(ROOMS.cooling.cost) + ') on its new plot.']);
-    out.push({ kind: 'water', msg: 'Racks are overheating. ' + (m || 'Hold off on new racks until there is water for them.') });
+    const m = s.rooms.cooling ? advise(s, G, 'water', [{ id: 'chillers', one: 'Install a chiller', many: n => 'Install ' + n + ' chillers', at: ' in the cooling plant' },
+      { id: 'recyc', one: 'Add a water recycling loop', many: n => 'Add ' + n + ' water recycling loops', at: ' in the cooling plant' },
+      { id: 'coolRoom', one: 'Expand the cooling plant', many: n => 'Expand the cooling plant ' + n + ' times', at: ' for more chillers', fill: 'chillers' }], D => D.coolEff, 1) : site('cooling', 'a cooling plant');
+    out.push({ kind: 'water', gauge: G.coolEff, msg: 'Racks are overheating. ' + (m || 'Hold off on new racks until there is water for them.') });
   }
   if (G.computeRatio < 1 && rv(s, 'compute')) {
-    const m = first([G.engEff < 1 && can('engineers'), 'Hire an engineer (' + price('engineers') + '): racks are idle without one.'], [can('racks'), 'Install a server rack (' + price('racks') + ').'],
-      [can('serverRoom'), 'Expand the server room (' + price('serverRoom') + ') for more racks.'], [can('gpu'), 'Buy newer GPUs (' + price('gpu') + ').']);
-    out.push({ kind: 'compute', msg: 'Agents are waiting for compute. ' + (m || 'Deploy fewer agents until there is compute for them.') });
+    const m = advise(s, G, 'compute', [{ id: 'engineers', one: 'Hire an engineer', many: n => 'Hire ' + n + ' engineers', at: ': racks are idle without one' },
+      { id: 'racks', one: 'Install a server rack', many: n => 'Install ' + n + ' server racks' },
+      { id: 'serverRoom', one: 'Expand the server room', many: n => 'Expand the server room ' + n + ' times', at: ' for more racks', fill: 'racks' }, { id: 'gpu', one: 'Buy newer GPUs' }], D => D.computeRatio, 1);
+    out.push({ kind: 'compute', gauge: G.computeRatio, msg: 'Agents are waiting for compute. ' + (m || 'Deploy fewer agents until there is compute for them.') });
   }
   const jf = judgedShare(G);
   if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > 600) {
@@ -770,8 +775,8 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
     out.push({ kind: 'slip', every: SLIP.every, gauge: jf, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (m || 'Grade on the bench: every call you make counts.') });
   }
   if (G.collapse > 0.4 && rv(s, 'data')) {
-    const m = first([can('license'), 'License a dataset (' + price('license') + ').'], [can('curators'), 'Hire a data curator (' + price('curators') + ').']);
-    out.push({ kind: 'collapse', msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
+    const m = advise(s, G, 'collapse', [LICENSE, CURATORS], D => 1 - D.collapse, 0.6);
+    out.push({ kind: 'collapse', gauge: 1 - G.collapse, msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
   if (G.over > EVALS.hint && s.fresh < 0) { // held-out sets have leaked (EVALS): name the set worth refreshing, or the office
     const k = worstLeak(s, G), m = s.rooms.evals ? (k >= 0 ? 'Refresh ' + (names?.[k] || 'the worst') + '\'s held-out set in the evals office ($' + fmt(refreshCost(s)) + ').' : null)
@@ -786,8 +791,12 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
  *  has passed since it last showed. A lasting shortage on its pause no longer keeps a quieter one off the line
  *  (round 9, finding 1: with judging slipping from 140 min to the Machine the leak hint never showed). `at`: when
  *  each kind last showed (seconds of game time), and the gauge it showed at, updated for the one returned. A hint
- *  with a gauge waits longer once shown (HINT_WAIT, brief N), so the slot passes down the list. */
+ *  with a gauge waits longer once shown (HINT_WAIT, brief N), so the slot passes down the list. A shortage that ended
+ *  and stayed away for its pause is news again when it comes back, so it doesn't wait. */
 export function nextHint<H extends { kind: string; every?: number; gauge?: number }>(list: H[], at: Record<string, number>, t: number): H | null {
+  const pair: Record<string, string> = { judge: 'slip', slip: 'judge' }; // one shortage at two depths
+  for (const k in at) if (!k.includes(':') && at[k + ':gone'] == null && !list.some(h => h.kind === k || h.kind === pair[k])) at[k + ':gone'] = t;
+  for (const h of list) { const gone = at[h.kind + ':gone']; if (gone == null) continue; delete at[h.kind + ':gone']; if (t - gone >= (h.every ?? 120)) { delete at[h.kind]; delete at[h.kind + ':g']; } }
   for (const h of list) {
     const last = at[h.kind], g0 = at[h.kind + ':g'], pause = h.every ?? 120;
     const ready = last == null || (h.gauge == null ? t - last >= pause
