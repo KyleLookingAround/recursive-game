@@ -734,6 +734,8 @@ function judgeAdvice(s: State, G: Derived): string | null {
 const LICENSE: AdviceStep = { id: 'license', one: 'License a dataset', many: n => 'License ' + n + ' datasets' }, CURATORS: AdviceStep = { id: 'curators', one: 'Hire a data curator', many: n => 'Hire ' + n + ' data curators' };
 /** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
 export const SLIP = { below: 0.75, rooms: 3, every: 300 };
+/** A name's possessive: "Sorting's", but "GPU kernels'". Every line that puts a room's name in the possessive uses it. */
+export const poss = (name: string) => name + (name.endsWith('s') ? '\'' : '\'s');
 /** `names`: the training rooms' names, for the next-goal hint (the page passes them; the rules don't hold them). */
 export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   const out: Shortage[] = [];
@@ -779,7 +781,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
     out.push({ kind: 'collapse', gauge: 1 - G.collapse, msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
   if (G.over > EVALS.hint && s.fresh < 0) { // held-out sets have leaked (EVALS): name the set worth refreshing, or the office
-    const k = worstLeak(s, G), m = s.rooms.evals ? (k >= 0 ? 'Refresh ' + (names?.[k] || 'the worst') + '\'s held-out set in the evals office ($' + fmt(refreshCost(s)) + ').' : null)
+    const k = worstLeak(s, G), m = s.rooms.evals ? (k >= 0 ? 'Refresh ' + poss(names?.[k] || 'the worst') + ' held-out set in the evals office ($' + fmt(refreshCost(s)) + ').' : null)
       : roomAvail(s, 'evals') ? 'Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' : null;
     if (m) out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - G.over, msg: 'Held-out tests have leaked: ' + Math.round(G.over * 100) + '% of judged progress is the model remembering answers. ' + m });
   }

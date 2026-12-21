@@ -3,6 +3,8 @@
 // Run: node --test tests/evals.test.ts   Covers: src/sim/logic.ts (EVALS, derive, tick, BUY.refresh, worstLeak, shortages)
 import test from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
 import { shop, benchRound } from '../src/sim/sim.ts';
@@ -173,6 +175,16 @@ test('each row shows what its fresh set gives back; they add up to the sheet\'s 
   // refreshing Block towers (89%) beats refreshing Mazes (9%), though Mazes makes the most progress
   const after = (k: number) => { const t = L.newState(0, 1); Object.assign(t, JSON.parse(JSON.stringify(s))); L.reviveNums(t); t.firstAuto = 0; t.hon = t.honT = t.honLeak = 0; t.rv.last = 1e9; t.leak[k] = 0; for (let i = 0; i < 3000; i++) { L.tick(t, 0.1); t.events.length = 0; } return L.realShare(t); };
   assert.ok(after(3) > after(0) + 0.02, 'a fresh Block towers set keeps more honesty than a fresh Mazes one: ' + after(3) + ' / ' + after(0));
+});
+
+test('the leak hint writes every room\'s possessive properly: "GPU kernels\' held-out set" (round 9b)', () => {
+  const names = L.ROOM_DEFS.map(r => /name:\s*'([^']+)'/.exec(readFileSync(fileURLToPath(new URL('../src/ui/tasks/' + r.task + '.ts', import.meta.url)), 'utf8'))?.[1] || '');
+  assert.ok(names.every(Boolean) && names.includes('GPU kernels') && names.includes('Sorting'), 'the page\'s own room names: ' + names);
+  for (let k = 0; k < names.length; k++) {
+    const s = lab(); for (const x of s.st) { x.built = true; if (!x.T.gt(0)) x.T = x.P = D(1e5); } s.rv.evals = true; s.rooms.evals = 1; s.leak = s.leak.map((_, i) => i === k ? 1 : 0.6);
+    const m = L.shortages(s, L.derive(s), names).find(x => x.kind === 'leak')!.msg;
+    assert.ok(m.includes('Refresh ' + names[k] + (/s$/.test(names[k]) ? "'" : "'s") + ' held-out set'), m);
+  }
 });
 
 test('from 140 min to the Machine the leak hint gets its turn and no hint repeats itself (round 9 finding 1, brief N)', () => {

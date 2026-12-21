@@ -416,6 +416,7 @@ Scripted at 390×844, bench open, from the 240 minute save, with the capability 
 - **The edge badge** no longer takes the camera: a tap on "leak" shows the evals office for 10 s, and the two graduations after it (one during the look) are both in view, bench open and closed.
 - **Sheets** open at their title; a purchase keeps its sheet's scroll and height.
 - **The record chip's sheet** lists "Leaked tests (off honesty)" with the line Stats has.
+- **Words:** the leak hint says "GPU kernels' held-out set", for every room name ending in s.
 - **Judging advice** says how many to buy ("Deploy 25 automated graders ($91.7T)" on the 190 minute save given $1Qa) and names a purchase only if a tenth of the money moves the judged share by a point; when none does (that save's own $11.9T) it says to grade on the bench.
 - **Energy, water, data and compute hints** follow the same rule ("Add 29 generators ($11.1M) in the power room") and judging's spacing: a lasting shortage shows every 15 minutes, sooner only if it gets 15 points worse, or if it ended for two minutes and came back.
 

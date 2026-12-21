@@ -830,3 +830,4 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
 - **The edge badge** (`world.ts`): from the game's camera, a tap is a timed look (`look[id]` for a plot or the office, `showLook` for a graduated thing) that goes home; a graduation show takes it over. A player who has panned still gets a pan of their own camera, which stays theirs until Fit.
 - **What a hint names** (`ADVICE`, `advise()` in `src/sim/logic.ts`): it tries each purchase on a copy of the state, sizes it to a tenth of the money (no more than ends the shortage or starts another), and names one only if that moves the hint's gauge by a point (or by a twentieth of where it stands). Every shortage uses it, and has a `gauge`, so `nextHint()` spaces them all like judging (`HINT_WAIT`).
 - **The leak on the record** is drawn by `leakRows()` (`panels.ts`) on both Stats and the record chip's sheet, so the words stay the same.
+- **Possessives of names** go through `poss()` (`src/sim/logic.ts`).

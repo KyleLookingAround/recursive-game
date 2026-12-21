@@ -1696,7 +1696,7 @@ async def evals_office(browser, saves):
     # round 9, finding 1: the leak hint leads to the office. Its toast leaves the auto camera in the lab (MAP rule 3),
     # but a tap on it opens the office's sheet with the office in view across the road, and it stays in view after
     p = await open_page(browser, None, saves[190], True)
-    await p.ev("()=>__hint(\"Held-out tests have leaked: 12% of judged progress is the model remembering answers. Refresh Mazes's held-out set in the evals office ($3.20B).\")")
+    await p.ev("()=>__hint(\"Held-out tests have leaked: 12% of judged progress is the model remembering answers. Refresh Mazes' held-out set in the evals office ($3.20B).\")")
     for _ in range(40):
         await p.step(15)
         if await p.ev("()=>__tapId()") == 'evals': break
