@@ -153,13 +153,16 @@ function frontier(V: Visible[]): string | null {let k=-1;for(const v of V)k=Math
   if(!benchCover)return siteId(k);const x=s.st[k];return (!x.built&&canBuild(s,k))||(x.built&&x.auto<3&&canAuto(s,k))?siteId(k):null;}
 /* The fit button: from a camera the player moved, it goes home. Pressed again while the lab does not fit (the bench
    is open, or a tall late lab), it pages down the lab a row at a time: the next page hangs the first row that is not
-   yet whole in view from the window's top, and after the last row it comes back home. Opening or closing the bench,
+   yet whole in view from the window's top, and after the last row (or a page that would not move: the bench open on a
+   tall lab, Round 8 finding 7) it comes back home. Opening or closing the bench,
    or panning, ends the paging. */
 let fitY: number | null=null,fitNext=false,fitCover=-1,baseY=0;
-function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number){
+function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number): number | null {
   const rows=[...new Set(V.map(v=>LAY[v.id].y))].sort((a,b)=>a-b);let y: number | null=null;
-  for(const t of rows){const r1=Math.max(...V.filter(v=>LAY[v.id].y===t).map(v=>(LAY[v.id].y+LAY[v.id].h)*TS));if(t*TS>cur+4&&r1>cur+ch-4){y=(t-.6)*TS;break;}}
-  if(y==null)y=hi;y=clamp(y,hi,lo);return Math.abs(y-home)<TS*.5?null:y;}
+  for(const t of rows){const r1=Math.max(...V.filter(v=>LAY[v.id].y===t).map(v=>(LAY[v.id].y+LAY[v.id].h)*TS));if((t-.6)*TS>cur+4&&r1>cur+ch-4){y=(t-.6)*TS;break;}} // a row already hung from the top that is taller than the window is passed
+  if(y!=null&&clamp(y,hi,lo)<=cur+4)y=null; // the last row cannot hang any higher (the camera's lowest top): this was the last page
+  if(y==null)y=hi;y=clamp(y,hi,lo);if(Math.abs(y-home)>=TS*.5)return y;
+  return Math.abs(cur-home)<TS*.5&&y>cur+4?nextPage(V,y,ch,hi,lo,home):null;} // from home, a page that is home is passed: every press moves
 /** The overlays' bands in the map window, in CSS px from its top: rooms, plots and focus are fitted between `top`
    and `bottom`; `note` is the note line's lower edge, `bar` where the map bar's fade ends (dark below). */
 export const free={top:0,bottom:0,note:0,bar:0};
@@ -294,7 +297,10 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     const lo=b3*TS-ch,hi=b1*TS;
     if(lo<=hi){autoY=hi;fitY=null;fitNext=false;} // it all fits: the lab hangs from its top row, so the bench opens over empty map
     else{const home=homeY(V,hi,lo,ch,[pin,frontier(V)]);
-      if(fitNext){fitNext=false;fitY=nextPage(V,baseY,ch,hi,lo,home);}
+      if(fitNext){fitNext=false;let f=nextPage(V,baseY,ch,hi,lo,home); // a page the overlays would push back to where the camera is gives way to the next
+        const k0=keep;keep=null; // as the page will be drawn: nothing kept in view
+        for(let i=0;i<8&&f!=null&&Math.abs(clearOfOverlays(V,clamp(f,hi,lo),hi-1.5*TS,lo,ts)-autoY)<TS*.5;i++)f=nextPage(V,f,ch,hi,lo,home);
+        keep=k0;fitY=f;}
       let y=fitY!=null?clamp(fitY,hi,lo):home;baseY=y;
       const tgt=fitY==null?lookAt()||hr:null;keep=tgt||(fitY==null?pin:null); // home, moved just enough to show what the game points at; a page the player asked for wins (a hint never freezes fit)
       if(tgt){const r=LAY[tgt],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>y+ch)y=y1-ch;if(y0<y)y=y0;}

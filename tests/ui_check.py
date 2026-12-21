@@ -870,6 +870,35 @@ async def trains(browser, saves):
     return out
 
 
+async def fit_cycle(browser, saves):
+    """Round 8 finding 7: with the bench open on the 190 and 250 minute labs, Fit paged down to the last page and
+    stayed there (a row taller than the window kept being "next"). From home, bench open and closed, on the 90, 190
+    and 240 minute labs: every press moves the camera, and the pages come round to the top again."""
+    async def one(m, bench):
+        out, where = [], f'fit cycle ({m} min, bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[m], bench)
+        await p.step(360)  # past any look: the home view
+        ys = [round(await p.ev("()=>__g().cam.uy"))]
+        for i in range(12):
+            await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
+            ys.append(round(await p.ev("()=>__g().cam.uy")))
+            if abs(ys[-1] - ys[-2]) < 4:
+                out.append(f'{where}: press {i + 1} does not move the camera (tops {ys})')
+                break
+            if i and any(abs(ys[-1] - y) < 4 for y in ys[1:-1]):
+                break  # come round
+        else:
+            out.append(f'{where}: the pages never come round (tops {ys})')
+        if not out and min(ys[1:]) > min(ys) + 4:
+            out.append(f'{where}: the pages never reach the top (tops {ys})')
+        await p.ctx.close()
+        return out
+    got = await asyncio.gather(*(one(m, bench) for m in (90, 190, 240) for bench in (False, True)))
+    out = [o for g in got for o in g]
+    print('ui fit cycle ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 # The railway's rects (track, dock, every car) and the building's outline as drawn last frame, in page px (trains.ts spy).
 RAIL = r"""() => { const r = __rail(), lc = document.getElementById('lc').getBoundingClientRect(), at = q => [q[0] + lc.left, q[1] + lc.top, q[2], q[3]];
   return { rail: r.rail.map(at), shell: r.shell.length ? at(r.shell) : null }; }"""
@@ -1490,7 +1519,7 @@ async def run(browser, url=None, first=()):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
-    checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside,
+    checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)

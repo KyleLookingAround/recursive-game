@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a room's graduated building off the screen with no badge to it (or a badge that takes more than one tap, or a show under a sheet counted as seen), a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint (or on its last page with the bench open, instead of coming round), a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a room's graduated building off the screen with no badge to it (or a badge that takes more than one tap, or a show under a sheet counted as seen), a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -599,6 +599,20 @@ player tapped it 39 times. Being stuck, it also kept the badge from every later 
   later ones off the screen with no badge). Shots: `sketches/shots/grad-badge-sorting-bench-1.png` and `-2.png`
   (before and after the one tap), `grad-badge-fab-bench-1.png` and `-2.png`, `grad-badge-sorting-1.png` (bench
   closed: the corridors show it, no badge).
+
+### Round 8 fix 7: Fit with the bench open comes round (21 Dec 2026)
+
+Round 8 finding 7: with the bench open on the 190 and 250 minute labs, Fit paged −119, −27, 69, then 69 for good.
+A row taller than the open window, already hung from its top, kept being the "next" page. On the 90 minute lab the
+first press did nothing: the page it chose was pushed back to home by the overlay rule (`clearOfOverlays`).
+
+- `nextPage` (`world.ts`) passes a row already at the window's top, and a page that the camera's lowest top would
+  not move counts as the last: after it, Fit goes back to the top. From home, a page that is home is passed, and a
+  page the overlays would push back to where the camera already is gives way to the next one.
+- 240 minutes, bench open, now: home 510, then −120, −27, 69, 179, 289, 399, 510, −120. Bench closed is unchanged.
+- `ui_check` (`ui fit cycle`): on the 90, 190 and 240 minute labs, bench open and closed, every press moves the
+  camera and the pages come round to the top. On the old rule: 3 failures (90 open, press 1; 190 and 240 open,
+  press 4). Shot: `sketches/shots/fit-cycle-bench-240m.png` (home, then eight presses).
 
 ### Round 7: the skip pill and the wall tags (21 Dec 2026)
 
