@@ -395,3 +395,15 @@ Scripted shots at 390×844 on the 190 and 240 minute saves (seed 1), bench open.
 ![The leak hint, its tap, and the office](playtests/img/round9fix-leak.png)
 ![A graduation with the bench open: before, during, after](playtests/img/round9fix-grad.png)
 ![An evals row with "worst" on one line](playtests/img/round9fix-evals-row.png)
+
+### Round 9b: does Act III close? (21 Dec 2026)
+
+A short re-check of `669fa2f` (`docs/playtests/round9b.md`): two live runs from 140 minutes to the ending at ×5 and ×20 (one never refreshes, one does), graduations from the 245 minute save, and sims. No page errors. **Act III closes with fixes.**
+
+- Holds: never refreshing misses the honest ending (live 83% against 89%; sims 12 of 12 against none). The leak hint shows from 152 to 154, before the Machine, and its tap opens the evals office. Code repair's four cheats all came before the Machine (30 and 24 cards). With the automatic camera all seven graduation shows measured are in view, and the ready room is named. New rooms take half the bench for a while without shutting out the others.
+- Must-fix: the ending opens 201 px tall, so the line saying why the run wasn't honest and both buttons are below the fold (four of four).
+- Must-fix: tapping the edge badge stops the automatic camera until Fit, so the graduation shows after it play off the screen.
+- Should fix: "Hire a grader ($3.96K)" with about $1T in hand; a sheet opens at the last one's scroll; the record sheet doesn't list the leak; energy hints repeat every 2 minutes.
+
+![The ending as it opens](playtests/img/round9b-ending.png)
+![Shows on screen, and off it after a badge tap](playtests/img/round9b-grad.png)

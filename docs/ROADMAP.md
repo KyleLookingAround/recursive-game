@@ -210,6 +210,21 @@ Ideas and founder's calls:
 - **Done:** a ball resting on the table (tier 1, and tier 0's and the sim cheat's real camera) draws as contact: the table's lit top edge bends under it, the ball flattens, and a contact shadow spreads round it; a held ball casts a small faint shadow on the straight edge below. The tier 1 reveal rings the contact. Re-shot with `tools/playtest/cards.py` at levels 0, 2 and 4.
 - **Left:** the founder's sign-off at H3's gate.
 
+## Round 9b must-fixes (`docs/playtests/round9b.md`)
+
+Must-fixes, before Act III is called closed:
+
+1. **The ending opens cut off (UI, XS).** Its sheet is 201 px tall with 530 to 605 px of text: the leak line and both buttons are below the fold. *Cause:* the last era and the ending fire in the same tick; the page shows the Omega sheet, then `showEnding()` 0.4 s later (`src/ui/main.ts`), and `show()` (`src/ui/panels.ts`) keeps the height of a sheet that is already open. *Done when:* the ending takes its own height, up to the usual limit; the Omega sheet waits for Continue or is dropped; a check that reaches Omega through the rules (not `showEnding()`) finds the leak line and "Keep going" on screen at 390×844, or the buttons fixed in view if the text is longer.
+2. **A badge tap costs the player every later show (lab visuals, S).** *Cause:* the edge badge's handler in `src/ui/world.ts` sets `cam.user = 1` for the evals office and for graduated things, and only Fit clears it; the show's look is skipped while `cam.user` is set. *Done when:* a badge tap is a timed look that goes home, as the leak toast's tap is; a player who panned by hand still keeps their view; a check taps "leak", waits, graduates two rooms and finds both shows at least 70% in view (or filling the window).
+
+Should fix:
+
+3. **Judging advice names a trivial buy (rules, XS).** "Hire a grader ($3.96K)" with about $1T in hand. *Cause:* `judgeAdvice()` moves up from a cheaper step only if the dearer one gains over 1.25 times as much; a grader gains 0.44 points, an automated grader 0.54. *Done when:* a step under a thousandth of the player's money is never named while a bigger affordable gain exists, tested at 29 of 30 graders with the Formal verifier; ideally the line says how many to buy.
+4. **A sheet opens at the last sheet's scroll (UI, XS).** *Cause:* `show()` never resets `scrollTop`. *Done when:* a newly opened sheet starts at its title, and one refreshed in place keeps its scroll.
+5. **Small (XS each).** The record sheet lists the leaked tests with its other rows; energy, water and data hints get the spacing brief N gave judging, and name a buy that matters; "GPU kernels's" in the leak hint.
+
+Founder's call: refreshing is a matter of how often more than which (casual makes 49 to 60 by hand in a run). A standing order, or fewer and weightier sets, would make it less of a chore.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.
