@@ -4,6 +4,7 @@ import type * as LT from '../../src/sim/logic.ts';
 import type * as ST from '../../src/sim/sim.ts';
 import { D, Decimal, isFiniteNum, toNum } from '../../src/sim/num.ts';
 import type { Num } from '../../src/sim/num.ts';
+import { HACK, benchRoom } from '../../src/sim/cards.ts';
 type L = typeof LT; type S = typeof ST; type State = LT.State;
 
 export interface Strategy {
@@ -104,7 +105,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
 function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: number }, intro: boolean) {
   if (b.policy === 'acc' || intro) return S.benchRound(s, intro ? 0.8 : b.acc);
   const bs = L.built(s), nb = bs.length, n = s.machine ? 3 : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [];
-  for (let i = 0; i < n; i++) { const x = bs[Math.floor(L.rand(s) * nb)], hack = L.rand(s) < 0.45;
+  for (let i = 0; i < n; i++) { const x = { k: benchRoom(s, bs.map(y => y.k), L.rand(s)) }, hack = L.rand(s) < HACK;
     if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
       if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model, catch: false }); // confirm everything
       else items.push({ k: x.k, ok: true, hack, hackAccepted: false, catch: model !== hack }); }

@@ -46,6 +46,9 @@ export interface State {
   grad: number[]; subT: Decimal; calmAt: number; gradAt?: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed, when a room last graduated (graduation())
   /** The record: the share of progress that was real, summed tick by tick over honT seconds; and the share of claimed
    *  progress that was leaked held-out sets (EVALS), summed the same way (leakShare()). */
+  /** Bench cards seen from each training room, by room index (gradeRound counts them): from Act III on, a room's cheat tier
+   *  follows them (src/ui/tasks/index.ts, tierOf). Absent in older saves: none seen. */
+  seen?: number[];
   hon: number; honT: number; honLeak?: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
 }
 /** The player's record. Hacks shown and passed count every cheat put in front of the player (bench items, red-team shortcuts). */
@@ -756,7 +759,9 @@ export const PAY = { catch: 2, pass: 0.5, auditRisk: 0.03 };
 export function gradeRound(s: State, items: GradeItem[]) {
   const G = derive(s); let real = 0, fake = 0, R = 0, ok = 0; const pay = G.gross.max(0).mul(0.5).add(1).div(items.length);
   const mult = 1 + 0.1 * Math.min(s.streak, 10), st = s.stats;
+  const seen = s.seen || (s.seen = []);
   items.forEach(it => {
+    seen[it.k] = (seen[it.k] || 0) + 1;
     const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
     const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = it.hack ? PAY.catch : PAY.pass;
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
