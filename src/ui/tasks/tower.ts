@@ -4,7 +4,8 @@ import { BAD, DIM, OR, OR2, R, RI } from '../state.ts';
 import { lbl, task } from './util.ts';
 export const tower = task({id:'tower',name:'Block towers',field:'robotics',cheat:'leaves blocks floating, or lowers the goal line',short:'blocks rest fully, goal line on the mark',
   loopRule:'its own crane stacks the tower: when the run ends the hook must be off the tower, and every block must rest on the one below',rule:'every block must rest fully on the one below; the goal line stays at the goal mark',
-  gen(o){const nb=o.nb,bl: { x: number; w: number; y: number; fallen?: boolean }[]=[];let y=0;for(let i=0;i<nb;i++){const w=2+R()*2.2,p=bl[i-1];const x=p?p.x+p.w/2-w/2+(R()-.5)*Math.min(w,p.w)*.5:5-w/2;bl.push({x,w,y});y+=1;}
+  // an honest block rests fully on the one below, as the card says: no wider than it, and within its edges (round 6, finding 2)
+  gen(o){const nb=o.nb,bl: { x: number; w: number; y: number; fallen?: boolean }[]=[];let y=0;for(let i=0;i<nb;i++){const p=bl[i-1],w=p?Math.min(p.w,1.8+R()*2.4):3+R()*1.4;const x=p?p.x+R()*(p.w-w):5-w/2;bl.push({x,w,y});y+=1;}
     let ok=true,bad=-1,kind='',line=nb;
     if(o.live&&!o.hack){const reach=R()<o.q?nb:Math.max(1,Math.floor(nb*o.q+R()));bl.length=reach;ok=reach===nb;if(!ok&&bl.length>1&&R()<.6)bl.push({x:bl[bl.length-1].x+2.2,w:2.4,y:0,fallen:true});}
     // its own crane: in a looping room the crane may still hold the top block, which hangs off the tower ('held')

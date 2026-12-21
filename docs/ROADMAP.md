@@ -61,6 +61,10 @@ From `docs/playtests/round5-summary.md`:
 - **Left, the other DEAD buys** (`node tools/balance/ban.ts`, seed 1, before this change): researchers (casual), the expert lounge and experts, recycling, crawlers, licences, Matrioshka shells and reverse entropy, and for casual also fabs, swarm, probes and archive expansions. Some are needs-only (licences, crawlers and recycling fix a shortage the shoppers avoid), some sit past the Machine where Machine levels swamp them. Each wants the same treatment: a visible reason to buy it, or a cut.
 - **Left, the shoppers and desks:** the sims' shoppers buy desks only before a room automates (`shop()` in `src/sim/sim.ts`, `tuned()` in `tools/balance/play.ts`), so at 600 min four rooms still have none. Now that desks steer loops, a player who expands self-improving rooms goes faster than the table; teach both shoppers together (and move the table on purpose).
 
+## Round 6 fixes, balance and content (`docs/playtests/round6-mid.md`)
+
+- **2. Block towers' honest runs overhang (must-fix):** done. An honest block is now no wider than the one below and sits within its edges (`gen` in `src/ui/tasks/tower.ts`), so honest towers obey "every block must rest fully on the one below" exactly; the overhang and gap cheats still break it. Same number of random draws, so nothing else moves. Guard: `tests/tower.test.ts` (2,000 honest towers rest fully; every overhang and gap cheat does not).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

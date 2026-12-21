@@ -131,3 +131,9 @@ A pass on `76ade6e` (`docs/playtests/round6-mid.md`): two first-timers played li
 - Before: `ban.ts` marked desks DEAD (active −1.0 min without them: going without was faster) and the break room DEAD (active +1.5, casual 0.0). The casual shopper visits every 10 minutes, so nothing that only helps hand runs moved its Machine or ending; researchers themselves were DEAD for casual.
 - After: researchers at desks steer a looping room (+3% self-improvement each, ×1.25 with the break room). Without desks the ending is 6.1 min later for active and 12.4 for casual; without the break room 7.2 and 8.7. Every honest profile still ends honest; endings within −13 to +5 min of before.
 - Looked at the 120-minute save (seed 1, break room built): in Mazes (6 researchers) and Sorting (2), each occupied desk has a white mug and a thin orange line to the wall screen with a pulse riding it. At the fitted zoom the lines are faint but readable against the floor; the goldens at 90 and 200 min show them in every looping room.
+
+### Round 6 fixes, balance and content (21 Dec 2026)
+
+- **Block towers (finding 2).** On the 70-minute save, five Block towers cards on the bench: three honest towers stack each block within the one below (some straight columns, some stepped in), and two gap cheats show a clear gap. Before, most honest towers had a block hanging over an edge.
+
+![Block towers on the bench after the fix: three honest, two gap cheats](playtests/img/round6-towers-fixed.png)
