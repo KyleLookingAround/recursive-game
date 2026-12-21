@@ -190,4 +190,8 @@ export function drawExtras(c: Ctx,now: number){
   faults.forEach(f=>{const p=rackPt(f.i),x=p[0]*TS,y=p[1]*TS-20;c.strokeStyle=(now/250|0)%2?BAD:'rgba(229,83,75,.4)';c.lineWidth=1.5;c.strokeRect(x-6.5,y-1,13,18);});
   if(deskPile&&s.rooms.office){const d=deskPt();for(let i=0;i<deskPile;i++){c.fillStyle=i%2?BAD:COL.flagDark;c.fillRect(d[0]*TS+4,d[1]*TS-4-i*1.6,8,1.4);}}
   drones.forEach(d=>{const x=d.x*TS,y=d.y*TS;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y+7,3,1.2,0,0,7);c.fill();c.fillStyle=OR;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.fill();c.strokeStyle='rgba(236,147,83,.5)';c.lineWidth=.8;c.beginPath();c.moveTo(x-5,y-3);c.lineTo(x+5,y-3);c.stroke();drawItem(c,d.carry,x+2,y+1);});
-  pops.forEach(q=>{c.globalAlpha=Math.min(1,q.t);c.font='600 6.5px "JetBrains Mono",monospace';c.textAlign='center';c.fillStyle=q.col;c.fillText(q.txt,q.x*TS,q.y*TS);c.textAlign='left';c.globalAlpha=1;});}
+  pops.forEach(q=>{c.globalAlpha=Math.min(1,q.t);c.font='600 6.5px "JetBrains Mono",monospace';c.textAlign='center';c.fillStyle=q.col;c.fillText(q.txt,popX(c,q.txt,q.x*TS),q.y*TS);c.textAlign='left';c.globalAlpha=1;});}
+/** A pop-up word's centre, moved in from the screen's edge so the whole word shows (founder's play, 21 Dec 18:11:
+   "+generator" cut at the left edge, where the trucks stop). In world px; the canvas has no rotation. */
+function popX(c: Ctx,txt: string,x: number){const T=c.getTransform(),w=c.measureText(txt).width/2,m=4*(window.devicePixelRatio||1),sx=T.a*x+T.e,lo=m+w*T.a,hi=c.canvas.width-m-w*T.a;
+  return hi<lo?x:(Math.min(hi,Math.max(lo,sx))-T.e)/T.a;}

@@ -15,7 +15,7 @@ visible lab or over the room it announces, a room name or plot title under an ov
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
 before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, a wall screen's own words printed over its art, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
-that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot). Since the founder review of 21 Dec, 16:15: it also follows the carrier for a sheet refresh and for the leaked-tests event's refresh, and fails if a room's leak drops while its set is on the road, clears with the courier away from the door, or the evals sheet's intro passes three lines at 390 px. Since brief D (21 Dec): `ui no-train` also fails on run carts coupled nose to tail, waiting or driving. `ui grad row` fails on a graduated row framed or priced like a buy row; `ui grad event` on an event card during a graduation show; `ui evals office` if building the office does not bring it into view for a look. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
+that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot). Since the founder review of 21 Dec, 16:15: it also follows the carrier for a sheet refresh and for the leaked-tests event's refresh, and fails if a room's leak drops while its set is on the road, clears with the courier away from the door, or the evals sheet's intro passes three lines at 390 px. Since brief D (21 Dec): `ui no-train` also fails on run carts coupled nose to tail, waiting or driving. `ui grad row` fails on a graduated row framed or priced like a buy row; `ui grad event` on an event card during a graduation show; `ui evals office` if building the office does not bring it into view for a look. Since brief F′ (play review of 21 Dec, 18:11): `evals_office` also orders a second set while one is written and fails unless it is queued, its row says "ordered" and no row moves. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot). Since the founder's play review of 21 Dec, 18:11: `WHY` (every scene's sheets) and `why_disabled` fail on a disabled sheet button whose label is only a name and a price; `reveal_tell` on a stamp or truth over a gone card's run, a rule line that changes before the old card has gone, or an early maze card whose path hides the wall it crosses; `small_text` on a story note past the band's fade, a toast quoting money more than 10% off the HUD, a goal toast shown after its goal was built, or a pop-up word off the screen. Since round 9 (21 Dec): `evals_office` also fails if refreshing a long-named worst row moves any row or a title wraps, if the leak hint's toast is not a button for the office (or moves the camera on its own, or its tap does not cross the road and open the sheet), or if the "leak" badge does not lead there; `ui grad queue` if a show builds off the screen, bench open or closed, or a show moves a camera the player has panned.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -667,6 +667,57 @@ first press did nothing: the page it chose was pushed back to home by the overla
   camera and the pages come round to the top. On the old rule: 3 failures (90 open, press 1; 190 and 240 open,
   press 4). Shot: `sketches/shots/fit-cycle-bench-240m.png` (home, then eight presses).
 
+### Round 9 fix 3: an evals row keeps its size (21 Dec 2026)
+
+Round 9 finding 3: "· worst" wrapped a long name to a second line (115 px); refreshing that row dropped the tag and
+every row under it jumped up 20 px.
+
+- A held-out set's row is a grid (`.evs .up`, `styles.css`): the title has the row's whole width on one line
+  (`nowrap`), and the text and the price share the line under it, the text's height fixed at three lines. "Protein
+  folding · 100% leaked · worst" fits at 390 px with room to spare; the row text itself is the balance stream's (F′).
+- `ui_check` (`ui evals office`): the longest-named room's set is made the worst on the 190 minute lab and refreshed
+  from its row; every row keeps its top and height, and no title takes two lines or runs past its box. Fails on the
+  old rows.
+
+### Round 9 fix 1 and brief N: the note line leads to the evals office (21 Dec 2026)
+
+Round 9 finding 1: the leak hint ranked under the judging hints and only the top one ever showed, so from 140 minutes
+to the Machine it never appeared; a tap on it opened Mazes; and once built, nothing pointed at the office. The
+founder's review of 21 Dec, 20:00 (brief N) added: the judging hint was 14 of 14 note lines, and it named a $2.75K
+grader with $400B in hand.
+
+- `nextHint()` (`logic.ts`) picks the note line's hint: the most urgent whose own pause has passed. A hint with a gauge
+  (judging, the leak) then waits `HINT_WAIT.times` × `SLIP.every` (15 minutes) unless its gauge falls 15 points
+  further, so the slot passes down the list: the leak, the next goal, a ready graduation. The page calls it with its
+  `shortAt` record (`panels.ts`); the camera's lasting-shortage pin still follows the top one.
+- The judging advice (`judgeAdvice()`) tries each open step on the state and names the affordable one that raises the
+  judged share most (a cheaper one when it does nearly as much); only when none is affordable, the cheapest.
+- `toastRoom()` reads the second building too: "… in the evals office" makes the toast a button for the office. The
+  toast alone leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road and opens the sheet.
+- The edge badge says "leak" and points at the built office while a set is past `EVALS.warn`, after any plot or
+  graduated thing. A tap pans there; the badge then rests until another set crosses the line.
+- Guards: `tests/evals.test.ts` plays the `state.ts` player from 140 minutes to the Machine without refreshing: the leak
+  hint shows at least twice (4 times on seed 1) and at worst `HINT_WAIT` apart while it holds, judging slipping meanwhile,
+  and no line shows more than 4 times; the advice at $400B is not a grader; `nextHint`'s waits. `ui evals office`: the
+  leak hint's toast is a button for the office, does not move the camera on its own, and a tap opens the office's sheet
+  with the camera across the road, the office whole in view when it closes; the "leak" badge, its tap, and its rest.
+
+### Round 9 fix 4: each graduation on the screen, and a ready one named (21 Dec 2026)
+
+Round 9 finding 4: four of five graduation shows built off the screen (bench open, or under the fitted lab); after
+the Machine nothing said a room was ready.
+
+- When a show starts (`gradShowing()`, `graduation.ts`) the auto camera brings its plot into the free window for the
+  show and two seconds after it (`SHOW_AFTER`, enough for it to count as seen), then goes home: down to the campus, up
+  to the top row, or sideways to a lawn; a thing too big for the window shows as much as fits. Fit's paging ends, as
+  when the bench opens. A player who has panned keeps their view; the "new" badge leads them there after.
+- After the Machine `nextGoal()` names a ready room ("Next goal: graduate Mazes, $10.0B …"), and the goal takes its
+  turn on the note line whatever else is short; its toast opens the room's sheet, where the graduate row is.
+- `ui grad queue` graduates every room at once, bench open and closed: each show's plot is in the visible lab while
+  it builds, and none is left "new"; a player who has panned keeps the camera. `ui grad map` wants the camera home
+  after each show's look. `ui grad bdg` now pans before graduating (the badge is for a player who looks elsewhere).
+  `tests/graduation.test.ts`: the ready room is named after the Machine and gets the note line in its turn.
+
 ### Round 7: the skip pill and the wall tags (21 Dec 2026)
 
 Two small items from the round 7 pass (finding 8 and the note under finding 6), asked of this stream by the balance
@@ -756,6 +807,21 @@ dashed cable under the road once built) with the evals office (`content/rooms.js
 seals colour by leak. On a refresh an idle grader walks over and checks the set at a desk (`pen`), then carries the
 binder (`set`) to the room. `outside(id)` keeps the office out of the auto camera (MAP rule 3); the edge badge and
 its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
+
+### Disabled buttons, the reveal, small text (founder's play review, 21 Dec 2026, briefs I, K, L)
+
+- **Disabled buttons say why** (principle 4). `autoLabel` and `siteLabel` (`panels.ts`) give the price only when a
+  press takes it; otherwise the reason in the button's own words: "Needs …", "Not yet · opens soon" (a beat the
+  pacing holds, `AUTO_BEAT`/`ROOM_BEAT`), "Being built" while `buildFx` runs, then "Built". Upgrade and refresh rows
+  short of money carry a `<small class="why">needs</small>` above the price, in the cell that was there.
+- **The reveal** (`bench.ts`): the stamp and the truth plate share the card's header strip (`HEAD`), beside each
+  other on the side that stays on screen as the card settles; the header words fade out as the stamp fades in. The
+  rule line changes when the last flying card has gone, as the next card turns face up. `revealBoxes` records the
+  boxes for the check. Early maze cards (`early`, the lowest tier) draw each crossed wall back over the path
+  (`crossedWall`, `mazeGeom` in `tasks/maze.ts`).
+- **Small text:** the story band's lines are 13 px from its top, so three lines end above its fade. `hint(m, live)`
+  says a hint again from the state when it comes up, or drops it; shortages pass their kind (`shortMsg`). Pop-up
+  words are moved in from the screen's edge (`popX` in `people.ts`). Shots: `docs/playtests/img/brief[IKL]-*.png`.
 
 ### The new look, milestone 1 (21 Dec 2026)
 

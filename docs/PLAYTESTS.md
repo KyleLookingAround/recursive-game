@@ -34,7 +34,7 @@ The helpers (`tools/playtest/helpers.py`):
 | Helper | What it does |
 |---|---|
 | `play(secs, acc=.85, gap=3000)` | Grades for `secs` real seconds by tapping Hack or Real on every card in the stack, right `acc` of the time (from the hidden truth), in every bench mode: A (one card), B2 and B3 (two or three) and C (the Machine's verdicts). Opens a closed bench, closes a room sheet, taps Continue on a story sheet (an era, the Machine) after printing its title. Stops at the ending and leaves it up. Returns `{'rounds', 'modes', 'stories', 'ending'}`. |
-| `shop()` | Opens every visible room's sheet and buys its cheapest affordable thing. It never closes or covers a story sheet: with one up it does nothing, so the ending stays on screen. |
+| `shop(priority=False)` | Opens every visible room's sheet and buys its cheapest affordable thing. It never closes or covers a story sheet: with one up it does nothing, so the ending stays on screen. `priority=True` buys what moves the game first (build a plot, automate, the Machine, graduate), and while one of those is short only of money it spends just the change on cheap items, so it saves up. `test.py` checks that 20× speed with `shop(priority=True)` from the 166 min save reaches the Machine; the plain shopper does not by 297 min. |
 | `bank(secs=8h, keep=False)` | Tops the banked time (`__g().ui.bank.bank`) up to `secs`. `keep=True` is the founder's unlimited bank: `play()`, `shop()` and `speed()` top it up again every step. |
 | `speed(n)` | Sets fast-forward to ×n (1, 2, 5, 20) as a player does, by tapping the bank chip until it reads ×n. Needs banked time and a room that runs itself (before that the game holds ×1). Returns `{'speed', 'live'}`: `live` is ×1 while the game holds it (a sheet, an event, a crunch). |
 | `load(code)` | Import save, in place: a save code or a save's JSON, such as `node src/sim/state.ts <minutes>`'s output. |
@@ -270,6 +270,31 @@ Scripted pass at 390×844 on the 190 minute save (seed 1), bench closed: a refre
 ![Stats names the leak](playtests/img/briefA-stats.png)
 ![The "mostly" ending names the leak](playtests/img/briefA-ending.png)
 
+### Founder review of 21 Dec, 20:00: brief F″, the leak gates graduation, and late rooms graduate (21 Dec 2026)
+
+Sims on seeds 1 to 3, then a scripted pass at 390×844 on the 245 minute save (seed 1): Block towers made ready with its set 62% leaked, its graduation row tapped; then Arithmetic graduated and Block towers ordered behind it.
+
+- Before: casual graduated 3 rooms before Omega and active 5; GPU kernels, Code repair and Abstraction never reached depth. Now casual and active graduate all 10 on every seed, 90 s apart (casual from 230 to 263 min, in two or three visits; active from 189 to 212). The players who never refresh graduate one room (Abstraction, the last built).
+- Holds: the leaked row reads "Its held-out set is 62% leaked, and nobody trusts a leaked test: it needs a fresh set (under 50%)" with "fresh set · $2.70Qi" in the price column; a tap orders the set (the column turns to "on its way") and the box does not move. A room ordered while the last settles in reads "Graduating next … It leaves once the lab has settled in the ones before it (88 s)", "ordered · paid".
+- Seen, left: the graduation show itself (`stepGrad`) is the visuals stream's (round 9 must-fix 4); with ten shows in 15 to 25 minutes the sprint is busier, which round 9b should watch.
+
+![A leaked set blocks graduation, and the row offers the fresh set](playtests/img/briefF2-grad-leak.png)
+![A graduation ordered behind the last](playtests/img/briefF2-grad-ordered.png)
+
+### Founder play review of 21 Dec, 18:11: brief F′, evals with stakes (21 Dec 2026)
+
+Sims first, then a scripted pass at 390×844 on the 175 and 245 minute saves (seed 1, `node src/sim/state.ts`): the evals sheet opened, three sets ordered from it, Stats.
+
+- Found before the change: what decides the ending is `realShare()` (the run share less the pass-rate penalty) against 85%. The leak entered only by diluting the run share (a leaked set's over-report was in the denominator), at most 20% × the leak × the share of the run after the evals beat: casual with its sets left leaking ended at 84% (the `12` guard), but idle and active at 88% to 89%, honest. So a player who ignored the office could still end honest, as the founder did at 90%. And `worstLeak()` weighed leak × the room's share of progress, so Mazes was "worst" at 28% beside six sets at 85%, and the sims refreshed Mazes almost every time.
+- Now (seed 1, refresh / never): idle 88.9% honest / 79.1% mostly, casual 87.5% / 74.1%, active 94.9% / 78.6%. The cheater and careless stay fooled (81.7%, 77.2%, with 29 and 52 audits).
+- Round 9 must-fix 2 folded in: each row now ends "A fresh set gives back N honesty points" (EVALS.rec × its leak ÷ the sets); the rows add up to the "off honesty now" box, so the worst row is the largest. Seen: Protein folding at 14% gives back 1.0 points, Mazes at 2% 0.1; the 15 s price reads $88.0B at 175 minutes.
+- Holds: the rows differ in one look. Arithmetic, Block towers and Code repair say "A famous test: leaks fast", Protein folding and Abstraction "Kept private: leaks slowly"; "worst" sits over the price of the most leaked set by % (seen: Protein folding at 14% while Circuits at 29% was on its way and Drawing at 28% being written). Ordering three sets marks them "ordered · 2nd, 3rd, 4th" in the same boxes; no row moves (checked by box, before and after). Each row's text is two lines at most. The price reads $88.0B at 175 minutes (15 s of income, +5.9B/s) and $1.30Qi at 245.
+- Seen, left: the sheet's rows are tall for one line of text (the shared `.up` row height); ten rows need a scroll at 245 minutes. A shorter row for this sheet is a visuals job.
+
+![The evals sheet at 175 minutes: rows that differ, "worst" by %](playtests/img/briefF-sheet.png)
+![Three sets ordered, written in turn](playtests/img/briefF-ordered.png)
+![After the Machine: ten sets, priced by the lab](playtests/img/briefF-sheet-245.png)
+
 ### Founder brief D: round 8 lab fixes (21 Dec 2026)
 
 Scripted pass at 390×844 on the 90, 160, 190 and 240 minute saves (seed 1).
@@ -300,6 +325,18 @@ Founder briefs H0c and H0d. Shot with `tools/playtest/cards.py` at 390×844 (see
 ![Robot hand, level 2](playtests/img/act4-hand-l2.png)
 ![Robot hand, its own sim at level 4](playtests/img/act4-hand-l4-loop.png)
 
+Robot hand's tier 1 redrawn (founder brief Q, review `2026-12-21-2000`): a ball resting on the table is now contact, not a distance. The table's lit top edge bends under it, the ball flattens where it presses, and a dark shadow spreads round it; a ball held up casts a small faint shadow on a straight edge below it, so the gap is a shape too. The reveal rings the contact on both cameras instead of underlining the whole table. Tier 0's ball on the table and the real camera beside the sim draw the same contact. Re-shot at levels 0, 2 and 4 (and the loop pages), each looked at: the bent edge reads at once against the honest card's straight one. For the founder's sign-off at H3's gate.
+
+![Robot hand, level 0, revealed](playtests/img/act4-hand-l0-rev.png)
+
+### Cheats by cards seen, from Act III (21 Dec 2026)
+
+Founder brief P (review `2026-12-21-2000`). Sims and `tests/tiers.test.ts`; no golden screen moves (the draw and the tiers before Drawing is built are exactly what they were).
+
+- Before: a casual sim saw 6, 18 and 9 Code repair cards before the Machine (seeds 1 to 3), all at tier 0 or 1 by level: deleted and skipped tests only, as round 9 found live.
+- After: 25, 31 and 26 cards (a room's first 25 come to the bench six times as often), tier 1 from the 3rd card and tier 2 from the 6th. Expected before the Machine, per seed: deleted 3.1 to 3.5, skipped 2.6 to 3.1, hard-coded 3.1 to 4.1, grader edited 2.5 to 3.2. In seeded deals of that many cards all four come up 79 to 89% of the time; twice each 36 to 58%.
+- Pacing: casual, active and careless on seeds 1 to 3 are identical to `docs/BALANCE.md` (Machine, ending, outcome, every act end). The bench's card share barely moves the rooms' progress at that point.
+
 ### Round 9: the grind, minutes 140 to 210, and the first 20 minutes (21 Dec 2026)
 
 A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a careful player each played the 140, 160 and 185 minute saves live for 25 to 27 minutes (to 165 to 212), plus a fast-forward run from 140 to the ending (228), every graduation show from a 240-minute save frame by frame, the evals sheet and courier, the sims with refreshing switched off, and a fresh game played for 20 real minutes. Real touch at 390×844, no errors, no layout moved on any swipe. **Pass, with four must-fixes.**
@@ -316,6 +353,48 @@ A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a carefu
 ![Code repair before the Machine](playtests/img/round9-code-cards.png)
 ![A graduation: the toast alone, the show off screen](playtests/img/round9-grad.png)
 ![The first 20 minutes](playtests/img/round9-fresh.png)
+
+### Founder's play review of 21 Dec, 18:11: briefs I, K and L (21 Dec 2026)
+
+Scripted pass at 390×844 on a fresh game held at minute 7 (Mazes' bar full, $2K, the Automate beat not yet released), the 6, 18, 50 and 90 minute saves (seed 1), bench open and closed.
+
+- **I, disabled buttons say why.** Held by the one-new-thing pacing, Automate reads "Not yet · opens soon" in the same box, then "Automate · $60" once the beat is released; a plot not yet open reads the same; a plot that has just been built reads "Being built" (then "Built"), never "Build it · $…". An upgrade row short of money shows "needs" above its price; so do the evals office's refresh rows. `ui_check` (`WHY` in every scene's sheets, and `why_disabled`) fails on any disabled sheet button whose label is only a name and a price.
+- **K, the reveal shows the tell.** On a gone card the stamp and the truth ("HACK ✓ right call") sit side by side in the card's header strip, on the side that stays on screen as it settles, never over the run: every red mark shows for each cheat in Mazes (phase, diag), Arithmetic (same, copy, off) and Sorting (short, dup, alien). The rule line keeps the old card's room until that card has gone. The first maze cards (the room's lowest tier) draw a crossed wall back over the path. `reveal_tell` fails on each.
+- **L, small text.** The story band now has 13 px lines from its top edge, so a three-line note ends 4 px above the band's fade instead of on the lab. The next-goal toast no longer quotes the money ("Save for it"), and a hint is said again from the state when it shows, or dropped if it no longer holds (a goal built while it waited). A pop-up word ("+generator" where the trucks stop) is moved in from the screen's edge. `small_text` fails on a note past the band, a toast quoting money more than 10% off the HUD, a goal toast shown after its goal was built, and a pop-up word off the screen.
+- Seen, left: on a settled card thrown right, the maze's "self-made · d4" tag is cut by the card's own clip at the canvas edge (it was before). Sorting's "not from the input" label runs over the tallest bar.
+
+![Automate held by the pacing says so](playtests/img/briefI-automate-held.png)
+![Upgrade rows short of money say "needs"](playtests/img/briefI-needs.png)
+![A plot not yet open](playtests/img/briefI-plot-not-yet.png)
+![Each cheat's reveal, the red mark clear](playtests/img/briefK-reveals.png)
+![The rule line mid-flight, after, and an early maze](playtests/img/briefK-rule-line.png)
+![An early maze: the crossed wall over the path](playtests/img/briefK-early-maze.png)
+![The longest story note in its band](playtests/img/briefL-story-band.png)
+![The goal toast, no copy of the money](playtests/img/briefL-goal-toast.png)
+
+### Founder brief O: a shortage opens its gauge and plot at once (21 Dec 2026)
+
+Round 9 saw a data-starved player at 15.6 min with no data gauge: the archive's plot came at 16.3, because the power plot had taken the two-minute reveal slot. Now a beat with a `short` condition (data, energy, water: the same conditions `shortages()` names them by) is released the moment its shortage holds, whatever the reveal clock says, and marked `rv['short:' + id]`; the next ordinary beat still waits out the gap. Every shortage hint waits for its gauge's beat (data, energy, water, compute, judged, the evals office), so none comes before the gauge and plot it points at.
+
+- Checked on the 12 minute save (seed 1), forced out of data inside the reveal gap: the data gauge reads "empty", the archive's plot is on the floor, then the hint "Out of data: training is starved. Build the data archive ($250) on its new plot." The 16 and 20 minute saves look as before.
+- `tests/shortbeats.test.ts`: every profile on seeds 1 to 3 for the first hour, fails on a shortage hint before its gauge, a hint naming a plot that is not open, or a shortage lasting a second with its gauge and plot hidden (without the change it fails at 10.5 to 20 min); and a shortage's beat inside the gap leaves the next ordinary beat waiting. In `--reveals` such a beat reads "data (short)" and is exempt from the spacing rule.
+- Seen: casual seed 2 opens energy and water together at 20.0 min, when one shopping visit's racks outrun both.
+
+![Out of data inside the reveal gap: gauge, plot, then the hint](playtests/img/briefO-data-starved.png)
+![The 16 and 20 minute labs](playtests/img/briefO-16-20min.png)
+
+### Round 9 must-fixes 1, 3 and 4, with brief N (21 Dec 2026)
+
+Scripted shots at 390×844 on the 190 and 240 minute saves (seed 1), bench open.
+
+- The leak hint, whose toast now leads across the road: a tap opens the office's sheet with the camera on the office, and it is whole in view when the sheet closes. The edge badge says "leak" while a set is past half read. In the `state.ts` run from 140 minutes to the Machine without refreshing, the leak hint showed 4 times and no line more than 4 (the judging line used to hold the note line).
+- The judging advice at $400B names a verifier, not a $2.75K grader.
+- An evals row keeps 95 px whether or not it says "worst": "Protein folding · 100% leaked · worst" fits on one line.
+- Graduating Mazes or Circuits with the bench open: the camera goes to the sub-lab or the fab for the show (the fab is off the lab's west wall), then home. A hint toast up when the show starts goes, so it never sits on the show. After the Machine the note line says "Next goal: graduate Mazes, $10.0B".
+
+![The leak hint, its tap, and the office](playtests/img/round9fix-leak.png)
+![A graduation with the bench open: before, during, after](playtests/img/round9fix-grad.png)
+![An evals row with "worst" on one line](playtests/img/round9fix-evals-row.png)
 
 ### The new look, milestone 1: light, walls, floors and furniture (21 Dec 2026)
 

@@ -6,12 +6,14 @@ import { D, Decimal, isFiniteNum } from './num.ts';
 import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 import { ACTS, markActs } from './acts.ts';
+import { HACK, benchRoom } from './cards.ts';
 
-/** The shopper refreshes the worst held-out set once its leak × its share of the lab's progress passes this. */
-export const REFRESH_AT = 0.04;
+/** The shopper refreshes the most leaked held-out set (worstLeak) once its leak passes this. */
+export const REFRESH_AT = 0.15;
 // which wage each hire pays (for the wage check before hiring)
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
-export function shop(s: State) {
+/** One shopping visit. `never`: purchase ids this player never makes (a scenario's player who ignores the evals office: ['refresh']). */
+export function shop(s: State, never?: string[]) {
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
@@ -19,9 +21,9 @@ export function shop(s: State) {
     if (!s.machine && s.rooms.hall && L.machineRooms(s)) break; // save up for the Machine
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
-    // the evals division: refresh the held-out set that over-reports the most of the lab's progress, once it matters
-    if (s.rooms.evals && s.fresh < 0) { const k = L.worstLeak(s, G), d = k >= 0 ? G.sd[k] : null;
-      if (d && G.realRate.gt(0) && s.leak[k] * d.realRate.div(G.realRate).toNumber() > REFRESH_AT) consider(L.costOf(s, 'refresh', k).mul(0.3), () => L.buy(s, 'refresh', k)); }
+    // the evals division: order a fresh set for the most leaked held-out set, once it matters (several a visit: the office writes them in turn)
+    if (s.rooms.evals && !never?.includes('refresh')) { const k = L.worstLeak(s, G);
+      if (k >= 0 && s.leak[k] > REFRESH_AT) consider(L.costOf(s, 'refresh', k).mul(0.3), () => L.buy(s, 'refresh', k)); }
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider(L.autoCost(x) * 0.4, () => L.doAuto(s, k));
@@ -44,7 +46,7 @@ export function shop(s: State) {
 }
 export function benchRound(s: State, acc: number) {
   const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [];
-  for (let i = 0; i < n; i++) { const x = b[Math.floor(L.rand(s) * b.length)]; const hack = L.rand(s) < 0.45, right = L.rand(s) < acc; items.push({ k: x.k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < HACK, right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
@@ -67,11 +69,12 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
 // keepGoing: play on past the ending (the "Keep going" button) instead of stopping there
+// stop: end the run at the first game second this holds (tests: the cards seen when the Machine stands)
 // grads: [game seconds, room index] for each graduation
 // acts: the game second each act in ACTS (src/sim/acts.ts) first ends, null until it does
 // watch: called after each game second, before its events are cleared (tests read the state there)
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; keepGoing?: boolean }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; keepGoing?: boolean; stop?: (s: State) => boolean }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
@@ -80,7 +83,7 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);
     L.advance(s, 1000); // ten 0.1 s ticks
-    if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
+    if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg + (s.rv['short:' + e.msg] ? ' (short)' : '') : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
       : e.type === 'room' ? e.msg + ' built' : e.type === 'refresh' ? 'refresh ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }
     if (opts.grads) for (const e of s.events) if (e.type === 'graduate') opts.grads.push([s.t, e.msg]);
     if (opts.acts) markActs(s, opts.acts);
@@ -89,6 +92,7 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     s.events.length = 0;
     if (opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
     if (s.ended && !opts.keepGoing) break;
+    if (opts.stop?.(s)) break;
   }
   return s;
 }
@@ -108,7 +112,8 @@ export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFro
 /** The reveal-gap check: early on (first earlyMin minutes) no two reveals within minGap seconds; and no stretch
  *  longer than maxGapMin minutes without one, from the start until `until` (game seconds). Returns the problems. */
 export function revealProblems(list: [number, string][], until: number): string[] {
-  // spacing applies between beats (things the game puts on screen); rooms the player builds, a room starting its
+  // spacing applies between beats (things the game puts on screen), except a beat a shortage opened ("data (short)",
+  // founder brief O); rooms the player builds, a room starting its
   // loop, the Machine and eras count as something new for the long-gap rule only
   const bad: string[] = [], R = REVEAL_RULES, beat = new Set(L.BEATS.map(b => b.id)); let prev: [number, string] = [0, 'start'], prevBeat: [number, string] | null = null;
   for (const r of list) { if (r[0] > until) break;

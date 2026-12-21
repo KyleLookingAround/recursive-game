@@ -30,12 +30,27 @@ test('only one room graduates before the Machine', () => {
   s.machine = 1; s.t += L.GRAD.gap; assert.ok(L.canGraduate(s, 3));
 });
 
-test('one graduation at a time: the next waits while the lab settles the last one in (founder brief 5 of 21 Dec, 12:11)', () => {
-  const s = lab(); s.machine = 1; assert.ok(L.graduate(s, 4));
-  assert.ok(!L.canGraduate(s, 3) && /settling in the last one \(4 min\)/.test(L.graduation(s)[3].why), L.graduation(s)[3].why);
-  s.t += L.GRAD.gap - 1; assert.ok(!L.graduate(s, 3), 'not a second early');
-  s.t += 1; assert.ok(L.graduate(s, 3), 'then the next');
-  assert.ok(L.GRAD.gap >= 180, 'shows at least 3 minutes apart');
+test('one graduation at a time: the next ordered leaves once the lab has settled the last one in (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00)', () => {
+  const s = lab(); s.machine = 1; assert.ok(L.graduate(s, 4)); assert.ok(s.grad[4], 'the first leaves at once');
+  const g = L.graduation(s)[3]; assert.ok(g.can && g.later, 'the next can be ordered now, to leave later');
+  s.c = D(1e18); const c0 = s.c; assert.ok(L.graduate(s, 3)); assert.ok(s.c.lt(c0), 'paid when ordered'); assert.ok(!s.grad[3]); assert.deepStrictEqual(s.gradQ, [3]);
+  assert.ok(L.graduation(s)[3].queued && !L.canGraduate(s, 3), 'not ordered twice'); assert.ok(L.graduate(s, 2)); assert.deepStrictEqual(s.gradQ, [3, 2]);
+  s.events.length = 0; const at: [number, number][] = []; for (let i = 0; i < (2 * L.GRAD.gap + 5) * 10; i++) { L.tick(s, 0.1); for (const e of s.events) if (e.type === 'graduate') at.push([s.t, e.msg]); s.events.length = 0; }
+  assert.deepStrictEqual(at.map(a => a[1]), [3, 2], 'in the order ordered');
+  assert.ok(Math.abs(at[1][0] - at[0][0] - L.GRAD.gap) < 0.2, 'a gap apart: ' + (at[1][0] - at[0][0]));
+  assert.ok(L.GRAD.gap >= 60, 'a show\'s length and a breath (about 90 s)');
+});
+
+test('a room graduates only while its held-out set is under EVALS.warn (founder review of 21 Dec, 20:00, call 3)', () => {
+  const s = lab(); s.machine = 1; s.rv.evals = true; s.leak[5] = L.EVALS.warn + 0.01;
+  const g = L.graduation(s)[5]; assert.ok(!g.can && g.leak && /leaked test/.test(g.why) && /fresh set/.test(g.why), g.why);
+  s.leak[5] = L.EVALS.warn - 0.01; assert.ok(L.graduation(s)[5].can);
+});
+
+test('a late room needs less depth, so every room can graduate before Omega (founder review of 21 Dec, 20:00, call 1)', () => {
+  const s = lab(); s.builtAt = [0, 600, 3600, 7200, 10800, 14400];
+  assert.deepStrictEqual(s.builtAt.map((t, k) => L.gradDepth(k, s)), [10, 10, 8, 6, 4, 4]);
+  s.builtAt[L.GRAD_K.ci] = 0; assert.strictEqual(L.gradDepth(L.GRAD_K.ci, s), 6, 'never past the room\'s own grad.depth');
 });
 
 test('what each graduation gives, and what it costs', () => {
@@ -55,4 +70,16 @@ test('the Mazes sub-lab improves itself and feeds Mazes', () => {
   const s = lab(); L.graduate(s, 0); assert.ok(s.subT.gt(0));
   const T0 = s.st[0].T, sub0 = s.subT; for (let i = 0; i < 600; i++) { L.tick(s, 0.1); s.events.length = 0; }
   assert.ok(s.subT.gt(sub0), 'the sub-lab grows'); assert.ok(L.derive(s).sub.up.gt(0) && s.st[0].T.gt(T0));
+});
+
+test('after the Machine a room ready to graduate is named on the note line, in its turn (round 9, finding 4)', () => {
+  const names = L.ROOM_DEFS.map((r, k) => 'Room' + k);
+  const s = lab(); s.machine = 1; assert.ok(L.graduate(s, 0));
+  // the next room can be ordered while the lab settles the last one in (it waits in s.gradQ), so it is named at once; an ordered room is not
+  const g = L.nextGoal(s, names); assert.ok(g && /^Next goal: graduate Room1, \$/.test(g), String(g));
+  assert.ok(L.graduate(s, 1)); assert.deepStrictEqual(s.gradQ, [1]); assert.ok(!/Room[01],/.test(L.nextGoal(s, names) || ''), 'neither the settling room nor the ordered one: ' + L.nextGoal(s, names));
+  const at: Record<string, number> = {}, list = L.shortages(s, L.derive(s), names);
+  assert.ok(list.some(x => x.kind === 'goal'), 'the goal is on the list, whatever else is short: ' + list.map(x => x.kind));
+  let seen = 0; for (let t = 0; t < 900; t++) if (L.nextHint(list, at, s.t + t)?.kind === 'goal') seen++;
+  assert.ok(seen >= 3, 'named every ' + L.SLIP.every + ' s: ' + seen + ' times in 15 min');
 });

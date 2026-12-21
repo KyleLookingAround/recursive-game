@@ -1,5 +1,5 @@
 // Load the rules with some numbers changed, without touching src/sim/.
-// A variant is a text-patched copy of src/sim/logic.ts (plus sim.ts and acts.ts) in a temp folder, imported fresh.
+// A variant is a text-patched copy of src/sim/logic.ts (plus sim.ts, acts.ts and cards.ts) in a temp folder, imported fresh.
 // With no knobs, the real modules are imported, so results match `node src/sim/sim.ts` exactly.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -57,6 +57,7 @@ export function load(knobs: Knobs = {}) {
     writeFileSync(join(dir, 'logic.ts'), num(src));
     writeFileSync(join(dir, 'sim.ts'), num(readFileSync(join(ROOT, 'src/sim/sim.ts'), 'utf8')));
     writeFileSync(join(dir, 'acts.ts'), num(readFileSync(join(ROOT, 'src/sim/acts.ts'), 'utf8'))); // sim.ts imports it; it reads the patched logic.ts
+    writeFileSync(join(dir, 'cards.ts'), num(readFileSync(join(ROOT, 'src/sim/cards.ts'), 'utf8'))); // sim.ts imports it (the bench's draw); it reads only the rooms
     return { L: await import(pathToFileURL(join(dir, 'logic.ts')).href), S: await import(pathToFileURL(join(dir, 'sim.ts')).href) };
   })());
   return cache.get(key)!;

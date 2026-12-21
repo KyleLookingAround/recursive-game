@@ -345,7 +345,7 @@ export interface RoomGrad {
   where: string; // where it stands on the map
   gives: string; // what it does
   say: string; // the toast when it arrives
-  depth?: number; // the loop depth it graduates at (default LOOP.max): lower for a room built so late it would leave only at the ending
+  depth?: number; // the most loop depth it needs to graduate (default LOOP.max); gradDepth() also lowers it for a room built late
 }
 /** When a training room's plot opens and what it costs, if not the default (the room before it built, BUILD(k)). */
 export interface RoomOpen {
@@ -361,6 +361,7 @@ export interface TrainingRoomDef extends Item {
   plot: Plot;
   hand?: number; // runs a second by hand before anyone is hired (the first room's own researcher)
   maths?: boolean; // maths-like: the proof checker judges it
+  leak?: number; // how fast its held-out set leaks, × EVALS.rate (default 1): a famous, much-copied test leaks faster
   loop: RoomLoop;
   grad?: RoomGrad; // none: the room can't graduate
   open?: RoomOpen; // none: opens once the room before it is built, at BUILD(k)

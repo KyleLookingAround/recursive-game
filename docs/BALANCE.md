@@ -18,20 +18,20 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 220 | 290 | honest |
-| idle | 2 | 240 | 318 | honest |
-| idle | 3 | 220 | 289 | honest |
-| casual | 1 | 200 | 266 | honest |
-| casual | 2 | 200 | 271 | honest |
-| casual | 3 | 190 | 256 | honest |
-| active | 1 | 159 | 215 | honest |
-| active | 2 | 159 | 215 | honest |
+| idle | 1 | 240 | 295 | honest |
+| idle | 2 | 240 | 322 | honest |
+| idle | 3 | 240 | 294 | honest |
+| casual | 1 | 200 | 267 | honest |
+| casual | 2 | 200 | 273 | honest |
+| casual | 3 | 190 | 257 | honest |
+| active | 1 | 158 | 214 | honest |
+| active | 2 | 158 | 214 | honest |
 | active | 3 | 157 | 209 | honest |
-| cheater | 1 | 195 | 247 | fooled |
-| cheater | 2 | 195 | 247 | fooled |
-| cheater | 3 | 190 | 242 | fooled |
-| careless | 1 | 173 | 232 | fooled |
-| careless | 2 | 172 | 231 | fooled |
+| cheater | 1 | 200 | 247 | fooled |
+| cheater | 2 | 200 | 246 | fooled |
+| cheater | 3 | 195 | 244 | fooled |
+| careless | 1 | 174 | 233 | fooled |
+| careless | 2 | 172 | 230 | fooled |
 | careless | 3 | 172 | 230 | fooled |
 <!-- pacing: end -->
 
@@ -48,19 +48,19 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 <!-- acts: start -->
 | Profile | Seed | Act I | Act II | Act III | Machine |
 |---|---|---|---|---|---|
-| idle | 1 | 20.0 | 40.0 | 220.0 | 220.0 |
+| idle | 1 | 20.0 | 40.0 | 240.0 | 240.0 |
 | idle | 2 | 20.0 | 20.0 | 240.0 | 240.0 |
-| idle | 3 | 20.0 | 40.0 | 220.0 | 220.0 |
+| idle | 3 | 20.0 | 40.0 | 240.0 | 240.0 |
 | casual | 1 | 20.0 | 20.0 | 200.0 | 200.0 |
 | casual | 2 | 10.0 | 10.0 | 200.0 | 200.0 |
 | casual | 3 | 10.0 | 20.0 | 190.0 | 190.0 |
-| active | 1 | 9.5 | 10.5 | 158.0 | 159.0 |
-| active | 2 | 9.5 | 10.5 | 157.5 | 158.5 |
+| active | 1 | 9.5 | 10.5 | 156.5 | 157.5 |
+| active | 2 | 9.5 | 10.5 | 156.5 | 158.0 |
 | active | 3 | 9.5 | 12.5 | 155.5 | 156.5 |
-| cheater | 1 | 15.0 | 15.0 | 195.0 | 195.0 |
-| cheater | 2 | 15.0 | 15.0 | 195.0 | 195.0 |
-| cheater | 3 | 10.0 | 15.0 | 190.0 | 190.0 |
-| careless | 1 | 12.0 | 11.0 | 172.0 | 173.0 |
+| cheater | 1 | 15.0 | 15.0 | 195.0 | 200.0 |
+| cheater | 2 | 15.0 | 15.0 | 195.0 | 200.0 |
+| cheater | 3 | 10.0 | 15.0 | 195.0 | 195.0 |
+| careless | 1 | 12.0 | 11.0 | 173.0 | 174.0 |
 | careless | 2 | 11.0 | 11.0 | 170.0 | 172.0 |
 | careless | 3 | 10.0 | 11.0 | 171.0 | 172.0 |
 <!-- acts: end -->
@@ -77,15 +77,25 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 
 All profiles grade for the first 4 minutes, as the intro asks.
 
-**The evals division** (`shop()` in `src/sim/sim.ts`): every profile builds the evals office when its plot opens and, on each shopping visit with no refresh under way, refreshes the held-out set that over-reports the most of the lab's progress (`worstLeak()`) once its leak times its room's share of progress passes `REFRESH_AT` (0.04). One set is written at a time, so a profile refreshes at most one set a visit: idle every 20 minutes, casual every 10. A written set is then carried over the road for `EVALS.carry` (15 s), and its room's leak clears only when it arrives (founder review of 21 Dec, 16:15); the next set may be written meanwhile, but a set on its way is not written twice (`carrying()`), and `worstLeak()` skips it.
+**The evals division** (`shop()` in `src/sim/sim.ts`): every profile builds the evals office when its plot opens and, on each shopping visit, orders a fresh set for the most leaked held-out set (`worstLeak()`: the highest leak %, the set marked "worst" in the sheet) while one passes `REFRESH_AT` (15%), several a visit if it can pay. The office writes them one at a time in the order ordered (`s.queue`, a minute each), and a grader carries each over the road for `EVALS.carry` (15 s); its room's leak clears only when it arrives (founder review of 21 Dec, 16:15). Each room's set leaks at its own rate (`leak` in `content/rooms.json`: Arithmetic 2×, Code repair 1.8×, Block towers 1.5×, Drawing 1.2×, Mazes and Sorting 1×, GPU kernels 0.8×, Circuits 0.7×, Protein folding 0.5×, Abstraction 0.4×), so the sets differ and the profiles refresh all of them, the fast ones most (casual seed 1: Arithmetic 9 times, Mazes 6, GPU kernels 3, nine sets before the Machine). A set costs `EVALS.price` (15) seconds of the training rooms' income, at least `EVALS.cost` ($200M): $88B at 175 minutes, $1.3Qi at 245 (it was a flat $200M, ×2 a set, about a thousandth of the bank by then). Guard (`test.py --sims`, `REFRESH_PROFILES`): casual and active order at least three different sets before the Machine on every seed.
 
-**The leak on the record** (same review, follow-up 3): `s.honLeak` sums, tick by tick like `s.hon`, the share of claimed progress that was leaked held-out sets; `leakShare()` is its average and `leakCost()` says whether it is what cost the honest ending (the ending is not honest, but would be with that share counted real). Stats and the ending name it. Guard: `tools/balance/scenarios/12-casual-never-refreshes.json` (in `GUARDS`, `test.py --sims`): casual with the tuned shopper, which never refreshes, ends "mostly" with the leak named as the cost on seeds 1 to 3 (honesty 84%, 83%, 85%; the leak 8 to 9% of claimed progress, against 3 to 5% for a player who refreshes), while the same player with the sim's shopper, which refreshes, ends honest.
+**The leak on the record** (founder play review of 21 Dec, 18:11, brief F′): the lab's scorecard reports every room's held-out score, each set once, so each tick honesty loses `EVALS.rec` (0.5) × the mean leak of the built rooms' sets (`scoreLeak()`), summed in `s.honLeak` like `s.hon`; `leakShare()` is its average and `realShare()` subtracts it. `s.hon` itself now leaves the leak's over-report out, so it is not counted twice. `leakCost()` says whether it is what cost the honest ending, and Stats ("Leaked tests (off honesty)") and the ending name it. Before this, a lab left 100% leaked from minute 164 to Omega ended honest at 90% (the founder's play): the leak only diluted the run share, by at most a few points. Now, on seed 1:
+
+| Profile | refreshes | never |
+|---|---|---|
+| idle | 88.9% honest | 79.1% mostly |
+| casual | 87.5% honest | 74.1% mostly |
+| active | 94.9% honest | 78.6% mostly |
+
+Guards (in `GUARDS`, `test.py --sims`, seeds 1 to 3): `12-casual-never-refreshes.json` (casual, the tuned shopper), `13-idle-never-refreshes.json` and `14-active-never-refreshes.json` (the sim's shopper), each with `never: ['refresh']`, end short of honest with the leak named as the cost (`leakCost`), and the same player who orders sets ends honest. The tuned shopper (`tools/balance/play.ts`) orders sets by the sim's rule too, so the speedrun line (`08-speedrun.json`) keeps the office up and stays honest.
 
 **Graduation** (`graduateShop()` in `src/sim/sim.ts`): casual, active, the cheater and the careless player graduate every room they can, lowest first, at the start of each shopping visit, before the shopper spends, but never while the Machine is ready or being saved for, and never out of the price of the next training room once its plot is open. The cheater takes any boost going and the careless player taps whatever is offered; after the Machine their rooms' runs are real enough (85%) to graduate, and both still end fooled. Idle stays the baseline that never graduates: it buys only what the shop list offers and never opens a room's sheet, where graduation is. `test.py --sims` prints every profile's graduation times under its pacing row; `node src/sim/sim.ts` prints them as `grads k@min`, and `--reveals` lists them.
 
-**Graduation spacing (founder brief 5 of 21 Dec, 12:11):** `test.py --sims` fails if casual or active graduate two rooms less than 3 minutes apart on any seed (`GRAD_SPACED`, `GRAD_GAP` in `test.py`). On the rules before brief 5 it failed: casual graduated four rooms at one shopping visit, twice, and active's ten came 0 to 2.5 minutes apart (39 pairs on seeds 1 to 3). Now each graduation makes the next wait `GRAD.gap` (4 min) while the lab settles it in, so casual graduates one room a visit and active one every 4 minutes. The guard is not to be loosened.
+**Graduation spacing (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00, call 1):** `test.py --sims` fails if casual or active graduate two rooms less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). On the rules before brief 5 it failed: casual graduated four rooms at one shopping visit, twice, and active's ten came 0 to 2.5 minutes apart (39 pairs on seeds 1 to 3). Each graduation makes the next wait `GRAD.gap` while the lab settles it in. The founder set that gap to a show's length plus a breath, 90 s (it was 4 min), and the lever for the late rooms to readiness: a room's depth falls by one for every `GRAD.early` (30) minutes into the run it was built, down to `GRAD.minDepth` (4), and a room ordered while the lab settles the last one in waits its turn (`s.gradQ`), so casual orders every ready room at one visit and they leave 90 s apart. The spacing guard stays: no two shows at once.
 
-The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
+**Every room graduates before Omega (review of 21 Dec, 20:00, calls 1 and 3):** guard `GRAD_ALL` in `test.py --sims`: casual graduates at least 9 of the 10 rooms before the ending on every seed, active all 10 (now casual 10 on seeds 1 to 3, from 230 to 263 min; active 10, from 189 to 212). A room graduates only while its held-out set is under `EVALS.warn` (50%; the row says so and offers the fresh set in place), so the same players who never refresh graduate one room (casual and active seed 1: Abstraction, built last), against ten. Before: casual graduated 3 rooms, active 5, and GPU kernels, Code repair and Abstraction never reached their depth before Omega.
+
+The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less the leaked held-out sets' share, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
 
 ## After the ending
 
@@ -144,3 +154,5 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - The evals division (founder brief 4 of 21 Dec, 12:11; state ver 15): once seven training rooms stand (the `evals` beat; casual at 150 min, active 105, idle 180), every room's held-out set leaks into training, `EVALS.rate` (1/1200) of what is left each second, faster with crawled data, slower with eval writers. A leaked set over-reports: claimed progress grows by up to `EVALS.over` (20%) of it with no cheat passed, so honesty falls and fake progress rises; real progress and money are untouched. The evals office ($3B, `ROOMS.evals`, in the second building across the road) refreshes one set at a time: $200M ×2 per set refreshed so far, and 60 s in which the grading office loses a quarter of its capacity. The researchers' "writing evals" role moved into the office (it opens with it) and slows the leak (5% each, up to 50%) instead of strengthening judging (it was +4% each). Graduation trusts a room's fresh-set share (`D.fair`), so a leaked set alone never blocks it. Pacing: Machines +0 to +2 min (active 157 → 159), endings +0 to +2; outcomes unchanged; honesty −3 to −5 points (casual seed 1 92% → 89%, idle 96% → 92%). A casual player who never refreshes ends "mostly" (seed 1 84%, seed 2 83%): the choice counts. From 150 min to the Machine casual refreshes a set every visit, so the reveal check's new grind rule (`grindFrom`, `grindGapMin` in `REVEAL_RULES`: something new or a choice at least every 15 minutes) passes; on the rules before it, casual went 20 minutes with nothing (150 to 170, 180 to 200).
 - One graduation at a time (founder brief 5 of 21 Dec, 12:11): after a room graduates the next waits `GRAD.gap`, 240 s (`s.gradAt`; the room's sheet says how long). Casual graduates one room per visit (seed 1: Mazes 240, Sorting 250, Arithmetic 260; was nine rooms in three visits), active one every 4 min (191.5 to 211.5: five rooms, was ten in 22 min); the rest graduate after the ending. Machines unchanged; endings casual seed 1 266 → 265, the rest unchanged; outcomes unchanged. Guard: `GRAD_SPACED` in `test.py`, merged from `balance-grad-spacing-target` (0 pairs under 3 min, was 39).
 - The acts get guarded rows (founder brief B of 21 Dec, 16:15): `test.py --sims` checks when Acts I to III end and the Machine comes (`ACTS` in `src/sim/acts.ts`; the acts table above), at ±10%, so Act IV can be shown not to move them. Recording only: no number in the pacing table moved. Delaying automation to 30 min on seed 2 alone (a trial, reverted) failed the check on Act II for every profile on that seed (casual 10 → 40 min, active 10.5 → 30.5), while the pacing table above still passed: Machines moved at most a minute and endings 2 to 10 minutes sooner, all inside ±10%.
+- Evals with stakes (founder play review of 21 Dec, 18:11, brief F′): the leak counts on the record (`EVALS.rec`), each room's set leaks at its own rate, "worst" is the highest leak %, sets can be ordered several at a time, and a set costs 15 s of the training rooms' income. Idle's Machine 220 → 240 on seeds 1 and 3 (one 20-minute visit: it now spends on fresh sets), its ending +5 min; casual +0 to +2 min; active Machine +1 to +1.5 min; the cheater +5 min (Machine 195 → 200 on seeds 1 and 2, ending 247 → 250); careless +1 to +2 min. Outcomes unchanged; acts I and II unchanged.
+- The leak gates graduation, and late rooms graduate (founder review of 21 Dec, 20:00, brief F″): `GRAD.gap` 240 → 90 s, depth by build time (`gradDepth(k, s)`), graduations ordered in turn (`s.gradQ`), a set at least half leaked blocks its room. Casual 3 → 10 rooms before Omega, active 5 → 10. The pacing and acts tables do not move.
