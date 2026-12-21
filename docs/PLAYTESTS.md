@@ -202,3 +202,7 @@ A pass on `78a8ebe` (`docs/playtests/round8-late.md`): a min-maxer and a careful
 
 ![Each Abstraction cheat at 390 px](playtests/img/round8-arc-cards.png)
 ![The "new" badge that never clears](playtests/img/round8-badge.png)
+
+### Founder brief 3: Code repair before the Machine (21 Dec 2026)
+
+Sims only (no live session; round 9's panel plays this stretch). Code repair's plot opens once Drawing stands, at $120B, so its cards come to the bench at 170 to 180 min for casual, 20 to 30 min before the Machine, when the player's calls still count; before, every Code repair card came under "Machine says hack" (round 7: 50 of 50). The 160-minute save (seed 1) shows both plots, GPU kernels' and Code repair's, open with $428B in hand; the next-goal line names the cheaper, Code repair. Abstraction now opens with the Machine.

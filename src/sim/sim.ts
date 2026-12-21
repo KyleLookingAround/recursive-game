@@ -15,7 +15,7 @@ export function shop(s: State) {
     if (G.machineReady) { L.buildMachine(s); continue; }
     if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break; // save up for the Machine
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
-    const nb = G.nextBuild; if (nb > 0 && s.st[nb - 1].built) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
+    for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider(L.autoCost(x) * 0.4, () => L.doAuto(s, k));
@@ -42,13 +42,13 @@ export function benchRound(s: State, acc: number) {
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
- *  room, lowest first, but never while the Machine is ready or being saved for, and never out of the price of the next
- *  training room once its plot is open (builds and the Machine come first; founder brief 2 of 21 Dec, 12:11). */
+ *  room, lowest first, but never while the Machine is ready or being saved for, and never out of the price of the
+ *  cheapest open training-room plot (builds and the Machine come first; founder brief 2 of 21 Dec, 12:11). */
 export function graduateShop(s: State) {
   for (let k = 0; k < s.st.length; k++) {
     const G = L.derive(s);
     if (!s.machine && (G.machineReady || (s.rooms.hall && G.looping >= L.MACHINE_NEED))) return;
-    const nb = G.nextBuild, keep = nb > 0 && s.st[nb - 1].built ? L.BUILD(nb) : 0;
+    const nb = G.nextBuild, keep = nb > 0 ? L.BUILD(nb) : 0;
     if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(k)).add(keep))) L.graduate(s, k);
   }
 }

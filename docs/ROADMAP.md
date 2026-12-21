@@ -99,6 +99,13 @@ From `docs/playtests/round5-summary.md`:
 - **What it shows:** no room reaches its graduation depth before the Machine, so every graduation lands after it, in the sprint. Casual seed 1: Mazes 240, then Sorting, Arithmetic, Block towers and Code repair together at 250, Circuits, Protein folding, Drawing and Abstraction at 260 (GPU kernels never; ending 266). Active seed 1: ten rooms from 191 to 213 min. This is the input to brief 5.
 - **Brief 5's guard, as a target:** on branch `balance-grad-spacing-target` only, one commit on top of brief 2: `test.py --sims` fails if casual or active graduate two rooms under 3 min apart. It fails now (casual: four at one visit, twice per seed; active: most gaps 0 to 2.5 min; 39 pairs on seeds 1 to 3), so it stays off the green branch until brief 5 spreads the graduations; merge it with that fix.
 
+## Founder review of 21 Dec, 12:11: brief 3, Code repair before the Machine
+
+- **Done:** Code repair's plot opens once Drawing is built, beside GPU kernels', at $120B (was $8.19T after GPU kernels), so every profile builds it before the Machine: casual 170 to 180 min (Machine 190 to 200), active 132 to 134 (155 to 157), idle 200 to 220 (220 to 240). Its cards reach the bench while the player's calls still decide. It does not join `MACHINE_NEED`: the Machine counts seven looping rooms of the first eight (`machineLooping()`), and Code repair's own loop ($512T for its third automation) comes after the Machine anyway. Abstraction's plot opens with the Machine (it used to open with Code repair). Rooms say all this as data: `open` in `content/rooms.json` (`after`, `cost`, `machine`, `counts`), checked by `roomRules()`.
+- **Pacing:** Machines within a minute; endings casual seed 2 +5 (266 → 271), idle seed 2 +10 (308 → 318), the rest within 2 min; outcomes unchanged. `docs/BALANCE.md` updated.
+- **Guards:** `tests/rooms.test.ts` (Code repair opens with Drawing, before GPU kernels, cheaper; Abstraction waits for the Machine; Code repair's loop is not counted); `ui frontier` now uses a 160-minute save, where Code repair's plot is open and affordable (at 190 it is built).
+- **Left:** a $120B price fits seeds 1 to 3; $100B would bring casual's build to 170 on seed 1 too but leaves the break room under the 1% ban guard for casual (2.5 of 266 min), so it stays at $120B. Round 9's panel judges whether Code repair in 160 to 185 relieves the grind; brief 4 (the evals division) lands in the same stretch.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

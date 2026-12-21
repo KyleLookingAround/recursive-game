@@ -156,7 +156,7 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
     if (G.machineReady) { log('machine', () => L.buildMachine(s)); continue; }
     if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break;
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider('room:' + id, L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
-    const nb = G.nextBuild; if (nb > 0 && s.st[nb - 1].built) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
+    for (const nb of L.openPlots(s)) if (nb > 0) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));

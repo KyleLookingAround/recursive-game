@@ -18,11 +18,11 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 220 | 291 | honest |
-| idle | 2 | 240 | 308 | honest |
-| idle | 3 | 220 | 290 | honest |
+| idle | 1 | 220 | 289 | honest |
+| idle | 2 | 240 | 318 | honest |
+| idle | 3 | 220 | 287 | honest |
 | casual | 1 | 200 | 266 | honest |
-| casual | 2 | 200 | 266 | honest |
+| casual | 2 | 200 | 271 | honest |
 | casual | 3 | 190 | 256 | honest |
 | active | 1 | 157 | 213 | honest |
 | active | 2 | 157 | 213 | honest |
@@ -31,8 +31,8 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | cheater | 2 | 195 | 245 | fooled |
 | cheater | 3 | 190 | 242 | fooled |
 | careless | 1 | 171 | 230 | fooled |
-| careless | 2 | 169 | 228 | fooled |
-| careless | 3 | 169 | 228 | fooled |
+| careless | 2 | 170 | 228 | fooled |
+| careless | 3 | 171 | 229 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -104,3 +104,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Code repair, the ninth training room (founder brief 5, 21 Dec): its plot opens once GPU kernels is built, in a new row south of the lab, and costs $8.19T (`BUILD(8)`). The Machine now needs 7 looping rooms (`MACHINE_NEED`, was 6), so the eighth room has to loop too; Code repair itself is not needed, and the sims build it about 10 minutes after the Machine (a player sees "build Code repair" as the next goal first). Its loop writes its own tests (+2% agent speed in its room, +5% pressure per depth); graduated, the CI booth gives +15% judging strength in every room and +5% pressure in every room. Machine +0 to +20 min (casual 190 → 200, active 143 → 157, idle seed 2 220 → 240), ending −1 to +5 min. The first era now comes 26 to 35 minutes after the Machine (was 30 to 45).
 - Abstraction, the tenth training room (founder brief 6, 21 Dec): real ARC-AGI-1 puzzles (`content/arc.json`). Its plot opens once Code repair is built, beside it in the seventh row, and costs $328T (`BUILD(9)`); nothing new gates the Machine (`MACHINE_NEED` stays 7), so it arrives after the Machine and after Code repair: casual builds it at 230 min (Code repair 210), loops at 250 and ends at loop depth 8; active 184, 193, depth 10; idle 260. Its loop invents its own puzzles: +0.5% progress per judged run in every room and +6% pressure in Abstraction per depth; graduated (depth 6), a puzzle board gives +10% progress per judged run in every room and +5% pressure in every room. Machines unchanged; endings −1 min for most profiles (one more looping room: `G.transfer`), idle seed 2 +3 (305 → 308).
 - The sims graduate rooms (founder brief 2 of 21 Dec, 12:11): casual, active, the cheater and the careless player graduate each room once they can afford it, after builds and the Machine (`graduateShop()`); idle never does. No room reaches its graduation depth before the Machine, so every graduation comes after it, in a burst: casual seed 1 graduates Mazes at 240 min, then Sorting, Arithmetic, Block towers and Code repair at the 250 visit and Circuits, Protein folding, Drawing and Abstraction at 260 (GPU kernels never, ending 266); active seed 1 graduates ten rooms from 191 to 213 min, most of them under three minutes apart. The cheater graduates from 220 to 245 min and the careless player from 205 to 229, both still fooled. Machines unchanged; endings casual seeds 1 and 2 +1 min (265 → 266: the graduations spend money the eras would have used, and pay back too late), every other row unchanged.
+- Code repair before the Machine (founder brief 3 of 21 Dec, 12:11): its plot opens once Drawing is built, beside GPU kernels' (`open.after` in `content/rooms.json`, `OPEN_AFTER`, `plotOpen()`, `openPlots()` in `src/sim/logic.ts`), priced for then: $120B (`open.cost`; was `BUILD(8)`, $8.19T), under GPU kernels' $205B. Its loop does not count toward the Machine (`open.counts: false`, `machineLooping()`): the Machine still needs seven of the first eight rooms looping. Abstraction's plot now waits for the Machine (`open.machine`). Every profile builds Code repair before the Machine: casual at 180/170/170 (Machine 200/200/190), active 134/134/132 (157/157/155), idle 200/220/200 (220/240/220), the cheater 165 to 170, the careless player 146 to 147. Machines within a minute (active seed 2 157, seed 3 156 → 155); endings casual seed 2 266 → 271, idle seed 2 308 → 318, the rest within 2 min; every honest profile ends honest, the cheater and the careless player fooled. The shoppers consider every open plot (`shop()`), cheapest first; graduation keeps the price of the cheapest open plot.

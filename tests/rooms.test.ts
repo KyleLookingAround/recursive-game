@@ -39,7 +39,7 @@ test('the ninth room is a station like the others', () => {
 });
 
 test('it builds after the room before it, then runs, automates and loops', () => {
-  const s = L.newState(0, 1); s.c = D(1e40); s.rv.build1 = true;
+  const s = L.newState(0, 1); s.c = D(1e40); s.rv.build1 = true; s.machine = 1; // Abstraction's plot waits for the Machine
   for (let k = 1; k < SHIPPED; k++) assert.ok(L.build(s, k), 'room ' + k);
   assert.ok(L.siteOpen(s, siteId(SHIPPED)), 'its plot opens once the room before it stands');
   assert.ok(L.build(s, SHIPPED), 'it builds');
@@ -53,6 +53,25 @@ test('it builds after the room before it, then runs, automates and loops', () =>
   assert.ok(G.loops[SHIPPED] > 0, 'its loop has depth');
   assert.ok(G.compute > off.compute, 'its loop numbers come from its data entry');
   assert.ok(/nothing in this room/.test(L.graduation(s, G)[SHIPPED].why), 'a room without a graduation never graduates');
+});
+
+test('a room may open out of turn: Code repair once Drawing stands, Abstraction after the Machine (founder brief 3 of 21 Dec, 12:11)', () => {
+  const s = L.newState(0, 1); s.c = D(1e40); s.rv.build1 = true;
+  const draw = roomIndex('draw'), kernel = roomIndex('kernel'), code = roomIndex('code'), arc = roomIndex('arc');
+  for (let k = 1; k < draw; k++) assert.ok(L.build(s, k), 'room ' + k);
+  assert.ok(!L.siteOpen(s, siteId(code)), 'Code repair waits for Drawing');
+  assert.ok(L.build(s, draw));
+  assert.ok(L.siteOpen(s, siteId(code)) && L.siteOpen(s, siteId(kernel)), 'Drawing opens GPU kernels and Code repair');
+  assert.ok(L.BUILD(code) < L.BUILD(kernel), 'Code repair is priced for when it opens, below GPU kernels');
+  assert.deepStrictEqual(L.openPlots(s), [code, kernel], 'cheapest first');
+  assert.ok(L.build(s, code), 'Code repair builds before GPU kernels');
+  assert.ok(!L.siteOpen(s, siteId(arc)), 'Abstraction waits for the Machine');
+  assert.ok(L.build(s, kernel));
+  assert.ok(!L.siteOpen(s, siteId(arc)) && !L.build(s, arc), 'still no Abstraction without the Machine');
+  for (const x of s.st) if (x.built) x.auto = 3;
+  assert.strictEqual(L.looping(s), kernel + 2); assert.strictEqual(L.machineLooping(s), kernel + 1, 'Code repair\'s loop is not one the Machine counts');
+  assert.strictEqual(L.derive(s).looping, L.machineLooping(s));
+  s.machine = 1; assert.ok(L.siteOpen(s, siteId(arc)) && L.build(s, arc), 'the Machine opens Abstraction');
 });
 
 test('a save from before the room was added gets its station', () => {
