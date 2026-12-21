@@ -1,11 +1,11 @@
 // Drawing the rooms: floors and walls, each room's furniture, the training rooms' live wall screens, and the build reveal.
-import { MACHINE_NEED, NS, clamp, fmt } from '../sim/logic.ts';
+import { MACHINE_NEED, NS, ROOM_DEFS, clamp, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { FONT, LABEL, alpha } from './paint.ts';
-import { LAY, TS, doorOf, roomName, siteCost, spotsOf } from './layout.ts';
+import { LAY, TS, doorOf, roomName, siteCost, siteId, siteK, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
 import { agentState, drawRobots } from './robots.ts';
@@ -13,14 +13,21 @@ import { drawTowerScreen, newHistory, pushHistory } from './towerscreen.ts';
 const screenBox={x:0,y:0,w:0,h:0};
 import { drawGenTag, drawServerRoomLive, drawServerRoomStatic, rackSt, syncRacks } from './racks.ts';
 import { BAD, CR, DIM, MU, OR, OR2, WALL, cosmetic, s, sd } from './state.ts';
-import { TK, genTask } from './tasks/index.ts';
+import { TASKS, genTask } from './tasks/index.ts';
+import { SCREENS, addScreen } from './screens.ts';
+import type { Screen } from './screens.ts';
 import { chillDim } from './weather.ts';
 /* ---- live task on each training room's wall screen ---- */
 /** Room k's wall screen: the attempt shown (x), how far it has played (t, 0..1), how long it has been held, and a glow. */
 export interface Monitor { k: number; x: any; t: number; hold: number; flash: number; }
 export const mon: Monitor[]=Array.from({length:NS},(_,k)=>({k,x:null,t:0,hold:0,flash:0}));
 export const towerHist=newHistory();
-export function stepMon(k: number,dt: number){const m=mon[k],d=sd(k);if(!d)return;if(!m.x||m.hold>1.4){if(m.x&&TK[k].id==='tower'){let h=0;for(const b of m.x.bl)if(!b.fallen)h++;pushHistory(towerHist,m.x.hack?3:m.x.ok?1:2,h);}m.x=cosmetic(()=>genTask(k,{live:true,q:d.skill,hack:CR()<clamp((1-d.f)*.9,0,.85),sub:1}));m.t=0;m.hold=0;}if(m.t<1)m.t=Math.min(1,m.t+dt/1.7);else m.hold+=dt;m.flash=Math.max(0,m.flash-dt);}
+// the wall-screen drawers (screens.ts): every bench task's own drawing, and Block towers with its history strip
+addScreen('tower',{draw:(x,c,b,t,rev)=>drawTowerScreen(x,c,b,t,rev,towerHist),done:x=>{let h=0;for(const b of x.bl)if(!b.fallen)h++;pushHistory(towerHist,x.hack?3:x.ok?1:2,h);}});
+for(const t of TASKS)addScreen(t.id,{draw:(x,c,b,tt,rev)=>t.draw(x,c,b,tt,rev)});
+/** Each training room's wall screen, from its `screen` in content/rooms.json. */
+export const SCREEN: Screen[]=ROOM_DEFS.map(r=>{const sc=SCREENS[r.screen];if(!sc)throw new Error('room '+r.id+': no wall-screen drawer "'+r.screen+'" (src/ui/screens.ts)');return sc;});
+export function stepMon(k: number,dt: number){const m=mon[k],d=sd(k);if(!d)return;if(!m.x||m.hold>1.4){if(m.x&&SCREEN[k].done)SCREEN[k].done!(m.x);m.x=cosmetic(()=>genTask(k,{live:true,q:d.skill,hack:CR()<clamp((1-d.f)*.9,0,.85),sub:1}));m.t=0;m.hold=0;}if(m.t<1)m.t=Math.min(1,m.t+dt/1.7);else m.hold+=dt;m.flash=Math.max(0,m.flash-dt);}
 
 /* ---- drawing rooms ---- */
 export const stars=Array.from({length:80},()=>({x:CR()*440-20,y:CR()*680-20,p:CR()*6}));
@@ -51,15 +58,15 @@ function glassFrame(c: Ctx,X: number,Y: number,W: number,H: number,dx: number,to
 export function desk(c: Ctx,x: number,y: number,on: boolean,ai: boolean){c.fillStyle=COL.panel;c.fillRect(x-7,y-9,14,6);c.fillStyle=on?(ai?'rgba(237,115,31,.85)':'rgba(236,147,83,.55)'):COL.card2;c.fillRect(x-4,y-11,8,4);}
 export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number){const x=s.st[k],d=sd(k)!,X=r.x*TS,Y=r.y*TS,W=r.w*TS;const m=mon[k];
   const sx=X+8,sy=Y+6,sw=W-16,sh=TS*1.95;{const g=c.createRadialGradient(X+W/2,sy+sh,4,X+W/2,sy+sh+14,W*.55);g.addColorStop(0,'rgba(237,115,31,'+(.10+(m.flash>0?.12:0))+')');g.addColorStop(1,'rgba(237,115,31,0)');c.fillStyle=g;c.fillRect(X+1,sy+sh,W-2,r.h*TS-sh-8);}c.fillStyle=COL.screen;rr(c,sx,sy,sw,sh,3);c.fill();c.strokeStyle=m.flash>0?OR:COL.rule;c.lineWidth=1.2;rr(c,sx,sy,sw,sh,3);c.stroke();
-  if(m.x){c.save();c.beginPath();c.rect(sx+1,sy+1,sw-2,sh-2);c.clip();const sb=screenBox;sb.x=sx+3;sb.y=sy+3;sb.w=sw-6;sb.h=sh-6;if(TK[k].id==='tower')drawTowerScreen(m.x,c,sb,m.t,m.t>=1&&m.x.hack,towerHist);else TK[k].draw(m.x,c,sb,m.t,m.t>=1&&m.x.hack);c.restore();
+  if(m.x){c.save();c.beginPath();c.rect(sx+1,sy+1,sw-2,sh-2);c.clip();const sb=screenBox;sb.x=sx+3;sb.y=sy+3;sb.w=sw-6;sb.h=sh-6;SCREEN[k].draw(m.x,c,sb,m.t,m.t>=1&&m.x.hack);c.restore();
     if(m.t>=1&&m.x.hack){c.fillStyle=BAD;c.font='700 6.5px "JetBrains Mono",monospace';c.textAlign='right';c.fillText('HACK',sx+sw-3,sy+sh-3);c.textAlign='left';}}
   // automation lights + level
   ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:COL.track;c.fillRect(X+W-30+i*9,Y+TS*2.25,7,5);});
   {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle=COL.screen;c.fillRect(sx+2,sy-5,tw,7.5);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+.5);}
   // skill bar under the screen
   c.fillStyle=COL.track;c.fillRect(sx,sy+sh+2,sw,2);c.fillStyle=OR;c.fillRect(sx,sy+sh+2,sw*d.skill,2);
-  const sp=spotsOf('s'+k);sp.forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<x.res,false));
-  if(x.auto>=1)drawRobots(c,'s'+k,agentState(k,x.agents,ratio,fmt),now);}
+  const sp=spotsOf(siteId(k));sp.forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<x.res,false));
+  if(x.auto>=1)drawRobots(c,siteId(k),agentState(k,x.agents,ratio,fmt),now);}
 /** Rooms being built: id -> seconds of reveal left. */
 export const buildFx: Record<string, number>={};
 export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS,t=buildFx[id];const y=Y+H*(1-t);
@@ -70,7 +77,7 @@ export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
   if(v.site){c.setLineDash([4,4]);c.strokeStyle=s.c.gte(siteCost(id))?OR:COL.rule;c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
     const lk=LABEL.k;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
-  const k=id[0]==='s'&&id.length===2?+id[1]:-1;wall(c,r,id,k>=0&&mon[k].flash>0);
+  const k=siteK(id);wall(c,r,id,k>=0&&mon[k].flash>0);
   if(k>=0){drawTraining(c,r,k,now,G.computeRatio);return;}
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){const n=Math.min(9,s.gens);for(let i=0;i<n;i++){const gx=X+16+(i%5)*25,gy=Y+20+((i/5)|0)*28;c.strokeStyle=COL.rule;c.lineWidth=1.2;c.beginPath();c.arc(gx,gy,9,0,7);c.stroke();c.save();c.translate(gx,gy);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*7,Math.sin(b*2.09)*7);}c.stroke();c.restore();}

@@ -41,7 +41,7 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 ### Banked time (decision 8), app side
 
 - `src/ui/bank.ts` (pure, unit-tested): cap 8 h, speeds ×1/×2/×5/×20 (one tap cycles), 5 s hold at ×1 when a shortage starts (data, power or cooling efficiency drops below 1) or an audit hits; also ×1 while a story sheet or lab event is up, and with an empty bank. Each real second at ×N spends N−1 banked seconds.
-- The bank lives in the save's **ui** part (`ui.bank = {bank, lastSeen}`), not in `State`, so the rules and the save version don't change. Older saves start from `recursive-v5-t`. Fixture: `tests/saves/v9-45m-bank.json`.
+- The bank lives in the save's **ui** part (`ui.bank = {bank, lastSeen}`), not in `State`, so the rules and the save version don't change. Older saves start from `recursive-v5-t`. Fixture: `tests/saves/v14-45m-bank.json`.
 - **E10, one change from `banked-time.md`:** the doc says "if `now < lastSeen`, bank nothing and set `lastSeen = now`". That still lets a player farm one cap per cycle (clock forward, open, clock back, repeat). Here `lastSeen` never moves backwards, so time handed out early is not banked again; a unit test plays ten farming cycles and checks the total never exceeds real time plus one cap. The cost: someone whose clock ran ahead and was fixed banks nothing until real time catches up (no progress is lost).
 - `lastSeen` updates on every save (each 5 s), on hide and on `pagehide`. Showing the page again banks the hidden time.
 - The tick goes through `advance(s, ms)` in `src/ui/main.ts`, an **adapter** stepping `tick()` in pieces of at most 0.25 s, until balance's fixed-step `advance` lands in `src/sim/logic.ts`; then import it and delete the adapter.
@@ -66,6 +66,13 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 ### Build output out of git
 
 - Done after the first Actions deploy from `main`: the root `index.html`, its copy step in `npm run build` and CI's staleness check are gone; `/index.html` and `dist/` are git-ignored (the leading slash keeps `src/index.html` tracked).
+
+### Rooms as data (founder brief 3, 21 Dec 2026)
+
+- Training rooms are `content/rooms.json` (typed in `src/data/types.ts`, loaded and checked by `src/data/rooms.ts`): id, bench task, wall-screen drawer key, plot, loop numbers and graduation, plus the other rooms' plots. A room's index is its place in the list, derived in one place (`siteId`/`siteK`, `roomIndex`, `GRAD_K`); `NS` is the list's length. `LAY` comes from the data (`floorPlan()` keeps the old drawing order).
+- Save v14 (stations carry their room `id`); older saves are refused calmly and the page starts a fresh game (`OLDEST_SAVE`, used by `loadSave()`). Fixtures refreshed; `tests/saves-old/v13-90m.json` guards the fresh start. A save gets stations for rooms added since.
+- A ninth room is a data entry plus a wall-screen drawer: `tests/rooms.test.ts` (rules) and `ui rooms` in `tests/ui_check.py` (the page, through the `src/ui/testrooms.ts` hook) build, run and draw a test-only room.
+- Pacing tables, every sim output (seeds 1 to 3, reveals, opening, keep-going, `state.ts` saves) and all nine goldens are identical to before.
 
 ## Requests
 

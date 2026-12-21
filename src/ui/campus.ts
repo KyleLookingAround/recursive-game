@@ -3,6 +3,7 @@
 // start, drawn empty, so nothing moves when a hall comes online; the auto camera fits the lab, and the player pans
 // down to the campus. Everything moving here comes from a rate: power dashes with the power supply, water with the
 // cooling, fibre pulses with the compute in use. Fixed pools, no per-frame allocation.
+import { gradDone } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -79,7 +80,7 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
       const q = r * 8 + j, x = X + 8 + j * 15, y = Y + 9 + r * 22;
       if (hot > 0 && (q * 7) % 10 < hot * 14) { c.fillStyle = alpha('bad', 0.18 + 0.12 * Math.sin(now / 200 + q)); c.fillRect(x - 2, y - 2, 15, 20); }
       drawRackLights(c, x, y, gen, q + 40 * (i + 1), now, G.powerEff < 1);
-      if (s.grad && s.grad[7]) { c.strokeStyle = alpha('or', 0.45 + 0.25 * Math.sin(now / 500 + q * 0.7)); c.lineWidth = 1.2; c.strokeRect(x - 1.5, y - 1.5, 14, 19); } // GPU kernels graduated: every rack runs its kernels
+      if (gradDone(s, 'kernels')) { c.strokeStyle = alpha('or', 0.45 + 0.25 * Math.sin(now / 500 + q * 0.7)); c.lineWidth = 1.2; c.strokeRect(x - 1.5, y - 1.5, 14, 19); } // GPU kernels graduated: every rack runs its kernels
     }
     // a hall is its own building: a thick shell with the door facing the lab
     c.strokeStyle = COL.edge; c.lineWidth = 2.5; c.strokeRect(X, Y, W, H);

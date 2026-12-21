@@ -5,7 +5,7 @@ import { NS, clamp } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, SPINE, TS, doorOf } from './layout.ts';
+import { LAY, SPINE, TS, doorOf, siteId } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
@@ -44,8 +44,8 @@ const R_DATA: Route[] = [], R_GATE: Route[] = [], R_CART: Route[] = [];
 function routes() {
   if (R_CART.length) return;
   for (let k = 0; k < NS; k++) {
-    R_DATA.push(routeRooms('data', 's' + k)); R_GATE.push(routeRooms(null, 's' + k));
-    const r = routeRooms('s' + k, 'grading'); R_CART.push(r);
+    R_DATA.push(routeRooms('data', siteId(k))); R_GATE.push(routeRooms(null, siteId(k)));
+    const r = routeRooms(siteId(k), 'grading'); R_CART.push(r);
   }
 }
 const P = { x: 0, y: 0 };

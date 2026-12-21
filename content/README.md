@@ -4,6 +4,7 @@ Game content as plain JSON, kept apart from the rules (architecture decision 2).
 
 | File | What it holds | Count |
 |---|---|---|
+| `rooms.json` | the training rooms in build order (task, wall screen, plot, loop numbers, graduation) and the other rooms' plots on the floor | 8 + 9 |
 | `notes.json` | lab notes: the shipped story notes, sourced "real world" field notes, notes for new rooms, the compute counter, and the one-line records shown for achievements | 93 |
 | `whispers.json` | the whisper track (`docs/ideas/WHISPER.md`), its rules, and a reserve held back for later releases | 23 + 10 reserve |
 | `milestones.json` | milestones (toast, note, Stats row) and achievements (Stats tab) | 13 + 18 |
@@ -87,6 +88,31 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `depth` | `gte` | the current recursion depth (1 is the first; `"last"` means the deepest that exists) | |
 | `creditsOpened` | | the credits screen is opened | |
 | `tapped` | `slot` | the player taps a reserved slot (`ending.author`) | |
+
+## rooms.json
+
+Loaded by the game (`src/data/rooms.ts`) and checked when it loads. `rooms` lists the training rooms **in build order**: a room's place in the list is its index everywhere (the save's `st` and `grad`, the plot id `s0`, `s1`...), so ids and order are permanent and **a new room goes at the end**. Its costs and income grow with its place (`CS`, `VAL`, `BUILD` in `src/sim/logic.ts`). A save gets a station for each room added since it was made.
+
+Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task` (the bench task, `src/ui/tasks/`), `screen` (the wall-screen drawer, `src/ui/screens.ts`; every task's id is one, and `tower` adds the history strip), `plot` (tiles on the floor), and optionally `hand` (runs a second by hand before anyone is hired: the first room's own researcher, who is always drawn there), `maths` (the proof checker judges it), `grad`.
+
+`loop` is what the room's own loop (automation 3) does per depth (up to `LOOP.max`); a missing number is 0, a negative one lowers the thing. In the room itself: `self` (self-improvement), `press` (pressure; it moves to the graduated thing), `judge` (judging strength), `data` (data per run), `agent` (agent speed). Lab-wide: `learn` (progress per run in every room), `dataSave` up to `dataSaveMax` (less data for every room), `compute`, `agentCompute` (compute per agent), `mw` (power drawn, MW), `water` (share of water demand), `ground` (grounding per second). After graduation the loop counts at full depth.
+
+| Room | Its loop | The bench shows |
+|---|---|---|
+| Mazes | writes its own curriculum: +1% self-improvement, +6% pressure (mazes it can game) | its self-made mazes |
+| Sorting | orders the lab's training data: +0.5% progress per run everywhere, −2% data (at most −20%), +6% pressure (skips hard examples) | its routine at work |
+| Arithmetic | invents number systems: +3% judging strength (a made-up base is harder to fake), +3% data per run | sums in its own base |
+| Block towers | builds its own crane: +2% agent speed, +1 MW | the crane, maybe still holding the top block |
+| Circuits | designs the chips it runs on: +2% compute, +5% pressure (tuned to its own benchmark) | its chip and the truth table |
+| Protein folding | folds the lab's sensors: +0.02 grounding/s, +2% water demand (the wet lab) | the fold and the sensor slot |
+| Drawing | draws its own training images: −4% data per run, +5% pressure (drift to its own style) | its last image beside the new one |
+| GPU kernels | rewrites its kernels: −2% compute per agent, +4% pressure (a rare wrong kernel) | the kernel's time and output |
+
+`grad` is what the loop becomes when the room graduates: `kind` (one of `sublab`, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). A room without `grad` can't graduate.
+
+`facilities` holds the plots of the other rooms (office, grading office, server room and the rest) in drawing order; each training room's plot draws before the first facility after it in reading order. No two plots overlap.
+
+**A ninth room** is an entry here (with an id added to `TRAINING_ROOMS` if it's new), a bench task in `src/ui/tasks/` if none fits, and a wall-screen drawer in `src/ui/screens.ts` if none fits. `tests/rooms.test.ts` and `ui rooms` in `tests/ui_check.py` build, run and draw a test-only ninth room this way.
 
 ## notes.json
 

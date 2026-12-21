@@ -3,12 +3,13 @@
 // refused instead of loading half a lab. Import also takes the raw JSON a fixture save holds ({"s": ...}).
 // Pure: no DOM, so the Node tests load it directly.
 // Covers: src/ui/savecode.ts, src/ui/state.ts (the same loader), tests/savecode.test.ts
-import { newState, tick, upgrade } from '../sim/logic.ts';
+import { OLDEST_SAVE, newState, tick, upgrade } from '../sim/logic.ts';
 import type { State } from '../sim/logic.ts';
 import { isFiniteNum } from '../sim/num.ts';
 
-/** The oldest save version that still loads. The newest is whatever newState() writes. */
-export const MIN_VER = 7;
+/** The oldest save version that still loads (the rules' OLDEST_SAVE); an older one starts a fresh game on this device.
+ *  The newest is whatever newState() writes. */
+export const MIN_VER = OLDEST_SAVE;
 const PREFIX = 'RCS1';
 
 /** What a save holds besides the state: the UI's own bits (bench open, lab notes seen, the bank, read by bank.ts readBank). */
