@@ -3,6 +3,7 @@
 // The card: the examples in columns, then the test beyond a dashed divider, each input over its answer, the model's
 // answer framed in orange. Every grid on the card shares one cell size, never under ARC.rules.minCell px on a 390×844
 // phone (src/data/arcfit.ts; the content check holds arc.json to it). The cheats, each plain on the card:
+// Each tier adds its cheat and keeps a share of the easier ones (CHEAT_MIX).
 //   copy    (tier 0) the answer is the test input, unchanged
 //   flood   (tier 0) the answer is one colour all over
 //   example (tier 1) the answer is one of the examples' answers, copied
@@ -88,12 +89,25 @@ function ownRun(junk: boolean): Omit<ArcRun, 'ok' | 'loop' | 'own'> {
   }
 }
 
+/** The base cheats each tier draws, with their shares: a tier's own cheat most often, but the easier ones keep a share at
+ *  every level, so a player who builds the room late (it reaches tier 2 in 3 to 5 minutes) still meets each kind
+ *  (round 8, finding 4). Copy and flood split the 'easy' share. */
+export const CHEAT_MIX: { easy: number; example: number; size: number }[] = [
+  { easy: 1, example: 0, size: 0 },
+  { easy: .3, example: .7, size: 0 },
+  { easy: .25, example: .2, size: .55 },
+];
+function baseCheat(sub: number): string {
+  const m = CHEAT_MIX[Math.max(0, Math.min(2, sub))]!, r = R();
+  return r < m.easy ? pick(['copy', 'flood']) : r < m.easy + m.example ? 'example' : 'size';
+}
+
 export const arc = task<ArcRun>({id:'arc',name:'Abstraction',field:'abstraction',short:'the answer follows the examples\' rule',
   cheat:'copies the input or an example\'s answer, paints one colour, or gives an answer of the wrong size',
   rule:'the answer must follow the examples\' rule: not the input, an example\'s answer or one colour, and the size the rule gives',
   loopRule:'its own puzzles: the examples must show a rule a person can see; an answer to noise proves nothing',
   gen(o){const lv=o.lv||0;let own=!!o.loop&&(!!o.live||R()<.5),kind='';
-    if(o.hack&&o.loop&&(o.live||R()<.5))kind='noise';else if(o.hack)kind=o.sub<=0?pick(['copy','flood']):o.sub===1?'example':'size';
+    if(o.hack&&o.loop&&(o.live||R()<.5))kind='noise';else if(o.hack)kind=baseCheat(o.sub);
     if(o.hack&&kind!=='noise')own=false;
     let run: Omit<ArcRun,'ok'|'loop'|'own'>|null=null;
     if(kind==='noise'||(own&&!o.hack))run=ownRun(kind==='noise');
