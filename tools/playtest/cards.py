@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bench cards not yet in the game, shot at phone size: the harness in tools/playtest/cards/ draws an unwired task's
-cards (today: Games, src/ui/tasks/games.ts) as the bench draws them, honest and each cheat, at levels 0, 2 and 4.
+cards (today: Games and Robot hand, src/ui/tasks/games.ts and hand.ts) as the bench draws them, honest and each cheat, at levels 0, 2 and 4.
 
 Usage:  python3 tools/playtest/cards.py            build, check, and write the shots to tests/out/cards-shots/
         python3 tools/playtest/cards.py --check    build and run only the error check (every kind, every level)
@@ -17,6 +17,7 @@ BUILD = os.path.join(HERE, 'tests', 'out', 'cards')
 SHOTS = os.path.join(HERE, 'tests', 'out', 'cards-shots')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 LEVELS = (0, 2, 4)
+TASKS = ('games', 'hand')
 
 
 def serve():
@@ -41,16 +42,17 @@ async def main(check_only):
             pg = await ctx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-            await pg.goto(url + q); await pg.evaluate('document.fonts.ready'); await pg.wait_for_timeout(150)
+            await pg.goto(url + q, timeout=180000); await pg.evaluate('document.fonts.ready'); await pg.wait_for_timeout(150)
             return pg, errs
         pg, errs = await page('?check=1')
         print('check:', await pg.title(), 'errors:', errs or 'none'); failed += errs; await pg.close()
         if not check_only:
-            for lv in LEVELS:
+            for task in TASKS:
+              for lv in LEVELS:
                 for kind in ('plain', 'loop'):
                     for rev in ('0', '1'):
-                        pg, errs = await page(f'?level={lv}&page={kind}&rev={rev}')
-                        out = os.path.join(SHOTS, f'games-l{lv}-{kind}' + ('-rev' if rev == '1' else '') + '.png')
+                        pg, errs = await page(f'?task={task}&level={lv}&page={kind}&rev={rev}')
+                        out = os.path.join(SHOTS, f'{task}-l{lv}-{kind}' + ('-rev' if rev == '1' else '') + '.png')
                         await pg.screenshot(path=out); print(os.path.relpath(out, HERE), 'errors:', errs or 'none'); failed += errs; await pg.close()
         await b.close()
     srv.shutdown()
