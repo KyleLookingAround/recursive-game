@@ -785,6 +785,15 @@ async def record_chips(browser, saves):
         out += [f'chips: {chip} sheet: {m}' for m in await p.ev(CLIP, ['#sheet'])]
         await p.ev("()=>closeSheet()")
         await p.step(2)
+    # round 9b: the leak is what turns the record red, so the chip's sheet lists it, in the words Stats uses
+    rows = "()=>[...document.querySelectorAll('#sheet .stats tr')].filter(r=>/[Ll]eaked tests/.test(r.textContent)).map(r=>[r.textContent,r.lastElementChild.style.color])"
+    await p.ev("()=>{const s=__g().s;s.audits=s.crunches=0;s.honT=1e6;s.hon=.95e6;s.honLeak=.14e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;}"); await p.step(20)
+    if not await p.ev("()=>document.getElementById('chipH').classList.contains('bad')"): out.append('chips: a run at 81% by its leak does not turn the record red (the check needs it)')
+    await p.ev("()=>document.getElementById('chipH').click()"); await p.step(4); chip = await p.ev(rows)
+    out += [f'chips: the record sheet with the leak: {m}' for m in await p.ev(CLIP, ['#sheet'])]
+    await p.ev("()=>{closeSheet();openRoom('office');document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
+    if len(stats) != 2 or not stats[0][1]: out.append(f'chips: Stats does not say the leak costs the honest ending ({stats})')
+    if chip != stats: out.append(f'chips: the record sheet says {chip} of the leak, Stats says {stats}')
     await p.ctx.close()
     print('ui chips     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out

@@ -2,7 +2,7 @@
 import { ERAS, fmt, leakCost, leakShare, newState, realShare, record, tiredLeft } from '../sim/logic.ts';
 import { newRound } from './bench.ts';
 import { NOTES, note, quietContent } from './notes.ts';
-import { closeSheet, quietReveals, setMcb, setSheet, show } from './panels.ts';
+import { closeSheet, leakRows, quietReveals, setMcb, setSheet, show } from './panels.ts';
 import { setPeople, syncPeople } from './people.ts';
 import { readBank } from './bank.ts';
 import { decodeSave, encodeSave } from './savecode.ts';
@@ -39,7 +39,7 @@ export function showNotes(){setSheet({type:'menu'});show('<button class="x" id="
 function recordRows(){const r=record(s),p=(x: number)=>Math.round(x*100)+'%',row=(l: string,v: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+'</td></tr>',left=tiredLeft(s);
   return row('Audits',r.audits+' · max '+r.auditsMax,r.audits>r.auditsMax)+row('Crunches',r.crunches+' · max '+r.crunchesMax,r.crunches>r.crunchesMax)+row('Cheats caught',fmt(r.catches)+' of '+fmt(r.hacksShown),false)
     +row('Cheats passed',p(r.passRate)+' · max '+p(r.passRateMax),r.passRate>r.passRateMax)+row('Honesty so far',p(r.honesty)+' · min '+p(r.honestyMin),r.honesty<r.honestyMin)
-    +(r.leak>=.005?row('Leaked tests (off honesty)',p(r.leak),r.leakCost)+(r.leakCost?'<tr><td colspan="2" class="lk">'+(s.ended?'Leaked tests are what cost the honest ending.':'Leaked tests are what keep this run from the honest ending. Refresh held-out sets in the evals office.')+'</td></tr>':''):'')
+    +leakRows(r)
     +row('Researchers',left>0?'tired · '+Math.ceil(left/60)+' min':'rested',left>0);}
 /** The credits: where the game's real data comes from, with the notices its licences ask for (content/CREDITS.md, "Data"). */
 export function showCredits(){setSheet({type:'menu'});const link=(u: string)=>'<a href="'+u+'" target="_blank" rel="noopener">'+u.replace(/^https:\/\//,'')+'</a>';
