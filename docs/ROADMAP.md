@@ -122,6 +122,15 @@ From `docs/playtests/round5-summary.md`:
 - **On the map (done):** the second building north of the street, the evals office with its wall screen (famous against fresh sets) and leak-coloured cabinets, a grader who checks each fresh set there and carries it over the zebra crossing; the office stays out of the auto camera, the edge badge leads to its plot; the sheet lists every room's set in rows of fixed size. Guard: `evals_office` in `tests/ui_check.py`. Shots in `docs/PLAYTESTS.md`.
 - **Left:** casual always refreshes Mazes, whose loop carries most of the lab's progress: the choice is real (refresh or not, now or later) but which set rarely changes. Round 9's panel should say whether the evals office reads as a decision or a chore; per-room prices would spread it.
 
+## Founder review of 21 Dec, 16:15: brief A, the evals follow-ups
+
+- **Carry phase (done):** a written set leaves the evals office on `EVALS.carry` (15 s) in `s.carry`; the room's leak clears only when it arrives (`sendSet()`, `carrying()` in `src/sim/logic.ts`; events `carry`, then `fresh`). The page walks the grader, or a courier from the office, along the route by that clock (`stepEvals` in `src/ui/evals.ts`; `Person.led` in `people.ts`), so the courier is at the door as the number moves. The heldOut event's refresh goes through the same courier (`sendSet` from `src/ui/events.ts`). Another set may be written while one is on the road; a set on its way is not written twice.
+- **The leak on the record (done):** `s.honLeak`, `leakShare()`, `leakCost()`; Stats lists "Claimed that was leak" and says so in plain words when it keeps the run from honest; the "mostly" ending names its share.
+- **The sheet's intro (done):** three lines at 390 px.
+- **Guards:** `tests/evals.test.ts` fails if a set's leak drops before its carrier arrives, and covers the event path and `leakCost`; `evals_office` in `tests/ui_check.py` follows the carrier for a sheet refresh and an event refresh (`__event` test hook), fails if the leak drops while the set is on the road or clears with the courier away from the door, and if the intro passes three lines; `stats` in `test.py` checks the leak row; `12-casual-never-refreshes.json` (in `GUARDS`) keeps the casual player who never refreshes at "mostly" with the leak named as the cost, and the one who refreshes honest.
+- **Pacing:** unchanged (`docs/BALANCE.md`).
+- **Left:** which set to refresh is still rarely a choice (review follow-up 2; brief F waits for round 9).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

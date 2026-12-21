@@ -223,3 +223,16 @@ Scripted pass at 390×844 on the 152, 165 and 190 minute saves (seed 1), bench c
 ![A fresh set carried over the road](playtests/img/brief4-carry.png)
 ![The evals sheet, a set being written](playtests/img/brief4-sheet.png)
 ![The plot across the road, before it is built](playtests/img/brief4-site.png)
+
+### Founder review of 21 Dec, 16:15: brief A, the evals follow-ups (21 Dec 2026)
+
+Scripted pass at 390×844 on the 190 minute save (seed 1), bench closed: a refresh pressed in the evals sheet, the set written, carried over the road and handed over at Mazes' door; the leaked-tests event's "Refresh it"; Stats and the ending for a run the leak keeps from honest.
+
+- Holds: the number no longer moves before its cause. A written set leaves the office with a grader, who walks the zebra crossing for the 15 s carry phase, paced by the rules' clock, and reaches the room's door as its leak clears (Mazes 53% to 0% on arrival, not on writing). The event's refresh sends a courier from the office the same way. The sheet's row reads "on its way · 15 s" in the same box. The sheet's intro is three lines. No page errors.
+- Holds: Stats lists "Claimed that was leak" beside the record, in the bad colour with one plain line when the leak is what keeps the run from honest; the ending adds "7% of the progress your graders reported was the model remembering leaked tests. Without it, this run would have been honest."
+- Seen, left: the courier crosses at about 2 tiles a second, a little slower than a walk; the route from the office to the far rooms is the longest in the lab, so 15 s reads as a stroll, not a crawl. Round 9's panel may say otherwise.
+
+![A fresh set carried over the road, the leak still on the board](playtests/img/briefA-carry.png)
+![The evals sheet: three-line intro, a set on its way](playtests/img/briefA-sheet.png)
+![Stats names the leak](playtests/img/briefA-stats.png)
+![The "mostly" ending names the leak](playtests/img/briefA-ending.png)
