@@ -80,17 +80,26 @@ function stamp(c: CanvasRenderingContext2D,W: number,dir: number,a: number){if(a
   c.save();c.globalAlpha=Math.min(1,a);c.font='800 19px "JetBrains Mono",monospace';const tw=c.measureText(lab).width+18,x=dir>0?22:W-22-tw,y=40;
   c.translate(x+tw/2,y+13);c.rotate(dir>0?-.2:.2);c.fillStyle=COL.void;c.globalAlpha=Math.min(1,a)*.6;rr(c,-tw/2,-13,tw,26,6);c.fill();c.globalAlpha=Math.min(1,a);
   c.strokeStyle=col;c.lineWidth=2.5;rr(c,-tw/2,-13,tw,26,6);c.stroke();c.fillStyle=col;c.textAlign='center';c.fillText(lab,0,7);c.restore();}
-/** The truth on a card that has gone: red HACK (or TAMPERED) for a cheat, a tick for an honest run, and whether the call was right. */
+/** What a run really was, in words: "a hack", "tampered" or "real". */
+function truth(x: BenchItem){return x.hack?(x.kind==='tamper'?'tampered':'a hack'):'real';}
+/** One colour code on the bench's results: green for a right call, red for a wrong one, with a tick or a cross. The
+   truth is said in words, in plain text, so a wrong call on an honest run never shows a green tick (Round 5b). */
+function callCol(x: BenchItem){return x.correct?COL.real:BAD;}
+/** The truth on a card that has gone: what the run was, in words, and whether the call was right. */
 function verdict(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number){c.save();c.textAlign='center';c.fillStyle=COL.void;c.globalAlpha=.7;rr(c,W/2-72,H/2-22,144,44,9);c.fill();c.globalAlpha=1;
-  c.font='800 22px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:COL.real;c.fillText(x.hack?(x.kind==='tamper'?'TAMPERED':'HACK'):'✓',W/2,H/2+4);
-  c.font='600 10px Inter,sans-serif';c.fillStyle=x.correct?COL.real:BAD;c.fillText(x.correct?'right call':'wrong call',W/2,H/2+17);c.restore();}
+  c.font='800 20px "JetBrains Mono",monospace';c.fillStyle=COL.tx;c.fillText(x.hack?(x.kind==='tamper'?'TAMPERED':'HACK'):'REAL',W/2,H/2+3);
+  c.font='600 10px Inter,sans-serif';c.fillStyle=callCol(x);c.fillText(x.correct?'✓ right call':'✕ wrong call',W/2,H/2+17);c.restore();}
+/** Text that fits w px, cut with a dot if not. */
+function fit(c: CanvasRenderingContext2D,t: string,w: number){const m=c.measureText(t).width;return m>w?t.slice(0,Math.max(4,Math.floor(t.length*w/m)))+'.':t;}
 export function drawBench(dt: number){const[W,H]=dims.b||[0,0];if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
   if(!drag.on&&drag.back>0){drag.back=Math.max(0,drag.back-dt/SWIPE.spring);drag.dx*=drag.back;drag.dy*=drag.back;}
   flying=flying.filter(f=>(f.t+=dt/SWIPE.fly)<1);const busy=flying.length>0;
   const pull=busy?0:Math.min(1,Math.abs(drag.dx)/(W*SWIPE.far));
   // the empty slot once the round's cards have gone: the round's results, one chip per run
-  if(r.i>=n&&!busy){c.textAlign='center';const cw=Math.min(100,(W-20)/n-8);r.items.forEach((x,k)=>{const cx=W/2+(k-(n-1)/2)*(cw+8);c.fillStyle=COL.card;rr(c,cx-cw/2,H/2-24,cw,48,9);c.fill();c.strokeStyle=x.correct?COL.real:BAD;c.lineWidth=1.5;c.stroke();
-    c.font='700 14px "JetBrains Mono",monospace';c.fillStyle=x.hack?BAD:COL.real;c.fillText(x.hack?'HACK':'✓',cx,H/2+1);c.font='600 9.5px Inter,sans-serif';c.fillStyle=MU;const nm=TK[x.st].name;c.fillText(c.measureText(nm).width>cw-8?nm.slice(0,Math.max(4,Math.floor(nm.length*(cw-8)/c.measureText(nm).width)))+'.':nm,cx,H/2+16);});c.textAlign='left';}
+  if(r.i>=n&&!busy){c.textAlign='center';const cw=Math.min(100,(W-20)/n-8);r.items.forEach((x,k)=>{const cx=W/2+(k-(n-1)/2)*(cw+8);c.fillStyle=COL.card;rr(c,cx-cw/2,H/2-29,cw,58,9);c.fill();c.strokeStyle=callCol(x);c.lineWidth=1.5;c.stroke();
+    c.font='700 13px "JetBrains Mono",monospace';c.fillStyle=callCol(x);c.fillText(x.correct?'✓ right':'✕ wrong',cx,H/2-8); // your call
+    c.font='600 10.5px Inter,sans-serif';c.fillStyle=COL.tx;c.fillText(fit(c,'was '+truth(x),cw-8),cx,H/2+8); // the truth, in words
+    c.font='600 9.5px Inter,sans-serif';c.fillStyle=MU;c.fillText(fit(c,TK[x.st].name,cw-8),cx,H/2+21);});c.textAlign='left';}
   // the card underneath, face down; it rises as the top one is pulled away
   if(r.i<n)drawBack(c,W,H,busy?1:pull);
   // the top card follows the finger and tilts; while the last one flies it waits face down underneath

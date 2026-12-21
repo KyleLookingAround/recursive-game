@@ -119,7 +119,7 @@ CANVAS_SPY = r"""(() => {
       const m = this.measureText(txt), w = m.width, al = this.textAlign;
       const x0 = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x;
       const tf = this.getTransform();
-      window.__ctext.push({ t: String(txt), c: this.canvas.id, font: this.font, clip: S(this).clip, sx: Math.hypot(tf.a, tf.b),
+      window.__ctext.push({ t: String(txt), c: this.canvas.id, font: this.font, col: String(this.fillStyle), clip: S(this).clip, sx: Math.hypot(tf.a, tf.b),
         b: box(this.getTransform(), x0, y - m.actualBoundingBoxAscent, w, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent),
         W: this.canvas.width, H: this.canvas.height });
     }
@@ -621,6 +621,40 @@ async def bench_styles(browser, saves):
     return out
 
 
+ONE_FRAME = "()=>{window.__ctext.length=0;window.__crec=true;__step(1,1000/60);window.__crec=false;return window.__ctext}"
+
+
+async def bench_result(browser, saves):
+    """The bench's results use one colour code: green for a right call, red for a wrong one, on the card as it goes and
+    on the round's result chip; the truth is said in words in plain text (Round 5b: a wrong call on an honest run showed
+    a green tick in a red box)."""
+    out = []
+    p = await open_page(browser, None, saves[12], True)
+    green, red = '#5fd18f', '#e5534b'
+    for kind, call, right in (('', 'bHack', False), ('', 'bReal', True), ('phase', 'bReal', False), ('phase', 'bHack', True)):
+        where = f'bench result ({"honest run" if not kind else "cheat"}, {"right" if right else "wrong"} call)'
+        await p.step(240)  # the last case's next round has been dealt
+        if not await p.ev(f"()=>__benchCard(0,'{kind}')"):
+            out.append(f'{where}: no such card'); continue
+        await p.step(4)
+        await p.ev(f"()=>document.getElementById('{call}').click()")
+        for frames, what in ((10, 'card'), (45, 'result chip')):  # the card settles with the truth, then the chip shows
+            await p.step(frames)
+            texts = [x for x in await p.ev(ONE_FRAME) if x['c'] == 'bc']
+            if what == 'card':  # the run's own drawing may mark a cheat in red; the verdict over it is what is checked
+                texts = [x for x in texts if 'call' in x['t'] or x['t'] in ('HACK', 'TAMPERED', 'REAL', '✓')]
+            cols = {x['col'].lower() for x in texts} & {green, red}
+            want = green if right else red
+            if cols != {want}:
+                out.append(f'{where}: the {what} uses {sorted(cols)} where only {want} (the call) belongs: {[(x["t"], x["col"]) for x in texts]}')
+            words = ' '.join(x['t'] for x in texts).lower()
+            if ('real' if not kind else 'hack') not in words:
+                out.append(f'{where}: the {what} does not say what the run was ({words!r})')
+    await p.ctx.close()
+    print('ui bench res ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def fibre(browser, saves):
     """Licensed data comes down a fibre: laid with the first licence, pulsing while licences supply data, absent without."""
     out = []
@@ -852,6 +886,7 @@ async def run(browser, url=None):
     problems += await crawler(browser, saves)
     problems += await fibre(browser, saves)
     problems += await bench_styles(browser, saves)
+    problems += await bench_result(browser, saves)
     problems += await grad_row(browser, saves)
     problems += await grad_map(browser, saves)
     problems += await grad_zoom(browser, saves)

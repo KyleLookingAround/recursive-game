@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, a grader hint whose room stays out of view, fit with the bench open that leaves the training rooms off screen, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), and rain
@@ -335,6 +335,19 @@ scale, so the camera has to choose, and it no longer keeps whatever it was last 
 - `ui_check` (overlays) now covers the 18 minute lab too, bench open and closed, and fails if the bank chip shows
   while the bank is empty after the first automation (it did before this fix).
 - Shots: `sketches/shots/overlays-12min-bench.png`, `overlays-16min-bench.png`.
+
+### Round 5b fix 3: one colour code on the bench's results (21 Dec 2026)
+
+The result chips coloured their text by the truth (green ✓, red HACK) and their border by the call, so a wrong call on
+an honest run showed a green ✓ in a red box.
+
+- Colour now means only your call (`callCol` in `bench.ts`): green with "✓ right", red with "✕ wrong", text and border
+  alike. The truth is said in words in plain text ("was a hack", "was real", "was tampered"), over the room's name.
+- The card as it goes: the truth in plain white capitals (HACK, TAMPERED, REAL), and "✓ right call" or "✕ wrong call"
+  in the call's colour. The PASS and CATCH stamps stay: they echo the swipe and the buttons.
+- `ui_check` (bench res): an honest run and a cheat, each called right and wrong, on the card and on the chip: green
+  and red are used only for the call, and the truth is in words (the canvas spy records each text's fill now).
+- Shots: `sketches/shots/bench-result-chips.png`, `bench-card-verdict.png`.
 
 ### Finding: frame spikes
 
