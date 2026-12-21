@@ -53,8 +53,13 @@ The founder never messages streams directly. Its review ends with briefs; the co
 
 ## Rhythm
 
-- A short review after each milestone lands, or about weekly, whichever is first.
-- An extra review when the owner changes direction, or a stream reports it is stuck on a question of direction.
+The founder keeps pace with the build, not a clock (owner, 21 Dec 2026: "have the founder have more involvement, not just every 6 hours"). The coordinator runs a review:
+
+- **Before the briefs run out:** when one open brief is left, so the next ones are ready the moment it lands. The streams never wait on the founder.
+- **After every QA round:** the panel's verdict and must-fixes go to the founder at once.
+- **Before an L brief ships:** a short sign-off on its screenshots and numbers (does it serve the direction?), not a full review.
+- When the owner changes direction, or a stream reports it is stuck on a question of direction.
+- A timed review every 2 hours catches anything the triggers above missed; it is skipped in one line when nothing important happened.
 
 ## Standing records
 
