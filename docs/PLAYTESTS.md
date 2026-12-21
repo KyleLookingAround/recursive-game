@@ -231,6 +231,8 @@ Scripted pass at 390×844 on the 90, 190 and 240 minute saves (seed 1).
 - The run carts waiting at the grading office no longer read as a little train: six spots on both sides of the door, a cart's length apart, and driving carts keep a gap too. `ui no-train` fails on carts coupled nose to tail.
 
 - The "Graduated … Look inside" row is a note now, framed and priced unlike a buy row: a filled plaque, and a "›" for Mazes' sub-lab.
+- An event card waits while a graduation show plays and its toast is up (seen: Mazes' show, then the red-team card 17 s later).
 
 ![Run carts waiting apart at the grading office](playtests/img/briefD-carts-zoom.png)
 ![A graduated row, unlike the buy rows under it](playtests/img/briefD-grad-row.png)
+![The event card, after the graduation show](playtests/img/briefD-event-after-show.png)

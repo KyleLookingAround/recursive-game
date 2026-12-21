@@ -1306,6 +1306,31 @@ async def grad_queue(browser, saves):
     return out
 
 
+async def grad_event(browser, saves):
+    """Round 8: an event card waits while a graduation show plays (or its toast is up, or another waits its turn), then
+    comes. Three rooms graduate ten seconds before the first event is due (EVENT_TIMING.firstAfter, 120 s after load)."""
+    out = []
+    p = await open_page(browser, None, saves[240], False)
+    if not await p.ev("()=>!!__g().s.rv.events"): out.append('grad event: the 240 min save has events off (the check needs them)')
+    await p.step(110 * 60 - 120)
+    ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl][:3]
+    await p.ev("(ks)=>{const g=__g().s.grad;for(const k of ks)g[k]=1}", ks)
+    busy_seen = came = False
+    for i in range(90 * 2):  # 90 s, half a second at a time
+        await p.step(30)
+        busy, card = await p.ev("()=>[__gradBusy(),document.getElementById('evc').classList.contains('show')]")
+        busy_seen |= busy
+        if busy and card:
+            out.append(f'grad event: an event card is up during a graduation show ({i / 2:.1f} s after the graduations)'); break
+        if card and not busy:
+            came = True; break
+    if not busy_seen: out.append('grad event: no graduation show played')
+    if not came and not out: out.append('grad event: no event card came after the shows')
+    await p.ctx.close()
+    print('ui grad event ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def evals_office(browser, saves):
     """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
     it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a refresh pressed
@@ -1639,7 +1664,7 @@ async def run(browser, url=None, first=()):
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, evals_office, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_event, evals_office, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

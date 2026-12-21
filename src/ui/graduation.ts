@@ -72,6 +72,14 @@ export function stepGrad(dt: number) {
   if (busy || hold > 0) return;
   for (let k = 0; k < NS; k++) if (g[k] && !shown[k] && fx[k] < 0) { fx[k] = 0; mon[k].flash = 2; break; } // the next waiting room's show
 }
+/** A graduation show is playing, its toast is still up, or a graduated room waits for its show: an event card waits
+ *  meanwhile (round 8: a card over the show means neither is seen). */
+export function gradBusy() {
+  if (hold > 0) return true;
+  const g = s.grad || [];
+  for (let k = 0; k < NS; k++) if (fx[k] >= 0 || (g[k] && !shown[k])) return true;
+  return false;
+}
 /** How built the thing is (0..1): 1 when calm, rising under the scan line during the show. */
 function built(k: number) { return !shown[k] ? 0 : fx[k] < 0 ? 1 : Math.min(1, (fx[k] - ARC) / BUILD); }
 
