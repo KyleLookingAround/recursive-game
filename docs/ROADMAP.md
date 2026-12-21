@@ -38,6 +38,7 @@ From `docs/playtests/round5-summary.md`:
 - Fix 1 (blocker), an early return shows nothing: done. The welcome-back line and a locked bank chip show from the first return; guard `ui return` in `tests/ui_check.py`.
 - Fix 10, caught exceptions never fail the build: done. The frame's `dt` is clamped to at least 0 (the first one was negative, so the tower screen read `bl[-1]`), and `test.py`, `tests/ui_check.py` and `tools/golden.py` fail on any `console.error` as well as page errors (`watch_errors()` in `tools/golden.py`). No other console errors showed up.
 - Fix 6, the octillion suffix reads as cents: done. Suffixes end at `Sp`; e-notation from 1e27 (`$4.73e28`). `tests/fmt.test.ts` fails on a suffix ending in a lowercase c or holding a letter that reads as a digit.
+- Also worth doing, `shop()` reads prices only up to `Qa`: done. `tools/playtest/helpers.py` reads prices with the game's own `SUF` table (exposed under `__test`) and e-notation, in log10 so prices past 1e308 compare too, and throws on a suffix it doesn't know; `test.py` (`prices`) checks it against `fmt()` and every sheet button on the 200 min and 600 min saves.
 
 ## Backlog (rough priority)
 

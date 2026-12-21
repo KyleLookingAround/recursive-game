@@ -228,6 +228,40 @@ async def banked(browser, url, save):
     return not errors
 
 
+async def prices(browser, url, save):
+    """The playtest shopper (tools/playtest/helpers.py) reads every price the game prints: fmt() at every power of
+    ten up to 1e40 and past 1e308 reads back within 1%, and every button on every sheet of a late save parses."""
+    helpers = {}
+    exec(open(os.path.join(HERE, 'tools', 'playtest', 'helpers.py')).read(), helpers)
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    errors += await page.evaluate("()=>{const price=" + helpers['PRICE'] + r""",bad=[],D=__g().s.c.constructor;
+      const cases=[];for(let p=0;p<=40;p++)for(const m of [1,2.5,52.1,447])cases.push([m*10**p,Math.log10(m)+p]);
+      cases.push([new D('4.56e1234'),Math.log10(4.56)+1234]);
+      for(const [n,lg] of cases){const t='$'+fmt(n);let got;try{got=price(t)}catch(e){bad.push(String(e.message));continue}
+        if(got===null||Math.abs(got-lg)>.005)bad.push('the shopper reads '+t+' as 1e'+got+', not 1e'+lg.toFixed(3));}
+      return bad}""")
+    rooms = await page.evaluate("()=>visibleRooms().map(v=>[v.id,v.site])")
+    for rid, site in rooms:
+        await page.evaluate(f"()=>{{{'openSite' if site else 'openRoom'}('{rid}')}}")
+        await page.wait_for_timeout(60)
+        errors += await page.evaluate("()=>{const price=" + helpers['PRICE'] + ",bad=[];for(const b of document.querySelectorAll('#sheet button')){"
+                                      "try{price(b.innerText.replace(/\\n/g,' '))}catch(e){bad.push(e.message)}}return bad}")
+        await page.evaluate("()=>closeSheet()")
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(dict.fromkeys(errors))
+    print(f'prices     the shopper reads every suffix and sheet  {status}')
+    return not errors
+
+
 async def offline(browser):
     """Installable and offline: serve the build under /recursive-game/ (as GitHub Pages does), let the service
     worker install, then go offline and reload: the game must load and play. Also checks the manifest parses."""
@@ -322,6 +356,8 @@ async def main():
         for m in SAVES:
             save = sh('node', STATE, str(m).rstrip('k'), *(['--keep-going'] if str(m).endswith('k') else [])).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
+            if m in (200, '600k'):
+                ok &= await prices(browser, url, save)
             if m == 90:
                 ok &= await save_codes(browser, url, save)
                 ok &= await banked(browser, url, save)

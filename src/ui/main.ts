@@ -1,5 +1,5 @@
 // The frame loop (rules tick, events, people, drawing, HUD) and start-up. Imported last, through src/main.ts.
-import { advance, built, derive, ending, fmt } from '../sim/logic.ts';
+import { SUF, advance, built, derive, ending, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, renderBench, round } from './bench.ts';
@@ -70,4 +70,4 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });

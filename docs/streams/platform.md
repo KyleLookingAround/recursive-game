@@ -55,6 +55,8 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 
 - **Console errors fail the build** (fix 10): `frame()` clamps `dt` to [0, 0.25] s. `watch_errors(page, errors)` in `tools/golden.py` records page errors and `console.error` (where the frame guard's `reportErr()` logs caught exceptions); `test.py`, `tests/ui_check.py` and the golden screens all use it.
 
+- **The shopper reads every price** (also worth doing): `PRICE` in `tools/playtest/helpers.py` parses `$<n><suffix>` with `window.SUF` (the game's table, set under `__test`) or e-notation, as log10; unknown suffixes throw. `prices()` in `test.py` guards it.
+
 ### One-command entry points
 
 `npm run playtest`, `npm run golden`, `npm run balance` (and `npm run icons`); `docs/PLAYTESTS.md` lists them.
