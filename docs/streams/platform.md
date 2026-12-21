@@ -1,6 +1,6 @@
 # Platform stream
 
-Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `src/ui/savecode.ts`, `src/ui/bank.ts` (new), the head of `src/index.html`, `public/`, `vite.config.ts`, `package.json`, `tsconfig.json`, `.github/`, `test.py`, `tools/golden.py`, `tools/rules.py`, `tools/playtest/`, `tools/icons.py`, `tools/chrome.sh`, `tools/chrome-version`, `src/types/`, and the tests `tests/savecode.test.ts` and `tests/bank.test.ts`.
+Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `src/ui/savecode.ts`, `src/ui/bank.ts` (new), `src/ui/report.ts` (new), the head of `src/index.html`, `public/`, `vite.config.ts`, `package.json`, `tsconfig.json`, `.github/`, `test.py`, `tools/golden.py`, `tools/rules.py`, `tools/playtest/`, `tools/icons.py`, `tools/chrome.sh`, `tools/chrome-version`, `src/types/`, and the tests `tests/savecode.test.ts` and `tests/bank.test.ts`.
 
 ## Status (20 Dec 2026)
 
@@ -45,8 +45,19 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 - **E10, one change from `banked-time.md`:** the doc says "if `now < lastSeen`, bank nothing and set `lastSeen = now`". That still lets a player farm one cap per cycle (clock forward, open, clock back, repeat). Here `lastSeen` never moves backwards, so time handed out early is not banked again; a unit test plays ten farming cycles and checks the total never exceeds real time plus one cap. The cost: someone whose clock ran ahead and was fixed banks nothing until real time catches up (no progress is lost).
 - `lastSeen` updates on every save (each 5 s), on hide and on `pagehide`. Showing the page again banks the hidden time.
 - The tick goes through `advance(s, ms)` in `src/ui/main.ts`, an **adapter** stepping `tick()` in pieces of at most 0.25 s, until balance's fixed-step `advance` lands in `src/sim/logic.ts`; then import it and delete the adapter.
-- Revealed at the first automation (`s.st.some(x => x.auto > 0)`); silent before. The welcome-back toast says how much was banked.
+- Fast-forward unlocks at the first automation (`s.st.some(x => x.auto > 0)`): before it the lab only moves when the player does, so ×20 would buy almost nothing (3 h at ×20 on the 12 min save gives about $1K). Time away is never silent, though (Round 5's blocker): from the first return the welcome-back toast says how much was banked and what it buys ("3h 00m banked: about 9m at ×20 once a room runs itself."), and the chip shows "bank 3h 00m · locked" in its reserved slot (tap: why). `tests/ui_check.py` (`ui return`) opens the 12 min save after 3 h away and fails without both, or if anything else moves.
 - The "while you were away" sheet is gone: `src/ui/main.ts` no longer imports `src/ui/away.ts`, so its offline simulation never runs.
+
+### Round 5 fixes
+
+- **Early return** (fix 1): see Banked time above.
+- **Number suffixes** (fix 6): `SUF` in `src/sim/logic.ts` ends at `Sp`; from `SUF_END` (1e27) `fmt()` writes e-notation. `tests/fmt.test.ts` guards the table (no trailing lowercase c, no letter that reads as a digit) and checks every power of ten up to 1e40.
+
+- **Console errors fail the build** (fix 10): `frame()` clamps `dt` to [0, 0.25] s. `watch_errors(page, errors)` in `tools/golden.py` records page errors and `console.error` (where the frame guard's `reportErr()` logs caught exceptions); `test.py`, `tests/ui_check.py` and the golden screens all use it.
+
+- **The shopper reads every price** (also worth doing): `PRICE` in `tools/playtest/helpers.py` parses `$<n><suffix>` with `window.SUF` (the game's table, set under `__test`) or e-notation, as log10; unknown suffixes throw. `prices()` in `test.py` guards it.
+
+- **Catch audit** (founder review): `reportErr()` lives in `src/ui/report.ts` (once per message, `console.error`). Game-code catches call it: the frame guards, the room tap in `world.ts` (it keeps its toast), the device save loader in `state.ts`, and import. `loadSave()` returns the exception as `err` when the game's own code throws on a save that passed every other check, and callers report it. Silent catches are only around browser features (storage, vibrate, clipboard, service worker, pointer capture, font loading); the `try` around `new Date()` in `nightness()` and `clockHour()` is gone, and `save()` serialises outside its storage `try`. Guard: `caught()` in `test.py`.
 
 ### One-command entry points
 

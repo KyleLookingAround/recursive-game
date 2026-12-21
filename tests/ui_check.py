@@ -15,8 +15,10 @@
    announces.
 5. Canvas text: text drawn on the lab and bench canvases is not cut by its screen's clip, stays on the bench card,
    and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
-6. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
-7. Overlays: on the early and later saves, bench open or closed, no room name or plot title runs under the note
+6. An early return: hours away on a save with no automation yet show a welcome-back line and the bank.
+7. No page errors and no console errors (the frame guard logs caught exceptions with console.error).
+8. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
+9. Overlays: on the early and later saves, bench open or closed, no room name or plot title runs under the note
    line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
 
@@ -154,15 +156,19 @@ class Page:
         await self.page.evaluate(f"()=>__step({n},1000/60)")
 
 
-async def open_page(browser, url, save, bench=None):
+PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
+
+
+async def open_page(browser, url, save, bench=None, away=0):
     s = ''
-    if save:
-        s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + ");localStorage.setItem('recursive-v5-t',String(T0));")
+    if save:  # away: seconds since the save was last seen (time away fills the bank on load)
+        s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True,
                                     is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(CANVAS_SPY)
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save': s})
     page = await ctx.new_page()
+    golden.watch_errors(page, PAGE_ERRORS)
     await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html'))
     await page.evaluate("()=>document.fonts.ready")
     p = Page(ctx, page)
@@ -396,6 +402,29 @@ async def camera(browser, saves):
     return problems
 
 
+async def early_return(browser, saves):
+    """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
+    welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
+    out = []
+    p = await open_page(browser, None, saves[12], False)
+    base = await p.ev(BOXES)
+    await p.ctx.close()
+    p = await open_page(browser, None, saves[12], False, away=3 * 3600)
+    if await p.ev("()=>__g().s.st.some(x=>x.auto>0)"):
+        out.append('early return: the 12 minute save already automates, so it no longer tests an early return')
+    got = await p.ev("""()=>{const t=document.getElementById('toast'),b=document.getElementById('bankBtn');
+      return {toast:t.classList.contains('show')?t.textContent:'',chip:b&&getComputedStyle(b).visibility==='visible'?b.textContent:''}}""")
+    if '3h' not in got['toast'] or 'banked' not in got['toast']:
+        out.append(f"early return: 3 h away shows no welcome-back line naming the bank (toast {got['toast']!r})")
+    if '3h' not in got['chip']:
+        out.append(f"early return: the bank chip does not show 3 h banked (chip {got['chip']!r})")
+    out += [f'early return: {d}' for d in diff(base, await p.ev(BOXES)) if not d.startswith('#bankBtn')]
+    out += [f'early return: {m}' for m in await p.ev(CLIP, HUD)]
+    await p.ctx.close()
+    print('ui return    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 # Frame-time budget: the median cost of one whole frame (rules tick, people, drawing, HUD) on the late-game lab,
 # over 60 s of play. Half of a 60 Hz frame leaves room for a slower phone than the test machine.
 FRAME_BUDGET_MS = 8.0
@@ -578,6 +607,7 @@ async def run(browser, url=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         problems += got
     problems += await camera(browser, saves)
+    problems += await early_return(browser, saves)
     problems += await overlays(browser, saves)
     problems += await traffic(browser, saves)
     problems += await campus(browser, saves)
@@ -589,6 +619,7 @@ async def run(browser, url=None):
     problems += await fibre(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
+    problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:
         print('  ' + m)
     return not problems

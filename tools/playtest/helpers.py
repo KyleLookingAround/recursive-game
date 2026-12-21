@@ -20,18 +20,25 @@ async def play(secs, acc=.85, gap=3000):
                     if call: await pg.touchscreen.tap(box['x']+box['width']*(i+.5)/n, box['y']+box['height']/2)
                 await pg.click('#bGo')
         await pg.wait_for_timeout(gap); t+=gap
+# PRICE: the log10 of the first "$<number><suffix>" in a text, read with the game's own suffix table (window.SUF, set
+# under __test) and its e-notation past it; null with no price; throws on a suffix the table doesn't have, so a
+# change to the game's numbers can't make the shopper misread prices silently. test.py checks it against fmt().
+PRICE = r"""(t)=>{const m=t.match(/\$([0-9.]+)(e\d+|[A-Za-z]+)?/);if(!m)return null;let lg=Math.log10(parseFloat(m[1]));const x=m[2]||'';
+  if(/^e\d+$/.test(x))return lg+ +x.slice(1);const i=window.SUF.indexOf(x);if(i<0)throw new Error('unknown price suffix '+x+' in '+t);return lg+3*i;}"""
+MONEY = "(()=>{const c=__g().s.c;return typeof c==='number'?Math.log10(c):c.log10()})()"  # log10 of the money
 async def shop():
     bought=[]
     rooms=await pg.evaluate("()=>visibleRooms().map(v=>[v.id,v.site])")
     for rid,site in rooms:
         await pg.evaluate(f"()=>{{const id='{rid}';{'openSite(id)' if site else 'openRoom(id)'}}}"); await pg.wait_for_timeout(100)
-        btns=await pg.evaluate("""()=>[...document.querySelectorAll('#sheet button')].map((b,i)=>{b.dataset.pt=i;return b}).filter(b=>!b.disabled&&!b.classList.contains('x')&&!/Reset|notes|Stats|How it works|bench|crawler/i.test(b.textContent)).map(b=>{const t=b.innerText.replace(/\\n/g,' ');const m=t.match(/\\$([0-9.]+)([KMBT]|Qa)?/);const mult={'':1,K:1e3,M:1e6,B:1e9,T:1e12,Qa:1e15}[m&&m[2]?m[2]:''];return {i:b.dataset.pt,t:t.slice(0,50),cost:m?parseFloat(m[1])*mult:0}})""")
-        money=await pg.evaluate("()=>__g().s.c.toNumber()")
-        aff=[b for b in btns if 0<b['cost']<=money]
+        btns=await pg.evaluate("()=>{const price="+PRICE+";return [...document.querySelectorAll('#sheet button')].map((b,i)=>{b.dataset.pt=i;return b}).filter(b=>!b.disabled&&!b.classList.contains('x')&&!/Reset|notes|Stats|How it works|bench|crawler/i.test(b.textContent)).map(b=>{const t=b.innerText.replace(/\\n/g,' ');return {i:b.dataset.pt,t:t.slice(0,50),cost:price(t)}})}")
+        money=await pg.evaluate("()=>{window.__m0=__g().s.c;window.__sh0=document.getElementById('sheet').innerText;return "+MONEY+"}")
+        aff=[b for b in btns if b['cost'] is not None and b['cost']<=money]
         if aff:
             b=min(aff,key=lambda b:b['cost'])
             await pg.click(f"#sheet button[data-pt='{b['i']}']"); await pg.wait_for_timeout(120)
-            if await pg.evaluate("()=>__g().s.c.toNumber()")<money: bought.append(f"{rid}: {b['t']}")
+            # bought if the money fell, or (late on, when a price is lost in the money's precision) the sheet changed
+            if await pg.evaluate("()=>{const c=__g().s.c;return (typeof c==='number'?c<window.__m0:c.lt(window.__m0))||document.getElementById('sheet').innerText!==window.__sh0}"): bought.append(f"{rid}: {b['t']}")
         await pg.evaluate("()=>closeSheet()"); await pg.wait_for_timeout(60)
     return bought
 async def status():

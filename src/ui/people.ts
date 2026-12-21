@@ -59,7 +59,7 @@ export function inboxPt(): Pt {const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8]
 export function deskPt(): Pt {const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
 export function rackPt(i: number): Pt {const r=LAY.servers,col=i%8,row=(i/8)|0;return[(r.x*TS+8+col*15+5.5)/TS,(r.y*TS+8+row*20+20)/TS];}
 /** The hour on the player's clock (shifts and night follow it). */
-export function clockHour(){try{const d=new Date();return d.getHours()+d.getMinutes()/60;}catch(e){return 12;}}
+export function clockHour(){const d=new Date();return d.getHours()+d.getMinutes()/60;}
 const ROLES=['you','res','cur','grader','eng','expert'];
 /** A stable id per desk, so the same desk keeps the same shift whatever else is built. */
 export function deskId(role: string,room: string,spot: number){const r=room[0]==='s'&&room.length===2?+room[1]:8+['office','data','grading','servers','lounge'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}

@@ -68,6 +68,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
 | `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
+| `report.ts` | `reportErr`: every catch around game code logs through it (once per message, `console.error`), so the browser checks fail |
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 
@@ -75,7 +76,7 @@ Modules share state through ES module bindings. A module can't assign to another
 
 ## Gotchas
 
-- **Test hooks**: when the page loads with `window.__test` set (test.py, golden.py and the playtest server set it), `main.ts` puts `__g()` (returns `{s, ui, derive, cam, round}`) and a few functions (`openRoom`, `openSite`, `closeSheet`, `visibleRooms`, `roomAt`, `tapAt`, `derive`, `fmt`, `built`, `ending`, `showEnding`) on `window`. Players never get them.
+- **Test hooks**: when the page loads with `window.__test` set (test.py, golden.py and the playtest server set it), `main.ts` puts `__g()` (returns `{s, ui, derive, cam, round}`) and a few functions (`openRoom`, `openSite`, `closeSheet`, `visibleRooms`, `roomAt`, `tapAt`, `derive`, `fmt`, `SUF`, `built`, `ending`, `showEnding`) on `window`. Players never get them.
 - **Colours live in one token block** in `src/ui/colours.ts` (`COL`, which also sets the CSS custom properties). CSS uses `var(--name)`, canvas code `COL.name`. `tools/rules.py` rejects a hex colour anywhere else, `Math.random` outside `// cosmetic` lines, DOM names in `src/sim/` and `src/data/`, imports into those folders from anywhere but the folder itself and `node:`, and CommonJS (`require`) anywhere: the repo is ES modules. `test.py` runs it first.
 - **Randomness is seeded.** Any draw that can change the game uses `rand(s)` (logic, sim) or `R`/`RI`/`pick` (UI), which advance the seed `s.rng` kept in the save. Looks-only randomness uses `CR`/`CRI`/`cpick`, `cosmetic(f)` or `Math.random()` on a line ending `// cosmetic`. Pages under test can set `window.__seed` before load.
 - New state fields need defaults in `newState` **and** migration in `upgrade()`, with a `ver` bump. Saves from every release must load forever: add a fixture from the old version to `tests/saves/` (`v<ver>-<what>.json`); `tests/saves.test.ts` loads each through `upgrade()` and plays it for a minute. `upgrade` checks `ver`, not missing fields, because `Object.assign(newState(), old)` fills defaults first.
@@ -87,7 +88,7 @@ Modules share state through ES module bindings. A module can't assign to another
 2. Run `python3 test.py --sims`: it compares the sims on seeds 1 to 3 with `docs/BALANCE.md`.
 3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. Set `window.__test=true` in an init script to get the test hooks (see Gotchas).
 4. Load saves from `src/sim/state.ts` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
-5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
+5. **Check that the clock advances** (`s.t` grows) and that there are no page errors or console errors. A draw-time exception once froze the game. The frame loop now catches errors and logs them with `console.error`, so the browser checks fail on console errors too (a caught one hid in every session until Round 5). Every catch around game code calls `reportErr()` (`src/ui/report.ts`); a catch stays silent only around a browser feature that may be missing (storage, vibrate, clipboard).
 6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off. The page carries its own fonts (`src/fonts/`), so the machine's installed fonts don't change the text. Two runs give identical images.
 7. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
 

@@ -14,7 +14,8 @@ const PREFIX = 'RCS1';
 /** What a save holds besides the state: the UI's own bits (bench open, lab notes seen, the bank, read by bank.ts readBank). */
 export interface SaveUi { open?: boolean; notes?: { k: string; t: number }[]; bank?: unknown; }
 export interface SaveData { s: State; ui: SaveUi; }
-export type Decoded = { ok: true; save: SaveData } | { ok: false; why: string };
+/** err: an exception from the game's own code (upgrade, tick) on a save that passed every other check; the page reports it. */
+export type Decoded = { ok: true; save: SaveData } | { ok: false; why: string; err?: unknown };
 
 function hash(text: string): string {
   let h = 0x811c9dc5;
@@ -58,8 +59,8 @@ export function loadSave(o: unknown): Decoded {
     if (!Number.isFinite(trial.t) || !isFiniteNum(trial.c)) throw new Error('does not play');
     const ui: SaveUi = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
     return { ok: true, save: { s, ui: { open: ui.open !== false, notes: Array.isArray(ui.notes) ? ui.notes : [], bank: ui.bank } } };
-  } catch {
-    return { ok: false, why: 'That save is damaged and can\'t be loaded.' };
+  } catch (err) {
+    return { ok: false, why: 'That save is damaged and can\'t be loaded.', err };
   }
 }
 
@@ -68,10 +69,12 @@ export function decodeSave(text: string): Decoded {
   const t = String(text || '').trim();
   if (!t) return { ok: false, why: 'Paste a save code first.' };
   if (t[0] === '{') {
-    try { return loadSave(JSON.parse(t)); } catch { return { ok: false, why: 'That text isn\'t a save code.' }; }
+    let raw: unknown; try { raw = JSON.parse(t); } catch { return { ok: false, why: 'That text isn\'t a save code.' }; } // the player's paste, not game code
+    return loadSave(raw);
   }
   const parts = t.replace(/\s+/g, '').split('.');
   if (parts[0] !== PREFIX || parts.length !== 3) return { ok: false, why: 'That text isn\'t a save code. Codes start with ' + PREFIX + '.' };
   if (hash(parts[1]) !== parts[2]) return { ok: false, why: 'Part of that code is missing or changed. Copy all of it again.' };
-  try { return loadSave(JSON.parse(fromB64(parts[1]))); } catch { return { ok: false, why: 'That save is damaged and can\'t be loaded.' }; }
+  let raw: unknown; try { raw = JSON.parse(fromB64(parts[1])); } catch { return { ok: false, why: 'That save is damaged and can\'t be loaded.' }; }
+  return loadSave(raw);
 }

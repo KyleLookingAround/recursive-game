@@ -70,6 +70,15 @@ Fixed in v5.3:
 - Before the post-ending rule, money hit Infinity at 301 min. With it, capability gains about one order of magnitude a minute at 600 min for the casual player, and each Machine level or era building says what the next one adds.
 - The data gauge's `17.1Oc TB` reads like "17.10c": the octillion suffix `Oc` looks like a zero in JetBrains Mono. Backlog.
 
+### Round 5 platform fixes (20 Dec 2026)
+
+The Round 5 panel and summary are in `docs/playtests/round5-panel.md` and `round5-summary.md`.
+
+- An early return now shows that time passed: the 12 min save (server room built, nothing automated) opened after 3 h away shows "Welcome back. 3h 00m banked: about 9m at ×20 once a room runs itself." and the chip "bank 3h 00m · locked" above the lab. Nothing else moves. Fast-forward stays locked until a room runs itself, because before that a fast hour buys almost nothing.
+- The ending's HUD now reads `$4.73e28`, `+1.03e27/s` and `1.05e30` capability, where it read `$47.30c` and `1.05No`. It fits the money slot at 390 px (the `ui save330m` clip check and the `ending` golden, re-accepted after looking).
+- The browser checks now fail on `console.error`. With the old frame, every view with Block towers failed on `TypeError … reading 'fallen'` (the first frame's negative `dt`); with `dt` clamped at 0, nothing else logs an error.
+- The scripted shopper (`shop()`) now buys past 200 min: on the 600 min keep-going save it bought ten things where it bought none. It reads prices with the game's suffix table, and counts a purchase when the money falls or the sheet changes (late on, a $25.9K price is lost in the money's precision, so the money doesn't visibly fall).
+- Catch audit: a room sheet that throws while opening used to show only a toast ("Could not open …"), so no check could see it. It now reaches the console as well, and `test.py` proves it by making the sheet throw on purpose.
 
 ### The six new room-loop cheats on the bench (21 Dec 2026)
 

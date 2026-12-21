@@ -5,7 +5,7 @@ Runs the rules check (tools/rules.py), the strict type check (npm run check) and
 (tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html,
 one self-contained page), then loads it in headless Chrome at phone size, with window.__test set so the page
 exposes its state and test functions: a fresh game plus saves from several points in a simulated run. For each
-one it checks that the game clock advances, there are no page errors, and every
+one it checks that the game clock advances, there are no page errors or console errors, and every
 room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
 (tools/golden.py; report in tests/out/golden.html).
 
@@ -16,6 +16,9 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
 import asyncio, json, os, subprocess, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
+from golden import watch_errors  # noqa: E402  (page errors and console errors fail a check)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'tests', 'out')
@@ -101,7 +104,7 @@ async def check(browser, url, name, save=None, fresh=False):
             "localStorage.setItem('recursive-v5-t',Date.now());}")
     page = await ctx.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    watch_errors(page, errors)
     await page.goto(url)
     await page.wait_for_timeout(1500)
     if fresh:
@@ -141,7 +144,7 @@ async def save_codes(browser, url, save):
                               "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
     page = await ctx.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    watch_errors(page, errors)
     await page.goto(url)
     await page.wait_for_timeout(800)
     await page.evaluate("()=>closeSheet()")
@@ -189,7 +192,7 @@ async def banked(browser, url, save):
                                   "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");"
                                   f"localStorage.setItem('recursive-v5-t',Date.now()-({seen_ms_ago}));}}")
         page = await ctx.new_page()
-        page.on('pageerror', lambda e: errors.append(str(e)))
+        watch_errors(page, errors)
         await page.goto(url)
         await page.wait_for_timeout(800)
         await page.evaluate("()=>closeSheet()")
@@ -225,6 +228,72 @@ async def banked(browser, url, save):
     return not errors
 
 
+async def prices(browser, url, save):
+    """The playtest shopper (tools/playtest/helpers.py) reads every price the game prints: fmt() at every power of
+    ten up to 1e40 and past 1e308 reads back within 1%, and every button on every sheet of a late save parses."""
+    helpers = {}
+    exec(open(os.path.join(HERE, 'tools', 'playtest', 'helpers.py')).read(), helpers)
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    errors += await page.evaluate("()=>{const price=" + helpers['PRICE'] + r""",bad=[],D=__g().s.c.constructor;
+      const cases=[];for(let p=0;p<=40;p++)for(const m of [1,2.5,52.1,447])cases.push([m*10**p,Math.log10(m)+p]);
+      cases.push([new D('4.56e1234'),Math.log10(4.56)+1234]);
+      for(const [n,lg] of cases){const t='$'+fmt(n);let got;try{got=price(t)}catch(e){bad.push(String(e.message));continue}
+        if(got===null||Math.abs(got-lg)>.005)bad.push('the shopper reads '+t+' as 1e'+got+', not 1e'+lg.toFixed(3));}
+      return bad}""")
+    rooms = await page.evaluate("()=>visibleRooms().map(v=>[v.id,v.site])")
+    for rid, site in rooms:
+        await page.evaluate(f"()=>{{{'openSite' if site else 'openRoom'}('{rid}')}}")
+        await page.wait_for_timeout(60)
+        errors += await page.evaluate("()=>{const price=" + helpers['PRICE'] + ",bad=[];for(const b of document.querySelectorAll('#sheet button')){"
+                                      "try{price(b.innerText.replace(/\\n/g,' '))}catch(e){bad.push(e.message)}}return bad}")
+        await page.evaluate("()=>closeSheet()")
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(dict.fromkeys(errors))
+    print(f'prices     the shopper reads every suffix and sheet  {status}')
+    return not errors
+
+
+async def caught(browser, url, save):
+    """A caught error fails the build: a sheet that throws while it opens (from a tap on a room, whose catch shows
+    a toast) must still reach the console, so the error checks see it."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    seen, errors = [], []
+    watch_errors(page, seen)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    await page.wait_for_timeout(400)  # past the tap debounce
+    # the sheet's content can't be set: opening any room throws inside the tap's catch
+    tapped = await page.evaluate(r"""()=>{const sh=document.getElementById('sheet');
+      Object.defineProperty(sh,'innerHTML',{configurable:true,set(){throw new Error('deliberate sheet error')}});
+      const l=document.getElementById('lab').getBoundingClientRect();
+      for(let y=l.top+20;y<l.bottom;y+=8)for(let x=l.left+8;x<l.right;x+=8){const v=roomAt(x,y);if(v&&v.id!=='office'){tapAt(x,y);return v.id;}}
+      return null}""")
+    await page.wait_for_timeout(200)
+    if not tapped:
+        errors.append('found no room to tap')
+    elif not any('deliberate sheet error' in m for m in seen):
+        errors.append(f'an error opening the {tapped} sheet was caught without reaching the console, so no check would fail')
+    errors += [m for m in seen if 'deliberate sheet error' not in m]
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
+    print(f'caught     a throwing sheet reaches the console  {status}')
+    return not errors
+
+
 async def offline(browser):
     """Installable and offline: serve the build under /recursive-game/ (as GitHub Pages does), let the service
     worker install, then go offline and reload: the game must load and play. Also checks the manifest parses."""
@@ -242,7 +311,7 @@ async def offline(browser):
     await ctx.add_init_script('window.__test=true')
     page = await ctx.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    watch_errors(page, errors)
     try:
         await page.goto(url)
         await page.evaluate("()=>navigator.serviceWorker.ready")
@@ -319,9 +388,12 @@ async def main():
         for m in SAVES:
             save = sh('node', STATE, str(m).rstrip('k'), *(['--keep-going'] if str(m).endswith('k') else [])).strip()
             ok &= await check(browser, url, f'save{m}m', save=save)
+            if m in (200, '600k'):
+                ok &= await prices(browser, url, save)
             if m == 90:
                 ok &= await save_codes(browser, url, save)
                 ok &= await banked(browser, url, save)
+                ok &= await caught(browser, url, save)
         ok &= await offline(browser)
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)

@@ -1,5 +1,5 @@
 // The frame loop (rules tick, events, people, drawing, HUD) and start-up. Imported last, through src/main.ts.
-import { advance, built, derive, ending, fmt } from '../sim/logic.ts';
+import { SUF, advance, built, derive, ending, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, renderBench, round } from './bench.ts';
@@ -11,29 +11,36 @@ import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
+import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt } from './world.ts';
-export let last=performance.now(),uiA=1,saveA=0,syncA=0;export const errSeen: Record<string, number>={};export function reportErr(err: unknown){const m=String(err&&(err as Error).message||err);if(errSeen[m])return;errSeen[m]=1;console.error(err);}
+export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
 export let speed=1;export function setSpeed(v: number){speed=v;}let hold=0,wasShort=false,lastG: Derived | null=null;
 /** What the lab is running at right now: ×1 during a hold (a shortage just started, an audit), during a crunch (its 30 s are real seconds), while a story sheet or lab event is up, or with an empty bank. */
-export function liveSpeed(){return hold>0||s.crunch>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
-function bankShown(){return s.st.some(x=>x.auto>0);} // revealed at the first automation (silent until then)
+export function liveSpeed(){return bankLocked()||hold>0||s.crunch>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
+/** Fast-forward unlocks at the first automation: before it, the lab only moves when the player does, so a fast hour buys almost nothing. */
+function bankLocked(){return !s.st.some(x=>x.auto>0);}
+/** The chip shows once there is a bank to show (the first return), or from the first automation. It sits in a reserved slot, so nothing moves. */
+function bankShown(){return !bankLocked()||ui.bank.bank>=60;}
+/** What a bank is worth: "about 9m at ×20". */
+function bankWorth(sec: number){const top=SPEEDS[SPEEDS.length-1];return 'about '+bankText(sec/(top-1))+' at ×'+top;}
 let bankEl: HTMLButtonElement | null=null;
 /** The bank in the HUD. Visuals reserve #bankSlot; until it exists, a chip floats in the lab's corner (out of the layout flow, so nothing moves). */
 function updBank(){
   if(!bankEl){const slot=document.getElementById('bankSlot');bankEl=document.createElement('button');bankEl.id='bankBtn';bankEl.setAttribute('aria-label','Banked time: tap to change the fast-forward speed');
     if(slot)slot.appendChild(bankEl);else{bankEl.style.cssText='position:absolute;left:8px;bottom:26px;z-index:2;width:136px;min-height:32px;padding:6px 10px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);text-align:left;white-space:nowrap;overflow:hidden';$('lab').appendChild(bankEl);}
-    bankEl.onclick=()=>{if(ui.bank.bank<.5){toast('The bank fills while the lab is closed.');return;}speed=SPEEDS[(SPEEDS.indexOf(speed as typeof SPEEDS[number])+1)%SPEEDS.length];updBank();};}
+    bankEl.onclick=()=>{if(bankLocked()){toast('Banked time unlocks when a room runs itself: '+bankWorth(ui.bank.bank)+'.');return;}if(ui.bank.bank<.5){toast('The bank fills while the lab is closed.');return;}speed=SPEEDS[(SPEEDS.indexOf(speed as typeof SPEEDS[number])+1)%SPEEDS.length];updBank();};}
   const shown=bankShown();bankEl.style.visibility=shown?'visible':'hidden';if(!shown)return;
-  if(ui.bank.bank<.5)speed=1;const live=liveSpeed();
-  bankEl.textContent=ui.bank.bank<.5?'bank · empty':'bank '+bankText(ui.bank.bank)+' · ×'+speed+(live!==speed?' (×1)':'');bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
-/** Bank the time since the game was last seen, and say so if it is worth saying. */
-function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60&&bankShown())toast('Welcome back. '+bankText(add)+' banked: tap the bank to fast-forward.',false,5000);return add;}
+  if(ui.bank.bank<.5||bankLocked())speed=1;const live=liveSpeed();
+  bankEl.textContent=bankLocked()?'bank '+bankText(ui.bank.bank)+' · locked':ui.bank.bank<.5?'bank · empty':'bank '+bankText(ui.bank.bank)+' · ×'+speed+(live!==speed?' (×1)':'');bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
+/** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
+function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000);return add;}
 
-export function frame(now: number){const dt=Math.min(.25,(now-last)/1000);last=now;
+/** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
+export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
   {const G0=lastG,short=!!G0&&(G0.dataEff<1||G0.powerEff<1||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
   advance(s,spend(ui.bank,dt,liveSpeed())*1000);
   for(const e of s.events){
@@ -64,4 +71,4 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });

@@ -31,6 +31,16 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 - **Late-game grading:** from about 3.5 h, before the Machine, judged share drops below 10%. Decide whether it feels hopeless; if so, add a lever (for example a verifier breakthrough event, or experts boosting bots).
 - **Backlog items 2 and 3:** auto-buyer for idle players, and new-room neglect.
 
+## Round 5 review fixes, platform (20 Dec 2026)
+
+From `docs/playtests/round5-summary.md`:
+
+- Fix 1 (blocker), an early return shows nothing: done. The welcome-back line and a locked bank chip show from the first return; guard `ui return` in `tests/ui_check.py`.
+- Fix 10, caught exceptions never fail the build: done. The frame's `dt` is clamped to at least 0 (the first one was negative, so the tower screen read `bl[-1]`), and `test.py`, `tests/ui_check.py` and `tools/golden.py` fail on any `console.error` as well as page errors (`watch_errors()` in `tools/golden.py`). No other console errors showed up.
+- Fix 6, the octillion suffix reads as cents: done. Suffixes end at `Sp`; e-notation from 1e27 (`$4.73e28`). `tests/fmt.test.ts` fails on a suffix ending in a lowercase c or holding a letter that reads as a digit.
+- Also worth doing, `shop()` reads prices only up to `Qa`: done. `tools/playtest/helpers.py` reads prices with the game's own `SUF` table (exposed under `__test`) and e-notation, in log10 so prices past 1e308 compare too, and throws on a suffix it doesn't know; `test.py` (`prices`) checks it against `fmt()` and every sheet button on the 200 min and 600 min saves.
+- Founder review, audit catches: done. Every catch around game code calls `reportErr()` (`src/ui/report.ts`), starting with the tap that opens a room (`src/ui/world.ts`), which showed a toast and logged nothing; a save that passes every check but throws in `upgrade()` or `tick()` is reported too. Catches stay silent only around browser features (vibrate, clipboard, storage, service worker, pointer capture, font loading). `test.py` (`caught`) makes a sheet throw on open and fails if the console never hears of it.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.
@@ -44,7 +54,7 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 9. GPU generations could show visually (rack colour by generation).
 10. More environment: weather, people leaving at night or arriving in the morning, a car park that fills with staff count.
 11. Engagement ideas from research: a visible "next goal" line, milestone achievements, and a post-game prestige ("a new lab, with what the Machine taught you").
-12. Number suffixes past trillions (`Oc` octillion reads like `0c` in JetBrains Mono): consider switching to scientific notation from 1e15, or a player setting.
+12. ~~Number suffixes past trillions~~: done in Round 5's fixes. Suffixes stop at `Sp` (septillions); from 1e27 numbers read in e-notation (`5.21e28`), so `Oc` no longer reads as cents. A player setting for e-notation earlier is still open.
 13. "Keep going" after the ending grows on its own rule (`docs/BALANCE.md`, "After the ending") but has no content: it is the place for universes and lessons (`docs/ideas/GROWTH.md`, layer 1).
 
 ## Testing, balance and content tooling to build (approved 20 Dec 2026)

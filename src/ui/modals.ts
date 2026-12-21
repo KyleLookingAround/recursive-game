@@ -7,6 +7,7 @@ import { setPeople, syncPeople } from './people.ts';
 import { readBank } from './bank.ts';
 import { decodeSave, encodeSave } from './savecode.ts';
 import { $, KEY, s, save, setS, ui } from './state.ts';
+import { reportErr } from './report.ts';
 import { TK } from './tasks/index.ts';
 /** A sheet with a label (k), title, paragraphs, one button, an optional source line, and what the button does. */
 export function modal(k: string,t: string,ps: string[],btn?: string,src?: string | null,cb?: () => void){setSheet(null);setMcb(cb||null);show('<div class="k">'+k+'</div><h2>'+t+'</h2>'+ps.map(p=>'<p>'+p+'</p>').join('')+(src?'<div class="src">'+src+'</div>':'')+'<button class="btn" id="mOk">'+(btn||'Continue')+'</button>');}
@@ -42,7 +43,7 @@ async function copyCode(){const box=$<HTMLTextAreaElement>('saveCode'),msg=$('sa
   try{await navigator.clipboard.writeText(box.value);ok=true;}catch(e){box.focus();box.select();try{ok=document.execCommand('copy');}catch(e2){}}
   msg.textContent=ok?'Copied.':'Select the text and copy it.';}
 /** Load a pasted save code. Returns the reason if it was refused. */
-export function importSave(text: string): string | null {const r=decodeSave(text);if(!r.ok)return r.why;
+export function importSave(text: string): string | null {const r=decodeSave(text);if(!r.ok){if(r.err)reportErr(r.err);return r.why;}
   setS(r.save.s);ui.open=r.save.ui.open!==false;ui.notes=r.save.ui.notes||[];ui.bank=readBank(r.save.ui.bank,Date.now());setPeople([]);syncPeople();newRound();save();return null;}
 $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;
   if(b.id==='expBtn')showExport();else if(b.id==='impBtn')showImport();else if(b.id==='copyBtn')copyCode();
