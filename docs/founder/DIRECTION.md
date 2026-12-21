@@ -27,12 +27,14 @@ Recursive is a calm, dark, orange-lit lab on your phone where you train a model 
 
 ## Current bets, in priority order
 
-The TypeScript and Vite port landed at parity on 20 Dec 2026. Round 5 closed on 21 Dec 2026 (review `2026-12-21-0611`).
+Round 7 and founder briefs 1 to 6 closed on 21 Dec 2026 (review `2026-12-21-1211`). All ten rooms of Acts I to III are built.
 
-1. **Keep the first hour excellent.** Round 4, round 5 and the 0 to 20 minute pass hold and are guarded. Next is a panel pass on minutes 20 to 60. The playtester panel is the gate (the owner won't do phone checks).
-2. **Grow the first run with rooms, before any reset or depth.** The run is about 4 hours with 8 training rooms; R1 in `docs/ideas/GROWTH.md` asks for 12. Rooms become data first (while saves may still break), then Code repair, then Abstraction, each with every cheat screenshotted and judged. The rest of Act III (Drawing, Protein folding, the evals division, the second building) is planned only after those two are played.
-3. **Every buy earns its place.** No purchase that changes nothing (`tools/balance/ban.ts`, "DEAD"). The break room and desks are worth buying, or they go.
-4. **Your checking counts** (held): at 90 minutes and at the ending, care beats blind passing and crunch, and the lab shows the cost (tired researchers, the record). New rooms keep it true.
-5. **The lab shows the economy** (held): every new room, mechanic and resource arrives drawn, with motion that has a cause.
-6. **The whisper's instruments**: a readable notes log, reserved slots, the scheduler. Few lines, placed well.
-7. **Horizon, in `GROWTH.md` order:** the first reset (universes, R4) and the depth layer (R5) wait until the first run is long and good enough to replay; content for "keep going" waits with them. The Mazes sub-lab as a nested lab (V6) waits for the depth plan, which it should share. Sound waits for the owner. Re-rank at each review.
+1. **Keep the first hour excellent** (held). Rounds 4 to 6 pass and are guarded. The playtester panel is the gate (the owner won't do phone checks).
+2. **New calls come before the Machine.** Once the Machine stands it overrules the bench, so a cheat first met after it is never the player's call. New rooms and checking mechanics open before the Machine, where your judgment is the judgment; after it the lab shows what it built. Abstraction, the hardest kind of call, may stay after the Machine if the panel says it plays well there.
+3. **Close Act III by fixing its weak stretch.** Act III's last pieces are the evals division (held-out tests that leak) and the second building across the road. They go into minutes 150 to 185, the grading grind, as its decision: not more graders, a choice about what your checks are worth. Code repair moves into that stretch too.
+4. **The sprint after the Machine shows one thing at a time.** Each graduation is a show; two at once means neither is seen.
+5. **Every buy earns its place** (held; `ban.ts`, in the sims).
+6. **Your checking counts** (held): at 90 minutes and at the ending, care beats blind passing and crunch, and the lab shows the cost.
+7. **The lab shows the economy** (held): every new room, mechanic and resource arrives drawn, with motion that has a cause. No trains or track inside the lab (owner, repeated 21 Dec).
+8. **The whisper's instruments**: a readable notes log, reserved slots, the scheduler. Few lines, placed well.
+9. **Horizon, in `GROWTH.md` order:** Act IV's rooms (Games, Robot hand, Translation, Lab science; R2) are planned once Act III is closed and played, and go before the Machine. Then the first reset (R4) and depth (R5), with content for "keep going"; the Mazes sub-lab (V6) shares the depth plan. Sound waits for the owner. No room is added to reach a count. Re-rank at each review.
