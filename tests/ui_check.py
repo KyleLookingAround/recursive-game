@@ -259,8 +259,9 @@ async def scene(browser, url, name, save):
     return problems
 
 
-# plots from LAY in src/ui/layout.ts (tiles of 22 world px)
-PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's0': {'x': 6, 'y': 5, 'w': 6, 'h': 4}, 'grading': {'x': 0, 'y': 10, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
+# every plot, from the floor plan the page loads (content/rooms.json; tiles of 22 world px)
+_floor = json.load(open(os.path.join(HERE, 'content', 'rooms.json')))
+PLOTS = {**{f['id']: f['plot'] for f in _floor['facilities']}, **{f's{k}': r['plot'] for k, r in enumerate(_floor['rooms'])}}
 ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect();
   const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
   return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
