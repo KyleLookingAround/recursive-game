@@ -27,12 +27,12 @@ Recursive is a calm, dark, orange-lit lab on your phone where you train a model 
 
 ## Current bets, in priority order
 
-The TypeScript and Vite port landed at parity on 20 Dec 2026.
+The TypeScript and Vite port landed at parity on 20 Dec 2026. Round 5 closed on 21 Dec 2026 (review `2026-12-21-0611`).
 
-1. **Make the first hour excellent**: Round 4's ten fixes and the opening pass (slower reveals, the data drought, no clipped text, no jumps, tap targets, readable notes, the next-goal line). The playtester panel is the gate (the owner won't do milestone phone checks).
-2. **Your checking counts**: the ending counts your calls, catches pay more than passes, then the swipe bench. Until a careful player beats a blind one, the game's core promise is false (`docs/balance/exploits.md`, E1 and E2).
-3. **The lab shows the economy**: traffic between rooms and things outside, in `docs/ideas/MAP.md`'s order, first-hour things first, each with a cause, under a frame-time check.
-4. **Content as data**, then the first two rooms (Code repair, Abstraction) as the model drop: every cheat screenshotted and judged.
-5. **Banked time and save export**, so a daily check-in is a good way to play and a save survives a cleared browser.
+1. **Keep the first hour excellent.** Round 4, round 5 and the 0 to 20 minute pass hold and are guarded. Next is a panel pass on minutes 20 to 60. The playtester panel is the gate (the owner won't do phone checks).
+2. **Grow the first run with rooms, before any reset or depth.** The run is about 4 hours with 8 training rooms; R1 in `docs/ideas/GROWTH.md` asks for 12. Rooms become data first (while saves may still break), then Code repair, then Abstraction, each with every cheat screenshotted and judged. The rest of Act III (Drawing, Protein folding, the evals division, the second building) is planned only after those two are played.
+3. **Every buy earns its place.** No purchase that changes nothing (`tools/balance/ban.ts`, "DEAD"). The break room and desks are worth buying, or they go.
+4. **Your checking counts** (held): at 90 minutes and at the ending, care beats blind passing and crunch, and the lab shows the cost (tired researchers, the record). New rooms keep it true.
+5. **The lab shows the economy** (held): every new room, mechanic and resource arrives drawn, with motion that has a cause.
 6. **The whisper's instruments**: a readable notes log, reserved slots, the scheduler. Few lines, placed well.
-7. Everything after (acts IV and V, eras, universes, depth, sound) is horizon. Re-rank it at each review from what the game teaches us.
+7. **Horizon, in `GROWTH.md` order:** the first reset (universes, R4) and the depth layer (R5) wait until the first run is long and good enough to replay; content for "keep going" waits with them. The Mazes sub-lab as a nested lab (V6) waits for the depth plan, which it should share. Sound waits for the owner. Re-rank at each review.

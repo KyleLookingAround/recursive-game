@@ -163,14 +163,22 @@ Gate: a week with no conflict on a shared file and no red `main` lasting past on
 
 ### Left out on purpose
 
-Window Seat has these because its check takes over an hour; Recursive's takes minutes:
+Window Seat has these because its check takes over an hour; Recursive's took minutes:
 
-- shards and check plans;
-- CI minute budgets;
+- check plans (running only the checks a change can break);
 - an automatic revert bot;
 - a data pipeline.
 
 Add one only when its absence starts to hurt.
+
+### Keeping CI fast without checking less (founder, 21 Dec 2026)
+
+By 21 Dec CI took about 30 minutes (the sims alone about 11 locally), and every release waits for it. So shards and time budgets are now in:
+
+- **Faster by parallel work, never by checking less.** Every push runs the whole suite. Split it into parallel jobs (checks and browser, sims, golden) and run independent sims at once; don't run the same sim twice where once proves the same thing. A sims subset may be used locally while iterating, never to merge.
+- **The full set gates `main`.** No "subset on push, full set nightly": every green merge ships, so what ships must have passed everything. Pages deploys a `main` commit only after `check` is green on it.
+- **A time budget per job.** Each CI job has a `timeout-minutes` a little over its usual time, so a slow creep fails the build instead of going unnoticed. A job that outgrows its budget is split or sped up, never trimmed.
+- **A speed-up leaves the results identical:** the same sim tables on seeds 1 to 3, the same goldens.
 
 ## Owner's preferences from their other games
 
