@@ -30,7 +30,9 @@ export interface State {
   machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
   endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
-  pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; tired: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
+  pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; tired: number;
+  /** Passed cheats not yet turned into tiredness (TIRED.passAt of them make a spell; fades over time). */
+  strain?: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   grad: number[]; subT: Decimal; calmAt: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed (graduation())
@@ -605,10 +607,15 @@ export function ev<T extends GameEvent['type']>(s: State, type: T, msg: Extract<
 // ground (derive().crunchGain < 1). Round 5: at 90 min (judged 56%) two crunches beat careful grading by 30 points. Afterwards the researchers are tired (TIRED),
 // and more than HONEST.crunches crunches rule out the honest ending.
 export const CRUNCH = { sec: 30, cd: 150, self: 6, real: 0.5, auditRisk: 0.25 };
-/** Fatigue, in seconds: a crunch adds `crunch`, every cheat passed on the bench adds `pass` (someone chases a result that
- *  was never real), up to `max`. It wears off 1 s a second, `rest`× as fast with a break room. While tired, researchers do
- *  `work` of their hand runs, experiment picking and other jobs, walk slower and sit in the break room if there is one. */
-export const TIRED = { crunch: 120, pass: 8, max: 300, rest: 2.5, work: 0.6 };
+/** Fatigue, in seconds: a crunch adds `crunch`, up to `max`. Cheats passed on the bench add up (someone chases a result
+ *  that was never real): each adds 1 to the strain, which fades one point every `strainFade` s; at `passAt` the team is
+ *  tired for `passSpell` s and the strain starts again. (Round 6 finding 6: 8 s per passed cheat made the tired state
+ *  blink on and off over 60 times in 40 min; a spell reads as a state.) Fatigue wears off 1 s a second, `rest`× as fast
+ *  with a break room. While tired, researchers do `work` of their hand runs, experiment picking and other jobs, walk
+ *  slower and sit in the break room if there is one. */
+export const TIRED = { crunch: 120, passAt: 5, passSpell: 60, strainFade: 40, max: 300, rest: 2.5, work: 0.6 };
+/** A cheat passed on the bench strains the team; enough of them close together tire it for a spell. */
+export function strain(s: State) { s.strain = (s.strain || 0) + 1; if (s.strain >= TIRED.passAt) { s.strain = 0; s.tired = Math.min(TIRED.max, s.tired + TIRED.passSpell); } }
 /** Seconds of game time until the researchers are rested, at the current rate (a break room makes it TIRED.rest× faster). */
 export const tiredLeft = (s: State) => s.tired > 0 ? s.tired / (s.rooms.break ? TIRED.rest : 1) : 0;
 export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = CRUNCH.sec; s.crunchCd = CRUNCH.cd; s.crunches++; s.tired = Math.min(TIRED.max, s.tired + CRUNCH.sec + TIRED.crunch);
@@ -629,7 +636,7 @@ export function gradeRound(s: State, items: GradeItem[]) {
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
     if (it.ok) { ok++; const r = batch * mult * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; x.labels++; s.c = s.c.add(pay.mul(w)); }
     else x.labels = Math.max(0, x.labels - 2);
-    if (it.hackAccepted) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); st.hacksPassed++; s.tired = Math.min(TIRED.max, s.tired + TIRED.pass);
+    if (it.hackAccepted) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); st.hacksPassed++; strain(s);
       if (passRate(s) > HONEST.passRate && s.grace <= 0 && rand(s) < PAY.auditRisk) audit(s, false); }
     if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
   });
@@ -642,7 +649,7 @@ export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++;
 
 export function tick(s: State, dt: number) {
   const G = derive(s);
-  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.crunch > 0 ? 0 : s.rooms.break ? TIRED.rest : 1));
+  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.crunch > 0 ? 0 : s.rooms.break ? TIRED.rest : 1)); if (s.strain) s.strain = Math.max(0, s.strain - dt / TIRED.strainFade);
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
   let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;

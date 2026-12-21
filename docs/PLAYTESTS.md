@@ -138,3 +138,4 @@ A pass on `76ade6e` (`docs/playtests/round6-mid.md`): two first-timers played li
 
 ![Block towers on the bench after the fix: three honest, two gap cheats](playtests/img/round6-towers-fixed.png)
 - **Events that cost money (finding 4).** On the 70-minute save with the money set to $1: the Spare GPUs card took its only choice on its own and toasted "Worth $4.32M of compute." The proposal card's buttons read "Accept it" and "Review it · $<30 s of income>"; left unanswered with too little money, it now takes Accept instead of failing with "Not enough compute".
+- **Tiredness (finding 6).** In the sim, an 80% grader from 20 to 60 min (seed 1, break room built): 19 tired spells of 23 s instead of 125 of 3 s; tired 30% of the time before and after. A 70% grader: 30 spells instead of 143.

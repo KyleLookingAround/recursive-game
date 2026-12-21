@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 220 | 301 | honest |
+| idle | 1 | 220 | 291 | honest |
 | idle | 2 | 220 | 301 | honest |
 | idle | 3 | 220 | 291 | honest |
 | casual | 1 | 190 | 261 | honest |
-| casual | 2 | 190 | 262 | honest |
+| casual | 2 | 190 | 261 | honest |
 | casual | 3 | 180 | 256 | honest |
 | active | 1 | 143 | 211 | honest |
 | active | 2 | 143 | 211 | honest |
-| active | 3 | 141 | 210 | honest |
+| active | 3 | 141 | 205 | honest |
 | cheater | 1 | 180 | 243 | fooled |
 | cheater | 2 | 180 | 242 | fooled |
 | cheater | 3 | 175 | 238 | fooled |
-| careless | 1 | 156 | 227 | fooled |
+| careless | 1 | 156 | 228 | fooled |
 | careless | 2 | 155 | 226 | fooled |
-| careless | 3 | 156 | 226 | fooled |
+| careless | 3 | 156 | 227 | fooled |
 <!-- pacing: end -->
 
 ## Profiles
@@ -98,3 +98,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Opening (Round 5 item 3): beats that open a purchase come first (graders 4 min, server-room plot 6, second training room 8, automation 10, then the staff gauge); the second training room's plot also opens once 3 researchers are hired. The judged gauge brings the gauge bar with it. Guarded by the opening check (longest wait for something useful 86 to 93 s, was up to 205). Machine active 142/146 → 140, cheater 155 → 150, careless 153–156 → 150–151; endings −1 to −5 min; idle and casual unchanged.
 - Crunch pays only when grading is the bottleneck, and cheating tires the lab (Round 5 item 5, founder brief 3 of 21 Dec): in a crunch, self-improving rooms run ×1/judged share (at most ×6, was always ×6), still half real, so above a 50% judged share a crunch loses ground (`derive().crunchGain`). Fatigue (`s.tired`, `TIRED`): a crunch adds 150 s, every cheat passed on the bench 8 s (up to 300); it wears off 1 s a second, 2.5× as fast with a break room. While tired, researchers do 60% of their hand runs, experiment picking and other jobs, walk slower and sit in the break room. The honesty record shows beside the fake chip, red below 85%; notes in the note line mark the first and second crunch, passing over 40% of the cheats shown, and honesty under 85%. Scenario guard `11-crunch-at-90` (from `tests/saves/v14-90m.json`, 4 min): blind passing plus two crunches +50%, careful grading +53 to +55% (was +80% against +54%). The scenario runner's intro (4 minutes at 80% accuracy) now follows game time, so it no longer overrides a strategy started from a save. The cheater, who spams Crunch, moved: Machine 150 → 175–180, ending 206 → 239–244 (still fooled); the others within a minute. E7 still holds (three crunches after the Machine bring the ending 2 to 3 min sooner). `ban.ts` on seed 1: without the break room the active Machine comes 1.5 min later (was 1.5; desks are now the weakest buy, −1.0).
 - Every buy earns its place (founder brief 4 of 21 Dec): researchers at their desks steer a self-improving room's loop, +3% self-improvement each (`STAFF_FX.steer`, `derive().sd[k].steer`), so desks matter all game, not only before automation; the break room's morale is ×1.25 (`MORALE`, was ×1.2) and multiplies the steering too. The base self-improvement rate drops 0.0012 → 0.00105 so a lab with full desks paces about as before. The lab draws it: a thin orange line with a pulse from each occupied desk up to the wall screen (fainter while tired, brighter with the break room) and a mug on every occupied desk once the break room is built. Endings move −13 to +5 min (idle seed 3 303 → 291, careless +4 to +5), Machine casual 180 → 190 on seeds 1 and 2 (one shopping visit later), the rest within 3 min; every honest profile still ends honest. `ban.ts` on seed 1, ending without each: desks active +6.1, casual +12.4 (were −1.0 and 0.0); break room active +7.2, casual +8.7 (were +1.5 and 0.0). Guard: `node tools/balance/ban.ts --strict desks room:break` in `test.py --sims` fails unless going without each puts the ending 1% or more later for both profiles.
+- Tiredness from passed cheats is a spell, not a blink (round 6, finding 6): each passed cheat adds 1 to a strain that fades a point every 40 s; at 5 the team is tired for 60 s (24 s with the break room) and the strain starts again (`TIRED`, `strain()`). Before, each pass added 8 s, so the tired state flipped on and off every few seconds. An 80% grader shopping every minute (seed 1, 20 to 60 min, break room built): 19 spells of 23 s instead of 125 of 3 s, tired 30% of the time either way. Endings: idle seed 1 301 → 291, active seed 3 210 → 205, the rest within a minute; Machines unchanged.
