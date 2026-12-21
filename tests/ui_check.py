@@ -542,6 +542,22 @@ async def early_return(browser, saves):
     out += [f'early return: {d}' for d in diff(base, await p.ev(BOXES)) if not d.startswith('#bankBtn')]
     out += [f'early return: {m}' for m in await p.ev(CLIP, HUD)]
     await p.ctx.close()
+    # a return with a shortage hint waiting (Round 6 finding 3: the hint cut the welcome-back line to about 1.2 s):
+    # the welcome line holds its full time, then the hint follows
+    p = await open_page(browser, None, saves[50], True, away=3600)
+    seen = []
+    for _ in range(16):  # open_page has played 2 s; 8 s more, a sample each half second
+        seen.append(await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')?t.textContent:''}"))
+        await p.step(30)
+    held = 0
+    for m in seen:
+        if 'Welcome back' not in m: break
+        held += 1
+    if held < 5:  # 2 s + 2.5 s: on screen at least 4.5 s of its 5
+        out.append(f'return with a hint waiting: the welcome-back line lasts about {2 + held / 2:.1f} s ({seen[:held + 1]})')
+    if not any(m and 'Welcome back' not in m for m in seen[held:]):
+        out.append('return with a hint waiting: no hint follows the welcome-back line')
+    await p.ctx.close()
     print('ui return    ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 

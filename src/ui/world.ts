@@ -10,7 +10,7 @@ import { LABEL, alpha, setLabelScale } from './paint.ts';
 import { LAY, SPINE, TS, roomName, siteId, siteK, visibleRooms } from './layout.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
-import { hint, hintUp, openRoom, openSite, sheet, shortNow } from './panels.ts';
+import { hint, isHint, openRoom, openSite, sheet, shortNow } from './panels.ts';
 import { reportErr } from './report.ts';
 import { atWork, onBooks, drawExtras, drawPerson, people, pop } from './people.ts';
 import { CarPark } from './carpark.ts';
@@ -109,7 +109,7 @@ const TOAST_ROOM: [RegExp, string][]=[[/grading office|grader|grading/i,'grading
   [/data archive|dataset|curator|\bdata\b/i,'data'],[/power room|generator|energy/i,'power'],[/cooling plant|chiller|overheat|\bwater\b/i,'cooling'],
   [/break room/i,'break'],[/expert lounge|domain expert/i,'lounge'],[/machine hall/i,'hall']];
 let toastText='',toastId: string | null=null;
-function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(m!==hintUp)return null;
+function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(!isHint(m))return null;
   if(m!==toastText){toastText=m;toastId=null;if(!/data hall/i.test(m)){
     let at=-1;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;toastId=v.id;}} // the room named last: "Racks are overheating. Install a chiller in the cooling plant." is about the plant
     if(!toastId)for(const [re,id] of TOAST_ROOM)if(re.test(m)){toastId=id;break;}}}

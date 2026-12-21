@@ -38,7 +38,7 @@ function updBank(){
   if(ui.bank.bank<.5||bankLocked())speed=1;const live=liveSpeed();
   bankEl.textContent=bankLocked()?'bank '+bankText(ui.bank.bank)+' · locked':ui.bank.bank<.5?'bank · empty':'bank '+bankText(ui.bank.bank)+' · ×'+speed+(live!==speed?' (×1)':'');bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
 /** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
-function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000);return add;}
+function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000,true);return add;} // held: hints wait behind it
 
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
 export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;

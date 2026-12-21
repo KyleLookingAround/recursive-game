@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -396,6 +396,15 @@ did nothing with the bench open.
   shortage's room; the cooling plant hint is a button whose tap opens the plant's sheet, and the plant is in view
   after. Hooks: `__pin`, `__tapId`, `__sheetOf`.
 - Shots: `sketches/shots/camera-shortage-pin-50min.png`, `camera-hint-tap-50min.png`, `camera-fit-page-50min.png`.
+
+### Round 6 fix 3: the welcome-back line holds its time (21 Dec 2026)
+
+- A toast can be held (`toast(..., hold)` in `modals.ts`): toasts that arrive while it shows wait behind it instead of
+  cutting it to 1.5 s. The welcome-back line is held for its 5 s; a shortage hint pending at load follows it.
+- Hints remember their last few texts (`isHint` in `panels.ts`), so a hint that waited behind the welcome line still
+  moves the camera and takes taps when it shows.
+- `ui_check` (return): the 50 minute save back after 1 h, with "Out of data" pending, shows the welcome line for at
+  least 4.5 s, then the hint (it lasted about 2 s before).
 
 ### Finding: frame spikes
 
