@@ -24,6 +24,8 @@
 10. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
    heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site; the tanker truck
    is on the map only while s.tanker runs (and drives off within 10 s of it ending).
+11. Graduation: a looping room's sheet has a graduate row that says the rules' `why` while the room can't graduate,
+   the price and what it gives once it can, and keeps its box (and the sheet header's) through both and the press.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -652,6 +654,51 @@ async def weather(browser, saves):
     return out
 
 
+GRADROW = r"""() => { const b = document.getElementById('gBtn'); if (!b) return null; const r = b.getBoundingClientRect();
+  return { box: [r.x, r.y, r.width, r.height].map(Math.round).join(','), dis: b.disabled, t: document.getElementById('gT').textContent,
+    d: document.getElementById('gD').textContent, why: document.getElementById('gD').classList.contains('why'), c: document.getElementById('gC').textContent }; }"""
+GRADRULE = "(k)=>{const r=__gradInfo(k);return {why:r.why,gives:r.gives,ready:r.ready,can:r.can,done:r.done}}"
+
+
+async def grad_row(browser, saves):
+    """A looping room's graduate row says why it can't graduate, then the price and what it gives, without moving."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    k = await p.ev("()=>__g().s.st.findIndex(x=>x.built&&x.auto>=3)")
+    await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
+    row, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
+    if row is None: out.append(f'grad: room {k} loops but its sheet has no graduate row')
+    else:
+        if rule['ready']: out.append(f'grad: room {k} is already ready on the 200 minute save; nothing to test')
+        if not row['dis'] or not row['why'] or rule['why'].lower() not in row['d'].lower():
+            out.append(f"grad: the row does not say why it can't graduate ({row['d']!r}, rules: {rule['why']!r})")
+        # full depth but not calm yet (raising its level may bring an era sheet: put it away first), then calm
+        await p.ev("()=>closeSheet()"); await p.ev(f"()=>__gradReady({k},false)"); await p.step(30)
+        for _ in range(4):
+            await p.ev("()=>{const b=document.getElementById('mOk');b?b.click():closeSheet()}"); await p.step(10)
+        await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
+        row, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
+        if 'collapsed' not in rule['why'] or rule['why'].lower() not in row['d'].lower() or not row['dis']:
+            out.append(f"grad: a room short of calm minutes does not say so ({row['d']!r}, rules: {rule['why']!r})")
+        base = await p.ev(BOXES)
+        await p.ev(f"()=>__gradReady({k})"); await p.step(14)
+        ready, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
+        if not rule['can']: out.append(f"grad: the test hook did not make room {k} ready ({rule['why']})")
+        if ready['dis'] or ready['why'] or rule['gives'].lower() not in ready['d'].lower() or '$' not in ready['c']:
+            out.append(f'grad: a ready row does not offer the price and what it gives ({ready})')
+        if ready['box'] != row['box']: out.append(f"grad: the row moved when it became ready ({row['box']} -> {ready['box']})")
+        out += [f'grad: ready: {d}' for d in diff(base, await p.ev(BOXES))]
+        out += [f'grad: ready: {m}' for m in await p.ev(CLIP, ['#sheet'])]
+        await p.ev("()=>document.getElementById('gBtn').click()"); await p.step(4)
+        if not await p.ev(f"()=>__g().s.grad[{k}]===1"): out.append('grad: pressing the ready row did not graduate the room')
+        await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
+        done = await p.ev(GRADROW)
+        if done['box'] != row['box'] or not done['t'].startswith('Graduated'): out.append(f'grad: the graduated row moved or does not say so ({done})')
+    await p.ctx.close()
+    print(f'ui grad row  room {k} ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -690,6 +737,7 @@ async def run(browser, url=None):
     problems += await crawler(browser, saves)
     problems += await fibre(browser, saves)
     problems += await bench_styles(browser, saves)
+    problems += await grad_row(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]

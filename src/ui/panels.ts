@@ -1,7 +1,7 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, GRAD, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
-import { toNum } from '../sim/num.ts';
+import { D, toNum } from '../sim/num.ts';
 import * as logic from '../sim/logic.ts';
 /* Hooks the rules stream is adding (docs/streams/balance.md, R1 to R3). Read defensively, so the page works
    before and after they land: without them it keeps its own reveals, hints and gauges. */
@@ -61,9 +61,17 @@ export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[
   // before the server room exists, lead with what can be done now (hire), and say plainly what automation waits for
   if(x.auto===0&&!s.rooms.servers)h+=ups+'<p class="next" style="font-size:13px;color:var(--dim)">Next: automate the work. AI agents need a server room first; '+(siteOpen(s,'servers')?'its plot is open on the map ($'+fmt(ROOMS.servers.cost)+').':'its plot opens as this room learns.')+'</p>';
   else{if(x.auto<3)h+='<div class="auto"><div class="k">next: automate the '+AUTO[x.auto].job.toLowerCase()+'</div><h3>'+AUTO[x.auto].job+'</h3><p>'+AUTO[x.auto].blurb+'</p><div class="pbar"><i id="aP"></i></div><div class="meta"><span id="aT"></span><span>needs '+fmt(AUTO[x.auto].T)+' here</span></div><button class="hbtn" id="aBtn"></button></div>';
-  else h+='<p style="font-size:13px;color:var(--or2)">This room improves itself. Its progress compounds while you watch.</p>';
+  else h+='<p style="font-size:13px;color:var(--or2)">This room improves itself. Its progress compounds while you watch.</p>'+gradRow();
   h+=ups;}
   show(h);updSheet(derive(s));}
+/** The graduate row of a looping room's sheet (R13): a fixed-height row, so the sheet never moves as its text changes.
+   It says what leaves the room and what it gives, with the price; when it can't be pressed, why not, in plain words. */
+export function gradRow(){return '<div class="sec">Graduation</div><button class="up grad" id="gBtn"><div class="l"><div class="t" id="gT"></div><div class="ds" id="gD"></div></div><div class="c" id="gC"></div></button>';}
+function updGrad(k: number,G: Derived){const b=$<HTMLButtonElement>('gBtn');if(!b)return;const g=graduation(s,G)[k];if(!g)return;
+  const tt=g.done?'Graduated: '+g.what:'Graduate: '+g.what,cap=(x: string)=>x.charAt(0).toUpperCase()+x.slice(1)+'.',dd=g.done?'Now '+g.where+'.':cap(g.ready?g.gives:g.why);
+  const cc=g.done?'done':g.ready&&!g.can?'<small>needs</small>$'+fmt(g.cost):'$'+fmt(g.cost);
+  if($('gT').textContent!==tt)$('gT').textContent=tt;if($('gD').textContent!==dd)$('gD').textContent=dd;if($('gC').innerHTML!==cc)$('gC').innerHTML=cc;
+  $('gD').classList.toggle('why',!g.done&&!g.ready);b.disabled=g.done||!g.can;b.classList.toggle('ok',g.can);b.classList.toggle('done',g.done);}
 export function openSite(id: string){sheet={type:'site',id};const st=id[0]==='s'&&id.length===2;const t=(st?TK[+id[1]]:null) as TaskDef;
   show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.':{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Researchers and graders work 20% faster, and tired researchers recover '+TIRED.rest+'× as fast.',hall:'Space for the Machine: one model that does everything.',lounge:'Somewhere for domain experts, who supply grounding.',data:'Every training run eats data. Without a steady supply, training slows to a crawl.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
 export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?: number)=>{const key=keyOf(id,k),el=$<HTMLButtonElement>('u_'+key);if(!el)return;const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,d=(k!=null?G.sd[k]:null) as StationDerived;const nm=typeof u.name==='function'?u.name(s):u.name;const n=u.n?u.n(s,x):null,mx=u.max?u.max(s,x):null;
@@ -71,7 +79,7 @@ export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?
     $('uc_'+key).innerHTML=full?'full':gFull?'<small class="gf">grading full</small>$'+fmt(u.cost(s,x)):noRoom?'<small style="color:var(--bad)">no spare compute</small>':'$'+fmt(u.cost(s,x));el.disabled=!ok;el.classList.toggle('ok',!!ok);};
   if(sheet.type==='st'){const k=sheet.k!,x=s.st[k],d=G.sd[k];if(!d)return;$('sSk').textContent=Math.round(d.skill*100)+'% · lv'+(d.level+1);$('sF').textContent=Math.round(d.f*100)+'%';$('sG').textContent=fmt(d.gen);$('sJ').textContent=fmt(d.judged);$('sR').innerHTML=crewLine(k);
     if($('aBtn')&&x.auto<3){const A=AUTO[x.auto];$('aP').style.width=Math.min(100,toNum(x.T)/A.T*100)+'%';$('aT').textContent=fmt(x.T)+' / '+fmt(A.T);$<HTMLButtonElement>('aBtn').disabled=!canAuto(s,k);$('aBtn').textContent=x.auto===0&&!s.rooms.servers?'Needs a server room first':x.auto===0&&!s.rv.auto&&s.racks<1?'Needs a rack in the server room':x.T.lt(A.T)?'Needs more progress here':s.c.lt(autoCost(x))?'Needs $'+fmt(autoCost(x)):'Automate · $'+fmt(autoCost(x));}
-    ['res','agents','desks'].forEach(id=>setUp(id,k));}
+    ['res','agents','desks'].forEach(id=>setUp(id,k));updGrad(k,G);}
   if(sheet.type==='room'){const id=sheet.id!;(ROOMUPS[id]||[]).forEach(i=>setUp(i));
     if($('gJ')){$('gQ').textContent=fmt(G.genTotal);$('gJ').textContent=fmt(Math.min(G.J,G.genTotal));const u=Math.max(0,G.genTotal-G.J);$('gU').textContent=fmt(u);$('gU').style.color=u>0?'var(--bad)':'';$('gF').textContent=Math.round(G.f*100)+'%';
       $('gS').textContent='Verifier: '+TIERS[s.tier].name+', judging strength '+fmt(TIERS[s.tier].s)+'. Stronger judging catches more cheats.'+(u>0?' Unjudged runs count for nothing: hire graders or deploy automated ones.':'');}
@@ -85,6 +93,7 @@ export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?
   if(sheet.type==='site'){const id=sheet.id!,b=$<HTMLButtonElement>('siteBtn'),cst=siteCost(id),ok=id[0]==='s'&&id.length===2?canBuild(s,+id[1]):canRoom(s,id);b.disabled=!ok;b.textContent=s.c.gte(cst)?'Build it · $'+fmt(cst):'Needs $'+fmt(cst);}}
 $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;const id=b.id;
   if(b.dataset.u){const [uid,ks]=b.dataset.u.split('@'),k=ks!=null?+ks:undefined;if(buy(s,uid,k)){buzz(10);if(uid==='res')note('hire');if(uid==='graders')note('grader');syncPeople();sheet!.type==='st'?updSheet(derive(s)):openRoom(sheet!.id!);}return;}
+  if(id==='gBtn'&&sheet&&sheet.type==='st'){if(graduate(s,sheet.k!)){buzz([30,40,60]);closeSheet();}return;}
   if(id==='aBtn'&&sheet&&sheet.type==='st'){if(doAuto(s,sheet.k!)){buzz([20,30,40]);mon[sheet.k!].flash=1.5;openStation(sheet.k!);}}
   else if(id==='siteBtn'&&sheet&&sheet.type==='site'){const r=sheet.id!;const ok=r[0]==='s'&&r.length===2?build(s,+r[1]):buildRoom(s,r);if(ok){buzz([20,30,40]);closeSheet();}}
   else if(id==='mBtn'){if(buildMachine(s)){buzz([30,40,60]);closeSheet();}}
@@ -164,3 +173,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   const rv=$('revBtn');vis(rv,!ui.open&&s.rounds>=3);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
   $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'audit the Machine: +grounding':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
   if(sheet)updSheet(G);}
+
+// Checks make a room ready to graduate (built, looping at full depth, calm, able to pay) and read its row's state.
+{const W=window as unknown as Record<string, unknown>;if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number,calm=true)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
+  s.calmAt=calm?s.t-GRAD.calm-1:s.t;if(s.c.lt(gradCost(k)*2))s.c=D(gradCost(k)*2);return graduation(s)[k];};}
