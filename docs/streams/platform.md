@@ -48,6 +48,12 @@ The checks, before and after (the same set and count; only where they run change
 
 **To confirm on the first real run:** the three jobs' times against their budgets (estimates from the old run's 11 minutes: browser about 8, sims about 3, golden about 2), and that the whole run is under 12 minutes. If a job runs close to its budget, raise the budget a little and note it here; if one outgrows it, split it.
 
+### Pages waits for green
+
+`pages.yml` no longer runs on push. It runs when the `check` workflow completes on a push to `main` (`workflow_run`), and builds and deploys that exact commit (`head_sha`) only if check succeeded, the run came from this repository, and the commit is still the head of `main`. If `main` has moved on, the newer commit's own check run deploys it, so an older commit that finishes later never overwrites a newer one. `workflow_dispatch` is gone, since it could ship a commit check never passed; to deploy again, re-run the pages run for that commit from the Actions tab.
+
+**To confirm on the first real run:** GitHub reads a `workflow_run` trigger from the default branch's copy of the file, so it starts working once this is merged to `main`; the first push to `main` after that should show check, then pages. The `github-pages` environment's branch rule (if any) sees `main`, because `workflow_run` jobs run on the default branch. Both files pass `actionlint` 1.7.12 here.
+
 ## Status (20 Dec 2026)
 
 ### Golden screens in CI
