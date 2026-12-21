@@ -12,7 +12,10 @@ export interface TaskDef<X = any> {
   /** Extra rule for runs the room made for itself once it loops (docs/ideas/ROOM-LOOPS.md). */
   loopRule?: string;
   gen(o: GenOpts): X;
-  draw(x: X, c: Ctx, b: Box, t: number, rev: boolean): void;
+  /** wall: drawn on a room's wall screen (small), not the bench card: labels go on the wall tag instead (`tag`). */
+  draw(x: X, c: Ctx, b: Box, t: number, rev: boolean, wall?: boolean): void;
+  /** Words for the wall tag beside the level, if any ("self-made · d4"): kept off the screen's art. */
+  tag?(x: X): string;
   info(x: X): string;
 }
 /** Declares a task, so its attempt type flows from gen() into draw() and info(). */

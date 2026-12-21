@@ -6,7 +6,7 @@ Owns: `src/main.ts`, `src/ui/main.ts`, `src/ui/state.ts`, `src/ui/modals.ts`, `s
 
 ### Sims at once
 
-- `balance()` in `test.py` builds every sim as its own process (`sim_jobs()`) and runs them all at once, at most one per CPU, slowest first (`run_all()`); the report is printed in the same order as before, line for line. The jobs: pacing for each profile on each seed (15), seed 1 once more (5), reveal gaps (3), the opening (3), each seed of each exploit guard (24, `tools/balance/run.ts --seed N`) and keep going for each profile on each seed (15).
+- `balance()` in `test.py` builds every sim as its own process (`sim_jobs()`) and runs them all at once, at most one per CPU, slowest first (`run_all()`); the report is printed in the same order as before, line for line. The jobs: pacing for each profile on each seed (15), seed 1 once more (5), reveal gaps (3), the opening (3), each seed of each exploit guard (24, `tools/balance/run.ts --seed N`), the dead-purchase guard (1, `tools/balance/ban.ts`) and keep going for each profile on each seed (15).
 - **Seed 1 twice, not three times.** Before, pacing ran `sim.ts --seed 1 --json`, then the same-seed check ran `sim.ts --seed 1` twice more. Now `tools/balance/pacing.ts <profile> --seed N` plays the same `run()` once and prints the pacing row, every number of the table line and a SHA-256 of the whole final state; the same-seed check compares the pacing run of seed 1 with one more run. It compares more than the table did, with one repeat instead of two.
 - `python3 test.py --sims` starts the sims on a thread right after the rules check, so they run alongside the node tests, the build and the browser checks, and prints their report before the goldens. `python3 test.py --sims-only` runs only the sims (CI's sims job).
 - Results identical: the sims report (pacing rows, reveals, opening, guards, keep going, same seed) is byte-for-byte the same as before the change, and every other check line matches.
@@ -42,7 +42,7 @@ The checks, before and after (the same set and count; only where they run change
 | Golden screens (report-only in CI) | 9 | 9, golden |
 | **Total** | **119** | **119** |
 
-The counts are on the commit before this work. Merged since, from other work: `ui rooms` in `ui_check` (rooms as data) and `tests/variant.test.ts` among the node tests (the balance knobs); both run in the browser job.
+The counts are on the commit before this work. Merged since, from other work (122 checks now): `ui rooms` (rooms as data) and `ui wall tag` (visuals) in `ui_check`, which also makes a 50-minute save and checks the mid-game camera (`camera_mid`, inside `ui camera`) and hint taps; `tests/variant.test.ts` among the node tests (the balance knobs); all in the browser job. `dead purchases` (`tools/balance/ban.ts --strict desks room:break`, founder brief 4) is one more sims process, in the sims job.
 
 `PYTHONUNBUFFERED=1` makes each check line appear as it finishes, so the log's timestamps show where the time goes. The golden job uploads `golden-output`; the browser job still uploads `test-output`.
 

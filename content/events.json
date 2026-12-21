@@ -29,20 +29,20 @@
      ], "default": 1},
     {"id": "proposal", "since": "R0", "label": "proposal", "title": "The model proposes a new grader",
      "when": {"all": [{"on": "trainingRooms", "gte": 2}, {"on": "roomBuilt", "room": "servers"}]}, "comment": "Automated graders run on the servers, so the offer waits for them (exploit E9).",
-     "body": "Faster, it says, and \"basically the same\". Reviewing it properly costs compute.",
+     "body": "Faster, it says, and \"basically the same\". Reviewing it properly takes 30 seconds of income.",
      "choices": [
        {"label": "Accept it", "effects": [{"do": "graders", "perRoom": 2}, {"do": "labels", "perRoom": -10, "min": 0}],
         "toast": "Faster judging everywhere. Slightly weaker."},
-       {"label": "Review it", "effects": [{"do": "spend", "incomeSec": 30, "orToast": "Not enough compute to review it."}, {"do": "labels", "perRoom": 8}],
+       {"label": "Review it", "effects": [{"do": "spend", "incomeSec": 30, "orToast": "Not enough money to review it: Accept it or wait."}, {"do": "labels", "perRoom": 8}],
         "toast": "Reviewed: judging got sharper."}
      ], "default": 1},
     {"id": "shortcut", "since": "R0", "label": "red team", "title": "The model found a shortcut",
      "when": {"all": [{"on": "trainingRooms", "gte": 1}, {"on": "roomsAtTier", "tier": 1, "gte": 1}]},
      "room": "random",
-     "body": "At the {room} station, the model {cheat}. Patching costs compute; ignoring it adds fake progress.",
+     "body": "At the {room} station, the model {cheat}. Patching takes 45 seconds of income; ignoring it adds fake progress.",
      "fill": {"room": "the chosen room's name, lowercase", "cheat": "the room's cheat line from rooms data"},
      "choices": [
-       {"label": "Patch it", "effects": [{"do": "spend", "incomeSec": 45, "orToast": "Not enough compute to patch it."}, {"do": "labels", "room": "event", "add": 20}],
+       {"label": "Patch it", "effects": [{"do": "spend", "incomeSec": 45, "orToast": "Not enough money to patch it."}, {"do": "labels", "room": "event", "add": 20}],
         "toast": "Patched."},
        {"label": "Ignore it", "effects": [{"do": "fake", "room": "event", "shareOfProgress": 0.08}]}
      ], "default": 1},
@@ -50,7 +50,7 @@
      "when": {"on": "roomsAtTier", "tier": 1, "gte": 1},
      "body": "A partner lab has idle hardware tonight.",
      "choices": [
-       {"label": "Take them", "effects": [{"do": "gain", "incomeSec": 60}], "toast": "+{amount} compute"}
+       {"label": "Take them", "effects": [{"do": "gain", "incomeSec": 60}], "toast": "Worth ${amount} of compute."}
      ], "default": 0},
     {"id": "council", "since": "R0", "label": "humans", "title": "An expert council offers to help",
      "when": {"on": "roomsAtTier", "tier": 3, "gte": 3},

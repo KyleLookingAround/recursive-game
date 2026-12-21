@@ -48,6 +48,8 @@ def sim_jobs(profiles, seeds):
         spec = json.load(open(os.path.join(HERE, path)))
         for seed in spec.get('seeds') or [spec.get('seed', 1)]:
             jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
+    # every buy earns its place (founder brief 4): going without desks or the break room must put the ending 1% or more later
+    jobs[('ban',)] = ['node', 'tools/balance/ban.ts', '--strict', 'desks', 'room:break']
     for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite
         for prof in profiles:
             jobs[('keep', seed, prof)] = ['node', SIM, prof, '--keep-going', '--seed', str(seed)]
@@ -57,7 +59,7 @@ def sim_jobs(profiles, seeds):
 def run_all(jobs, workers):
     """Runs every command at once, at most `workers` at a time, slowest kinds first. Returns {key: CompletedProcess}, in the order of jobs."""
     from concurrent.futures import ThreadPoolExecutor
-    first = {'keep': 0, 'guard': 1}
+    first = {'keep': 0, 'guard': 1, 'ban': 1}
     order = sorted(jobs, key=lambda k: first.get(k[0], 2))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {k: pool.submit(subprocess.run, jobs[k], cwd=HERE, text=True, capture_output=True) for k in order}
@@ -115,6 +117,9 @@ def balance(workers=None):
         guarded &= gd.returncode == 0
     out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
     ok &= guarded
+    bn = res[('ban',)]  # every buy earns its place (founder brief 4)
+    out.append((bn.stdout.strip() or bn.stderr.strip()).splitlines()[-1])
+    ok &= bn.returncode == 0
     for seed in (1, 2, 3):
         for prof in profiles:
             kg = res[('keep', seed, prof)]

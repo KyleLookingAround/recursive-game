@@ -6,7 +6,7 @@ import type { Ctx } from './canvas.ts';
 import type { Box } from './tasks/util.ts';
 
 /** A wall screen: draws the room's current attempt (t = 0..1 progress, rev = show the verdict); done() hears each finished one. */
-export interface Screen { draw(x: any, c: Ctx, b: Box, t: number, rev: boolean): void; done?(x: any): void; }
+export interface Screen { draw(x: any, c: Ctx, b: Box, t: number, rev: boolean, wall?: boolean): void; done?(x: any): void; tag?(x: any): string; }
 export const SCREENS: Record<string, Screen> = {};
 /** Register a drawer under a key (an existing key keeps its drawer). */
 export function addScreen(key: string, sc: Screen): void { if (!SCREENS[key]) SCREENS[key] = sc; }

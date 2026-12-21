@@ -10,11 +10,11 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
-whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty, early room names under 11 px on screen (the 12
+whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
-before the water gauge shows, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
+before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, a wall screen's own words printed over its art, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
 that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`.
 
 ## Status (20 Dec 2026): Round 4 opening pass done
@@ -369,6 +369,79 @@ scratches on the screen.
 - `ui_check` (weather): on the 12 minute lab with no water gauge, a rain spell draws nothing and wets nothing (it drew
   79 streaks before); once the gauge shows, it rains.
 - Shot: `sketches/shots/weather-rain-90min.png` (redone).
+
+### Round 6 fix 1: hints lead to their rooms, fit pages the lab (21 Dec 2026)
+
+Round 6: with the bench open the camera showed the same two rows from 31 to 60 min, while the hints named rooms under
+the bench ("Install a chiller in the cooling plant", "Out of data… in the data archive", the Circuits plot), and fit
+did nothing with the bench open.
+
+- **Hints are buttons.** A hint toast that names a room ends in an orange "›" and takes taps (`.toast.go`): a tap
+  takes the toast down, opens that room's sheet (its plot's, if unbuilt) and gives the room a look of twice `LOOK`,
+  so it is in view when the sheet closes. A hint is about the room it names last ("Racks are overheating. Install a
+  chiller in the cooling plant" is the plant's, not the server room's, as the keyword "rack" had it); keywords only
+  when no room is named.
+- **A lasting shortage keeps its room in view.** `shortNow` (panels.ts) is the top shortage the rules name; once it
+  has lasted `PIN_AFTER` (4 s, about its toast's time) the home band must show its room whole (`homeY`'s `need`), and
+  it lets go 3 s after the shortage ends.
+- **Fit pages.** From a camera the player moved, fit goes home as before. Pressed again while the lab does not fit,
+  it pages down a row at a time (`nextPage`: the first row not yet whole hangs from the window's top), then wraps to
+  the top and back home. A page wins over the shortage pin; looks and hint toasts still move from it. Opening or
+  closing the bench, or panning, ends paging.
+- A toast that takes taps must not take them from a control: toasts sit inside the free window now, below the note
+  line and Crunch's and the bank chip's tap areas, above the zoom pill's (`placeToast`). The tap-target check caught
+  the toast over Crunch and the zoom pill on the 6 minute lab.
+- `ui_check` (camera, `camera_mid`): on a 50 minute save with the bench open and the plant overheating, the
+  shortage's room is whole in view after its toast; fit shows every room and plot on some page and comes back to the
+  shortage's room; the cooling plant hint is a button whose tap opens the plant's sheet, and the plant is in view
+  after. Hooks: `__pin`, `__tapId`, `__sheetOf`.
+- Shots: `sketches/shots/camera-shortage-pin-50min.png`, `camera-hint-tap-50min.png`, `camera-fit-page-50min.png`.
+
+### Round 6 fix 3: the welcome-back line holds its time (21 Dec 2026)
+
+- A toast can be held (`toast(..., hold)` in `modals.ts`): toasts that arrive while it shows wait behind it instead of
+  cutting it to 1.5 s. The welcome-back line is held for its 5 s; a shortage hint pending at load follows it.
+- Hints remember their last few texts (`isHint` in `panels.ts`), so a hint that waited behind the welcome line still
+  moves the camera and takes taps when it shows.
+- `ui_check` (return): the 50 minute save back after 1 h, with "Out of data" pending, shows the welcome line for at
+  least 4.5 s, then the hint (it lasted about 2 s before).
+
+### Round 6 fix 5: the lab stays in its window, toasts off the controls (21 Dec 2026)
+
+- The lab shows only in its window: after drawing, the map above the note line's solid backing (or the map window's
+  top when there is no note) is blanked to the void colour, so a pan or a look no longer shows room names and racks
+  faintly under the tracker and the gauges. Beside and below the window the map runs on as before. A fill, not a
+  clip: the canvas text check reads any clip as a wall screen's, and flagged every name crossing the window's edge.
+- Toasts keep to the free window (fix 1) and, with a sheet open, sit just above the sheet, off its header.
+- `ui_check` (camera, `camera_mid`): on the 50 minute lab the hint toast covers none of the note line, Crunch, the
+  bank chip, the zoom pill, the bench button or the bench; with a sheet open a toast ends above the sheet; panned so
+  the top rows are under the HUD, no lab pixel is drawn above the window (215K were).
+- Shots: `sketches/shots/hud-clip-toast-slot-50min.png`, `toast-over-sheet.png`.
+
+### Round 6 fix 7a: rain reads as rain on the roof (21 Dec 2026)
+
+- The default camera shows almost only the roof, where rain was splash rings alone: grey rings that nobody read as
+  rain. The roof now gets short, thin streaks too (two a drop, a little dimmer and shorter than outside), each drop
+  ending in its splash ring. None crosses a room name or plot title: the world hands `weather.ts` the name bands each
+  frame (`nameBoxes`) and streaks and rings that would touch one are skipped. The drop pool and `G.rain` are as before.
+- `ui_check` (weather): on the 50 minute lab in the rain, bench closed, at least 20 streaks fall on the roof and none
+  crosses a name read from the canvas. Hook: `__roofRain`.
+- Shot: `sketches/shots/weather-rain-roof-25min.png`.
+
+### Round 6 fix 7b: no leftover bank chip (21 Dec 2026)
+
+- A glance away (another tab, the phone locked) banks the few seconds since the last save, so after any return the
+  chip read "bank 0s · ×1" for the rest of the session. It now shows only with banked time worth a tap (`BANK_SHOW`,
+  60 s, in `main.ts`) or while fast-forward is spending it; the seconds are still banked.
+- `ui_check` (return): after the first automation the chip is hidden with 0.7 s and 4 s banked, shown with 1 h.
+
+### Round 6 fix 7c: "self-made" on the wall, off the maze (21 Dec 2026)
+
+- A task's drawer is told when it draws on a wall screen (`draw(..., wall)`) and may give words for the wall
+  (`tag(x)`, in `TaskDef` and `Screen`). Mazes' "self-made · d4" is now a tag on the wall at the screen's top right,
+  like the level's at its top left, instead of being printed over the maze. The bench card keeps it as before.
+- `ui_check` (wall tag): on the 90 minute lab with Mazes looping, the "self-made" text ends above the wall screen
+  (it reached 10 px into it). Shot: `sketches/shots/mazes-wall-tag.png`.
 
 ### Finding: frame spikes
 

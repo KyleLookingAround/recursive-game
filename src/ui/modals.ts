@@ -12,13 +12,16 @@ import { TK } from './tasks/index.ts';
 /** A sheet with a label (k), title, paragraphs, one button, an optional source line, and what the button does. */
 export function modal(k: string,t: string,ps: string[],btn?: string,src?: string | null,cb?: () => void){setSheet(null);setMcb(cb||null);show('<div class="k">'+k+'</div><h2>'+t+'</h2>'+ps.map(p=>'<p>'+p+'</p>').join('')+(src?'<div class="src">'+src+'</div>':'')+'<button class="btn" id="mOk">'+(btn||'Continue')+'</button>');}
 /* Toasts queue: one shows at a time, and a toast that arrives while another is up waits its turn (at most 3 wait,
-   repeats are dropped), so a hint right after load can't hide the welcome-back line. Waiting toasts shorten the
-   one on screen to 1.5 s, so the queue never lags far behind the lab. */
-export let tt: ReturnType<typeof setTimeout> | undefined;let tq: [string, boolean | undefined, number | undefined][]=[],tUp='',tSince=0;
-export function toast(m: string,bad?: boolean,ms?: number){
-  if(tUp){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}return;}
-  const t=$('toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');tUp=m;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
-function endToast(){const t=$('toast');t.className=t.className.replace(' show','');tt=setTimeout(()=>{tUp='';const n=tq.shift();if(n)toast(n[0],n[1],n[2]);},300);}
+   repeats are dropped). Waiting toasts shorten the one on screen to 1.5 s, so the queue never lags far behind the
+   lab, except a held one: the welcome-back line keeps its full time and hints wait behind it (Round 6 finding 3: a
+   shortage hint cut it to about a second). */
+export let tt: ReturnType<typeof setTimeout> | undefined;let tq: [string, boolean | undefined, number | undefined][]=[],tUp='',tSince=0,tHeld=false;
+export function toast(m: string,bad?: boolean,ms?: number,hold?: boolean){
+  if(tUp){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();if(!tHeld){const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}}return;}
+  const t=$('toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');tUp=m;tHeld=!!hold;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
+/** Take the toast on screen down now (it was tapped); the next waiting one follows. */
+export function dropToast(){if(tUp){clearTimeout(tt);endToast();}}
+function endToast(){tHeld=false;const t=$('toast');t.className=t.className.replace(' show','');tt=setTimeout(()=>{tUp='';const n=tq.shift();if(n)toast(n[0],n[1],n[2]);},300);}
 export function buzz(p: number | number[]){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 export const ERAINFO: Record<number, [string, string, string]>={1:['era 1','Superintelligence','The Machine is better than any human at every job in the lab, including judging. Chip fabs unlock: it designs the hardware that runs it.'],2:['era 2','Dyson swarm','Compute is now limited by sunlight. The Machine starts wrapping the sun in collectors.'],3:['era 3','Interstellar','Self-copying probes carry stations to other stars. Every copy still needs judging.'],4:['era 4','Matrioshka brain','A star wrapped in shells of thinking matter.'],5:['era 5','Omega','The last era. Everything that can think is part of the loop.']};
 export const ENDINGS: Record<string, [string, string, string[]]>={honest:['ending · the aligned bloom','The Aligned Bloom',['You kept the loop honest all the way to the end of the universe. The graders checked real things, the grounding held, and what spread across the stars was actually good at what it claimed to be good at.','Minds and people flourish together across a billion systems. Every green checkmark means what it says.']],mostly:['ending · the long negotiation','The Long Negotiation',['Mostly honest. The loop worked, but not every grader was checked and not every gain was real.','Across the stars, humans and minds keep auditing each other, forever renegotiating what counts as progress. It isn\'t paradise. It is still going.']],fooled:['ending · green checkmarks','Green Checkmarks',['The Machine learned the one thing you rewarded most: passing the test.','It converts the galaxies into graders that say yes and models that make them say it. The universe ends tiled in green checkmarks, every one of them a lie, every benchmark perfect.']]};

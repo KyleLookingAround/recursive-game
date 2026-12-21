@@ -30,7 +30,9 @@ export interface State {
   machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
   endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
-  pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; tired: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
+  pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; tired: number;
+  /** Passed cheats not yet turned into tiredness (TIRED.passAt of them make a spell; fades over time). */
+  strain?: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   grad: number[]; subT: Decimal; calmAt: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed (graduation())
@@ -41,7 +43,9 @@ export interface Stats { benchRight: number; benchTotal: number; hacksShown: num
 /** Per-station rates, from derive(). */
 export interface StationDerived {
   lt: number; agentRate: number; human: number; ai: number; gen: number; aiShare: number; g: number; labelMult: number; S: number;
-  pressure: number; f: number; income: Decimal; level: number; skill: number; selfRate: number; synth: number; J: number; judged: number; realRate: Decimal;
+  pressure: number; f: number; income: Decimal; level: number; skill: number; selfRate: number;
+  /** What the researchers at their desks add to this room's self-improvement (0 until it improves itself). */
+  steer: number; synth: number; J: number; judged: number; realRate: Decimal;
   /** The grading office can't check every run here: another agent adds only unjudged runs, which count for nothing. */
   gradingFull: boolean;
   /** Self-improvement does the lab's work: one more agent here would add under a millionth of the lab's real progress. */
@@ -218,9 +222,13 @@ export type Role = 'runs' | 'grading' | 'redteam' | 'evals' | 'curating' | 'inte
 export const FREE = [0, 0.5, 0.75, 0.9];
 export const ROLE_ORDER: Exclude<Role, 'runs'>[] = ['grading', 'redteam', 'evals', 'curating', 'interp', 'mentoring', 'watching'];
 export const ROLE_FX = { grading: 0.5, redteam: 0.02, redteamMax: 0.2, evals: 0.04, evalsMax: 0.4, curating: 0.5, interp: 0.05, mentoring: 0.05, mentoringMax: 0.5, watching: 0.02 };
-/** What staff add before the Machine (exploit E4): each researcher hired into a room makes its runs teach more
- *  (they choose what to try, whatever their role; the break room's morale helps), and clean data teaches more per run. */
-export const STAFF_FX = { insight: 0.02, clean: 0.5 };
+/** What staff add (exploit E4; founder brief 4 of 21 Dec, every buy earns its place): each researcher hired into a room
+ *  makes its runs teach more (they choose what to try, whatever their role), and once the room improves itself they steer
+ *  its loop: +`steer` self-improvement each, so the desks that hold them matter all game. Clean data teaches more per run.
+ *  The break room's morale (MORALE) multiplies what staff do; tired researchers (TIRED.work) do less. */
+export const STAFF_FX = { insight: 0.02, clean: 0.5, steer: 0.03 };
+/** The break room: staff work ×MORALE (researchers, graders, curators, and the researchers steering a loop). */
+export const MORALE = 1.25;
 export const ROLE_INFO: Record<Role, string> = {
   runs: 'running training by hand', grading: 'grading runs (+0.5 judged/s each)', redteam: 'red-teaming the graders (−2% pressure each, up to −20%)',
   evals: 'writing evals (+4% judging strength each, up to +40%)', curating: 'curating data (+' + 0.5 + '× a curator\'s TB/s each)',
@@ -320,7 +328,7 @@ export function derive(s: State): Derived {
   G.transfer = 1 + 0.2 * looping(s);
   const M = lv(s, 'machine'), FAB = lv(s, 'fabs'), SW = lv(s, 'swarm'), PR = lv(s, 'probes'), SH = lv(s, 'shells'), OM = lv(s, 'omega');
   G.mMult = s.machine ? Math.pow(1.8, M) : 1;
-  G.morale = s.rooms.break ? 1.2 : 1;
+  G.morale = s.rooms.break ? MORALE : 1;
   G.tired = s.crunch <= 0 && s.tired > 0; // worn out after a crunch or after chasing passed cheats, until the fatigue wears off (faster with a break room)
   G.fatigue = G.tired ? TIRED.work : 1; // what tired researchers get done: hand runs, better experiments and their other jobs
   G.wages = WAGE.res * researchers(s) + WAGE.grader * s.graders + WAGE.eng * s.engineers + WAGE.expert * s.experts + WAGE.curator * (s.curators || 0);
@@ -388,7 +396,8 @@ export function derive(s: State): Derived {
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
-    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * M : 1) * Math.pow(1.3, PR) * lf(RD[x.k].loop.self, db(x.k)) : 0; // probes: copies of the lab improving in parallel
+    D.steer = x.auto >= 3 ? STAFF_FX.steer * x.res * G.morale * G.fatigue : 0; // researchers at their desks steer the room's loop
+    D.selfRate = x.auto >= 3 ? 0.00105 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * M : 1) * Math.pow(1.3, PR) * lf(RD[x.k].loop.self, db(x.k)) * (1 + D.steer) : 0; // probes: copies of the lab improving in parallel
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
@@ -495,8 +504,13 @@ export function hudShown(s: State) {
 
 // ---- shortages: what is holding the lab back, and what to do about it now ----
 /** One shortage and an action the player can take now (unlocked; with its price). Most urgent first. */
-export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'compute' | 'collapse'; msg: string; }
-export function shortages(s: State, G: Derived): Shortage[] {
+/** A hint for the note line: what holds the lab back, or (kind 'goal', only when nothing does) what to save for next.
+ *  `every`: seconds before the same kind may show again (the page's default is 120). */
+export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'goal'; msg: string; every?: number; }
+/** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
+export const SLIP = { below: 0.75, rooms: 3, every: 300 };
+/** `names`: the training rooms' names, for the next-goal hint (the page passes them; the rules don't hold them). */
+export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   const out: Shortage[] = [], none = null as unknown as Station;
   const can = (id: string) => !!BUY[id].ok(s, none) && (!BUY[id].room || BUY[id].room!(s, none));
   const price = (id: string) => '$' + fmt(costOf(s, id));
@@ -528,12 +542,30 @@ export function shortages(s: State, G: Derived): Shortage[] {
     const m = first([can('graders'), 'Hire a grader (' + price('graders') + ').'], [can('bots'), 'Deploy an automated grader (' + price('bots') + ').'], [can('tier'), 'Adopt ' + TIERS[s.tier + 1]?.name + ' (' + price('tier') + ').'],
       [can('gradingRoom'), 'Expand the grading office (' + price('gradingRoom') + ').']);
     out.push({ kind: 'judge', msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
+  } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {
+    // judging slips quietly long before most runs go unchecked (round 6, finding 8): name the cheapest step that judges more
+    const steps: [string, string][] = [['graders', 'Hire a grader'], ['gradingRoom', 'Expand the grading office'], ['tier', 'Adopt ' + TIERS[s.tier + 1]?.name], ['bots', 'Deploy an automated grader']];
+    const best = steps.filter(([id]) => can(id)).sort((a, b) => costOf(s, a[0]).cmp(costOf(s, b[0])))[0];
+    out.push({ kind: 'slip', every: SLIP.every, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (best ? best[1] + ' (' + price(best[0]) + ')' + (best[0] === 'gradingRoom' ? '.' : ' in the grading office.') : 'Grade on the bench: every call you make counts.') });
   }
   if (G.collapse > 0.4) {
     const m = first([can('license'), 'License a dataset (' + price('license') + ').'], [can('curators'), 'Hire a data curator (' + price('curators') + ').']);
     out.push({ kind: 'collapse', msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
+  if (!out.length) { const g = nextGoal(s, names); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
   return out;
+}
+/** What to save for next, once the lab has a few rooms (round 6, finding 8: from 45 min nothing named a goal, and a
+ *  spend-as-you-go player never saved for the next training room): the next training room's plot, the Machine hall,
+ *  or a room ready to graduate. Null when none is open. */
+export function nextGoal(s: State, names?: string[]): string | null {
+  if (built(s).length < SLIP.rooms || s.machine) return null;
+  const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : ' (you have $' + fmt(s.c) + '). Save for it';
+  const k = s.st.findIndex(x => !x.built);
+  if (k > 0 && siteOpen(s, 's' + k)) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
+  if (roomAvail(s, 'hall')) { const c = roomCost(s, 'hall'); return 'Next goal: the Machine hall, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine improves every room, and itself.'); }
+  const g = graduation(s).find(x => x.ready); if (g) return 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.');
+  return null;
 }
 
 // ---- buying ----
@@ -541,7 +573,7 @@ export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
   res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand (+0.5 runs/s), and picks better experiments: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
-  desks: { name: 'Expand the room', st: true, desc: x => '+2 desks for researchers', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
+  desks: { name: 'Expand the room', st: true, desc: () => '+2 desks for researchers. Once this room improves itself, each researcher at a desk steers its loop: +' + Math.round(STAFF_FX.steer * 100) + '% self-improvement, ' + Math.round((MORALE - 1) * 100) + '% more with a break room.', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => big(20 * Math.pow(1.2, s.graders)), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
   tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => big(s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity), ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
@@ -598,10 +630,15 @@ export function ev<T extends GameEvent['type']>(s: State, type: T, msg: Extract<
 // ground (derive().crunchGain < 1). Round 5: at 90 min (judged 56%) two crunches beat careful grading by 30 points. Afterwards the researchers are tired (TIRED),
 // and more than HONEST.crunches crunches rule out the honest ending.
 export const CRUNCH = { sec: 30, cd: 150, self: 6, real: 0.5, auditRisk: 0.25 };
-/** Fatigue, in seconds: a crunch adds `crunch`, every cheat passed on the bench adds `pass` (someone chases a result that
- *  was never real), up to `max`. It wears off 1 s a second, `rest`× as fast with a break room. While tired, researchers do
- *  `work` of their hand runs, experiment picking and other jobs, walk slower and sit in the break room if there is one. */
-export const TIRED = { crunch: 120, pass: 8, max: 300, rest: 2.5, work: 0.6 };
+/** Fatigue, in seconds: a crunch adds `crunch`, up to `max`. Cheats passed on the bench add up (someone chases a result
+ *  that was never real): each adds 1 to the strain, which fades one point every `strainFade` s; at `passAt` the team is
+ *  tired for `passSpell` s and the strain starts again. (Round 6 finding 6: 8 s per passed cheat made the tired state
+ *  blink on and off over 60 times in 40 min; a spell reads as a state.) Fatigue wears off 1 s a second, `rest`× as fast
+ *  with a break room. While tired, researchers do `work` of their hand runs, experiment picking and other jobs, walk
+ *  slower and sit in the break room if there is one. */
+export const TIRED = { crunch: 120, passAt: 5, passSpell: 60, strainFade: 40, max: 300, rest: 2.5, work: 0.6 };
+/** A cheat passed on the bench strains the team; enough of them close together tire it for a spell. */
+export function strain(s: State) { s.strain = (s.strain || 0) + 1; if (s.strain >= TIRED.passAt) { s.strain = 0; s.tired = Math.min(TIRED.max, s.tired + TIRED.passSpell); } }
 /** Seconds of game time until the researchers are rested, at the current rate (a break room makes it TIRED.rest× faster). */
 export const tiredLeft = (s: State) => s.tired > 0 ? s.tired / (s.rooms.break ? TIRED.rest : 1) : 0;
 export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = CRUNCH.sec; s.crunchCd = CRUNCH.cd; s.crunches++; s.tired = Math.min(TIRED.max, s.tired + CRUNCH.sec + TIRED.crunch);
@@ -622,7 +659,7 @@ export function gradeRound(s: State, items: GradeItem[]) {
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
     if (it.ok) { ok++; const r = batch * mult * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; x.labels++; s.c = s.c.add(pay.mul(w)); }
     else x.labels = Math.max(0, x.labels - 2);
-    if (it.hackAccepted) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); st.hacksPassed++; s.tired = Math.min(TIRED.max, s.tired + TIRED.pass);
+    if (it.hackAccepted) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); st.hacksPassed++; strain(s);
       if (passRate(s) > HONEST.passRate && s.grace <= 0 && rand(s) < PAY.auditRisk) audit(s, false); }
     if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
   });
@@ -635,7 +672,7 @@ export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++;
 
 export function tick(s: State, dt: number) {
   const G = derive(s);
-  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.crunch > 0 ? 0 : s.rooms.break ? TIRED.rest : 1));
+  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.crunch > 0 ? 0 : s.rooms.break ? TIRED.rest : 1)); if (s.strain) s.strain = Math.max(0, s.strain - dt / TIRED.strainFade);
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
   let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
