@@ -53,6 +53,8 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 - **Early return** (fix 1): see Banked time above.
 - **Number suffixes** (fix 6): `SUF` in `src/sim/logic.ts` ends at `Sp`; from `SUF_END` (1e27) `fmt()` writes e-notation. `tests/fmt.test.ts` guards the table (no trailing lowercase c, no letter that reads as a digit) and checks every power of ten up to 1e40.
 
+- **Console errors fail the build** (fix 10): `frame()` clamps `dt` to [0, 0.25] s. `watch_errors(page, errors)` in `tools/golden.py` records page errors and `console.error` (where the frame guard's `reportErr()` logs caught exceptions); `test.py`, `tests/ui_check.py` and the golden screens all use it.
+
 ### One-command entry points
 
 `npm run playtest`, `npm run golden`, `npm run balance` (and `npm run icons`); `docs/PLAYTESTS.md` lists them.

@@ -87,7 +87,7 @@ Modules share state through ES module bindings. A module can't assign to another
 2. Run `python3 test.py --sims`: it compares the sims on seeds 1 to 3 with `docs/BALANCE.md`.
 3. Run Playwright with headless Chrome (`/usr/bin/google-chrome`) at 390×844, DPR 2, `has_touch` and `is_mobile`. Set `window.__test=true` in an init script to get the test hooks (see Gotchas).
 4. Load saves from `src/sim/state.ts` with `add_init_script` in a **fresh context**. If you reload instead, the page saves over the injected save.
-5. **Check that the clock advances** (`s.t` grows) and that there are no page errors. A draw-time exception once froze the game. The frame loop now catches errors, but the test still matters.
+5. **Check that the clock advances** (`s.t` grows) and that there are no page errors or console errors. A draw-time exception once froze the game. The frame loop now catches errors and logs them with `console.error`, so the browser checks fail on console errors too (a caught one hid in every session until Round 5).
 6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off. The page carries its own fonts (`src/fonts/`), so the machine's installed fonts don't change the text. Two runs give identical images.
 7. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
 

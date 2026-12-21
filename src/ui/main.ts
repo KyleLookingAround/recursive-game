@@ -38,7 +38,8 @@ function updBank(){
 /** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
 function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000);return add;}
 
-export function frame(now: number){const dt=Math.min(.25,(now-last)/1000);last=now;
+/** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
+export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
   {const G0=lastG,short=!!G0&&(G0.dataEff<1||G0.powerEff<1||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
   advance(s,spend(ui.bank,dt,liveSpeed())*1000);
   for(const e of s.events){

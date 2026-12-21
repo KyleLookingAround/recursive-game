@@ -36,6 +36,7 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 From `docs/playtests/round5-summary.md`:
 
 - Fix 1 (blocker), an early return shows nothing: done. The welcome-back line and a locked bank chip show from the first return; guard `ui return` in `tests/ui_check.py`.
+- Fix 10, caught exceptions never fail the build: done. The frame's `dt` is clamped to at least 0 (the first one was negative, so the tower screen read `bl[-1]`), and `test.py`, `tests/ui_check.py` and `tools/golden.py` fail on any `console.error` as well as page errors (`watch_errors()` in `tools/golden.py`). No other console errors showed up.
 - Fix 6, the octillion suffix reads as cents: done. Suffixes end at `Sp`; e-notation from 1e27 (`$4.73e28`). `tests/fmt.test.ts` fails on a suffix ending in a lowercase c or holding a letter that reads as a digit.
 
 ## Backlog (rough priority)

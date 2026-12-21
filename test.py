@@ -5,7 +5,7 @@ Runs the rules check (tools/rules.py), the strict type check (npm run check) and
 (tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html,
 one self-contained page), then loads it in headless Chrome at phone size, with window.__test set so the page
 exposes its state and test functions: a fresh game plus saves from several points in a simulated run. For each
-one it checks that the game clock advances, there are no page errors, and every
+one it checks that the game clock advances, there are no page errors or console errors, and every
 room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
 (tools/golden.py; report in tests/out/golden.html).
 
@@ -16,6 +16,9 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
 import asyncio, json, os, subprocess, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
+from golden import watch_errors  # noqa: E402  (page errors and console errors fail a check)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'tests', 'out')
@@ -101,7 +104,7 @@ async def check(browser, url, name, save=None, fresh=False):
             "localStorage.setItem('recursive-v5-t',Date.now());}")
     page = await ctx.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    watch_errors(page, errors)
     await page.goto(url)
     await page.wait_for_timeout(1500)
     if fresh:
@@ -141,7 +144,7 @@ async def save_codes(browser, url, save):
                               "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
     page = await ctx.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    watch_errors(page, errors)
     await page.goto(url)
     await page.wait_for_timeout(800)
     await page.evaluate("()=>closeSheet()")
@@ -189,7 +192,7 @@ async def banked(browser, url, save):
                                   "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");"
                                   f"localStorage.setItem('recursive-v5-t',Date.now()-({seen_ms_ago}));}}")
         page = await ctx.new_page()
-        page.on('pageerror', lambda e: errors.append(str(e)))
+        watch_errors(page, errors)
         await page.goto(url)
         await page.wait_for_timeout(800)
         await page.evaluate("()=>closeSheet()")
@@ -242,7 +245,7 @@ async def offline(browser):
     await ctx.add_init_script('window.__test=true')
     page = await ctx.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    watch_errors(page, errors)
     try:
         await page.goto(url)
         await page.evaluate("()=>navigator.serviceWorker.ready")

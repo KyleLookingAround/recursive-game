@@ -87,6 +87,13 @@ def page_file():
     return 'file://' + os.path.join(HERE, 'dist', 'index.html')  # the Vite build: one self-contained page
 
 
+def watch_errors(page, errors):
+    """Collect page errors and console errors into `errors`. The game's frame guard catches exceptions and logs them
+    with console.error, so a caught exception fails the checks too (Round 5: one hid in every session)."""
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: errors.append('console.error: ' + m.text) if m.type == 'error' else None)
+
+
 def ms(iso):
     from datetime import datetime
     return int(datetime.fromisoformat(iso.replace('Z', '+00:00')).timestamp() * 1000)
@@ -103,7 +110,7 @@ async def render(browser, url, name, saves):
     await ctx.add_init_script(CLOCK % {'seed': SEED, 't0': ms(clock), 'save': save})
     page = await ctx.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    watch_errors(page, errors)
     await page.goto(url)
     await page.evaluate("()=>document.fonts.ready")
     await page.evaluate("()=>__step(2,1000/60)")

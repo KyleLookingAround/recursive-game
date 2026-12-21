@@ -14,7 +14,8 @@
 5. Canvas text: text drawn on the lab and bench canvases is not cut by its screen's clip, stays on the bench card,
    and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
 6. An early return: hours away on a save with no automation yet show a welcome-back line and the bank.
-7. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
+7. No page errors and no console errors (the frame guard logs caught exceptions with console.error).
+8. Frame time: the median frame on the late-game save, over 60 s of play, stays under FRAME_BUDGET_MS.
 
 test.py runs it after the smoke tests. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
@@ -149,6 +150,9 @@ class Page:
         await self.page.evaluate(f"()=>__step({n},1000/60)")
 
 
+PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
+
+
 async def open_page(browser, url, save, bench=None, away=0):
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
@@ -158,6 +162,7 @@ async def open_page(browser, url, save, bench=None, away=0):
     await ctx.add_init_script(CANVAS_SPY)
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save': s})
     page = await ctx.new_page()
+    golden.watch_errors(page, PAGE_ERRORS)
     await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html'))
     await page.evaluate("()=>document.fonts.ready")
     p = Page(ctx, page)
@@ -507,6 +512,7 @@ async def run(browser, url=None):
     problems += await fibre(browser, saves)
     problems += await fullscreen(browser, saves)
     problems += await frame_time(browser, saves)
+    problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:
         print('  ' + m)
     return not problems
