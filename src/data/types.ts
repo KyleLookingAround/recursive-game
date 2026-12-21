@@ -49,6 +49,9 @@ export type TriggerLeaf =
   | { on: 'act'; gte?: number }
   | { on: 'audits'; gte?: number }
   | { on: 'fakeShare'; gt?: number }
+  | { on: 'crunches'; gte?: number }
+  | { on: 'honesty'; gte?: number } // use inside `not` for "below"
+  | { on: 'passRate'; gt?: number }
   | { on: 'shortage'; res: 'power' | 'water' | 'data' }
   | { on: 'crawlers'; gte?: number }
   | { on: 'collapse'; gt?: number }

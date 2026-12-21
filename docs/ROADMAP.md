@@ -35,6 +35,7 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 
 - **3. Dead stretch at 6 to 10 min:** done. The beats that open a purchase come first (graders, server-room plot, second training room, automation), and the Mazes sheet leads with Hire and says where the server room's plot is. Guard: `tools/balance/opening.ts` (no wait over 120 s for something useful in the first 15 min).
 - **9. Bare numbers on the Machine and grading sheets:** done. Grading: runs in / judged / unjudged per second (unjudged in the bad colour) and a line naming the verifier and what to raise. Machine: "its graders' strength ×60" (no decimals past 10), grounding stored, what a 20 s cycle uses, what comes in per cycle, and a line saying where grounding comes from.
+- **5. Cheating pays at 90 min:** done, as founder brief 3 (21 Dec) asked, in one change with R4 and the break room. A crunch pays only when grading is the bottleneck; crunches and passed cheats tire researchers (slower work, slower walk, rest in the break room, which shortens it); the honesty record sits next to the fake chip. Guard: `11-crunch-at-90` in `--sims`. Left: the break room is no longer the weakest buy, but still under 1% of the ending; desks are now the weakest (`ban.ts`).
 
 ## Backlog (rough priority)
 

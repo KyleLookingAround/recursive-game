@@ -57,6 +57,9 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `act` | `gte` | the current act (1 to 5) | |
 | `audits` | `gte` | audits so far this run | `s.audits` |
 | `fakeShare` | `gt` | fake progress as a share of the total | `G.gap` |
+| `crunches` | `gte` | crunches so far this run | `s.crunches` |
+| `honesty` | `gte` | the record's honesty, 0 to 1, once a room runs itself (use inside `not` for "below") | `realShare(s)` |
+| `passRate` | `gt` | share of the cheats shown that were passed (after 10 shown) | `passRate(s)` |
 | `shortage` | `res` | a resource is short right now: `power` (`powerEff<1`), `water` (`coolEff<1`), `data` (stockpile empty) | `G.powerEff`, `G.coolEff` |
 | `crawlers` | `gte` | crawlers owned | `s.crawlers` |
 | `collapse` | `gt` | model collapse level | `G.collapse` |

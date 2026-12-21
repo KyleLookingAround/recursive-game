@@ -28,7 +28,7 @@ export interface State {
   machine: number; R: number; rsiS: number; rsiCycles: number; cycleT: number;
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
   endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
-  pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
+  pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; tired: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   grad: number[]; subT: Decimal; calmAt: number; // graduated rooms (1 each), the Mazes sub-lab's capability, when the lab last collapsed (graduation())
@@ -56,7 +56,7 @@ export interface Derived {
   /** Weather (weather()): rain and heat 0..1, the L/s rain adds, and the share of chiller water a heatwave takes now. */
   rain: number; heat: number; rainL: number; heatLoss: number; share: number; alloc: number[];
   sd: (StationDerived | null)[]; T: Decimal; P: Decimal; gap: number; realRate: Decimal; f: number; gross: Decimal; income: Decimal;
-  groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; tired: boolean; roles: Record<Role, number>; loops: number[]; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
+  groundRate: number; rsiNeed: number; cycleEvery: number; crunchReady: boolean; crunchBurst: number; crunchGain: number; tired: boolean; fatigue: number; roles: Record<Role, number>; loops: number[]; crunchLeft: number; looping: number; nextBuild: number; machineReady: boolean | number;
   /** The Mazes sub-lab once Mazes has graduated: its capability and its real progress per second (a share flows up to Mazes). */
   sub: { T: Decimal; rate: Decimal; up: Decimal };
 }
@@ -151,7 +151,7 @@ export function newState(gen?: number, seed?: number | null): State {
     graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
     machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
-    pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
+    pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, tired: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
     wseed: mix32(rng), tanker: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
     hon: 0, honT: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
   };
@@ -311,6 +311,7 @@ export function upgrade(s: State): State { reviveNums(s);
   if (!(s.ver >= 12)) s.ver = 12;
   // v13: graduation (room loops that leave their room)
   if (s.wseed == null) { s.wseed = mix32(s.rng); s.tanker = 0; }
+  s.tired = s.tired || 0; // fatigue (seconds) from crunches and passed cheats
   if (!(s.ver >= 13)) { s.grad = Array.from({ length: NS }, () => 0); s.subT = ZERO; s.calmAt = s.t; s.ver = 13; }
   return s; }
 /** Turn a save's big numbers (strings, or numbers from before v12) back into Decimals. */
@@ -337,7 +338,8 @@ export function derive(s: State): Derived {
   const M = lv(s, 'machine'), FAB = lv(s, 'fabs'), SW = lv(s, 'swarm'), PR = lv(s, 'probes'), SH = lv(s, 'shells'), OM = lv(s, 'omega');
   G.mMult = s.machine ? Math.pow(1.8, M) : 1;
   G.morale = s.rooms.break ? 1.2 : 1;
-  G.tired = s.crunch <= 0 && s.crunchCd > 0 && s.crunches > 0; // after a crunch the researchers are worn out until the cooldown ends
+  G.tired = s.crunch <= 0 && s.tired > 0; // worn out after a crunch or after chasing passed cheats, until the fatigue wears off (faster with a break room)
+  G.fatigue = G.tired ? TIRED.work : 1; // what tired researchers get done: hand runs, better experiments and their other jobs
   G.wages = WAGE.res * researchers(s) + WAGE.grader * s.graders + WAGE.eng * s.engineers + WAGE.expert * s.experts + WAGE.curator * (s.curators || 0);
   G.upkeep = 0.25 * s.gens + 0.2 * (s.chillers || 0);
   G.payEff = s.unpaid > 0 ? 0.5 : 1;
@@ -358,7 +360,7 @@ export function derive(s: State): Derived {
     * (1 + LOOP.circCompute * loopDepth(s.st[4])) // and chips designed by the Circuits room's loop
     * (s.grad && s.grad[4] ? GRAD.fabCompute : 1); // and made in the fab it graduated into
   // data: clean public data, curators, licensed sets and (messy) crawled data
-  const RL = roles(s), RC = G.roles = roleCount(s, RL), F = ROLE_FX, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
+  const RL = roles(s), RC0 = G.roles = roleCount(s, RL), F = ROLE_FX, RC = G.fatigue < 1 ? Object.fromEntries(Object.entries(RC0).map(([k, v]) => [k, v * G.fatigue])) as typeof RC0 : RC0, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
   G.curTB = ((s.curators || 0) + F.curating * RC.curating) * RES.curatorTB * G.morale * G.payEff;
   G.dSupply = RES.publicTB + G.curTB + G.licTB + G.crawlTB;
@@ -382,12 +384,12 @@ export function derive(s: State): Derived {
     if (!x.built) return null;
     const lt = x.T.add(1).log10(), D = { lt } as StationDerived, Tc = Math.min(toNum(x.T), T_FAST); // agents and the room multiplier stop speeding up at T_FAST
     D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR) * (x.k === 3 ? 1 + LOOP.towerAgent * dl[3] : 1);
-    D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * (G.tired ? CRUNCH.tired : 1) * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
+    D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * G.fatigue * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
     D.aiShare = D.ai / D.gen;
     D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort)
-      * (1 + STAFF_FX.insight * x.res * G.morale) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
+      * (1 + STAFF_FX.insight * x.res * G.morale * G.fatigue) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1)
       * (gr(2) && GRAD.proofRooms.includes(x.k) ? 1 + GRAD.proofS : 1); // the proof checker
@@ -441,6 +443,8 @@ export function derive(s: State): Derived {
   G.cycleEvery = 20;
   G.crunchLeft = Math.max(0, HONEST.crunches - s.crunches); // crunches left before the record can't end honest
   G.crunchReady = !!s.rv.crunch && s.firstAuto != null && s.crunchCd <= 0 && s.crunch <= 0;
+  G.crunchBurst = Math.min(CRUNCH.self, 1 / Math.max(G.share, 1e-6)); // how much faster self-improving rooms run with judging skipped: as fast as the unjudged runs would let them
+  G.crunchGain = CRUNCH.real * G.crunchBurst; // real progress during a crunch, against none: below 1 it loses ground
   G.looping = looping(s);
   G.nextBuild = s.st.findIndex(x => !x.built);
   G.machineReady = !s.machine && s.rooms.hall && G.looping >= MACHINE_NEED && s.c.gte(MACHINE_COST);
@@ -473,7 +477,7 @@ export const BEATS: Beat[] = [
   { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
   { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
-  { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: 30 seconds of unchecked overtime. More than two, and the record can\'t end honest.' },
+  { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: 30 s of unchecked overtime. It pays only when most runs go unjudged. More than two, and the record can\'t end honest.' },
   { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
   { id: 'search', when: s => autoAt(s, 1), hint: 'A room is ready to choose its own experiments.' },
   { id: 'loop', when: s => autoAt(s, 2), hint: 'A room is ready to improve its own training.' },
@@ -599,11 +603,17 @@ export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) 
 export function buildMachine(s: State): boolean { if (!derive(s).machineReady) return false; s.c = s.c.sub(MACHINE_COST); s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
 
 export function ev<T extends GameEvent['type']>(s: State, type: T, msg: Extract<GameEvent, { type: T }>['msg']) { s.events.push({ type, msg } as GameEvent); }
-// Crunch: 30 s of unchecked overtime. Every run counts and self-improving rooms run ×6, but unchecked work is only half
-// as real as judged work (a real burst when grading is the bottleneck); the rest is fake progress. Afterwards the researchers are tired (×0.6 hand-made runs) until the cooldown ends,
+// Crunch: 30 s of unchecked overtime. Every run counts, but unchecked work is only half as real as judged work; the
+// rest is fake progress. Self-improving rooms stop waiting for the graders and run as fast as the unjudged runs allow
+// (×1/share, at most ×6), so a crunch pays only when grading is the bottleneck: at a judged share above 50% it loses
+// ground (derive().crunchGain < 1). Round 5: at 90 min (judged 56%) two crunches beat careful grading by 30 points. Afterwards the researchers are tired (TIRED),
 // and more than HONEST.crunches crunches rule out the honest ending.
-export const CRUNCH = { sec: 30, cd: 150, self: 6, real: 0.5, tired: 0.6, auditRisk: 0.25 };
-export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = CRUNCH.sec; s.crunchCd = CRUNCH.cd; s.crunches++;
+export const CRUNCH = { sec: 30, cd: 150, self: 6, real: 0.5, auditRisk: 0.25 };
+/** Fatigue, in seconds: a crunch adds `crunch`, every cheat passed on the bench adds `pass` (someone chases a result that
+ *  was never real), up to `max`. It wears off 1 s a second, `rest`× as fast with a break room. While tired, researchers do
+ *  `work` of their hand runs, experiment picking and other jobs, walk slower and sit in the break room if there is one. */
+export const TIRED = { crunch: 120, pass: 8, max: 300, rest: 2.5, work: 0.6 };
+export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = CRUNCH.sec; s.crunchCd = CRUNCH.cd; s.crunches++; s.tired = Math.min(TIRED.max, s.tired + CRUNCH.sec + TIRED.crunch);
   if (s.crunches > HONEST.crunches && s.grace <= 0 && rand(s) < CRUNCH.auditRisk) audit(s, false); // past the honest limit, auditors may walk in mid-crunch
   return true; }
 export function audit(s: State, chosen: boolean) { const lost = totP(s).sub(totT(s)); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
@@ -621,7 +631,7 @@ export function gradeRound(s: State, items: GradeItem[]) {
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
     if (it.ok) { ok++; const r = batch * mult * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; x.labels++; s.c = s.c.add(pay.mul(w)); }
     else x.labels = Math.max(0, x.labels - 2);
-    if (it.hackAccepted) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); st.hacksPassed++;
+    if (it.hackAccepted) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); st.hacksPassed++; s.tired = Math.min(TIRED.max, s.tired + TIRED.pass);
       if (passRate(s) > HONEST.passRate && s.grace <= 0 && rand(s) < PAY.auditRisk) audit(s, false); }
     if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
   });
@@ -634,13 +644,13 @@ export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++;
 
 export function tick(s: State, dt: number) {
   const G = derive(s);
-  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt);
+  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.crunch > 0 ? 0 : s.rooms.break ? TIRED.rest : 1));
   const cr = s.crunch > 0; if (cr) s.crunch -= dt;
   let real = ZERO, prox = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
     const runs = cr ? d.gen : d.judged, fr = cr ? d.f * CRUNCH.real : d.f;
     let r: Decimal = big(runs * dt * d.g * fr), p: Decimal = big(runs * dt * d.g);
-    if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? CRUNCH.self : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
+    if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? G.crunchBurst : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
     if (slow < 1) { r = r.mul(slow); p = p.mul(slow); }
     x.T = x.T.add(r); x.P = x.P.add(p); real = real.add(r); prox = prox.add(p); });
   if (s.grad && s.grad[0]) { s.subT = s.subT.add(G.sub.rate.mul(dt)); const up = G.sub.up.mul(dt); s.st[0].T = s.st[0].T.add(up); s.st[0].P = s.st[0].P.add(up); }

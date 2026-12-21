@@ -109,6 +109,7 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 
 - Item 3, the opening: beats that open a purchase first; the opening check (`tools/balance/opening.ts`) in `test.py --sims`. The Mazes sheet before the server room: upgrades first, then one dim line about the server room (`openStation` in `src/ui/panels.ts`).
 - Item 9: plain labels on the grading office and Machine sheets (`openRoom` and `updSheet` in `src/ui/panels.ts`, those two sheets only).
+- Item 5 with R4 and the break room (founder brief 3): `crunchBurst`/`crunchGain` and fatigue (`s.tired`, `TIRED`, `derive().fatigue`) in `src/sim/logic.ts`; the honesty chip `#chipH` (`src/index.html`, `src/styles.css`, `updUI` in `src/ui/panels.ts`); tired researchers walk slower and rest in the break room (`worn()` in `src/ui/people.ts`); the break room's text names the faster recovery. Done here because the brief asks the rule to land with its drawing; lab visuals may restyle any of it. R4.1 (`Crunch · record` label) and R4.3 (Stats rows) are still open.
 
 ## Next
 

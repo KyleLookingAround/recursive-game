@@ -21,6 +21,7 @@ export interface Strategy {
 export interface Scenario { name?: string; seed?: number; hours?: number; stopAt?: 'machine'; start?: { save?: string; gen?: number }; strategy: Strategy; knobs?: Record<string, number>; }
 export interface Result {
   machine: number | null; end: number | null; outcome: LT.Ending; honesty: number; audits: number; crunches: number; hacked: number;
+  T: number; T0: number; money: number; // capability (real progress) at the end and at the start, money at the end
   shortage: { data: number; power: number; water: number; compute: number; unpaid: number; paused: number }; // fraction of game time
   shortPre: { data: number; power: number; water: number }; // minutes of each shortage before the Machine
   share3hMin: number | null; shareLow: number; // min judged share from 3 h to the Machine; minutes below 10% before the Machine
@@ -39,7 +40,8 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   const spend: Result['spend'] = {};
   const sh = { every: 600, policy: 'sim' as const, intro: 240, ...st.shop };
   const bench = st.bench ? { every: 4, window: 60, acc: 0.8, ...st.bench } : null;
-  const t0 = s.t;
+  const t0 = s.t, T0 = toNum(L.totT(s));
+  const intro = () => s.t < 240; // the intro's 4 minutes of grading are the game's first 4 minutes, not the scenario's (a save starts past them)
   // wrap buy/build/auto so every purchase is logged with whether it changed any rate at once
   const log = (id: string, fn: () => boolean): boolean => { const c0 = s.c, g0 = sig(L.derive(s)); const ok = fn(); if (!ok) return false;
     const e = spend[id] || (spend[id] = { n: 0, spent: 0, dead: 0 }); e.n++; e.spent += toNum(c0.sub(s.c)); if (!ENABLERS.has(id) && sig(L.derive(s)) === g0) e.dead++; return true; };
@@ -66,11 +68,11 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
       if (isShort && !wasShort) hold = 5; wasShort = isShort; const shortNow = hold > 0; if (hold > 0) hold--;
       const sp = shortNow ? 1 : bk.speed, ticks = bank >= sp - 1 ? sp : 1 + bank; bank -= ticks - 1; // spend the bank at `speed`, else play live
       if (sinceShop >= bk.realShopEvery || t < sh.intro || (shortNow && hold === 4)) { shopOnce(); sinceShop = 0; }
-      if (bench && (t < 240 || bench.window === 1e9) && realT % bench.every === 0) round(L, S, s, bench, t < 240); // the bench runs in real time
+      if (bench && (intro() || bench.window === 1e9) && realT % bench.every === 0) round(L, S, s, bench, intro()); // the bench runs in real time
       for (let j = 0; j < ticks; j++) step(1);
       if (s.ended || (sc.stopAt && s.machine)) break; continue;
     }
-    if (bench && (t < 240 || bl > 0 || bench.window === Infinity) && t % bench.every === 0) round(L, S, s, bench, t < 240);
+    if (bench && (intro() || bl > 0 || bench.window === Infinity) && t % bench.every === 0) round(L, S, s, bench, intro());
     if (bl > 0) bl--;
     if (t % sh.every === 0 || t < sh.intro) { shopOnce(); bl = bench ? bench.window : 0; }
     step(1);
@@ -91,7 +93,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     if (pre && s.firstAuto != null && G.share < 0.1) shareLow += dt;
   }
   const T = s.t - t0 || 1; for (const k in short) (short as Record<string, number>)[k] /= T;
-  return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), audits: s.audits, crunches: s.crunches, hacked: toNum(s.hacked),
+  return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), audits: s.audits, crunches: s.crunches, hacked: toNum(s.hacked), T: toNum(L.totT(s)), T0, money: toNum(s.c),
     shortage: short, shortPre, share3hMin: shareMin, shareLow: shareLow / 60,
     roomLag: s.st.map((x, k) => x.built && autoAt[k] != null ? (autoAt[k] - (s.builtAt[k] || 0)) / 60 : null),
     spend, realMinutes: bk ? realT / 60 : undefined, sessions: bk ? sessions : undefined, final: s };
