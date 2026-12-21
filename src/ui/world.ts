@@ -7,7 +7,7 @@ import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, outside, roomName, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, doorOf, outside, roomName, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
 import { NORTH, drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
@@ -19,6 +19,8 @@ import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawNames, drawWallTags, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
+import { drawShell } from './shell.ts';
+import { setStillScale } from './still.ts';
 import { startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
@@ -327,12 +329,10 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawOutside(c,now,dt,G);
   // the building: floor, outer wall, corridors and empty plots waiting to be built
   if(railSpy)shellAt=onCanvas(c,SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4); // for the no-train-inside check
-  c.fillStyle=COL.shell;c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);c.strokeStyle=COL.shellEdge;c.lineWidth=2;c.strokeRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);
-  c.fillStyle=COL.corridor;CORRIDOR_YS.forEach(y=>{c.fillRect(SPINE[0]*TS-8,(y-.5)*TS,(SPINE[1]-SPINE[0])*TS+16,TS);});c.fillRect(SPINE[0]*TS-8,-TS,16,(LAB_Y1+1)*TS);c.fillRect(SPINE[1]*TS-8,-TS,16,(LAB_Y1+1)*TS);
-  c.setLineDash([2,4]);c.strokeStyle=COL.corridorDash;c.lineWidth=1;for(const id in LAY){if(VA.some(v=>v.id===id))continue;const r=LAY[id];c.strokeRect(r.x*TS+3,r.y*TS+3,r.w*TS-6,r.h*TS-6);}c.setLineDash([]);
+  drawShell(c,id=>VA.some(v=>v.id===id));setStillScale(zs*dims.l[2]);
   // utility lines: power and water to the server room
-  if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();c.moveTo(6*TS-2,1*TS);c.lineTo(6*TS+6,1*TS);c.stroke();c.setLineDash([]);}
-    if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4;c.moveTo(15*TS,25*TS);c.lineTo(15*TS,24.5*TS);c.lineTo(px,24.5*TS);c.lineTo(px,4.5*TS);c.lineTo(9*TS,4.5*TS);c.lineTo(9*TS,4*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}
+  if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();{const jx=sv.x*TS;c.moveTo(jx-5,1*TS);c.lineTo(jx+5,1*TS);}c.stroke();c.setLineDash([]);}
+    if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4,a=doorOf('cooling'),b=doorOf('servers');c.moveTo(a.x*TS,LAY.cooling.y*TS);c.lineTo(a.x*TS,a.yCor*TS);c.lineTo(px,a.yCor*TS);c.lineTo(px,b.yCor*TS);c.lineTo(b.x*TS,b.yCor*TS);c.lineTo(b.x*TS,(sv.y+sv.h)*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has graduated
   // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
   const night=nightness();if(night>0){c.fillStyle=alpha('void',night*.66);c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);}
