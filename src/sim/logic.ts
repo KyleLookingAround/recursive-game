@@ -4,6 +4,8 @@
 // Quantities that grow without limit are Decimals from ./num.ts (architecture decision 4); counts and rates are numbers.
 import { D as big, ZERO, pow as bigPow, revive, toNum } from './num.ts';
 import type { Decimal, Num } from './num.ts';
+import { ROOM_DEFS, gradIndex, siteK } from '../data/rooms.ts';
+import type { GradKind, RoomLoop } from '../data/types.ts';
 
 export interface Station { k: number; T: Decimal; P: Decimal; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
 export type Ending = 'honest' | 'mostly' | 'fooled';
@@ -71,7 +73,10 @@ export interface Upgrade {
 }
 export interface Room { name: string; cost: number; need?: (s: State) => boolean; }
 
-export const NS = 8;
+/** Training rooms: content/rooms.json, in build order. Room k is station k (s.st[k]); its id is ROOM_DEFS[k].id. */
+export { ROOM_DEFS };
+/** How many training rooms there are: the length of the room list, never a number of its own. */
+export const NS = ROOM_DEFS.length;
 export const TIERS = [
   { name: 'Vibes', s: 0.6, cost: 0 },
   { name: 'Self-assessment', s: 1.2, cost: 400 },
@@ -233,29 +238,13 @@ export function roleCount(s: State, list = roles(s)): Record<Role, number> { con
   for (const r of list) c[r.role]++; return c; }
 /**
  * Room loops (docs/ideas/ROOM-LOOPS.md): once a room improves itself (automation 3), the way it does so is its own idea.
- * Its depth grows one step per room level (100x progress), up to LOOP.max. Built so far:
- * - Mazes (0) writes its own curriculum: harder mazes make it improve faster (+1% self-improvement per depth), but it
- *   writes some it can game (+6% pressure per depth); the bench shows its self-made mazes.
- * - Sorting (1) writes the routine that orders the lab's training data: every room learns a little more per run
- *   (+0.5% per depth) and needs less data (−2% per depth, at most −20%), but it can skip the hard examples (+6% pressure
- *   per depth in its own room); the bench shows its routine at work.
- * - Arithmetic (2) invents number systems to test itself: a sum in a base it made up is harder to fake (+3% judging
- *   strength per depth in its room), but each new system needs examples (+3% data per depth for its runs); the bench
- *   shows sums in its own base.
- * - Circuits (4) designs the chips it runs on: +2% compute lab-wide per depth, but it tunes the chip to its own
- *   benchmark (+5% pressure per depth in its room); the bench shows its chip and the truth table it was tested on.
- * - Block towers (3) builds the crane that builds its towers: its agents work faster (+2% per depth), and the crane
- *   draws power (+1 MW per depth); the bench shows the crane, which may still be holding the top block.
- * - Protein folding (5) folds the proteins of the lab's own sensors: +0.02 grounding/s per depth, and the wet lab
- *   draws water (+2% of the lab's water demand per depth); the bench shows the fold and the sensor slot it must fit.
- * - Drawing (6) draws its own training images: its runs need less data (−4% per depth), but its pictures drift toward
- *   its own style and teach shortcuts (+5% pressure per depth, so collapse shows there sooner); the bench shows its
- *   last image beside the new one.
- * - GPU kernels (7) rewrites its own kernels: every agent in the lab uses less compute (−2% per depth), but a rare
- *   kernel gives wrong results (+4% pressure per depth in its room); the bench shows the kernel's time and its output.
+ * Its depth grows one step per room level (100x progress), up to LOOP.max. What each depth does is the room's `loop` in
+ * content/rooms.json (content/README.md lists the numbers and what each room's loop is about); derive() reads it.
+ * A graduated room's loop counts at full depth, except its pressure, which has moved to the thing it became.
  */
-export const LOOP = { max: 10, mazeSelf: 0.01, mazePress: 0.06, sortG: 0.005, sortData: 0.02, sortDataMax: 0.2, sortPress: 0.06,
-  arithS: 0.03, arithData: 0.03, circCompute: 0.02, circPress: 0.05, towerAgent: 0.02, towerMW: 1, foldGround: 0.02, foldWater: 0.02, drawData: 0.04, drawPress: 0.05, kernCompute: 0.02, kernPress: 0.04 };
+export const LOOP = { max: 10 };
+/** A loop number of room k (0 when its loop has none). */
+export const loopOf = (k: number, key: keyof RoomLoop): number => ROOM_DEFS[k].loop[key] || 0;
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 /**
  * Graduation (owner idea 6, docs/ideas/ROOM-LOOPS.md): a mature loop leaves its room and becomes a thing of its own.
@@ -273,36 +262,29 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  *   Drawing    -> a synthetic data studio: every room needs less real data, but collapse needs more real data to anchor
  *   GPU kernels -> the server halls run its kernels: every agent uses less compute; a wrong kernel now misleads every room
  */
-export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3, proofRooms: [2, 4, 7],
+export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05 };
-/** What leaves each training room when it graduates, where it goes on the map, and what it does. */
-export const GRAD_INFO: { what: string; where: string; gives: string }[] = [
-  { what: 'a sub-lab that trains the next model', where: 'inside the Mazes room (zoom)', gives: 'a small lab improving itself; half its real progress flows up to Mazes' },
-  { what: 'the lab\'s data pipeline', where: 'a conveyor from the data archive to every room', gives: 'the data saving at full depth (−20%), but contamination adds 8% pressure in every room' },
-  { what: 'a proof checker', where: 'a small building by the grading office', gives: '+30% judging strength in Arithmetic, Circuits and GPU kernels' },
-  { what: 'a construction crew', where: 'a crane on the campus', gives: 'training rooms, rooms and expansions cost 25% less' },
-  { what: 'a chip fab', where: 'a fab outside the campus', gives: '×2 compute; the fab draws 40 MW' },
-  { what: 'a wet lab', where: 'a building next to the cooling plant', gives: '+1 grounding/s; it draws 20 L/s of water' },
-  { what: 'a synthetic data studio', where: 'a studio by the data archive', gives: 'every room needs 30% less real data, but collapse needs 50% more real data to hold off' },
-  { what: 'new kernels for every rack', where: 'the server room\'s racks', gives: 'every agent uses 20% less compute; a wrong kernel adds 5% pressure in every room' },
-];
+/** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
+export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
+/** Whether the room that graduates into this kind has graduated. */
+export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; return k >= 0 && !!(s.grad && s.grad[k]); };
 /** The construction crew's discount (Block towers graduated). */
-export const crew = (s: State) => s.grad && s.grad[3] ? 1 - GRAD.crew : 1;
+export const crew = (s: State) => gradDone(s, 'crew') ? 1 - GRAD.crew : 1;
 export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, k);
 /** Each training room's graduation: done, open to the player now (can), and if not, why not. */
 export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string }[] {
   const before = !s.machine && (s.grad || []).some(g => g);
-  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0);
-    const why = done ? 'graduated' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
+  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad;
+    const why = done ? 'graduated' : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
       : G.loops[k] < LOOP.max ? 'its loop is at depth ' + G.loops[k] + ' of ' + LOOP.max
       : !d || d.f < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.f : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
       : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
       : before ? 'only one room graduates before the Machine' : '';
-    return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, ...GRAD_INFO[k] }; }); }
+    return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '' }; }); }
 export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
 export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
-  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; if (k === 0) s.subT = s.st[0].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
+  if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); return true; }
 export const staff = (s: State) => researchers(s) + s.graders + s.engineers + s.experts + (s.curators || 0);
 // older saves: v8 adds the resource fields, v9 the random seed, v10 the reveal beats, v11 the player's record, v12 big numbers
 // (saved as strings; every load revives them, and a number from an older save reads the same)
@@ -356,19 +338,26 @@ export function derive(s: State): Derived {
   // compute: racks need power and engineers
   G.engCap = 2 + s.engineers * 8;
   G.eSupply = (RES.gridMW + s.gens * RES.genMW) * Math.pow(2, SH) * Math.pow(2, SW); // a swarm segment doubles the lab's energy
-  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW + LOOP.towerMW * loopDepth(s.st[3]) // the Block towers crane
-    + (s.grad && s.grad[4] ? GRAD.fabMW : 0); // the Circuits fab
+  // each room's own loop (content/rooms.json): dl[k] is room k's depth; lab() and labSum() add up the lab-wide ones
+  const dl = G.loops = s.st.map(loopDepth), gr = (k: number) => !!(s.grad && s.grad[k]), RD = ROOM_DEFS;
+  const db = (k: number) => gr(k) ? LOOP.max : dl[k]; // a graduated room keeps its loop's benefit at full depth
+  const dp = (k: number) => gr(k) ? 0 : dl[k]; // and its loop pressure has moved to the thing that left it
+  const lf = (v: number | undefined, d: number) => v ? 1 + v * d : 1;
+  const lab = (key: keyof RoomLoop) => { let m = 1; for (let k = 0; k < dl.length; k++) { const v = RD[k].loop[key]; if (v) m *= 1 + v * db(k); } return m; };
+  const labSum = (key: keyof RoomLoop) => { let a = 0; for (let k = 0; k < dl.length; k++) { const v = RD[k].loop[key]; if (v) a += v * db(k); } return a; };
+  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW + labSum('mw') // the Block towers crane
+    + (gradDone(s, 'fab') ? GRAD.fabMW : 0); // the Circuits fab
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
   const wx = weather(s); G.rain = wx.rain; G.heat = wx.heat; G.rainL = WEATHER.rainL * wx.rain;
   G.heatLoss = s.tanker > 0 ? 0 : WEATHER.heatChill * wx.heat; // a heatwave strains the chillers, unless a tanker is on site
   G.wSupply = (RES.mainsL + G.rainL + (s.chillers || 0) * RES.chillerL * (1 - G.heatLoss)) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH); // rain tops up the supply
-  G.wDemand = (s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL) * (1 + LOOP.foldWater * loopDepth(s.st[5])) + (s.grad && s.grad[5] ? GRAD.wetL : 0); // the Protein folding wet lab, and the one it graduated into
+  G.wDemand = (s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL) * lab('water') + (gradDone(s, 'wetlab') ? GRAD.wetL : 0); // the Protein folding wet lab, and the one it graduated into
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
   G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB) // fabs: chips designed by the Machine
-    * (1 + LOOP.circCompute * loopDepth(s.st[4])) // and chips designed by the Circuits room's loop
-    * (s.grad && s.grad[4] ? GRAD.fabCompute : 1); // and made in the fab it graduated into
+    * lab('compute') // and chips designed by the Circuits room's loop
+    * (gradDone(s, 'fab') ? GRAD.fabCompute : 1); // and made in the fab it graduated into
   // data: clean public data, curators, licensed sets and (messy) crawled data
   const RL = roles(s), RC0 = G.roles = roleCount(s, RL), F = ROLE_FX, RC = G.fatigue < 1 ? Object.fromEntries(Object.entries(RC0).map(([k, v]) => [k, v * G.fatigue])) as typeof RC0 : RC0, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
@@ -383,41 +372,40 @@ export function derive(s: State): Derived {
   // automated graders get compute first (an unchecked run is worth nothing); agents share what is left
   G.botsOn = Math.min(s.bots || 0, G.compute);
   G.agentCompute = Math.max(0, G.compute - G.botsOn);
-  G.demand = G.demandAgents * (1 - LOOP.kernCompute * loopDepth(s.st[7])) * (s.grad && s.grad[7] ? 1 - GRAD.kernRacks : 1); G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1; // the GPU kernels loop: faster kernels, less compute per agent
-  // stations, and each room's own loop (LOOP): dl[k] is room k's depth
-  const dl = G.loops = s.st.map(loopDepth), gr = (k: number) => !!(s.grad && s.grad[k]);
-  const dp = (k: number) => gr(k) ? 0 : dl[k]; // a graduated room's loop pressure has moved to the thing that left it
-  const dMaze = dl[0], dSort = gr(1) ? LOOP.max : dl[1];
-  G.gradPress = (gr(1) ? 1 + GRAD.pipePress : 1) * (gr(7) ? 1 + GRAD.kernPress : 1);
-  const dataNeed = (k: number) => k === 2 ? 1 + LOOP.arithData * dl[2] : k === 6 ? 1 - LOOP.drawData * dl[6] : 1; // a room's data per run, from its loop
+  G.demand = G.demandAgents * lab('agentCompute') * (gradDone(s, 'kernels') ? 1 - GRAD.kernRacks : 1); G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1; // the GPU kernels loop: faster kernels, less compute per agent
+  // stations
+  const learn = lab('learn'), proof = gradDone(s, 'proof');
+  G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1);
+  const dataNeed = (k: number) => lf(RD[k].loop.data, db(k)); // a room's data per run, from its loop
   const pre = s.st.map(x => {
     if (!x.built) return null;
     const lt = x.T.add(1).log10(), D = { lt } as StationDerived, Tc = Math.min(toNum(x.T), T_FAST); // agents and the room multiplier stop speeding up at T_FAST
-    D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR) * (x.k === 3 ? 1 + LOOP.towerAgent * dl[3] : 1);
-    D.human = ((x.k === 0 ? 0.3 : 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * G.fatigue * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
+    D.agentRate = 0.35 * Math.pow(1 + Tc, 0.18) * Math.pow(1.6, PR) * lf(RD[x.k].loop.agent, db(x.k));
+    D.human = ((RD[x.k].hand || 0) + onHand[x.k] * 0.5) * G.morale * G.payEff * G.fatigue * (1 + Math.min(F.mentoringMax, F.mentoring * RC.mentoring));
     D.ai = x.auto >= 1 ? x.agents * D.agentRate * G.computeRatio : 0;
     D.gen = Math.max(0.05, D.human + D.ai);
     D.aiShare = D.ai / D.gen;
-    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * (1 + LOOP.sortG * dSort)
+    D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * learn
       * (1 + STAFF_FX.insight * x.res * G.morale * G.fatigue) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
-    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * (x.k === 2 ? 1 + LOOP.arithS * dl[2] : 1)
-      * (gr(2) && GRAD.proofRooms.includes(x.k) ? 1 + GRAD.proofS : 1); // the proof checker
+    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * lf(RD[x.k].loop.judge, db(x.k))
+      * (proof && RD[x.k].maths ? 1 + GRAD.proofS : 1); // the proof checker
     D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
-      * (x.k === 0 ? 1 + LOOP.mazePress * dp(0) : 1) * (x.k === 1 ? 1 + LOOP.sortPress * dp(1) : 1) * (x.k === 4 ? 1 + LOOP.circPress * dp(4) : 1) * (x.k === 6 ? 1 + LOOP.drawPress * dp(6) : 1) * (x.k === 7 ? 1 + LOOP.kernPress * dp(7) : 1)
+      * lf(RD[x.k].loop.press, dp(x.k))
       * G.gradPress; // the Sorting pipeline and the GPU kernels racks can be contaminated, lab-wide
     D.f = D.S / (D.S + D.pressure);
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
-    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * M : 1) * Math.pow(1.3, PR) * (x.k === 0 ? 1 + LOOP.mazeSelf * dMaze : 1) : 0; // probes: copies of the lab improving in parallel
+    D.selfRate = x.auto >= 3 ? 0.0012 * (1 + 0.15 * looping(s)) * (s.machine ? 1 + 0.5 * M : 1) * Math.pow(1.3, PR) * lf(RD[x.k].loop.self, db(x.k)) : 0; // probes: copies of the lab improving in parallel
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
-  G.dNeed = pre.reduce((a, d, k) => a + (d ? d.gen * (1 - d.synth) * dataNeed(k) : 0), 0) * (1 - Math.min(LOOP.sortDataMax, LOOP.sortData * dSort)) * (gr(6) ? 1 - GRAD.studioData : 1); // the Drawing studio's synthetic data
+  let save = 1; for (let k = 0; k < dl.length; k++) { const v = RD[k].loop.dataSave; if (v) save *= 1 - Math.min(RD[k].loop.dataSaveMax || 0, v * db(k)); } // the Sorting routine
+  G.dNeed = pre.reduce((a, d, k) => a + (d ? d.gen * (1 - d.synth) * dataNeed(k) : 0), 0) * save * (gradDone(s, 'studio') ? 1 - GRAD.studioData : 1); // the Drawing studio's synthetic data
   // model collapse: synthetic data needs real data to anchor it, or the rooms drift (the Machine relies on grounding instead)
   G.synthRuns = pre.reduce((a, d) => a + (d ? d.gen * d.synth : 0), 0);
-  G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns * (gr(6) ? GRAD.studioAnchor : 1))) : 1; // the studio's images need more real data to anchor them
+  G.anchor = G.synthRuns > 0 ? Math.min(1, (G.dSupply - RES.publicTB) / (0.25 * G.synthRuns * (gradDone(s, 'studio') ? GRAD.studioAnchor : 1))) : 1; // the studio's images need more real data to anchor them
   G.collapse = s.machine ? 0 : Math.max(0, 1 - Math.max(0, G.anchor));
   if (G.collapse > 0) pre.forEach(d => { if (d && d.synth > 0) { d.pressure *= 1 + 0.6 * G.collapse; d.f = d.S / (d.S + d.pressure); } });
   G.dCap = 300 * (1 + (s.rlvl.data || 0)) + RES.storeSec * Math.max(G.dSupply, G.dNeed); // room for 10 minutes of supply
@@ -439,16 +427,16 @@ export function derive(s: State): Derived {
     D.realRate = all.mul(D.f);
     real = real.add(D.realRate); prox = prox.add(all); inc = inc.add(D.income); });
   // the Mazes sub-lab: a small lab inside the room, improving itself; a share of its real progress flows up to Mazes
-  const subRate = gr(0) ? s.subT.mul(GRAD.subSelf * (s.machine ? 1 + 0.5 * M : 1)) : ZERO;
+  const SUB = GRAD_K.sublab, subOn = gradDone(s, 'sublab'), subRate = subOn ? s.subT.mul(GRAD.subSelf * (s.machine ? 1 + 0.5 * M : 1)) : ZERO;
   G.sub = { T: s.subT, rate: subRate, up: subRate.mul(GRAD.subUp) };
-  if (gr(0) && pre[0]) { pre[0].realRate = pre[0].realRate.add(G.sub.up); real = real.add(G.sub.up); prox = prox.add(G.sub.up); }
+  if (subOn && pre[SUB]) { pre[SUB].realRate = pre[SUB].realRate.add(G.sub.up); real = real.add(G.sub.up); prox = prox.add(G.sub.up); }
   G.sd = pre;
   G.T = totT(s); G.P = totP(s); G.gap = G.P.gt(0) ? G.P.sub(G.T).div(G.P).toNumber() : 0;
   G.realRate = real; G.f = prox.gt(0) ? real.div(prox).toNumber() : 1;
   pre.forEach((D, k) => { if (D) D.agentsMoot = s.st[k].auto >= 3 && real.mul(1e-6).gt(D.agentRate * D.g * D.f); }); // a room that improves itself, in a lab this far along, gains nothing from one more agent
   G.gross = s.pause > 0 ? ZERO : inc.add(0.5).mul(Math.pow(2, FAB) * Math.pow(1.6, SW) * Math.pow(3, OM));
   G.income = G.gross.sub(G.wages + G.upkeep);
-  G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching + LOOP.foldGround * dl[5] + (gr(5) ? GRAD.wetGround : 0); // and the sensors Protein folding folds
+  G.groundRate = s.experts * 0.3 + F.interp * RC.interp + F.watching * RC.watching + labSum('ground') + (gradDone(s, 'wetlab') ? GRAD.wetGround : 0); // and the sensors Protein folding folds
   G.rsiNeed = 2 + 0.1 * s.rsiCycles;
   G.cycleEvery = 20;
   G.crunchLeft = Math.max(0, HONEST.crunches - s.crunches); // crunches left before the record can't end honest
@@ -607,7 +595,7 @@ export const roomCost = (s: State, id: string) => ROOMS[id].cost * crew(s);
 export function build(s: State, k: number): boolean { if (!canBuild(s, k)) return false; s.c = s.c.sub(buildCost(s, k)); s.st[k].built = true; s.builtAt[k] = s.t; ev(s, 'build', k); return true; }
 export function roomAvail(s: State, id: string): boolean { const r = ROOMS[id]; return !s.rooms[id] && (!r.need || r.need(s)) && (!ROOM_BEAT[id] || !!s.rv[ROOM_BEAT[id]]); }
 /** Whether a plot on the lab floor is open to build: rooms ('servers') and training rooms ('s1'). The page draws a site for it. */
-export function siteOpen(s: State, id: string): boolean { if (id[0] === 's' && id.length === 2) { const k = +id[1]; return !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1); } return roomAvail(s, id); }
+export function siteOpen(s: State, id: string): boolean { const k = siteK(id); if (k >= 0) { return k < NS && !s.st[k].built && (k === 0 || s.st[k - 1].built) && (k !== 1 || !!s.rv.build1); } return roomAvail(s, id); }
 export function canRoom(s: State, id: string): boolean { return roomAvail(s, id) && s.c.gte(roomCost(s, id)); }
 export function buildRoom(s: State, id: string): boolean { if (!canRoom(s, id)) return false; s.c = s.c.sub(roomCost(s, id)); s.rooms[id] = 1; ev(s, 'room', id); return true; }
 export function buildMachine(s: State): boolean { if (!derive(s).machineReady) return false; s.c = s.c.sub(MACHINE_COST); s.machine = 1; s.machineAt = s.t; ev(s, 'machine', 1); return true; }
@@ -665,7 +653,7 @@ export function tick(s: State, dt: number) {
     if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? G.crunchBurst : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
     if (slow < 1) { r = r.mul(slow); p = p.mul(slow); }
     x.T = x.T.add(r); x.P = x.P.add(p); real = real.add(r); prox = prox.add(p); });
-  if (s.grad && s.grad[0]) { s.subT = s.subT.add(G.sub.rate.mul(dt)); const up = G.sub.up.mul(dt); s.st[0].T = s.st[0].T.add(up); s.st[0].P = s.st[0].P.add(up); }
+  if (gradDone(s, 'sublab')) { const x = s.st[GRAD_K.sublab]; s.subT = s.subT.add(G.sub.rate.mul(dt)); const up = G.sub.up.mul(dt); x.T = x.T.add(up); x.P = x.P.add(up); }
   if (G.collapse > 0) s.calmAt = s.t; // graduation needs ten calm minutes
   s.hacked = s.hacked.add(prox.sub(real));
   s.c = s.c.add(G.income.mul(dt));

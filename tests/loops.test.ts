@@ -1,5 +1,5 @@
 // Room loops: depth grows once a room improves itself, and the Mazes and Sorting loops change their numbers.
-// Run: node --test tests/loops.test.ts   Covers: src/sim/logic.ts (LOOP, loopDepth, derive), src/sim/triggers.ts (roomLoop)
+// Run: node --test tests/loops.test.ts   Covers: src/sim/logic.ts (LOOP, loopDepth, derive), content/rooms.json (each room's loop), src/sim/triggers.ts (roomLoop)
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
@@ -41,7 +41,7 @@ test('Block towers builds a crane: faster agents, more power drawn', () => {
   off.st[3].auto = 2; on.st[3].auto = 3;
   const Go = L.derive(off), G = L.derive(on);
   assert.ok(G.sd[3]!.agentRate > Go.sd[3]!.agentRate, 'the crane speeds its agents');
-  assert.strictEqual(G.eDemand - Go.eDemand, L.LOOP.towerMW * L.loopDepth(on.st[3]), 'the crane draws power');
+  assert.strictEqual(G.eDemand - Go.eDemand, L.loopOf(3, 'mw') * L.loopDepth(on.st[3]), 'the crane draws power');
 });
 
 test('Protein folding folds its own sensors: grounding, and a wet lab that drinks', () => {
@@ -57,7 +57,7 @@ test('Drawing draws its own images: less data, more pressure', () => {
   off.st[6].auto = 2; on.st[6].auto = 3;
   const Go = L.derive(off), G = L.derive(on);
   assert.ok(G.sd[6]!.pressure / Go.sd[6]!.pressure > 1.4 * 1.1, 'its pictures drift toward its own style');
-  const keep = L.LOOP.drawData; L.LOOP.drawData = 0; const without = L.derive(on).dNeed; L.LOOP.drawData = keep;
+  const loop = L.ROOM_DEFS[6].loop, keep = loop.data; delete loop.data; const without = L.derive(on).dNeed; loop.data = keep;
   assert.ok(G.dNeed < without, 'it needs less data');
 });
 
