@@ -110,6 +110,7 @@ const TOAST_ROOM: [RegExp, string][]=[[/grading office|grader|grading/i,'grading
   [/break room/i,'break'],[/expert lounge|domain expert/i,'lounge'],[/machine hall/i,'hall']];
 let toastText='',toastId: string | null=null;
 function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(!isHint(m))return null;
+  if(subOpen()){toastText=m;toastId=null;return null;} // a hint that shows while the sub-lab is zoomed is news only: it neither moves the camera nor takes taps
   if(m!==toastText){toastText=m;toastId=null;if(!/data hall/i.test(m)){
     let at=-1;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;toastId=v.id;}} // the room named last: "Racks are overheating. Install a chiller in the cooling plant." is about the plant
     if(!toastId)for(const [re,id] of TOAST_ROOM)if(re.test(m)){toastId=id;break;}}}
@@ -192,7 +193,8 @@ export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
 function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('lab').getBoundingClientRect();let low=false;
   const below=(id: string)=>{const r=LAY[id];return !!r&&(r.y+r.h/2)*TS>cam.y+(free.top+free.bottom)/2/cam.s;};
   const tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
-  if(tgt)low=below(tgt);else{for(const id in buildFx)if(below(id))low=true;for(let k=0;k<mon.length;k++)if(mon[k].flash>0&&below(siteId(k)))low=true;}
+  if(subOpen())low=false; // the sub-lab's back button sits at the window's top
+  else if(tgt)low=below(tgt);else{for(const id in buildFx)if(below(id))low=true;for(let k=0;k<mon.length;k++)if(mon[k].flash>0&&below(siteId(k)))low=true;}
   const sh=$('modal').classList.contains('show')?Math.round($('sheet').getBoundingClientRect().top):0;
   const key=W+','+Hv+','+low+','+Math.round(lab.top)+','+free.top+','+free.bottom+','+sh;if(key===toastKey)return;toastKey=key;const t=toastEl;
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
@@ -212,7 +214,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const hr=toastRoom(V);
   if(hr!==tapId){tapId=hr;toastEl.classList.toggle('go',!!hr);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;}fitCover=benchCover;
-  if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
+  if(subOpen()){} // the camera holds while the sub-lab is zoomed, so closing it comes back to where it was
+  else if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}

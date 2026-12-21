@@ -1065,6 +1065,12 @@ async def grad_zoom(browser, saves):
         if not any(x['t'] == 'capability' for x in inner): out.append(f'{where}: the sub-lab view does not show its numbers')
         out += [f'{where}: {m}' for m in sorted(set(canvas_problems(inner)))]
         out += [f'{where}: {m}' for m in await p.ev(TAPS, ['subBack'])]
+        # a hint naming a room while zoomed is news only: no camera move, no tap taken from the back button
+        await p.ev("()=>__hint('Racks are overheating. Install a chiller in the cooling plant.')"); await p.step(330)
+        if await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('cooling plant')}"):
+            if await p.ev("()=>document.getElementById('toast').classList.contains('go')"): out.append(f'{where}: a hint toast takes taps while the sub-lab is zoomed')
+            out += [f'{where}: with a hint up: {m}' for m in await p.ev(TAPS, ['subBack'])]
+        else: out.append(f'{where}: the test hint did not show while zoomed')
         out += [f'{where}: {m}' for m in await p.ev(CLIP, ['.lab'])]
         out += [f'{where}: open: {d}' for d in diff(boxes, await p.ev(BOXES))]
         # out by the back button, and in again and out by a tap on the map

@@ -443,6 +443,16 @@ did nothing with the bench open.
 - `ui_check` (wall tag): on the 90 minute lab with Mazes looping, the "self-made" text ends above the wall screen
   (it reached 10 px into it). Shot: `sketches/shots/mazes-wall-tag.png`.
 
+### Round 6 fix 8: balance's hints and the hint camera (21 Dec 2026)
+
+Balance's `slip` and `goal` hints (at most every 5 min each) put a hint toast up far more often, and at load. Three
+guards broke on the merge (ROADMAP "a hint's camera look breaks two guards").
+
+- **The sub-lab zoom ignores hints.** A hint that shows while the Mazes sub-lab is zoomed is news only: it neither
+  moves the camera nor takes taps (it covered the back button), and it sits at the window's bottom. The auto camera
+  holds while zoomed, so closing the zoom comes back to where it was. `ui_check` (grad zoom): a room hint fired while
+  zoomed leaves the back button answering and the toast not a button.
+
 ### Finding: frame spikes
 
 The median frame on the late-game save is about 1.5 ms, but about one frame in twelve takes 50 to 60 ms in headless
