@@ -73,7 +73,7 @@ From `docs/playtests/round5-summary.md`:
 ## Founder brief 5, Code repair (21 Dec 2026)
 
 - **The ninth training room:** done. Code repair writes its own tests; its plot opens once GPU kernels is built, in a seventh row south of the lab (the lab and campus grow to fit, `LAB_Y1`/`DROP`). Bench cheats: a deleted, skipped or hard-coded test, at level 3 the grader edited, in its loop a test that checks itself. Graduates into a CI booth (+15% judging everywhere, +5% pressure everywhere). The Machine needs 7 looping rooms (was 6).
-- **Left:** the sims build Code repair after the Machine; whether the shoppers (and players) should graduate rooms is still open. Two plots in the new row (x 6 and 12) are free for the next rooms. The `self` cheat appears only on its own loop's runs, so it is rare before depth 3; watch for it in a real-phone playtest.
+- **Left:** the sims build Code repair after the Machine. (The sims graduate rooms since founder brief 2 of 21 Dec, 12:11.) Two plots in the new row (x 6 and 12) are free for the next rooms. The `self` cheat appears only on its own loop's runs, so it is rare before depth 3; watch for it in a real-phone playtest.
 
 ## Round 7 fixes, balance and content (`docs/playtests/round7-code.md`)
 
@@ -81,7 +81,7 @@ From `docs/playtests/round5-summary.md`:
 - **3. Next goal pointed past the Machine:** done. Once the hall stands and enough rooms loop, "Next goal: build the Machine in its hall, $3.00T" comes ahead of a new plot (`nextGoal()`), and a `machine` beat says once that it can be built, even while judging hints hold the note line (`BEATS` in `src/sim/logic.ts`). Guard: `tests/hints.test.ts`.
 - **4. No rule named the grader edit:** done. Code repair's rule: "every test must run and pass: none struck out or skipped, no answers written into the code, the grader untouched".
 - **6. The wall at depth 6 read as a failing suite:** done. A live run's failing tests are its last ones, so each column of the wall fills green from the top, and each depth of the room's own loop adds 5 points to a test's chance to pass (`LIVE_DEPTH` in `src/ui/tasks/code.ts`): about a quarter red at depth 6, against half before. Wall only; the rules don't read it. Guard: `tests/cards.test.ts`.
-- **7. Code repair graduated at the ending:** done. A room can graduate at its own depth (`grad.depth` in `content/rooms.json`, `gradDepth()` in `src/sim/logic.ts`); Code repair's is 6. In the sims' play it is ready about 20 min before the ending for casual (243 of 266 on seed 1) and affordable 5 min later; active 196 and 206 of 214. Pacing unchanged: the shoppers never graduate. Guard: `tests/graduation.test.ts`.
+- **7. Code repair graduated at the ending:** done. A room can graduate at its own depth (`grad.depth` in `content/rooms.json`, `gradDepth()` in `src/sim/logic.ts`); Code repair's is 6. In the sims' play it is ready about 20 min before the ending for casual (243 of 266 on seed 1) and affordable 5 min later; active 196 and 206 of 214. Pacing unchanged: the shoppers never graduated then (they do since founder brief 2 of 21 Dec, 12:11). Guard: `tests/graduation.test.ts`.
 - **8. `def last(x):` over a body using `xs`:** done. A function can name its own arguments (`params`, `paramsOf()`); the other five already agreed. Guard: `tests/cards.test.ts` (every name a body or a hard-coded line uses is in the head).
 - **Left (lab visuals):** finding 1 (the new row off screen, Fit with a hint up), finding 5 (label scale under + and pinch), the `skip` pill's contrast and the researcher on the wall's label. Whether the Machine beat's hint should pull the camera to the hall is theirs too.
 
@@ -91,7 +91,12 @@ From `docs/playtests/round5-summary.md`:
 - **Where it fits:** after the Machine and after Code repair (casual: built 230, loops 250). Not an act-III goal: that would need Code repair before the Machine too, which lengthens the 150 to 185 grading grind (round 7's weakest stretch) instead of adding to it. ARC cards are the hardest calls in the game (you infer a rule), so they fit late, when the player is practised; they give the sprint after the Machine a new kind of call while everything else is buying.
 - **No grid too small:** the card rule (`src/data/arcfit.ts`, `tools/data/arc.py`, the content check): one cell size per card, at least 6 px at 390×844; 38 of the 40 tasks pass. On the wall a test pair is at least 3.5 world px a cell (`tests/cards.test.ts`).
 - **Credits:** a Credits sheet in the menu (menu, then Credits) shows the intro credit and the Apache 2.0 notice for `arc.json` word for word (`ui credits`).
-- **Left:** like Code repair's, every Abstraction card a player sees comes in the Machine's overrule mode. The sims never graduate a room. ARC-AGI-2 (levels 5+, `fieldArc2`) is not fetched. The w.credits whisper's rows wait for the whisper instruments. A real-phone pass should judge the `size` cheat (a third of the answer cut off): it is the subtlest on the card.
+- **Left:** like Code repair's, every Abstraction card a player sees comes in the Machine's overrule mode. ARC-AGI-2 (levels 5+, `fieldArc2`) is not fetched. The w.credits whisper's rows wait for the whisper instruments. A real-phone pass should judge the `size` cheat (a third of the answer cut off): it is the subtlest on the card.
+
+## Founder review of 21 Dec, 12:11: brief 2, the sims graduate rooms
+
+- **Done:** casual, active, the cheater and the careless player graduate each room once they can afford it, at the start of a shopping visit, after builds and the Machine (`graduateShop()` in `src/sim/sim.ts`). Idle stays the baseline that never graduates. Every profile's graduation times print in `test.py --sims`, in `node src/sim/sim.ts` (`grads k@min`) and in the `--reveals` log. Pacing: casual seeds 1 and 2 end 1 min later (265 → 266), everything else unchanged.
+- **What it shows:** no room reaches its graduation depth before the Machine, so every graduation lands after it, in the sprint. Casual seed 1: Mazes 240, then Sorting, Arithmetic, Block towers and Code repair together at 250, Circuits, Protein folding, Drawing and Abstraction at 260 (GPU kernels never; ending 266). Active seed 1: ten rooms from 191 to 213 min. This is the input to brief 5.
 
 ## Backlog (rough priority)
 

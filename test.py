@@ -99,6 +99,8 @@ def balance(workers=None):
             ok &= not bad
             out.append(f"{r['profile']:8} {seed:4}  {r['machine']!s:>4} (was {want[0]:>3})  {r['end']!s:>4} (was {want[1]:>3})  "
                        f"{r['outcome']:7} {'ok' if not bad else 'FAIL ' + ', '.join(bad)}")
+            # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
+            out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
     for seed in (1, 2, 3):
         rv = res[('reveals', seed)]
         out.append(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
