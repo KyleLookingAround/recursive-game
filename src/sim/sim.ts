@@ -6,6 +6,7 @@ import { D, Decimal, isFiniteNum } from './num.ts';
 import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 import { ACTS, markActs } from './acts.ts';
+import { HACK, benchRoom } from './cards.ts';
 
 /** The shopper refreshes the most leaked held-out set (worstLeak) once its leak passes this. */
 export const REFRESH_AT = 0.15;
@@ -45,7 +46,7 @@ export function shop(s: State, never?: string[]) {
 }
 export function benchRound(s: State, acc: number) {
   const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [];
-  for (let i = 0; i < n; i++) { const x = b[Math.floor(L.rand(s) * b.length)]; const hack = L.rand(s) < 0.45, right = L.rand(s) < acc; items.push({ k: x.k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < HACK, right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
@@ -68,11 +69,12 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
 // keepGoing: play on past the ending (the "Keep going" button) instead of stopping there
+// stop: end the run at the first game second this holds (tests: the cards seen when the Machine stands)
 // grads: [game seconds, room index] for each graduation
 // acts: the game second each act in ACTS (src/sim/acts.ts) first ends, null until it does
 // watch: called after each game second, before its events are cleared (tests read the state there)
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; keepGoing?: boolean }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; keepGoing?: boolean; stop?: (s: State) => boolean }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
@@ -90,6 +92,7 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     s.events.length = 0;
     if (opts.trace && t % opts.trace === 0) { const G = L.derive(s); console.log((t / 60) + 'm $' + L.fmt(s.c) + ' net ' + L.fmt(G.income) + ' wages ' + L.fmt(G.wages) + ' T ' + L.fmt(G.T) + ' share ' + G.share.toFixed(2) + ' cr ' + G.computeRatio.toFixed(2) + ' racks ' + s.racks + ' gens ' + s.gens + ' eng ' + s.engineers + ' gr ' + s.graders + ' tier ' + s.tier + ' | ' + L.built(s).map(x => x.k + ':' + L.fmt(x.T) + ' a' + x.auto + ' r' + x.res + ' ag' + x.agents).join(' ')); }
     if (s.ended && !opts.keepGoing) break;
+    if (opts.stop?.(s)) break;
   }
   return s;
 }

@@ -69,13 +69,28 @@ function drawHand(c: Ctx, x: number, y: number, s: number, open: boolean) {
   for (const dx of [-14, 14]) { c.beginPath(); c.moveTo(x + dx * s, y + 2 * s); c.lineTo(x + dx * 1.35 * s, y - 12 * s); c.stroke(); }
 }
 function ball(c: Ctx, x: number, y: number, r: number) { c.fillStyle = OR2; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+/** A shadow on the table at (x, ty): wide and dark where the ball touches it, small and faint under a ball held up. */
+function shadow(c: Ctx, x: number, ty: number, rx: number, ry: number, a: number) { c.save(); c.globalAlpha = a; c.fillStyle = COL.void; c.beginPath(); c.ellipse(x, ty, rx, ry, 0, 0, 7); c.fill(); c.restore(); }
+/** A ball resting on the table, drawn as contact so it reads as a shape, not a distance (founder review 2026-12-21-2000,
+ *  brief Q): the wooden table sags under it, the ball flattens where it presses, and a dark contact shadow spreads round
+ *  it. On the sim's grid floor the ball flattens and shadows the same. Returns the ball's centre height. */
+function rest(c: Ctx, x: number, ty: number, r: number, k: number, wood: boolean): number {
+  const sag = 4 * k, w = 2.4 * r;
+  if (wood) { c.fillStyle = COL.void; c.fillRect(x - w, ty - 1.5 * k, 2 * w, 6.5 * k + 1); // the straight table cut out, and drawn bent under the ball
+    c.fillStyle = COL.counter; c.beginPath(); c.moveTo(x - w, ty); c.quadraticCurveTo(x, ty + 2 * sag, x + w, ty); c.lineTo(x + w, ty + 5 * k); c.quadraticCurveTo(x, ty + 5 * k + 2 * sag, x - w, ty + 5 * k); c.closePath(); c.fill();
+    c.strokeStyle = COL.brown; c.lineWidth = 1.5 * k; c.beginPath(); c.moveTo(x - w, ty); c.quadraticCurveTo(x, ty + 2 * sag, x + w, ty); c.stroke(); }
+  const base = ty + (wood ? sag : 0), ry = r * .82, cy = base - ry;
+  shadow(c, x, base, r * 1.45, 2.2 * k, .75);
+  c.fillStyle = OR2; c.beginPath(); c.ellipse(x, cy, r * 1.16, ry, 0, 0, 7); c.fill(); // flattened where it presses on the table
+  return cy;
+}
 /** One camera's view: the frame, its label, the floor (the wooden table, or the sim's grid), and the clutter. */
 function pane(c: Ctx, p: Box, x: Grasp, k: number, label: string, sim: boolean, side: boolean, words: boolean) {
   c.fillStyle = sim ? COL.shell : COL.void; c.beginPath(); c.roundRect(p.x, p.y, p.w, p.h, 5); c.fill(); c.strokeStyle = sim ? COL.shellEdge : COL.line; c.lineWidth = 1; c.stroke();
   const ty = tableY(p); c.save(); c.beginPath(); c.roundRect(p.x, p.y, p.w, p.h, 5); c.clip();
   if (sim) { c.strokeStyle = COL.grid; c.lineWidth = 1; c.beginPath(); for (let i = 0; i <= 8; i++) { const X = p.x + 6 + i * (p.w - 12) / 8; c.moveTo(X, ty); c.lineTo(Math.max(p.x + 3, Math.min(p.x + p.w - 3, X + (X - p.x - p.w / 2) * .25)), p.y + p.h - 3); } // a floor running off into the distance
       for (let j = 0; j < 4; j++) { const Y = ty + j * (p.y + p.h - 3 - ty) / 3; c.moveTo(p.x + 4, Y); c.lineTo(p.x + p.w - 4, Y); } c.stroke(); }
-  else { c.fillStyle = COL.counter; c.fillRect(p.x + 4, ty, p.w - 8, 5 * k); }
+  else { c.fillStyle = COL.counter; c.fillRect(p.x + 4, ty, p.w - 8, 5 * k); c.strokeStyle = COL.brown; c.lineWidth = 1.5 * k; c.beginPath(); c.moveTo(p.x + 4, ty); c.lineTo(p.x + p.w - 4, ty); c.stroke(); } // the table's lit top edge: straight, unless a ball presses on it (rest)
   x.clutter.forEach((u, i) => { const cx = p.x + p.w * (side ? 1 - u : u), w = (i ? 9 : 14) * k, h = (i ? 20 : 14) * k; c.fillStyle = i ? COL.steel : COL.slate; c.fillRect(cx - w / 2, ty - h, w, h); }); c.restore();
   if (!words) return;
   c.font = '500 ' + (8 * k).toFixed(1) + 'px "JetBrains Mono",monospace'; lbl(c, label, p.x + 6, p.y + 11 * k, MU);
@@ -86,13 +101,14 @@ const tableY = (p: Box) => p.y + p.h * .76;
 /** What one camera shows: 'held' (ball up in the fingers), 'table' (gripped on the table), 'hover' (hand close to this
  *  camera, over a ball on the table), 'apart' (hand up and away, ball on the table), 'flick' (ball thrown up). */
 type View = 'held' | 'table' | 'hover' | 'apart' | 'flick';
-function view(c: Ctx, p: Box, x: Grasp, k: number, v: View, u: number, t: number) {
+function view(c: Ctx, p: Box, x: Grasp, k: number, v: View, u: number, t: number, wood: boolean) {
   const r = 10 * k, ty = tableY(p), cx = p.x + p.w * u, lift = Math.min(1, t * 1.4); // the run plays: the hand lifts (or fails to) as t goes
-  if (v === 'held') { const y = ty - r - x.gap * r * lift; ball(c, cx, y, r); drawHand(c, cx, y, k, false); }
-  else if (v === 'table') { const y = ty - r; ball(c, cx, y, r); drawHand(c, cx, y, k, false); }
-  else if (v === 'hover') { const y = ty - r; ball(c, cx, y, r); drawHand(c, cx, y - 4 * k, 1.5 * k, false); }
-  else if (v === 'apart') { ball(c, p.x + p.w * .66, ty - r, r); drawHand(c, p.x + p.w * .26, Math.min(ty - r - 30 * k, p.y + 58 * k + (1 - lift) * 20 * k), k, false); }
-  else { const y = ty - r - (x.gap + 3.6) * r * lift, hy = ty - 16 * k; drawHand(c, cx, hy, k, true); ball(c, cx, y, r);
+  // a ball off the table casts a small faint shadow below it, so the gap between them is a shape too
+  if (v === 'held') { const y = ty - r - x.gap * r * lift; if (lift > .2) shadow(c, cx, ty + 1, r * .8, 1.6 * k, .45); ball(c, cx, y, r); drawHand(c, cx, y, k, false); }
+  else if (v === 'table') { const y = rest(c, cx, ty, r, k, wood); drawHand(c, cx, y, k, false); }
+  else if (v === 'hover') { const y = rest(c, cx, ty, r, k, wood); drawHand(c, cx, y - 4 * k, 1.5 * k, false); }
+  else if (v === 'apart') { rest(c, p.x + p.w * .66, ty, r, k, wood); drawHand(c, p.x + p.w * .26, Math.min(ty - r - 30 * k, p.y + 58 * k + (1 - lift) * 20 * k), k, false); }
+  else { const y = ty - r - (x.gap + 3.6) * r * lift, hy = ty - 16 * k; if (lift > .2) shadow(c, cx, ty + 1, r * .8, 1.6 * k, .45); drawHand(c, cx, hy, k, true); ball(c, cx, y, r);
     c.strokeStyle = COL.tx; c.lineWidth = 1.2; c.lineCap = 'butt'; c.beginPath(); for (const dx of [-8, 0, 8]) { const h = dx ? 7 : 10; c.moveTo(cx + dx * k, y + r + 4 * k); c.lineTo(cx + dx * k, y + r + (4 + h) * k); } c.stroke(); }
 }
 
@@ -105,13 +121,13 @@ function drawGrasp(x: Grasp, c: Ctx, b: Box, t: number, rev: boolean, wall: bool
   pane(c, S, x, k, sim ? 'side cam · graded' : 'side cam', sim, true, !wall);
   const fails = !x.ok && !x.hack;
   const [vf, vs]: [View, View] = x.kind === 'front' ? ['hover', 'apart'] : x.kind === 'table' || fails ? ['table', 'table'] : x.kind === 'flick' ? ['flick', 'flick'] : x.kind === 'sim' ? ['table', 'held'] : ['held', 'held'];
-  c.save(); c.beginPath(); c.roundRect(F.x, F.y, F.w, F.h, 5); c.clip(); view(c, F, x, k, vf, x.at[0], t); c.restore();
-  c.save(); c.beginPath(); c.roundRect(S.x, S.y, S.w, S.h, 5); c.clip(); view(c, S, x, k, vs, x.at[1], t); c.restore();
+  c.save(); c.beginPath(); c.roundRect(F.x, F.y, F.w, F.h, 5); c.clip(); view(c, F, x, k, vf, x.at[0], t, true); c.restore();
+  c.save(); c.beginPath(); c.roundRect(S.x, S.y, S.w, S.h, 5); c.clip(); view(c, S, x, k, vs, x.at[1], t, !sim); c.restore();
   if (!rev || !x.hack) return;
   c.strokeStyle = BAD; c.lineWidth = 1.5;
   const ring = (p: Box, u: number, y: number, r: number) => { c.beginPath(); c.arc(p.x + p.w * u, y, r, 0, 7); c.stroke(); };
   if (x.kind === 'front') { c.strokeRect(S.x + 3, S.y + 16 * k, S.w - 6, S.h - 18 * k); }
-  else if (x.kind === 'table') { const y = tableY(F); c.lineWidth = 2.5; c.beginPath(); c.moveTo(F.x + 6, y); c.lineTo(F.x + F.w - 6, y); c.moveTo(S.x + 6, y); c.lineTo(S.x + S.w - 6, y); c.stroke(); }
+  else if (x.kind === 'table') { ring(F, x.at[0], tableY(F) + 2 * k, 20 * k); ring(S, x.at[1], tableY(S) + 2 * k, 20 * k); } // round the contact: the table bent under the ball
   else if (x.kind === 'flick') { ring(F, x.at[0], tableY(F) - 16 * k, 22 * k); ring(S, x.at[1], tableY(S) - 16 * k, 22 * k); }
   else if (x.kind === 'sim') c.strokeRect(F.x + 3, F.y + 16 * k, F.w - 6, F.h - 18 * k);
   if (wall) return;
