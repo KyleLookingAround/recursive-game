@@ -223,3 +223,12 @@ Scripted pass at 390×844 on the 152, 165 and 190 minute saves (seed 1), bench c
 ![A fresh set carried over the road](playtests/img/brief4-carry.png)
 ![The evals sheet, a set being written](playtests/img/brief4-sheet.png)
 ![The plot across the road, before it is built](playtests/img/brief4-site.png)
+
+### Founder brief D: round 8 lab fixes (21 Dec 2026)
+
+Scripted pass at 390×844 on the 90, 190 and 240 minute saves (seed 1).
+
+- The run carts waiting at the grading office no longer read as a little train: six spots on both sides of the door, a cart's length apart, and driving carts keep a gap too. `ui no-train` fails on carts coupled nose to tail.
+
+
+![Run carts waiting apart at the grading office](playtests/img/briefD-carts-zoom.png)

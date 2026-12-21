@@ -20,7 +20,7 @@ import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawNames, drawWallTags, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
 import { startRefit } from './racks.ts';
-import { drawTraffic, trafficCounts } from './traffic.ts';
+import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { drawPlant, plantState, stepPlant } from './plant.ts';
@@ -381,4 +381,4 @@ const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);
 function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms());W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms());W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

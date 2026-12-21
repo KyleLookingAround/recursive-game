@@ -904,10 +904,42 @@ RAIL = r"""() => { const r = __rail(), lc = document.getElementById('lc').getBou
   return { rail: r.rail.map(at), shell: r.shell.length ? at(r.shell) : null }; }"""
 
 
+def coupled(carts):
+    """Pairs of run carts drawn nose to tail (a little train): both waiting, or both driving the same way, in one row
+    (or, driving up or down, one column) with less than half a cart's length of floor between them."""
+    bad = []
+    for i, p in enumerate(carts):
+        for q in carts[i + 1:]:
+            if (p[4], p[5]) != (q[4], q[5]):
+                continue  # one parked and one driving, or two passing the other way: not coupled
+            gx = max(p[0], q[0]) - min(p[0] + p[2], q[0] + q[2])
+            gy = max(p[1], q[1]) - min(p[1] + p[3], q[1] + q[3])
+            if (gy < 0 and gx < p[2] / 2) if p[5] == 0 else (gx < 0 and gy < p[3] / 2):
+                bad.append([round(v) for v in p[:2] + q[:2]])
+    return bad
+
+
 async def no_train_inside(browser, saves):
     """The owner (21 Dec 2026): no train and no track inside the lab. With a freight and a commuter train out, nothing
     the railway draws falls inside the building's outline, and no lab view (home with the bench closed and open, every
-    fit page, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all."""
+    fit page, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all. Nor do
+    the run carts make one (round 8: the queue at the grading office read as a little train): with the office full and
+    the queue full, over 40 frames, no two carts are coupled nose to tail, waiting or driving."""
+    async def carts(m):
+        out = []
+        p = await open_page(browser, None, saves[m], False)
+        await p.ev("()=>{const g=__g();for(const x of g.s.st)if(x.built&&x.auto>=1)x.agents+=60}")
+        await p.step(600)
+        if (await p.ev("()=>__traffic()"))['queued'] < 3:
+            out.append(f'no train inside ({m} min): could not fill the queue at the grading office')
+        for f in range(40):
+            await p.step(30)
+            bad = coupled(await p.ev("()=>__carts()"))
+            if bad:
+                out.append(f'no train inside ({m} min, frame {f}): run carts coupled nose to tail at {bad[:3]} (world px)')
+                break
+        await p.ctx.close()
+        return out
     async def one(m, bench):
         out, views = [], 0
         where = f'no train inside ({m} min, bench {"open" if bench else "closed"})'
@@ -937,7 +969,8 @@ async def no_train_inside(browser, saves):
         return out, views
     got = await asyncio.gather(*(one(m, bench) for m in (6, 12, 90, 190, 240) for bench in (False, True)))
     out, views = [o for g in got for o in g[0]], sum(g[1] for g in got)
-    print(f'ui no-train  {views} views ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    out += [o for g in await asyncio.gather(*(carts(m) for m in (90, 190, 240))) for o in g]
+    print(f'ui no-train  {views} views, carts apart ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 

@@ -15,7 +15,7 @@ visible lab or over the room it announces, a room name or plot title under an ov
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
 before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, a wall screen's own words printed over its art, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
-that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
+that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since brief D (21 Dec): `ui no-train` also fails on run carts coupled nose to tail, waiting or driving. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -39,7 +39,8 @@ that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanke
   exists) to each training room, one stream per room sized by its runs, scaled by `dataEff`, so they thin out and stop
   in a drought before the gauge goes red.
 - Run carts: from rooms with agents to the grading office, sized by the room's agent runs. A cart that reaches a full
-  office (`gradingFull`) parks in a queue of up to six in the corridor; the queue moves every 6 s while any room is
+  office (`gradingFull`) parks in one of six spots in the corridor (since brief D, 21 Dec: spread on both sides of the
+  door, a cart's length apart, never nose to tail); one goes in, the longest waiting first, every 6 s while any room is
   full and every 1.2 s once none is; a cart reaching a full queue is turned away and "unjudged" pops (every 5 s at
   most). Carts replace the drone that carried agent runs; the room's verdict pop rides on its next cart.
 - Routes keep to corridors and spines and never cross the machine hall's plot (it sits over the middle corridor).
@@ -599,6 +600,24 @@ player tapped it 39 times. Being stuck, it also kept the badge from every later 
   later ones off the screen with no badge). Shots: `sketches/shots/grad-badge-sorting-bench-1.png` and `-2.png`
   (before and after the one tap), `grad-badge-fab-bench-1.png` and `-2.png`, `grad-badge-sorting-1.png` (bench
   closed: the corridors show it, no badge).
+
+### Brief D 1: the cart queue is no train (21 Dec 2026)
+
+Round 8 finding 3: the run carts waiting at the grading office, 0.52 tiles apart (a cart is 0.43 long), read as a
+little train, and the owner removed trains from inside the lab.
+
+- The six waiting spots (`slotX`, `traffic.ts`) alternate west and east of the office door, 0.9 tiles apart
+  (`SPOT_GAP`): a cart's length of floor or more between any two. The east end of the corridor is a dead end at the
+  machine hall, so nothing drives past the carts parked there.
+- A cart keeps its spot until its turn (the longest waiting goes in first); nobody shuffles up. It drives along the
+  lane to its spot, then pulls over to the office side; leaving, it waits for a gap in the lane, pulls out, and drives
+  to the door.
+- Driving carts keep a parking gap from the one ahead in their lane, round corners and at merges too (`held`; where
+  two would wait for each other, the first goes), so the corridors carry no convoys either.
+- `ui_check` (`ui no-train`): with the office and the queue full on the 90, 190 and 240 minute labs, over 40 frames, it
+  fails on two carts drawn nose to tail (both waiting, or both driving the same way, less than half a cart apart), from
+  a test spy of the carts drawn (`__carts`). Proved to fail with the spots 0.5 tiles apart (all three labs, frame 0).
+- Shots: `docs/playtests/img/briefD-carts.png` (home), `briefD-carts-zoom.png` (zoomed on the door).
 
 ### Round 8 fix 7: Fit with the bench open comes round (21 Dec 2026)
 
