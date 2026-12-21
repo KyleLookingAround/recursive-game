@@ -1197,6 +1197,8 @@ async def weather(browser, saves):
 GRADROW = r"""() => { const b = document.getElementById('gBtn'); if (!b) return null; const r = b.getBoundingClientRect();
   return { box: [r.x, r.y, r.width, r.height].map(Math.round).join(','), dis: b.disabled, t: document.getElementById('gT').textContent,
     d: document.getElementById('gD').textContent, why: document.getElementById('gD').classList.contains('why'), c: document.getElementById('gC').textContent }; }"""
+ROWLOOK = r"""() => { const st = el => { const c = getComputedStyle(el); return { border: c.borderTopColor, bg: c.backgroundColor }; };
+  return { done: st(document.getElementById('gBtn')), buy: st(document.querySelector('#sheet .up:not(.grad)')) }; }"""
 GRADRULE = "(k)=>{const r=__gradInfo(k);return {why:r.why,gives:r.gives,ready:r.ready,can:r.can,done:r.done}}"
 
 
@@ -1234,6 +1236,10 @@ async def grad_row(browser, saves):
         await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
         done = await p.ev(GRADROW)
         if done['box'] != row['box'] or not done['t'].startswith('Graduated'): out.append(f'grad: the graduated row moved or does not say so ({done})')
+        # round 8: a graduated row is a note, not a buy row: no frame, a fill, and no price or words in the price column
+        look = await p.ev(ROWLOOK)
+        if look['done']['border'] == look['buy']['border'] or look['done']['bg'] == look['buy']['bg'] or any(ch.isalnum() or ch == '$' for ch in done['c']):
+            out.append(f"grad: the graduated row still looks like a buy row ({look}, price column {done['c']!r})")
     await p.ctx.close()
     print(f'ui grad row  room {k} ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out

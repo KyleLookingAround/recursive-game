@@ -15,7 +15,7 @@ visible lab or over the room it announces, a room name or plot title under an ov
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
 before the water gauge shows, rain on the roof that is missing in the default view or crosses a room name, a wall screen's own words printed over its art, or when `G.rain` is 0 or missing (or out of step with it) when it is above 0, and heat shimmer or dimmed chillers
-that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since brief D (21 Dec): `ui no-train` also fails on run carts coupled nose to tail, waiting or driving. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
+that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanker`. Since brief D (21 Dec): `ui no-train` also fails on run carts coupled nose to tail, waiting or driving. `ui grad row` fails on a graduated row framed or priced like a buy row. Since founder brief 4 (21 Dec): `evals_office` fails if the home view crosses the road to the evals office, a refresh moves a row of its sheet, nobody carries the fresh set over, or the open plot across the road gets no edge badge (or a tap on it does not show the plot).
 
 ## Status (20 Dec 2026): Round 4 opening pass done
 
@@ -618,6 +618,18 @@ little train, and the owner removed trains from inside the lab.
   fails on two carts drawn nose to tail (both waiting, or both driving the same way, less than half a cart apart), from
   a test spy of the carts drawn (`__carts`). Proved to fail with the spots 0.5 tiles apart (all three labs, frame 0).
 - Shots: `docs/playtests/img/briefD-carts.png` (home), `briefD-carts-zoom.png` (zoomed on the door).
+
+### Brief D 2: a graduated row is a note, not a buy row (21 Dec 2026)
+
+Round 8 finding 6: Mazes' "Graduated … Look inside" row kept the buy row's frame, with "look inside" in the price
+column, so it read as something to buy.
+
+- Once graduated (`updGrad`, `panels.ts`) the row loses its frame and takes the stat boxes' fill (`.up.grad.done`); the
+  price column is empty, or for Mazes a "›" (its sub-lab opens on a tap), and the words say "Tap to look inside." The
+  row keeps its fixed box, so nothing moves.
+- `ui_check` (`ui grad row`): the graduated row's frame and fill differ from a buy row's, and its price column holds no
+  price or words. Fails on the old row (frame and fill the same, "lookinside" in the column).
+- Shot: `docs/playtests/img/briefD-grad-row.png`.
 
 ### Round 8 fix 7: Fit with the bench open comes round (21 Dec 2026)
 
