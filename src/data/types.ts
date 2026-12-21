@@ -44,6 +44,7 @@ export type TriggerLeaf =
   | { on: 'roomsAtTier'; tier: 1 | 2 | 3; gte?: number }
   | { on: 'roomLevel'; room: RoomId; gte?: number }
   | { on: 'roomLoop'; room: TrainingRoom; gte?: number }
+  | { on: 'roomGraduated'; room?: TrainingRoom }
   | { on: 'buildingOpened'; building: string }
   | { on: 'act'; gte?: number }
   | { on: 'audits'; gte?: number }
@@ -66,6 +67,7 @@ export type TriggerLeaf =
   | { on: 'ending'; kind?: EndingKind } // no kind: any ending
   | { on: 'benchMode'; mode: 'pairwise' }
   | { on: 'season'; is: string }
+  | { on: 'weather'; is: 'rain' | 'heat'; gt?: number }
   | { on: 'sinceNote'; note: string; gte?: number }
   | { on: 'cheatLogComplete'; rooms: 'core' }
   | { on: 'universe'; gte?: number }
@@ -219,6 +221,7 @@ export type Effect =
   | { do: 'progress'; room: EffectRoom; mul: number }
   | { do: 'grounding'; add: number; perExpert?: number }
   | { do: 'data'; supplySec: number }
+  | { do: 'tanker'; sec: number }
   | { do: 'heldOut'; room: EffectRoom; refresh?: boolean; leak?: number }
   | { do: 'buff'; stat: BuffStat; mul: number; sec: number; after?: number } // sec 0: rest of the run
   | { do: 'gridBoost'; mw: number; afterSec?: number }

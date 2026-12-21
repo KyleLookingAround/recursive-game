@@ -100,3 +100,7 @@ export function drawBench(dt: number){const[W,H]=dims.b||[0,0];if(!W||!round||!u
   for(const f of flying){const rest=f.dir*W*.16,h=Math.min(1,f.t/.45),eo=1-(1-h)*(1-h),e=Math.max(0,(f.t-.45)/.55)**2,dx=f.dx+(rest-f.dx)*eo+(f.dir*W*1.3-rest)*e,dy=f.dy*(1-eo)+e*18; // settle where the truth can be read, then fly
     c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',on);if(on){stamp(c,W,f.dir,1);verdict(c,f.x,W,H);}c.restore();}}
 $('bhd').onclick=()=>{ui.open=!ui.open;renderBench();save();};
+/** Test hook (window.__test): put one card from room k on the bench, re-rolled until its cheat is `kind` ('' for an honest run). For bench screenshots of each cheat. */
+if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__benchCard(k: number,kind: string,sub=1){let x: BenchItem|null=null;
+  for(let i=0;i<400&&(!x||x.kind!==kind);i++)x=genTask(k,{hack:kind!=='',sub,tamper:kind==='tamper'});if(!x||x.kind!==kind)return false;x.flag=false;x.model=null;
+  ui.open=true;round={mode:'A',items:[x],t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return true;},__benchDecide:decide});

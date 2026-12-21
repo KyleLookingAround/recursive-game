@@ -60,16 +60,16 @@
      ], "default": 0},
 
     {"id": "heatwave", "since": "R1", "act": 2, "label": "weather", "title": "Heatwave",
-     "when": {"all": [{"on": "roomBuilt", "room": "servers"}, {"on": "season", "is": "summer"}]},
-     "body": "The water company is cutting mains pressure for ten minutes. The racks will run hot.",
+     "when": {"all": [{"on": "roomBuilt", "room": "cooling"}, {"on": "weather", "is": "heat", "gt": 0.3}]},
+     "body": "The chillers are struggling in the heat: they are losing up to a third of their water. The racks will run hot until it breaks.",
      "choices": [
-       {"label": "Pay for a tanker", "effects": [{"do": "spend", "incomeSec": 40, "orToast": "Not enough to pay the tanker."}],
+       {"label": "Pay for a tanker", "effects": [{"do": "spend", "incomeSec": 40, "orToast": "Not enough to pay the tanker."}, {"do": "tanker", "sec": 600}],
         "toast": "The tanker is here. The racks stay cool."},
-       {"label": "Slow the racks", "effects": [{"do": "buff", "stat": "mainsWater", "mul": 0.5, "sec": 600}, {"do": "buff", "stat": "compute", "mul": 0.8, "sec": 600}],
-        "toast": "Racks throttled until it cools down."}
+       {"label": "Ride it out", "effects": [],
+        "toast": "The racks run hot until it cools down."}
      ], "default": 1,
      "basis": "IEA data-centre electricity and cooling demand", "source": "https://www.iea.org/reports/energy-and-ai",
-     "comment": "season: an optional weather getter from the Round 4 weather work. Without it, use a seeded 1-in-4 chance."},
+     "comment": "The heat comes from the rules (weather() in src/sim/logic.ts): a heatwave takes up to WEATHER.heatChill of the chillers' water; a tanker cancels that for its seconds."},
     {"id": "datasetOffer", "since": "R1", "act": 2, "label": "offer", "title": "A cheap dataset",
      "when": {"on": "roomBuilt", "room": "data"},
      "body": "A broker offers a huge scraped set for almost nothing. Nobody can say where it came from.",

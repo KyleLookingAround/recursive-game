@@ -75,6 +75,22 @@ Please review the card stack in `src/ui/bench.ts` (`drawCard`, `stamp`, `verdict
 
 `roles(s)` in `src/sim/logic.ts` returns one `{ k, role }` per researcher (k is the training room they were hired into; role is `runs`, `grading`, `redteam`, `evals`, `curating`, `interp`, `mentoring` or `watching`), in a stable order, so person n keeps a role until automation or a new room moves them. `ROLE_INFO[role]` is a short line for a tooltip or the room sheet. `derive(s).roles` has the counts. Please send each person where the job is: runs at their room's desks; grading to the grading office; red-teaming and evals to the room they test (k) with a laptop; curating to the data archive; interpretability to the server room; mentoring between training rooms; watching to the machine hall. A walk happens only when a role changes (motion with a reason). The room sheet could list "8 researchers: 2 on runs, 6 moved on (3 grading, …)".
 
+### R13. Graduation on screen (lab visuals: `src/ui/panels.ts`, `src/ui/rooms.ts`, `src/ui/world.ts`/`campus.ts`)
+
+The rules side of owner idea 6 is in (`GRAD`, `GRAD_INFO`, `graduation(s)`, `canGraduate(s, k)`, `graduate(s, k)` in `src/sim/logic.ts`; spec in `docs/ideas/ROOM-LOOPS.md`). A room graduates at loop depth 10, after 10 calm minutes (no model collapse), with its own runs at least 85% real; only one room before the Machine; it costs `gradCost(k)` (1e10 × 15^k). The player chooses it; the sim never does.
+
+1. Room sheet (training room k): a fixed-height row at the bottom, "Graduate: {what}" with the price, enabled when `graduation(s)[k].can`; when not ready, the same row shows `why` in the dim colour (it says what is missing: depth, honesty, calm minutes, or "only one room graduates before the Machine"). The row's text can use `where` and `gives`. On tap call `graduate(s, k)`; it pushes `{ type: 'graduate', msg: k }`.
+2. The thing that leaves, as a map object, on plots reserved from the start so the fit never jumps (`GRAD_INFO[k].where`): Mazes, a sub-lab inside the room (the zoom, below); Sorting, a conveyor from the data archive to every room (carrying packets only while `dataEff` > 0); Arithmetic, a small proof-checker building by the grading office; Block towers, a crane on the campus; Circuits, a fab outside the campus (on the power lines: it draws `GRAD.fabMW`); Protein folding, a wet lab next to the cooling plant (on the water line: `GRAD.wetL`); Drawing, a studio by the data archive; GPU kernels, the server racks glow orange. `s.grad[k]` is 1 once graduated.
+3. The zoom (Mazes): tapping a graduated Mazes room zooms into a small lab drawn like the player's own (one training room, a bench, two people), with the room's camera move, HUD and bench slots unchanged. Its numbers: `derive(s).sub` = `{ T, rate, up }` (the sub-lab's capability, its real progress per second, and the share flowing up to Mazes). The sub-lab is a single number for now, not a nested `State`; its own bench cards come later.
+4. The `graduated` note fires on the first graduation (content trigger `roomGraduated`).
+
+### R14. Weather from the rules (lab visuals: the weather sketch, `src/ui/world.ts`/`carpark.ts`; answers V2)
+
+`weather(s)` in `src/sim/logic.ts` gives `{ rain, heat, spell, left }` (0..1 each, the spell's number and seconds left); `derive(s)` has `G.rain`, `G.heat`, `G.rainL` (the L/s rain adds to the water supply) and `G.heatLoss` (the share of chiller water a heatwave takes now; 0 while a tanker is on site, `s.tanker` seconds). Game time runs in 10-minute spells (never the first): about 3 in 10 rain, about 1 in 8 a heatwave, swelling and fading inside the spell, from the lab's own weather seed (`s.wseed`), so the same save has the same sky.
+
+1. Rain: draw it while `G.rain > 0`, as hard as `G.rain`; the water gauge rises by `G.rainL` at the same moment (that is the reason it falls). Puddles or a darker lawn are welcome; the cooling plant's tanks could fill.
+2. Heat: a heat shimmer over the campus and the chillers working hard while `G.heat > 0`; while `G.heatLoss > 0` the chillers' water halo dims by that share. The heatwave event (`content/events.json`) now fires on `{on: 'weather', is: 'heat', gt: 0.3}` once the cooling plant exists; "Pay for a tanker" sets `s.tanker = 600`, so a water truck parked at the cooling plant for that long is motion with a reason.
+
 ## Done: big numbers (architecture decision 4)
 
 Findings that started it (seed 1, casual kept playing after the ending): capability 1e33 at the ending, 1e258 at 300 min, money Infinity at 301 min. Machines and era buildings compounded the very rate that paid for the next one.
@@ -91,5 +107,7 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 
 ## Next
 
-- **E4 (lean build) is not cheap.** Raising era buys alone does not get there: fabs ×3 money passes seeds 1 and 3 (active ending 218 → 215) but seed 2 stays at 4.6% (lean 227 vs full 219), because on seed 2 the full shopper reaches the Machine *later* than the lean one (153 vs 150 min): researchers, desks, curators and the break room cost more than they return before the Machine. The fix is pre-Machine value for those purchases, then re-run `04-lean-build.json` and add it to `GUARDS` in test.py.
+- E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.
+- Sorting's bench: the older cheats are drawn plain while honest runs use the loop style, a tell by style. Draw half the honest runs plain, as Circuits does.
+- The sim's shoppers never graduate a room. A graduation scenario (and whether the shoppers should) is next, once the map shows it.
 - Past the ending the frequent shoppers buy far more (the sim's shopper buys at most 150 things per visit), so active reaches 1e1348 by 600 min while casual is at 1e334. If "keep going" gets content (universes, lessons), tune `pastSlow()` against it.

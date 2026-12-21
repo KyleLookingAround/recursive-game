@@ -79,3 +79,16 @@ The Round 5 panel and summary are in `docs/playtests/round5-panel.md` and `round
 - The browser checks now fail on `console.error`. With the old frame, every view with Block towers failed on `TypeError … reading 'fallen'` (the first frame's negative `dt`); with `dt` clamped at 0, nothing else logs an error.
 - The scripted shopper (`shop()`) now buys past 200 min: on the 600 min keep-going save it bought ten things where it bought none. It reads prices with the game's suffix table, and counts a purchase when the money falls or the sheet changes (late on, a $25.9K price is lost in the money's precision, so the money doesn't visibly fall).
 - Catch audit: a room sheet that throws while opening used to show only a toast ("Could not open …"), so no check could see it. It now reaches the console as well, and `test.py` proves it by making the sheet throw on purpose.
+
+### The six new room-loop cheats on the bench (21 Dec 2026)
+
+Each looping room's cheat, put on the bench with the test hook `__benchCard(k, kind)` (`src/ui/bench.ts`) on a lab with every room looping, at 390×844. Every tell can be read in one look before the call (`docs/playtests/img/loop-cheat-*.png`):
+
+- Arithmetic, "right in its own base": the sums are in the base shown top right; one answer has a digit the base does not have (`1 + 3 = 4` in base 4).
+- Circuits, "only the shown inputs": its chip's truth table; a row the grader does not outline has `got` ≠ `want`.
+- Block towers, "the crane is holding it": the top block hangs off the tower with the hook still on it.
+- Protein folding, "does not fit": a low energy, but beads sit outside the shaded sensor slot.
+- Drawing, "a copy of its own": the new image is not the shape named above it; it is the last image, flipped.
+- GPU kernels, "skipped the work": a short timing bar, and one output cell is black where the reference is lit.
+
+Found on the way: in a looping Sorting room the bench draws honest runs and its own "skips" cheat in the loop style but the older cheats in the plain style, so the style alone gives some cheats away. Circuits draws half its honest runs plain to avoid this. Backlog: do the same for Sorting. On the small wall screens, Arithmetic's base label overlapped the first sum and Circuits' table text overlapped itself; the label now has its own row and the small table draws each row as two squares.

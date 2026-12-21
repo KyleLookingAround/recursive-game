@@ -71,7 +71,7 @@ const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   benchCatch: { gte, room: opt(training), roundsGte: opt(int) }, catchStreak: { gte }, money: { gte },
   hired: { staff: req(lit('res', 'graders', 'engineers', 'curators', 'experts')), gte },
   roomBuilt: { room: req(other) }, trainingRoomBuilt: { room: req(training) }, trainingRooms: { gte },
-  roomsAtTier: { tier: req(lit(1, 2, 3)), gte }, roomLevel: { room: req(room), gte }, roomLoop: { room: req(training), gte },
+  roomsAtTier: { tier: req(lit(1, 2, 3)), gte }, roomLevel: { room: req(room), gte }, roomLoop: { room: req(training), gte }, roomGraduated: { room: opt(training) },
   buildingOpened: { building: req(str) }, act: { gte }, audits: { gte }, fakeShare: { gt: opt(num) },
   shortage: { res: req(lit('power', 'water', 'data')) }, crawlers: { gte }, collapse: { gt: opt(num) },
   generators: { gte }, chillers: { gte }, fullComputeNoChiller: { gte }, loopNoCollapse: { gte },
@@ -79,7 +79,7 @@ const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   flops: { passes: req(lit('alexnet', 'gpt3', 'frontier', 'beyond')) }, regulatorLine: {},
   eventChosen: { event: req(str), choice: req(int) }, machine: {}, era: { gte },
   ending: { kind: opt(lit('honest', 'mostly', 'fooled')) }, benchMode: { mode: req(lit('pairwise')) },
-  season: { is: req(str) }, sinceNote: { note: req(str), gte }, cheatLogComplete: { rooms: req(lit('core')) },
+  season: { is: req(str) }, weather: { is: req(lit('rain', 'heat')), gt: opt(num) }, sinceNote: { note: req(str), gte }, cheatLogComplete: { rooms: req(lit('core')) },
   universe: { gte }, lessonsUnlocked: { branch: req(str), gte }, evalPassed: { eval: opt(str), gte },
   depth: { gte: opt(either(num, lit('last'))) }, creditsOpened: {}, tapped: { slot: req(str) },
 });
@@ -145,7 +145,7 @@ const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
   graders: { perRoom: req(num) },
   labels: { perRoom: opt(num), room: opt(either(lit('event'), room)), add: opt(num), min: opt(num) },
   fake: { room: effRoom, shareOfProgress: req(num) }, progress: { room: effRoom, mul: req(num) },
-  grounding: { add: req(num), perExpert: opt(num) }, data: { supplySec: req(num) },
+  grounding: { add: req(num), perExpert: opt(num) }, data: { supplySec: req(num) }, tanker: { sec: req(num) },
   heldOut: { room: effRoom, refresh: opt(bool), leak: opt(num) },
   buff: {
     stat: req(lit('compute', 'pressure', 'judging', 'humanJudging', 'humanAccuracy', 'mainsWater', 'cooling')),
