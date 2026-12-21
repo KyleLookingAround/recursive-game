@@ -257,7 +257,7 @@ export const loopOf = (k: number, key: keyof RoomLoop): number => ROOM_DEFS[k].l
 export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? Math.min(LOOP.max, Math.floor(x.T.add(1).log10() / 2) + 1) : 0; }
 /**
  * Graduation (owner idea 6, docs/ideas/ROOM-LOOPS.md): a mature loop leaves its room and becomes a thing of its own.
- * A room can graduate at loop depth LOOP.max, after ten minutes with no model collapse, with its own runs at least
+ * A room can graduate at loop depth LOOP.max (or its own `grad.depth`), after ten minutes with no model collapse, with its own runs at least
  * GRAD.honesty real (D.f): a dishonest loop games its own test, so nobody outside trusts what it built. The player
  * chooses it (graduate(), priced like a room build), and before the Machine only one room may graduate.
  * A graduated room keeps its loop's benefit at full depth, stops adding loop pressure in the room, and the cost moves
@@ -281,12 +281,15 @@ export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; 
 /** The construction crew's discount (Block towers graduated). */
 export const crew = (s: State) => gradDone(s, 'crew') ? 1 - GRAD.crew : 1;
 export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, k);
+/** The loop depth room k graduates at: LOOP.max, or its own `grad.depth` (Code repair, built after the Machine, would
+ *  otherwise leave only at the ending: round 7, finding 7). */
+export const gradDepth = (k: number) => ROOM_DEFS[k].grad?.depth ?? LOOP.max;
 /** Each training room's graduation: done, open to the player now (can), and if not, why not. */
 export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string }[] {
   const before = !s.machine && (s.grad || []).some(g => g);
   return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad;
     const why = done ? 'graduated' : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
-      : G.loops[k] < LOOP.max ? 'its loop is at depth ' + G.loops[k] + ' of ' + LOOP.max
+      : G.loops[k] < gradDepth(k) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k)
       : !d || d.f < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.f : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
       : calm < GRAD.calm ? 'the lab collapsed ' + Math.floor(calm / 60) + ' min ago (needs ' + GRAD.calm / 60 + ' calm minutes)'
       : before ? 'only one room graduates before the Machine' : '';

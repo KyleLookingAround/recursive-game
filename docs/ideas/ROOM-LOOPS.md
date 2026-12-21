@@ -62,7 +62,7 @@ world, and the room becomes the doorway to a level below.
 | GPU kernels | the rewritten kernels become part of the server halls | the server room's racks glow orange | every rack runs the new kernels: agents use less compute |
 | Code repair | its test writer becomes a CI service for the whole lab | a CI booth on the west lawn beside the room, its lights going green | +15% judging strength in every room; a test that checks itself adds 5% pressure in every room |
 
-**When.** A room graduates at loop depth 10 (`LOOP.max`), once it has not collapsed for the last 10 minutes and its
+**When.** A room graduates at loop depth 10 (`LOOP.max`; a room's own `grad.depth` can lower it: Code repair, built after the Machine, graduates at 6, about 20 minutes before the ending for a casual player instead of at it, round 7 finding 7), once it has not collapsed for the last 10 minutes and its
 honesty (the share of its own real progress, `D.f`) is at least 0.85. A dishonest loop cannot graduate: what it built
 games its own test, so nobody outside trusts it. Graduation is the player's choice (a button on the room sheet, with
 a price that scales like a room build), never automatic. At most one room graduates per run before the Machine, so

@@ -343,6 +343,7 @@ export interface RoomGrad {
   where: string; // where it stands on the map
   gives: string; // what it does
   say: string; // the toast when it arrives
+  depth?: number; // the loop depth it graduates at (default LOOP.max): lower for a room built so late it would leave only at the ending
 }
 /** A training room. Its place in the list is its place in the build order (and its costs grow with it). */
 export interface TrainingRoomDef extends Item {
