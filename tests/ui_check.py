@@ -1735,6 +1735,33 @@ ENDING_BOX = r"""() => { const m = document.getElementById('modal'), sh = docume
     leak: leak ? clear(leak) : null, honest: honest ? clear(honest) : null, keep: on(box(document.getElementById('mOk'))), newU: on(box(document.getElementById('newU'))), keepText: document.getElementById('mOk')?.textContent || '', toast: up ? t.textContent : '' }; }"""
 
 
+async def sheet_top(browser, saves):
+    """Round 9b: a sheet opened at the last one's scroll, past its own title. Every newly opened sheet starts at its top,
+    after a close or in place of an open one; a sheet drawn again in place (a purchase) keeps its scroll and height."""
+    out = []
+    p = await open_page(browser, None, saves[190], False)
+    at = "()=>{const sh=document.getElementById('sheet');return [Math.round(sh.scrollTop),Math.round(sh.getBoundingClientRect().height),sh.scrollHeight-sh.clientHeight,sh.querySelector('h2').textContent]}"
+    down = "()=>{const sh=document.getElementById('sheet');sh.scrollTop=1e5;return sh.scrollTop}"
+    async def scrolled(room):
+        await p.ev("(r)=>{closeSheet();openRoom(r)}", room); await p.step(5)
+        if await p.ev(down) < 40: out.append(f'sheet top: the {room} sheet is too short to scroll (the check needs one that does)')
+    for name, js in (('grading office, after a close', "closeSheet();openRoom('grading')"), ('grading office, over an open sheet', "openRoom('grading')"),
+                     ('menu', "closeSheet();document.getElementById('brand').click()"), ('stats, from the office', "openRoom('office');document.getElementById('sheet').scrollTop=1e5;document.getElementById('statsBtn').click()")):
+        await scrolled('evals'); await p.ev("()=>{" + js + "}"); await p.step(5)
+        g = await p.ev(at)
+        if g[0]: out.append(f'sheet top: {name}: "{g[3]}" opens scrolled by {g[0]} px')
+    await p.ev("()=>{closeSheet();__g().s.c=__g().s.c.mul(0).add(1e15);openRoom('grading')}"); await p.step(5)
+    await p.page.set_viewport_size({'width': 390, 'height': 500}); await p.ev("()=>{closeSheet();openRoom('grading')}"); await p.step(5)
+    await p.ev(down); a = await p.ev(at)
+    bought = await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up:not([disabled])')].pop();if(!b)return false;b.click();return true}"); await p.step(5)
+    b = await p.ev(at)
+    if not bought or a[0] < 40: out.append(f'sheet top: nothing to buy, or no scroll, for the redraw check ({bought}, {a})')
+    elif b[:2] != a[:2]: out.append(f'sheet top: a purchase moved its sheet (scroll, height) {a[:2]} -> {b[:2]}')
+    await p.ctx.close()
+    print('ui sheet top ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def ending_opens(browser, saves):
     """Round 9b, must-fix 1: the ending opened 201 px tall over 530 to 605 px of text, because it took over the short
     Omega sheet's height; the leak line and both buttons were below the fold. The rules reach Omega here (never
@@ -2071,7 +2098,7 @@ async def run(browser, url=None, first=(), checks=True):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, ending_opens, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):

@@ -28,9 +28,9 @@ export function setMcb(v: (() => void) | null){mcb=v;}
 
 // A sheet keeps the height it opened with while it stays open (new rows scroll inside it), so its header never moves.
 // Another sheet taking its place is a new one, with its own height (round 9b: the ending opened as tall as the short
-// Omega sheet it replaced, its buttons below the fold). Only a room, training room or plot is ever drawn again in place.
+// Omega sheet it replaced, its buttons below the fold), and opens at its top, not at the last sheet's scroll. Only a room, training room or plot is ever drawn again in place.
 export let shownAt=0,shownKey='';export function show(h: string){const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;
-  if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again)sh.style.height=sh.offsetHeight+'px';}
+  if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again){sh.style.height=sh.offsetHeight+'px';sh.scrollTop=0;}}
 export function closeSheet(){$('modal').classList.remove('show');$('sheet').style.height='';sheet=null;}
 export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
 export function upRow(key: string){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
