@@ -30,6 +30,9 @@ SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing
 # the sprint shows one graduation at a time (founder brief 5 of 21 Dec, 12:11): these profiles never graduate two rooms
 # within GRAD_GAP game seconds of each other, on any seed
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 180
+# the sprint after the Machine has room for what it shows (docs/ideas/GROWTH.md; founder review 2026-12-21-1720, H1): for these
+# profiles era 1 comes this many minutes after the Machine, on every seed. An act that goes in before the Machine moves it.
+ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (50, 70)
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes']
 
@@ -80,7 +83,7 @@ def balance(workers=None):
     targets = {}
     for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
         targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
-    # the acts table: when Acts I to III end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
+    # the acts table: when Acts I to IV end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
     acts_table = doc.split('<!-- acts: start -->')[1].split('<!-- acts: end -->')[0]
     act_names = [c.strip() for c in acts_table.strip().splitlines()[0].strip('|').split('|')][2:]
     act_want = {}
@@ -139,6 +142,23 @@ def balance(workers=None):
     out.append(f'graduations at least {GRAD_GAP // 60} min apart (casual, active): ' + ('ok' if not spaced else
                f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
     ok &= not spaced
+    # era 1 after the Machine: every profile's minutes are printed, ERA_GAPS' are held to ERA_GAP
+    gaps, wide = [], []
+    for prof in profiles:
+        row = []
+        for seed in seeds:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            t = json.loads(p.stdout)['table']
+            gap = None if t['machineAt'] is None or not t['eras'] else (t['eras'][0] - t['machineAt']) / 60
+            row.append('-' if gap is None else f'{gap:.0f}')
+            if prof in ERA_GAPS and (gap is None or not ERA_GAP[0] <= gap <= ERA_GAP[1]):
+                wide.append(f'{prof} {seed}: {row[-1]} min')
+        gaps.append(f"{prof} {'/'.join(row)}")
+    out.append(f"era 1 comes, in minutes after the Machine: {', '.join(gaps)}; {ERA_GAP[0]} to {ERA_GAP[1]} for {', '.join(ERA_GAPS)}: "
+               + ('ok' if not wide else 'FAIL, ' + ', '.join(wide)))
+    ok &= not wide
     for seed in (1, 2, 3):
         rv = res[('reveals', seed)]
         out.append(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
