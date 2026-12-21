@@ -21,8 +21,8 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | idle | 1 | 220 | 291 | honest |
 | idle | 2 | 240 | 308 | honest |
 | idle | 3 | 220 | 290 | honest |
-| casual | 1 | 200 | 265 | honest |
-| casual | 2 | 200 | 265 | honest |
+| casual | 1 | 200 | 266 | honest |
+| casual | 2 | 200 | 266 | honest |
 | casual | 3 | 190 | 256 | honest |
 | active | 1 | 157 | 213 | honest |
 | active | 2 | 157 | 213 | honest |
@@ -40,12 +40,14 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | Profile | Plays like |
 |---|---|
 | idle | Checks in every 20 minutes, never grades. |
-| casual | Shops every 10 minutes, then grades for a minute at 70%. |
-| active | Shops every 30 seconds and grades all the time at 80%. |
-| cheater | Shops every 5 minutes and spams Crunch. Should end "fooled". |
-| careless | Shops every minute and taps the bench without looking (right half the time). Must not end "honest". |
+| casual | Shops every 10 minutes, then grades for a minute at 70%. Graduates rooms. |
+| active | Shops every 30 seconds and grades all the time at 80%. Graduates rooms. |
+| cheater | Shops every 5 minutes and spams Crunch. Graduates rooms. Should end "fooled". |
+| careless | Shops every minute and taps the bench without looking (right half the time). Graduates rooms. Must not end "honest". |
 
 All profiles grade for the first 4 minutes, as the intro asks.
+
+**Graduation** (`graduateShop()` in `src/sim/sim.ts`): casual, active, the cheater and the careless player graduate every room they can, lowest first, at the start of each shopping visit, before the shopper spends, but never while the Machine is ready or being saved for, and never out of the price of the next training room once its plot is open. The cheater takes any boost going and the careless player taps whatever is offered; after the Machine their rooms' runs are real enough (85%) to graduate, and both still end fooled. Idle stays the baseline that never graduates: it buys only what the shop list offers and never opens a room's sheet, where graduation is. `test.py --sims` prints every profile's graduation times under its pacing row; `node src/sim/sim.ts` prints them as `grads k@min`, and `--reveals` lists them.
 
 The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
 
@@ -101,3 +103,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Tiredness from passed cheats is a spell, not a blink (round 6, finding 6): each passed cheat adds 1 to a strain that fades a point every 40 s; at 5 the team is tired for 60 s (24 s with the break room) and the strain starts again (`TIRED`, `strain()`). Before, each pass added 8 s, so the tired state flipped on and off every few seconds. An 80% grader shopping every minute (seed 1, 20 to 60 min, break room built): 19 spells of 23 s instead of 125 of 3 s, tired 30% of the time either way. Endings: idle seed 1 301 → 291, active seed 3 210 → 205, the rest within a minute; Machines unchanged.
 - Code repair, the ninth training room (founder brief 5, 21 Dec): its plot opens once GPU kernels is built, in a new row south of the lab, and costs $8.19T (`BUILD(8)`). The Machine now needs 7 looping rooms (`MACHINE_NEED`, was 6), so the eighth room has to loop too; Code repair itself is not needed, and the sims build it about 10 minutes after the Machine (a player sees "build Code repair" as the next goal first). Its loop writes its own tests (+2% agent speed in its room, +5% pressure per depth); graduated, the CI booth gives +15% judging strength in every room and +5% pressure in every room. Machine +0 to +20 min (casual 190 → 200, active 143 → 157, idle seed 2 220 → 240), ending −1 to +5 min. The first era now comes 26 to 35 minutes after the Machine (was 30 to 45).
 - Abstraction, the tenth training room (founder brief 6, 21 Dec): real ARC-AGI-1 puzzles (`content/arc.json`). Its plot opens once Code repair is built, beside it in the seventh row, and costs $328T (`BUILD(9)`); nothing new gates the Machine (`MACHINE_NEED` stays 7), so it arrives after the Machine and after Code repair: casual builds it at 230 min (Code repair 210), loops at 250 and ends at loop depth 8; active 184, 193, depth 10; idle 260. Its loop invents its own puzzles: +0.5% progress per judged run in every room and +6% pressure in Abstraction per depth; graduated (depth 6), a puzzle board gives +10% progress per judged run in every room and +5% pressure in every room. Machines unchanged; endings −1 min for most profiles (one more looping room: `G.transfer`), idle seed 2 +3 (305 → 308).
+- The sims graduate rooms (founder brief 2 of 21 Dec, 12:11): casual, active, the cheater and the careless player graduate each room once they can afford it, after builds and the Machine (`graduateShop()`); idle never does. No room reaches its graduation depth before the Machine, so every graduation comes after it, in a burst: casual seed 1 graduates Mazes at 240 min, then Sorting, Arithmetic, Block towers and Code repair at the 250 visit and Circuits, Protein folding, Drawing and Abstraction at 260 (GPU kernels never, ending 266); active seed 1 graduates ten rooms from 191 to 213 min, most of them under three minutes apart. The cheater graduates from 220 to 245 min and the careless player from 205 to 229, both still fooled. Machines unchanged; endings casual seeds 1 and 2 +1 min (265 → 266: the graduations spend money the eras would have used, and pay back too late), every other row unchanged.
