@@ -10,7 +10,7 @@
             each generation past 6 adds a pip on top (up to four), and the room label says the number.
    The rack grid is ui.html's: up to 24 racks, 8 per row, 15 px apart, 20 px rows, 11×16 px each. */
 import { COL } from './colours.ts';
-import { FONT, alpha } from './paint.ts';
+import { FONT, LABEL, alpha } from './paint.ts';
 import { LAY, TS } from './layout.ts';
 
 export interface RackState {
@@ -118,11 +118,16 @@ export function drawServerRoomLive(c: CanvasRenderingContext2D, st: RackState, t
   }
 }
 
-/* Generation tag after the room name ("server room · gen 4"), drawn where wall() puts the label. */
-export function drawGenTag(c: CanvasRenderingContext2D, gen: number): void {
-  const r = LAY.servers, X = r.x * TS, Y = r.y * TS, H = r.h * TS;
-  c.font = FONT.label; const w = c.measureText('server room').width;
-  c.font = FONT.small; c.fillStyle = tierOf(gen) === 6 ? COL.or2 : COL.dim; c.fillText('· gen ' + (gen | 0), X + 4 + w + 4, Y + H - 4);
+/* Generation tag after the room name ("server room · gen 4"), on the name's dark tag (rooms.ts drawNames); `room` is
+   the width left after the name, and the tag drops to its base size, then its dot, to fit in it. */
+export function drawGenTag(c: CanvasRenderingContext2D, gen: number, room: number): void {
+  const r = LAY.servers, X = r.x * TS, Y = r.y * TS, H = r.h * TS, k = LABEL.k, h = 11 * k;
+  c.font = LABEL.name; const x = X + 4 + c.measureText('server room').width + 4 * k;
+  let t = '· gen ' + (gen | 0); c.font = LABEL.tag;
+  if (c.measureText(t).width > room) { c.font = FONT.small; if (c.measureText(t).width > room) t = 'gen ' + (gen | 0); }
+  const w = c.measureText(t).width;
+  c.fillStyle = alpha('void', 0.75); c.fillRect(x - 4 * k + 1, Y + H - 1.5 - h, w + 4 * k + 2, h);
+  c.fillStyle = tierOf(gen) === 6 ? COL.or2 : COL.dim; c.fillText(t, x, Y + H - 4);
 }
 
 /* The racks as the lab shows them. gen lags the purchase: newer GPUs arrive by truck, and the refit sweeps

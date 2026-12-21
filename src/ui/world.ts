@@ -6,7 +6,7 @@ import { renderBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { alpha } from './paint.ts';
+import { LABEL, alpha, setLabelScale } from './paint.ts';
 import { LAY, SPINE, TS, roomName, visibleRooms } from './layout.ts';
 import type { Visible } from './layout.ts';
 import { buzz, toast } from './modals.ts';
@@ -17,7 +17,7 @@ import { CarPark } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
-import { buildFx, drawBuildFx, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
+import { buildFx, drawBuildFx, drawNames, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
 import { startRefit } from './racks.ts';
 import { drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
@@ -88,7 +88,7 @@ export function setBenchCover(v: number){benchCover=v;}
    the note line and the Crunch and bank chips at the top, the map bar (the zoom pill, the first hint and the bench
    button) and the open bench at the bottom. Its scale fits the lab's open columns to the screen's width, so the early lab (two columns) is
    drawn large, and it zooms out once, smoothly, when a plot opens in the third column; plots in columns already shown
-   never rescale it. It shows the lab from its top row down, and pans only to bring a new plot or a room being built
+   never rescale it. Room names and plot titles grow as it zooms out, so they stay readable (`setLabelScale`). It shows the lab from its top row down, and pans only to bring a new plot or a room being built
    into the free part of the window. Hint toasts sit at the edge of the visible lab away from the room that is
    announcing something (being built, or its screen glowing after a level or an automation). */
 export let autoY=0,focus: string | null=null;
@@ -116,7 +116,7 @@ let keep: string | null=null;
    room the camera was pointed at in the free part of the window if it can. */
 function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number){const f=free;
   const ok=(y: number,k: string | null)=>{
-    for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11:(r.y+r.h)*TS-1,z=v.site?22:11,p1=(e-y)*ts+f.top,p0=p1-z*ts;
+    const lk=LABEL.k;for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11*lk:(r.y+r.h)*TS-1,z=(v.site?22:11)*lk,p1=(e-y)*ts+f.top,p0=p1-z*ts;
       if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar)return false;}
     if(k){const r=LAY[k];if(r.y*TS<y||((r.y+r.h)*TS-y)*ts+f.top>f.bottom)return false;}return true;};
   for(const k of [keep,null])for(let d=0;d<=lo-hi;d+=2){if(y-d>=hi&&ok(y-d,k))return y-d;if(y+d<=lo&&ok(y+d,k))return y+d;}
@@ -146,12 +146,12 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
   else{const ts=fitScale(V,W),ch=fh/ts,[sa,sb]=openSpan(V);if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
-    cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;
+    cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s); // names stay readable as it zooms out
     const lo=b3*TS-ch,hi=b1*TS;
     if(lo<=hi)autoY=hi; // it all fits: the lab hangs from its top row, so the bench opens over empty map
     else{if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>autoY+ch)autoY=y1-ch;if(y0<autoY)autoY=y0;keep=focus;}
       autoY=clamp(autoY,hi,lo);
-      autoY=clearOfOverlays(V,autoY,hi,lo,ts);}
+      autoY=clearOfOverlays(V,autoY,hi-1.5*TS,lo,ts);} // it may hang the lab a little lower rather than lift its top row under the chips
     focus=null;
     const tx=((sa+sb)/2)*TS-W/2/cam.s,ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;
     cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
@@ -180,7 +180,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       const lvl=occ[id]?1:(k>=0&&s.st[k].auto>=1)||id==='servers'||id==='power'||id==='cooling'||id==='hall'?.55:1-night*.85;
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
   drawTraffic(c);
-  drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));drawGradFx(c);
+  drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
+  drawNames(c,V);drawGradFx(c);
   c.restore();
   drawRain(c,G,dt,CW,CH,cam,view);drawHeatCast(c,G,CW,CH); // over everything, rain fainter over the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);

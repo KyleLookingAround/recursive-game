@@ -40,7 +40,8 @@ export function drawRobots(c: CanvasRenderingContext2D, id: string, st: AgentSta
   for (let i = 0; i < n; i++) drawRobotDesk(c, robotSpotX(id, i), robotSpotY(id, i), i < st.working, i, t);
   if (st.more) {
     c.font = FONT.tiny; c.fillStyle = COL.dim; c.textAlign = 'right';
-    c.fillText(st.more, robotSpotX(id, 3) - 5, robotSpotY(id, 4) - 2); c.textAlign = 'left';
+    // beside the top row, above the room name's tag (rooms.ts drawNames), which grows when the lab is three columns wide
+    c.fillText(st.more, robotSpotX(id, 3) - 5, robotSpotY(id, 0) - 4); c.textAlign = 'left';
   }
 }
 
