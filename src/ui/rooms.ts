@@ -44,10 +44,18 @@ export function wall(c: Ctx,r: Plot,id: string,lit: boolean){const X=r.x*TS,Y=r.
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
-  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,H=r.h*TS,t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
+  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
     c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=MU;c.fillText(t,X+4,Y+H-4);
     if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);
+/** The level and screen tags on the wall above each training room's screen, drawn after the people: in a room whose
+   door is at the top (Code repair) researchers walk through them (Round 7: one stood on "own tests · d10"). */
+export function drawWallTags(c: Ctx,V: Visible[]){for(const v of V){const k=siteK(v.id);if(v.site||k<0)continue;
+  const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,sx=X+8,sy=Y+6,sw=W-16,d=sd(k)!,m=mon[k];
+  {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle=COL.screen;c.fillRect(sx+2,sy-5,tw,7.5);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+.5);
+    // the screen's own words (Mazes' "self-made · d4") on a tag of their own at the screen's other corner, off its art (Round 6)
+    const g=m.x&&SCREEN[k].tag?SCREEN[k].tag!(m.x):'';if(g){const gw=c.measureText(g).width+5;c.fillStyle=COL.screen;c.fillRect(sx+sw-2-gw,sy-5,gw,7.5);c.fillStyle=OR2;c.textAlign='right';c.fillText(g,sx+sw-4.5,sy+.5);c.textAlign='left';}}}}
+
 /** The grading office is glass: a pale pane on every wall, steel posts each tile, and a thin glint along the inside. */
 function glassFrame(c: Ctx,X: number,Y: number,W: number,H: number,dx: number,top: boolean){
   c.strokeStyle=alpha('white',.16);c.lineWidth=.6;c.strokeRect(X+2,Y+2,W-4,H-4);
@@ -62,9 +70,6 @@ export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number)
     if(m.t>=1&&m.x.hack){c.fillStyle=BAD;c.font='700 6.5px "JetBrains Mono",monospace';c.textAlign='right';c.fillText('HACK',sx+sw-3,sy+sh-3);c.textAlign='left';}}
   // automation lights + level
   ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:COL.track;c.fillRect(X+W-30+i*9,Y+TS*2.25,7,5);});
-  {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle=COL.screen;c.fillRect(sx+2,sy-5,tw,7.5);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+.5);
-    // the screen's own words (Mazes' "self-made · d4") on a tag of their own at the screen's other corner, off its art (Round 6)
-    const g=m.x&&SCREEN[k].tag?SCREEN[k].tag!(m.x):'';if(g){const gw=c.measureText(g).width+5;c.fillStyle=COL.screen;c.fillRect(sx+sw-2-gw,sy-5,gw,7.5);c.fillStyle=OR2;c.textAlign='right';c.fillText(g,sx+sw-4.5,sy+.5);c.textAlign='left';}}
   // skill bar under the screen
   c.fillStyle=COL.track;c.fillRect(sx,sy+sh+2,sw,2);c.fillStyle=OR;c.fillRect(sx,sy+sh+2,sw*d.skill,2);
   const sp=spotsOf(siteId(k));sp.forEach((p,i)=>desk(c,p[0]*TS,p[1]*TS,i<x.res,false));
@@ -87,7 +92,7 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
   if(v.site){c.setLineDash([4,4]);c.strokeStyle=s.c.gte(siteCost(id))?OR:COL.rule;c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
-    const lk=LABEL.k;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
+    const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const k=siteK(id);wall(c,r,id,k>=0&&mon[k].flash>0);
   if(k>=0){drawTraining(c,r,k,now,G.computeRatio);return;}
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}

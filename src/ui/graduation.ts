@@ -39,6 +39,7 @@ export const GPLOT: Record<GradKind, Plot> = {
 };
 /** Room k's graduated thing's plot (none for a room that can't graduate). */
 const plotOf = (k: number) => { const g = ROOM_DEFS[k].grad; return g ? GPLOT[g.kind] : null; };
+export const gradPlot = plotOf;
 /** The room that graduates into this kind, if it is built into the room list and its thing stands. */
 const K = GRAD_K, up = (kind: GradKind) => K[kind] >= 0 && !!shown[K[kind]];
 const ARC = 1.2, BUILD = 1.2; // seconds: the spark's flight, then the build
@@ -46,18 +47,20 @@ const ARC = 1.2, BUILD = 1.2; // seconds: the spark's flight, then the build
 /* ---- which rooms have graduated, and the show when one does ---- */
 const shown = new Uint8Array(NS); // 1 once the thing stands on its plot
 const fx = new Float32Array(NS).fill(-1); // seconds into the show, or -1
+/** 1 for a room that graduated while the lab was open, until the player has seen what it built (world.ts clears it). */
+export const freshGrad = new Uint8Array(NS);
 let seenS: State | null = null;
 /** Follow s.grad: a room that graduates while the lab is open gets the show; a loaded save just stands. */
 export function stepGrad(dt: number) {
   const g = s.grad || []; drawn.fill(0);
-  if (seenS !== s) { seenS = s; for (let k = 0; k < NS; k++) { shown[k] = g[k] ? 1 : 0; fx[k] = -1; } return; }
+  if (seenS !== s) { seenS = s; for (let k = 0; k < NS; k++) { shown[k] = g[k] ? 1 : 0; fx[k] = -1; freshGrad[k] = 0; } return; }
   for (let k = 0; k < NS; k++) {
     if (g[k] && !shown[k] && fx[k] < 0) { fx[k] = 0; mon[k].flash = 2; }
-    if (!g[k]) { shown[k] = 0; fx[k] = -1; continue; }
+    if (!g[k]) { shown[k] = 0; fx[k] = -1; freshGrad[k] = 0; continue; }
     if (fx[k] >= 0) {
       const was = fx[k]; fx[k] += dt;
       if (was < ARC && fx[k] >= ARC) shown[k] = 1;
-      if (fx[k] >= ARC + BUILD) { fx[k] = -1; const p = plotOf(k)!; pop(p.x + p.w / 2, p.y + Math.min(p.h, 2) / 2, 'graduated', COL.or2); toast(ROOM_DEFS[k].grad!.say, false, 5200); }
+      if (fx[k] >= ARC + BUILD) { fx[k] = -1; freshGrad[k] = 1; const p = plotOf(k)!; pop(p.x + p.w / 2, p.y + Math.min(p.h, 2) / 2, 'graduated', COL.or2); toast(ROOM_DEFS[k].grad!.say, false, 5200); }
     }
   }
 }

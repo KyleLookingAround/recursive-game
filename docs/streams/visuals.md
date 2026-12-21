@@ -10,7 +10,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
-toast, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
+toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint, a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, a room's graduated building off the screen with no badge to it, a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
 visible lab or over the room it announces, a room name or plot title under an overlay (an opaque backing may hide one
 whole, never cut it) on the fresh, 6, 12, 18, 90 and 200 minute labs, the bank chip shown while the bank is empty or holds only a leftover, early room names under 11 px on screen (the 12
 minute lab is three columns wide now: its names grow, see below), "unjudged" past the map window, rain drawn
@@ -491,6 +491,75 @@ that checks itself reads `abs(4) == abs(4)`. The wall screen `tests` lights the 
 and keeps the last nine runs as columns of green and red, tag `own tests · dN`. Graduated, a CI booth stands on the
 west lawn beside the room, twelve lights going green at the judged rate, now and then amber. Screens:
 `docs/playtests/img/code-*.png`.
+
+### Round 7 fix 1: the frontier stays in view (21 Dec 2026)
+
+Round 7 finding 1: Code repair's plot, in the seventh row, showed for its 5 s look and then never again; the home band
+stopped above it with the bench open or closed, the judging hints held the hint slot, and with a judging hint up Fit
+did nothing. The min-maxer never built the room with the money for it.
+
+- **The frontier in the home band.** `frontier()` in `world.ts` is the newest training room (the last whose plot is
+  open or built). With the bench closed the home band always shows it whole; with the bench open (about a row of map)
+  it does while there is something to do there: its plot can be bought, or its next automation can. A lasting
+  shortage's room still comes first (`homeY` takes both, then the shortage's alone, then the frontier's).
+- **Fit always pages.** A page the player asked for wins over a look and over a hint's room, so a hint never freezes
+  Fit; tapping a hint toast or the edge badge clears the page.
+- **The edge badge** (`#edge`): an affordable plot off the screen shows "↓ build" (or ↑) in the map bar beside the
+  zoom pill, riding above the bench with it. No name, toast or hint goes there (the first hint "tap a room" makes way
+  for good), so nothing crowds it out. It waits 0.8 s so a passing look does not flicker it; the lowest such plot wins.
+  A tap gives the auto camera a 10 s look at the plot, or pans the player's camera to it.
+- `ui_check` (`ui frontier`, on a new 190 minute save): bench open and closed, Code repair's plot is whole in the home
+  view; Fit moves the camera on every press with a judging hint up; panned away with a hint up, the badge points at
+  the plot, clear of the toast and every control, answers a 44 px tap, and the tap brings the plot into view.
+  `lab_in_view` takes the frontier in place of Mazes while it holds the home band (with a built room whole beside it,
+  so the view is never an empty plot alone). Goldens: the 200 minute and night views hang one row lower. Shot:
+  `sketches/shots/round7-frontier.png` (190 min: panned away with the bench open and closed, the badge; 18 min, bench
+  open: the Arithmetic plot in the home band, the badge for the data archive).
+
+### Round 7 fix 5: names scale with the player's zoom (21 Dec 2026)
+
+Round 7 finding 5: the label growth (`setLabelScale`) was set only by the auto camera, so after a tap on + or a pinch
+names kept the fitted view's ×1.49 and reached about 16 px, then 23 px on screen, ran into the next room and were cut
+under the note line and Crunch.
+
+- Under the player's camera the growth follows `max(cam.s, fitScale)`: zoomed in, names scale with the map down to
+  9 px in world units (from scale 1.28 up); zoomed out past the fitted view they keep the fitted growth, no more.
+- Never wider than the room: `labelMax` measures every visible name and plot title at growth 1 (again only when the
+  set of rooms changes) and caps the growth where the longest fits its room.
+- `LABEL.clear`: a room name or plot title is drawn only inside the free part of the window (below the note line,
+  Crunch and the bank chip, above the map bar and the bench). Outside it a label would be hidden whole or cut, so it
+  is left out; the auto camera already keeps them inside, so the default views do not change.
+- `ui_check` (`ui zoom lbls`, 190 minute save): after +, + with the bench closed and open, names are drawn at 9 px in
+  world units, none is wider than its room or cut by an overlay (bench open, the window is shorter than a room at that
+  zoom, so none may show). Shot: `sketches/shots/round7-zoom-labels.png`.
+
+### Round 7 fix 7: what a room built is found (21 Dec 2026)
+
+Round 7 finding 7 (its visual part): Code repair's CI booth stands on the west lawn beside the room, out of the fitted
+view (as do the proof checker, the fab, the crane, the wet lab and the studio); the graduation show keeps the camera
+still, so the player was told about a booth they could not see.
+
+- The graduation show is unchanged (no camera move). When it ends, a thing standing outside the building
+  (`freshGrad` in `graduation.ts`) takes the edge badge after any affordable plot: "← new" (or ↑, ↓, →). A tap pans
+  the player's camera to it, centred in the free window; Fit comes home. Once it has been whole on the screen for a
+  second the badge lets it go. A save that loads with the thing already standing gets no badge.
+- `ui_check` (`ui grad bdg`, 240 minute save, bench open and closed): Code repair graduates with the booth off the
+  screen; the badge shows, clear of the controls, answers a 44 px tap, the tap shows the booth whole, the badge goes,
+  and Fit brings the camera home. Shot: `sketches/shots/round7-grad-badge.png`.
+- The balance stream's `machine` beat ("…Build it in the Machine hall…") names the hall, so its toast already brings
+  the hall into view while it shows (`toastRoom`) and opens its sheet on a tap; no change needed.
+
+### Round 7: the skip pill and the wall tags (21 Dec 2026)
+
+Two small items from the round 7 pass (finding 8 and the note under finding 6), asked of this stream by the balance
+stream's merge:
+
+- Code repair's `skip` pill was grey on grey, the faintest mark on any card: it is now dark text on a light pill
+  (`COL.soft`), no result colour. `src/ui/tasks/code.ts`.
+- The level tag and the screen's own tag on the wall above each training room's screen are drawn after the people
+  (`drawWallTags` in `rooms.ts`, called by `drawLab` before the names), so a researcher walking through Code repair's
+  top door no longer stands on "own tests · dN". Shot (the card, then the room over six moments):
+  `sketches/shots/round7-skip-walltags.png`.
 
 ### Finding: frame spikes
 
