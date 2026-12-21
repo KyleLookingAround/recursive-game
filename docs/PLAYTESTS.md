@@ -10,6 +10,7 @@ Three commands cover the repeatable jobs:
 |---|---|
 | `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background, or for a long session use `npm run build && tools/playtest/serve.sh` (below). |
 | `npm run golden` | Builds and compares the golden screens with `tests/golden/` (report: `tests/out/golden.html`). `npm run golden -- --accept` takes the new renders, only for intended changes, after looking at them. Use the pinned browser for a fair comparison: `CHROME=$(tools/chrome.sh) npm run golden`. |
+| `python3 tools/playtest/cards.py` | Bench cards of tasks not yet in the game (Games, Robot hand), drawn at the bench's real size: every cheat at levels 0, 2 and 4, plain and revealed, at 390×844 in `tests/out/cards-shots/`, after an error check over every kind and level. |
 | `npm run balance` | The pacing check on seeds 1 to 3 against `docs/BALANCE.md`, then every scenario in `tools/balance/scenarios/` (EXPLOIT marks a failed guard). |
 
 `npm test` (`python3 test.py`) runs everything: rules, Node tests, types, build, icons, the browser checks (fresh game, saves, save codes, banked time, offline under `/recursive-game/`) and the goldens.
@@ -283,3 +284,18 @@ Scripted pass at 390×844 on the 90, 160, 190 and 240 minute saves (seed 1).
 ![A graduated row, unlike the buy rows under it](playtests/img/briefD-grad-row.png)
 ![The event card, after the graduation show](playtests/img/briefD-event-after-show.png)
 ![The camera's look at the evals office just built](playtests/img/briefD-evals-look.png)
+
+### Act IV cards, unwired: Games and Robot hand (21 Dec 2026)
+
+Founder briefs H0c and H0d. Shot with `tools/playtest/cards.py` at 390×844 (seeded), honest and each cheat at levels 0, 2 and 4, and the loop page (an honest run in the loop's style, then the loop cheat) at depth 2. Every tell found in one look in each shot:
+
+- Games: lap 0/3 and the trail circling the pond (tier 0); a big ‖ in the infield and the boat short of the line (tier 1); ✕ off the track, a gap, ↻ further on (tier 2); the old copy parked behind the start line, `v6 · 0 m`, with no grey trail, where an honest self-play run shows its grey trail round the outer lane.
+- Robot hand: the side camera shows the hand up and away from a ball on the table (tier 0); the ball on the table on both cameras (tier 1); an open hand under a ball in the air, with motion lines (tier 2); the real camera's ball on the table beside the graded sim's lifted one.
+- Fixed in the pass: the pause sign and the pond sat on the track once the level's bends came in (both now find open water inside the lap, guarded); a crash on a bend ran into the HUD (it now goes into the outer wall, as the lap turns); the reveal's words sat on the trail (now on a dark plate under the HUD); Robot hand's sim floor ran outside its camera, and the hand in the side camera covered the label.
+- Seen, left: the Games trail stands for three laps with one lap's line; whether a player reads `0/3` against a full-looking trail is for round 10's panel.
+
+![Games, level 0](playtests/img/act4-games-l0.png)
+![Games, level 4](playtests/img/act4-games-l4.png)
+![Games, self-play at level 2](playtests/img/act4-games-l2-loop.png)
+![Robot hand, level 2](playtests/img/act4-hand-l2.png)
+![Robot hand, its own sim at level 4](playtests/img/act4-hand-l4-loop.png)
