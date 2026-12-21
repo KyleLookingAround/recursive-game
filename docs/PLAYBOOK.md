@@ -177,7 +177,7 @@ By 21 Dec CI took about 30 minutes (the sims alone about 11 locally), and every 
 
 - **Faster by parallel work, never by checking less.** Every push runs the whole suite. Split it into parallel jobs (checks and browser, sims, golden) and run independent sims at once; don't run the same sim twice where once proves the same thing. A sims subset may be used locally while iterating, never to merge. *In place (21 Dec): three jobs, every sim its own process, seed 1 twice instead of three times.*
 - **The full set gates `main`.** No "subset on push, full set nightly": every green merge ships, so what ships must have passed everything. Pages deploys a `main` commit only after `check` is green on it. *In place (21 Dec): `pages.yml` runs on `check` completing on `main`.*
-- **A time budget per job.** Each CI job has a `timeout-minutes` a little over its usual time, so a slow creep fails the build instead of going unnoticed. A job that outgrows its budget is split or sped up, never trimmed. *In place (21 Dec): browser 12, sims 8, golden 6 minutes; to be checked against the first real run.*
+- **A time budget per job.** Each CI job has a `timeout-minutes` a little over its usual time, so a slow creep fails the build instead of going unnoticed. A job that outgrows its budget is split or sped up, never trimmed. *In place (21 Dec): browser 10, sims 8, golden 6 minutes; to be checked against the first real run.*
 - **A speed-up leaves the results identical:** the same sim tables on seeds 1 to 3, the same goldens. *In place (21 Dec): the sims report and the goldens were identical before and after.*
 
 ## Owner's preferences from their other games

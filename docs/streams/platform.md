@@ -42,6 +42,8 @@ The checks, before and after (the same set and count; only where they run change
 | Golden screens (report-only in CI) | 9 | 9, golden |
 | **Total** | **119** | **119** |
 
+The counts are on the commit before this work. Merged since, from other work: `ui rooms` in `ui_check` (rooms as data) and `tests/variant.test.ts` among the node tests (the balance knobs); both run in the browser job.
+
 `PYTHONUNBUFFERED=1` makes each check line appear as it finishes, so the log's timestamps show where the time goes. The golden job uploads `golden-output`; the browser job still uploads `test-output`.
 
 **Measured here** (4 CPUs, shared with other sessions, load 3 to 12, so these are upper bounds): the sims alone took 281 to 344 s under load 11 to 13 (7.5 CPU-minutes, about 2 minutes on four idle CPUs); the browser checks alone 450 s (7.5 min) under load 3, three quarters of it `ui_check`. Before the change the whole `test.py --sims` took 1075 s under load 8 to 14.
