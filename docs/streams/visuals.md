@@ -155,6 +155,21 @@ of the campus, seen by panning. Do not bring trains into the lab view.
 - `ui_check` (`ui trains`): no glimpse with no train or before it reaches the view; a glimpse while a freight passes.
   Shots: `sketches/shots/train-glimpse.png`, `train-glimpse-bench.png`.
 
+### No train or track inside the lab: the guard (21 Dec 2026)
+
+- Founder review 21 Dec 12:11, brief 0. Audit: nothing draws a train or track inside the building. The only rail is
+  `drawRail` (`src/ui/trains.ts`), at `RAIL_Y` (45.1 + `DROP`), 16 tiles south of the lab's last row, under the
+  halls, the substation and the plant. Run carts roll on the corridor floor (`traffic.ts`, no track). No lab view
+  shows the line: in every one checked it sits at least 230 px below the visible window. Nothing needed moving.
+- The railway outside, with its freight and commuter trains, stays until the owner answers the review's question 1.
+- `ui_check` (`ui no-train`): a test-only spy records every rect `drawRail` draws (track, dock, each car) and the
+  building's outline in the same frame (`__rail`). With both trains placed midway across the map (`__trainsMidway`),
+  it fails if any rect falls inside the building, or shows in the visible lab window. It covers home (bench closed and
+  open) and every fit page on the 6, 12, 90, 190 and 240 min saves. At 190 that includes the seventh row's frontier.
+  That is 42 views. Proved to fail: with only the freight drawn at y 14 (72 failures), and with `RAIL_Y` = 20 (59).
+- Shots: `sketches/shots/no-train-12m.png`, `no-train-190m-frontier.png`, `no-train-240m-bench.png` (trains out,
+  none in view), `no-train-railway-outside.png` (panned south: the trains on the line below the campus).
+
 ### Where a room's researchers are (20 Dec 2026)
 
 - A training room's sheet has a fixed three-line slot under its numbers (`crewLine` in `panels.ts`, `.crew` in

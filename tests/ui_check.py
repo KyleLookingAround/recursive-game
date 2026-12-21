@@ -870,6 +870,48 @@ async def trains(browser, saves):
     return out
 
 
+# The railway's rects (track, dock, every car) and the building's outline as drawn last frame, in page px (trains.ts spy).
+RAIL = r"""() => { const r = __rail(), lc = document.getElementById('lc').getBoundingClientRect(), at = q => [q[0] + lc.left, q[1] + lc.top, q[2], q[3]];
+  return { rail: r.rail.map(at), shell: r.shell.length ? at(r.shell) : null }; }"""
+
+
+async def no_train_inside(browser, saves):
+    """The owner (21 Dec 2026): no train and no track inside the lab. With a freight and a commuter train out, nothing
+    the railway draws falls inside the building's outline, and no lab view (home with the bench closed and open, every
+    fit page, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all."""
+    async def one(m, bench):
+        out, views = [], 0
+        where = f'no train inside ({m} min, bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[m], bench)
+        await p.step(360)  # past any look: the home view
+        tops = []
+        for page in range(7):  # home, then fit pages until they come round again
+            if page:
+                await p.ev("()=>document.getElementById('zFit').click()"); await p.step(100)
+            uy = round(await p.ev("()=>__g().cam.uy"))
+            if page > 1 and uy == tops[1]: break
+            tops.append(uy)
+            await p.ev("()=>__trainsMidway()"); await p.step(2)  # both trains out, halfway across the map
+            r, vis = await p.ev(RAIL), await p.ev(VISIBLE)
+            view = f'{where}, {"home" if not page else f"fit page {page}"}'
+            views += 1
+            if not r['shell'] or len(r['rail']) < 3:
+                out.append(f'{view}: the railway spy saw no track and trains ({len(r["rail"])} rects)')
+                continue
+            for q in r['rail']:
+                if overlap(q, r['shell']):
+                    out.append(f'{view}: the railway draws {[round(v) for v in q]} inside the building {[round(v) for v in r["shell"]]}')
+                    break
+            if any(overlap(q, [vis[0], vis[1], vis[2] - vis[0], vis[3] - vis[1]]) for q in r['rail']):
+                out.append(f'{view}: the railway shows in the lab view')
+        await p.ctx.close()
+        return out, views
+    got = await asyncio.gather(*(one(m, bench) for m in (6, 12, 90, 190, 240) for bench in (False, True)))
+    out, views = [o for g in got for o in g[0]], sum(g[1] for g in got)
+    print(f'ui no-train  {views} views ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def campus(browser, saves):
     """A data hall coming online never moves the auto camera, and tapping one opens the servers sheet."""
     out = []
@@ -1381,7 +1423,7 @@ async def run(browser, url=None, first=()):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     checks = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 190, 240)]]
-    checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains,
+    checks += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_badge, grad_zoom, fullscreen, credits)]
     results = await at_once(list(first) + checks)
