@@ -176,7 +176,17 @@ export function nextMult(s: State, id: PastId, m: number): number { const now = 
  * keeps rising (its digits grow like a square root of time), and what the player buys still speeds it up.
  */
 export function pastSlow(s: State, T: Decimal): number { if (!s.endL) return 1; const L = T.log10(); return L > s.endL ? s.endL / L : 1; }
-const pastNote = (s: State, id: PastId, m: number) => s.endLv && s[id] >= s.endLv[id] ? ' Past Omega each one adds less: the next is ×' + fmt(nextMult(s, id, m)) + '.' : '';
+/** Each Machine level's and era building's biggest effect, per level (×1.8 progress, ×2 compute, ×2 energy, ×1.6 agent speed, ×2 judging, ×3 money). */
+export const PAST_X: Record<PastId, number> = { machine: 1.8, fabs: 2, swarm: 2, probes: 1.6, shells: 2, omega: 3 };
+/** What the quiet "Complete" line calls each one. */
+export const PAST_NAME: Record<PastId, string> = { machine: 'the Machine', fabs: 'chip fabs', swarm: 'the Dyson swarm', probes: 'probes', shells: 'Matrioshka shells', omega: 'reverse entropy' };
+/** Below this a purchase past the ending is complete: the next one would add under 1%, so it is not offered (founder brief 5, 21 Dec). */
+export const COMPLETE_BELOW = 1.01;
+/** The Machine level or era building a purchase id buys ('improve' buys Machine levels), or null. */
+export const pastOf = (id: string): PastId | null => id === 'improve' ? 'machine' : id !== 'machine' && (PAST_IDS as readonly string[]).includes(id) ? id as PastId : null;
+/** Past the ending, a Machine level or era building whose next step adds under 1% is complete: no longer for sale. */
+export function complete(s: State, id: PastId): boolean { return !!s.endLv && s[id] >= s.endLv[id] && nextMult(s, id, PAST_X[id]) < COMPLETE_BELOW; }
+const pastNote = (s: State, id: PastId) => s.endLv && s[id] >= s.endLv[id] ? ' Past Omega each one adds less: the next is ×' + nextMult(s, id, PAST_X[id]).toFixed(2) + '.' : '';
 export const built = (s: State) => s.st.filter(x => x.built);
 export const totT = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.T) : a, ZERO);
 export const totP = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.P) : a, ZERO);
@@ -572,12 +582,12 @@ export const BUY: Record<string, Upgrade> = {
   chillers: { name: 'Install a chiller', desc: s => '+' + fmt(RES.chillerL * Math.pow(RES.recyc, s.recyc || 0)) + ' L/s of cooling water. Upkeep 0.2/s.', cost: s => big(150 * Math.pow(1.3, s.chillers || 0)), ok: s => (s.chillers || 0) < cap.chillers(s), buy: s => s.chillers = (s.chillers || 0) + 1, n: s => s.chillers || 0, max: s => cap.chillers(s) },
   recyc: { name: 'Water recycling loop', desc: () => 'Reuse cooling water: ×' + RES.recyc + ' supply.', cost: s => big(2000 * Math.pow(12, s.recyc || 0)), ok: s => !!s.rooms.cooling && (s.recyc || 0) < 4, buy: s => s.recyc = (s.recyc || 0) + 1, n: s => s.recyc || 0, max: () => 4 },
   coolRoom: { name: 'Expand the cooling plant', desc: () => '+3 chiller slots', cost: s => big(1500 * Math.pow(8, s.rlvl.cooling || 0) * crew(s)), ok: s => !!s.rooms.cooling && (s.rlvl.cooling || 0) < 30, buy: s => s.rlvl.cooling = (s.rlvl.cooling || 0) + 1, n: s => s.rlvl.cooling || 0 },
-  improve: { name: 'Let the Machine improve itself', desc: s => { const G = derive(s), c = machineCost(s); return '×1.8 progress at every station. Draws +' + RES.machineMW + ' MW and +' + RES.machineL + ' L/s: energy ' + fmt(G.eDemand + c.mw) + '/' + fmt(G.eSupply) + ' MW, water ' + fmt(G.wDemand + c.water) + '/' + fmt(G.wSupply) + ' L/s after. A smarter Machine is a sneakier one too.' + pastNote(s, 'machine', 1.8); }, cost: s => bigPow(9, s.machine).mul(MACHINE_COST), ok: s => s.machine > 0, buy: s => s.machine++, n: s => s.machine },
-  fabs: { name: 'Automated chip fabs', era: 1, desc: s => '×2 money and ×2 compute. The Machine designs the chips that run the Machine.' + pastNote(s, 'fabs', 2), cost: s => bigPow(12, s.fabs).mul(1e17), ok: s => s.era >= 1, buy: s => s.fabs++, n: s => s.fabs },
-  swarm: { name: 'Dyson swarm segment', era: 2, desc: s => '×1.6 money and ×2 energy. Another ring of collectors around the sun.' + pastNote(s, 'swarm', 1.6), cost: s => bigPow(10, s.swarm).mul(1e20), ok: s => s.era >= 2, buy: s => s.swarm++, n: s => s.swarm },
-  probes: { name: 'Von Neumann probes', era: 3, desc: s => '×1.6 AI agent speed and ×1.3 self-improvement, in every star system.' + pastNote(s, 'probes', 1.3), cost: s => bigPow(10, s.probes).mul(1e23), ok: s => s.era >= 3, buy: s => s.probes++, n: s => s.probes },
-  shells: { name: 'Matrioshka shell', era: 4, desc: s => '×2 judging and compute. A star wrapped in thinking matter.' + pastNote(s, 'shells', 2), cost: s => bigPow(12, s.shells).mul(1e26), ok: s => s.era >= 4, buy: s => s.shells++, n: s => s.shells },
-  omega: { name: 'Reverse entropy', era: 5, desc: s => '×3 money. Borrowing time from the end of the universe.' + pastNote(s, 'omega', 3), cost: s => bigPow(15, s.omega).mul(1e29), ok: s => s.era >= 5, buy: s => s.omega++, n: s => s.omega },
+  improve: { name: 'Let the Machine improve itself', desc: s => { const G = derive(s), c = machineCost(s); return '×1.8 progress at every station. Draws +' + RES.machineMW + ' MW and +' + RES.machineL + ' L/s: energy ' + fmt(G.eDemand + c.mw) + '/' + fmt(G.eSupply) + ' MW, water ' + fmt(G.wDemand + c.water) + '/' + fmt(G.wSupply) + ' L/s after. A smarter Machine is a sneakier one too.' + pastNote(s, 'machine'); }, cost: s => bigPow(9, s.machine).mul(MACHINE_COST), ok: s => s.machine > 0 && !complete(s, 'machine'), buy: s => s.machine++, n: s => s.machine },
+  fabs: { name: 'Automated chip fabs', era: 1, desc: s => '×2 money and ×2 compute. The Machine designs the chips that run the Machine.' + pastNote(s, 'fabs'), cost: s => bigPow(12, s.fabs).mul(1e17), ok: s => s.era >= 1 && !complete(s, 'fabs'), buy: s => s.fabs++, n: s => s.fabs },
+  swarm: { name: 'Dyson swarm segment', era: 2, desc: s => '×1.6 money and ×2 energy. Another ring of collectors around the sun.' + pastNote(s, 'swarm'), cost: s => bigPow(10, s.swarm).mul(1e20), ok: s => s.era >= 2 && !complete(s, 'swarm'), buy: s => s.swarm++, n: s => s.swarm },
+  probes: { name: 'Von Neumann probes', era: 3, desc: s => '×1.6 AI agent speed and ×1.3 self-improvement, in every star system.' + pastNote(s, 'probes'), cost: s => bigPow(10, s.probes).mul(1e23), ok: s => s.era >= 3 && !complete(s, 'probes'), buy: s => s.probes++, n: s => s.probes },
+  shells: { name: 'Matrioshka shell', era: 4, desc: s => '×2 judging and compute. A star wrapped in thinking matter.' + pastNote(s, 'shells'), cost: s => bigPow(12, s.shells).mul(1e26), ok: s => s.era >= 4 && !complete(s, 'shells'), buy: s => s.shells++, n: s => s.shells },
+  omega: { name: 'Reverse entropy', era: 5, desc: s => '×3 money. Borrowing time from the end of the universe.' + pastNote(s, 'omega'), cost: s => bigPow(15, s.omega).mul(1e29), ok: s => s.era >= 5 && !complete(s, 'omega'), buy: s => s.omega++, n: s => s.omega },
 };
 /** What the next Machine level adds to the lab's power and water draw, and whether supply covers it (shown before buying). */
 export function machineCost(s: State) { const G = derive(s); return { mw: RES.machineMW, water: RES.machineL, powerOk: G.eDemand + RES.machineMW <= G.eSupply, waterOk: G.wDemand + RES.machineL <= G.wSupply }; }

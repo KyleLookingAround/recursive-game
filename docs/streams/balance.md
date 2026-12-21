@@ -115,4 +115,5 @@ UI files touched (formatting and comparisons only): `src/ui/panels.ts`, `src/ui/
 
 - E4 is fixed and guarded (staff value before the Machine). The break room is the weakest purchase left (Machine +1 min without it on the active line): `node tools/balance/ban.ts room:break`.
 - The sim's shoppers never graduate a room. A graduation scenario (and whether the shoppers should) is next, once the map shows it.
+- Founder brief 5 is done: past the ending a Machine level or era building worth under ×1.01 is complete, not for sale, and folds into one dim line on the Machine's sheet (`complete()`, `PAST_X`, `PAST_NAME`, `pastOf()` in `src/sim/logic.ts`; `openRoom` in `src/ui/panels.ts`, the upgrade list only; `.sheet p.done` in `src/styles.css`). Guards: `tests/complete.test.ts`, `honest end` in `test.py`.
 - Past the ending the frequent shoppers buy far more (the sim's shopper buys at most 150 things per visit), so active reaches 1e1348 by 600 min while casual is at 1e334. If "keep going" gets content (universes, lessons), tune `pastSlow()` against it.

@@ -232,6 +232,35 @@ async def banked(browser, url, save):
     return not errors
 
 
+async def honest_end(browser, url, save):
+    """Past the ending the list ends honestly (founder brief 5): on the 600 min keep-going save no upgrade row on any
+    sheet offers a buy worth ×1, and the Machine's sheet folds the complete ones into one quiet line."""
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script('window.__test=true')
+    await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);"
+                              "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");}")
+    page = await ctx.new_page()
+    errors = []
+    watch_errors(page, errors)
+    await page.goto(url)
+    await page.wait_for_timeout(800)
+    await page.evaluate("()=>closeSheet()")
+    folded = False
+    for rid in await page.evaluate("()=>visibleRooms().filter(v=>!v.site).map(v=>v.id)"):
+        await page.evaluate(f"()=>openRoom('{rid}')")
+        await page.wait_for_timeout(60)
+        errors += await page.evaluate("()=>[...document.querySelectorAll('#sheet .up')].map(b=>b.innerText.replace(/\\n/g,' '))"
+                                      ".filter(t=>/×1(\\.0+)?\\./.test(t)).map(t=>'"+rid+": '+t.slice(0,60))")
+        folded |= await page.evaluate("()=>!!document.getElementById('upDone')")
+        await page.evaluate("()=>closeSheet()")
+    if not folded:
+        errors.append('no sheet folds its complete upgrades into one line')
+    await ctx.close()
+    status = 'ok' if not errors else 'FAIL ' + '; '.join(dict.fromkeys(errors))
+    print(f'honest end no row past the ending offers a ×1 buy  {status}')
+    return not errors
+
+
 async def prices(browser, url, save):
     """The playtest shopper (tools/playtest/helpers.py) reads every price the game prints: fmt() at every power of
     ten up to 1e40 and past 1e308 reads back within 1%, and every button on every sheet of a late save parses."""
@@ -394,6 +423,8 @@ async def main():
             ok &= await check(browser, url, f'save{m}m', save=save)
             if m in (200, '600k'):
                 ok &= await prices(browser, url, save)
+            if m == '600k':
+                ok &= await honest_end(browser, url, save)
             if m == 90:
                 ok &= await save_codes(browser, url, save)
                 ok &= await banked(browser, url, save)

@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, BUY, ERAS, MACHINE_COST, MACHINE_NEED, ROLE_ORDER, ROOMS, TIERS, autoCost, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, fmt, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { toNum } from '../sim/num.ts';
 import * as logic from '../sim/logic.ts';
@@ -45,7 +45,9 @@ export function openRoom(id: string){if(id[0]==='s'&&id.length===2)return openSt
   if(id==='hall'&&!s.machine)h+='<div class="auto"><div class="pbar"><i id="mP"></i></div><div class="meta"><span id="mT"></span><span>$'+fmt(MACHINE_COST)+'</span></div><button class="hbtn" id="mBtn"></button></div>';
   if(id==='hall'&&s.machine)h+='<div class="m2"><div class="mb"><div class="l">its graders\' strength</div><div class="v" id="mRS"></div></div><div class="mb"><div class="l">grounding stored</div><div class="v" id="mRN"></div></div><div class="mb"><div class="l">a cycle (20 s) uses</div><div class="v" id="mRC"></div></div><div class="mb"><div class="l">grounding in per cycle</div><div class="v" id="mRI"></div></div></div><p class="mx" id="mRT" style="font-size:12.5px;color:var(--dim)"></p>';
   if(id==='office')h+='<button class="btn" id="benchBtn">'+(ui.open?'Hide':'Open')+' the grading bench</button><button class="btn q" id="notesBtn">Lab notes</button><button class="btn q" id="statsBtn">Stats</button><button class="btn q" id="helpBtn">How it works</button><button class="btn q" id="resetBtn">Reset all progress</button>';
-  const ids=ROOMUPS[id]||[];const su=shownUps(ids);if(su.length)h+='<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i))).join('');h+=moreLine(ids);
+  const ids=ROOMUPS[id]||[],done=ids.filter(i=>{const p=pastOf(i);return !!p&&complete(s,p);}),su=shownUps(ids).filter(i=>!done.includes(i));if(su.length||done.length)h+='<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i))).join('');h+=moreLine(ids);
+  // past the ending, purchases that would add under 1% fold into one quiet line instead of offering ×1 buys (founder brief 5)
+  if(done.length)h+='<p class="done" id="upDone">Complete: '+done.map(i=>PAST_NAME[pastOf(i)!]).join(', ')+'. Capability keeps climbing on its own.</p>';
   if(id==='hall'&&s.machine){const lock=ids.filter(i=>BUY[i].era&&s.era<BUY[i].era).length;if(lock)h+='<p style="color:var(--dim);font-size:12.5px">'+lock+' more unlock in later eras.</p>';}
   show(h);updSheet(G);}
 const CREW: Record<Role, string>={runs:'on runs',grading:'grading',redteam:'red-teaming',evals:'writing evals',curating:'curating',interp:'reading the model',mentoring:'mentoring',watching:'watching'};
