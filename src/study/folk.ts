@@ -40,7 +40,9 @@ import maskUrl from './atlas-mask.webp';
 const A = json as unknown as { px: number; at: Record<string, number[]> }; // [anchor x, anchor y, w, h, x, y] in atlas px
 const load = (u: string) => { const i = new Image(); i.src = u; return i; }, props = load(propsUrl), folk = load(folkUrl), mask = load(maskUrl);
 export let ready = false; export const cost = { looks: 0, load: 0, dyed: 0 };
-{ const t0 = performance.now(); void Promise.all([props, folk, mask].map(i => i.decode())).then(() => { ready = true; cost.load = performance.now() - t0; }); }
+/** Called once the pictures can be drawn: whatever was painted without them is painted again. */
+export const after: (() => void)[] = [];
+{ const t0 = performance.now(); void Promise.all([props, folk, mask].map(i => i.decode())).then(() => { ready = true; cost.load = performance.now() - t0; for (const f of after) f(); }); }
 let light: Uint8ClampedArray | null = null, parts: Uint8ClampedArray | null = null;
 const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; return m.slice(0, 3).map(Number); } if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
 /* Every picture in use, in its colours, mirrored if need be and at the map's own scale, made once and copied after that:

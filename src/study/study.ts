@@ -11,9 +11,13 @@ import type { Maze } from '../ui/tasks/maze.ts';
 import { COL, LOOK } from '../ui/colours.ts';
 import json from './scene.json' with { type: 'json' };
 import near from './near.json' with { type: 'json' };
-import { SCREEN, mon } from '../ui/rooms.ts';
+import { SCREEN, mon, setRoomLive } from '../ui/rooms.ts';
+import { PAD } from '../ui/shell.ts';
+import { GROUND3 } from '../ui/gardens.ts';
+import { ROOM_DEFS } from '../sim/logic.ts';
+import { sd } from '../ui/state.ts';
 import { LAY, isBuilt, siteK, spotsOf } from '../ui/layout.ts';
-import { forgetStills, inView } from '../ui/still.ts';
+import { forgetStills, inView, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
 import { s } from '../ui/state.ts';
 import { derive } from '../sim/logic.ts';
@@ -24,7 +28,7 @@ import { setBake, setCrowd } from '../ui/world.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { E, INES, N, S, TOP, W, actor, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, reach, ready, step, townLook } from './folk.ts';
+import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, reach, ready, step, townLook } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
@@ -32,7 +36,8 @@ const PHONE = (window as unknown as { __q?: string }).__q, Q = new URLSearchPara
 export let studying = Q.has('study');
 type Prop = [string, number, number, number?]; // name, x, y, size
 interface Room { id: string; name: string; x: number; y: number; w: number; h: number; floor: string; door: string; props: Prop[]; oct?: number; dx?: number; scr?: number[]; shape?: string }
-const NEAR = Q.has('near'); // the second scale: today's rooms, bigger people and furniture
+const GAME = Q.has('look'); // the game itself in the 3D look: its own plan, rules and taps, painted anew (docs/ROADMAP.md, "The 3D look: what is left")
+const NEAR = Q.has('near') || GAME; // the second scale: today's rooms, bigger people and furniture
 const Z = (NEAR ? near : json) as unknown as { rooms: Room[]; kept: [string, number, number, number, number][]; buildings: [string, string[]][]; halls: Record<string, [number, number, number]>; paths: P[][]; props: Prop[]; town: Prop[]; south: { halls: number[][]; yard: number[] } };
 /** The rooms that stand: the near scene shows only what the save has built (`?whole` shows the whole plan), as the game does. */
 let ROOMS: Room[] = Z.rooms, UP = '';
@@ -114,6 +119,9 @@ function grass(c: Ctx) { if (tuft) return tuft; const q = 2, n = 176, el = docum
   for (let i = 0; i < 1500; i++) { const x = hash(i * 2 + 1) * n, y = hash(i * 2 + 2) * (n - 4), v = hash(i + 4000); g.fillStyle = v > .55 ? GROUND.blade : alpha('void', .22); g.globalAlpha = .35 + v * .4; g.fillRect(x, y, .7, 1.2 + v * 2.2); } g.globalAlpha = 1;
   for (let i = 0; i < 26; i++) { const x = hash(i * 9 + 5) * n, y = hash(i * 9 + 6) * n; g.fillStyle = i % 3 ? alpha('paper', .34) : alpha('gold', .4); for (let k = 0; k < 3; k++) g.fillRect(x + hash(i + k * 7) * 5, y + hash(i + k * 11) * 4, .9, .9); } // daisies, a few
   tuft = c.createPattern(el, 'repeat')!; tuft.setTransform(new DOMMatrix([1 / q, 0, 0, 1 / q, 0, 0])); return tuft; }
+let PATHS: P[][] = Z.paths; // the paths being paved: the study's own, or the game's (GROUND3)
+/** Flagstones of one width between kerbs, with the turf worn dark along them. `wide`: against the study's paths. */
+function paving(line: (col: string, wd: number, dash?: number[], blur?: number) => void, wide = 1) { line(alpha('void', .5), 1.5 * wide, undefined, .35); line(GROUND.kerb, 1.42 * wide); line(LOOK.paving[0], 1.3 * wide); line(GROUND.stone, 1.18 * wide); line(GROUND.stone2, .5 * wide); line(alpha('void', .26), 1.14 * wide, [.045, .62]); line(alpha('void', .2), .035); }
 function ground(c: Ctx, x: number, y: number, w: number, h: number) { const k = c.getTransform().a; c.save(); c.beginPath(); c.rect(x * TS, y * TS, w * TS, h * TS); c.clip(); c.fillStyle = grass(c); c.fill();
   // the green beside the Machine hall is mown in stripes
   if (NEAR) { c.save(); c.beginPath(); c.roundRect(11.2 * TS, 13.9 * TS, 11.6 * TS, 9.6 * TS, 2.5 * TS); c.clip(); c.fillStyle = alpha('leafLight', .045); for (let i = -12; i < 14; i += 2) { c.beginPath(); c.moveTo((11 + i) * TS, 24 * TS); c.lineTo((12 + i) * TS, 24 * TS); c.lineTo((22 + i) * TS, 13 * TS); c.lineTo((21 + i) * TS, 13 * TS); c.fill(); } c.restore(); }
@@ -122,8 +130,8 @@ function ground(c: Ctx, x: number, y: number, w: number, h: number) { const k = 
   for (let i = X0; i < X1; i += .6) rect(c, LOOK.rail[0], i, 80.2 + TY, .28, 1.9); for (const v of [80.5, 81.6]) { rect(c, LOOK.rail[1], X0, v + TY, X1 - X0, .13); rect(c, alpha('void', .4), X0, v + TY + .13, X1 - X0, .1); } // the railway
   if (y + h > 82 + TY) { rect(c, alpha('tan', .1), X0, 82.6 + TY, X1 - X0, 50); c.save(); c.translate(TX * TS, TY * TS); for (const [px, py, pw] of [[24, 82, 16], [NEAR ? 36 : 14, 78.5, 9]]) { rect(c, alpha('void', .3), px + .15, py + .2, pw + .2, 1.6); rect(c, LOOK.town[0], px, py, pw, 1.5); rect(c, LOOK.town[1], px, py > 80 ? py + .08 : py + 1.32, pw, .1); rect(c, LOOK.town[2], px, py + 1.5, pw, .22); } rect(c, LOOK.town[3], 31, 83.6, 2, 2); for (const v of [92.4, 99.8, 107]) if (TOWN > (v > 100 ? 20 : v > 93 ? 8 : 0)) { rect(c, LOOK.town[4], 7, v, 50, 1.7); rect(c, LOOK.town[5], 7, v, 50, .12); rect(c, LOOK.town[6], 7, v + 1.6, 50, .12); } for (const v of [11.6, 33.2, 52]) if (TOWN > 8) rect(c, LOOK.town[4], v, 92.4, 1.5, TOWN > 20 ? 16 : 9); rect(c, LOOK.town[7], 26.4, 84.6, 11.4, 3.6); for (let i = 0; i < 19; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2) rect(c, LOOK.town[8], 26.4 + i * .6, 84.6 + j * .6, .6, .6); rect(c, LOOK.town[7], 31.6, 88, 1.6, 4.6); c.restore(); }
   // paths: flagstones of one width between kerbs, with the turf worn dark along them
-  const line = (col: string, wd: number, dash?: number[], blur = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) c.setLineDash(dash.map(v => v * TS)); for (const p of Z.paths) { c.beginPath(); c.moveTo(p[0][0] * TS, p[0][1] * TS); for (let i = 1; i < p.length; i++) { const e = p[i + 1]; if (e) c.quadraticCurveTo(p[i][0] * TS, p[i][1] * TS, (p[i][0] + e[0]) / 2 * TS, (p[i][1] + e[1]) / 2 * TS); else c.lineTo(p[i][0] * TS, p[i][1] * TS); } c.stroke(); } c.restore(); };
-  line(alpha('void', .5), 1.5, undefined, .35); line(GROUND.kerb, 1.42); line(LOOK.paving[0], 1.3); line(GROUND.stone, 1.18); line(GROUND.stone2, .5); line(alpha('void', .26), 1.14, [.045, .62]); line(alpha('void', .2), .035);
+  const line = (col: string, wd: number, dash?: number[], blur = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) c.setLineDash(dash.map(v => v * TS)); for (const p of PATHS) { c.beginPath(); c.moveTo(p[0][0] * TS, p[0][1] * TS); for (let i = 1; i < p.length; i++) { const e = p[i + 1]; if (e) c.quadraticCurveTo(p[i][0] * TS, p[i][1] * TS, (p[i][0] + e[0]) / 2 * TS, (p[i][1] + e[1]) / 2 * TS); else c.lineTo(p[i][0] * TS, p[i][1] * TS); } c.stroke(); } c.restore(); };
+  paving(line);
   for (const [n, X, Y, W, H] of Z.kept) { c.setLineDash([6, 5]); c.strokeStyle = alpha('paper', .2); c.lineWidth = 1.2; c.strokeRect(X * TS, Y * TS, W * TS, H * TS); c.setLineDash([]); void n; }
   for (const [X, Y, W, H] of south() ? [...Z.south.halls, Z.south.yard] : []) { rect(c, alpha('void', .3), X - .3, Y - .1, W + .8, H + .8); rect(c, LOOK.yard[0], X - .4, Y - .4, W + .8, H + .8); rect(c, LOOK.yard[1], X - .3, Y - .3, W + .6, H + .6); }
   // each building stands on a plinth; its hallway is worn dark tiles under a row of lamps
@@ -140,8 +148,8 @@ function ground(c: Ctx, x: number, y: number, w: number, h: number) { const k = 
 
 /* ---- the live maze, on the table's top: the walls stand up from it ---- */
 const N_ = AGE === 1 ? 7 : AGE === 2 ? 9 : 12; let M: Maze = null as unknown as Maze, way: number[] = [], mt = 0; // made when first drawn: a maze made as the page loads would take a draw from the game's own randomness, and change a new game's first card
-const TP = R.maze.props.find(p => p[0] === 'maze_table')!, TK_ = TP[3] || 1, TABLE = { w: 3.62 * TK_ };
-function drawMaze(c: Ctx, dt: number) { if (!M) { M = makeMaze(N_); way = bfs(M, 0, N_ * N_ - 1); } const r = R.maze, cs = TABLE.w * TS / N_, ox = (r.x + TP[1] - TABLE.w / 2) * TS, oy = (r.y + TP[2] - (.56 * .707 + .02) * TK_ - TABLE.w / 2) * TS; mt += dt * (AGE === 3 ? 1.6 : .8) / (way.length / 9); if (mt > 1.35) { mt = 0; M = makeMaze(N_); way = bfs(M, 0, N_ * N_ - 1); }
+const TP0 = R.maze.props.find(p => p[0] === 'maze_table')!, TP = TP0, TK_ = TP[3] || 1, TABLE = { w: 3.62 * TK_ };
+function drawMaze(c: Ctx, dt: number, r = R.maze, TP = TP0) { if (!M) { M = makeMaze(N_); way = bfs(M, 0, N_ * N_ - 1); } const cs = TABLE.w * TS / N_, ox = (r.x + TP[1] - TABLE.w / 2) * TS, oy = (r.y + TP[2] - (.56 * .707 + .02) * TK_ - TABLE.w / 2) * TS; mt += dt * (AGE === 3 ? 1.6 : .8) / (way.length / 9); if (mt > 1.35) { mt = 0; M = makeMaze(N_); way = bfs(M, 0, N_ * N_ - 1); }
   c.fillStyle = LOOK.maze[0]; c.fillRect(ox, oy, cs * N_, cs * N_); c.fillStyle = alpha('void', .16); for (let i = 0; i < N_ * N_; i++) if ((i + ((i / N_) | 0)) % 2) c.fillRect(ox + (i % N_) * cs, oy + ((i / N_) | 0) * cs, cs, cs); // plywood squares
   const P = (i: number): P => [ox + (i % N_ + .5) * cs, oy + (((i / N_) | 0) + .5) * cs], up = Math.min(1, mt) * (way.length - 1), end = P(N_ * N_ - 1); c.fillStyle = COL.or; c.fillRect(end[0] - cs * .3, end[1] - cs * .3, cs * .6, cs * .6);
   const h = Math.max(1.6, cs * .22), t = Math.max(1.1, cs * .15); // walls: shadow, front, top
@@ -314,29 +322,47 @@ function marks(c: Ctx, sc: number, x0: number, x1: number) { const px = 1 / sc, 
 /* ?folk: the real game with its people drawn from the atlas, and nothing else changed. */
 interface Seen { x: number; y: number; a: number; run: number }
 const hook: { key?: (id: string) => string; folk?: (c: Ctx, p: Person) => void; bake?: (c: Ctx, id: string) => void; crowd?: (c: Ctx, L: Person[], V: Visible[]) => void } = {};
-if (Q.has('folk') || Q.has('all') || PHONE) { const seen = new WeakMap<Person, Seen>(), ways = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'], HEADS = [[LOOK.heads[0], LOOK.heads[1]], [LOOK.heads[2], LOOK.heads[3]], [LOOK.heads[4], LOOK.heads[5]], [LOOK.heads[6], LOOK.heads[7]]], lookFor: Record<string, Look> = {}, lookOf = (p: Person) => { const h = (p.spot * 7 + p.role.length) % 4; return lookFor[p.role + h] ||= { jacket: SHIRT[p.role] || LOOK.heads[8], skin: HEADS[h][0], hair: HEADS[h][1], rest: LOOK.heads[9] }; }; // four heads a job: the cache holds every picture in use
+if (Q.has('folk') || Q.has('all') || PHONE || GAME) { const seen = new WeakMap<Person, Seen>(), ways = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'], HEADS = [[LOOK.heads[0], LOOK.heads[1]], [LOOK.heads[2], LOOK.heads[3]], [LOOK.heads[4], LOOK.heads[5]], [LOOK.heads[6], LOOK.heads[7]]], lookFor: Record<string, Look> = {}, lookOf = (p: Person) => { const h = (p.spot * 7 + p.role.length) % 4; return lookFor[p.role + h] ||= { jacket: SHIRT[p.role] || LOOK.heads[8], skin: HEADS[h][0], hair: HEADS[h][1], rest: LOOK.heads[9] }; }; // four heads a job: the cache holds every picture in use
   let last = 0; setSpriteFolk(hook.folk = (c, p) => { if (!ready) return; const t = performance.now(); if (t !== last) { last = t; begin(c); } let q = seen.get(p); if (!q) seen.set(p, q = { x: p.x, y: p.y, a: S, run: 0 }); const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > 1e-4) { q.a = Math.atan2(p.y - q.y, p.x - q.x); q.run += d; q.x = p.x; q.y = p.y; }
     const h = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8; if (p.state === 'walk') pic(c, `p_walk_${ways[h]}_${Math.floor(q.run * 8) % 8}`, p.x, p.y + .15, h > 2 && h < 6, 1, lookOf(p)); else pic(c, p.state === 'act' ? 'p_mug_S_0' : 'p_type_N_0', p.x, p.y + .15, false, 1, lookOf(p)); }); }
 /* ?all: the real game, with everything it draws today and, over it, every sprite the new look needs: people, desks and
    chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
    most the new look could cost. */
-interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean }
-if (Q.has('all') || PHONE) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
+interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean; k?: number }
+if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
   // what stands still: baked into its building's picture, and drawn again over the people only while someone is behind it
   const robots = (k: number) => k >= 0 && s.st[k].auto >= 1 ? Math.min(ROBOT_SHOWN, s.st[k].agents) : 0, keyOf = (id: string) => spotsOf(id).length + '.' + robots(siteK(id));
-  const stand = (id: string) => { const r = LAY[id], k = siteK(id), B: Bit[] = [], add = (n: string, x: number, y: number) => B.push({ n, x, y, p: null, f: false }); if (k >= 0 || id === 'grading' || id === 'data' || id === 'evals') for (const [x, y] of spotsOf(id)) { add('desk_n', x, y - .3); add('chair_n', x, y); }
-    if (id === 'servers') for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); for (let i = 0; i < robots(k); i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 3 + (i % 4) * .75, r.y + r.h - 1.2 + ((i / 4) | 0) * .7); } return B.sort((a, b) => a.y - b.y); }; // robots stand still at their desks: as many as today shows, where today's stand, in the room's picture with the furniture
+  const stand = (id: string) => { const r = LAY[id], k = siteK(id), B: Bit[] = [], add = (n: string, x: number, y: number, kk = 1) => B.push({ n, x, y, p: null, f: false, k: kk }), desks = k >= 0 || id === 'grading' || id === 'data' || id === 'evals';
+    if (GAME) for (const [n, x, y, kk] of roomFor(id).props) if (!(desks && /^(desk_n|chair_n|stool)$/.test(n)) && n !== 'board') add(n, r.x + x, r.y + y, kk || 1); /* the room's own dressing; where staff sit, the game's rules place the desks */
+    if (k >= 0 || id === 'grading' || id === 'data' || id === 'evals') for (const [x, y] of spotsOf(id)) { add('desk_n', x, y - .3, GAME ? .76 : 1); add('chair_n', x, y, GAME ? .76 : 1); } /* the game's desks stand a tile apart: the study's are drawn for a wider room */
+    if (id === 'servers' && !GAME) for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { if (!GAME) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); } for (let i = 0; i < robots(k); i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 3 + (i % 4) * .75, r.y + r.h - 1.2 + ((i / 4) | 0) * .7, GAME ? .74 : 1); } return B.sort((a, b) => a.y - b.y); }; // robots stand still at their desks: as many as today shows, where today's stand, in the room's picture with the furniture
   const made: Record<string, { key: string; B: Bit[] }> = {}, bits = (id: string) => { const key = keyOf(id), m = made[id]; return (m && m.key === key ? m : made[id] = { key, B: stand(id) }).B; };
-  hook.key = keyOf; if (!Q.has('live')) setBake(hook.bake = (c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y); }); }, keyOf);
+  hook.key = keyOf; if (!Q.has('live')) setBake(hook.bake = (c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y, false, b.k); }); }, keyOf, GAME);
   const pool: Bit[] = [], live: Bit[] = []; let used = 0; const add = (n: string, x: number, y: number, p: Person | null = null) => { if (!inView(x * TS, y * TS, 40)) return; const b = pool[used] ||= { n, x, y, p, f: false }; used++; b.n = n; b.x = x; b.y = y; b.p = p; live.push(b); };
   const R_: Record<string, number[]> = {}, hides = (b: Bit, L: Person[]) => { const r = R_[b.n] ||= reach(b.n); for (const p of L) if (p.y < b.y && p.y > b.y - r[1] - .2 && p.x > b.x - r[0] - .4 && p.x < b.x + r[2] + .4) return true; return false; };
   setCrowd(hook.crowd = (c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);
     for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y);
 }
-    for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y); done(c); }); }
+    for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y, false, b.k); done(c); }); }
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
 /* The phone test: one page that changes its look while it runs, so today's drawing and the new one are timed on the same phone, in the same minute. */
 let homeCam: typeof cam | null = null;
 export function setLook(m: 'today' | 'all' | 'new') { const a = m === 'all'; if (studying && !homeCam && begun) homeCam = { ...cam }; studying = m === 'new'; setSpriteFolk(a ? hook.folk! : null); setBake(a ? hook.bake! : null, a ? hook.key! : null); setCrowd(a ? hook.crowd! : null); setOwnRobots(!a); forgetStills();
   if (studying && homeCam) Object.assign(cam, homeCam); else if (!studying) cam.user = 0; }
 if (PHONE) { Object.assign(window, { __phone: { cam, setLook, ready: () => ready, stats } }); setLook(studying ? 'new' : 'today'); }
+/* ---- the game in the 3D look (?look) ---- */
+const made3: Record<string, { key: string; r: Room }> = {}, NR = (near as unknown as { rooms: Room[] }).rooms;
+/** The study's room for one of the game's: the game's own place, size and door, dressed as the study dresses it, from the room's own corner. */
+function roomFor(id: string): Room { const p = LAY[id], k = siteK(id), sid = k >= 0 ? ROOM_DEFS[k].id : id, key = [p.x, p.y, p.w, p.h].join(), m = made3[id]; if (m && m.key === key) return m.r;
+  const z = NR.find(r => r.id === sid), fx = z ? p.w / z.w : 1, fy = z ? p.h / z.h : 1;
+  const r: Room = { id: sid, name: z?.name || id, x: p.x, y: p.y, w: p.w, h: p.h, floor: z?.floor || 'lab', door: p.door === 'top' ? 'n' : 's', props: (z?.props || []).map(([n, x, y, kk]) => [n, x * fx, y * fy, kk] as Prop), shape: z?.shape, oct: z?.oct ? z.oct * fx : undefined, scr: z?.scr };
+  made3[id] = { key, r }; return r; }
+if (GAME) { PAD.top = 1.3; after.push(forgetStills);
+  GROUND3.paths = (c, P) => { const k = c.getTransform().a; paving((col, wd, dash, blur = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) c.setLineDash(dash.map(v => v * TS)); c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); }, .72); };
+  GROUND3.tree = (c, x, y, r, seed) => { if (ready) into(c, () => pic(c, r < .55 ? (seed % 2 ? 'bush' : 'bush2') : 'tree' + (1 + seed % 4), x, y + r * .6, false, r < .55 ? 1 : r < .75 ? 1.1 : 1.4)); };
+  setRoomPaint((c, id) => { const r = roomFor(id); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); });
+  let last = 0; setRoomLive((c, id, now) => { const r = roomFor(id), k = siteK(id), dt = id === 'maze' ? Math.min(.1, (now - last) / 1000) : 0; if (id === 'maze') last = now; begin(c);
+    if (r.scr && k >= 0 && mon[k]) { const d = sd(k), w = r.scr[1] * r.w / NR.find(q => q.id === r.id)!.w, x = r.x + (r.w - w) / 2, y = r.y + 1.15; standScreen(c, k, x, y, w); /* the level, on the screen's title bar */
+      if (d) { const X = x * TS - 2.5, Y = (y - SH) * TS - .5; c.fillStyle = LOOK.stand[1]; c.fillRect(X, Y - 8.5, w * TS + 5, 8.5); c.fillStyle = LOOK.stand[0]; c.fillRect(X, Y - 8.5, w * TS + 5, .8); c.font = '600 6px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.or2; c.fillText('lv' + (d.level + 1), X + 3, Y - 2.2); } }
+    for (const [n, x, y, kk] of r.props) { if (n === 'maze_table') drawMaze(c, dt, r, [n, x, y, kk] as Prop); else if (n === 'rack') leds(c, r.x + x, r.y + y, now); else if (n === 'lamp') bulb(c, r.x + x, r.y + y - .9 * (kk || 1), .55); else if (n === 'machine') { conduits(c, r.x + x, r.y + y, kk || 1, now); coreLight(c, r.x + x, r.y + y, kk || 1); } }
+    return true; }); }

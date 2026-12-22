@@ -13,7 +13,10 @@ import { DOOR, LIGHT, lookOf, outline } from './theme.ts';
 
 /** World px of margin round a room in its layer, for its walls' caps at the sides and its foot, shadow and doorway light
    above and below. As small as they allow: every copied pixel costs, seen or not. */
-const MX = 3, MY = 13;
+let MX = 3, MY = 13;
+/** The 3D look paints a room's layer itself: floor and walls, a tile high at the back, so the layer's margins grow. */
+let paintOf: ((c: Ctx, id: string) => void) | null = null;
+export function setRoomPaint(f: typeof paintOf) { paintOf = f; MX = f ? 12 : 3; MY = f ? 28 : 13; forgetStills(); }
 interface Still { q: number; el: HTMLCanvasElement }
 const stills = new Map<string, Still>();
 let want = 2, spare = 1, rest = 0, ox = 0, oy = 0;
@@ -79,6 +82,7 @@ function make(id: string, q: number, old?: HTMLCanvasElement): Still {
 }
 
 function paint(c: Ctx, id: string) {
+  if (paintOf) { paintOf(c, id); return; }
   const r = LAY[id], L = lookOf(id), X = r.x * TS, Y = r.y * TS, W = r.w * TS, H = r.h * TS, top = r.door === 'top', dx = doorOf(id).x * TS, wy = top ? Y : Y + H, out = top ? -1 : 1;
   // light from the doorway on the corridor floor
   { const g = c.createLinearGradient(0, wy, 0, wy + out * MY); g.addColorStop(0, alpha('lamp', LIGHT.spill)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g;
