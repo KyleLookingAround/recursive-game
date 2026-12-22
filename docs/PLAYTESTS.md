@@ -468,3 +468,15 @@ Scripted at 390×844, bench open, from the 240 minute save, with the capability 
 The 172 minute sim save (seed 1), two minutes after Code repair goes up, at 390×844. The plot reads "+ GPU kernels, opens in 8 min" in the grey of a plot that can't be bought, its button "Not yet · opens in 8 min", and turns orange with its price when the wait ends. Nothing moves when it does.
 
 ![The plot waits, and its sheet says why](playtests/img/briefS-wait.png)
+
+### Brief T: which sets stay fresh (22 Dec 2026)
+
+One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the ending at 5h 6m: 85% right on the bench, the scripted shopper for buying, the kept sets chosen by reading the sheet at 230 minutes and by following held-back graduations after that. No page errors in the scripted passes.
+
+- **The choice was felt, from about 230 minutes.** By then Code repair stood at 94% and Drawing at 92%, costing 4.7 and 4.6 points, while Block towers and Games, both kept, cost 0.1 each: two obvious swaps. After them the total off honesty stopped climbing, and Drawing graduated before the Machine.
+- **Then graduation led it.** "Protein folding could graduate, but its test has leaked (67%)" with a badge to the office, then the same for GPU kernels; each swap was followed by its graduation. 7 changes in the run, 10 of 11 rooms graduated (Abstraction, built last, was not), The Aligned Bloom at 89%.
+- **Before 230 it was not felt.** From 160 to 230 nothing asks for a change while sets outside the four climb past 80%; only the sheet shows it. The hint speaks only for a held-back graduation, as the brief asks.
+- Fixed in the pass: a graduation row offered a place to a room whose loop was not deep enough yet; the line asking which set leaves let a row show above it; a kept set still 92% leaked said "fresh".
+
+![The sheet: the kept sets, a pick, the swap](playtests/img/briefT-sheet.png)
+![The kept cabinets, a set carried over the road, the graduation row](playtests/img/briefT-lab.png)
