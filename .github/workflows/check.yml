@@ -1,9 +1,10 @@
-# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in four jobs that run
+# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in five jobs that run
 # at once. Faster by parallel work, never by checking less (docs/PLAYBOOK.md): every push runs the whole set, and
 # each job has a time budget a little over its usual time, so a slow creep fails instead of going unnoticed.
-#   browser: strict type check, rules, build, then test.py without the sims and goldens, as two jobs since 21 Dec 2026
-#            (one took 9m20s of its 10): smoke (node tests, icons, the phone-size smoke tests, save codes, banked time,
-#            offline, the playtest helpers) and ui (tests/ui_check.py). Together they are the whole of --no-golden.
+#   browser: strict type check, rules, build, then test.py without the sims and goldens, as three jobs since 22 Dec 2026
+#            (they had grown to 9m37s of their 10 minutes): smoke (node tests, icons, the phone-size smoke tests, save codes, banked time,
+#            offline, the playtest helpers) and ui-1 and ui-2 (tests/ui_check.py, its checks dealt
+#            out in turn). Together they are the whole of --no-golden.
 #   sims:    test.py --sims-only: pacing on seeds 1 to 3 against docs/BALANCE.md, the same-seed check, reveal gaps,
 #            the opening, the exploit guards and keep going, every sim its own process, all at once.
 #   golden:  the golden screens, report-only (see below).
@@ -24,9 +25,9 @@ jobs:
   browser:
     name: browser, ${{ matrix.part }}
     strategy:
-      fail-fast: false  # each half reports, whatever the other finds
+      fail-fast: false  # each part reports, whatever the others find
       matrix:
-        part: [smoke, ui]
+        part: [smoke, ui-1, ui-2]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

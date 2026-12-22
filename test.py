@@ -14,8 +14,8 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
                                     they run at once, alongside the browser checks, and report before the goldens)
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
-        python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half:
-                                         CI runs the two side by side, and without --part both run)
+        python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half, and
+                                         ui-1 and ui-2 split that in two: CI runs smoke, ui-1 and ui-2 side by side)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -785,12 +785,13 @@ def sims_only():
 
 
 def part():
-    """--part smoke | ui: one half of the browser work, so CI's two browser jobs share it. Without it, both."""
+    """--part smoke | ui | ui-1 | ui-2: a share of the browser work, so CI's jobs split it. ui-1 and ui-2 deal out
+    tests/ui_check.py's list between them, one check each in turn; ui is both. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1
-    if i >= len(sys.argv) or sys.argv[i] not in ('smoke', 'ui'):
-        sys.exit('--part takes smoke or ui')
+    if i >= len(sys.argv) or sys.argv[i] not in ('smoke', 'ui', 'ui-1', 'ui-2'):
+        sys.exit('--part takes smoke, ui, ui-1 or ui-2')
     return sys.argv[i]
 
 
@@ -812,7 +813,8 @@ async def main():
         worker = threading.Thread(target=lambda: sims.update(result=balance()), daemon=True)
         worker.start()
     import glob
-    if only != 'ui':  # the smoke half runs them
+    ui = (only or '').startswith('ui')
+    if not ui:  # the smoke half runs them
         unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
                               cwd=HERE, text=True, capture_output=True)
         if unit.returncode:
@@ -859,7 +861,8 @@ async def main():
         smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        ok &= await ui_check.run(browser, first=[] if only == 'ui' else smoke, checks=only != 'smoke')
+        ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only != 'smoke',
+                                 share={'ui-1': 0, 'ui-2': 1}.get(only))
         await browser.close()
     if sims is not None:
         worker.join()

@@ -2187,9 +2187,10 @@ async def at_once(checks, jobs=None):
         sys.stdout = out.real
 
 
-async def run(browser, url=None, first=(), checks=True):
+async def run(browser, url=None, first=(), checks=True, share=None):
     """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
-    listed order. `checks`: False runs only `first` (test.py --part smoke). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
+    listed order. `checks`: False runs only `first` (test.py --part smoke).
+    `share`: 0 or 1 runs every other check, starting with the first or the second (test.py --part ui-1, ui-2). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
@@ -2204,6 +2205,8 @@ async def run(browser, url=None, first=(), checks=True):
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits)]
+    if share is not None:
+        todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
@@ -2215,7 +2218,7 @@ async def run(browser, url=None, first=(), checks=True):
         else:
             problems += got
     sys.stdout.flush()
-    if checks:
+    if checks and share in (None, 0):
         problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:
