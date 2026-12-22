@@ -7,9 +7,9 @@ import { BUILDINGS, GATE_X, LAY, doorOf } from './layout.ts';
 export type P = [number, number];
 interface Edge { a: string; b: string; pts: P[]; len: number; out: boolean }
 const node: Record<string, P> = {
-  road: [GATE_X, -2.2], gate: [GATE_X, -1], hw: [-.75, 5.7], he: [12.6, 5.7], ew: [12.8, 5.7], ee: [21.1, 5.7],
-  terrace: [5.2, 10.9], ne: [10.6, 11.3], green: [12.6, 15.4], lawn: [16.4, 20.2], bw: [-.8, 26.5], be: [18.9, 26.5], wd: [-2.4, 15.9], south: [18.6, 33.4],
-  lib: [23, 17.2], libe: [31.4, 17.3], gd: [23.7, 5.7], works: [-3, 5.9], north: [GATE_X, -5.4],
+  road: [GATE_X, -2.2], gate: [GATE_X, -1], hw: [-.85, 6.8], he: [12.98, 6.8], ew: [13.18, 6.8], ee: [21.7, 6.8],
+  terrace: [5.36, 13.1], ne: [10.92, 13.5], green: [12.98, 16.99], lawn: [16.89, 21.06], bw: [-.91, 29], be: [19.47, 29], wd: [-2.72, 17.42], south: [19.16, 36.4],
+  lib: [23.6, 18.52], libe: [32, 18.6], gd: [24.3, 6.8], works: [-3.4, 7.28], north: [GATE_X, -5.4],
 };
 const edges: Edge[] = [];
 const dist = (p: P, q: P) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -29,11 +29,11 @@ for (const id in LAY) { const d = doorOf(id); node[D(id)] = [d.x, d.yCor]; }
 for (const b of BUILDINGS) { const e = ENDS[b.id]; if (!e) continue; const sg = node[e[0]][0] < node[D(b.rooms[0])][0] ? 1 : -1, ds = b.rooms.slice().sort((p, q) => (node[D(p)][0] - node[D(q)][0]) * sg);
   let at = e[0]; for (const id of ds) { link(at, D(id), [], false); at = D(id); } if (e[1]) link(at, e[1], [], false); }
 // the paths: curving round the lawn, never quite straight
-link('road', 'gate'); link('gate', 'hw', [[-1.1, 1.6], [-.9, 3.8]]); link('north', 'road'); link('north', D('evals')); link('he', 'ew', [], false);
-link('hw', D('hall'), [[-1.5, 8.2], [-.6, 10.6], [2.2, 10.75]]); link(D('hall'), 'ne', [[8, 10.9]]); link('he', 'ne', [[12.9, 7.6], [12.4, 9.9]]);
-link('ne', 'green', [[11.2, 13.2]]); link('green', 'lawn', [[13.4, 18]]); link('lawn', 'be', [[18.8, 22.6], [19.6, 25]]); link('green', 'bw', [[10.4, 19.2], [6, 20.7], [.6, 20.6], [-1.3, 23.4]]);
-link('hw', 'wd', [[-1.9, 8.4], [-1.2, 11.6], [-1.6, 14.4]]); link('wd', 'bw', [[-1.4, 17.4], [-1.9, 21], [-1.5, 24.8]]);
-link('ne', 'lib', [[14.6, 12.1], [18.6, 12.6], [21.4, 14.4]]); link('lawn', 'lib', [[19.6, 19.4]]); link('ee', 'lib', [[22.2, 8], [21.9, 12.4]]); link('ee', 'gd', [[22.6, 5.4]]); link('lib', D('data'), [[25, 17.1]]); link(D('data'), 'libe', [[29.6, 17.1]]);
+link('road', 'gate'); link('gate', 'hw', [[-1.25, 1.72], [-1.02, 4.09]]); link('north', 'road'); link('north', D('evals')); link('he', 'ew', [], false);
+link('hw', D('hall'), [[-1.7, 10.2], [-.68, 12.8], [2.27, 12.95]]); link(D('hall'), 'ne', [[8.24, 13.1]]); link('he', 'ne', [[13.29, 9.54], [12.77, 12.07]]);
+link('ne', 'green', [[11.54, 15.13]]); link('green', 'lawn', [[13.8, 19.2]]); link('lawn', 'be', [[19.36, 24.23], [20.19, 26.75]]); link('green', 'bw', [[10.71, 20.21], [6.18, 21.75], [.62, 21.4], [-1.47, 25.07]]);
+link('hw', 'wd', [[-2.15, 10.42], [-1.36, 13.77], [-1.81, 16.14]]); link('wd', 'bw', [[-1.59, 18.69], [-2.15, 22.8], [-1.7, 26.54]]);
+link('ne', 'lib', [[15.04, 14.19], [19.16, 14.62], [22, 16.14]]); link('lawn', 'lib', [[20.19, 20.38]]); link('ee', 'lib', [[22.8, 9.98], [22.5, 14.45]]); link('ee', 'gd', [[23.2, 6.08]]); link('lib', D('data'), [[25.6, 18.43]]); link(D('data'), 'libe', [[30.2, 18.43]]);
 link('hw', 'works', [[-1.9, 5.5]]); link('works', D('power')); link(D('power'), D('cooling'), [[-8.8, 6.2]]); link('be', 'south', [[19.9, 29], [18.9, 31.6]]);
 if (dist(node[D('data')], node[D('lounge')]) > .01) link(D('data'), D('lounge'));
 // a room added since: its door joins the nearest point
