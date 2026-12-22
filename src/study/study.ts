@@ -12,9 +12,14 @@ import { COL } from '../ui/colours.ts';
 import json from './scene.json' with { type: 'json' };
 import near from './near.json' with { type: 'json' };
 import { SCREEN, mon } from '../ui/rooms.ts';
-import { SHIRT, setSpriteFolk } from '../ui/people.ts';
+import { LAY, siteK, spotsOf } from '../ui/layout.ts';
+import { inView } from '../ui/still.ts';
+import { s } from '../ui/state.ts';
+import { setBake, setCrowd } from '../ui/world.ts';
+import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
-import { E, INES, N, S, W, actor, begin, cacheMB, cost, looks, pic, pictureOf, reach, ready, step, townLook } from './folk.ts';
+import type { Look } from './folk.ts';
+import { E, INES, N, S, W, actor, begin, cacheMB, cost, into, looks, pic, pictureOf, reach, ready, step, townLook } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 const Q = new URLSearchParams(location.search), num = (k: string, d: number) => +(Q.get(k) ?? d);
@@ -161,7 +166,23 @@ function names(c: Ctx, s: number, x0: number, x1: number) { const px = 1 / s; if
   c.font = `500 ${12 * px}px "JetBrains Mono",monospace`; for (const r of Z.rooms) { if (r.x > x1 || r.x + r.w < x0) continue; const w = c.measureText(r.name).width, h = 15 * px, X = (r.x + .12) * TS, Y = (r.y + r.h - LOW - .08) * TS; c.fillStyle = alpha('void', .72); c.beginPath(); c.roundRect(X, Y - h, w + 9 * px, h, 3 * px); c.fill(); c.fillStyle = COL.tx; c.fillText(r.name, X + 4.5 * px, Y - 4 * px); } }
 /* ?folk: the real game with its people drawn from the atlas, and nothing else changed. */
 interface Seen { x: number; y: number; a: number; run: number }
-if (Q.has('folk')) { const seen = new WeakMap<Person, Seen>(), ways = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'], HEADS = [['#f1c7a5', '#5a3a22'], ['#b97b52', '#1d1d1f'], ['#6b4630', '#2a1d14'], ['#d9a178', '#c9a060']], lookOf = (p: Person) => { const [skin, hair] = HEADS[(p.spot * 7 + p.role.length) % 4]; return { jacket: SHIRT[p.role] || '#888888', skin, hair, rest: '#33363d' }; }; // four heads a job: the cache holds every picture in use
+if (Q.has('folk') || Q.has('all')) { const seen = new WeakMap<Person, Seen>(), ways = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'], HEADS = [['#f1c7a5', '#5a3a22'], ['#b97b52', '#1d1d1f'], ['#6b4630', '#2a1d14'], ['#d9a178', '#c9a060']], lookFor: Record<string, Look> = {}, lookOf = (p: Person) => { const h = (p.spot * 7 + p.role.length) % 4; return lookFor[p.role + h] ||= { jacket: SHIRT[p.role] || '#888888', skin: HEADS[h][0], hair: HEADS[h][1], rest: '#33363d' }; }; // four heads a job: the cache holds every picture in use
   let last = 0; setSpriteFolk((c, p) => { if (!ready) return; const t = performance.now(); if (t !== last) { last = t; begin(c); } let q = seen.get(p); if (!q) seen.set(p, q = { x: p.x, y: p.y, a: S, run: 0 }); const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > 1e-4) { q.a = Math.atan2(p.y - q.y, p.x - q.x); q.run += d; q.x = p.x; q.y = p.y; }
     const h = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8; if (p.state === 'walk') pic(c, `p_walk_${ways[h]}_${Math.floor(q.run * 8) % 8}`, p.x, p.y + .15, h > 2 && h < 6, 1, lookOf(p)); else pic(c, p.state === 'act' ? 'p_mug_S_0' : 'p_type_N_0', p.x, p.y + .15, false, 1, lookOf(p)); }); }
-if (Q.has('study') || Q.has('folk')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
+/* ?all: the real game, with everything it draws today and, over it, every sprite the new look needs: people, desks and
+   chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
+   most the new look could cost. */
+interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean }
+if (Q.has('all')) { const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
+  // what stands still: baked into its building's picture, and drawn again over the people only while someone is behind it
+  const stand = (id: string) => { const r = LAY[id], k = siteK(id), B: Bit[] = [], add = (n: string, x: number, y: number) => B.push({ n, x, y, p: null, f: false }); if (k >= 0 || id === 'grading' || id === 'data' || id === 'evals') for (const [x, y] of spotsOf(id)) { add('desk_n', x, y - .3); add('chair_n', x, y); }
+    if (id === 'servers') for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); } return B.sort((a, b) => a.y - b.y); };
+  const made: Record<string, { key: string; B: Bit[] }> = {}, bits = (id: string) => { const key = spotsOf(id).length + '', m = made[id]; return (m && m.key === key ? m : made[id] = { key, B: stand(id) }).B; };
+  if (!Q.has('live')) setBake((c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y); }); });
+  const pool: Bit[] = [], live: Bit[] = []; let used = 0; const add = (n: string, x: number, y: number, p: Person | null = null) => { if (!inView(x * TS, y * TS, 40)) return; const b = pool[used] ||= { n, x, y, p, f: false }; used++; b.n = n; b.x = x; b.y = y; b.p = p; live.push(b); };
+  const R_: Record<string, number[]> = {}, hides = (b: Bit, L: Person[]) => { const r = R_[b.n] ||= reach(b.n); for (const p of L) if (p.y < b.y && p.y > b.y - r[1] - .2 && p.x > b.x - r[0] - .4 && p.x < b.x + r[2] + .4) return true; return false; };
+  setCrowd((c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);
+    for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y);
+      if (k >= 0) for (let i = 0; i < Math.min(6, s.st[k].agents); i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 2.4 + (i % 3) * .8, r.y + r.h - 1.2 + ((i / 3) | 0) * .7); }
+    for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y); }); }
+if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });

@@ -4,6 +4,7 @@ import { canAuto, canBuild, clamp, graduation, kept, ordered } from '../sim/logi
 import type { Derived } from '../sim/logic.ts';
 import { openBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
+import type { Person } from './people.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
@@ -378,6 +379,8 @@ export const view={x:0,y:0,w:0,h:0};
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
+let bakeOf: ((c: Ctx,id: string)=>void)|null=null;export function setBake(f: typeof bakeOf){bakeOf=f;} // look study: a room's standing furniture, in its building's picture
+let crowdOf: ((c: Ctx,L: Person[],V: Visible[])=>void)|null=null;export function setCrowd(f: typeof crowdOf){crowdOf=f;} // look study: people and furniture from the atlas, in the real map
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&!subOpen()&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
@@ -438,7 +441,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   {const soon=(v: Visible)=>siteWait(v.id)>0,ready=(v: Visible)=>v.site&&!soon(v)&&s.c.gte(siteCost(v.id));
     for(const b of BUILDINGS){const L=VA.filter(v=>b.rooms.includes(v.id));if(!L.length)continue;const box=boxOf(b,isUp);if(L.some(v=>!v.site))for(const[x,y,w,h]of partsOf(b,isUp))roofs.push({x:x*TS,y:y*TS,w:w*TS,h:h*TS});
       drawPicture(c,b.id,box,CW+'x'+CH+' '+dusk+L.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id))).join(),false,c=>{drawBuilding(c,b,isUp);duskIn(c,b,isUp,dusk/40);
-        for(const v of L)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);drawFittings(c,v.id);}});}setRoofs(roofs);}
+        for(const v of L)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);drawFittings(c,v.id);bakeOf?.(c,v.id);}});}setRoofs(roofs);}
   // utility lines: power and water to the server room
   if(s.rooms.servers){const line=(from: string,dx: number)=>{c.beginPath();way(from,'servers').forEach(([x,y],i)=>i?c.lineTo((x+dx)*TS,(y+dx)*TS):c.moveTo((x+dx)*TS,(y+dx)*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // under the paths
     if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.36);}
@@ -451,7 +454,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
   drawCrates(c,G,dt); // the data at each training room's door, in a mess until it is sorted (crates.ts)
   drawTraffic(c);
-  drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
+  drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf)crowdOf(c,people,VA);else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   drawWallTags(c,VA);drawNames(c,VA);drawDots(c,VA,G,now,zs);drawGradFx(c);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};

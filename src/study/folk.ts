@@ -6,7 +6,7 @@ import { TS } from '../ui/layout.ts';
 export type P = [number, number];
 /** go: walk there through these points; do: a pose, facing `way` (radians, 0 = east, clockwise), for some seconds. */
 export type Step = { go: P[]; carry?: boolean } | { do: 'stand' | 'talk' | 'lean' | 'type' | 'sit' | 'mug'; way: number; secs: number };
-export interface Look { jacket: string; skin: string; hair: string; rest: string }
+export interface Look { id?: string; jacket: string; skin: string; hair: string; rest: string }
 export interface Actor { look: Look | null; steps: Step[]; i: number; t: number; x: number; y: number; a: number; v: number; d: number; len: number; line: P[]; run: number; tall?: number }
 const TOP = 1.25, PULL = 2.6, TURN = 7; // tiles a second, a second a second, radians a second
 export const N = -Math.PI / 2, S = Math.PI / 2, E = 0, W = Math.PI;
@@ -38,34 +38,37 @@ import folkUrl from './atlas-folk.webp';
 import maskUrl from './atlas-mask.webp';
 const A = json as unknown as { px: number; at: Record<string, number[]> }; // [anchor x, anchor y, w, h, x, y] in atlas px
 const load = (u: string) => { const i = new Image(); i.src = u; return i; }, props = load(propsUrl), folk = load(folkUrl), mask = load(maskUrl);
-export let ready = false; export const cost = { looks: 0, load: 0, clears: 0 };
+export let ready = false; export const cost = { looks: 0, load: 0 };
 { const t0 = performance.now(); void Promise.all([props, folk, mask].map(i => i.decode())).then(() => { ready = true; cost.load = performance.now() - t0; }); }
 let light: Uint8ClampedArray | null = null, parts: Uint8ClampedArray | null = null;
 const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; return m.slice(0, 3).map(Number); } if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
 /* Every picture in use, in its colours, mirrored if need be and at the map's own scale, made once and copied after that:
-   the copy needs no resampling, which is most of what a sprite costs (still.ts does the same for rooms). A late lab has
-   more than forty looks, so a whole sheet for each (3.7 MB) is out of the question; what is on the screen fits ten or
-   so small canvases (small, because a browser copies a whole canvas when it is drawn on after being drawn from). While the scale moves the old pictures are stretched; once it rests they are made again. */
-interface Slot { el: HTMLCanvasElement; x: number; y: number; w: number; h: number; ax: number; ay: number }
-const SIDE = 512, PAGES = 24; const pages: CanvasRenderingContext2D[] = []; let page = 0, tmp: HTMLCanvasElement | null = null, tg: CanvasRenderingContext2D | null = null;
-let at = 0, want = 0, rest = 0, sx = 0, sy = 0, row = 0; const slots = new Map<string, Slot>(), T = { a: 1, e: 0, f: 0 };
-export const cacheMB = () => pages.length * SIDE * SIDE * 4 / 1e6;
-const clear = () => { slots.clear(); sx = sy = row = page = 0; for (const g of pages) g.clearRect(0, 0, SIDE, SIDE); cost.clears++; };
+   the copy needs no resampling (still.ts does the same for rooms). Each has a small canvas of its own. One big sheet is
+   the wrong shape: a browser holds the whole source of every copy until it has painted, so forty people from one 2048 px
+   sheet held 640 MB and made it paint several times a frame. While the scale moves the old pictures are stretched; once
+   it rests they are made again, a few a frame. */
+interface Slot { el: HTMLCanvasElement; q: number; ax: number; ay: number; used: number }
+const MOST = 1600, A_FRAME = 12; let tmp: HTMLCanvasElement | null = null, tg: CanvasRenderingContext2D | null = null;
+let want = 0, rest = 0, spare = 0, frame = 0, bytes = 0; const slots = new Map<string, Slot>(), T = { a: 1, e: 0, f: 0 };
+export const cacheMB = () => bytes / 1e6;
 /** Once a frame, before any picture: the transform the map is drawn with. */
-export function begin(c: Ctx) { const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; at = m.a; } rest = Math.abs(m.a - want) < 1e-6 ? rest + 1 : 0; want = m.a; if (at !== want && rest >= 6) { at = want; clear(); } }
+export function begin(c: Ctx) { const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; } rest = Math.abs(m.a - want) < 1e-6 ? rest + 1 : 0; want = m.a; spare = A_FRAME; frame++;
+  if (slots.size > MOST) for (const [k, v] of slots) if (v.used < frame - 600) { bytes -= v.el.width * v.el.height * 4; slots.delete(k); } }
 function tint(q: number[], l: Look) { const g = tg!; g.clearRect(0, 0, 256, 256);
   if (!light) { const e = document.createElement('canvas'); e.width = folk.naturalWidth; e.height = folk.naturalHeight; const k = e.getContext('2d', { willReadFrequently: true })!; k.drawImage(folk, 0, 0); light = k.getImageData(0, 0, e.width, e.height).data; k.clearRect(0, 0, e.width, e.height); k.drawImage(mask, 0, 0); parts = k.getImageData(0, 0, e.width, e.height).data; }
   const w = q[2], h = q[3], W = folk.naturalWidth, out = g.createImageData(w, h), o = out.data, L = light, M = parts!, [J, K, H, R] = [l.jacket, l.skin, l.hair, l.rest].map(rgb), B = rgb('#c79a63');
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((q[5] + y) * W + q[4] + x) * 4, n = (y * w + x) * 4, a = L[i + 3]; if (!a) continue; let r = M[i] / 255, e = M[i + 1] / 255; const b = M[i + 2] / 255, both = Math.min(r, e); r -= both; e -= both; const z = Math.max(0, 1 - r - e - b - both);
     for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * (J[c] * r + K[c] * e + H[c] * b + R[c] * z + B[c] * both) / 255; o[n + 3] = a; }
   g.putImageData(out, 0, 0); }
-function make(key: string, q: number[], flip: boolean, k: number, look?: Look | null): Slot { const u = at * TS / A.px * k, w = Math.ceil(q[2] * u) + 2, h = Math.ceil(q[3] * u) + 2; if (sx + w > SIDE) { sx = 0; sy += row; row = 0; } if (sy + h > SIDE) { sx = sy = row = 0; if (++page >= PAGES) clear(); }
-  if (!pages[page]) { const e = document.createElement('canvas'); e.width = e.height = SIDE; pages[page] = e.getContext('2d')!; pages[page].imageSmoothingQuality = 'high'; }
-  if (look) tint(q, look); const g = pages[page], src = look ? tmp! : props, fx = look ? 0 : q[4], fy = look ? 0 : q[5]; g.save(); g.translate(sx + 1 + (flip ? q[2] * u : 0), sy + 1); if (flip) g.scale(-1, 1); g.drawImage(src, fx, fy, q[2], q[3], 0, 0, q[2] * u, q[3] * u); g.restore();
-  const r = { el: g.canvas, x: sx, y: sy, w, h, ax: 1 + (flip ? q[2] - q[0] : q[0]) * u, ay: 1 + q[1] * u }; sx += w; row = Math.max(row, h); slots.set(key, r); cost.looks++; return r; }
+function make(key: string, q: number[], flip: boolean, k: number, look: Look | null | undefined, old?: Slot): Slot { const u = want * TS / A.px * k, el = old?.el || document.createElement('canvas'); bytes -= old ? el.width * el.height * 4 : 0; el.width = Math.ceil(q[2] * u) + 2; el.height = Math.ceil(q[3] * u) + 2; bytes += el.width * el.height * 4;
+  if (look) tint(q, look); const g = el.getContext('2d')!, src = look ? tmp! : props; g.imageSmoothingQuality = 'high'; g.translate(1 + (flip ? q[2] * u : 0), 1); if (flip) g.scale(-1, 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
+  const r = { el, q: want, ax: 1 + (flip ? q[2] - q[0] : q[0]) * u, ay: 1 + q[1] * u, used: frame }; slots.set(key, r); cost.looks++; return r; }
 /** One picture, its foot at (x, y) in tiles. */
-export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q) return; const key = name + (flip ? '<' : '>') + k + (look ? look.jacket + look.skin + look.hair + look.rest : ''), r = slots.get(key) || make(key, q, flip, k, look);
-  c.setTransform(1, 0, 0, 1, 0, 0); const X = x * TS * T.a + T.e, Y = y * TS * T.a + T.f; if (at === want) c.drawImage(r.el, r.x, r.y, r.w, r.h, Math.round(X - r.ax), Math.round(Y - r.ay), r.w, r.h); else { const z = want / at; c.drawImage(r.el, r.x, r.y, r.w, r.h, X - r.ax * z, Y - r.ay * z, r.w * z, r.h * z); } c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
+export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest : ''); let r = slots.get(key);
+  if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, flip, k, look, r); r.used = frame;
+  c.setTransform(1, 0, 0, 1, 0, 0); const X = x * TS * T.a + T.e, Y = y * TS * T.a + T.f; if (r.q === want) c.drawImage(r.el, Math.round(X - r.ax), Math.round(Y - r.ay)); else { const z = want / r.q; c.imageSmoothingEnabled = false; c.drawImage(r.el, X - r.ax * z, Y - r.ay * z, r.el.width * z, r.el.height * z); c.imageSmoothingEnabled = true; } c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
+/** Draws into another canvas (a building's standing picture) at the map's scale: what `f` sets down lands on the same pixels as on the map. */
+export function into(c: Ctx, f: () => void) { const m = c.getTransform(), k = { ...T }, b = spare; if (!tmp || Math.abs(m.a - want) > 1e-6) begin(c); T.a = m.a; T.e = m.e; T.f = m.f; spare = 1e9; rest = Math.max(rest, 6); f(); spare = b; Object.assign(T, k); }
 /** How far a picture reaches from its foot (tiles): left, up, right, down. */
 export function reach(name: string): number[] { const q = A.at[name] || [0, 0, 0, 0], u = 1 / A.px; return [q[0] * u, q[1] * u, (q[2] - q[0]) * u, (q[3] - q[1]) * u]; }
 const COLS = { you: '#e9e9ec', res: '#c9692f', cur: '#4f9a94', grader: '#6d86a3', eng: '#4c5f75', expert: '#d9ae4a', ines: '#e0a92e' }, SK = ['#f1c7a5', '#d9a178', '#b97b52', '#8d5a3b', '#6b4630'], HR = ['#2a1d14', '#5a3a22', '#c9a060', '#1d1d1f', '#8a4a2a', '#b9b9bd'], TR = ['#33363d', '#2f3a4c', '#4a4038'];
