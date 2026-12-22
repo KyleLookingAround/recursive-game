@@ -29,7 +29,7 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 | Floors: base and second tone | `floor*`, `coal`, and the same name with `2` |
 | Wood, cloth, plants | `deskTop`, `deskEdge`, `walnut`, `cloth`, `cloth2`, `plant`, `leafLight`, `pot` |
 
-Orange on the map has four jobs in a training room, and no others: the wall screen, the progress bar under it, working robots, and a tick by the name of a room that improves itself. People's desk screens are pale blue (`slate`), so they never join the bar. The hall's empty sockets (`soft` outlines, dashed spokes) are brighter than its floor: how many rooms are missing must be countable at the home view.
+Orange on the map has four jobs in a training room, and no others: the wall screen, the progress bar under it, working robots, and a tick by the name of a room that improves itself. People's desk screens are pale blue (`slate`), so they never join the bar. The hall's empty sockets are bright (`soft` outlines, dashed spokes) for the rooms that would bring the Machine nearer and dim for the rest, so "6/7" reads as "one more of these". `sockets.ts` asks the rules which those are; it holds no list.
 
 On furniture and floors orange stays at or below 0.13 opacity (the inlays, your rug), so it keeps its meaning. The machine hall is the exception, because it is the model's room.
 
@@ -43,8 +43,9 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 
 `src/ui/supply.ts` reads it from the rules' own rates and changes none of them.
 
-- **Its cause** gets red walls and a red floor, by day and at night: the archive for data; for compute the server room, or the power room or cooling plant if that is what keeps the racks from giving it.
+- **Its cause** gets red walls and a red floor, by day and at night, deeper the more is short (plain at 8%, the smallest shown): the archive for data; for compute the server room, or the power room or cooling plant if that is what keeps the racks from giving it.
 - **The rooms it holds back** get a red doorway, as deep as the share of their progress they lose. Compute and data are shared evenly, but the cost is not: a room that mostly improves itself loses little, and one whose extra runs would go unjudged loses nothing.
+- A mark holds at least 5 seconds, and goes only after 5 seconds with nothing short, so a supply that flutters never blinks.
 - In a short room the robots and desk screens go dark in proportion.
 - Grading that can't keep up is not marked here: the carts waiting at its door already say so.
 
@@ -134,4 +135,4 @@ After it, in order: the data halls and the yard in the same walls and floors, th
 
 `tools/looks.py`: `shoot <tag>` renders fixed looks from seeded saves, with a lab short of compute and out of data, by day and at night; `sheet <before> <after>` puts two builds side by side; `strip` and `stack` make phone-width sheets; `pair` writes one pair as a small PNG for the log.
 
-`tools/frames.py`: frame time against an old build in alternating pairs. A change of looks may cost 10% at most, on the median and the mean, on the 90 and 240 minute saves. What keeps it there: everything that only buying changes (`drawFittings`, with its counts in `fitKey`) is part of one standing picture of the building, made again when a count or the camera changes (`drawBackdrop` in `still.ts`). Put new furniture there, not in `drawRoom`.
+`tools/frames.py`: frame time against an old build in alternating pairs. A change of looks may cost 10% at most, on the median and the mean, on the 90 and 240 minute saves. What keeps it there: everything that only buying changes (`drawFittings`, with its counts in `fitKey`) is part of one standing picture of the building, made again when a count or the scale changes (`drawBackdrop` in `still.ts`). A pan only moves the picture and a pinch stretches it. `--move pan,zoom` times both: at milestone 1 they cost what the old look did, and room sizes must keep that. Put new furniture there, not in `drawRoom`.

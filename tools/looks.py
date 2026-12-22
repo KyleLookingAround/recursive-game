@@ -26,7 +26,7 @@ SKY = r"""(want) => { const g = __g(), s = g.s; s.t = Math.floor(s.t / 600) * 60
   for (let w = 1; w < 20000; w++) { s.wseed = w; if (g.derive(s).rain > 0.6) return w; } return 0; }"""  # a weather seed that rains now
 COMPUTE = "{const s=__g().s;s.racks=4;s.bots=2;document.getElementById('toast').style.visibility='hidden'}"  # a few racks for a lab of agents
 DATA = "{const s=__g().s;s.data=0;s.curators=0;s.licenses=0;s.crawlers=0;document.getElementById('toast').style.visibility='hidden'}"  # the archive is empty and little comes in
-NAMES = {'50-compute': 'short of compute', '50-data': 'out of data', '50-compute-n': 'short of compute, night', '50-data-n': 'out of data, night', '50-night': 'nothing short, night', '200-data': 'out of data, 200 minutes'}
+NAMES = {'50-mild': 'a little short of compute', '50-compute': 'short of compute', '50-data': 'out of data', '50-compute-n': 'short of compute, night', '50-data-n': 'out of data, night', '50-night': 'nothing short, night', '200-data': 'out of data, 200 minutes'}
 def at(x, y, s):  # the player's camera on a tile, at a scale
     return "{const g=__g();g.cam.user=1;g.cam.ts=g.cam.s=%s;g.cam.ux=g.cam.x=%s*22-195/%s;g.cam.uy=g.cam.y=%s*22-250/%s;}" % (s, x, s, y, s)
 # name: (save minutes or None for a new game, clock, action before the steps)
@@ -41,6 +41,7 @@ LOOKS = {
     '90-mid':       (90, NOON, "closeBench;" + at(6, 15, 1.9)),
     '90-sheet':     (90, NOON, "openRoom('servers')"),
     '50-compute':   (50, NOON, "closeBench;" + COMPUTE),
+    '50-mild':      (50, NOON, "closeBench;{const s=__g().s;s.racks=6;s.bots=0;s.st[2].agents=0;document.getElementById('toast').style.visibility='hidden'}"),  # about 15% short
     '50-data':      (50, NOON, "closeBench;" + DATA),
     '50-compute-n': (50, NIGHT, "closeBench;" + COMPUTE),
     '50-data-n':    (50, NIGHT, "closeBench;" + DATA),
