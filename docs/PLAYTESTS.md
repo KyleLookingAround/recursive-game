@@ -760,3 +760,29 @@ Found on the way:
 - A new toast showed for one frame where the last one had been, then jumped to its place. It is now unseen until it has its place.
 - The graduation row's words about a leaked set ran out of their box on Drawing at 330 minutes. They are shorter.
 - A third card only from rooms the player had settled in was tried, and dropped: Games and Code repair then showed too few of their cheats.
+
+### The 3D look: the hero frame and what it costs (22 Dec 2026)
+
+The study of pre-rendered sprites (`?study&near`) was taken to a standard, written in `docs/ART.md` ("The 3D look: the standard"), and timed against today's game. It is not the game yet: the page is still the study, with the game's own names, levels, screen words and buy dots drawn over it.
+
+**Looked at** on the 240-minute save at 390×844, beside today's game, three rounds each of day and night, at the home zoom and close up.
+
+![Day, today's game beside the new look](playtests/img/hero-day.jpg)
+![Night](playtests/img/hero-night.jpg)
+![Close up](playtests/img/hero-close.jpg)
+![Home with its marks](playtests/img/hero-marks.jpg)
+![The Machine, a pylon for every training room](playtests/img/hero-machine.jpg)
+
+**Learned.**
+- Fine texture is lost at 64 px a tile. What reads at the home zoom is the order of light, a darker and warmer grade, and one big object in a room.
+- Night as glow added on top looked like fog and washed the wall screens out. A quarter-size map of lamps multiplied over the picture shows what the lamps reveal, and leaves the screens alone.
+- The Machine's pylons are placed by count, one for every training room, and lit from each room's own state: a count of eight was wrong the day a ninth room existed.
+- Names hang on the front wall's edge, below the floor, so they cover no furniture.
+- A comment that begins `//` in the middle of a one-line function swallows the rest of the line. It did twice; the type check caught one and a still caught the other.
+
+**Speed.** The bar is +10% on the median and on the slowest 5% against today's build, at 90 and 240 minutes, at rest, dragging, zooming and pinching.
+- A page from before a change to the save starts a new game and draws almost nothing, which made the new look seem five times slower. Both pages must load the same save (`tools/frames.py` says so now).
+- The cost of a pinch was every sprite made again at each scale, each person dyed pixel by pixel in JS. People are dyed once for a look and only copied at a new scale; a run of sprites shares one transform.
+- People drawn from sprites cost the same as today's vector people.
+- On a quiet machine (load under 1.1), today's game with every new sprite over it read, on the median: 240 minutes +8% rest, -7% pan, +9% zoom, +2% pinch; 90 minutes +9% rest, +13% pan, +9% zoom, +15% pinch. The same page against itself moved by up to 6% on the median and 20% on the slowest 5%. So 90 minutes missed on pan and pinch, by about 0.7 ms on a 5.5 ms frame. After that, robots went into the room's picture; the table has not been run again yet.
+- Counted work does not depend on load: `tools/phone_test.py` makes one page that times and counts today's drawing, the proxy and the new look on a phone, from a save kept in memory.
