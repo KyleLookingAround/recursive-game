@@ -13,7 +13,8 @@ import json from './scene.json' with { type: 'json' };
 import near from './near.json' with { type: 'json' };
 import { SCREEN, mon } from '../ui/rooms.ts';
 import { LAY, siteK, spotsOf } from '../ui/layout.ts';
-import { inView } from '../ui/still.ts';
+import { forgetStills, inView } from '../ui/still.ts';
+import type { Visible } from '../ui/layout.ts';
 import { s } from '../ui/state.ts';
 import { derive } from '../sim/logic.ts';
 import { look, sells } from '../sim/offers.ts';
@@ -26,8 +27,9 @@ import type { Look } from './folk.ts';
 import { E, INES, N, S, W, actor, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, reach, ready, step, townLook } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
-const Q = new URLSearchParams(location.search), num = (k: string, d: number) => +(Q.get(k) ?? d);
-export const studying = Q.has('study');
+/** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
+const PHONE = (window as unknown as { __q?: string }).__q, Q = new URLSearchParams(PHONE ?? location.search), num = (k: string, d: number) => +(Q.get(k) ?? d);
+export let studying = Q.has('study');
 type Prop = [string, number, number, number?]; // name, x, y, size
 interface Room { id: string; name: string; x: number; y: number; w: number; h: number; floor: string; door: string; props: Prop[]; oct?: number; dx?: number; scr?: number[]; shape?: string }
 const NEAR = Q.has('near'); // the second scale: today's rooms, bigger people and furniture
@@ -261,23 +263,29 @@ function marks(c: Ctx, sc: number, x0: number, x1: number) { const px = 1 / sc, 
     if (r.id === 'office') { c.font = `600 ${9 * px}px "JetBrains Mono",monospace`; c.fillStyle = COL.or2; c.textAlign = 'center'; c.fillText('grading bench', (r.x + r.w / 2 + .3) * TS, (r.y + r.h - .28) * TS); c.textAlign = 'left'; } } }
 /* ?folk: the real game with its people drawn from the atlas, and nothing else changed. */
 interface Seen { x: number; y: number; a: number; run: number }
-if (Q.has('folk') || Q.has('all')) { const seen = new WeakMap<Person, Seen>(), ways = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'], HEADS = [['#f1c7a5', '#5a3a22'], ['#b97b52', '#1d1d1f'], ['#6b4630', '#2a1d14'], ['#d9a178', '#c9a060']], lookFor: Record<string, Look> = {}, lookOf = (p: Person) => { const h = (p.spot * 7 + p.role.length) % 4; return lookFor[p.role + h] ||= { jacket: SHIRT[p.role] || '#888888', skin: HEADS[h][0], hair: HEADS[h][1], rest: '#33363d' }; }; // four heads a job: the cache holds every picture in use
-  let last = 0; setSpriteFolk((c, p) => { if (!ready) return; const t = performance.now(); if (t !== last) { last = t; begin(c); } let q = seen.get(p); if (!q) seen.set(p, q = { x: p.x, y: p.y, a: S, run: 0 }); const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > 1e-4) { q.a = Math.atan2(p.y - q.y, p.x - q.x); q.run += d; q.x = p.x; q.y = p.y; }
+const hook: { folk?: (c: Ctx, p: Person) => void; bake?: (c: Ctx, id: string) => void; crowd?: (c: Ctx, L: Person[], V: Visible[]) => void } = {};
+if (Q.has('folk') || Q.has('all') || PHONE) { const seen = new WeakMap<Person, Seen>(), ways = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'], HEADS = [['#f1c7a5', '#5a3a22'], ['#b97b52', '#1d1d1f'], ['#6b4630', '#2a1d14'], ['#d9a178', '#c9a060']], lookFor: Record<string, Look> = {}, lookOf = (p: Person) => { const h = (p.spot * 7 + p.role.length) % 4; return lookFor[p.role + h] ||= { jacket: SHIRT[p.role] || '#888888', skin: HEADS[h][0], hair: HEADS[h][1], rest: '#33363d' }; }; // four heads a job: the cache holds every picture in use
+  let last = 0; setSpriteFolk(hook.folk = (c, p) => { if (!ready) return; const t = performance.now(); if (t !== last) { last = t; begin(c); } let q = seen.get(p); if (!q) seen.set(p, q = { x: p.x, y: p.y, a: S, run: 0 }); const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > 1e-4) { q.a = Math.atan2(p.y - q.y, p.x - q.x); q.run += d; q.x = p.x; q.y = p.y; }
     const h = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8; if (p.state === 'walk') pic(c, `p_walk_${ways[h]}_${Math.floor(q.run * 8) % 8}`, p.x, p.y + .15, h > 2 && h < 6, 1, lookOf(p)); else pic(c, p.state === 'act' ? 'p_mug_S_0' : 'p_type_N_0', p.x, p.y + .15, false, 1, lookOf(p)); }); }
 /* ?all: the real game, with everything it draws today and, over it, every sprite the new look needs: people, desks and
    chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
    most the new look could cost. */
 interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean }
-if (Q.has('all')) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
+if (Q.has('all') || PHONE) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
   // what stands still: baked into its building's picture, and drawn again over the people only while someone is behind it
   const stand = (id: string) => { const r = LAY[id], k = siteK(id), B: Bit[] = [], add = (n: string, x: number, y: number) => B.push({ n, x, y, p: null, f: false }); if (k >= 0 || id === 'grading' || id === 'data' || id === 'evals') for (const [x, y] of spotsOf(id)) { add('desk_n', x, y - .3); add('chair_n', x, y); }
     if (id === 'servers') for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); } return B.sort((a, b) => a.y - b.y); };
   const made: Record<string, { key: string; B: Bit[] }> = {}, bits = (id: string) => { const key = spotsOf(id).length + '', m = made[id]; return (m && m.key === key ? m : made[id] = { key, B: stand(id) }).B; };
-  if (!Q.has('live')) setBake((c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y); }); });
+  if (!Q.has('live')) setBake(hook.bake = (c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y); }); });
   const pool: Bit[] = [], live: Bit[] = []; let used = 0; const add = (n: string, x: number, y: number, p: Person | null = null) => { if (!inView(x * TS, y * TS, 40)) return; const b = pool[used] ||= { n, x, y, p, f: false }; used++; b.n = n; b.x = x; b.y = y; b.p = p; live.push(b); };
   const R_: Record<string, number[]> = {}, hides = (b: Bit, L: Person[]) => { const r = R_[b.n] ||= reach(b.n); for (const p of L) if (p.y < b.y && p.y > b.y - r[1] - .2 && p.x > b.x - r[0] - .4 && p.x < b.x + r[2] + .4) return true; return false; };
-  setCrowd((c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);
+  setCrowd(hook.crowd = (c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);
     for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y);
       if (k >= 0 && s.st[k].auto >= 1) for (let i = 0; i < Math.min(ROBOT_SHOWN, s.st[k].agents); i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 3 + (i % 4) * .75, r.y + r.h - 1.2 + ((i / 4) | 0) * .7); } // as many as today shows, and where today's stand
     for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y); done(c); }); }
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
+/* The phone test: one page that changes its look while it runs, so today's drawing and the new one are timed on the same phone, in the same minute. */
+let homeCam: typeof cam | null = null;
+export function setLook(m: 'today' | 'all' | 'new') { const a = m === 'all'; if (studying && !homeCam && begun) homeCam = { ...cam }; studying = m === 'new'; setSpriteFolk(a ? hook.folk! : null); setBake(a ? hook.bake! : null); setCrowd(a ? hook.crowd! : null); setOwnRobots(!a); forgetStills();
+  if (studying && homeCam) Object.assign(cam, homeCam); else if (!studying) cam.user = 0; }
+if (PHONE) { Object.assign(window, { __phone: { cam, setLook, ready: () => ready, stats } }); setLook(studying ? 'new' : 'today'); }
