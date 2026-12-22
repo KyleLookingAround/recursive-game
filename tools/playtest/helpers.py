@@ -124,7 +124,7 @@ async def _buy(rid, b):
 async def shop(priority=False):
     """Open every visible room's sheet and buy its cheapest affordable thing. priority=True: first build a plot,
     automate, build the Machine and graduate (RANK), each where it can be pressed; while one of them is short only of
-    money, save for it (buy nothing else over 5% of its price); one short of progress gets up to five AI agents a visit; otherwise buy the cheapest thing as before."""
+    money, save for it (buy nothing else over 5% of its price); one short of progress gets up to 15 AI agents a visit; otherwise buy the cheapest thing as before."""
     bought=[]
     if await _held(): return bought  # a story sheet is up: play() or the player answers it first
     rooms=await pg.evaluate("()=>visibleRooms().map(v=>[v.id,v.site])")
@@ -138,7 +138,7 @@ async def shop(priority=False):
                     if await _buy(rid, b): bought.append(f"{rid}: {b['t']}")
                     break  # the sheet may have closed or changed: one priority press per room per visit
                 if b['id']=='aBtn' and 'more progress' in b['t']:  # the next automation waits on progress, not money: AI agents make it
-                    for _ in range(5):
+                    for _ in range(15):
                         ag=[a for a in await pg.evaluate(SHEET_BTNS) if a['on'] and a['t'].startswith('Deploy an AI agent')]
                         if not ag or not await _buy(rid, ag[0]): break
                         bought.append(f"{rid}: {ag[0]['t']}")
