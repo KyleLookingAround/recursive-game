@@ -30,6 +30,7 @@ import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { drawPlant, plantState, stepPlant } from './plant.ts';
+import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState, stepFibre } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
@@ -383,6 +384,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     for(const v of VA){if(v.site)continue;const id=v.id,k=siteK(id);
       const lvl=occ[id]?1:(k>=0&&s.st[k].auto>=1)||id==='servers'||id==='power'||id==='cooling'||id==='hall'?.55:1-night*.85;
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
+  drawCrates(c,G,dt); // the data at each training room's door, in a mess until it is sorted (crates.ts)
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   drawWallTags(c,VA);drawNames(c,VA);drawDots(c,VA,G,now,zs);drawGradFx(c);
@@ -433,4 +435,4 @@ const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);
 function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms());W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms());W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

@@ -1259,6 +1259,39 @@ async def crawler(browser, saves):
     return out
 
 
+async def messy(browser, saves):
+    """The lab starts messy and the cards show it: the crates at the training rooms' doors lie in a mess until curators sort the
+    free data, then turn neat (moving only then), the bench draws cheats at the lab's own share and says once why it changed,
+    and that line fits its row without moving anything."""
+    out = []
+    p = await open_page(browser, None, saves[12], True)
+    await p.ev("()=>{const s=__g().s;s.t=900;s.curators=0;s.crawlers=0;s.licenses=0;s.crunch=0;for(const x of s.st)x.role=x.role&&{};s.rv.messTold=true}")
+    await p.step(120)
+    a = await p.ev("()=>__crates()"); await p.step(60); b = await p.ev("()=>__crates()")
+    if a['v'] != [1, 1, 1, 1]: out.append(f"messy: with nobody sorting the data the crates are drawn {a['v']}, not all in a mess")
+    if not a['at'] or a['v'] != b['v']: out.append('messy: the crates move, or are missing, though nothing changed')
+    deal = await p.ev("()=>__benchDeal(1500)"); before = await p.ev(BOXES)
+    if abs(deal['share'] - deal['want']) > 0.05: out.append(f"messy: {deal['share']:.0%} of the bench's cards cheat, the rule says {deal['want']:.0%}")
+    if await p.ev("()=>!!document.querySelector('.bnews')"): out.append('messy: the bench says the cards changed though nothing did')
+    await p.ev("()=>{__g().s.curators=3}"); await p.step(6); mid = await p.ev("()=>__crates().v[0]"); await p.step(90); v = await p.ev("()=>__crates().v")
+    if not 0 < mid < 1: out.append(f'messy: a crate jumps from a mess to neat ({mid})')
+    if v != [0, 0, 0, 0]: out.append(f'messy: with three curators the crates are drawn {v}, not all neat')
+    # closed and opened again, the bench deals the untouched cards anew, and says what changed
+    await p.ev("()=>document.getElementById('bhd').click()"); await p.step(4); await p.ev("()=>document.getElementById('revBtn').click()"); await p.step(4)
+    said = await p.ev("()=>document.querySelector('.bnews')?.textContent||''")
+    if not said.startswith('Cleaner data: about '): out.append(f'messy: after three curators the bench says {said!r}')
+    out += [f'messy: the line about the cards moves {d}' for d in diff(before, await p.ev(BOXES))]
+    after = await p.ev("()=>__benchDeal(1500)")
+    if after['share'] > deal['share'] - 0.08: out.append(f"messy: {after['share']:.0%} of the cards cheat after three curators, {deal['share']:.0%} before")
+    lines = await p.ev("""()=>{const q=document.getElementById('bq'),n=__benchNews();return n.map(t=>{q.innerHTML='Swipe each run: right if real, left if it cheats.<div class="bnews"></div>';
+      const e=q.lastChild;e.textContent=t;return [t,e.scrollWidth<=e.clientWidth&&q.scrollHeight<=q.clientHeight]})}""")
+    if len(lines) < 10: out.append(f'messy: only {len(lines)} lines to measure')
+    out += [f'messy: the line {t!r} does not fit' for t, ok in lines if not ok]
+    await p.ctx.close()
+    print(f"ui messy     {deal['share']:.0%} of cards cheat in a mess, {after['share']:.0%} once sorted " + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def bench_styles(browser, saves):
     """A looping room's bench draws honest runs and cheats in its own loop style equally often, so style is no tell."""
     out = []
@@ -2698,7 +2731,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
-                                                     plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
+                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
