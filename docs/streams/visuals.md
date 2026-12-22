@@ -823,6 +823,22 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
   says a hint again from the state when it comes up, or drops it; shortages pass their kind (`shortMsg`). Pop-up
   words are moved in from the screen's edge (`popX` in `people.ts`). Shots: `docs/playtests/img/brief[IKL]-*.png`.
 
+### The new look, milestone 1 (21 Dec 2026)
+
+`docs/ART.md` is the direction: a cutaway at night. New modules, so the shared files change little:
+
+- `theme.ts`: `LIGHT`, each room's floor (`lookOf`), and `outline`, the one path every floor, wall, shade and building site is drawn through.
+- `still.ts`: a still layer per room at the map's own scale, and `drawBackdrop`, the building as one opaque picture while the camera rests. One layer a room, copied every frame, cost +20 to 35%; the one picture costs nothing measurable. Read the mean as well as the median: painting is paid in a few late frames.
+- `setdress.ts`: the furniture and the training rooms' floor inlays (`INLAY`, by task; a room without one gets a plain frame).
+- `shell.ts`: the building, corridors, bare plots and plots for sale.
+- `grounds.ts`: the lawn, trees and street lamps.
+
+- `supply.ts`: which room a shortage comes from and which rooms it holds back, from `derive()`; `rooms.ts` draws them red (`redRoom`, `redDoor`).
+
+Wall screens stay lit at night. Desks keep clear of the robots' corner. The second building has the lab's walls and floor. Guards: `tests/art.test.ts` (contrast of text, floors and shirts; no page text under 9.5 px), `tests/supply.test.ts` (cause and cost of a shortage), `ui standing` in `ui_check.py` (the picture is reused at rest and made again when something is bought), `tools/frames.py` (not in the build: run it on a change of looks).
+
+Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after the graduation camera and the chips; then the data halls and the yard in the same materials; then the sheets' type and spacing.
+
 ## Round 9b's fixes (21 Dec 2026)
 
 - **Sheets** (`show()` in `panels.ts`): a sheet keeps its height only when the same room, training room or plot is drawn again in place. Any other sheet that takes an open one's place is new: its own height, from its top.
@@ -841,3 +857,19 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
   8 px above the open bench (`setBenchCover` in `main.ts`). `chip_slots` in `tests/ui_check.py` fails if a chip
   overlaps a room, a plot, a graduated building, the road or the evals building at any camera, Fit page or bench state
   on the fresh, 12, 90, 190 and 240 minute saves, or if a chip's state moves a box. Shots: `docs/playtests/img/briefJ-*.png`.
+
+### Buy dots (owner, 22 Dec 2026)
+
+- `src/ui/dots.ts` draws a small still orange dot on the top right corner of each built room whose sheet has something
+  to buy now, over the names and under the rain: one call in `drawLab`, nothing in the room drawing. `src/sim/offers.ts`
+  decides, and the sheets enable their buy buttons from the same `offers()`. The office, the break room and the evals
+  office sell nothing, so they never have one; plots keep their own label and badge.
+- **Place:** `spot(id)` is the dot's centre, on the wall 2.7 world px in from the right. Names are bottom left (a long
+  one fills the bottom wall), levels top left, a screen's own words end 10 px short of the corner. When a room loses
+  that corner, change only `spot()`. Zoomed out the dot rises clear of the words; with its corner just under the note line it
+  comes down the wall by up to 8 px; with the corner off the window it is not drawn.
+- **Size:** 4 px in radius on screen with a 1 px dark ring (3.3 at the farthest zoom, 9 at the closest).
+- **Still:** asked four times a second, and a change must last 0.6 s. A lab just loaded is right at once.
+- **Guards:** `tests/dots.test.ts` (the real sheet on a stand-in page against `offers()` and against pressing each
+  button, every room, money either side of every price) and `buy_dots` in `tests/ui_check.py` (place, size, clear of text
+  and screens at three zooms, moves nothing, a tap opens the room).

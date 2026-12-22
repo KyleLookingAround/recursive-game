@@ -7,7 +7,8 @@
    - Omega (whisper w.light): every room dark except the grading office. */
 import { COL } from './colours.ts';
 import { alpha, hash } from './paint.ts';
-import { LAY, TS } from './layout.ts';
+import { LAY, TS, siteK } from './layout.ts';
+import { outline } from './theme.ts';
 
 export interface Shift { arrive: number; leave: number; nights: boolean }
 
@@ -52,7 +53,7 @@ const glow = new Map<string, CanvasGradient>(); // one lamp gradient per room, m
 export function drawRoomShade(c: CanvasRenderingContext2D, id: string, level: number, night: number, omega: boolean): void {
   const r = LAY[id], X = r.x * TS, Y = r.y * TS, W = r.w * TS, H = r.h * TS;
   const dark = omega ? (1 - level) * 0.82 : night * (0.3 + (1 - level) * 0.36); // every room dims at night; lit ones less
-  if (dark > 0.01) { c.fillStyle = alpha('void', dark); c.fillRect(X + 1, Y + 1, W - 2, H - 2); }
+  if (dark > 0.01) { c.fillStyle = alpha('void', dark); c.beginPath(); outline(c, id); if (!omega && siteK(id) >= 0) c.rect(X + 8, Y + 6, W - 16, TS * 1.95); else if (!omega && id === 'evals') c.rect(X + 8, Y + 5, W - 16, 27); c.fill('evenodd'); } // a wall screen keeps its own light
   const warm = (omega ? 1 : night) * level;
   if (warm > 0.05) {
     let g = glow.get(id);
@@ -60,7 +61,7 @@ export function drawRoomShade(c: CanvasRenderingContext2D, id: string, level: nu
       g = c.createRadialGradient(X + W / 2, Y + H * 0.55, 4, X + W / 2, Y + H * 0.55, W * 0.62);
       g.addColorStop(0, alpha('lamp', 0.2)); g.addColorStop(0.7, alpha('lamp', 0.07)); g.addColorStop(1, alpha('lamp', 0)); glow.set(id, g);
     }
-    c.globalAlpha = warm; c.fillStyle = g; c.fillRect(X + 1, Y + 1, W - 2, H - 2); c.globalAlpha = 1;
+    c.globalAlpha = warm; c.fillStyle = g; c.beginPath(); outline(c, id); c.fill(); c.globalAlpha = 1;
   }
 }
 

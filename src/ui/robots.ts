@@ -37,7 +37,8 @@ export function drawRobotDesk(c: CanvasRenderingContext2D, x: number, y: number,
 /* All of a training room's robots (per frame). */
 export function drawRobots(c: CanvasRenderingContext2D, id: string, st: AgentState, t: number): void {
   const n = Math.min(ROBOT_SHOWN, st.agents);
-  for (let i = 0; i < n; i++) drawRobotDesk(c, robotSpotX(id, i), robotSpotY(id, i), i < st.working, i, t);
+  const lit = st.agents ? Math.round(n * st.working / st.agents) : 0; // the desks shown stand for all of them: half without compute or data, half dark
+  for (let i = 0; i < n; i++) drawRobotDesk(c, robotSpotX(id, i), robotSpotY(id, i), i < lit, i, t);
   if (st.more) {
     c.font = FONT.tiny; c.fillStyle = COL.dim; c.textAlign = 'right';
     // beside the top row, above the room name's tag (rooms.ts drawNames), which grows when the lab is three columns wide

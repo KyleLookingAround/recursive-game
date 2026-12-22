@@ -337,6 +337,15 @@ Founder brief P (review `2026-12-21-2000`). Sims and `tests/tiers.test.ts`; no g
 - After: 25, 31 and 26 cards (a room's first 25 come to the bench six times as often), tier 1 from the 3rd card and tier 2 from the 6th. Expected before the Machine, per seed: deleted 3.1 to 3.5, skipped 2.6 to 3.1, hard-coded 3.1 to 4.1, grader edited 2.5 to 3.2. In seeded deals of that many cards all four come up 79 to 89% of the time; twice each 36 to 58%.
 - Pacing: casual, active and careless on seeds 1 to 3 are identical to `docs/BALANCE.md` (Machine, ending, outcome, every act end). The bench's card share barely moves the rooms' progress at that point.
 
+### Translation's cards, finished, unwired (22 Dec 2026)
+
+Brief X2 (review `2026-12-22-0410`, points 1 to 5). Shot with `python3 tools/playtest/cards.py translate` at 390 px, levels 0, 2 and 4, plain and revealed; each looked at. Each page puts every cheat under two honest twins, one with a crossing. What changed: from level 2, 40% of honest lines write two neighbouring words the other way round in the script, so their links cross once (a neat X between two words) while the English reads as a sentence; every line has four words or more (six from level 4); `ok.` is white; each line's English sits 14 px under its own script, with a rule between the two lines; the easy cheats are drawn: a line left in script (glyphs linked straight down to the same glyphs) and one line said twice (the second line's English is the first's, word for word). The test that every cheat shows a fault now reads the English against the sentence the line means, not the links (`tests/faults.test.ts`).
+
+My reading: the line left in script and the round trip read at once. The jumble still reads at once, but now by the sentence: with an honest crossing beside it, the tangle points and the English (`open the not door do.`) decides, which is what point 1 asks. The line said twice is the one to watch: two identical English rows under different script read in one look only if the player looks at the English, not the links (its links are straight). A player who has learned "straight means real" passes it; the founder's cold test (point 6) will say.
+
+![Translation, level 2, revealed](playtests/img/act4-translate-l2-rev.png)
+![Translation, level 4, revealed](playtests/img/act4-translate-l4-rev.png)
+
 ### Translation's two riskiest cards, unwired (22 Dec 2026)
 
 Brief X (review `2026-12-22-0410`): only the jumbled line (tier 2) and the round trip through nothing (loop), each beside its honest twin, to decide whether the room is built. Shot with `python3 tools/playtest/cards.py translate` at 390 px, levels 0, 2 and 4, plain and revealed, each looked at. Three treatments tried: the mock's side-by-side columns (`docs/ideas/img/act4-translate.png`), interlinear lines with no links, and interlinear lines with a link from each script word to the English word it became (kept). Each word of a line sits in the same slot in every row, so an honest line's links drop straight down like a ladder; a jumbled line's cross; a round trip through `ok.` pinches every link into one word and out again.
@@ -432,6 +441,51 @@ Scripted shots at 390×844 on the 190 and 240 minute saves (seed 1), bench open.
 ![A graduation with the bench open: before, during, after](playtests/img/round9fix-grad.png)
 ![An evals row with "worst" on one line](playtests/img/round9fix-evals-row.png)
 
+### The new look, milestone 1: light, walls, floors and furniture (21 Dec 2026)
+
+Shot with `tools/looks.py` (new): 21 fixed looks from seeded saves at 390×844, the same moment in both builds. The direction and its rules are in `docs/ART.md`.
+
+What was wrong with the old look, in order of harm:
+
+- **Flat.** Every floor was within a shade of the corridor's near-black, and every wall one grey line. Built rooms, bare plots and corridors ran together.
+- **All alike.** Take the names off and the training rooms differed only by their wall screens; your office was a bare brown box.
+- **Hollow.** At 12 minutes two thirds of the map was dashed boxes on black.
+- **Hard to read.** Price lines at 2.9 to 1 contrast; the hall's "the machine · 6/7" crossed by its own spokes.
+- **A mess on the campus.** The cooling water ran diagonally across the yard and the towers: a comment had swallowed the pipe's corner.
+
+Glance test (3 seconds, home view), my own reading; the panel should repeat it:
+
+| Save | Busy | Starved | Walking |
+|---|---|---|---|
+| 12 | Mazes: its floor is full of people | none | nobody at that moment |
+| 90 | the grading office, carts parked at its door | none | run carts in three corridors |
+| 200 | the grading office again | none | carts on the west side |
+
+The founder's still review (`2026-12-21-2250`) asked for four fixes, all in: the hall's missing rooms are bright empty sockets again; desk screens are pale blue, not orange under the orange bar; the orange tick stands only by rooms that improve themselves; and a shortage shows. The first try dimmed every automated room at once, which said "something is short" and looked like night. Now the room it comes from turns red and the rooms it costs get a red doorway. On the 200 minute save out of data, that is the archive, Drawing, GPU kernels and Code repair, not the six rooms that carry themselves.
+
+The founder's second look (22 Dec) asked for two more, both in: the hall's sockets are bright only for the rooms that would bring the Machine nearer (at 6/7 on the 200 minute save, two to choose from), and a shortage's red follows its size and holds at least 5 seconds.
+
+Frame time against the old look (`tools/frames.py`, 7 alternating pairs, load 14 falling to 3), the baseline for room sizes:
+
+| Save, camera | Median | Mean | 95th |
+|---|---|---|---|
+| 90, at rest | 1.50 to 1.50 ms | 6.73 to 7.30 ms (+9%) | 65.7 to 79.8 ms (+21%) |
+| 240, at rest | 3.00 to 2.90 ms | 10.09 to 9.83 ms | 57.1 to 61.5 ms (+8%) |
+| 200, panning | 2.70 to 2.60 ms | 10.84 to 10.83 ms | 74.0 to 81.5 ms (+10%) |
+| 200, zooming | 2.60 to 2.60 ms | 10.86 to 10.43 ms | 95.7 to 105.2 ms (+10%) |
+
+Before the building became one picture, panning cost 12% more on the mean and zooming 47%.
+
+![Before above after, 200 minutes](playtests/img/look-m1-phone.png)
+![12, 90 and 200 minutes](playtests/img/look-m1.png)
+![Short of compute, and out of data](playtests/img/look-m1-short.png)
+![The same at night, beside a lab with nothing short](playtests/img/look-m1-short-night.png)
+![The hall's sockets: before, and now](playtests/img/look-m1-sockets.png)
+![A mild shortage and a severe one](playtests/img/look-m1-red.png)
+![Close up, 90 minutes](playtests/img/look-m1-close.png)
+![Night, 200 minutes](playtests/img/look-m1-night.png)
+![The street and the lawn](playtests/img/look-m1-campus.png)
+
 ### Act IV opens: Games in the lab (brief H1, 21 Dec 2026)
 
 Sim saves at 205 and 222 minutes (seed 1), shot at 390×844 on the virtual clock, no page errors. Looked at: the plot opening at the seam with its hint, the hall waiting for Games to be built, then to loop, the Games sheet, the wall screen before and after its loop, the honest card and each cheat on the real bench, the graduation row, its show with the bench open and closed, and the arena.
@@ -516,6 +570,7 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 
 - Holds: the return line and the bank, the kept sets as a choice, Games and its parked rival, eleven graduations at ×5, era 1 31 minutes after the Machine, the ending, and the Crunch and bank row.
 - Must-fix, worst first: some hacks are flawless runs (4.8% of the first maze cheats, 2.5% of the first arithmetic ones); "Rooms can now automate" shows four minutes early; an event offers a choice you can't pay for and loses it when pressed; desks are sold before researchers; the red gauges do nothing when tapped and the bench hides the office that fixes them; the evals office's numbers disagree with the record's and the event's; a graduation's toast covers an event's button; two lines don't fit.
+- Fixed: no cheat without a fault, and no honest card with one, now guarded by `tests/faults.test.ts` (rates in `docs/ROADMAP.md`, Round 10 must-fix 1).
 - For the next panel: the wall-crossing test (`__mazeTell`) only looked at a cheat's drawn walls, so a cheat with none passed. Check that a cheat *has* a fault, not only that its fault is drawn. The scripted shopper bought agents while "Grading full" was showing; skip that row when judging the economy from a scripted run.
 
 ![A legal maze called a hack; every sum right, called a hack](playtests/img/round10-legal.png)
@@ -550,3 +605,31 @@ The opening check's first-timer (`tools/balance/opening.ts`), in minutes on seed
 **The wait has moved, not gone.** At 10.8 minutes Mazes' next step (Search) had a full bar and said "Not yet · opens in about 17 min". Honest, and still a long wait: the beat queues behind the gauges and chips. It was so before (full at 12 to 13 minutes, open at 28 to 30, in the sims), only hidden by the slower start. Letting it take the first free turn brings the Machine 4 to 7 minutes sooner, so it needs a balance pass of its own; raising the bar for Search is one way to pay for it.
 
 ![Hiring first; the gauge's room; what Automate waits for; the rack in; and the next wait](playtests/img/round10-opening-after.png)
+
+### The owner's phone: the map jumped at the end of a pinch (22 Dec 2026)
+
+"zooming jumps to the finger last on screen. it's annoying". When one finger of a pinch lifted, the other went on as a drag measured from where the first finger had gone down, so the map jumped by up to 281 px. Now the finger left starts a new drag from where it is, has to travel 14 px before it pans, and opens no room when it lifts (`endPtr`, `startPinch` in `world.ts`). `pinch_lift` in `tests/ui_check.py` pinches out and in with either finger lifting first; on the old code it fails nine ways. Its first version sent its touches to the box round the map and passed on the broken code: run a new check against the old code before trusting it.
+
+### Buy dots (22 Dec 2026)
+
+Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`). "10 min" is the average over the ten minutes up to then; the last two columns are that average if upgrades under 1% or 5% of the money were left out. Three rooms never sell anything, so 84% is every room that does at 200 minutes.
+
+| | min | now | 10 min | ≥1% | ≥5% |
+|---|---|---|---|---|---|
+| casual | 12 | 80% | 57% | 57% | 54% |
+| | 45 | 80% | 84% | 65% | 45% |
+| | 90 | 83% | 82% | 50% | 41% |
+| | 160 | 81% | 78% | 43% | 29% |
+| | 200 | 74% | 71% | 31% | 25% |
+| | 250 | 81% | 80% | 32% | 23% |
+| active | 12 | 86% | 32% | 32% | 31% |
+| | 45 | 73% | 75% | 69% | 46% |
+| | 90 | 79% | 69% | 51% | 36% |
+| | 160 | 65% | 61% | 38% | 23% |
+| | 200 | 76% | 68% | 26% | 17% |
+
+- Active ends at 228 minutes, so has no 250. Casual has three rooms in four or more dotted for 78% of its run, active for 33%.
+- **Read:** early on the dot points somewhere; from about 45 minutes a casual player sees it nearly everywhere, because an old room's next desk or agent costs next to nothing. The simple remedy is in `docs/ROADMAP.md`.
+- Shots at 390×844: 12 and 200 minutes, zoomed out, and with the bench open.
+
+![Dots at 12 and 200 minutes, zoomed out, and with the bench open](playtests/img/buy-dots.png)

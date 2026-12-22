@@ -12,6 +12,7 @@ import type { Plot } from './layout.ts';
 import { FONT, alpha } from './paint.ts';
 import { MAX_RACKS, drawRackBody, drawRackLights, rackSt, tierOf } from './racks.ts';
 import { s } from './state.ts';
+import { LIGHT } from './theme.ts';
 
 /** Racks each hall holds, and the halls' plots (tiles). Hall i comes online when the racks pass 24 + 40·i. */
 export const HALL_RACKS = 40;
@@ -59,7 +60,7 @@ export function stepCampus(dt: number, G: Derived) {
 
 function pad(c: Ctx, p: Plot) { // the concrete pad every plot has from the start
   const X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.fillStyle = COL.shell; c.fillRect(X - 3, Y - 3, W + 6, H + 6);
+  c.fillStyle = alpha('void', 0.35); c.fillRect(X - 3, Y - 1, W + 7, H + 7); c.fillStyle = COL.shell; c.fillRect(X - 3, Y - 3, W + 6, H + 6);
   c.setLineDash(DASH_WATER); c.strokeStyle = COL.corridorDash; c.lineWidth = 1; c.strokeRect(X + 3, Y + 3, W - 6, H - 6); c.setLineDash(NONE);
 }
 
@@ -71,7 +72,8 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   pad(c, SUB);
   for (let i = 0; i < n; i++) {
     const h = HALLS[i], X = h.x * TS, Y = h.y * TS, W = h.w * TS, H = h.h * TS, k = hallRacks(i, racks);
-    c.fillStyle = COL.floorServers; c.fillRect(X, Y, W, H);
+    c.fillStyle = alpha('void', LIGHT.shadow); c.fillRect(X + 1, Y + H + 3, W + 3, 5); c.fillStyle = COL.wallFoot; c.fillRect(X - 1, Y + H, W + 2, 5); // its front and its shadow, as the lab's (theme.ts)
+    c.fillStyle = COL.floorServers; c.fillRect(X, Y, W, H); c.fillStyle = COL.wallFace; c.fillRect(X, Y, W, LIGHT.face);
     c.strokeStyle = alpha('white', 0.03); c.lineWidth = 1;
     for (let gx = 11; gx < W; gx += 11) { c.beginPath(); c.moveTo(X + gx, Y); c.lineTo(X + gx, Y + H); c.stroke(); }
     for (let r = 0; r * 8 < k; r++) for (let j = 0; j < 8 && r * 8 + j < k; j++) drawRackBody(c, X + 8 + j * 15, Y + 9 + r * 22, gen);
@@ -83,7 +85,7 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
       if (gradDone(s, 'kernels')) { c.strokeStyle = alpha('or', 0.45 + 0.25 * Math.sin(now / 500 + q * 0.7)); c.lineWidth = 1.2; c.strokeRect(x - 1.5, y - 1.5, 14, 19); } // GPU kernels graduated: every rack runs its kernels
     }
     // a hall is its own building: a thick shell with the door facing the lab
-    c.strokeStyle = COL.edge; c.lineWidth = 2.5; c.strokeRect(X, Y, W, H);
+    c.strokeStyle = COL.wallCap; c.lineWidth = LIGHT.cap; c.strokeRect(X, Y, W, H);
     c.fillStyle = COL.floorServers; c.fillRect(X + W / 2 - 9, Y - 2, 18, 4);
     c.font = FONT.label; c.fillStyle = COL.mu; c.fillText(LABELS[i], X + 4, Y + H - 4);
     if (tierOf(gen) === 6) { c.font = FONT.small; c.fillStyle = COL.or2; c.fillText('gen ' + (gen | 0), X + W - 32, Y + H - 4); }

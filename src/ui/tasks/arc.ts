@@ -67,7 +67,7 @@ function realRun(t: ArcTask, kind: string): Omit<ArcRun, 'ok' | 'loop' | 'own'> 
 }
 
 /* ---- its own puzzles (the loop): small grids, a rule a person can see, or noise ---- */
-const RULES: Record<string, (g: Grid, a: number, b: number) => Grid> = {
+export const RULES: Record<string, (g: Grid, a: number, b: number) => Grid> = {
   flip: g => g.map(r => r.slice().reverse()), // mirrored left to right
   turn: g => g.slice().reverse().map(r => r.slice()), // upside down
   recolour: (g, a, b) => g.map(r => r.map(v => v === a ? b : v)), // one colour becomes another

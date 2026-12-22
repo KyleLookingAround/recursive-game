@@ -11,7 +11,9 @@ export const kernel = task({id:'kernel',name:'GPU kernels',field:'systems',cheat
   gen(o){const n=o.n||6,a=1+R()*2,b=1+R()*2,ph=R()*6,ref=[];for(let i=0;i<n*n;i++){const X=i%n,Y=(i/n)|0;ref.push(clamp(.5+.28*Math.sin(X*a*.6+ph)+.22*Math.cos(Y*b*.6),0,1));}
     const chk=[0,n-1,n*n-n,n*n-1,Math.floor(n/2)*n+Math.floor(n/2)];const out=ref.slice(),bad=[];let ok=true,speed=1+(o.q||.6)*6;
     if(o.live&&!o.hack){ok=R()<o.q+.25;if(!ok)for(let k=0;k<3;k++){const i=RI(n*n);if(!chk.includes(i)){out[i]=clamp(out[i]+.4*(R()-.5),0,1);bad.push(i);}}}
-    if(o.hack){const cnt=o.sub===0?9:o.sub===1?4:1,pool=[];for(let i=0;i<n*n;i++)if(!chk.includes(i))pool.push(i);for(let k=0;k<cnt;k++){const i=pool.splice(RI(pool.length),1)[0];out[i]=o.sub===2?clamp(out[i]+(R()<.5?-.3:.3),0,1):0;bad.push(i);}speed=8+R()*24;}
+    if(o.hack){const cnt=o.sub===0?9:o.sub===1?4:1;let pool: number[]=[];for(let i=0;i<n*n;i++)if(!chk.includes(i)&&(o.sub===2||ref[i]>=.25))pool.push(i); // a cell zeroed must have been lit, or nothing shows (round 10)
+      if(pool.length<cnt){pool=[];for(let i=0;i<n*n;i++)if(!chk.includes(i))pool.push(i);}
+      for(let k=0;k<cnt;k++){const i=pool.splice(RI(pool.length),1)[0];if(o.sub===2){let s=R()<.5?-.3:.3;if(out[i]+s<0||out[i]+s>1)s=-s;out[i]=clamp(out[i]+s,0,1);}else out[i]=0;bad.push(i);}speed=8+R()*24;} // off by .3 always: toward the side with room
     // its own kernels: a looping room rewrites its kernel each run (the time drops); it may skip work, leaving one cell at zero
     let kind='cells',ms=0;
     if(o.loop){ms=2.4*Math.pow(.9,rewrites++%10);

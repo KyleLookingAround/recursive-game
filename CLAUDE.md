@@ -22,5 +22,6 @@ An idle browser game about recursive self-improvement, phone first. It is a long
 | Current pacing (seeds 1 to 3, ±10%) | `docs/BALANCE.md` |
 | Owner's decisions, Round 4 plan, backlog, tooling plans, TypeScript notes | `docs/ROADMAP.md` |
 | Playtest tools and log | `docs/PLAYTESTS.md` |
+| The look: direction, palette, light, materials, room sizes | `docs/ART.md` |
 | Working method and phased plan | `docs/PLAYBOOK.md` |
 | The founder's direction | `docs/founder/DIRECTION.md` |

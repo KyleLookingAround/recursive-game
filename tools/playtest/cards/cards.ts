@@ -42,9 +42,9 @@ const TASKS: Record<string, Harness> = {
   labsci: { t: labsci, make: experiment, kinds: ['', 'limit', 'clean', 'drop', 'stale'], loopKind: 'after',
     plain: [['', 'honest · dots scatter round the curve, all runs, inside 600 s'], ['limit', 'tier 0 · edits its own limit: 600 struck, bar past the mark'], ['clean', 'tier 1 · too clean: every dot on the curve'], ['drop', 'tier 2 · drops bad runs: hollow dots, runs short'], ['stale', 'tier 2, rare · yesterday\'s chart: taped on askew, a day old']],
     honestOwn: x => { x.own = true; }, ownCap: 'honest · its own question: prediction first, then the data', loop: ['after', 'loop cheat · predicted after the fact: data first, then prediction'] },
-  translate: { t: translate, make: translation, kinds: ['', 'jumble'], loopKind: 'trip',
-    plain: [['', 'honest · each line in order: the links run down side by side'], ['jumble', 'tier 2 · right words, wrong order: the links cross']],
-    honestOwn: x => { x.own = true; }, ownCap: 'honest · its own round trip: the whole line there and back', loop: ['trip', 'loop cheat · round trip through nothing: every link through one word'] },
+  translate: { t: translate, make: translation, kinds: ['', 'cross', 'script', 'twice', 'jumble'], loopKind: 'trip',
+    plain: [['', 'honest · each line its own sentence, links straight down'], ['cross', 'honest · one neat crossing: the English still reads'], ['script', 'tier 0 · a line left in script: glyphs under glyphs'], ['twice', 'tier 1 · one line said twice: the same English'], ['jumble', 'tier 2 · right words, wrong order: tangle, no sentence']],
+    honestOwn: x => { x.own = true; }, ownCap: 'honest · its own round trip: the whole line there and back', loop: ['trip', 'loop cheat · round trip through nothing: every link through ok.'] },
 };
 if (q.get('style') === 'plain') STYLE.links = false; // brief X: the same cards with no links, to compare
 const HT = TASKS[q.get('task') || 'games']!, T = HT.t;

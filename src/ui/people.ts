@@ -6,6 +6,7 @@ import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LAY, SPINE, TS, doorOf, siteId, siteK, spotsOf } from './layout.ts';
 import { isIn } from './lights.ts';
+import { rackX, rackY } from './racks.ts';
 import { mon } from './rooms.ts';
 import { stepCampus } from './campus.ts';
 import { PARK_X, inspectorArrive, inspectorBack } from './inspector.ts';
@@ -59,7 +60,7 @@ export function idle(role: string,room?: string){const L=people.filter(p=>p.role
 export function pop(x: number,y: number,txt: string,col: string){pops.push({x,y,txt,col,t:1.6});}
 export function inboxPt(): Pt {const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8];}
 export function deskPt(): Pt {const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
-export function rackPt(i: number): Pt {const r=LAY.servers,col=i%8,row=(i/8)|0;return[(r.x*TS+8+col*15+5.5)/TS,(r.y*TS+8+row*20+20)/TS];}
+export function rackPt(i: number): Pt {return[(rackX(i)+5.5)/TS,(rackY(i)+20)/TS];}
 /** The hour on the player's clock (shifts and night follow it). */
 export function clockHour(){const d=new Date();return d.getHours()+d.getMinutes()/60;}
 const ROLES=['you','res','cur','grader','eng','expert'];
@@ -88,7 +89,7 @@ export function syncPeople(){const want: [string, string, number][]=[];
   built(s).forEach(x=>{const a=x.auto>=1?x.agents:0;if(lastAgents[x.k]!=null&&a>lastAgents[x.k])for(let i=0;i<Math.min(3,a-lastAgents[x.k]);i++)installJob(x.k);lastAgents[x.k]=a;});}
 /* ---- researchers' jobs (roles(s)): each walks to where the job is, and only when it changes ---- */
 const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, number] | null>={
-  grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*.9,r.y+r.h-1.05];},
+  grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*(r.w-1.6)/5,r.y+r.h-1.05];},
   curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+2.2]:null,
   interp:(k,j)=>s.rooms.servers?['servers',LAY.servers.x+.9+(j%5)*1.05,LAY.servers.y+3.45]:null,
   evals:(k,j)=>{if(!s.rooms.evals)return null;const p=spotsOf('evals')[j%10];return['evals',p[0],p[1]];}, // across the road, in the evals office (evals.ts)
