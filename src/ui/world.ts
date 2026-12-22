@@ -1,6 +1,6 @@
 // The world outside (road, trees, solar field, trucks, night), the robot vacuum, the camera, and drawing the whole lab scene.
 // Also the lab canvas's touch input: pan, pinch, wheel and forgiving taps.
-import { EVALS, canAuto, canBuild, clamp } from '../sim/logic.ts';
+import { canAuto, canBuild, clamp, graduation, kept, ordered } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { renderBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
@@ -268,13 +268,14 @@ function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: s
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&!onScreen(r,W))id=v.id;continue;}if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
-  // last, the evals office while held-out sets are past EVALS.warn (round 9, finding 1: once built it sat outside every
-  // view with nothing pointing at it); a tap pans there and quiets it until another set crosses the line
-  const n=leakedSets();if(n<evalsAck)evalsAck=n;
+  // last, the evals office while a leaked set it doesn't keep holds a graduation back (brief T; round 9, finding 1: once
+  // built it sat outside every view with nothing pointing at it); a tap looks there and quiets it until another room is held
+  const n=heldSets();if(n<evalsAck)evalsAck=n;
   if(!id&&n>evalsAck&&V.some(v=>v.id==='evals'&&!v.site)&&!onScreen(LAY.evals,W))id='evals';
   return id;}
-/** Built training rooms whose held-out set is past EVALS.warn. */
-function leakedSets(){let n=0;if(s.rooms.evals)for(const x of s.st)if(x.built&&(s.leak[x.k]||0)>=EVALS.warn)n++;return n;}
+/** Rooms that would graduate now but for a leaked set the office doesn't keep (graduation(), read twice a second). */
+let heldN=0,heldAt=0;
+function heldSets(){const now=performance.now();if(!s.rooms.evals)return 0;if(now-heldAt>500||now<heldAt){heldAt=now;heldN=graduation(s).filter(g=>g.leakOnly&&!kept(s,g.k)&&!ordered(s,g.k)).length;}return heldN;}
 let evalsAck=0;
 function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W,dt);
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
@@ -285,7 +286,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
 edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
-  if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0;if(id==='evals')evalsAck=leakedSets(); // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
+  if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0;if(id==='evals')evalsAck=heldSets(); // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
     // from the auto camera it is a timed look that goes home by itself, as the leak toast's tap is: it used to make the
     // camera the player's until Fit, and every graduation show after it played off the screen (round 9b, must-fix 2)
     if(!cam.user){fitY=null;fitNext=false;if(id[0]==='g'){showK=+id.slice(1);showLook=LOOK*2;}else{showLook=0;look[id]=LOOK*2;}return;}

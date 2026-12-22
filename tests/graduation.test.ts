@@ -43,7 +43,7 @@ test('one graduation at a time: the next ordered leaves once the lab has settled
 
 test('a room graduates only while its held-out set is under EVALS.warn (founder review of 21 Dec, 20:00, call 3)', () => {
   const s = lab(); s.machine = 1; s.rv.evals = true; s.leak[5] = L.EVALS.warn + 0.01;
-  const g = L.graduation(s)[5]; assert.ok(!g.can && g.leak && /leaked test/.test(g.why) && /fresh set/.test(g.why), g.why);
+  const g = L.graduation(s)[5]; assert.ok(!g.can && g.leak && g.leakOnly && /leaked test/.test(g.why) && /keeps fresh/.test(g.why), g.why);
   s.leak[5] = L.EVALS.warn - 0.01; assert.ok(L.graduation(s)[5].can);
 });
 

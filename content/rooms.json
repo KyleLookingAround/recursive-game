@@ -2,7 +2,7 @@
   "file": "rooms",
   "version": 1,
   "comment": "Training rooms in the order they open. Ids and order are permanent: a new room goes at the end. Loop numbers are per depth; see content/README.md.",
-  "machine": {"need": 8, "cost": 1.2e14, "built": 1, "early": 7},
+  "machine": {"need": 8, "cost": 1e14, "built": 1, "early": 7},
   "rooms": [
     {"id": "maze", "since": "R0", "task": "maze", "screen": "maze", "leak": 1, "hand": 0.3,
      "plot": {"x": 6, "y": 5, "w": 6, "h": 4},

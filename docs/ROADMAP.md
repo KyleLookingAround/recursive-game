@@ -149,7 +149,7 @@ From `docs/playtests/round5-summary.md`:
 
 ## Founder reviews of 21 Dec, 17:20, 20:00 and 21:10: H1, Act IV opens with Games, and R
 
-- **The envelope (done):** the Machine needs 8 looping rooms with Games built, at $120T, priced so active waits about 10 minutes after Games loops (`machine` in `content/rooms.json`). A new rule, `open.loops`, opens Games' plot ($1T) when seven counted rooms loop, so nothing before the seam can move. A beat says so ("7 rooms improve themselves now, and the Machine needs 8…"). At most seven rooms of Acts I to III count (`early`), so looping GPU kernels is no way round Games and its loop's cheat. The hall's ring, its sheet, its button and the hints all read the rules' own test (`machineRooms()`, `machineToBuild()`, `machineToLoop()`): "7 / 8 self-improving rooms · build Games", then "· loop Games" and "Needs Games to improve itself".
+- **The envelope (done):** the Machine needs 8 looping rooms with Games built, at $100T ($120T until the evals office paid for its own sets), priced so active waits about 10 minutes after Games loops (`machine` in `content/rooms.json`). A new rule, `open.loops`, opens Games' plot ($1T) when seven counted rooms loop, so nothing before the seam can move. A beat says so ("7 rooms improve themselves now, and the Machine needs 8…"). At most seven rooms of Acts I to III count (`early`), so looping GPU kernels is no way round Games and its loop's cheat. The hall's ring, its sheet, its button and the hints all read the rules' own test (`machineRooms()`, `machineToBuild()`, `machineToLoop()`): "7 / 8 self-improving rooms · build Games", then "· loop Games" and "Needs Games to improve itself".
 - **The Machine's beat (done):** "The Machine can be built" now has to have been said before it can, as with every plot, so Games' loop is always seen first (`machineReady`; the button says "Not yet · opens soon"). While Games is short of progress for its next step, the next goal says so and what speeds it up.
 - **The eleventh training room (done):** Games on its signed-off card, in the free plot of the seventh row; its race on the wall screen with three lap lights and, once it loops, an old copy's grey boat (`self-play · dN`); excuses; notes `buildGames`, `loopGames`, `gradGames`; graduation (`arena`, depth 6) into a stadium on the east lawn where the new boat races the old one, at the rate the lab judges runs (+5% self-improvement in every looping room, +4% pressure in every room). The auto camera brings it into view for its show, bench open or closed (`ui grad queue`).
 - **Its cheats before the Machine:** rooms from Act III on show their first 25 cards six times as often (brief P), and now their first 15 once they loop too (`CARDS.loop`), 9 to 14 looping Games cards for casual; the first six of those are all self-play runs, honest or not (`CARDS.own`), so the parked rival comes up. "Automate the loop in Games" is the next goal ahead of saving for the Machine (`SMALL_STEP`). Guard: `tests/act4live.test.ts`.
@@ -170,6 +170,13 @@ From `docs/playtests/round5-summary.md`:
 - **Games graduates in time (done):** the price step between graduations is ×5 (was ×15), and the newest ready room is named first (`newestFirst()`), so casual graduates all eleven rooms, Games' stadium first, with the last show at least 5 minutes clear of Omega.
 - **The Machine's own moment (done):** eras 1, 2 and 3 wait 10, 20 and 24 minutes after it (`ERA_HOLD`); only a player who checks in every 20 minutes ever reached them sooner.
 - **Games' plot (checked):** it opens in the same visit as before the pair was split, on every seed.
+
+## Founder reviews of 21 Dec, 22:50, and 22 Dec, 01:30: brief T, which sets stay fresh
+
+- **The kept sets (done):** the office keeps four rooms' sets fresh by itself and the player picks which (`s.keep`, `swapKept()`); the refresh buttons are gone. A row says what its set costs or holds up (`setWorth()`), and rows never move. A graduation held back only by its set leads there with that room picked.
+- **A fifth place with Games (done, the founder's rule):** with four, a careful casual player ended seed 2 at 84.9%, just short of honest; with five, 85.5%.
+- **Guards:** `tools/balance/keeps.ts` (the choice, seeds 1 to 3), scenarios 12 to 14 (the player who never builds the office), `tests/evals.test.ts`, `evals_office` in `tests/ui_check.py`.
+- **Left:** honest on seed 2 has half a point to spare, and the player who changes nothing on seed 3 ends at 85.0%, a hair short of honest. A change that lifts honesty for everyone would close the gap between them.
 
 ## Round 9 must-fixes and ideas (`docs/playtests/round9-grind.md`)
 
@@ -252,7 +259,7 @@ Should fix:
 4. ~~**A sheet opens at the last sheet's scroll (UI, XS).**~~ Done. Guard: `sheet_top` in `tests/ui_check.py`. *Cause:* `show()` never resets `scrollTop`. *Done when:* a newly opened sheet starts at its title, and one refreshed in place keeps its scroll.
 5. **Small (XS each).** ~~The record sheet lists the leaked tests with its other rows~~ (done, guard in `record_chips`); ~~energy, water and data hints get the spacing brief N gave judging, and name a buy that matters~~ (done, compute and collapse too: `advise()` and a gauge for each; guards in `tests/evals.test.ts`); ~~"GPU kernels's" in the leak hint~~ (done: `poss()`, guard in `tests/evals.test.ts`).
 
-Founder's call: refreshing is a matter of how often more than which (casual makes 49 to 60 by hand in a run). A standing order, or fewer and weightier sets, would make it less of a chore.
+Founder's call: refreshing is a matter of how often more than which (casual makes 49 to 60 by hand in a run). A standing order, or fewer and weightier sets, would make it less of a chore. (Done: brief T.)
 
 ## Founder review of 21 Dec, 22:50: H0e, the Lab science cards, unwired
 
