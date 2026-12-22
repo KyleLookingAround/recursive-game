@@ -1629,14 +1629,14 @@ async def bench_result(browser, saves):
 
 
 async def fibre(browser, saves):
-    """Licensed data comes down a fibre: laid with the first licence, pulsing while licences supply data, absent without."""
+    """Licensed data comes down a fibre: laid with the first licence, absent without."""
     out = []
     p = await open_page(browser, None, saves[200], False)
     got = await p.ev("()=>__fibre()")
-    if await p.ev("()=>__g().s.licenses") and not (got['laid'] and got['pulses']): out.append(f'fibre: licences but no pulsing fibre ({got})')
+    if await p.ev("()=>__g().s.licenses") and not got['laid']: out.append(f'fibre: licences but no fibre ({got})')
     await p.ev("()=>{__g().s.licenses=0}"); await p.step(600)
     got = await p.ev("()=>__fibre()")
-    if got['laid'] or got['pulses']: out.append(f'fibre: a fibre with no licences ({got})')
+    if got['laid']: out.append(f'fibre: a fibre with no licences ({got})')
     await p.ctx.close()
     print('ui fibre     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -2860,11 +2860,10 @@ async def ninth_room(browser, saves):
 
 
 async def traffic(browser, saves):
-    """Corridor traffic follows the rates: packets and run carts on a busy lab, and carts queue at a full grading office."""
+    """Corridor traffic follows the rates: run carts on a busy lab, and carts queue at a full grading office."""
     out = []
     p = await open_page(browser, None, saves[90], False)
     n = await p.ev("()=>__traffic()")
-    if n['packets'] < 1: out.append('traffic: no data packets on the 90 minute lab')
     if n['carts'] < 1: out.append('traffic: no run carts on the 90 minute lab')
     full = await p.ev("()=>{const g=__g();for(const x of g.s.st)if(x.built&&x.auto>=1)x.agents+=60;const G=g.derive(g.s);return G.sd.some(d=>d&&d.gradingFull)}")
     await p.step(1800)
@@ -2878,7 +2877,7 @@ async def traffic(browser, saves):
     for x in seen:  # inside the map window, not across the screen's edge
         if x['b'][0] / 2 < vis[0] or x['b'][2] / 2 > vis[2]: out.append(f'traffic: "unjudged" {[round(v / 2) for v in x["b"]]} runs past the map window {[round(v) for v in vis]}')
     await p.ctx.close()
-    print(f"ui traffic   {n['packets']} packets, {n['carts']} carts, {q} queued when full " + ('ok' if not out else 'FAIL'))
+    print(f"ui traffic   {n['carts']} carts, {q} queued when full " + ('ok' if not out else 'FAIL'))
     return out
 
 

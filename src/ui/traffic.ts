@@ -1,5 +1,4 @@
-// Traffic in the corridors: data packets from the archive to the training rooms, and run carts from the rooms with
-// agents to the grading office. Both come from the rates: packets thin out and stop as data runs short, and carts
+// Traffic in the corridors: run carts from the rooms with agents to the grading office, as many as the rates say. Carts
 // wait outside the grading office while it is full (the runs going unjudged): parked apart along the kerb on both
 // sides of the door, never nose to tail (the owner: no trains inside the lab). Fixed pools, no per-frame allocation.
 import { NS, clamp } from '../sim/logic.ts';
@@ -18,18 +17,15 @@ function make(pts: number[]): Route {
   for (let i = 0; i < n; i++) { x[i] = pts[2 * i]; y[i] = pts[2 * i + 1]; if (i) d[i] = d[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]); }
   return { x, y, d, total: d[n - 1] };
 }
-function routeRooms(from: string | null, to: string): Route {
-  const pts: number[] = [], b = doorOf(to); if (from) { const a = doorOf(from); pts.push(a.x, a.yIn); }
+function routeRooms(from: string, to: string): Route {
+  const pts: number[] = [], a = doorOf(from), b = doorOf(to); pts.push(a.x, a.yIn);
   for (const [x, y] of way(from, to)) pts.push(x, y); pts.push(b.x, b.yIn);
   return make(pts);
 }
-const R_DATA: Route[] = [], R_GATE: Route[] = [], R_CART: Route[] = [];
+const R_CART: Route[] = [];
 function routes() {
   if (R_CART.length) return;
-  for (let k = 0; k < NS; k++) {
-    R_DATA.push(routeRooms('data', siteId(k))); R_GATE.push(routeRooms(null, siteId(k)));
-    const r = routeRooms(siteId(k), 'grading'); R_CART.push(r);
-  }
+  for (let k = 0; k < NS; k++) R_CART.push(routeRooms(siteId(k), 'grading'));
 }
 const P = { x: 0, y: 0 };
 /** Position at distance t along route r, into P (tiles). */
@@ -44,19 +40,18 @@ const N = { x: 0, y: 0 };
 function heading(r: Route, t: number) { const n = r.d.length; let i = 1; while (i < n - 1 && r.d[i] <= t) i++; const x = r.x[i] - r.x[i - 1], y = r.y[i] - r.y[i - 1], l = Math.hypot(x, y) || 1; N.x = x / l; N.y = y / l; }
 
 /* ---- pools ---- */
-const MAXP = 48, MAXC = 20, QMAX = 6;
-const pk = new Int8Array(MAXP).fill(-1), pkSrc = new Uint8Array(MAXP), pkT = new Float32Array(MAXP);
+const MAXC = 20, QMAX = 6;
 // cQ: the parking spot a waiting cart holds (0..QMAX-1), -1 driving, -2 leaving its spot for the door; cO: its turn;
 // cS: the spot it parked in, kept until a leaving cart is back in the lane
 const ck = new Int8Array(MAXC).fill(-1), cT = new Float32Array(MAXC), cQ = new Int8Array(MAXC).fill(-1), cX = new Float32Array(MAXC), cY = new Float32Array(MAXC), cO = new Int32Array(MAXC), cS = new Int8Array(MAXC);
-const pAcc = new Float32Array(NS), cAcc = new Float32Array(NS);
+const cAcc = new Float32Array(NS);
 /** Verdicts owed per room: the people code counts runs it would announce; a cart from that room delivers one. */
 export const owed = new Uint8Array(NS);
 let onRun: ((k: number) => void) | null = null;
 export function setOnRun(f: (k: number) => void) { onRun = f; }
 let queued = 0, drain = 0, dropPop = 0, turn = 0;
 export let dropped = 0; // carts turned away at a full queue since the last look (for the pop)
-const PK_V = 3.4, CART_V = 1.7;
+const CART_V = 1.7;
 const ENTRY = doorOf('grading');
 /** Which side of the hallway the office is on: waiting carts pull over to it (their cY is measured away from it). */
 const SIDE = ENTRY.yIn > ENTRY.yCor ? -1 : 1;
@@ -98,7 +93,6 @@ function held(i: number) {
   for (let j = 0; j < MAXC; j++) if (blocks(j, i) && !(blocks(i, j) && i < j)) return true;
   return false;
 }
-function spawnPacket(k: number, src: number) { for (let i = 0; i < MAXP; i++) if (pk[i] < 0) { pk[i] = k; pkSrc[i] = src; pkT[i] = 0; return; } }
 function spawnCart(k: number) { for (let i = 0; i < MAXC; i++) if (ck[i] < 0) { ck[i] = k; cT[i] = 0; cQ[i] = -1; return; } }
 function deliver(i: number) { const k = ck[i]; ck[i] = -1; cQ[i] = -1; if (owed[k] > 0 && onRun) { owed[k]--; onRun(k); } }
 
@@ -110,22 +104,17 @@ export function stepTraffic(dt: number, G: Derived) {
 }
 function step(dt: number, G: Derived) {
   routes();
-  const fromData = s.rooms.data ? 1 : 0;
   let anyFull = false;
   for (let k = 0; k < NS; k++) {
     const x = s.st[k], d = G.sd[k];
-    if (!x.built || !d) { pAcc[k] = cAcc[k] = 0; continue; }
+    if (!x.built || !d) { cAcc[k] = 0; continue; }
     if (d.gradingFull) anyFull = true;
-    // data: one packet per share of the data this room uses, fewer as the supply runs short
-    const pr = Math.min(1.6, G.dataEff * (0.3 + 0.3 * Math.log10(1 + d.gen)));
-    pAcc[k] += pr * dt; if (pAcc[k] >= 1) { pAcc[k] -= 1; spawnPacket(k, fromData); }
     // runs: carts from rooms whose agents make runs
     if (x.auto >= 1 && d.ai > 0) {
       const cr = Math.min(0.6, 0.12 + 0.14 * Math.log10(1 + d.ai));
       cAcc[k] += cr * dt; if (cAcc[k] >= 1) { cAcc[k] -= 1; spawnCart(k); }
     } else cAcc[k] = 0;
   }
-  for (let i = 0; i < MAXP; i++) if (pk[i] >= 0) { pkT[i] += PK_V * dt; const r = (pkSrc[i] ? R_DATA : R_GATE)[pk[i]]; if (pkT[i] >= r.total) pk[i] = -1; }
   lanes();
   // carts drive to the office door; a full office sends them to the queue, a full queue turns them away
   for (let i = 0; i < MAXC; i++) {
@@ -172,17 +161,12 @@ export function takeDropped(): boolean { if (dropped > 0 && dropPop <= 0) { drop
 export function queueEnd(): number { let x = slotX(0); for (let i = 0; i < MAXC; i++) if (ck[i] >= 0 && cQ[i] >= 0) x = Math.min(x, slotX(cQ[i])); return x; }
 
 /* ---- drawing (world px, after the rooms and the night shade, before people) ---- */
-const LANE_P = -0.27, LANE_C = 0.2, LANE_Q = -0.2;
+const LANE_C = 0.2, LANE_Q = -0.2;
 /** For checks: the carts drawn last frame, [x, y, w, h, dx, dy] in world px; dx, dy: the way it drives (0, 0 waiting). */
 const spy: number[][] = [];
 export function cartSpy() { return spy.map(r => r.slice()); }
 export function drawTraffic(c: Ctx) {
   routes();
-  c.fillStyle = COL.data;
-  for (let i = 0; i < MAXP; i++) if (pk[i] >= 0) {
-    const r = (pkSrc[i] ? R_DATA : R_GATE)[pk[i]]; at(r, pkT[i]);
-    heading(r, pkT[i]); c.fillRect((P.x - N.y * LANE_P) * TS - 1.7, (P.y + N.x * LANE_P) * TS - 1.7, 3.4, 3.4); // keeps left; the carts keep right
-  }
   // the run carts roll along the corridor floor (the owner removed their track, 21 Dec 2026)
   spy.length = 0;
   for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) {
@@ -206,5 +190,5 @@ function cart(c: Ctx, x: number, y: number, waiting: boolean) {
   c.fillStyle = waiting ? COL.dim : COL.or; c.fillRect(x - 2.8 * u, y - 3.4 * u, 5.5 * u, 0.6 * u);
   c.fillStyle = COL.ink; c.fillRect(x - 3 * u, y + 1.4 * u, 1.4 * u, 1.4 * u); c.fillRect(x + 1.6 * u, y + 1.4 * u, 1.4 * u, 1.4 * u);
 }
-/** For checks: how many packets and carts are out, and how many carts are queued. */
-export function trafficCounts() { let p = 0, cc = 0; for (let i = 0; i < MAXP; i++) if (pk[i] >= 0) p++; for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) cc++; return { packets: p, carts: cc, queued }; }
+/** For checks: how many carts are out, and how many are queued. */
+export function trafficCounts() { let cc = 0; for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) cc++; return { carts: cc, queued }; }
