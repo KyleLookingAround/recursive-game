@@ -137,12 +137,15 @@ export const FLOP = { perCompute: 1e19, marks: { alexnet: 4.7e17, gpt3: 3.14e23,
  *  (`line`, content/events.json). The sim prints the minute each is passed; the triggers read the same numbers. */
 export const COMPUTE_MARKS = (): [string, number][] =>
   ([...Object.entries(FLOP.marks), ['line', REGULATOR.line]] as [string, number][]).sort((a, b) => a[1] - b[1]);
+/** Era 1 waits at least this many seconds after the Machine, and era 2 twice as many, however far along the lab is: they are
+ *  big moments and never share a visit (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
+export const ERA_HOLD = 600;
 /** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
- *  times further on, so they start at 5e19, not 1e18: era 1 still comes as long after the Machine as it did before
+ *  times further on, so they start at 7e19, not 1e18: era 1 still comes as long after the Machine as it did before
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 5e19 }, { name: 'Dyson swarm', T: 5e22 },
-  { name: 'Interstellar', T: 5e25 }, { name: 'Matrioshka brain', T: 5e28 }, { name: 'Omega', T: 5e31 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 7e19 }, { name: 'Dyson swarm', T: 7e22 },
+  { name: 'Interstellar', T: 7e25 }, { name: 'Matrioshka brain', T: 7e28 }, { name: 'Omega', T: 7e31 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {
@@ -374,7 +377,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  *   Abstraction -> a puzzle set for the whole lab: every room learns more per judged run (what transfers), but a puzzle only it can solve now adds pressure everywhere
  *   Games -> an arena: old copies of every room's model race the new one, so every self-improving room improves faster; self-play finds the holes in every test, so pressure rises everywhere
  */
-export const GRAD = { honesty: 0.85, calm: 600, cost: 2e14, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
+export const GRAD = { honesty: 0.85, calm: 600, cost: 2e14, costG: 5, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
   puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 90, early: 30, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
@@ -408,6 +411,10 @@ export function graduation(s: State, G = derive(s)): { k: number; done: boolean;
       : before ? 'only one room graduates before the Machine' : '';
     // ready while the lab settles the last one in: it is ordered now and leaves in turn, GRAD.gap apart (founder review of 21 Dec, 20:00)
     return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '', queued, later: !why && (wait > 0 || q.length > 0), leak }; }); }
+/** The training rooms, the newest built first: the order graduations are named in and the sims take them. The price climbs with
+ *  each one, so the room left for last is the one whose show comes with the ending, and it should not be the newest, whose
+ *  show the player has never seen (founder review of 22 Dec, 01:30). */
+export const newestFirst = (s: State): number[] => s.st.map(x => x.k).sort((a, b) => (s.builtAt[b] ?? -1) - (s.builtAt[a] ?? -1) || b - a);
 export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
 export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(s));
@@ -857,7 +864,7 @@ export function nextGoal(s: State, names?: string[], G?: Derived): string | null
   if (built(s).length < SLIP.rooms) return null;
   // no copy of the money in the words: a toast waits in a queue and stays up for seconds, so it would go stale (founder's play, 21 Dec 18:11)
   const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : '. Save for it';
-  const grad = () => { const g = graduation(s, G).find(x => x.ready); return g ? 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.') : null; };
+  const grad = () => { const all = graduation(s, G), g = newestFirst(s).map(k => all[k]!).find(x => x.ready); return g ? 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.') : null; };
   if (s.machine) return grad(); // after the Machine a ready room is the only goal left to name (round 9, finding 4: Mazes sat ready 17 minutes)
   // a frontier room's next step is on the way to the Machine and small change beside it, so it comes first
   const late = s.st.find(x => ACT[x.k] > TERM_ACT && autoOpen(s, x) && autoCost(x) < MACHINE_COST * SMALL_STEP);
@@ -1017,7 +1024,7 @@ export function tick(s: State, dt: number) {
       if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
       else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
       s.rsiCycles++; ev(s, 'cycle', r); } }
-  if (s.machine && s.era < ERAS.length - 1 && T.gte(ERAS[s.era + 1].T)) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
+  if (s.machine && s.era < ERAS.length - 1 && T.gte(ERAS[s.era + 1].T) && s.t - (s.machineAt ?? 0) >= ERA_HOLD * Math.min(2, s.era + 1)) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
   if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; s.endLv = endLevels(s); s.endL = Math.max(1, T.log10()); ev(s, 'ending', ending(s)); }
   revealStep(s, G);
 }

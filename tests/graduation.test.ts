@@ -76,10 +76,23 @@ test('after the Machine a room ready to graduate is named on the note line, in i
   const names = L.ROOM_DEFS.map((r, k) => 'Room' + k);
   const s = lab(); s.machine = 1; assert.ok(L.graduate(s, 0));
   // the next room can be ordered while the lab settles the last one in (it waits in s.gradQ), so it is named at once; an ordered room is not
-  const g = L.nextGoal(s, names); assert.ok(g && /^Next goal: graduate Room1, \$/.test(g), String(g));
-  assert.ok(L.graduate(s, 1)); assert.deepStrictEqual(s.gradQ, [1]); assert.ok(!/Room[01],/.test(L.nextGoal(s, names) || ''), 'neither the settling room nor the ordered one: ' + L.nextGoal(s, names));
+  const g = L.nextGoal(s, names); assert.ok(g && /^Next goal: graduate Room10, \$/.test(g), String(g));
+  assert.ok(L.graduate(s, 10)); assert.deepStrictEqual(s.gradQ, [10]); assert.ok(!/Room(0|10),/.test(L.nextGoal(s, names) || ''), 'neither the settling room nor the ordered one: ' + L.nextGoal(s, names));
   const at: Record<string, number> = {}, list = L.shortages(s, L.derive(s), names);
   assert.ok(list.some(x => x.kind === 'goal'), 'the goal is on the list, whatever else is short: ' + list.map(x => x.kind));
   let seen = 0; for (let t = 0; t < 900; t++) if (L.nextHint(list, at, s.t + t)?.kind === 'goal') seen++;
   assert.ok(seen >= 3, 'named every ' + L.SLIP.every + ' s: ' + seen + ' times in 15 min');
+});
+
+test('the newest ready room is named first, and every graduation makes the next dearer, whichever room it is (founder review of 22 Dec, 01:30)', () => {
+  const names = L.ROOM_DEFS.map((r, k) => 'Room' + k), s = lab(); s.machine = 1; s.builtAt = s.st.map((x, k) => k * 60); s.builtAt[3] = 5000;
+  assert.strictEqual(L.newestFirst(s)[0], 3); assert.ok(/graduate Room3,/.test(L.nextGoal(s, names)!), 'the last built, not the last in the list');
+  const c0 = L.gradCost(s); assert.ok(L.graduation(s).every(g => g.cost === c0), 'one price for every room');
+  assert.ok(L.graduate(s, 3)); assert.strictEqual(L.gradCost(s), c0 * L.GRAD.costG); assert.ok(L.graduate(s, 5)); assert.strictEqual(L.gradCost(s), c0 * L.GRAD.costG ** 2, 'one ordered counts too');
+});
+
+test('the Machine gets a moment of its own: era 1 waits ten minutes and era 2 twenty, however far along the lab is', () => {
+  const s = lab(); s.machine = 1; s.machineAt = s.t; for (const x of s.st) x.T = x.P = D(1e24); const at: number[] = [];
+  for (let i = 0; i < 1300 * 10; i++) { L.tick(s, 0.1); for (const e of s.events) if (e.type === 'era') at.push(s.t - s.machineAt!); s.events.length = 0; }
+  assert.ok(Math.abs(at[0]! - L.ERA_HOLD) < 0.2 && Math.abs(at[1]! - 2 * L.ERA_HOLD) < 0.2, String(at)); assert.ok(L.ERA_HOLD >= 600);
 });

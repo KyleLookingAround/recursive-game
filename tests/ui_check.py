@@ -1960,6 +1960,8 @@ async def grad_badge(browser, saves):
     async def every(bench):
         out = []
         p = await open_page(browser, None, saves[250], bench)
+        # era 1 is behind the lab from the start, as in grad_map: its sheet must not come up in the middle of a badge's tap
+        await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         for k, pl in enumerate(plots):
             if not pl: continue
