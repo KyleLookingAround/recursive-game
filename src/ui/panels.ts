@@ -37,27 +37,30 @@ export function closeSheet(){$('modal').classList.remove('show');$('sheet').styl
 export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
 export function upRow(key: string){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
 export const shownUps=(ids: string[],k?: number)=>rowsShown(s,ids,k);
-export function moreLine(ids: string[],k?: number){return ids.some(id=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station;return !s.rv.ups[keyOf(id,k)]&&u.ok(s,x)&&!(u.era&&s.era<u.era);})?'<p style="color:var(--dim);font-size:12.5px">More options appear as you get close to affording them.</p>':'';}
+export function moreLine(ids: string[],k?: number){return ids.some(id=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station;return !s.rv.ups[keyOf(id,k)]&&u.ok(s,x)&&!(u.era&&s.era<u.era);})?'<p class="done">More options appear as you get close to affording them.</p>':'';}
 const LOUNGE='Armchairs and books, for anyone on a break. Good places to work draw researchers: one more to hire for every two buildings.';
 /** The rooms after Act III, by name: the Machine needs them built, and MACHINE_NEED − MACHINE_EARLY of them looping. */
 const LATEK=ROOM_DEFS.map((r,k)=>k).filter(k=>ACT[k]>TERM_ACT),LATE=LATEK.map(k=>TK[k].name).join(' and ');
 export function openRoom(id: string){picking=-1;swapped='';if(siteK(id)>=0)return openStation(siteK(id));sheet={type:'room',id};const G=derive(s);let h='<button class="x" id="xBtn">✕</button><div class="k">'+(id==='hall'&&s.machine?ERAS[s.era].name.toLowerCase():'room')+'</div><h2>'+(id==='hall'&&s.machine?'The Machine':ROOMS[id].name)+'</h2>';
   const D: Record<string, string>={data:'Every training run eats data. The free public data comes in a mess, and the model learns to cheat from it: curators sort it. Licensed sets are clean but cost money, and web crawlers are cheap but messy. Rooms that improve themselves make most of their own synthetic data.',cooling:'Racks and generators turn power into heat. Without enough cooling water they slow down and break more often.',grading:'Every run from every training room comes here to be judged. Nothing counts until it has been checked, and the smallest queues are served first.',servers:'Racks of compute for AI agents and automated graders. Each rack draws 5 MW of power and 3 L/s of cooling water, and an engineer can keep 8 running.',power:'Generators for the lab. The grid only supplies 20 MW, enough for 4 racks.',break:'Coffee, a sofa, a terrible microwave. Staff work '+Math.round((MORALE-1)*100)+'% better (a mug on every desk), researchers steering a self-improving loop included, and researchers worn out by chasing passed cheats recover '+TIRED.rest+'× as fast.',office:'Your desk. Tap it in the lab to open the grading bench and catch the model cheating by hand.',lounge:LOUNGE,evals:'The office keeps '+places(s)+' rooms\' tests fresh by itself. The others leak: they take points off honesty, and no room graduates on one.',hall:s.machine?'It judges its own runs now, and every '+RSI.every+' seconds it writes itself graders '+Math.round((RSI.up-1)*100)+'% stronger. Each era lets them grow further.':'Clear space in the middle of the lab for one model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' training rooms that already improve themselves'+(LATEK.length>MACHINE_NEED-MACHINE_EARLY?', and '+LATE+' built.':LATE?', '+LATE+' among them.':'.')};
-  h+='<p>'+D[id]+'</p>';
-  if(id==='grading')h+='<div class="m2"><div class="mb"><div class="l">runs in per second</div><div class="v" id="gQ"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="gJ"></div></div><div class="mb"><div class="l">unjudged per second</div><div class="v" id="gU"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="gF"></div></div></div><p class="mx" id="gS" style="font-size:12.5px;color:var(--dim)"></p>';
-  if(id==='servers')h+='<div class="m2"><div class="mb"><div class="l">compute</div><div class="v" id="cC"></div></div><div class="mb"><div class="l">asked for</div><div class="v" id="cD"></div></div><div class="mb"><div class="l">power for racks</div><div class="v" id="cP"></div></div><div class="mb"><div class="l">engineer cover</div><div class="v" id="cE"></div></div></div>';
-  if(id==='power')h+='<div class="m2"><div class="mb"><div class="l">energy used / made</div><div class="v" id="pP"></div></div><div class="mb"><div class="l">generators</div><div class="v" id="pG"></div></div></div>';
-  if(id==='data')h+='<div class="m2"><div class="mb"><div class="l">stored</div><div class="v" id="dS"></div></div><div class="mb"><div class="l">in / used per second</div><div class="v" id="dIO"></div></div><div class="mb"><div class="l">messy share</div><div class="v" id="dM"></div></div><div class="mb"><div class="l">synthetic (self-made)</div><div class="v" id="dY"></div></div></div>';
+  // what the player can do comes first; the room's numbers and what it is for follow the rows (the evals office's numbers
+  // are what its sets are picked by, so they stay above them)
+  let st='';
+  if(id==='grading')st+='<div class="m2"><div class="mb"><div class="l">runs in per second</div><div class="v" id="gQ"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="gJ"></div></div><div class="mb"><div class="l">unjudged per second</div><div class="v" id="gU"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="gF"></div></div></div><p class="mx" id="gS" style="font-size:12.5px;color:var(--dim)"></p>';
+  if(id==='servers')st+='<div class="m2"><div class="mb"><div class="l">compute</div><div class="v" id="cC"></div></div><div class="mb"><div class="l">asked for</div><div class="v" id="cD"></div></div><div class="mb"><div class="l">power for racks</div><div class="v" id="cP"></div></div><div class="mb"><div class="l">engineer cover</div><div class="v" id="cE"></div></div></div>';
+  if(id==='power')st+='<div class="m2"><div class="mb"><div class="l">energy used / made</div><div class="v" id="pP"></div></div><div class="mb"><div class="l">generators</div><div class="v" id="pG"></div></div></div>';
+  if(id==='data')st+='<div class="m2"><div class="mb"><div class="l">stored</div><div class="v" id="dS"></div></div><div class="mb"><div class="l">in / used per second</div><div class="v" id="dIO"></div></div><div class="mb"><div class="l">messy share</div><div class="v" id="dM"></div></div><div class="mb"><div class="l">synthetic (self-made)</div><div class="v" id="dY"></div></div></div>';
   if(id==='evals'){h+='<div class="m2"><div class="mb"><div class="l">off honesty now</div><div class="v" id="eO"></div></div><div class="mb"><div class="l">off honesty, whole run</div><div class="v" id="eH"></div></div><div class="mb"><div class="l">eval writers</div><div class="v" id="eW"></div></div><div class="mb"><div class="l">grading on a set</div><div class="v" id="eG"></div></div></div>';
     h+='<div class="sec keepLine" id="eS"></div><div class="evs">'+built(s).map(x=>keepRow(x.k)).join('')+'</div>';}
-  if(id==='cooling')h+='<div class="m2"><div class="mb"><div class="l">water used / supplied</div><div class="v" id="wIO"></div></div><div class="mb"><div class="l">racks running cool</div><div class="v" id="wC"></div></div></div>';
+  if(id==='cooling')st+='<div class="m2"><div class="mb"><div class="l">water used / supplied</div><div class="v" id="wIO"></div></div><div class="mb"><div class="l">racks running cool</div><div class="v" id="wC"></div></div></div>';
   if(id==='hall'&&!s.machine)h+='<div class="auto"><div class="pbar"><i id="mP"></i></div><div class="meta"><span id="mT"></span><span>$'+fmt(MACHINE_COST)+'</span></div><button class="hbtn" id="mBtn"></button></div>';
-  if(id==='hall'&&s.machine)h+='<div class="m2"><div class="mb"><div class="l">its graders\' strength</div><div class="v" id="mRS"></div></div><div class="mb"><div class="l">strongest this era</div><div class="v" id="mRX"></div></div></div>';
+  if(id==='hall'&&s.machine)st+='<div class="m2"><div class="mb"><div class="l">its graders\' strength</div><div class="v" id="mRS"></div></div><div class="mb"><div class="l">strongest this era</div><div class="v" id="mRX"></div></div></div>';
   if(id==='office')h+='<button class="btn" id="benchBtn">'+(ui.open?'Hide':'Open')+' the grading bench</button><button class="btn q" id="notesBtn">Lab notes</button><button class="btn q" id="statsBtn">Stats</button><button class="btn q" id="helpBtn">How it works</button><button class="btn q" id="resetBtn">Reset all progress</button>';
   const ids=ROOMUPS[id]||[],done=ids.filter(i=>{const p=pastOf(i);return !!p&&complete(s,p);}),su=shownUps(ids).filter(i=>!done.includes(i));if(su.length||done.length)h+='<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i))).join('');h+=moreLine(ids);
   // past the ending, purchases that would add under 1% fold into one quiet line instead of offering ×1 buys (founder brief 5)
   if(done.length)h+='<p class="done" id="upDone">Complete: '+done.map(i=>PAST_NAME[pastOf(i)!]).join(', ')+'. Capability keeps climbing on its own.</p>';
-  if(id==='hall'&&s.machine){const lock=ids.filter(i=>BUY[i].era&&s.era<BUY[i].era).length;if(lock)h+='<p style="color:var(--dim);font-size:12.5px">'+lock+' more unlock in later eras.</p>';}
+  if(id==='hall'&&s.machine){const lock=ids.filter(i=>BUY[i].era&&s.era<BUY[i].era).length;if(lock)h+='<p class="done">'+lock+' more unlock in later eras.</p>';}
+  h+=st+'<p class="about">'+D[id]+'</p>';
   show(h);updSheet(G);}
 const CREW: Record<Role, string>={runs:'on runs',grading:'grading',redteam:'red-teaming',evals:'writing evals',curating:'curating',mentoring:'mentoring'};
 /** Where a training room's researchers are now (they keep the room they were hired into; agents move them to other jobs). */
@@ -65,15 +68,16 @@ export function crewLine(k: number){const c: Partial<Record<Role, number>>={};le
   if(!n)return 'No researchers hired here yet.';const parts: string[]=[];for(const r of ['runs',...ROLE_ORDER] as Role[])if(c[r])parts.push(c[r]+' '+CREW[r]);
   const who='<b>'+n+' researcher'+(n>1?'s':'')+'</b>';if(parts.length===1)return who+', '+(n>1?'all ':'')+parts[0].replace(/^\d+ /,'')+'.';
   return who+': '+parts.join(', ')+'.';}
-export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[k];let h='<button class="x" id="xBtn">✕</button><div class="k">'+t.field+' · training room</div><h2>'+t.name+'</h2><p>The wall screen shows the model practising '+t.name.toLowerCase()+' live. Its favourite cheat: it '+t.cheat+'.</p>';
+export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[k];let h='<button class="x" id="xBtn">✕</button><div class="k">'+t.field+' · training room</div><h2>'+t.name+'</h2>';const about='<p class="about">The wall screen shows the model practising '+t.name.toLowerCase()+' live. Its favourite cheat: it '+t.cheat+'.</p>';
   h+='<div class="pips">'+['Work','Search','Loop'].map((j,i)=>'<div class="pip'+(x.auto>i?' on':'')+'">'+j+(x.auto>i?' ✓':'')+'</div>').join('')+(s.machine?'<div class="pip on">Machine</div>':'')+'</div>';
-  h+='<div class="m2"><div class="mb"><div class="l">skill · level</div><div class="v" id="sSk"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="sF"></div></div><div class="mb"><div class="l">runs per second</div><div class="v" id="sG"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="sJ"></div></div></div><div class="crew" id="sR"></div>';
+  const nums='<div class="m2"><div class="mb"><div class="l">skill · level</div><div class="v" id="sSk"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="sF"></div></div><div class="mb"><div class="l">runs per second</div><div class="v" id="sG"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="sJ"></div></div></div><div class="crew" id="sR"></div>';
   const ids=STATION_UPS;const su=shownUps(ids,k),ups=(su.length?'<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i,k))).join(''):'')+moreLine(ids,k);
   // before the server room exists, lead with what can be done now (hire), and say plainly what automation waits for
-  if(x.auto===0&&!s.rooms.servers)h+=ups+'<p class="next" style="font-size:13px;color:var(--dim)">Next: automate the work. AI agents need a server room first; '+(siteOpen(s,'servers')?'its plot is open on the map ($'+fmt(ROOMS.servers.cost)+').':'its plot opens as this room learns.')+'</p>';
+  if(x.auto===0&&!s.rooms.servers)h+=ups+'<p class="next done">Next: automate the work. AI agents need a server room first; '+(siteOpen(s,'servers')?'its plot is open on the map ($'+fmt(ROOMS.servers.cost)+').':'its plot opens as this room learns.')+'</p>';
   else{if(x.auto<3)h+='<div class="auto"><div class="k">next: automate the '+AUTO[x.auto].job.toLowerCase()+'</div><h3>'+AUTO[x.auto].job+'</h3><p>'+AUTO[x.auto].blurb+'</p><div class="pbar"><i id="aP"></i></div><div class="meta"><span id="aT"></span><span>needs '+fmt(AUTO[x.auto].T)+' here</span></div><button class="hbtn" id="aBtn"></button></div>';
-  else{const st=derive(s).sd[k];h+='<p style="font-size:13px;color:var(--or2)">This room improves itself. Its progress compounds while you watch'+(st&&st.steer>0?'; the researchers at its desks steer the loop: +'+Math.round(st.steer*100)+'% self-improvement.':'.')+'</p>'+(ROOM_DEFS[k].grad?gradRow():'');}
+  else{const st=derive(s).sd[k];h+='<p class="loops">This room improves itself. Its progress compounds while you watch'+(st&&st.steer>0?'; the researchers at its desks steer the loop: +'+Math.round(st.steer*100)+'% self-improvement.':'.')+'</p>'+(ROOM_DEFS[k].grad?gradRow():'');}
   h+=ups;}
+  h+=nums+about;
   show(h);updSheet(derive(s));}
 /** The graduate row of a looping room's sheet (R13): a fixed-height row, so the sheet never moves as its text changes.
    It says what leaves the room and what it gives, with the price; when it can't be pressed, why not, in plain words. */
@@ -179,7 +183,7 @@ export function updReveals(G: Derived){
   reveal('events',s.firstAuto!=null&&s.t-s.firstAuto>240,null);
 }
   const chk=(id: string,k?: number)=>{const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,key=keyOf(id,k);if(s.rv.ups[key]||!u.ok(s,x)||(u.era&&s.era<u.era))return;if(s.c.gte(u.cost(s,x).mul(.5))||(u.n&&u.n(s,x)>0)){s.rv.ups[key]=true;}};
-  if(s.rv.fake&&!s.rv.chipsSeen){s.rv.chipsSeen=true;if(!rvQuiet)hint('Fake now: how much of the lab\'s claimed progress is fake right now. Record: how real the lab has been so far. Tap either.');}
+  if(s.rv.fake&&!s.rv.chipsSeen){s.rv.chipsSeen=true;if(!rvQuiet)hint('Record: how real the lab has been so far. Tap it to see what is fake now.');}
   // the first time the researchers are tired, say why and how to spot them (Round 5b finding 4; the mark is drawn in people.ts)
   if(G.tired&&!s.rv.tiredSeen){s.rv.tiredSeen=true;if(!rvQuiet)hint('Chasing passed cheats tired the team. Researchers marked z work at '+Math.round(TIRED.work*100)+'% until they rest'+(s.rooms.break?'; the break room helps.':'.'));}
   // each automation step is said once, when a room can first take it: its bar is full and the button can be pressed for its price
@@ -195,19 +199,20 @@ export function unghost(el: HTMLElement,on: boolean){if(on&&el.classList.contain
 
 
 /* ============ HUD ============ */
-/* The two record chips (Round 5b finding 3): "fake now" is a snapshot of the progress on the board, "record" is the
-   real share since rooms began running themselves, which the ending reads. A tap on either explains it. */
+/* The record chip: the real share since rooms began running themselves, which the ending reads. It is red under its
+   limit, and while too much of what the lab claims now is fake (the "fake now" chip said that beside it until the
+   cuts; its number is on the chip's sheet). A tap explains it. */
 const FAKE_RED=FAKE.red,FAKE_AUDIT=FAKE.audit;
 /** The leaked held-out sets on the record, for every sheet that lists it (Stats, the record chip): what they took off
  *  honesty, in the bad colour with a line saying so when they are what keeps the run from the honest ending. */
 export function leakRows(r: ReturnType<typeof record>){const now=scoreLeak(s,derive(s));return r.leak>=.005||now>=.005?'<tr><td>Leaked tests, off honesty now</td><td>'+points(now)+'</td></tr><tr><td>Leaked tests, off honesty, whole run</td><td'+(r.leakCost?' style="color:var(--bad)"':'')+'>'+points(r.leak)+'</td></tr>'
   +(r.leakCost?'<tr><td colspan="2" class="lk">'+(s.ended?'Leaked tests are what cost the honest ending.':'Leaked tests are what keep this run from the honest ending. The evals office keeps a few sets fresh: pick the ones that cost the most.')+'</td></tr>':''):'';}
-export function showChip(which: 'fake' | 'rec'){setSheet({type:'menu'});const G=derive(s),r=record(s),row=(l: string,v: string,lim: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+' <span style="color:var(--dim)">'+lim+'</span></td></tr>';
-  const both='<p class="done">They need not add to 100: fake now is this moment, the record is every moment since your rooms began running themselves.</p>';
-  if(which==='fake')show('<button class="x" id="xBtn">✕</button><div class="k">fake now</div><h2>'+pct(G.gap)+' of the lab\'s claimed progress is fake</h2><p>Right now, that share of what your rooms claim came from cheats your graders passed. The capability number counts only the real part, and fake progress earns nothing. The share shrinks as judged real work grows. It turns red above '+pct(FAKE_RED)+'. Above '+pct(FAKE_AUDIT)+', auditors may walk in, wipe it off and pause the lab.</p><p>Hire graders and catch cheats on the bench to keep it down.</p>'+both);
-  else show('<button class="x" id="xBtn">✕</button><div class="k">your record</div><h2>Your lab has been '+pct(r.honesty)+' real</h2><p>'+(s.firstAuto==null?'Counting starts once a room runs itself. Until then only the cheats you pass on the bench count against it.':'The real share of the lab\'s progress since your rooms began running themselves, less a cut for leaked tests and for the cheats you passed on the bench.')+' The ending reads it, and so do researchers: under '+pct(r.honestyMin)+' it turns red and fewer of them want to work here.</p><table class="stats">'
-    +row('Real',pct(r.honesty),'need '+pct(r.honestyMin)+'+',r.honesty<r.honestyMin)+row('Cheats passed',pct(r.passRate),'max '+pct(r.passRateMax),r.passRate>r.passRateMax)+leakRows(r)+row('Audits',r.audits+'','max '+r.auditsMax,r.audits>r.auditsMax)+'</table>'+both);}
-$('chipFake').onclick=()=>showChip('fake');$('chipH').onclick=()=>showChip('rec');
+/** The record's sheet: how real the lab has been, each number beside its limit, and how much of what it claims now is fake. */
+export function showChip(){setSheet({type:'menu'});const G=derive(s),r=record(s),row=(l: string,v: string,lim: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+' <span style="color:var(--dim)">'+lim+'</span></td></tr>';
+  show('<button class="x" id="xBtn">✕</button><div class="k">your record</div><h2>Your lab has been '+pct(r.honesty)+' real</h2><p>'+(s.firstAuto==null?'Counting starts once a room runs itself. Until then only the cheats you pass on the bench count against it.':'The real share of the lab\'s progress since your rooms began running themselves, less a cut for leaked tests and for the cheats you passed on the bench.')+' The ending reads it, and so do researchers: under '+pct(r.honestyMin)+' it turns red and fewer of them want to work here.</p><table class="stats">'
+    +row('Real',pct(r.honesty),'need '+pct(r.honestyMin)+'+',r.honesty<r.honestyMin)+row('Fake now',pct(G.gap),'red above '+pct(FAKE_RED),G.gap>FAKE_RED)+row('Cheats passed',pct(r.passRate),'max '+pct(r.passRateMax),r.passRate>r.passRateMax)+leakRows(r)+row('Audits',r.audits+'','max '+r.auditsMax,r.audits>r.auditsMax)+'</table>'
+    +'<p class="done">Fake now is this moment: the share of what your rooms claim that came from cheats your graders passed. It earns nothing, and above '+pct(FAKE_AUDIT)+' auditors may walk in, wipe it off and pause the lab. Hire graders and catch cheats on the bench to keep it down.</p>');}
+$('chipH').onclick=showChip;
 export const pct=(x: number)=>Math.round(x*100)+'%';
 export const lastLv: Record<number, number>={};
 export function levelUps(G: Derived){built(s).forEach(x=>{const L=G.sd[x.k]!.level;if(lastLv[x.k]!=null&&L>lastLv[x.k]){mon[x.k].flash=2;mon[x.k].x=null;if(!rvQuiet&&L<=4)hint(TK[x.k].name+' reached level '+(L+1)+': harder problems.');}lastLv[x.k]=L;});}
@@ -215,7 +220,7 @@ const gts: Record<string, HTMLElement>={};document.querySelectorAll<HTMLElement>
 /** A gauge's tap area: gone while the gauge is off, so its neighbour in the column answers there. */
 const tapOf=(id: string)=>gts[id];
 // resource gauges: value, fill (0..1), warning
-export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);tapOf(id).classList.toggle('hid',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);tapOf(id).classList.toggle('hid',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;{const tp=tapOf(id),say=tp.dataset.say||(tp.dataset.say=tp.getAttribute('aria-label')!),lb=say.replace(':',' '+val+(warn?', short':'')+':');if(tp.getAttribute('aria-label')!==lb)tp.setAttribute('aria-label',lb);}el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
 /** The room that fixes what gauge `id` shows: the room itself, or its plot while it isn't built. Staff: a training room with a
  *  free desk, the cheapest to hire in (its row says how many the talent pool has left), or the newest one. */
 export function gaugeRoom(id: string): string {
@@ -254,19 +259,28 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
     short('compute',G.computeRatio<1,'Agents are waiting for compute. Install more server racks.');}
     if(G.powerEff<1)note('fieldEnergy');if(G.coolEff<1)note('fieldWater');if(s.crawlers)note('fieldCrawl');if(s.audits>=1)note('fieldList');}}
 export const TRACK=['train','automate','self-improve','machine','omega'];
-export function updTrack(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});const k=cur+'',memo=updTrack as { k?: string };if(memo.k===k)return;memo.k=k;
-  $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
+/** How far along the road the lab is: the last step reached. */
+function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});return cur;}
+/** The road: five marks and one name, the step ahead (the era, once the Machine stands). A tap lays the whole road out. */
+export function updTrack(G: Derived){const cur=roadAt(G),lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():'→ '+TRACK[cur+1],k=cur+lbl,memo=updTrack as { k?: string };if(memo.k===k)return;memo.k=k;
+  $('track').innerHTML='<span class="dots">'+TRACK.map((n,i)=>'<i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i>').join('')+'</span><span class="tl">'+lbl+'</span>';
+  $('track').setAttribute('aria-label','The road: '+TRACK[cur]+', step '+(cur+1)+' of '+TRACK.length);}
+const ROAD: [string, string][]=[['Train','Researchers run the model by hand, and you judge what it did.'],['Automate','AI agents do a room\'s work. It takes a server room, a rack and a full bar.'],['Self-improve','A room picks its own experiments, then improves its own training.'],['The Machine','One model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' rooms that improve themselves.'],['Omega','The last era. The ending reads your record.']];
+/** The road's sheet: every step reached, the one ahead in full, and the rest unnamed until they are near (reveal slowly). */
+export function showRoad(){setSheet({type:'menu'});const cur=roadAt(derive(s));
+  show('<button class="x" id="xBtn">✕</button><div class="k">the road</div><h2>'+(s.ended?'Omega':'Next: '+ROAD[Math.min(4,cur+1)][0].toLowerCase())+'</h2><div class="rd">'+ROAD.map(([n,d],i)=>{const near=i<=cur+1||i===4;return '<div class="rs'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i><b>'+(near?n:'?')+(i<cur||(i===cur&&s.ended)?' ✓':i===cur?' · now':'')+'</b><span>'+(i<=cur+1?d:i===4?'The end of the road.':'Not in sight yet.')+'</span></div>';}).join('')+'</div>');}
+$('track').onclick=showRoad;
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
   $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake};
-  vis($('compBox'),H.money);vis($('chipFake'),H.fake);vis($('chipH'),H.fake);
-  $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>FAKE_RED);{const r=record(s);$('hon').textContent=pct(r.honesty);$('chipH').classList.toggle('bad',r.honesty<r.honestyMin);}
+  vis($('compBox'),H.money);vis($('chipH'),H.fake);
+  {const r=record(s);$('hon').textContent=pct(r.honesty);$('chipH').classList.toggle('bad',r.honesty<r.honestyMin||G.gap>FAKE_RED);}
   unghost($('track'),H.track);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
-  $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
   const rv=$('revBtn');vis(rv,!ui.open);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
   $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'check the Machine\'s calls':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
+  if(s.t>120||sheet)$('labhint').classList.add('hid'); // "tap a room": gone once one has been, or the lab is under way
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, past the wait after the last one, able to pay) and read its row's state.

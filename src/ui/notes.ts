@@ -18,7 +18,11 @@ export function logEntries(): { day: number; text: string }[] {return ui.notes.f
 function latest(){for(let i=ui.notes.length-1;i>=0;i--)if(NOTES[ui.notes[i].k])return ui.notes[i];return null;}
 export let typeT=0,typeTxt='';
 export function note(key: string){if(!NOTES[key]||ui.notes.some(n=>n.k===key))return;ui.notes.push({k:key,t:s.t});typeTxt=NOTES[key];typeT=0;}
-export function drawLog(dt: number){stepContent(dt);if(!typeTxt){const l=latest();if(l&&$('log').textContent!==NOTES[l.k])$('log').textContent=NOTES[l.k];return;}typeT+=dt*45;const n=Math.min(typeTxt.length,Math.floor(typeT));$('log').textContent=typeTxt.slice(0,n)+(n<typeTxt.length?'▍':'');if(n>=typeTxt.length)typeTxt='';}
+/** How long a new note stays bright and whole, in seconds, before it settles to the one dim line. */
+const NOTE_NEW=14;let newT=0;
+export function drawLog(dt: number){stepContent(dt);const el=$('logT');
+  if(!typeTxt){if(newT>0){newT-=dt;if(newT<=0)$('log').classList.remove('new');}const l=latest();if(l&&el.textContent!==NOTES[l.k])el.textContent=NOTES[l.k];return;}
+  if(!newT){$('log').classList.add('new');}newT=NOTE_NEW;typeT+=dt*45;const n=Math.min(typeTxt.length,Math.floor(typeT));el.textContent=typeTxt.slice(0,n)+(n<typeTxt.length?'▍':'');if(n>=typeTxt.length)typeTxt='';}
 
 /** A milestone reached: its toast (≤ 48 characters) and its story note. The page takes them one at a time. */
 export interface MilestoneToast { id: string; toast: string; note: string; }

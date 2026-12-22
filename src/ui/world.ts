@@ -215,8 +215,10 @@ function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home
 export const free={top:0,bottom:0,note:0,bar:0};
 function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid')&&el.style.visibility!=='hidden'&&getComputedStyle(el).display!=='none';}
 let barAt=-1;
+/** The note line's two lines, in CSS px (styles.css, .log span). */
+const NOTE_LINE=30;
 function measureFree(H: number){let note=0,top=0,bot: number;
-  const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+log.offsetHeight;
+  const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+$('logT').offsetTop+NOTE_LINE;
   if(benchCover)bot=zoomEl.offsetTop-benchCover; // the zoom pill rides above the bench
   else{bot=zoomEl.offsetTop;for(const id of ['revBtn']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
