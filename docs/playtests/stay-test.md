@@ -12,7 +12,7 @@ They have not played Recursive, and have not heard what this is about. One at a 
 
 **Don't say** that it is about people, jobs or AI; that you can tap the people (see if they do); or what anyone else chose. Don't watch their face, sigh, or say "interesting". If they ask what to do, say "whatever you like".
 
-At the end they write in the "Why?" box before they talk to you. Then they tap **Copy both** and paste it here. Ask one question more, and write down the words: "Tell me what happened in it." Names, jackets, houses and trains count for more there than in the box, because nobody asked for them.
+At the end they write in the "Why?" box before they talk to you. Then they tap **Copy it all** and paste it here. Ask one question more, and write down the words: "Tell me what happened in it." Names, jackets, houses and trains count for more there than in the box, because nobody asked for them.
 
 ## What kills it
 
