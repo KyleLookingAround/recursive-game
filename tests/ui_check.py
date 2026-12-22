@@ -1528,22 +1528,22 @@ async def small_text(browser, saves):
 
 
 async def why_disabled(browser, saves):
-    """Principle 4 on the founder's three cases (play review 21 Dec, 18:11): Automate held by the reveal pacing with
-    the bar full and money in hand, a plot not yet open, and a plot being built. Each says why, in the same box."""
+    """Principle 4 on the founder's cases (play review 21 Dec, 18:11): Automate short of progress, then with the bar full
+    (which can always be pressed for its price: a new player's full bar said "opens in about 13 min", then 17), a plot not yet open, and a plot being built. Each says why, in the same box."""
     out = []
     p = await open_page(browser, None, None, False)
-    # the second step (Search): its bar full, money for it, but the 'search' beat not yet released
-    hold = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rooms.servers=1;s.racks=Math.max(1,s.racks);s.st[0].auto=1;s.st[0].agents=1;s.firstAuto=s.t;s.st[0].T=N(4000);s.c=N(1e4);s.rv.search=false;s.rv.build1=false;s.rv.last=s.t}"
+    # the second step (Search): its bar not full yet, then full, on a lab that has only just automated
+    hold = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rooms.servers=1;s.racks=Math.max(1,s.racks);s.st[0].auto=1;s.st[0].agents=1;s.firstAuto=s.t;s.st[0].T=N(2000);s.st[0].P=N(2000);s.c=N(1e4);s.rv.build1=false;s.rv.last=s.t}"
     await p.ev(hold); await p.step(2); await p.ev(hold)
     await p.ev("()=>openRoom('s0')"); await p.step(4)
     a = await p.ev("()=>{const b=document.getElementById('aBtn');return b&&{t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
     if not a: out.append('why: the Mazes sheet has no automate button')
     else:
-        if not a['dis'] or not re.match(r'Not yet · opens in about \d+ (s|min)$', a['t']): out.append(f"why: Automate held by the pacing reads {a['t']!r} (disabled {a['dis']})")
+        if not a['dis'] or a['t'] != 'Needs more progress here': out.append(f"why: Automate short of progress reads {a['t']!r} (disabled {a['dis']})")
         out += [f'why: Mazes: {m}' for m in await p.ev(WHY)]
-        await p.ev("()=>{const s=__g().s;s.rv.search=true}"); await p.step(30)
+        await p.ev("()=>{const s=__g().s;s.st[0].T=s.st[0].T.mul(2);s.st[0].P=s.st[0].T}"); await p.step(30)
         b = await p.ev("()=>{const b=document.getElementById('aBtn');return {t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
-        if b['dis'] or not b['t'].startswith('Automate'): out.append(f"why: released, Automate reads {b['t']!r} (disabled {b['dis']})")
+        if b['dis'] or not b['t'].startswith('Automate'): out.append(f"why: with a full bar, Automate reads {b['t']!r} (disabled {b['dis']})")
         if b['box'] != a['box']: out.append(f"why: the automate button moved when its reason changed ({a['box']} -> {b['box']})")
     await p.ev("()=>closeSheet()"); await p.ev(hold); await p.step(2)
     # Sorting's plot before its beat, then while it is being built

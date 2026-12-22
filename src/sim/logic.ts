@@ -123,7 +123,7 @@ export const TIERS = [
 export const AUTO = [
   { job: 'Work', T: 30, cost: 60, blurb: 'AI agents make the training runs. They need compute from the server room, and get faster as the station gets smarter.' },
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
-  { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
+  { job: 'Loop', T: 5e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
 /** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing; MACHINE_EARLY: the most looping rooms of Acts I to III it counts). */
 export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built, MACHINE_EARLY = MACHINE.early;
@@ -675,7 +675,6 @@ export const REVEAL_GAP = 120;
  *  next beat waits its gap from there. */
 export const OWN_AFTER = 20;
 const rv = (s: State, id: string) => !!s.rv[id];
-const autoAt = (s: State, n: number) => s.st.some(x => x.built && (x.auto > n || (x.auto === n && x.T.gte(AUTO[n].T))));
 export const BEATS: Beat[] = [
   // money and its first use together (round 10, must-fix 4): hiring used to be a beat of its own, two minutes later
   { id: 'money', when: s => s.rounds >= 2 || s.c.gte(40), hint: 'Real progress earns money. Tap the Mazes room to hire a researcher.', note: 'money' },
@@ -691,8 +690,6 @@ export const BEATS: Beat[] = [
   { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1, short: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
   { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: 30 s of unchecked overtime. It pays only when most runs go unjudged. More than two, and the record can\'t end honest.' },
   { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
-  { id: 'search', when: s => autoAt(s, 1), hint: 'A room is ready to choose its own experiments.' },
-  { id: 'loop', when: s => autoAt(s, 2), hint: 'A room is ready to improve its own training.' },
   { id: 'hall', when: s => looping(s) >= 2 || !!s.rooms.hall },
   { id: 'lounge', when: s => looping(s) >= 3 || !!s.rooms.lounge },
   { id: 'evals', when: s => built(s).length >= 7 || !!s.rooms.evals, // the held-out sets start leaking (EVALS), and the second building's plot opens
@@ -707,11 +704,10 @@ export const BEATS: Beat[] = [
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
 export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge', evals: 'evals' };
-/** The first step (Work) has no beat: the player's own first rack opens it at once (round 10, must-fix 2: the bar stood
- *  full for 4 to 10 minutes behind a beat that waited its turn in the queue). */
-export const AUTO_BEAT = [null, 'search', 'loop'];
-/** Whether the lab is ready for a room's next automation step, its own progress and the price apart. */
-export const autoReady = (s: State, x: Station): boolean => { const b = AUTO_BEAT[x.auto]; return b ? !!s.rv[b] : !!s.rooms.servers && s.racks >= 1; };
+/** Whether the lab is ready for a room's next automation step, its own progress and the price apart. No step waits for a beat:
+ *  the first opens with the player's own first rack, Search and Loop as soon as their bar is full (a full bar that said "opens
+ *  in about 13 min", then 17, was the new player's worst moment: docs/playtests/newplayer-1.md). */
+export const autoReady = (s: State, x: Station): boolean => x.auto > 0 || (!!s.rooms.servers && s.racks >= 1);
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
   const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
@@ -724,13 +720,6 @@ export function revealStep(s: State, G: Derived) {
   if (!next) return;
   s.rv[next.id] = true; s.rv.last = s.t; ev(s, 'reveal', next.id);
 }
-/** About how many seconds until a due beat is released, for the button that waits for it: what is left of the gap, and a gap
- *  for each due beat ahead of it in the queue (one that becomes due meanwhile can still add to it). */
-export function beatIn(s: State, id: string, G: Derived = derive(s)): number {
-  if (rv(s, id)) return 0;
-  const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; let n = 0;
-  for (const b of BEATS) { if (b.id === id) break; if (!s.rv[b.id] && b.when(s, G)) n++; }
-  return Math.max(0, REVEAL_GAP - (s.t - last)) + n * REVEAL_GAP; }
 /** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
 export function hudShown(s: State) {
   return { money: rv(s, 'money'), track: s.firstAuto != null, resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),

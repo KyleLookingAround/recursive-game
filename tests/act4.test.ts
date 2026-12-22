@@ -83,9 +83,9 @@ test('the Machine waits for Games to loop: an eighth loop from Acts I to III is 
 });
 
 test('a frontier room\'s next step comes before saving for the Machine in the next goal', () => {
-  const games = L.ROOM_DEFS.findIndex(r => r.id === 'games'), s = L.newState(0, 1); s.rooms.hall = s.rooms.servers = 1; s.c = D(1e13); for (const b of L.AUTO_BEAT) if (b) s.rv[b] = true;
-  for (let k = 0; k < 8; k++) { s.st[k].built = true; s.st[k].auto = 3; } s.st[games].built = true; s.st[games].auto = 2; s.st[games].T = D(4e5);
+  const games = L.ROOM_DEFS.findIndex(r => r.id === 'games'), s = L.newState(0, 1); s.rooms.hall = s.rooms.servers = 1; s.c = D(1e13);
+  for (let k = 0; k < 8; k++) { s.st[k].built = true; s.st[k].auto = 3; } s.st[games].built = true; s.st[games].auto = 2; s.st[games].T = D(6e5);
   const names = L.ROOM_DEFS.map(r => r.id), g = L.nextGoal(s, names)!; assert.ok(/automate the loop in games, \$2\.28T: you can afford it now\.$/.test(g), g);
-  s.st[games].T = D(5e3); assert.ok(/^Next goal: more progress in games \(5\.00K of 300K\).*Deploy AI agents there\.$/.test(L.nextGoal(s, names)!), L.nextGoal(s, names)!);
+  s.st[games].T = D(5e3); assert.ok(/^Next goal: more progress in games \(5\.00K of 500K\).*Deploy AI agents there\.$/.test(L.nextGoal(s, names)!), L.nextGoal(s, names)!);
   s.st[games].auto = 3; assert.ok(/build the Machine/.test(L.nextGoal(s, names)!));
 });
