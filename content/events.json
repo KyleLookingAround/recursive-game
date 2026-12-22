@@ -80,10 +80,10 @@
      ], "default": 1},
     {"id": "leakedTests", "since": "R1", "act": 3, "label": "leak", "title": "Test set leaked",
      "when": {"on": "roomBuilt", "room": "evals"},
-     "room": "random",
+     "room": "unkept",
      "body": "The {room} test set is online. The model has almost certainly seen it.",
      "choices": [
-       {"label": "Refresh it", "effects": [{"do": "spend", "incomeSec": 60}, {"do": "heldOut", "room": "event", "refresh": true}],
+       {"label": "Refresh it", "effects": [{"do": "spend", "price": "heldOut"}, {"do": "heldOut", "room": "event", "refresh": true}],
         "toast": "New held-out tests, never seen."},
        {"label": "Ignore it", "effects": [{"do": "heldOut", "room": "event", "leak": 1}]}
      ], "default": 1,

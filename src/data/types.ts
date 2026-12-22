@@ -214,7 +214,7 @@ export type EffectRoom = 'event' | RoomId;
 export type BuffStat = 'compute' | 'pressure' | 'judging' | 'humanJudging' | 'humanAccuracy' | 'mainsWater' | 'cooling';
 
 export type Effect =
-  | { do: 'spend'; incomeSec: number }
+  | { do: 'spend'; incomeSec: number; price?: undefined } | { do: 'spend'; price: 'heldOut'; incomeSec?: undefined } // heldOut: what the evals office pays for a fresh set
   | { do: 'gain'; incomeSec: number }
   | { do: 'audit'; voluntary?: boolean }
   | { do: 'auditRisk'; add: number }
@@ -247,7 +247,7 @@ export interface LabEventDef extends Item {
   title: string;
   body: string;
   when: Trigger;
-  room?: 'random';
+  room?: 'random' | 'unkept'; // unkept: one whose held-out set the evals office doesn't keep or has on order
   act?: number;
   era?: number;
   fill?: Record<string, string>;

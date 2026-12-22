@@ -1,6 +1,6 @@
 // Lab events, from content/events.json: when each can happen, its card, its choices and what each choice does.
 // An event whose effects the game doesn't support yet is not offered (content for later releases stays dormant).
-import { audit, built, caughtCheat, clamp, derive, fmt, passedCheat, sendSet } from '../sim/logic.ts';
+import { audit, built, caughtCheat, clamp, derive, fmt, kept, ordered, passedCheat, refreshCost, sendSet } from '../sim/logic.ts';
 import { triggered } from '../sim/triggers.ts';
 import { Decimal } from '../sim/num.ts';
 import { EVENT_DEFS, EVENT_TIMING, REGULATOR } from '../data/content.ts';
@@ -17,11 +17,13 @@ export let evNext=EVENT_TIMING.firstAfter,evCur: { e: LabEventDef & { def: numbe
 /** The room the current event is about. */
 export let evK: number | null=null;
 const fill=(t: string)=>t.replace('{room}',evK!=null?TK[evK].name.toLowerCase():'').replace('{cheat}',evK!=null?TK[evK].cheat:'').replace('{line}',REGULATOR.lineText);
-export function maybeEvent(dt: number){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0)return;const G=derive(s),o=EVENTS.filter(e=>triggered(e.when,s,G));if(!o.length){evNext=EVENT_TIMING.retryAfter;return;}
-  const e=pick(o);evK=e.room==='random'?pick(built(s)).k:null;evCur={e:Object.assign({def:e.default},e),t:EVENT_TIMING.decideWithin,pay:e.choices.map(cost)};
+export function maybeEvent(dt: number){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0)return;const G=derive(s),o=EVENTS.filter(e=>triggered(e.when,s,G)&&(!e.room||roomsFor(e).length>0));if(!o.length){evNext=EVENT_TIMING.retryAfter;return;}
+  const e=pick(o);evK=e.room?pick(roomsFor(e)).k:null;evCur={e:Object.assign({def:e.default},e),t:EVENT_TIMING.decideWithin,pay:e.choices.map(cost)};
   const btn=(i: number)=>e.choices[i]?'<button class="bb'+(i?'':' go')+'" id="'+EV_BTN[i]+'">'+e.choices[i].label+(evCur!.pay[i]?'<small></small>':'')+'</button>':'';
   $('evc').innerHTML='<div class="k">'+e.label+'</div><h4>'+fill(e.title)+'</h4><p>'+fill(e.body)+'</p><div class="bbtns">'+btn(0)+btn(1)+'</div><div class="tb"><i id="evT"></i></div>';
   updEvent();$('evc').classList.add('show');buzz(15);EV_BTN.forEach((id,i)=>{if(e.choices[i])$(id).onclick=()=>endEvent(i);});}
+/** The rooms an event can be about: any training room, or (`unkept`) one whose set the evals office doesn't keep or have on order. */
+const roomsFor=(e: LabEventDef)=>built(s).filter(x=>e.room!=='unkept'||(!kept(s,x.k)&&!ordered(s,x.k)));
 const EV_BTN=['evA','evB'];
 /** Whether the lab can pay for a choice of the card on screen (a free one always). */
 const canPay=(i: number)=>{const c=evCur!.pay[i];return !c||s.c.gte(c);};
@@ -31,7 +33,7 @@ export function updEvent(){if(!evCur)return;evCur.pay.forEach((c,i)=>{const b=$<
   if(sm.textContent!==m)sm.textContent=m;b.disabled=!ok;});}
 /** What a choice costs in money now (its `spend` effects), or null if it is free. */
 function cost(ch: LabEventDef['choices'][number]): Decimal | null {const G=derive(s);let c: Decimal | null=null;
-  for(const f of ch.effects)if(f.do==='spend'){const v=Decimal.max(5,G.gross).mul(f.incomeSec);c=c?c.add(v):v;}return c;}
+  for(const f of ch.effects)if(f.do==='spend'){const v=f.price?refreshCost(s):Decimal.max(5,G.gross).mul(f.incomeSec);c=c?c.add(v):v;}return c;}
 /** Apply a choice's effects in order, once `pay` (what the card said it costs) is taken. Returns the {amount} for its toast. */
 function apply(e: LabEventDef,effects: Effect[],pay: Decimal | null): string {let amount='';if(pay)s.c=s.c.sub(pay);const G=derive(s),inc=(sec: number)=>Decimal.max(5,G.gross).mul(sec);
   const room=(r: string)=>r==='event'?(evK!=null?s.st[evK]:null):s.st[roomIndex(r)]||null;

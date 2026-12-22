@@ -1898,8 +1898,25 @@ async def evals_office(browser, saves):
     s0 = await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e15);s.rv.events=true;return 1}")
     if not await p.ev("()=>__event('leakedTests')"): out.append('evals office: the leaked-tests event would not open')
     else:
+        # it charges what the office charges, and is never about a set the office keeps or has on order (round 10, must-fix 6)
+        price, shown = await p.ev("()=>[/\\$([^ ]+) a set/.exec((()=>{openRoom('evals');const t=document.getElementById('eS').textContent;closeSheet();return t})())?.[1],document.getElementById('evA').textContent.split('$')[1]]")
+        if not price or price != shown: out.append(f'evals office: a fresh set is ${price} on its sheet and ${shown} on the event')
         await p.ev("()=>document.getElementById('evA').click()")
         c = await p.ev("()=>__g().s.carry")
+        if c and await p.ev("(k)=>__g().s.keep.includes(k)", c[0]['k']): out.append(f"evals office: the leaked-tests event picked room {c[0]['k']}, whose set the office keeps")
+        for _ in range(12):
+            await p.ev("()=>{const s=__g().s;s.carry=[];s.fresh=-1;for(const x of s.st)s.leak[x.k]=.2}"); await p.step(2)
+            if not await p.ev("()=>__event('leakedTests')"): out.append('evals office: the event would not open again'); break
+            await p.ev("()=>document.getElementById('evB').click()"); k = await p.ev("()=>__g().s.leak.indexOf(1)")
+            if k < 0 or await p.ev("(k)=>__g().s.keep.includes(k)", k): out.append(f'evals office: the leaked-tests event picked room {k}, whose set the office keeps'); break
+        # the office and the record say the same two numbers in the same words
+        nums = await p.ev("""()=>{const s=__g().s;s.honT=1e4;s.honLeak=123;for(const x of s.st)s.leak[x.k]=.5;openRoom('evals');const o={};document.querySelectorAll('#sheet .mb').forEach(b=>o[b.children[0].textContent]=b.children[1].textContent);closeSheet();
+          document.getElementById('chipH').click();const q={};document.querySelectorAll('#sheet .stats tr').forEach(r=>{if(r.children[1])q[r.children[0].textContent]=r.children[1].textContent});closeSheet();return [o,q]}""")
+        for w in ('off honesty now', 'off honesty, whole run'):
+            a, b = nums[0].get(w), nums[1].get('Leaked tests, ' + w)
+            if not a or a != b or not a.endswith(' points'): out.append(f'evals office: "{w}" is {a} on its sheet and {b} on the record')
+        await p.ev("()=>{const s=__g().s;s.carry=[];s.fresh=-1}"); await p.step(2)
+        await p.ev("()=>__event('leakedTests')"); await p.ev("()=>document.getElementById('evA').click()"); c = await p.ev("()=>__g().s.carry")
         if len(c) != 1: out.append(f'evals office: the event refresh sent no set over the road ({c})')
         else: out += await carried(p, c[0]['k'], 'evals office, event refresh')
     await p.ctx.close()
