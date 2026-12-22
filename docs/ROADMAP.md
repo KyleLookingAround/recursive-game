@@ -11,11 +11,11 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 1. The new look, milestone 1. *Being built (drawing); it lands first.*
 2. The owner's dots, "something to buy here". *Being built; lands after the look.*
 3. R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. *Being built.*
-4. **A campus** (room sizes and shapes, with T3's leaked pages). The owner, 22 Dec 2026, on the live early lab (`docs/playtests/img/owner-early-lab.png`, a small lab lost in a grid of identical empty boxes): "it needs the room shapes and sizes and stuff changing"; then, on the first pictures: "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical". A plan drawn in simple shapes goes to the owner and the founder before it is built. Same worker as the look.
+4. **A campus** (room sizes and shapes, with T3's leaked pages). The owner, 22 Dec 2026, on the live early lab (`docs/playtests/img/owner-early-lab.png`, a small lab lost in a grid of identical empty boxes): "it needs the room shapes and sizes and stuff changing"; then, on the first pictures: "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical". Two plans were drawn in simple shapes (22 Dec 2026): A, a green with the Machine hall in the middle, chosen; B, an avenue. The owner on them: "more greenspace, places for staff to hang out". Same worker as the look.
 5. R10-B, round 10's must-fixes 3, 5 to 8. Same worker as R10-A.
 6. The memo test, tools and docs only, when a worker is free.
 7. One new player, 0 to 15 minutes, and its fixes.
-8. T2, the evals follow-ups.
+8. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
 9. The red team (a pick, like the kept sets).
 10. Robot hand.
 11. A whole-game panel, and its must-fixes.

@@ -39,8 +39,8 @@ function freeSeats(): { id: string; x: number; y: number }[] {
 /** Send people out and call them back. Once a frame, after dispatch(). */
 export function stepOutdoors(dt: number, G: Derived) {
   wet = !!s.rv.water && (G.rain || 0) > .05;
-  out = out.filter(o => people.includes(o.p) && o.p.outside);
-  for (const o of out) if (o.p.state === 'act' && (wet || (o.why === 'waiting' && !o.spare()))) { o.p.after = null; o.p.outside = false; goHome(o.p); } // rain, or there is work again
+  out = out.filter(o => people.includes(o.p) && o.p.outside && !o.p.leaving);
+  for (const o of out) if (wet || (o.why === 'waiting' && !o.spare())) { o.p.after = o.p.then = null; o.p.icon = null; o.p.cur = null; o.p.outside = false; goHome(o.p); } // rain, or there is work again: in from the seat, or from the path to it
   if ((clock += dt) < .7) return; clock = 0; if (wet || out.length >= MAX_OUT || s.crunch > 0) return;
   const seats = freeSeats(); if (!seats.length) return;
   const start = Math.floor(CR() * people.length);

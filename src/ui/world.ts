@@ -149,7 +149,7 @@ const PIN_AFTER=4;
 function stepPin(dt: number,V: Visible[]){const k=shortNow;
   if(k&&k===pinKind){pinAge+=dt;pinGone=0;}else if(k){pinKind=k;pinAge=0;pinGone=0;}else if(pinKind&&(pinGone+=dt)>3){pinKind=null;pinAge=0;}
   const id=pinKind&&pinAge>=PIN_AFTER?SHORT_ROOM[pinKind]:null;return id&&V.some(v=>v.id===id)?id:null;}
-let pin: string | null=null;
+let pin: string | null=null,pinOut: string | null=null; // a shortage's room in the home column, which the camera keeps in view, or outside it, which the edge badge leads to
 /* The toast of a hint that names a room is a button: a tap opens that room's sheet (its plot's, if not yet built) and
    the camera looks at it for longer than a plain look, so it is in view when the sheet closes. */
 let tapId: string | null=null;
@@ -165,6 +165,7 @@ function homeY(V: Visible[],hi: number,lo: number,ch: number,need: (string | nul
   const whole=(id: string,y: number)=>{const r=LAY[id];return r.y*TS-4>=y&&(r.y+r.h)*TS+4<=y+ch;};
   const ns=need.filter(Boolean) as string[];
   for(let y=hi;y<=lo;y+=2){if(ns.some(id=>!whole(id,y)))continue;let n=0;for(const v of V){if(v.site)continue;if(whole(v.id,y))n+=v.id==='office'||siteK(v.id)>=0?2:1;}if(n>best){best=n;a=y;}}
+  if(ns.length&&best>=0&&!V.some(v=>!v.site&&whole(v.id,a)))return homeY(V,hi,lo,ch,[]); // never a plot alone in view: the edge badge leads to it
   return best<0&&ns.length?homeY(V,hi,lo,ch,ns.length>1?[ns[0]]:[]):a;}
 /* The lab's frontier: its newest training room, the last whose plot is open or built (Round 7 finding 1: Code repair's
    row sat under the home band for half an hour). With the bench closed the home band always shows it; with the bench
@@ -202,8 +203,10 @@ function measureFree(H: number){let note=0,top=0,bot: number;
 function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>12.01?[HOME.x0,HOME.x1]:[-.9,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
 function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(hallsOnline(s.racks||0)>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-2);return[x0,y0,x1,y1];}
-/** The scale that shows the whole campus (the farthest zoom out, and Fit's second stop): never so far that the first house is lost. */
-function minScale(){const[x0,y0,x1,y1]=campusBox(visibleRooms()),fh=Math.max(80,free.bottom-free.top);return clamp(Math.min((view.w+2*view.x)/((x1-x0)*TS),fh/((y1-y0)*TS)),.2,.8);}
+/** The farthest zoom out: the whole campus, and always a good step out from home, however small the lab. */
+function minScale(){return Math.min(wholeScale(),fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w)*.6);}
+/** The scale that shows the whole campus (Fit's second stop). */
+function wholeScale(){const[x0,y0,x1,y1]=campusBox(visibleRooms()),fh=Math.max(80,free.bottom-free.top);return clamp(Math.min((view.w+2*view.x)/((x1-x0)*TS),fh/((y1-y0)*TS)),.15,.8);}
 /** The auto camera's scale: the open columns across the whole screen width (the map shows beside the window too). */
 export function fitScale(V: Visible[],W: number){const[a,b]=openSpan(V);return clamp((W+2*view.x)/((b-a)*TS),.5,2.3);}
 let keep: string | null=null;
@@ -287,11 +290,14 @@ function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: s
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&!onScreen(r,W))id=v.id;continue;}if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
+  // then the newest training room, while it stands outside the home view and its next automation can be bought
+  if(!id){const k=siteK(frontier(V)||'');if(k>=0&&outside(siteId(k))&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&!onScreen(LAY[siteId(k)],W))id=siteId(k);}
   // last, the evals office while a leaked set it doesn't keep holds a graduation back (brief T; round 9, finding 1: once
   // built it sat outside every view with nothing pointing at it); a tap looks there and quiets it until another room is held
   const n=heldSets();if(n<evalsAck)evalsAck=n;
   if(!id&&n>evalsAck&&V.some(v=>v.id==='evals'&&!v.site)&&!onScreen(LAY.evals,W))id='evals';
-  if(!id)for(const k in cause)if(cause[k].on&&!onScreen(LAY[k],W))id='!'+k; // and where a shortage comes from, while it lasts
+  if(!id&&pinOut&&!onScreen(LAY[pinOut],W))id='!'+pinOut; // and where a shortage is mended, while it lasts
+  if(!id)for(const k in cause)if(cause[k].on&&!onScreen(LAY[k],W))id='!'+k;
   return id;}
 /** Rooms that would graduate now but for a leaked set the office doesn't keep (graduation(), read twice a second). */
 let heldN=0,heldAt=0;
@@ -301,7 +307,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const lbl=!id?'':/^g\d/.test(id)?'new':id[0]==='!'?'short':id==='evals'&&s.rooms.evals?'leak':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
+  const lbl=!id?'':/^g\d/.test(id)?'new':id[0]==='!'?'short':id==='evals'&&s.rooms.evals?'leak':siteK(id)>=0&&s.st[siteK(id)].built?'automate':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
@@ -314,14 +320,15 @@ edgeEl.addEventListener('click',()=>{if(!edgeId)return;const id=edgeId.replace('
     cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
   if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
 /** On the whole campus: each building's name on a plate beside it, 11 px on the screen, in place of the rooms' names; orange if something in it can be bought. */
-function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';const put: number[][]=[];
+let signs: (string|number)[][]=[]; // for checks: the plates drawn, [name, x, y, w, h] in CSS px
+function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';const put: number[][]=[];signs=[];
   const up=(id: string)=>shownNow.has(id),B=BUILDINGS.map(b=>{const P=partsOf(b,up);if(!P.length)return null;const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
     return{b,P,x0:(x0*TS-zx)*zs+view.x,y0:(y0*TS-zy)*zs+view.y,x1:(x1*TS-zx)*zs+view.x,y1:(y1*TS-zy)*zs+view.y};});
   const hits=(x: number,y: number,w: number)=>{for(const q of B)if(q)for(const p of q.P){const a=(p[0]*TS-zx)*zs+view.x,b=(p[1]*TS-zy)*zs+view.y;if(x+w/2>a&&x-w/2<a+p[2]*TS*zs&&y+7>b&&y-7<b+p[3]*TS*zs)return true;}for(const[a,b,v]of put)if(Math.abs(a-x)<(v+w)/2+3&&Math.abs(b-y)<16)return true;return x-w/2<2||x+w/2>dims.l[0]-2||y-8<view.y+free.top||y+8>view.y+free.bottom+8;};
   for(const q of B){if(!q||!q.b.name)continue;const w=c.measureText(q.b.name).width+8,mx=(q.x0+q.x1)/2,my=(q.y0+q.y1)/2; // on the clear ground beside its building: under it, over it, or at its sides, wherever nothing stands
     const at=[[mx,q.y1+10],[q.x0+w/2,q.y1+10],[q.x1-w/2,q.y1+10],[mx,q.y0-9],[q.x0+w/2,q.y0-9],[q.x1-w/2,q.y0-9],[q.x1+w/2+3,my],[q.x0-w/2-3,my],[q.x1+w/2+3,q.y0+9],[q.x0-w/2-3,q.y0+9]].find(([x,y])=>!hits(x,y,w))||[mx,my];put.push([at[0],at[1],w]);
     const hot=VA.some(v=>v.site&&q.b.rooms.includes(v.id)&&siteWait(v.id)<=0&&s.c.gte(siteCost(v.id)));
-    c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(q.b.name,at[0],at[1]+3.8);}c.restore();}
+    c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(q.b.name,at[0],at[1]+3.8);signs.push([q.b.name,at[0]-w/2,at[1]-7,w,14]);}c.restore();}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
 export const view={x:0,y:0,w:0,h:0};
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
@@ -334,7 +341,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
   for(const k in look){look[k]-=dt;if(look[k]<=0||!VA.some(v=>v.id===k))delete look[k];} // VA: a room built across the road gets its look too (below)
-  const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
+  const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);pin=p&&!outside(p)?p:null;pinOut=p&&outside(p)?p:null;}const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;
   if(fitNext&&!cam.user&&!benchCover&&!over){fitNext=false;over=true;} // from home, Fit shows the whole campus (with the bench open it pages down the home column first)
@@ -343,7 +350,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
-  else if(over&&!showLook&&!lookAt()){const ts=minScale(),[x0,y0,x1,y1]=campusBox(VA);if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
+  else if(over&&!showLook&&!lookAt()){const ts=wholeScale(),[x0,y0,x1,y1]=campusBox(VA);if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
     cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;cam.ux=tx;cam.uy=ty;cam.x+=(tx-cam.x)*Math.min(1,dt*6);cam.y+=(ty-cam.y)*Math.min(1,dt*6);cam.ts=cam.s;focus=null;}
   else{over=false;const ts=fitScale(V,W),ch=fh/ts,[sa,sb]=openSpan(V);if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
@@ -422,9 +429,11 @@ export function tapAt(cx: number,cy: number){const now=performance.now();if(now-
   const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+/** Measures a pinch from where the first two fingers are now, so it starts, or goes on, with no step. */
+function startPinch(){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 lc.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,lpos(e));try{lc.setPointerCapture(e.pointerId);}catch(_){}
   if(ptrs.size===1){drag={x:e.clientX,y:e.clientY,moved:false,multi:false,last:lpos(e)};}
-  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};if(drag)drag.multi=true;}});
+  else if(ptrs.size===2){startPinch();if(drag)drag.multi=true;}});
 lc.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=lpos(e);ptrs.set(e.pointerId,p);
   if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     zoomAt(d/Math.max(1,pinch.d),m[0],m[1]);cam.ux-=(m[0]-pinch.m[0])/cam.ts;cam.uy-=(m[1]-pinch.m[1])/cam.ts;clampCam();snapCam();pinch={d,m};return;}
@@ -432,7 +441,10 @@ lc.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=l
   if(drag.moved&&!subOpen()){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}cam.ux-=(p[0]-drag.last[0])/cam.ts;cam.uy-=(p[1]-drag.last[1])/cam.ts;clampCam();snapCam();}drag.last=p;});
 /** For checks: whether the whole campus is showing. */
 export const isOver=()=>over;
-export function endPtr(e: PointerEvent,cancel?: boolean){const was=ptrs.size;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+export function endPtr(e: PointerEvent,cancel?: boolean){const was=ptrs.size;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;else startPinch();
+  // One finger of a pinch lifted: the other starts a new drag from where it is now, and has to travel before it pans.
+  // It used to pan by everything it had moved during the pinch, so the map jumped to it (the owner, 22 Dec 2026).
+  if(was>1&&ptrs.size===1&&drag){const p=[...ptrs.values()][0],r=$('lab').getBoundingClientRect();drag={x:p[0]+r.left,y:p[1]+r.top,moved:false,multi:true,last:p};}
   if(was===1&&drag&&!drag.moved&&!drag.multi)tapAt(drag.x,drag.y);if(ptrs.size===0)drag=null;}
 lc.addEventListener('pointerup',e=>endPtr(e));lc.addEventListener('pointercancel',e=>endPtr(e,true));
 lc.addEventListener('click',e=>{if(!drag)tapAt(e.clientX,e.clientY);});
@@ -445,4 +457,4 @@ const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);
 function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__over=isOver;W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms());W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&outside(siteId(k))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

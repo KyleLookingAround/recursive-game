@@ -90,6 +90,8 @@ function blocks(j: number, i: number) {
 }
 /** A driving cart waits while another is in its way (where two would wait for each other, at a merge, the first goes). */
 function held(i: number) {
+  if (cQ[i] === -1) { const a = R_CART[ck[i]].total - cT[i]; // driving: every cart is bound for the office, so whichever is nearer it has the way, however the paths meet
+    for (let j = 0; j < MAXC; j++) if (j !== i && inLane[j] && cQ[j] === -1 && Math.hypot(hx[j] - hx[i], hy[j] - hy[i]) < SPOT_GAP) { const b = R_CART[ck[j]].total - cT[j]; if (b < a - 1e-4 || Math.abs(b - a) <= 1e-4 && j < i) return true; } }
   for (let j = 0; j < MAXC; j++) if (blocks(j, i) && !(blocks(i, j) && i < j)) return true;
   return false;
 }

@@ -17,7 +17,7 @@ let acc = 0;
 export function licensed() { return s.rooms.data ? s.licenses || 0 : 0; }
 export function stepFibre(dt: number, G: Derived) {
   if (licensed() > 0) { acc += (0.5 + Math.min(2.5, 0.3 * Math.log10(1 + G.licTB / 16))) * dt; while (acc >= 1) { acc -= 1; for (let i = 0; i < MAXF; i++) if (fd[i] < 0) { fd[i] = 0; break; } } }
-  else acc = 0;
+  else { acc = 0; fd.fill(-1); }
   for (let i = 0; i < MAXF; i++) if (fd[i] >= 0) { fd[i] += 7 * dt; if (fd[i] > L) fd[i] = -1; }
 }
 export function drawFibre(c: Ctx) {

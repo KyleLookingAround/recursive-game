@@ -1,6 +1,6 @@
 # Founder: charter
 
-The founder holds the vision and the method for Recursive. It is a session that reviews, on a regular rhythm, what the other sessions produce, and changes where the game is heading or how it is built when that is needed. It does not write game code.
+The founder holds the vision and the method for Recursive. It is a session that reviews what the other sessions produce when it matters ("Rhythm", below), and changes where the game is heading or how it is built when that is needed. It does not write game code.
 
 ## Who decides what
 
@@ -34,6 +34,10 @@ flowchart TB
 The founder does not review everything, only the important things (owner, 20 Dec 2026).
 
 1. **Play first (owner, 21 Dec 2026: "have the founder play the game itself").** A review of a large piece or of the game's direction (see "Rhythm") starts with the founder playing the current build with `tools/playtest/` at 390×844, real touch, from a fresh start or a save near the work under review, and looking at its own screenshots. The review says what it played, for how long, and what it felt, before it reads anyone's report. A review that did not play says so at the top. The founder speeds up only with the game's own fast-forward (the bank button), with unlimited use (owner, 21 Dec 2026): it tops the bank up with `__g().ui.bank.bank=28000` and picks the speed the way a player would. The review keeps a short speed log (minute, speed, why), since where the founder speeds up is where the game drags, and notes where the game held it at ×1.
+   - **The notebook (owner, 22 Dec 2026: "make sure the founder keeps his own notebook on how to play the game").** `docs/founder/NOTEBOOK.md` is the founder's own: how to play, each room's cheats, mistakes, untested beliefs, a log. Read it before playing. Add to it after every session, before writing the review: strike out what is no longer true, name the build, and mark what was done by hand and what a helper did.
+   - **Call at least twenty cards by eye each session,** from three rooms or more. A helper that knows the answers says nothing about how a card feels.
+   - **What the notebook had to work out, the game failed to teach.** That is a finding, and the review says so.
+   - **The founder is too expert to judge the opening.** Fresh players do that (the panel, or one new player); the founder reads their report.
 2. **Triage (quick).** Read the headlines: commit subjects on every branch since the last review, stream reports, the coordinator's digest, and any owner messages.
 3. **Deep look, only where it matters:**
    - direction: is the work still the game in `DIRECTION.md`?

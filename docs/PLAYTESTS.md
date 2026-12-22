@@ -574,3 +574,7 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 - For the next panel: the wall-crossing test (`__mazeTell`) only looked at a cheat's drawn walls, so a cheat with none passed. Check that a cheat *has* a fault, not only that its fault is drawn. The scripted shopper bought agents while "Grading full" was showing; skip that row when judging the economy from a scripted run.
 
 ![A legal maze called a hack; every sum right, called a hack](playtests/img/round10-legal.png)
+
+### The owner's phone: the map jumped at the end of a pinch (22 Dec 2026)
+
+"zooming jumps to the finger last on screen. it's annoying". When one finger of a pinch lifted, the other went on as a drag measured from where the first finger had gone down, so the map jumped by up to 281 px. Now the finger left starts a new drag from where it is, has to travel 14 px before it pans, and opens no room when it lifts (`endPtr`, `startPinch` in `world.ts`). `pinch_lift` in `tests/ui_check.py` pinches out and in with either finger lifting first; on the old code it fails nine ways. Its first version sent its touches to the box round the map and passed on the broken code: run a new check against the old code before trusting it.

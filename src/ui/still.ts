@@ -53,7 +53,8 @@ export const backCount = { copied: 0, drawn: 0, made: 0 };
 export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: number; h: number }, key: string, solid: boolean, draw: (c: Ctx) => void) {
   const p = pics[id] ||= { el: null, key: '', s: 0, x: 0, y: 0, ready: false }; whole = box.w * box.h * want * want <= MAX_PIC;
   const bx0 = box.x * want + ox, by0 = box.y * want + oy, bx1 = bx0 + box.w * want, by1 = by0 + box.h * want; // it on the canvas
-  const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) return;
+  const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) { // out of view: its picture is made ahead, one now and then while the camera rests, so a drag or a pinch that brings it in has it ready
+    if (whole && rest > 30 && still > 30 && (p.key !== key || p.s !== want) && ++idle > 12) { idle = 0; settled = true; make1(c, p, bx0, by0, bx1, by1, key, solid, draw, false); } return; }
   if (p.el && p.key === key) {
     const k = want / p.s, x = p.x * k + ox, y = p.y * k + oy, w = p.el.width * k, h = p.el.height * k, same = Math.abs(k - 1) < 1e-6;
     const near = still < 2 || Math.abs(x - Math.round(x)) < .1 && Math.abs(y - Math.round(y)) < .1; // at rest it must sit where it was drawn, not half a pixel off
@@ -61,10 +62,14 @@ export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: 
       backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (same) c.drawImage(p.el, Math.round(x), Math.round(y)); else { c.imageSmoothingEnabled = false; c.drawImage(p.el, x, y, w, h); } c.restore(); return; }
   }
   if (rest < REST || !p.ready || (!whole && still < 2)) { backCount.drawn++; settled = true; draw(c); p.ready = settled; return; }
-  const x0 = Math.floor(whole ? bx0 : vx0), y0 = Math.floor(whole ? by0 : vy0), x1 = Math.ceil(whole ? bx1 : vx1), y1 = Math.ceil(whole ? by1 : vy1);
-  const el = p.el || document.createElement('canvas'); el.width = x1 - x0; el.height = y1 - y0; const g = el.getContext('2d', { alpha: !solid })!;
+  if (whole) make1(c, p, bx0, by0, bx1, by1, key, solid, draw, true); else make1(c, p, vx0, vy0, vx1, vy1, key, solid, draw, true);
+}
+let idle = 0;
+/** Makes a picture of what lies in (ax, ay, bx, by) on the canvas, and sets it down if `show`. */
+function make1(c: Ctx, p: Pic, ax: number, ay: number, bx: number, by: number, key: string, solid: boolean, draw: (c: Ctx) => void, show: boolean) {
+  const x0 = Math.floor(ax), y0 = Math.floor(ay), el = p.el || document.createElement('canvas'); el.width = Math.ceil(bx) - x0; el.height = Math.ceil(by) - y0; const g = el.getContext('2d', { alpha: !solid })!;
   const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through another window
-  backCount.made++; p.el = el; p.key = key; p.s = want; p.x = x0 - ox; p.y = y0 - oy; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore();
+  backCount.made++; p.el = el; p.key = key; p.s = want; p.x = x0 - ox; p.y = y0 - oy; p.ready = true; if (show) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore(); }
 }
 function make(id: string, q: number, old?: HTMLCanvasElement): Still {
   const r = LAY[id], el = old || document.createElement('canvas'); el.width = Math.ceil((r.w * TS + 2 * MX) * q); el.height = Math.ceil((r.h * TS + 2 * MY) * q);

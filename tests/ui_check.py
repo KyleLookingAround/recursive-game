@@ -390,7 +390,12 @@ async def lab_in_view(p, where):
     """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay.
     While the home band holds the lab's frontier (with the bench open: the newest training room, when its plot or its
     next automation can be bought; Round 7 finding 1), that room instead, with a built room whole beside it, so the
-    view is never an empty plot alone (Round 5b)."""
+    view is never an empty plot alone (Round 5b). On the campus (22 Dec 2026) the newest training rooms stand outside the
+    home column: while one of those can be bought or automated, the edge badge is up to lead there."""
+    far = await p.ev("()=>__far()")
+    if far and not await whole_in_view(p, far) and not await p.ev("()=>__edge()"):
+        await p.step(90)
+        if not await p.ev("()=>__edge()"): return [f'{where}: {far} has something to buy off the screen, and no edge badge leads there']
     front = await p.ev("()=>__frontier()")
     if front and front != 's0':
         if not await whole_in_view(p, front):
@@ -943,6 +948,70 @@ async def frame_time(browser, saves):
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
 
 
+async def campus_views(browser, saves):
+    """The campus on a phone (owner and founder, 22 Dec 2026). Home: every room and plot in the home column is whole in
+    the window with its name drawn whole, on a new lab and at 12, 50, 90 and 200 minutes, and nothing beside it is cut
+    there. Fit from home shows the whole campus: every room on the screen, every building's name on a plate that covers no
+    building or other plate, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home."""
+    out = []
+    for name, save in [('new lab', None), ('12 min', saves[12]), ('50 min', saves[50]), ('90 min', saves[90]), ('200 min', saves[200])]:
+        p = await open_page(browser, None, save, False)
+        await p.step(600)
+        vis = await p.ev(VISIBLE); rooms = await p.ev("()=>visibleRooms()"); names = {t for t, *_ in await labels(p)}
+        for v in rooms:
+            r = await room_rect(p, v['id'])
+            if r[0] >= vis[2] or r[0] + r[2] <= vis[0] or r[1] >= vis[3] or r[1] + r[3] <= vis[1]: continue  # elsewhere on the campus
+            if r[0] < -1 or r[0] + r[2] > 391 or r[1] + r[3] > vis[3] + 2: out.append(f"home view ({name}): {v['id']} {[round(q) for q in r]} is cut by the screen's edge")
+            n = await p.ev("(v)=>v.site?'+ '+__roomName(v.id):__roomName(v.id).toLowerCase()", v)
+            if n not in names: out.append(f'home view ({name}): no name on {n}')
+        for t, r, px in await labels(p):
+            if r[0] > 390 or r[0] + r[2] < 0: continue
+            if r[0] < 0 or r[0] + r[2] > 390: out.append(f'home view ({name}): the name "{t}" runs off the screen')
+            if px < 9: out.append(f'home view ({name}): "{t}" is {px:.1f} px')
+        await p.ev("()=>document.getElementById('zFit').click()"); await p.step(240)
+        if not await p.ev("()=>__over()"): out.append(f'whole campus ({name}): Fit from home does not show it'); await p.ctx.close(); continue
+        for v in rooms:
+            r = await room_rect(p, v['id'])
+            if not inside(r, [0, vis[1], 390, vis[3]], 3): out.append(f"whole campus ({name}): {v['id']} {[round(q) for q in r]} is off the screen")
+        signs, walls = await p.ev("()=>__signs()"), [await room_rect(p, v['id']) for v in rooms]
+        for i, a in enumerate(signs):
+            if any(overlap(a[1:], b[1:]) for b in signs[i + 1:]): out.append(f'whole campus ({name}): the plate "{a[0]}" is under another')
+            if any(overlap(a[1:], w) for w in walls): out.append(f'whole campus ({name}): the plate "{a[0]}" covers a building')
+        far = max(rooms, key=lambda v: abs(PLOTS[v['id']]['x'] - 8)); r = await room_rect(p, far['id'])
+        small = 22 - min(r[2], r[3]) / 2  # a finger's edge: 44 px about the building's middle
+        await p.ev("([x,y])=>tapAt(x,y)", [r[0] + r[2] / 2, r[1] + r[3] / 2 + (r[3] / 2 + small - 1 if small > 0 else 0)]); await p.step(200)
+        r = await room_rect(p, far['id'])
+        if await p.ev("()=>__over()") or not inside(r, vis, 3): out.append(f"whole campus ({name}): a tap on {far['id']} does not fly to it ({[round(q) for q in r]})")
+        await p.ev("()=>document.getElementById('zFit').click()"); await p.step(300)
+        out += [f'whole campus ({name}), home again: {m}' for m in await lab_in_view(p, 'after Fit')]
+        await p.ctx.close()
+    print('ui campus vw ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def outdoors(browser, saves):
+    """Staff are outdoors only for a reason (owner, 22 Dec 2026): graders when every run is judged, never more than the
+    cap, in when it rains; a grading office that falls behind calls its graders back."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    roles = "()=>__outdoors().out.map(o=>o.role+' '+o.why)"
+    await p.ev(SKY, 'clear'); await p.step(1500)
+    if any(r == 'grader waiting' for r in await p.ev(roles)): out.append('outdoors: graders wait outside while runs go unjudged')
+    await p.ev("()=>{__g().s.graders=15;__g().s.tier=6}"); await p.step(1800)
+    got = await p.ev(roles)
+    if 'grader waiting' not in got: out.append(f'outdoors: every run is judged and no grader is out ({got})')
+    if len(got) > 9: out.append(f'outdoors: {len(got)} people out')
+    await p.ev("()=>{__g().s.tier=1;__g().s.graders=9}"); await p.step(240)
+    if any(r == 'grader waiting' for r in await p.ev(roles)): out.append('outdoors: graders stay out when runs pile up again')
+    await p.ev("()=>{__g().s.graders=15;__g().s.tier=6}"); await p.step(1500)
+    await p.ev(SKY, 'rain'); await p.step(120); wet = await p.ev("()=>__outdoors()")
+    if not wet['wet']: out.append('outdoors: the check could not make it rain')
+    elif wet['out']: out.append(f"outdoors: {len(wet['out'])} people stay out in the rain")
+    await p.ctx.close()
+    print('ui outdoors  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def standing_picture(browser, saves):
     """The building's still parts are one cached picture (src/ui/still.ts): it is copied, not drawn afresh, every
     frame, at rest and while the player pans or pinches, and it is made again at once when something bought changes it (never a stale lab)."""
@@ -1006,6 +1075,49 @@ async def trains(browser, saves):
     if not (await p.ev("()=>__trains()"))['commuter']: out.append(f'trains: {n} staff starting work did not bring a commuter train')
     await p.ctx.close()
     print('ui trains    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def pinch_lift(browser, saves):
+    """The owner, 22 Dec 2026: "zooming jumps to the finger last on screen". A real two-finger pinch, out and in, either
+    finger lifted first: the map does not move as the first finger lifts, nor for the wobble of the one left; that
+    finger then pans one for one, with no step, and lifting it opens no room. Three fingers down to two: no step."""
+    out = []
+    fire = ("(l)=>{const c=document.getElementById('lc'),r=c.getBoundingClientRect();for(const [t,id,x,y] of l)"
+            "c.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:id,pointerType:'touch',isPrimary:id===1,bubbles:true,cancelable:true,clientX:r.left+x,clientY:r.top+y}))}")
+    view = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"
+    for m in (12, 200):
+        for spread in (1.6, 0.7):
+            for first in (1, 2):
+                p = await open_page(browser, None, saves[m], False)
+                where = f'pinch ({m} min, {"out" if spread > 1 else "in"}, finger {first} lifts first)'
+                was0 = await p.ev(view); cy = (await p.ev("()=>document.getElementById('lab').getBoundingClientRect().height")) / 2
+                at = {1: [130, cy - 60], 2: [260, cy + 60]}
+                await p.ev(fire, [['down', i, *at[i]] for i in (1, 2)])
+                for k in range(1, 13):  # both fingers slide 5 px a step to the right as they part or close
+                    f = 1 + (spread - 1) * k / 12
+                    pos = {i: [195 + 5 * k + (at[i][0] - 195) * f, cy + (at[i][1] - cy) * f] for i in (1, 2)}
+                    await p.ev(fire, [['move', i, *pos[i]] for i in (1, 2)]); await p.step(1)
+                await p.step(20); start, was = was0, await p.ev(view)
+                if (was[2] / start[2] - 1) * (spread - 1) < 0.02: out.append(f'{where}: the pinch did not zoom ({start[2]:.2f} to {was[2]:.2f}), so this proves nothing')
+                rest = 3 - first
+                await p.ev(fire, [['up', first, *pos[first]]]); x, y = pos[rest]
+                for dx, dy in ((2, 1), (4, -2), (3, 3)): await p.ev(fire, [['move', rest, x + dx, y + dy]])
+                await p.step(20); now = await p.ev(view)
+                gap = math.hypot(now[0] - was[0], now[1] - was[1]) * now[2]
+                if gap > 0.5 or abs(now[2] - was[2]) > 1e-6: out.append(f'{where}: the map moved {gap:.0f} px as the first finger lifted')
+                await p.ev(fire, [['move', rest, x + 3, y + 3 - d] for d in range(4, 41, 4)]); await p.step(20)
+                then = await p.ev(view); pan = abs(then[1] - now[1]) * now[2]
+                if pan > 41: out.append(f'{where}: a 40 px drag by the finger left moved the map {pan:.0f} px')
+                await p.ev(fire, [['up', rest, x + 3, y - 37]]); await p.step(10)
+                if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'{where}: lifting the last finger opened a sheet')
+                await p.ctx.close()
+    p = await open_page(browser, None, saves[200], False)
+    await p.ev(fire, [['down', 1, 120, 200], ['down', 2, 260, 330], ['down', 3, 330, 180], ['move', 2, 270, 340]]); await p.step(20)
+    was = await p.ev(view); await p.ev(fire, [['up', 1, 120, 200], ['move', 2, 271, 340]]); await p.step(20); now = await p.ev(view)
+    if math.hypot(now[0] - was[0], now[1] - was[1]) * now[2] > 4 or abs(now[2] / was[2] - 1) > 0.02: out.append(f'pinch: three fingers down to two stepped the map {was} -> {now}')
+    await p.ctx.close()
+    print('ui pinch     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -2332,9 +2444,9 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
