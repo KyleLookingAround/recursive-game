@@ -1793,14 +1793,13 @@ async def grad_row(browser, saves):
     return out
 
 
-# The story band (#logT): every note, with the typing cursor, stays inside its fixed two-line box at 390 px, so a long
-# note never runs onto the lab (founder's play, 21 Dec 18:11): no line shows cut in half, at most three are laid out, and
-# one that is longer than the box ends in an ellipsis (it is whole in the notes, a tap away: notes_log).
-BAND = r"""(texts) => { const l = document.getElementById('logT'), old = l.textContent, out = [], cs = getComputedStyle(l), lh = parseFloat(cs.lineHeight);
+# The story band (#logT): every note, with the typing cursor, is whole inside its fixed two-line box at 390 px, so a
+# note never runs onto the lab and none is cut (founder's play, 21 Dec 18:11; two lines since the interface's pass 1:
+# a longer note is shortened in content/notes.json, not clipped).
+BAND = r"""(texts) => { const l = document.getElementById('logT'), old = l.textContent, out = [];
   for (const t of texts) for (const tt of [t, t + '▍']) { l.textContent = tt; const lb = l.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(l);
-    const rs = [...r.getClientRects()].filter(x => x.width > 0), tops = [...new Set(rs.map(x => Math.round(x.top)))], lines = tops.length, shown = rs.filter(x => x.top < lb.bottom - 1), bot = Math.max(...shown.map(x => x.bottom));
-    const room = Math.floor((lb.bottom - Math.min(...tops) + 1) / lh), cut = lines > room && !(cs.overflow === 'hidden' && cs.webkitLineClamp === String(room));
-    if (lines > 3 || bot > lb.bottom + 0.5 || cut || lb.bottom > document.getElementById('log').getBoundingClientRect().bottom + 0.5) out.push(lines + ' lines in room for ' + room + ', foot ' + Math.round(lb.bottom - bot) + ' px from the band\'s edge: "' + t.slice(0, 50) + '"'); }
+    const rs = [...r.getClientRects()].filter(x => x.width > 0), lines = new Set(rs.map(x => Math.round(x.top))).size, bot = Math.max(...rs.map(x => x.bottom));
+    if (lines > 2 || bot > lb.bottom + 0.5 || l.scrollHeight > l.clientHeight || lb.bottom > document.getElementById('log').getBoundingClientRect().bottom + 0.5) out.push(lines + ' lines, foot ' + Math.round(lb.bottom - bot) + ' px from the band\'s edge: "' + t.slice(0, 50) + '"'); }
   l.textContent = old; return [...new Set(out)]; }"""
 # "you have $X" in a toast: X against the money on the HUD (both read with the game's own suffixes)
 TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent, m = t.match(/you have \$([0-9.]+)([A-Za-z]*)/); if (!m) return null;
