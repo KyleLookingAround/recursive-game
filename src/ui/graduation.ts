@@ -38,7 +38,7 @@ export const GPLOT: Record<GradKind, Plot> = {
   wetlab: { x: 2.2, y: 32.5, w: 2.8, h: 3 },                                 // Protein folding: the wet lab, east of the cooling plant
   studio: { x: 8.6, y: 32.2, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
-  ci: { x: CI_AT.x + 1.6, y: CI_AT.y - 3.2, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
+  ci: { x: CI_AT.x + 2.2, y: CI_AT.y - 3.2, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
   puzzles: { x: PUZ_AT.x + 1.1, y: PUZ_AT.y - 1.9, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
   arena: { x: ARENA_AT.x + 1.2, y: 23.6, w: 5, h: 3.4 },          // Games: the arena, on the east lawn past the fibre trench
 };

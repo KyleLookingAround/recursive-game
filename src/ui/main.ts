@@ -11,6 +11,7 @@ import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toas
 import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
+import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
 import { NORTH, evalsState, stepEvals } from './evals.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
@@ -67,7 +68,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!endingUp())maybeEvent(dt); // an event card waits for a graduation show
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
-  try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
+  try{built(s).forEach(x=>stepMon(x.k,dt));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height Crunch's row took (brief J)
   const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();}saveA+=dt;if(saveA>5){saveA=0;save();}
@@ -82,4 +83,4 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), __evals: evalsState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), __evals: evalsState, __outdoors: outdoorState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });

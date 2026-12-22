@@ -25,6 +25,8 @@ export interface Person {
   job?: string; jobRoom?: string; jobPt?: Pt;
   /** Walked by someone else's clock (state 'walk'): stepPeople leaves their position alone (evals.ts paces its couriers to the rules' carry). */
   led?: boolean;
+  /** Out on the campus, on the way to a seat or in it (outdoors.ts). */
+  outside?: boolean;
 }
 /** A delivery drone: flies to (tx, ty) with something, then calls then(). */
 export interface Drone { x: number; y: number; tx: number; ty: number; carry: string; then?: () => void; done?: boolean; }
@@ -76,7 +78,7 @@ export function syncPeople(){const want: [string, string, number][]=[];
   const hour=clockHour(),total=want.length;let inN=0;
   const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&p.role!=='courier'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.role==='courier'||p.leaving);
   want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot,on=isIn(deskId(role,room,spot),Infinity,hour,0);if(on)inN++;
-    if(have.has(k)){const p=have.get(k)!;have.delete(k);if(!on&&p.state!=='act'&&!p.carry){sendHome(p);}next.push(p);}
+    if(have.has(k)){const p=have.get(k)!;have.delete(k);if(!on&&p.state!=='act'&&!p.carry&&!p.outside){sendHome(p);}next.push(p);}
     else if(on)next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
   have.forEach(p=>{sendHome(p);next.push(p);});
   people=next;atWork=inN;onBooks=total;
@@ -94,12 +96,12 @@ const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, numbe
 const jobN: Record<string, number>={};
 function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
   for(const k in jobN)jobN[k]=0;
-  for(const p of people){if(p.role!=='res'||p.leaving)continue;const k=+p.room[1],e=start[k]!=null?list[start[k]+p.spot]:null;
+  for(const p of people){if(p.role!=='res'||p.leaving)continue;const k=siteK(p.room),e=start[k]!=null?list[start[k]+p.spot]:null;
     const role=e&&e.k===k?e.role:'runs';let room=p.room,pt: Pt | undefined;
     if(role!=='runs'&&ROLE_SPOT[role]){const key=role+(role==='mentoring'?k:'');const j=jobN[key]=(jobN[key]||0)+1;const sp=ROLE_SPOT[role](k,j-1);if(sp){room=sp[0];pt=[sp[1],sp[2]];}}
     const was=p.job;if(was===role&&p.jobRoom===room)continue;p.job=role;p.jobRoom=room;p.jobPt=pt;
     if(was===undefined&&p.state!=='walk'){const h=homeOf(p);p.x=h[0];p.y=h[1];p.cur=room;}
-    else if(p.state!=='act')goHome(p);}}
+    else if(p.state!=='act'&&!p.outside)goHome(p);}}
 /** Small laptop in front of a researcher testing their own room (red-teaming or writing evals). */
 function laptop(c: Ctx,X: number,Y: number){c.fillStyle=COL.panel;c.fillRect(X-3.5,Y+1,7,1.2);c.fillStyle=COL.slate;c.fillRect(X-3,Y-2.6,6,3.6);}
 export function installJob(k: number){const room=siteId(k),r=LAY[room],tx=r.x+r.w-.7,ty=r.y+r.h-.7;const e=s.rooms.servers?idle('eng'):null;

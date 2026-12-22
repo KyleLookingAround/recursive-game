@@ -44,7 +44,7 @@ export const BUILDINGS: Building[]=[
   {id:'block',name:'training block',rooms:['arith','tower','circuit','fold','draw','kernel'].map(rid),hall:{y:26.5,door:-.45,far:18.5}},
   {id:'west',name:'west wing',rooms:['code','arc'].map(rid),hall:{y:15.9,door:-2.8,far:-15.4}},
   {id:'games',name:'games wing',rooms:[rid('games')],hall:{y:5.7,door:24,far:37.6}},
-  {id:'power',name:'power house',rooms:['power']},{id:'cooling',name:'cooling plant',rooms:['cooling']},
+  {id:'power',name:'power',rooms:['power']},{id:'cooling',name:'plant',rooms:['cooling']},
   {id:'data',name:'library',rooms:['data']},{id:'lounge',name:'lounge',rooms:['lounge']},{id:'evals',name:'evals',rooms:['evals']}];
 for(const id in LAY)if(!BUILDINGS.some(b=>b.rooms.includes(id)))BUILDINGS.push({id:'b_'+id,name:'',rooms:[id]}); // a room added since stands on its own until it is given a building
 /** The parts of a building that are up now, [x, y, w, h] in tiles, walls included: its shown rooms and as much hallway as they need. */

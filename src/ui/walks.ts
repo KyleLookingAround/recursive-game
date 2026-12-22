@@ -56,6 +56,8 @@ const cache: Record<string, P[]> = {};
 export function way(from: string | null, to: string | null): P[] { const a = from ? D(from) : 'gate', b = to ? D(to) : 'gate'; return cache[a + b] ||= between(a, b); }
 /** The way to a door for someone who is out on the campus at (x, y). */
 export function wayFrom(x: number, y: number, to: string | null): P[] { let best = 'gate', bd = 1e9; for (const n in node) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } return between(best, to ? D(to) : 'gate'); }
+/** The way from a room's door (or from the gate) to a spot on the grounds: along the paths to the point nearest it, then over the grass. */
+export function wayOut(from: string | null, x: number, y: number): P[] { let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.x, d.yIn]); } return [...out, [x, y]]; }
 /** The outdoor paths in use when these rooms are up: from the gate and to the grading office. */
 export function pathsFor(ids: string[]): P[][] {
   const use = new Set<Edge>(); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); }

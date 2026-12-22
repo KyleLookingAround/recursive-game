@@ -1,4 +1,4 @@
-// The grounds round the lab: the lawn (one mown, tufted tile repeated), the trees, and the lamps that come on at dusk.
+// The grounds round the lab: the lawn (one tufted tile repeated), the trees, and the lamps that come on at dusk.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { DROP, GATE_X, TS } from './layout.ts';
@@ -10,7 +10,6 @@ const tiles: (CanvasPattern | null)[] = [null, null];
 function lawnTile(c: Ctx, dark: boolean): CanvasPattern {
   const el = document.createElement('canvas'); el.width = el.height = T * Q; const g = el.getContext('2d')!; g.scale(Q, Q);
   g.fillStyle = dark ? COL.grassNight : COL.grass; g.fillRect(0, 0, T, T);
-  g.fillStyle = alpha('leaf', dark ? .06 : .13); g.fillRect(0, 0, T, T / 4); g.fillRect(0, T / 2, T, T / 4); // the mower's bands
   for (let i = 0; i < 260; i++) { const x = hash(i * 2 + 700) * T, y = hash(i * 2 + 701) * (T - 4), v = hash(i + 1700); g.fillStyle = v > .45 ? alpha('leaf', dark ? .22 : .42) : alpha('void', .35); g.fillRect(x, y, .9, 1.5 + v * 1.8); if (v > .8) g.fillRect(x + 1.6, y + .8, .9, 1.6); }
   const p = c.createPattern(el, 'repeat')!; p.setTransform(new DOMMatrix([1 / Q, 0, 0, 1 / Q, 0, 0])); return p;
 }
