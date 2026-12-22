@@ -75,6 +75,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .bs{flex:none;width:140px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
 .bbody{padding:0 10px 10px}
 .bq{font-size:12.5px;color:var(--soft);height:34px;line-height:17px;overflow:hidden}
+.bnews{color:var(--or2);white-space:nowrap}
 .bc{display:block;width:100%;height:clamp(150px,21vh,180px);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
 .rules{font-family:var(--mono);font-size:10.5px;color:var(--mu);margin-top:5px;line-height:15px;height:45px;overflow:hidden}.rules b{color:var(--tx);font-weight:500}
 .bbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
