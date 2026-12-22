@@ -14,6 +14,7 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
                                     they run at once, alongside the browser checks, and report before the goldens)
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
+        python3 test.py --part node     (only the rules check and the Node tests, with no browser)
         python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half, and
                                          ui-1 and ui-2 split that in two: CI runs smoke, ui-1 and ui-2 side by side)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
@@ -810,13 +811,13 @@ def sims_only():
 
 
 def part():
-    """--part smoke | ui | ui-1 | ui-2: a share of the browser work, so CI's jobs split it. ui-1 and ui-2 deal out
+    """--part node | smoke | ui | ui-1 | ui-2: a share of the work, so CI's jobs split it. node is the Node tests alone. ui-1 and ui-2 deal out
     tests/ui_check.py's list between them, one check each in turn; ui is both. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1
-    if i >= len(sys.argv) or sys.argv[i] not in ('smoke', 'ui', 'ui-1', 'ui-2'):
-        sys.exit('--part takes smoke, ui, ui-1 or ui-2')
+    if i >= len(sys.argv) or sys.argv[i] not in ('node', 'smoke', 'ui', 'ui-1', 'ui-2'):
+        sys.exit('--part takes node, smoke, ui, ui-1 or ui-2')
     return sys.argv[i]
 
 
@@ -826,7 +827,8 @@ async def main():
         balance_only()
     if '--sims-only' in sys.argv:  # CI's sims job installs no browser, so the import waits until after this
         sims_only()
-    from playwright.async_api import async_playwright
+    if only != 'node':
+        from playwright.async_api import async_playwright
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
     print(rules.stdout.strip())
     if rules.returncode:
@@ -839,7 +841,7 @@ async def main():
         worker.start()
     import glob
     ui = (only or '').startswith('ui')
-    if not ui:  # the smoke half runs them
+    if only in (None, 'node'):  # CI gives them a job of their own: tests/faults.test.ts alone deals half a million cards
         unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
                               cwd=HERE, text=True, capture_output=True)
         if unit.returncode:
@@ -847,6 +849,9 @@ async def main():
             print('node tests: FAIL')
             sys.exit(1)
         print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
+        if only == 'node':
+            print('ALL OK')
+            sys.exit(0)
     typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
     if typed.returncode:
         print(typed.stdout + typed.stderr)
