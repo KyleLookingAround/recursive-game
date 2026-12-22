@@ -1045,7 +1045,8 @@ async def campus_views(browser, saves):
 
 async def outdoors(browser, saves):
     """Staff are outdoors only for a reason (owner, 22 Dec 2026): graders when every run is judged, never more than the
-    cap, in when it rains; a grading office that falls behind calls its graders back."""
+    cap, in when it rains; a grading office that falls behind calls its graders back. At noon people have lunch out there,
+    however many runs go unjudged (founder, 22 Dec 2026: from 45 minutes until the Machine nobody did)."""
     out = []
     p = await open_page(browser, None, saves[90], False)
     roles = "()=>__outdoors().out.map(o=>o.role+' '+o.why)"
@@ -1054,7 +1055,7 @@ async def outdoors(browser, saves):
     await p.ev("()=>{__g().s.graders=15;__g().s.tier=6}"); await p.step(1800)
     got = await p.ev(roles)
     if 'grader waiting' not in got: out.append(f'outdoors: every run is judged and no grader is out ({got})')
-    if len(got) > 9: out.append(f'outdoors: {len(got)} people out')
+    if len(got) > 24: out.append(f'outdoors: {len(got)} people out')
     await p.ev("()=>{__g().s.tier=1;__g().s.graders=9}"); await p.step(240)
     if any(r == 'grader waiting' for r in await p.ev(roles)): out.append('outdoors: graders stay out when runs pile up again')
     await p.ev("()=>{__g().s.graders=15;__g().s.tier=6}"); await p.step(1500)
@@ -1069,6 +1070,12 @@ async def outdoors(browser, saves):
 async def standing_picture(browser, saves):
     """The building's still parts are one cached picture (src/ui/still.ts): it is copied, not drawn afresh, every
     frame, at rest and while the player pans or pinches, and it is made again at once when something bought changes it (never a stale lab)."""
+    p = await open_page(browser, None, saves[50], False)  # the checks' clock starts at noon
+    await p.ev(SKY, 'clear'); await p.step(6000)
+    n, share = await p.ev("()=>[__outdoors().out.filter(o=>o.why==='lunch').length,__g().derive(__g().s).share]")
+    if share > .9: out.append(f'outdoors: the 50 minute lab judges {share:.0%} of its runs (the check needs one that falls behind)')
+    if n < 3: out.append(f'outdoors: {n} people at lunch on the lawn just after noon')
+    await p.ctx.close()
     out = []
     p = await open_page(browser, None, saves[90], False)
     await p.step(600)  # past any look

@@ -18,10 +18,10 @@ export const GROUNDS = { x0: -19, y0: -12.6, x1: 39.5, y1: 46.6 + DROP };
 export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean }
 export const PLACES: Place[] = [
   { id: 'table', x: 14.2, y: 14.6, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: () => true },
-  { id: 'pond', x: 16.6, y: 17.6, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2]], open: () => true },
-  { id: 'cart', x: 12.2, y: 18.6, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6]], open: f => f('break') },
+  { id: 'pond', x: 16.6, y: 17.6, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: () => true },
+  { id: 'cart', x: 12.2, y: 18.6, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6], [1.9, .9], [-1.1, -.1]], open: f => f('break') },
   { id: 'steps', x: 27.2, y: 17.1, box: [-2, -.5, 2, .1], seats: [[-1.4, -.25], [1.3, -.25], [2, -.2]], open: f => f('data') },
-  { id: 'court', x: 17.2, y: 14.45, box: [-1.4, -.8, 1.4, 1.65], seats: [[-.7, .1], [.9, .4], [.1, 1]], open: f => f(siteId(4)) },
+  { id: 'court', x: 17.2, y: 14.45, box: [-1.4, -.8, 1.4, 1.65], seats: [[-.7, .1], [.9, .4], [.1, 1], [-.9, 1.2], [.4, -.4]], open: f => f(siteId(4)) },
 ];
 /** The training room whose plot opens next: the first not built whose opener stands. */
 function nextK() { for (let k = 0; k < NS; k++) if (!s.st[k].built && (OPEN_AFTER[k] < 0 || s.st[OPEN_AFTER[k]].built)) return k; return -1; }

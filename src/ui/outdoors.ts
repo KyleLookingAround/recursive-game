@@ -12,12 +12,12 @@ import { held } from './supply.ts';
 import { wayOut } from './walks.ts';
 
 /** The most people outdoors at once. */
-export const MAX_OUT = 9;
+export const MAX_OUT = 24;
 /** Why someone is outdoors. */
 type Why = 'waiting' | 'tired' | 'lunch';
 interface Outing { p: Person; why: Why; seat: string; spare: () => boolean }
 let out: Outing[] = [], clock = 0, wet = false;
-const lunched = new Map<Person, number>(); // the day's half-hour each last ate in
+const lunched = new Set<Person>(); // who has had today's lunch
 /** Whether p has nothing to do right now, from the rules' rates: graders when every run is judged and some to spare,
     researchers of a room a shortage stands still, engineers with every rack running, curators with a full archive. */
 function spare(p: Person, G: Derived): boolean {
@@ -27,9 +27,9 @@ function spare(p: Person, G: Derived): boolean {
   if (p.role === 'cur') return s.data > G.dCap * .97 && p.spot % 2 === 1;
   return false;
 }
-/** Lunch by the lab's clock: each has a quarter of an hour between twelve and half past one, unless runs are going unjudged. */
-function hungry(p: Person, G: Derived): boolean { const h = clockHour(), at = 12 + hash(deskId(p.role, p.room, p.spot) + 77) * 1.25, slot = Math.floor(h * 2); return h >= at && h < at + .25 && G.share > .9 && lunched.get(p) !== slot; }
-function reason(p: Person, G: Derived): Why | null { return p.energy <= .2 && (!s.rooms.break || CR() < .5) ? 'tired' : spare(p, G) ? 'waiting' : hungry(p, G) ? 'lunch' : null; }
+/** Lunch by the lab's clock, however busy: each goes out once between twelve and half past one, most of them early, so the lawn fills at noon. */
+function hungry(p: Person): boolean { const h = clockHour(); if (h < 12 || h >= 13.5) { lunched.clear(); return false; } return h >= 12 + hash(deskId(p.role, p.room, p.spot) + 77) ** 2 * 1.25 && !lunched.has(p); }
+function reason(p: Person, G: Derived): Why | null { return p.energy <= .2 && (!s.rooms.break || CR() < .5) ? 'tired' : spare(p, G) ? 'waiting' : hungry(p) ? 'lunch' : null; }
 /** The free seats now: a place opens with the lab, and the ones nearest the first house fill first. */
 function freeSeats(): { id: string; x: number; y: number }[] {
   const ids = new Set(visibleRooms().map(v => v.id)), L: { id: string; x: number; y: number }[] = [];
@@ -47,14 +47,14 @@ export function stepOutdoors(dt: number, G: Derived) {
   for (let i = 0; i < people.length; i++) { const p = people[(start + i) % people.length];
     if (p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || (p.job && p.job !== 'runs')) continue;
     const why = reason(p, G); if (!why) continue;
-    const seat = seats[Math.min(seats.length - 1, Math.floor(CR() * Math.min(5, seats.length)))]; if (why === 'lunch') lunched.set(p, Math.floor(clockHour() * 2));
+    const seat = seats[Math.min(seats.length - 1, Math.floor(CR() * Math.min(5, seats.length)))]; if (why === 'lunch') lunched.add(p);
     out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why); break; }
 }
 let G0: Derived | null = null;
 /** The rates the outings are judged by: the latest. */
 export function outdoorRates(G: Derived) { G0 = G; }
 function sit(p: Person, x: number, y: number, why: Why) {
-  const path = wayOut(p.cur, x, y); p.outside = true; go(p, p.room, x, y, null, () => { p.cur = null; act(p, why === 'waiting' ? 45 + CR() * 40 : 18 + CR() * 14, why === 'lunch' ? 'coffee' : null, () => { p.energy = 1; p.outside = false; goHome(p); }); });
+  const path = wayOut(p.cur, x, y); p.outside = true; go(p, p.room, x, y, null, () => { p.cur = null; act(p, why === 'lunch' ? 150 + CR() * 150 : why === 'waiting' ? 45 + CR() * 40 : 18 + CR() * 14, why === 'lunch' ? 'coffee' : null, () => { p.energy = 1; p.outside = false; goHome(p); }); });
   p.path = path; p.dest = null;
 }
 /** For checks: who is outdoors, why and where (world px), and whether it is too wet to be. */
