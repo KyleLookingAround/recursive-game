@@ -138,11 +138,11 @@ export const FLOP = { perCompute: 1e19, marks: { alexnet: 4.7e17, gpt3: 3.14e23,
 export const COMPUTE_MARKS = (): [string, number][] =>
   ([...Object.entries(FLOP.marks), ['line', REGULATOR.line]] as [string, number][]).sort((a, b) => a[1] - b[1]);
 /** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
- *  times further on, so they start at 6e19, not 1e18: era 1 still comes as long after the Machine as it did before
+ *  times further on, so they start at 5e19, not 1e18: era 1 still comes as long after the Machine as it did before
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 6e19 }, { name: 'Dyson swarm', T: 6e22 },
-  { name: 'Interstellar', T: 6e25 }, { name: 'Matrioshka brain', T: 6e28 }, { name: 'Omega', T: 6e31 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 5e19 }, { name: 'Dyson swarm', T: 5e22 },
+  { name: 'Interstellar', T: 5e25 }, { name: 'Matrioshka brain', T: 5e28 }, { name: 'Omega', T: 5e31 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {
