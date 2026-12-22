@@ -73,7 +73,7 @@ function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=prac
 /** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
 const waitWords=()=>'Three cards every '+everyOf(roundEvery(s))+'. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds more.';
 /** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
-const firstLine=(name: string)=>name+' runs itself now, so you check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
+const firstLine=(name: string)=>name+' runs itself: check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
 const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
   if(!round)return;const m=round.mode;

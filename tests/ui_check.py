@@ -1399,7 +1399,7 @@ async def messy(browser, saves):
     and that line fits its row without moving anything."""
     out = []
     p = await open_page(browser, None, saves[12], True)
-    await p.ev("()=>{const s=__g().s;s.t=900;s.curators=0;s.crawlers=0;s.licenses=0;for(const x of s.st)x.role=x.role&&{};s.rv.messTold=true}")
+    await p.ev("()=>{const s=__g().s;s.t=900;s.curators=0;s.crawlers=0;s.licenses=0;for(const x of s.st)x.role=x.role&&{};s.rv.messTold=s.rv.roundSaid=true}")  # the first round's own line is behind it (bench_rounds)
     await p.step(120)
     a = await p.ev("()=>__crates()"); await p.step(60); b = await p.ev("()=>__crates()")
     if a['v'] != [1, 1, 1, 1]: out.append(f"messy: with nobody sorting the data the crates are drawn {a['v']}, not all in a mess")
@@ -1459,7 +1459,7 @@ async def bench_rounds(browser, saves):
     due = "(t)=>{const s=__g().s;s.roundT=t;s.tier=0}"
     await p.ev(due, 0); await p.ev("()=>{delete __g().s.boostT;delete __g().s.rv.roundSaid;closeSheet()}"); await p.step(20); boxes = await p.ev(BOXES); a = await p.ev(say)
     if a['n'] != 3 or a['wait'] or a['x']: out.append(f'rounds: no round of three where one waits ({a})')
-    if 'runs itself now, so you check it in rounds of three' not in a['bq']: out.append(f'rounds: the first round does not say why the bench has changed ({a})')
+    if 'runs itself: check it in rounds of three' not in a['bq']: out.append(f'rounds: the first round does not say why the bench has changed ({a})')
     for _ in range(3): await p.ev(call, True); await p.step(30)
     a = await p.ev(say)
     if a['x'] not in ('×1.5\n2:00', '×1.5\n1:59') or 'Lab ×1.5 for 2:00' not in a['res']: out.append(f'rounds: three right do not show on the big number and the bench ({a})')
@@ -1484,7 +1484,7 @@ async def bench_rounds(browser, saves):
     await p.ev("()=>{window.__card=__g().round.items[0]}"); await p.ev(due, 0); await p.step(30); a = await p.ev(say)
     if not await p.ev("()=>__g().round.items[0]===window.__card") or 'a round is ready' not in a['hint']: out.append(f'rounds: a round that fell due took the practice card away, or was not announced ({a})')
     await p.ev(call, True); await p.step(100); a = await p.ev(say)
-    if a['practice'] or a['n'] != 3 or 'runs itself now' in a['bq']: out.append(f'rounds: the round did not come after the practice card, or says again why the bench changed ({a})')
+    if a['practice'] or a['n'] != 3 or 'runs itself' in a['bq']: out.append(f'rounds: the round did not come after the practice card, or says again why the bench changed ({a})')
     # a tap in a round's first moment was meant for the button it replaced
     await p.ev(due, 30); await p.ev("()=>{const b=document.getElementById('bhd');b.click();document.getElementById('revBtn').click();}")
     for _ in range(3): await p.ev("()=>document.getElementById('bReal')?.click()"); await p.step(30)
@@ -1806,8 +1806,8 @@ async def small_text(browser, saves):
     k = await p.ev("()=>{const g=__g();return g.derive(g.s).nextBuild}")
     if k < 1: out.append('toast: the 50 minute save has no open plot to save for')
     else:
-        # nothing short (graders for every run), and the money far from the plot's price: the goal is the top hint
-        await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1);s.graders+=300}"); await p.step(2)
+        # nothing short (graders for every run, and data), and the money far from the plot's price: the goal is the top hint
+        await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1);s.graders+=300;s.data=1e9}"); await p.step(2)
         old = await p.ev("()=>__shortMsg('goal')")
         if not old or not old.startswith('Next goal'): out.append(f'toast: no goal to save for on the 50 minute save ({old!r})')
         await p.ev("()=>{__hint('A hint ahead of the goal.');__short('goal',true,__shortMsg('goal'),0)}")
@@ -3074,14 +3074,14 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 250, 330)
+    mins = (6, 12, 18, 30, 45, 50, 90, 100, 160, 190, 200, 240, 250, 330)
     saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
+    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]

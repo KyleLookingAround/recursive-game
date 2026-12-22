@@ -606,8 +606,8 @@ def helpers_for(page):
 async def play_modes(browser, url, saves):
     """The playtest helpers play every bench mode (founder play review of 21 Dec, 18:11, brief M): play() grades for
     60 s on a fresh game (mode A, one card), the 12 and 90 minute saves (B2 and B3, two and three cards) and the
-    600 minute keep-going save (C, the Machine's verdicts), and plays several rounds in each. On the Machine's save it
-    plays at ×20 on an unlimited bank: bank(keep=True) and speed(20), set by tapping the bank chip."""
+    600 minute keep-going save (C, the Machine's verdicts), and plays several rounds in each. On the saves (all
+    past the first automation, where the bench brings rounds) it plays at ×20 on an unlimited bank: bank(keep=True) and speed(20), set by tapping the bank chip."""
     async def one(mode, save):
         ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
         await ctx.add_init_script('window.__test=true')
@@ -620,7 +620,7 @@ async def play_modes(browser, url, saves):
         await page.goto(url)
         await page.wait_for_timeout(1500)
         h = helpers_for(page)
-        if mode == 'C':
+        if mode != 'A':  # the bench brings rounds, minutes apart: a player who grades them all fast-forwards between them
             await h['bank'](keep=True)
             sp = await h['speed'](20)
             if sp['speed'] != 20:
@@ -630,7 +630,7 @@ async def play_modes(browser, url, saves):
             errors.append(f'{mode}: played modes {out["modes"]}')
         if out['rounds'] < 4:
             errors.append(f'{mode}: only {out["rounds"]} rounds in 60 s (stalled?)')
-        if mode == 'C':
+        if mode != 'A':
             g = await page.evaluate("()=>{const g=__g();return {bank:g.ui.bank.bank,speed:g.speed}}")
             if g['bank'] < 8 * 3600 - 600 or g['speed'] != 20:  # topped up every step: never more than a step's spend below full
                 errors.append(f'the unlimited bank ran down or fast-forward dropped: {g}')

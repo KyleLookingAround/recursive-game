@@ -435,7 +435,7 @@ export function graduation(s: State, G = derive(s)): { k: number; done: boolean;
       : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
       : G.loops[k] < gradDepth(k, s) ? 'its loop is at depth ' + G.loops[k] + ' of ' + gradDepth(k, s)
       : !d || d.fair < GRAD.honesty ? 'its runs are only ' + Math.round((d ? d.fair : 0) * 100) + '% real (needs ' + Math.round(GRAD.honesty * 100) + '%): nobody trusts what a gamed loop built'
-      : leak ? LEAKED + Math.round(lk * 100) + '% leaked, and nobody trusts a leaked test: ' + (ordered(s, k) || kept(s, k) ? 'the evals office has a fresh one coming' : 'it needs one of the ' + places(s) + ' places the evals office keeps fresh')
+      : leak ? LEAKED + Math.round(lk * 100) + '% leaked, so nobody trusts it: ' + (ordered(s, k) || kept(s, k) ? 'the evals office has a fresh one coming' : 'it needs one of the ' + places(s) + ' places the evals office keeps fresh')
       : before ? 'only one room graduates before the Machine' : '';
     // ready while the lab settles the last one in: it is ordered now and leaves in turn, GRAD.gap apart (founder review of 21 Dec, 20:00)
     return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '', queued, later: !why && (wait > 0 || q.length > 0), leak, leakOnly: leak && why.startsWith(LEAKED) && !before }; }); }
