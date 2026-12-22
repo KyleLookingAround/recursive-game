@@ -56,3 +56,12 @@ export function floorPlan(): Record<string, Plot> {
   for (const r of rooms) if (!(r.id in out)) out[r.id] = { ...r.plot };
   return out;
 }
+
+/** Ground kept clear for rooms to come, so none that stands ever moves: plan their plots here (docs/ART.md, "The campus"). The robot factory
+ *  (docs/ideas/ROBOTS.md) stands wide by the freight line, its door north to a path it shares with Robot hand. The station, a platform and a small square, is on the
+ *  same line; `stationPath` runs from it to the training block's east door ('be' and 'south' in walks.ts), and so to the first house. */
+export const RESERVED: Record<string, { x: number; y: number; w: number; h: number }> = {
+  translation: { x: 31, y: 1.2, w: 5.6, h: 4 }, robotHand: { x: 27, y: 33.6, w: 6.6, h: 5 }, factory: { x: 25.4, y: 41, w: 10.5, h: 4.6 }, labScience: { x: 31, y: 6.2, w: 6.2, h: 4.4 },
+  redTeam: { x: -15, y: 16.4, w: 5.6, h: 4 }, interpretability: { x: -8.6, y: 16.4, w: 4.8, h: 3.8 },
+  hedgeMaze: { x: -10.8, y: 21.2, w: 7, h: 7 }, glasshouse: { x: -20.9, y: 1, w: 5, h: 4 }, goodsYard: { x: 25.4, y: 46.2, w: 10.5, h: 1.9 },
+  station: { x: 18.6, y: 44.6, w: 4.2, h: 3.5 }, stationPath: { x: 18.6, y: 32.4, w: 1.6, h: 12.2 } };

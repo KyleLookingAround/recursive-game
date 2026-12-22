@@ -5,12 +5,12 @@
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { BAYS } from './carpark.ts';
-import { SPINE, TS } from './layout.ts';
+import { GATE_X, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 
 const ROAD_Y = -3.6 * TS, LANE_Y = ROAD_Y + TS * 0.35, KERB_Y = ROAD_Y + TS * 0.7;
-const STOP_X = SPINE[0] * TS - 30;     // the shelter, just west of the entrance path (world px)
-const PATH_X = SPINE[0] * TS, DOOR_Y = -TS - 2; // the path up to the front door
+const STOP_X = GATE_X * TS - 30;     // the shelter, just west of the entrance path (world px)
+const PATH_X = GATE_X * TS, DOOR_Y = -TS - 2; // the path up to the front door
 const X_IN = -160, X_OUT = 560;          // where the bus appears and leaves (world px)
 const MAXR = 10;
 

@@ -7,7 +7,7 @@ import { gradDone } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { DROP, LAB_Y1, LAY, SPINE, TS } from './layout.ts';
+import { DROP, GATE_X, LAY, TS } from './layout.ts';
 import type { Plot } from './layout.ts';
 import { FONT, alpha } from './paint.ts';
 import { MAX_RACKS, drawRackBody, drawRackLights, rackSt, tierOf } from './racks.ts';
@@ -37,15 +37,15 @@ export function hallAt(wx: number, wy: number, m: number) {
 }
 
 const DASH_POWER = [5, 4], DASH_WATER = [4, 3], NONE: number[] = [];
-export const LINE_X = SPINE[0] - 1.35; // the power line runs up the lawn on the lab's west side
-const FIBRE_X = SPINE[1] + 1.3; // the fibre trench on the east side
-const PYLONS: number[] = []; for (let y = 41 + DROP; y > 3; y -= 6) PYLONS.push(y); PYLONS.push(1.2); // every 6 tiles up the lawn from the substation
+export const LINE_X = GATE_X - 2; // the power line runs up the lawn on the lab's west side
+const FIBRE_X = 21.6; // the fibre trench on the east side
+const PYLONS: number[] = []; for (let y = 41 + DROP; y > 3; y -= 6) PYLONS.push(y); PYLONS.push(LAY.power.y + 1.2); // every 6 tiles up the lawn from the substation
 const LABELS = ['data hall 1', 'data hall 2', 'data hall 3'];
 
 /* ---- fibre pulses: up the trench toward the lab, as often as the compute in use says ---- */
 const MAXF = 14, fy = new Float32Array(MAXF).fill(-1);
 let fAcc = 0;
-const F_TOP = 2, F_BOT = 34.5 + DROP;
+const F_TOP = LAY.servers.y + 2, F_BOT = 34.5 + DROP;
 
 /** Advance the fibre pulses. compute in use 0..1 sets their rate; none before the first hall. */
 export function stepCampus(dt: number, G: Derived) {
@@ -58,18 +58,27 @@ export function stepCampus(dt: number, G: Derived) {
   for (let i = 0; i < MAXF; i++) if (fy[i] >= 0) { fy[i] -= 6 * dt; if (fy[i] < F_TOP) fy[i] = -1; }
 }
 
-function pad(c: Ctx, p: Plot) { // the concrete pad every plot has from the start
-  const X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.fillStyle = alpha('void', 0.35); c.fillRect(X - 3, Y - 1, W + 7, H + 7); c.fillStyle = COL.shell; c.fillRect(X - 3, Y - 3, W + 6, H + 6);
-  c.setLineDash(DASH_WATER); c.strokeStyle = COL.corridorDash; c.lineWidth = 1; c.strokeRect(X + 3, Y + 3, W - 6, H - 6); c.setLineDash(NONE);
+/** The paved ground a hall or a yard stands on: the paths' stone, kerbed and rounded into the lawn, its slabs just showing. */
+export function pad(c: Ctx, p: Plot) {
+  const X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, box = (m: number, r: number, col: string, dy = 0) => { c.fillStyle = col; c.beginPath(); c.roundRect(X - m, Y - m + dy, W + 2 * m, H + 2 * m, r); c.fill(); };
+  box(8, 12, alpha('void', 0.3), 3); box(8, 12, COL.pathEdge); box(5.5, 10, COL.path); box(5.5, 10, alpha('void', 0.28));
+  c.strokeStyle = alpha('wallCap', 0.1); c.lineWidth = 0.8; c.beginPath(); for (let x = 22; x < W; x += 22) { c.moveTo(X + x, Y - 6); c.lineTo(X + x, Y + H + 6); } for (let y = 22; y < H; y += 22) { c.moveTo(X - 6, Y + y); c.lineTo(X + W + 6, Y + y); } c.stroke();
+}
+
+/** Ground kept for a hall or a yard, with nothing on it yet: lawn mown short in stripes inside a dashed edge. */
+function kept(c: Ctx, p: Plot) {
+  const X = p.x * TS + 3, Y = p.y * TS + 3, W = p.w * TS - 6, H = p.h * TS - 6; c.fillStyle = alpha('leafLight', 0.07); c.fillRect(X, Y, W, H);
+  c.fillStyle = alpha('leafLight', 0.07); for (let x = 0; x < W; x += 28) c.fillRect(X + x, Y, Math.min(14, W - x), H);
+  c.strokeStyle = alpha('paper', 0.3); c.lineWidth = 1; c.setLineDash([5, 4]); c.strokeRect(X, Y, W, H); c.setLineDash(NONE);
 }
 
 /** The campus, drawn after the lawn and before the night veil outside: pads, halls and racks, the substation, and the lines. */
 export function drawCampus(c: Ctx, G: Derived, now: number) {
   const racks = shownRacks(), n = hallsOnline(racks), gen = rackSt.gen || 1;
   // pads for the plots
-  for (let i = 0; i < HALLS.length; i++) pad(c, HALLS[i]);
-  pad(c, SUB);
+  const next = racks >= MAX_RACKS / 2 ? n : -1; // the ground is lawn until the server room is half full, then the next hall's plot is marked out
+  for (let i = 0; i <= next && i < HALLS.length; i++) (i < n ? pad : kept)(c, HALLS[i]);
+  if (next >= 0) (n ? pad : kept)(c, SUB);
   for (let i = 0; i < n; i++) {
     const h = HALLS[i], X = h.x * TS, Y = h.y * TS, W = h.w * TS, H = h.h * TS, k = hallRacks(i, racks);
     c.fillStyle = alpha('void', LIGHT.shadow); c.fillRect(X + 1, Y + H + 3, W + 3, 5); c.fillStyle = COL.wallFoot; c.fillRect(X - 1, Y + H, W + 2, 5); // its front and its shadow, as the lab's (theme.ts)
@@ -105,24 +114,24 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   const short = G.powerEff < 1;
   c.strokeStyle = short ? alpha('bad', 0.7) : alpha('or', 0.55); c.lineWidth = 1.4;
   c.setLineDash(DASH_POWER); c.lineDashOffset = short ? 0 : now / 70;
-  c.beginPath(); c.moveTo(sx, sy + sh / 2); c.lineTo(LINE_X * TS, sy + sh / 2); c.lineTo(LINE_X * TS, LAY.power.y * TS + 1.2 * TS); c.lineTo(SPINE[0] * TS - 10, LAY.power.y * TS + 1.2 * TS);
+  c.beginPath(); c.moveTo(sx, sy + sh / 2); c.lineTo(LINE_X * TS, sy + sh / 2); c.lineTo(LINE_X * TS, LAY.power.y * TS + 1.2 * TS); c.lineTo((LAY.power.x + LAY.power.w) * TS, LAY.power.y * TS + 1.2 * TS);
   c.moveTo(sx + sw / 2, sy); c.lineTo(sx + sw / 2, (38.8 + DROP) * TS); c.lineTo((HALLS[n - 1].x + HALLS[n - 1].w / 2) * TS, (38.8 + DROP) * TS);
   for (let i = 0; i < n; i++) { const hx = (HALLS[i].x + HALLS[i].w / 2) * TS + 14; c.moveTo(hx, (38.8 + DROP) * TS); c.lineTo(hx, (HALLS[i].y + HALLS[i].h) * TS); }
   c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   c.fillStyle = COL.gate; for (const py of PYLONS) { const px = LINE_X * TS; c.fillRect(px - 4, py * TS - 0.8, 8, 1.6); c.fillRect(px - 0.8, py * TS - 3, 1.6, 6); }
   // cooling water: down from the cooling plant along a header to each hall
   if (s.rooms.cooling) {
-    const hot = G.coolEff < 1, wy = (31 + DROP) * TS, wy0 = DROP ? (LAB_Y1 + 1) * TS : (LAY.cooling.y + LAY.cooling.h) * TS; // from the plant, or the lab's south wall once a row stands under it
+    const hot = G.coolEff < 1, wy = (31 + DROP) * TS, lx = (LINE_X - .6) * TS; // from the plant, or the lab's south wall once a row stands under it
     c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8;
     c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
     const cx = (LAY.cooling.x + LAY.cooling.w / 2) * TS;
-    c.beginPath(); c.moveTo(cx, wy0); c.lineTo(cx, wy); c.lineTo((HALLS[0].x + 3) * TS - 14, wy);
+    c.beginPath(); c.moveTo(cx, (LAY.cooling.y + LAY.cooling.h) * TS); c.lineTo(cx, 8.6 * TS); c.lineTo(lx, 8.6 * TS); c.lineTo(lx, wy); c.lineTo((HALLS[n - 1].x + 3) * TS - 14, wy);
     for (let i = 0; i < n; i++) { const hx = (HALLS[i].x + HALLS[i].w / 2) * TS - 14; c.moveTo(hx, wy); c.lineTo(hx, HALLS[i].y * TS); }
     c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   }
   // fibre: up the east trench into the lab; a pulse for the compute the training rooms are using
   const fx = FIBRE_X * TS;
   c.strokeStyle = alpha('data', 0.3); c.lineWidth = 1;
-  c.beginPath(); c.moveTo((HALLS[n - 1].x + HALLS[n - 1].w) * TS, (35 + DROP) * TS); c.lineTo(fx, (35 + DROP) * TS); c.lineTo(fx, F_TOP * TS); c.lineTo(SPINE[1] * TS + 10, F_TOP * TS); c.stroke();
+  c.beginPath(); c.moveTo((HALLS[n - 1].x + HALLS[n - 1].w) * TS, (35 + DROP) * TS); c.lineTo(fx, (35 + DROP) * TS); c.lineTo(fx, F_TOP * TS); c.lineTo((LAY.servers.x + LAY.servers.w) * TS, F_TOP * TS); c.stroke();
   c.fillStyle = COL.data; for (let i = 0; i < MAXF; i++) if (fy[i] >= 0) c.fillRect(fx - 1.5, fy[i] * TS - 1.5, 3, 3);
 }

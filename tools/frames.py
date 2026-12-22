@@ -19,9 +19,10 @@ sys.path[:0] = [os.path.join(HERE, 'tests'), os.path.join(HERE, 'tools')]
 import golden
 import ui_check
 
-# The player's camera, moved every frame: `pan` drags up and down the lab at the home scale, `zoom` pinches between 0.8 and 1.6
+# The player's camera, moved every frame: `pan` drags up and down the lab at the home scale, `side` across the campus, `zoom` pinches between 0.8 and 1.6
 # times it. Set as a finger does: the drawn camera follows at once.
 MOVES = {'rest': '', 'pan': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+20*Math.sin(i/47);c.uy=c.y=y0+150*Math.sin(i/60);",
+         'side': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+260*Math.sin(i/70);c.uy=c.y=y0+20*Math.sin(i/47);",
          'zoom': "c.user=1;c.ts=c.s=s0*(1.2+.4*Math.sin(i/60));c.ux=c.x=x0;c.uy=c.y=y0;"}
 RUN = """(n) => { const t = [], c = __g().cam, s0 = c.s, x0 = c.x, y0 = c.y; for (let i = 0; i < n; i++) { MOVE const a = __realNow(); __step(1, 1000/60); t.push(__realNow() - a); }
   const m = t.reduce((a, b) => a + b, 0) / n; t.sort((a, b) => a - b); return [t[n >> 1], m, t[Math.floor(n * .95)]]; }"""
@@ -38,7 +39,7 @@ async def once(browser, page, save, frames, move='rest'):
 
 
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--pairs', type=int, default=7); a.add_argument('--frames', type=int, default=1200); a.add_argument('--move', default='rest', help='rest, pan, zoom, or several with commas')
+    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--pairs', type=int, default=7); a.add_argument('--frames', type=int, default=1200); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, or several with commas')
     o = a.parse_args(); pages = o.pages if len(o.pages) > 1 else o.pages + [os.path.join(HERE, 'dist', 'index.html')]
     from playwright.async_api import async_playwright
     for m, move in [(m, v) for m in o.mins.split(',') for v in o.move.split(',')]:

@@ -26,12 +26,16 @@ SKY = r"""(want) => { const g = __g(), s = g.s; s.t = Math.floor(s.t / 600) * 60
   for (let w = 1; w < 20000; w++) { s.wseed = w; if (g.derive(s).rain > 0.6) return w; } return 0; }"""  # a weather seed that rains now
 COMPUTE = "{const s=__g().s;s.racks=4;s.bots=2;document.getElementById('toast').style.visibility='hidden'}"  # a few racks for a lab of agents
 DATA = "{const s=__g().s;s.data=0;s.curators=0;s.licenses=0;s.crawlers=0;document.getElementById('toast').style.visibility='hidden'}"  # the archive is empty and little comes in
-NAMES = {'50-mild': 'a little short of compute', '50-compute': 'short of compute', '50-data': 'out of data', '50-compute-n': 'short of compute, night', '50-data-n': 'out of data, night', '50-night': 'nothing short, night', '200-data': 'out of data, 200 minutes'}
+NAMES = {'fresh-map': 'a new lab', '50-mild': 'a little short of compute', '50-compute': 'short of compute', '50-data': 'out of data', '50-compute-n': 'short of compute, night', '50-data-n': 'out of data, night', '50-night': 'nothing short, night', '200-data': 'out of data, 200 minutes'}
 def at(x, y, s):  # the player's camera on a tile, at a scale
     return "{const g=__g();g.cam.user=1;g.cam.ts=g.cam.s=%s;g.cam.ux=g.cam.x=%s*22-195/%s;g.cam.uy=g.cam.y=%s*22-250/%s;}" % (s, x, s, y, s)
 # name: (save minutes or None for a new game, clock, action before the steps)
 LOOKS = {
     'fresh-home':   (None, NOON, "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click()"),
+    'fresh-map':    (None, NOON, "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click();__g().s.rounds=3;closeBench"),
+    '10-home':      (10, NOON, "closeBench"),
+    '45-home':      (45, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),
+    '90-map':       (90, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),
     '12-home':      (12, NOON, None),
     '12-closed':    (12, NOON, "closeBench"),
     '50-closed':    (50, NOON, "closeBench"),
@@ -50,6 +54,7 @@ LOOKS = {
     '160-home':     (160, NOON, "closeBench"),
     '160-top':      (160, NOON, "closeBench;" + at(9, 7, .86)),
     '200-home':     (200, NOON, "closeBench"),
+    '200-over':     (200, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden';for(let i=0;i<14&&!__over();i++){document.getElementById('zFit').click();__step(20,16)}"),  # Fit's whole campus
     '200-map':      (200, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),  # the map with no hint over it, to show
     '200-out':      (200, NOON, "closeBench;" + at(9, 18, .55)),
     '200-campus':   (200, NOON, "closeBench;" + at(9, 42, .86)),
@@ -63,7 +68,7 @@ LOOKS = {
     '225-seven':    (225, NOON, "closeBench;" + at(12, 26, 1.5)),
     '225-evals':    (225, NOON, "closeBench;" + at(3.4, -6, 2.2)),
     '225-evals-n':  (225, NIGHT, "closeBench;" + at(3.4, -6, 2.2)),
-    '240-arena':    (240, NOON, "closeBench;__g().s.grad[10]=1;" + at(20, 30, 1.7)),
+    '240-arena':    (240, NOON, "closeBench;__g().s.grad[10]=1;" + at(28.1, 26, 1.4)),
     '240-low':      (240, NOON, "closeBench;" + at(9, 26, .86)),
 }
 
@@ -93,7 +98,8 @@ async def shoot(tag, only, page=None):
             pg = await ctx.new_page(); errors = []; watch_errors(pg, errors)
             await pg.goto('file://' + os.path.abspath(page) if page else page_file()); await pg.evaluate("()=>document.fonts.ready"); await pg.evaluate("()=>__step(2,1000/60)")
             if action: await pg.evaluate("()=>{" + action.replace('closeBench', "if(__g().ui.open)document.getElementById('bhd').click()") + "}")
-            await pg.evaluate("()=>__step(240,1000/60)")
+            await pg.evaluate("()=>__step(239,1000/60)"); await pg.wait_for_timeout(100)  # closing the bench resizes the map's canvas, which clears it: the browser says so on its own clock,
+            await pg.evaluate("()=>__step(1,1000/60)")  # so the last frame is drawn after it (without this, about one shot in four was blank)
             await pg.screenshot(path=os.path.join(d, n + '.png'), animations='disabled', caret='hide')
             print(n, 'ERRORS ' + '; '.join(errors) if errors else 'ok', flush=True)
             await ctx.close()
