@@ -13,6 +13,49 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 5. **A shortage is red, at its cause and at the rooms it costs.** See below.
 6. **Size means something** (the campus, below).
 
+## The 3D look: the standard
+
+The new look (branch `look-3d`, `?study&near` in the page) is held to this. It replaces nothing above: the same cutaway, lit from inside, with solid things in it. Until the game is converted the values live in `src/study/study.ts` (`wall`, `FLOOR`, `GROUND`) and `tools/art/` (the models, the lamp, the grade).
+
+**The order of light.** Brightest first; nothing lower may be lighter than anything above it, by day or at night.
+
+1. Live screens, lamps and the Machine. They give light: each throws a pool on the floor, and at night they are the picture.
+2. People. Their jackets are the map's only saturated colours besides orange.
+3. Furniture: rendered, then set down darker and warmer (red 0.80, green 0.76, blue 0.70).
+4. Floors.
+5. Walls and the ground. Walls are thin and dark: a room is known by its floor and what stands on it, never by its rim.
+
+**Palette.** Warm darks; the interface's greys sit beside them. Orange (`or`, `or2`) is the only loud colour and keeps its jobs.
+
+| What | Base | Second tone | Light tone |
+|---|---|---|---|
+| Grass | `#15251a` | `#1b2f20` | blades `#27412a` |
+| Paths, paving | `#2a2623` | `#332e2a` | kerb `#1a1816` |
+| A building's plinth, its hallway | `#1b191c` | `#242127` | `#2a272e` |
+| Walls: cap, inner face (top to foot), outer face | `#4b4751` | `#2f2c33` to `#211f25` | outer `#19181c` |
+| Boards (your office, Drawing) | `#4a3323` | `#3d2a1d` | `#59402c` |
+| Lab floor (training rooms) | `#302d2e` | `#292627` | `#383435` |
+| Slate (grading, evals) | `#2c333b` | `#252b32` | `#353d46` |
+| Checker (break room) | `#4a3528` | `#33241b` | `#553e2f` |
+| Raised panels (servers) | `#222e3b` | `#1b2530` | `#2b394a` |
+| Carpet (library, lounge) | `#3a2c38` | `#32252f` | `#443441` |
+| Concrete (power) | `#353331` | `#2d2b29` | `#3d3b38` |
+| The Machine hall | `#211f29` | `#1a1821` | `#2b2835` |
+| Lamp light, screen light, cold aisles | `lamp` `#ffd27a` | `or` | `water` |
+| Night | everything times `#4a4f86`, then the lights added | | |
+
+**One camera, one lamp.** The view is from the south, 45 degrees down, square to the grid. One soft lamp high in the north-west, a weak warm glow from the south, a dim blue sky: tops are light, fronts are in shade, shadows are short and soft and fall to the south-east. Every sprite comes out of `tools/art/render.py` with this rig, so nothing is lit from anywhere else.
+
+**Materials.** No solid has one flat colour: each is mottled, each part takes a shade of its own, wood has grain, edges are rounded and rubbed paler, corners gather shade, cloth is matt, leaves and skin let light through (`mat` in `tools/art/models.py`).
+
+**Walls.** A wall stands a tile high at the back of its room and falls to a fifth of a tile at the front, so the room shows. Its cap is 0.13 of a tile. Shapes come from the outline (`outline` in `study.ts`): rounded ends for rooms for people, a cut corner, the octagon. The north-east corner stays square.
+
+**The Machine** is the largest and brightest thing on the map. A pylon and its conduit light when a room joins.
+
+**Every room has one object that says what it is for** (Mazes: the table; grading: the pigeonholes and the trolleys of runs), and keeps its live screen readable: the night shade leaves screens out.
+
+**Small first.** A sprite is judged at the home zoom, 17.4 px a tile, before it is judged close up.
+
 ## Palette by role
 
 | Role | Tokens |
