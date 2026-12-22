@@ -103,6 +103,8 @@ Nothing more. It is true of the fiction, and it says nothing about the real worl
 
 *Founder's note (22 Dec 2026):* the owner now wants people let go as each one can watch more robots (`ROBOTS.md`). A line must be true when it appears, so `w.fewer` ("Nobody was let go") shows only in a lab that kept its people's desks; in one that didn't, there is no line. `w.light` becomes the last desk's lamp.
 
+*Founder's note (22 Dec 2026), two voices:* the model speaks in quotation marks where its excuses already are, and grows from excuses to suggestions, requests and reports (`ROBOTS.md`). It is the loud voice, so that the director's log can stay the quiet one. Neither mentions the other, and nothing the model says points at a line in this file.
+
 ## How it escalates
 
 The rate stays low and almost flat. What rises is how close each line comes to the player.

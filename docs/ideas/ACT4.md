@@ -313,7 +313,7 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 
 ### Order, replaced (founder, 22 Dec 2026)
 
-The owner's ideas of 22 December change the second half of the game. **`ROBOTS.md` now holds the plan and its order**: robots that show how well a room was graded, a test of the oversight dial, one pool and one cap, the line with its watchers, the red team, Robot hand with AI robots, and the Machine's projects. Lab science and Translation wait. The list below is what we go back to if the dial's test stops the plan.
+The owner's ideas of 22 December change the second half of the game. **`ROBOTS.md` now holds the plan and its order**, and `ROBOTS-NOTES.md` the workings. The red team (as a hunt), Lab science and Translation wait until its heart is loved. The list below is what we go back to if the dial's test stops the plan.
 
 ### Order, settled earlier (founder and coordinator, 22 Dec 2026, review `2026-12-22-0600`)
 
