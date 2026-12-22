@@ -146,6 +146,13 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .pay{font-family:var(--mono);font-size:var(--f4);line-height:14px;height:14px;white-space:nowrap;overflow:hidden;color:var(--mu);margin-top:var(--s2)}.pay b{color:var(--tx);font-weight:500}
 .crew{font-size:var(--f3);line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}
 .up.grad{height:134px;overflow:hidden;align-items:flex-start}.up.grad:disabled{opacity:1}.up.grad:disabled .t{color:var(--mu)}.up.grad .ds.why{color:var(--dim)}.up.grad.done{border-color:transparent;background:var(--menuBg)}.up.grad.done .t{color:var(--or2)}.up.grad .c .go{font-family:var(--sans);font-size:var(--f1);line-height:20px;color:var(--tx)}.up.grad:disabled .c{color:var(--dim)}.up.grad .c{padding-top:2px}
+/* a room's own reading, under its name: one figure in words, a bar in its gauge's colour, one line of what follows from it. Fixed heights: the figures change, the sheet does not */
+.rh{margin-top:var(--s2)}.rh .rhv{font-family:var(--mono);font-weight:700;font-size:var(--f2);height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh .rhb{height:6px;border-radius:3px;background:var(--track);margin:6px 0;overflow:hidden}.rh .rhb i{display:block;height:100%;background:var(--tx);border-radius:3px}
+.rh .rhl{font-family:var(--mono);font-size:var(--f4);color:var(--mu);height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh.cooling .rhb i{background:var(--water)}.rh.data .rhb i{background:var(--data)}.rh.bad .rhb{background:color-mix(in srgb,var(--bad) 55%,var(--track))}.rh.bad .rhl{color:var(--bad)}
+.rh.hero .rhv{font-size:var(--f1);height:30px;line-height:30px}.rh.hero .rhl{height:auto;white-space:normal;line-height:1.45}.rh.hero .rhl b{color:var(--tx)}
+.sheet:not(.full) .mst{display:none}
 .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .mb{background:var(--menuBg);border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:var(--f2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s3)}.mg .btn{margin-top:0}

@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, OPEN_AFTER, BUY, EVALS, nextHint, ordered, kept, places, refreshCost, scoreLeak, leakShare, points, setWorth, swapKept, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, HONEST, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, judgedShare, OPEN_AFTER, BUY, EVALS, nextHint, ordered, kept, places, refreshCost, scoreLeak, leakShare, points, setWorth, swapKept, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, HONEST, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import { ROOMUPS, STATION_UPS, keyOf, look, offers, shownUps as rowsShown } from '../sim/offers.ts';
@@ -41,7 +41,7 @@ export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.
 let details=false;const DT='<button class="dt hid" id="dtBtn">details</button>';
 function setDesc(el: HTMLElement,t: string){if(el.dataset.t===t)return;el.dataset.t=t;const m=/^(.*?[.!?])\s+(\S.*)$/.exec(t);const esc=(x: string)=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   if(m)el.innerHTML=esc(m[1])+'<span class="more"> '+esc(m[2])+'</span>';else el.textContent=t;}
-function updDetails(){const b=document.getElementById('dtBtn');$('sheet').classList.toggle('full',details);if(!b)return;b.textContent=details?'less':'details';b.classList.toggle('hid',!$('sheet').querySelector('.up .more'));}
+function updDetails(){const b=document.getElementById('dtBtn');$('sheet').classList.toggle('full',details);if(!b)return;b.textContent=details?'less':'details';b.classList.toggle('hid',!$('sheet').querySelector('.up .more,.mst'));}
 $('sheet').addEventListener('click',e=>{if((e.target as HTMLElement).closest('.dt')){details=!details;updDetails();}});
 export function upRow(key: string){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
 export const shownUps=(ids: string[],k?: number)=>rowsShown(s,ids,k);
@@ -54,6 +54,9 @@ export function openRoom(id: string){picking=-1;swapped='';if(siteK(id)>=0)retur
   // what the player can do comes first; the room's numbers and what it is for follow the rows (the evals office's numbers
   // are what its sets are picked by, so they stay above them)
   let st='';
+  // each room opens on its own reading, in its own words and its gauge's colour: what the player came to see before the rows
+  if(['grading','servers','power','cooling','data'].includes(id))h+='<div class="rh '+id+'" id="rh"><div class="rhv" id="rhV"></div><div class="rhb"><i id="rhI"></i></div><div class="rhl" id="rhL"></div></div>';
+  if(id==='hall'&&s.machine)h+='<div class="rh hero" id="rh"><div class="rhv" id="mRS"></div><div class="rhl">its graders\' strength: '+Math.round((RSI.up-1)*100)+'% more every '+RSI.every+' seconds · strongest this era <b id="mRX"></b></div></div>';
   if(id==='grading')st+='<div class="m2"><div class="mb"><div class="l">runs in per second</div><div class="v" id="gQ"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="gJ"></div></div><div class="mb"><div class="l">unjudged per second</div><div class="v" id="gU"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="gF"></div></div></div><p class="mx" id="gS" style="font-size:12.5px;color:var(--dim)"></p>';
   if(id==='servers')st+='<div class="m2"><div class="mb"><div class="l">compute</div><div class="v" id="cC"></div></div><div class="mb"><div class="l">asked for</div><div class="v" id="cD"></div></div><div class="mb"><div class="l">power for racks</div><div class="v" id="cP"></div></div><div class="mb"><div class="l">engineer cover</div><div class="v" id="cE"></div></div></div>';
   if(id==='power')st+='<div class="m2"><div class="mb"><div class="l">MW used / made</div><div class="v" id="pP"></div></div><div class="mb"><div class="l">generators</div><div class="v" id="pG"></div></div></div>';
@@ -62,13 +65,12 @@ export function openRoom(id: string){picking=-1;swapped='';if(siteK(id)>=0)retur
     h+='<div class="sec keepLine" id="eS"></div><div class="evs">'+built(s).map(x=>keepRow(x.k)).join('')+'</div>';}
   if(id==='cooling')st+='<div class="m2"><div class="mb"><div class="l">water used / supplied</div><div class="v" id="wIO"></div></div><div class="mb"><div class="l">racks running cool</div><div class="v" id="wC"></div></div></div>';
   if(id==='hall'&&!s.machine)h+='<div class="auto"><div class="pbar"><i id="mP"></i></div><div class="meta"><span id="mT"></span><span>$'+fmt(MACHINE_COST)+'</span></div><button class="hbtn" id="mBtn"></button></div>';
-  if(id==='hall'&&s.machine)st+='<div class="m2"><div class="mb"><div class="l">its graders\' strength</div><div class="v" id="mRS"></div></div><div class="mb"><div class="l">strongest this era</div><div class="v" id="mRX"></div></div></div>';
   if(id==='office')h+='<button class="btn" id="benchBtn">'+(ui.open?'Hide':'Open')+' the grading bench</button><button class="btn q" id="notesBtn">Lab notes</button><button class="btn q" id="statsBtn">Stats</button><button class="btn q" id="helpBtn">How it works</button><button class="btn q" id="resetBtn">Reset all progress</button>';
   const ids=ROOMUPS[id]||[],done=ids.filter(i=>{const p=pastOf(i);return !!p&&complete(s,p);}),su=shownUps(ids).filter(i=>!done.includes(i));if(su.length||done.length)h+='<div class="sec">Upgrades'+DT+'</div>'+su.map(i=>upRow(keyOf(i))).join('');h+=moreLine(ids);
   // past the ending, purchases that would add under 1% fold into one quiet line instead of offering ×1 buys (founder brief 5)
   if(done.length)h+='<p class="done" id="upDone">Complete: '+done.map(i=>PAST_NAME[pastOf(i)!]).join(', ')+'. Capability keeps climbing on its own.</p>';
   if(id==='hall'&&s.machine){const lock=ids.filter(i=>BUY[i].era&&s.era<BUY[i].era).length;if(lock)h+='<p class="done">'+lock+' more unlock in later eras.</p>';}
-  h+=st+'<p class="about">'+D[id]+'</p>';
+  h+=(st?'<div class="mst">'+st+'</div>':'')+'<p class="about">'+D[id]+'</p>';
   show(h);updSheet(G);}
 const CREW: Record<Role, string>={runs:'on runs',grading:'grading',redteam:'red-teaming',evals:'writing evals',curating:'curating',mentoring:'mentoring'};
 /** Where a training room's researchers are now (they keep the room they were hired into; agents move them to other jobs). */
@@ -113,7 +115,13 @@ export function updSheet(G: Derived){if(!sheet)return;const can=new Set(sheet.ty
     if($('aBtn')&&x.auto<3){const A=AUTO[x.auto];$('aP').style.width=Math.min(100,toNum(x.T)/A.T*100)+'%';$('aT').textContent=fmt(x.T)+' / '+fmt(A.T);$<HTMLButtonElement>('aBtn').disabled=!can.has('aBtn');$('aBtn').textContent=autoLabel(k);}
     ['res','agents','desks'].forEach(id=>setUp(id,k));updDetails();updGrad(k,G,can.has('gBtn'));}
   if(sheet.type==='room'){const id=sheet.id!;(ROOMUPS[id]||[]).forEach(i=>setUp(i));updDetails();
-    if($('gJ')){$('gQ').textContent=fmt(G.genTotal);$('gJ').textContent=fmt(Math.min(G.J,G.genTotal));const u=Math.max(0,G.genTotal-G.J);$('gU').textContent=fmt(u);$('gU').style.color=u>0?'var(--bad)':'';$('gF').textContent=Math.round(G.f*100)+'%';
+    const head=(v: string,share: number,l: string,bad: boolean)=>{$('rhV').textContent=v;$('rhI').style.width=Math.round(Math.max(0,Math.min(1,share))*100)+'%';$('rhL').textContent=l;$('rh').classList.toggle('bad',bad);};
+    if($('gJ')){const j=judgedShare(G)*G.genTotal,u=Math.max(0,G.genTotal-j);head(fmt(j)+' of '+fmt(G.genTotal)+' runs judged',judgedShare(G),u>=.5?fmt(u)+' a second go unjudged and count for nothing':'every run is judged',u>=.5);}
+    if($('cC')){const a=asking(G),short=a>G.compute;head(fmt(a)+' of '+fmt(G.compute)+' compute in use',G.compute>0?a/G.compute:0,short?'asked for more than the racks give: agents and graders wait':fmt(G.compute-a)+' spare for agents and automated graders',short);}
+    if($('pP')){const short=G.eDemand>G.eSupply;head(fmt(G.eDemand)+' of '+fmt(G.eSupply)+' MW in use',G.eSupply>0?G.eDemand/G.eSupply:0,short?'short of power: racks slow down':fmt(G.eSupply-G.eDemand)+' MW spare',short);}
+    if($('wIO')){const short=G.wDemand>G.wSupply;head(fmt(G.wDemand)+' of '+fmt(G.wSupply)+' L/s in use',G.wSupply>0?G.wDemand/G.wSupply:0,short?'short of water: racks run hot and break':fmt(G.wSupply-G.wDemand)+' L/s spare',short);}
+    if($('dS')){const dry=G.dNeed>G.dSupply&&s.data<=0;head(pct(1-G.mess)+' of the data is clean',1-G.mess,dry?'out of data: training waits':fmt(s.data)+' TB stored · the messy rest teaches cheating',dry);}
+    if($('gJ')){$('gQ').textContent=fmt(G.genTotal);const j=judgedShare(G)*G.genTotal;$('gJ').textContent=fmt(j);const u=Math.max(0,G.genTotal-j);$('gU').textContent=fmt(u);$('gU').style.color=u>0?'var(--bad)':'';$('gF').textContent=Math.round(G.f*100)+'%';
       $('gS').textContent='Verifier: '+TIERS[s.tier].name+', judging strength '+fmt(TIERS[s.tier].s)+'. Stronger judging catches more cheats.'+(u>0?' Unjudged runs count for nothing: hire graders or deploy automated ones.':'');}
     if($('cC')){$('cC').textContent=fmt(G.compute);$('cD').textContent=fmt(asking(G));$('cP').textContent=Math.round(G.powerEff*100)+'%';$('cE').textContent=Math.round(G.engEff*100)+'%';}
     if($('pP')){$('pP').textContent=fmt(G.eDemand)+' / '+fmt(G.eSupply);$('pG').textContent=s.gens+'/'+cap.gens(s);}

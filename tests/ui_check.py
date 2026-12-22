@@ -1896,6 +1896,36 @@ async def hint_waits(browser, saves):
     return out
 
 
+async def room_heads(browser, saves):
+    """Pass 3: each working room opens on its own reading (a figure in words, a bar, what follows from it) before its
+    rows, the reading keeps its box while the lab runs, the grading office's figure is the header's, and the number
+    cards wait one tap away under "details"."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e30)}")
+    for room in ('grading', 'servers', 'power', 'cooling', 'data'):
+        if not await p.ev("(r)=>!!__g().s.rooms[r]||r==='grading'", room): continue
+        await p.ev("(r)=>{closeSheet();openRoom(r)}", room); await p.step(8)
+        q = "()=>{const b=e=>{if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)},h=document.getElementById('rh'),u=document.querySelector('#sheet .up'),m=document.querySelector('#sheet .mst'),d=document.getElementById('dtBtn');return {h:b(h),v:document.getElementById('rhV').textContent,l:document.getElementById('rhL').textContent,cut:['rhV','rhL'].filter(i=>{const e=document.getElementById(i);return e.scrollWidth>e.clientWidth+1}),up:b(u),m:m?m.getClientRects().length:-1,d:!!d&&getComputedStyle(d).visibility!=='hidden',full:document.getElementById('sheet').classList.contains('full')}}"
+        a = await p.ev(q)
+        if not a['h'] or not a['v'] or not a['l']: out.append(f'room heads: {room} opens without its reading ({a})'); continue
+        if a['cut']: out.append(f"room heads: {room}'s reading is cut ({a['v']!r} / {a['l']!r})")
+        if a['up'] and a['up'][1] < a['h'][1]: out.append(f"room heads: {room}'s rows come before its reading")
+        if a['up'] and a['up'][1] + a['up'][3] > 844: out.append(f"room heads: {room}'s first row is off the screen ({a['up']})")
+        if a['m'] >= 0 and not a['full'] and (a['m'] > 0 or not a['d']): out.append(f"room heads: {room}'s number cards should wait under a details button that shows (cards {a['m']}, button {a['d']})")
+        if room in ('power', 'cooling'):  # a buy changes the figure, never the box
+            await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled);if(b)b.click()}"); await p.step(20)
+            b = await p.ev(q)
+            if b['h'] != a['h']: out.append(f"room heads: {room}'s reading moved or resized on a buy ({a['h']} to {b['h']})")
+        if room == 'grading':
+            hud = await p.ev("()=>{const G=derive(__g().s);return Math.round(G.sd.reduce((a,d)=>a+(d?d.judged:0),0)/G.genTotal*100)}")
+            w = await p.ev("()=>Math.round(parseFloat(document.getElementById('rhI').style.width))")
+            if abs(hud - w) > 1: out.append(f"room heads: the grading office's bar says {w}% judged, the lab {hud}%")
+    await p.ctx.close()
+    print('ui room heads ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def row_details(browser, saves):
     """A buy row says what it does in one sentence, and the rest of its words are one tap away (the interface's pass 2):
     "details" shows them for every row, answers a 44 px tap, and stays as the player left it in the next sheet. On the
@@ -3216,7 +3246,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

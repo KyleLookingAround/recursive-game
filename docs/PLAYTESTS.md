@@ -788,3 +788,12 @@ After the coordinator's notes on pass 1. Stills: `playtests/img/ui-pass2-*.jpg`.
 - **The menu** opened on four paragraphs with its buttons under the fold. Buttons first, then "How it works", then Credits and Reset.
 - **Events.** The card is the one thing to press while it is up; only its label was quietened.
 - **Weak.** The result covers the foot of the next card for four seconds in the free bench of the first minutes.
+
+### The interface, pass 3: room by room (22 Dec 2026)
+
+Stills: `docs/playtests/img/ui-pass3-three.jpg` (Mazes, grading, the Machine), `ui-pass3-rooms.jpg` (grading, servers, archive, power, cooling).
+
+- **What was wrong.** Every room but the training rooms was one template: rows, then four grey number cards under the fold, then a paragraph. The grading office's cards said 12.3K of 265K runs judged while the header said 84%: the cards left out what looping rooms judge for themselves.
+- **What changed.** Each working room opens on its own reading under its name (`ui room heads`), and the cards moved under "details". The grading office's figures are now the header's. The Machine opens on one large figure. Every press answers (a lighter ground or dimmer words), and a card's value stays on one line.
+- **Leftovers of pass 2.** A hint waits while a sheet is read unless it is about that room (`ui hint waits`); a shortage whose advice names no room shows as a hint before the first automation.
+- **Weak.** A hint already up when a sheet opens still rides above it for its four seconds. The readings share one shape (figure, bar, line): different words and colours, not yet different pictures. The break room, your office, evals and trains were looked at and left. At minute 3 the next step can be a far buy ("expand Mazes, $720") while the server plot is about to open.
