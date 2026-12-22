@@ -421,3 +421,13 @@ The switch landed at parity: the same sim tables on seeds 1 to 3, the same golde
 - **Lab visuals session:** owns `src/ui/rooms.ts`, `src/ui/people.ts` and `src/ui/world.ts`, and checks with screenshots.
 - **Content session:** owns the task generators (new tasks, harder hacks) and lab-note and event writing.
 - **QA session:** owns `test.py`, the golden screens and `docs/PLAYTESTS.md`. Plays saved states and files findings there.
+
+## The interface's passes (22 Dec 2026): what is left
+
+From `docs/PLAYTESTS.md`, "The interface, pass 1" and "pass 2". Open, worst first:
+
+- A hint still sits over a reading sheet (the menu, the record, the notes): it should wait until the sheet closes.
+- In the free bench of the first minutes a result covers the foot of the next card for four seconds.
+- The next-step row falls back to short words ("→ server room") when the bank shows before the first room runs itself.
+- The note line's second row touches the top of the map by a pixel or two when no hint is up.
+- Pass 3 (each sheet of each room at start, middle and end) and pass 4 (icons, how numbers change, press states, empty states) are not done.
