@@ -21,8 +21,9 @@ import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawNames, drawWallTags, drawFittings, drawRoom, fitKey, mon, setFrameDt, stars } from './rooms.ts';
 import { drawLamps, drawLawn, drawTree } from './grounds.ts';
 import { cause, held, stepSupply } from './supply.ts';
-import { nameIn } from './theme.ts';
-import { buildingShadow, drawGroves, drawShell, drawSite, labBox } from './shell.ts';
+import { drawYards, yardKey } from './yards.ts';
+import { nameIn, nameUp } from './theme.ts';
+import { buildingShadow, drawShell, drawSite, labBox } from './shell.ts';
 import { backCount, drawBackdrop, drawStill, inView, setStillView } from './still.ts';
 import { startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
@@ -57,7 +58,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
   // trees (they sway a little)
   TREES.forEach((t,i)=>inView(t.x*TS,t.y*TS,t.r*TS*2)&&drawTree(c,t.x*TS,t.y*TS,t.r*TS,i,Math.sin(now/1400+i)*1.2,n>.5));
-  drawGroves(c,id=>shownNow.has(id),i=>Math.sin(now/1400+i)*1.2,n>.5,inView);
+  drawYards(c,id=>shownNow.has(id),i=>Math.sin(now/1400+i)*1.2,n>.5,inView);
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21+(i%2)*1.1)*TS-4,py=(1+((i/2)|0)*1.2)*TS;if(py>30*TS)break;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
@@ -205,7 +206,7 @@ let keep: string | null=null;
    growth 1, again only when the set of rooms changes). */
 let kmaxKey='',kmax=Infinity;
 function labelMax(V: Visible[]){const key=V.map(v=>v.id+(v.site?'*':'')).join()+document.fonts.status;if(key===kmaxKey)return kmax;kmaxKey=key;kmax=Infinity;
-  const c=lx;c.save();for(const v of V){const W=LAY[v.id].w*TS-8-nameIn(v.id);c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
+  const c=lx;c.save();for(const v of V){const W=LAY[v.id].w*TS-8-2*nameIn(v.id);c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
     kmax=Math.min(kmax,W/c.measureText(v.site?'+ '+roomName(v.id):roomName(v.id).toLowerCase()).width);}c.restore();return kmax;}
 /* A label is drawn only in the free part of the window, where no overlay cuts it: not across the band of the note
    line's edge, nor the map bar's fade, nor the bench's edge (the auto camera keeps names
@@ -222,7 +223,7 @@ LABEL.clear=(y0: number,y1: number)=>{if(!lz.on)return true;const f=free,p0=(y0-
 function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number){const f=free;
   const inFree=(id: string,y: number)=>{const r=LAY[id];return r.y*TS>=y&&((r.y+r.h)*TS-y)*ts+f.top<=f.bottom;};
   const ok=(y: number,ks: string[],whole: boolean)=>{
-    const lk=LABEL.k;for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11*lk:(r.y+r.h)*TS-1,z=(v.site?22:11)*lk,p1=(e-y)*ts+f.top,p0=p1-z*ts;
+    const lk=LABEL.k;for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11*lk:(r.y+r.h)*TS-1-nameUp(v.id),z=(v.site?22:11)*lk,p1=(e-y)*ts+f.top,p0=p1-z*ts;
       if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar||p0<0&&p1>0)return false; // nor across the window's top edge, half under the HUD
       if(whole&&((r.y+r.h)*TS-y)*ts+f.top>f.note-4&&(r.y*TS-y)*ts+f.top<f.top)return false;}
     for(const k of ks)if(!inFree(k,y))return false;return true;};
@@ -362,7 +363,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(railSpy){const B=labBox();shellAt=onCanvas(c,B.x,B.y,B.w,B.h);} // for the no-train-inside check
   const night=nightness(),dusk=Math.round(night*.66*40),B=labBox();buildingShadow(c,B.x,B.y,B.w,B.h);
   {const soon=(v: Visible)=>siteWait(v.id)>0,ready=(v: Visible)=>v.site&&!soon(v)&&s.c.gte(siteCost(v.id));
-    drawBackdrop(c,{x:B.x-2,y:B.y-2,w:B.w+4,h:B.h+4},CW+'x'+CH+' '+SHELL.y0+','+SHELL.y1+','+SHELL.x1+' '+dusk+V.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id))).join(),c=>{drawShell(c,id=>VA.some(v=>v.id===id));
+    drawBackdrop(c,{x:B.x-2,y:B.y-2,w:B.w+4,h:B.h+4},CW+'x'+CH+' '+SHELL.y0+','+SHELL.y1+','+SHELL.x1+yardKey()+' '+dusk+V.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id))).join(),c=>{drawShell(c,id=>VA.some(v=>v.id===id));
       if(dusk){c.fillStyle=alpha('void',dusk/40);c.fillRect(B.x,B.y,B.w,B.h);} // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
       for(const v of V)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);drawFittings(c,v.id);}});}
   // utility lines: power and water to the server room
@@ -379,7 +380,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawWallTags(c,VA);drawNames(c,VA);drawGradFx(c);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
-    for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
+    for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk-nameUp(v.id),W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
   drawRain(c,G,dt,CW,CH,{x:zx,y:zy,s:zs},view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
   // the lab shows only in its window: above it, under the HUD and the note line's solid backing, the map is blanked

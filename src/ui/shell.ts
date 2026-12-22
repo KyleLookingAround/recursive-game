@@ -2,8 +2,8 @@
 // where rooms may stand later, and the plots for sale.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, SHELL, SPINE, TS, indoors, outside } from './layout.ts';
-import { drawTree, grove, lawnFill } from './grounds.ts';
+import { LAY, SHELL, SPINE, TS } from './layout.ts';
+import { drawCourts } from './yards.ts';
 import { alpha, hash } from './paint.ts';
 import { LIGHT, outline } from './theme.ts';
 
@@ -21,21 +21,11 @@ export function buildingShadow(c: Ctx, x: number, y: number, w: number, h: numbe
   c.strokeStyle = alpha('void', .16); for (let i = 4; i > 0; i--) { c.lineWidth = i * 3; c.strokeRect(x, y + 3, w, h + 4); }
   c.fillStyle = COL.wallFoot; c.fillRect(x - 1.5, y + h, w + 3, 6);
 }
-/** Open ground inside a building, where a room may stand later: a courtyard, lawn in a paved edge, with its trees. (x, y, w, h) in world px. */
-export function court(c: Ctx, x: number, y: number, w: number, h: number) {
-  const m = 5; c.fillStyle = COL.wallFoot; c.beginPath(); c.roundRect(x + m - 2.5, y + m - 2.5, w - 2 * m + 5, h - 2 * m + 5, 9); c.fill();
-  c.beginPath(); c.roundRect(x + m, y + m, w - 2 * m, h - 2 * m, 7); lawnFill(c); c.strokeStyle = alpha('steel', .28); c.lineWidth = 1; c.stroke();
-}
 /** The lab building and the courtyards in it. `shown`: whether a plot is drawn as a room or a site. */
 export function drawShell(c: Ctx, shown: (id: string) => boolean) {
   const B = labBox(); building(c, B.x, B.y, B.w, B.h);
-  for (const id in LAY) { if (shown(id) || outside(id) || !indoors(id)) continue; const r = LAY[id], y1 = Math.min(r.y + r.h, SHELL.y1 - .5); court(c, r.x * TS, r.y * TS, r.w * TS, (y1 - r.y) * TS);
-    grove(id, (x, y, R, sd) => { if (y + R < y1 - .3) drawTree(c, x * TS, y * TS, R * TS, sd, 0, false); }); }
+  drawCourts(c, shown);
   const ex = SPINE[0] * TS; c.fillStyle = COL.corridor; c.fillRect(ex - 7, B.y - 2, 14, 5); c.fillStyle = alpha('lamp', .16); c.fillRect(ex - 7, B.y - 2, 14, 8); // the front door, open and lit
-}
-/** The trees on the ground the building hasn't reached yet; they make way when a plot opens there. */
-export function drawGroves(c: Ctx, shown: (id: string) => boolean, sway: (i: number) => number, night: boolean, seen: (x: number, y: number, r: number) => boolean) {
-  for (const id in LAY) { if (outside(id) || shown(id) || indoors(id)) continue; grove(id, (x, y, R, sd) => { if (seen(x * TS, y * TS, R * TS * 2)) drawTree(c, x * TS, y * TS, R * TS, sd, sway(sd), night); }); }
 }
 /** A plot that can be built: its outline in chalk over a faint blueprint, orange once you can pay. `soon`: a plot that
    opens later, its drawing in grey, with nothing to buy yet. */

@@ -16,7 +16,7 @@ export const SPINE=[-.75,18.75];
 export const SEAM=12;
 /** The plan's last rows (tiles): Act IV's second row is kept free under Games' (docs/ART.md), so the campus stands clear
    of it from the start and no plot ever moves for it. */
-const PLAN_Y1=42.4;
+const PLAN_Y1=45;
 /** The lowest plot's bottom edge (tiles), counting the row kept free. Everything south of the lab (the campus, the lanes,
    the dishes) is placed from it, DROP tiles below where it sat with six rows of rooms. */
 export const LAB_Y1=Math.max(PLAN_Y1,...Object.values(LAY).map(r=>r.y+r.h));
@@ -48,7 +48,7 @@ export const SHELL={x0:SPINE[0]-.45,y0:0,x1:0,y1:0};
 export function growShell(V: Visible[]){let y0=1e9,y1=-1e9,x1=0;for(const v of V){if(outside(v.id))continue;const r=LAY[v.id];y0=Math.min(y0,r.y);y1=Math.max(y1,r.door==='top'?r.y+r.h+.45:r.y+r.h+1);x1=Math.max(x1,r.x+r.w);}
   if(y0>1e8)return;SHELL.y0=y0<2?-1.1:y0-.8;SHELL.y1=y1;SHELL.x1=x1>SEAM+.01?SPINE[1]+.45:SEAM+.5;}
 /** Whether a plot's ground is inside the building now. */
-export const indoors=(id: string)=>{const r=LAY[id];return r.x+r.w<=SHELL.x1+.01&&r.y>=SHELL.y0&&r.y<SHELL.y1;};
+export const indoors=(id: string)=>{const r=LAY[id];return r.x<SHELL.x1-2&&r.y>=SHELL.y0&&r.y<SHELL.y1-1;};
 
 /* ---- spots inside rooms ---- */
 /** Tiles between `n` places in a row that starts `a` in from the west wall and stops `b` short of the east one, at most `max`. */

@@ -24,7 +24,7 @@ export type Corner = 'tl' | 'tr' | 'br' | 'bl';
 export interface Look { floor: Floor; a: Colour; b: Colour; corners?: Partial<Record<Corner, number>>; round?: boolean }
 const LOOKS: Record<string, Look> = {
   office: { floor: 'boards', a: 'floorOffice', b: 'floorOffice2', corners: { tl: .8, br: .9 }, round: true },
-  lounge: { floor: 'carpet', a: 'floorLounge', b: 'floorLounge2', corners: { tl: 1, tr: 1, br: 1 }, round: true },
+  lounge: { floor: 'carpet', a: 'floorLounge', b: 'floorLounge2', corners: { tl: 1, tr: 1 }, round: true },
   break: { floor: 'checker', a: 'floorBreak', b: 'floorBreak2', corners: { tr: 1.7, br: 1.7 }, round: true },
   servers: { floor: 'raised', a: 'floorServers', b: 'floorServers2', corners: { tl: .6, tr: .6 } },
   power: { floor: 'concrete', a: 'floorPower', b: 'floorPower2' },
@@ -34,9 +34,9 @@ const LOOKS: Record<string, Look> = {
   evals: { floor: 'slate', a: 'coal', b: 'coal2' },
   hall: { floor: 'rings', a: 'floorHall', b: 'floorHall2', corners: { tl: 1.7, tr: 1.7, br: 1.7, bl: 1.7 } },
 };
-/* Training rooms by act: Act I's are plain boxes, Act II's lose one back corner, Act III's both, and from Act IV on they
-   are rounded, so the age of the lab shows in its plan. */
-const LAB = (act: number): Look => ({ floor: 'lab', a: 'floor', b: 'floor2', corners: act < 2 ? undefined : act < 3 ? { tl: .5 } : { tl: .5, tr: .5 }, round: act > 3 });
+/* Training rooms by act: Act I's are plain boxes, Act II's lose a back corner, Act III's a front one too, and from Act IV
+   on they are rounded, so the age of the lab shows in its plan. The north-east corner always stays square (markAt). */
+const LAB = (act: number): Look => ({ floor: 'lab', a: 'floor', b: 'floor2', corners: act < 2 ? undefined : act < 3 ? { tl: .5 } : act < 4 ? { tl: .5, br: .5 } : { tl: .55, br: .5 }, round: act > 3 });
 const looks: Record<string, Look> = {};
 export const lookOf = (id: string): Look => LOOKS[id] || (looks[id] ||= LAB(siteK(id) >= 0 ? roomAct(siteK(id)) : 1));
 /** The task a training room's floor is inlaid with ('' for any other room). */
@@ -44,8 +44,15 @@ export const inlayOf = (id: string) => { const k = siteK(id); return k >= 0 ? RO
 
 /** A door's half width (world px). */
 export const DOOR = 10;
-/** How far in from the west wall a room's name starts (world px): past a corner cut off the south-west. */
-export const nameIn = (id: string) => (lookOf(id).corners?.bl || 0) * TS * .72;
+/** Where a room's name sits in its south-west corner, in world px from it: raised above a cut corner, and in from the
+   wall by what is left of the cut there, so the name stays inside the outline. */
+export const nameUp = (id: string) => (lookOf(id).corners?.bl || 0) * TS * .72;
+export const nameIn = (id: string) => (lookOf(id).corners?.bl || 0) * TS * .3;
+/** A clear spot in a room's north-east corner (world px), on the back wall, for a mark no bigger than 3 px across the
+   middle: nothing else is drawn there. */
+export function markAt(id: string): { x: number; y: number } {
+  const r = LAY[id], L = lookOf(id), t = (L.corners?.tr || 0) * TS, d = 5 + t * (L.round ? .3 : .5); return { x: (r.x + r.w) * TS - d, y: r.y * TS + d };
+}
 /** Traces a room's outline in world px, moved by (ox, oy). `gap`: from one side of the door round to the other (to
    stroke the walls); else the closed shape (to fill or clip). The caller begins the path. Everything that draws, lights
    or shades a room goes through here; its plot stays a rectangle, so taps, doors and paths don't care. */

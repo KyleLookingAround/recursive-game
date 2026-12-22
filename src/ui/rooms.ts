@@ -18,7 +18,7 @@ import { socketsOf } from './sockets.ts';
 import { drawSite } from './shell.ts';
 import { drawStill } from './still.ts';
 import { SHOWN, cause, held } from './supply.ts';
-import { DOOR, nameIn, outline } from './theme.ts';
+import { DOOR, nameIn, nameUp, outline } from './theme.ts';
 import { BAD, CR, DIM, MU, OR, OR2, cosmetic, s, sd } from './state.ts';
 import { TASKS, genTask } from './tasks/index.ts';
 import { SCREENS, addScreen } from './screens.ts';
@@ -44,7 +44,7 @@ export function wall(c: Ctx,id: string,lit: boolean){if(outside(id))drawStill(c,
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
-  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS+nameIn(v.id),Y=r.y*TS,H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
+  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS+nameIn(v.id),Y=r.y*TS-nameUp(v.id),H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
     c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);
     if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);

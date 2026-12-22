@@ -16,7 +16,8 @@ import { FONT, alpha } from './paint.ts';
 import { act, go, goHome, idle, newPerson, people, pop, routeTo, setPeople } from './people.ts';
 import type { Person } from './people.ts';
 import { desk, mon } from './rooms.ts';
-import { building, buildingShadow, court } from './shell.ts';
+import { building, buildingShadow } from './shell.ts';
+import { court } from './yards.ts';
 import { s } from './state.ts';
 import { inView } from './still.ts';
 
@@ -34,7 +35,7 @@ export function drawNorth(c: Ctx) {
   const X0 = NORTH.x0 * TS, X1 = NORTH.x1 * TS, Y0 = NORTH.y0 * TS, Y1 = NORTH.y1 * TS;
   const open = isBuilt('evals') || siteAvail('evals'); // lawn until the evals office can be built, then the whole building at once
   if (open && inView((X0 + X1) / 2, (Y0 + Y1) / 2, (X1 - X0) / 2)) { // the same walls, floor and front as the lab's (shell.ts)
-    buildingShadow(c, X0, Y0, X1 - X0, Y1 - Y0); building(c, X0, Y0, X1 - X0, Y1 - Y0); for (const r of RESERVED) court(c, r.x * TS, r.y * TS, r.w * TS, r.h * TS);
+    buildingShadow(c, X0, Y0, X1 - X0, Y1 - Y0); building(c, X0, Y0, X1 - X0, Y1 - Y0); for (const r of RESERVED) court(c, r.x * TS, r.y * TS, r.w * TS, r.h * TS, r.w * 10 | 0);
     const x = SPINE[0] * TS; c.fillStyle = COL.corridor; c.fillRect(x - 7, Y1 - 3, 14, 9); c.fillStyle = alpha('lamp', .16); c.fillRect(x - 7, Y1 - 5, 14, 11); // the door, facing the crossing, open and lit
   }
   // the crossing: zebra stripes over the road on the entrance path's line, and the pavement on the far side

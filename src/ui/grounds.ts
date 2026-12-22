@@ -1,7 +1,7 @@
 // The grounds round the lab: the lawn (one mown, tufted tile repeated), the trees, and the lamps that come on at dusk.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { DROP, LAB_Y1, LAY, SHELL, SPINE, TS } from './layout.ts';
+import { DROP, LAB_Y1, SHELL, SPINE, TS } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 import { inView } from './still.ts';
 
@@ -22,11 +22,6 @@ export function drawLawn(c: Ctx, x: number, y: number, w: number, h: number, nig
 
 /** Fills the current path with lawn (a courtyard inside the building). */
 export function lawnFill(c: Ctx) { c.fillStyle = tiles[0] || (tiles[0] = lawnTile(c, false)); c.fill(); }
-/** The trees that stand on a plot until it opens: a few, never the same twice. (x, y, w, h) in tiles; calls f(x, y, r, seed). */
-export function grove(id: string, f: (x: number, y: number, r: number, seed: number) => void) {
-  const p = LAY[id], n = Math.max(2, Math.round(p.w * p.h / 11)), sd = Math.round(p.x * 7 + p.y * 13);
-  for (let i = 0; i < n; i++) f(p.x + .9 + (p.w - 1.8) * ((i + .5) / n * .8 + .2 * hash(sd + i * 3)), p.y + .9 + (p.h - 1.8) * hash(sd + i * 3 + 1), .42 + .4 * hash(sd + i * 3 + 2), sd + i);
-}
 /** One tree from above: a shadow on the lawn, a dark skirt, the crown in clumps, and light on its upper left. sw: its sway (px). */
 export function drawTree(c: Ctx, x: number, y: number, r: number, seed: number, sw: number, night: boolean) {
   c.fillStyle = alpha('void', .4); c.beginPath(); c.ellipse(x + r * .25, y + r * .4, r * 1.05, r * .8, 0, 0, 7); c.fill();

@@ -4,7 +4,7 @@ import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, SPINE, TS, doorOf, siteId, siteK, spotsOf } from './layout.ts';
+import { LAY, SPINE, TS, doorOf, indoors, siteId, siteK, spotsOf } from './layout.ts';
 import { isIn } from './lights.ts';
 import { rackX, rackY } from './racks.ts';
 import { mon } from './rooms.ts';
@@ -131,8 +131,10 @@ export function dispatch(dt: number,G: Derived){lastG=G;
   if(s.experts&&s.rooms.lounge){goldAcc+=Math.min(.25,.04*s.experts)*dt;if(goldAcc>=1){goldAcc=0;const e=idle('expert');const tgt=s.rooms.hall?'hall':'grading';const r=LAY[tgt];if(e){const tx=r.x+r.w/2,ty=r.y+(tgt==='hall'?r.h/2+1.2:2);go(e,tgt,tx+(CR()-.5),ty,'gold',()=>act(e,1.5,null,()=>{pop(tx,ty-.8,'+grounding',COL.gold);goHome(e);}));}}}
   // tired people take a coffee break; after a crunch or passed cheats (worn(), the rules' fatigue) researchers tire twenty times as fast and sit longer
   const w=worn();
-  people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;const wr=w&&p.role==='res';p.energy-=dt/(110+((p.spot*37)%60))*(wr?20:1);if(p.energy>.15||!s.rooms.break)return;
-    const sp=spotsOf('break'),t=cpick(sp);go(p,'break',t[0]+(CR()-.5)*.4,t[1]+(CR()-.5)*.3,null,()=>act(p,(wr?20:8)+CR()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
+  people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;const wr=w&&p.role==='res';p.energy-=dt/(110+((p.spot*37)%60))*(wr?20:1);if(p.energy>.15)return;const yard=!s.rooms.break;if(yard&&(!indoors('break')||s.rv.site_break)){p.energy=.15;return;} // no break room yet: the bench in its courtyard, once the building reaches it
+    const sp=yard?BENCH_SPOTS():spotsOf('break'),t=cpick(sp);go(p,'break',t[0]+(CR()-.5)*.4,t[1]+(CR()-.5)*.3,null,()=>act(p,(wr?20:8)+CR()*6,yard?null:'coffee',()=>{p.energy=1;goHome(p);}));});}
+/** The seats on the courtyard benches where the break room will stand (yards.ts). */
+const BENCH_SPOTS=(): Pt[]=>{const r=LAY.break,x=r.x+r.w/2,y=r.y+r.h/2+.15;return[[x-1.1,y],[x-.45,y],[x+.45,y],[x+1.1,y]];};
 /** Researchers are worn out (the rules' fatigue: after a crunch, or after chasing passed cheats): they walk slower and rest in the break room. */
 export function worn(){return s.crunch<=0&&(s.tired||0)>0;}
 /** A run cart from room k reached the grading office: show its verdict, as a researcher's paper would. */
