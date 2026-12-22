@@ -122,7 +122,7 @@ export function siteLabel(id: string){const cst=siteCost(id);
 let picking=-1,swapped='';
 const keepRow=(k: number)=>'<button class="up" id="kp_'+k+'" data-keep="'+k+'"><div class="l"><div class="t" id="kt_'+k+'"></div><div class="ds" id="kd_'+k+'"></div></div><div class="c" id="kc_'+k+'"></div></button>';
 /** Open the office's sheet with room k's set already picked: the graduation row's way in when a leaked set holds it back. */
-function openKeep(k: number){openRoom('evals');picking=k;updSheet(derive(s));$('eS').scrollIntoView({block:'start'});}
+function openKeep(k: number){openRoom('evals');picking=k;updSheet(derive(s));}
 function tapSet(k: number){if(picking===k)picking=-1;else if(picking<0||kept(s,picking)===kept(s,k)){picking=k;swapped='';}
   else{const into=kept(s,k)?picking:k,out=kept(s,k)?k:picking;if(swapKept(s,into,out)){swapped=TK[into].name+' is kept now. '+TK[out].name+' starts to leak.';buzz([15,25]);}picking=-1;}
   updSheet(derive(s));}
