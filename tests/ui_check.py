@@ -1412,7 +1412,7 @@ async def messy(browser, saves):
     if after['share'] > deal['share'] - 0.08: out.append(f"messy: {after['share']:.0%} of the cards cheat after three curators, {deal['share']:.0%} before")
     lines = await p.ev("""()=>{const q=document.getElementById('bq'),n=__benchNews();return n.map(t=>{q.innerHTML='Swipe each run: right if real, left if it cheats.<div class="bnews"></div>';
       const e=q.lastChild;e.textContent=t;return [t,e.scrollWidth<=e.clientWidth&&q.scrollHeight<=q.clientHeight]})}""")
-    if len(lines) < 10: out.append(f'messy: only {len(lines)} lines to measure')
+    if len(lines) != 9: out.append(f'messy: {len(lines)} lines to measure, not the first and four for each of the two causes')
     out += [f'messy: the line {t!r} does not fit' for t, ok in lines if not ok]
     await p.ctx.close()
     print(f"ui messy     {deal['share']:.0%} of cards cheat in a mess, {after['share']:.0%} once sorted " + ('ok' if not out else f'FAIL ({len(out)})'))
