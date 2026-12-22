@@ -146,7 +146,7 @@ function stepLooks(dt: number,V: Visible[]){const cur=lookAt();let n=0;for(const
    own show and keeps the camera still. Data halls are on the campus, not in the lab. */
 const TOAST_ROOM: [RegExp, string][]=[[/grading office|grader|grading/i,'grading'],[/server room|server rack|\brack|compute|GPU/i,'servers'],
   [/data archive|dataset|curator|\bdata\b/i,'data'],[/power room|generator|energy/i,'power'],[/cooling plant|chiller|overheat|\bwater\b/i,'cooling'],
-  [/break room/i,'break'],[/expert lounge|domain expert/i,'lounge'],[/machine hall/i,'hall']];
+  [/break room/i,'break'],[/\blounge\b/i,'lounge'],[/machine hall/i,'hall']];
 let toastText='',toastId: string | null=null;
 function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(!isHint(m))return null;
   if(subOpen()){toastText=m;toastId=null;return null;} // a hint that shows while the sub-lab is zoomed is news only: it neither moves the camera nor takes taps
@@ -158,7 +158,7 @@ function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('sh
    toast has gone, so "Install a chiller in the cooling plant" never points under the bench (Round 6 finding 1). It
    takes hold after the toast's own time and lets go a few seconds after the shortage ends, so a flicker never jerks
    the camera. The fit button's pages (below) win over it: the player asked to see the rest. */
-const SHORT_ROOM: Record<string, string>={data:'data',collapse:'data',energy:'power',water:'cooling',compute:'servers',judge:'grading'};
+const SHORT_ROOM: Record<string, string>={data:'data',energy:'power',water:'cooling',compute:'servers',judge:'grading'};
 let pinKind: string | null=null,pinAge=0,pinGone=0;
 /** Seconds a shortage lasts before the camera keeps its room in view (about a hint toast's time). */
 const PIN_AFTER=4;

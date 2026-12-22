@@ -70,12 +70,12 @@ const gte = opt(num); // a trigger with no comparison is true once the thing has
 const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   start: {}, roundsGraded: { gte }, benchRounds: { gte }, handGraded: { gte },
   benchCatch: { gte, room: opt(training), roundsGte: opt(int) }, money: { gte },
-  hired: { staff: req(lit('res', 'graders', 'engineers', 'curators', 'experts')), gte },
+  hired: { staff: req(lit('res', 'graders', 'engineers', 'curators')), gte },
   roomBuilt: { room: req(other) }, trainingRoomBuilt: { room: req(training) }, trainingRooms: { gte },
   roomsAtTier: { tier: req(lit(1, 2, 3)), gte }, roomLevel: { room: req(room), gte }, roomLoop: { room: req(training), gte }, roomGraduated: { room: opt(training) },
   buildingOpened: { building: req(str) }, act: { gte }, audits: { gte }, fakeShare: { gt: opt(num) }, tired: {}, honesty: { gte: opt(num) }, passRate: { gt: opt(num) },
-  shortage: { res: req(lit('power', 'water', 'data')) }, crawlers: { gte }, collapse: { gt: opt(num) },
-  generators: { gte }, chillers: { gte }, fullComputeNoChiller: { gte }, loopNoCollapse: { gte },
+  shortage: { res: req(lit('power', 'water', 'data')) }, crawlers: { gte },
+  generators: { gte }, chillers: { gte }, fullComputeNoChiller: { gte },
   heldOutLeak: { gte }, heldOutRefreshed: { gte }, interpStudies: { gte },
   flops: { passes: req(lit('alexnet', 'gpt3', 'frontier', 'beyond')) }, regulatorLine: {},
   eventChosen: { event: req(str), choice: req(int) }, machine: {}, era: { gte },
@@ -146,7 +146,7 @@ const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
   graders: { perRoom: req(num) },
   labels: { perRoom: opt(num), room: opt(either(lit('event'), room)), add: opt(num), min: opt(num) },
   fake: { room: effRoom, shareOfProgress: req(num) }, progress: { room: effRoom, mul: req(num) },
-  grounding: { add: req(num), perExpert: opt(num) }, data: { supplySec: req(num) }, tanker: { sec: req(num) },
+  data: { supplySec: req(num) }, tanker: { sec: req(num) },
   heldOut: { room: effRoom, refresh: opt(bool), leak: opt(num) },
   buff: {
     stat: req(lit('compute', 'pressure', 'judging', 'humanJudging', 'humanAccuracy', 'mainsWater', 'cooling')),
@@ -188,7 +188,7 @@ const plot = obj<Plot>({ x: req(num), y: req(num), w: req(num), h: req(num), doo
 const loopN = opt(num);
 const roomLoop = obj<RoomLoop>({
   self: loopN, press: loopN, judge: loopN, data: loopN, agent: loopN, learn: loopN, dataSave: loopN, dataSaveMax: loopN,
-  compute: loopN, agentCompute: loopN, mw: loopN, water: loopN, ground: loopN,
+  compute: loopN, agentCompute: loopN, mw: loopN, water: loopN,
 });
 const roomGrad = obj<RoomGrad>({
   kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),
@@ -285,7 +285,7 @@ export function crossCheck(c: Content): string[] {
 
   for (const e of c.events.events) {
     const at = 'events ' + e.id;
-    if (e.choices.length < 1 || e.choices.length > 2) out.push(`${at}: needs one or two choices`);
+    if (e.choices.length !== 2) out.push(`${at}: needs two choices (a card that asks nothing is not an event)`);
     if (e.default < 0 || e.default >= e.choices.length) out.push(`${at}: default ${e.default} is not a choice`);
     triggerRefs(at, e.when);
     e.choices.forEach((ch, i) => {

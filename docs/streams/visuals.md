@@ -269,16 +269,15 @@ of the campus, seen by panning. Do not bring trains into the lab view.
 - **The graduate row** (`gradRow`/`updGrad` in `panels.ts`): a looping room's sheet (Loop automated) has a
   "Graduation" row under the loop line, in the upgrade rows' style: "Graduate: {what}", the price on the right, and
   what it gives once the room is ready. While it can't be pressed it says the rules' `why` in plain words, in the dim
-  colour (depth, honesty, calm minutes, "only one room graduates before the Machine"); ready but short of money, the
+  colour (depth, honesty, "only one room graduates before the Machine"); ready but short of money, the
   price reads "needs $X". Once graduated: "Graduated: {what}" and where it went. The row has a fixed height (116 px,
   the longest text with a two-line title), so the sheet never moves as its text changes; rooms that do not loop yet
   show no row (it would only say so, in the first hour). Pressing it calls `graduate(s, k)` and closes the sheet so
   the player sees the map.
 - `ui_check` (`ui grad row`): on the 200 minute save a looping room's row says its `why` (depth), then, at full depth
-  with a collapse just now, the calm-minutes `why`; once calm it offers the price and what it gives, and neither the
+  with another room gone first, that `why`; without it, it offers the price and what it gives, and neither the
   row nor any watched box (sheet header included) moves; pressing it graduates the room and the row then says so.
-  Test hooks: `__gradReady(k, calm)` makes room k ready (built, looping, depth 10, calm unless `calm` is false, able
-  to pay), `__gradInfo(k)` reads `graduation(s)[k]`.
+  Test hooks: `__gradReady(k)` makes room k ready (built, looping, depth 10, able to pay), `__gradInfo(k)` reads `graduation(s)[k]`.
   Shots: `sketches/shots/grad-row-why.png`, `grad-row-ready.png`.
 - **What graduated, on the map** (`src/ui/graduation.ts`): each room's thing has a plot reserved from the start
   (`GPLOT`), outside the fitted lab or on something already drawn, so the auto camera and every box stay put:

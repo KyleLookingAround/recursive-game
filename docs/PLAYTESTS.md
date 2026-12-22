@@ -716,12 +716,15 @@ Once the archive stood, unsorted free data counted as fake progress, and the cas
 
 ![The messy start at 5:06, and the first curator at 12:12](playtests/img/messy-start.png)
 
-### The cuts: two old bugs, then Crunch (22 Dec 2026)
+### The cuts (22 Dec 2026)
 
 - **A new lab begins with the bench open.** Starting over, or beginning a new universe, with the bench closed gave a lab with no bench and no button for it until three cards were graded. A closed bench now always has its button. Guard: `new_lab` in `tests/ui_check.py`, which fails on the build before.
 - **A loaded lab shows its own racks.** A save loaded over another kept the old racks' GPU generation until the next GPU buy. Guard: `load_over`, the same.
 - **Crunch is gone** (`docs/founder/CUTS.md`, 1): the button, its two lines on the record and in Stats, two notes, two hints, its audits, its own share of the tiredness, a balance scenario and a choice. Tiredness from passed cheats stays as it was. The sims' cheater now passes every card for a minute each visit, and still ends fooled.
 - Looked at 6, 45, 90 and 200 minutes beside the build before: every box is where it was and only the button is missing. The bank keeps its place on the right of its row, so before any time is banked that row is empty.
+- **Two event cards that asked nothing are gone** (4): the spare GPUs and the expert council, one button each. Every card now has two answers, and the content checker refuses one that hasn't. The other eight keep their order; pacing can't move, as the sims meet no cards.
+- **Domain experts and grounding are gone** (2): the chip, the hire, the Machine sheet's three tiles, the bench's extra pay after the Machine, the couriers with gold, and the two jobs that only paid grounding (reading the model, watching the Machine). The header keeps the word "capability" after the Machine, and the compute gauge its full tap area. The lounge stays, and staff on a break now sit in its armchairs, which fill at times on the 200 minute lab, where only experts sat before (`lounge` in `tests/ui_check.py`). Protein folding had to be given something in its place: better judging.
+- **Model collapse is gone** (3): two tiles in the data archive, a hint, two notes, a record nobody could earn yet, and the ten calm minutes before a graduation. It had never happened: every test save, to 600 minutes, still had "last collapsed" at zero. Drawing's studio is now a plain gift: every room needs 30% less real data. The field note on the Nature study stays, since it is true.
 
 ### The bench as an event (22 Dec 2026)
 
@@ -742,6 +745,16 @@ What three right calls were worth, and are now (casual, seed 1):
 
 **Fewer cards.** A casual player sees about 220 cards in a game, where it was about 1,300. So a new late room's cards now come almost at once (`CARDS.weight` 100, was 6) until it has shown ten, and the cheats not met yet come first (`metAlready()`). Even so it is thinner: before the Machine a casual player meets two to four of Games' four cheats, where it met them all, and Code repair's four usually once, not twice. The two checks that counted cards now ask for that.
 
-**Weak.** With three rooms, one round in nine is three cards from the same room. An event card can cover the bench as a round arrives (it waits). Money doesn't rise with the boost, only learning. At 30 s a round, a player who grades every one has hardly time to look at the lab.
+**Weak.** Money doesn't rise with the boost, only learning. At 30 s a round, a player who grades every one has hardly time to look at the lab.
 
 ![A round waiting, three right, the wait, and the bench closed, at 100 minutes](playtests/img/bench-rounds.png)
+
+**After the founder's review** (`docs/founder/reviews/2026-12-22-1500.md`: "the round itself is right", with four fixes). The prize outlasts the wait: 40 seconds of ×1.5 a right call, up to 5 minutes, counted down beside the big number (the table above is from before; a round of three right is now 120 seconds of it, whatever the wait). The record is red only when it is earned, and says why. Event cards and rounds take turns. A round takes at most two cards from one room.
+
+Found on the way:
+
+- Opening or closing the bench painted one black frame over the map: the canvas was resized to the size it already had, which clears it. It now resizes only when its size changes.
+- "lab ×1.5" could not be read on the campus: small orange words over lit floors. It now stands on a dark tag, over your office or whatever is in view.
+- GPU kernels printed its own answer: only cheating kernels were faster than a certain speed. The two ranges overlap now, so the fault has to be seen.
+- Once Games looped, its first cards could only show one of its four cheats, the loop's own. With fewer cards, a player never met the crash before the Machine. A cheat already met now gives way to the others.
+- A third card only from rooms the player had settled in was tried, and dropped: Games and Code repair then showed too few of their cheats.

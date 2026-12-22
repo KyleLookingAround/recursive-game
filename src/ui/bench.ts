@@ -73,7 +73,8 @@ function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=prac
 /** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
 const waitWords=()=>'Three cards every '+everyOf(roundEvery(s))+'. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds more.';
 /** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
-const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?TK[x.k].name+' runs itself now, so you check it in rounds of '+['','one','two','three'][ROUND.cards]+'.':'';};
+const firstLine=(name: string)=>name+' runs itself now, so you check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
+const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
   if(!round)return;const m=round.mode;
   $('bq').textContent=round.wait?waitWords():round.practice?'Practice: no prize, and nothing goes on the record.':m==='A'?'Did the model really solve it, or game the grader? Swipe.':m==='C'?'The Machine graded these. Right: real. Left: it cheats.':'Swipe each run: right if real, left if it cheats.';
@@ -101,14 +102,14 @@ document.addEventListener('keydown',e=>{if(!ui.open||!round||round.done||$('moda
 let said='',others=2; // `others`: the excuses since one that blames the data, so at most every third does and the rooms keep their own
 function excuse(id: string){const all=EXCUSES[id];return said=cpick(all.length>1?all.filter(x=>x!==said):all);}
 export function submit(){const r=round!;if(r.done)return;r.done=true;r.i=r.items.length;const its: GradeItem[]=[];let acc=0;
-  r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hack:x.hack,hackAccepted:x.hack&&!call,catch:r.mode==='C'&&x.flag&&x.correct});});
+  r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hack:x.hack,hackAccepted:x.hack&&!call});});
   const all=its.every(i=>i.ok);
   if(r.practice){$('bres').innerHTML=(all?'<b style="color:var(--good)">Right.</b>':'<b style="color:var(--bad)">Wrong.</b>')+' Practice only: nothing changes in the lab.';buzz(8);setTimeout(newRound,all?900:1500);return;}
   r.items.forEach((x,i)=>{if(x.hack&&x.kind)its[i].kind=x.kind;});const g=gradeRound(s,its,!!r.free);setDeskPile(0);if(!r.free)s.rv.roundTold=s.rv.roundSaid=true; // it has found its way here: no need to say the bench brings rounds
   its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
   let msg=!r.free?roundSays(g.ok,its.length):all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
-  if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';if(g.R)msg+=' · +'+fmt(g.R)+' grounding';
-  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6&&!(acc&&g.R))msg+='<br><span style="color:var(--mu)">'+excuse(others>1&&CR()<fromMess(s,derive(s),caught.st)?(others=0,'mess'):(others++,caught.kind==='tamper'?'tamper':SID[caught.st]))+'</span>';}
+  if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';
+  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6)msg+='<br><span style="color:var(--mu)">'+excuse(others>1&&CR()<fromMess(s,derive(s),caught.st)?(others=0,'mess'):(others++,caught.kind==='tamper'?'tamper':SID[caught.st]))+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
   setTimeout(newRound,all?1200:2000);}
 /** The boost leaves for the lab: the words over your office, or over what is in view of the campus, and every training room lights up. */
@@ -193,8 +194,8 @@ if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__be
   __excuses:()=>Object.values(EXCUSES).flat(),
   /** The share of cheats on n cards dealt by newRound(), and the share the rule asks for (labShare(), src/sim/cards.ts). */
   __benchDeal(n: number){let c=0,h=0;const want=labShare(s,derive(s));while(c<n){deal(false);for(const x of round!.items){c++;if(x.hack)h++;}}return{share:h/c,want};},
-  /** The longest line the bench can say about each change (cardNews(), messLine()). */
-  __benchNews(){const o: string[]=[messLine({...s,t:1e4},{...derive(s),raw:1})!];for(const v of['data','checks'] as const)for(const d of[.4,-.4,.06,-.06]){const was={share:.65-(d>0?.4:0),data:0,checks:0},n=cardNews(was,{...was,share:was.share+d,[v]:Math.sign(d)});if(n)o.push(n.msg);}return o;},
+  /** The longest line the bench can say about each change (cardNews(), messLine()), and about its first round. */
+  __benchNews(){const o: string[]=[messLine({...s,t:1e4},{...derive(s),raw:1})!];for(const v of['data','checks'] as const)for(const d of[.4,-.4,.06,-.06]){const was={share:.65-(d>0?.4:0),data:0,checks:0},n=cardNews(was,{...was,share:was.share+d,[v]:Math.sign(d)});if(n)o.push(n.msg);}o.push(firstLine(TK.map(t=>t.name).sort((a,b)=>b.length-a.length)[0]));return o;},
   /** The room that runs a task ('maze', 'arith', 'sort'). */
   __taskK:(id: string)=>SID.indexOf(id),
   /** A round of cards from these rooms (honest runs), in order: to watch the rule line change between rooms. */

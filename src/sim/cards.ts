@@ -18,13 +18,12 @@ export const HACK = 0.45;
  *  `unchecked`: what a room whose runs nobody judges adds. `learn`: until the first of these seconds
  *  the share is HACK whatever the lab is like, and by the second it is the lab's own. */
 export const CHEATS = { lo: 0.25, hi: 0.65, mid: -0.45, slope: 5, judge: 0.15, unchecked: 0.6, learn: [240, 300] };
-/** The two things in the player's hands that move a room's share, in the units of cheatPull(): the data, the checks. */
+/** The things in the player's hands that move a room's share, in the units of cheatPull(): the data and the checks. */
 export interface Pull { data: number; checks: number; all: number; }
 /** How hard room k's model leans towards cheating, on a log scale (0 when the room isn't built). */
 export function cheatPull(s: State, G: Derived, k: number): Pull {
   const d = G.sd[k]; if (!d) return { data: 0, checks: 0, all: 0 };
-  const loose = Math.max(0, 1 - d.judged / d.gen);
-  const checks = CHEATS.unchecked * loose - CHEATS.judge * Math.log(d.S);
+  const checks = CHEATS.unchecked * Math.max(0, 1 - d.judged / d.gen) - CHEATS.judge * Math.log(d.S);
   return { data: Math.log(G.dirt), checks, all: Math.log(d.pressure) + checks };
 }
 const curve = (x: number) => CHEATS.lo + (CHEATS.hi - CHEATS.lo) / (1 + Math.exp(-CHEATS.slope * (x - CHEATS.mid)));

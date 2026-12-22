@@ -44,11 +44,11 @@ test('Block towers builds a crane: faster agents, more power drawn', () => {
   assert.strictEqual(G.eDemand - Go.eDemand, L.loopOf(3, 'mw') * L.loopDepth(on.st[3]), 'the crane draws power');
 });
 
-test('Protein folding folds its own sensors: grounding, and a wet lab that drinks', () => {
+test('Protein folding folds its own sensors: stronger judging in the room, and a wet lab that drinks', () => {
   const off = lab(3), on = lab(3); for (const s of [off, on]) { s.st[5].built = true; s.st[5].T = D(1e12); s.racks = 6; }
   off.st[5].auto = 2; on.st[5].auto = 3;
   const Go = L.derive(off), G = L.derive(on);
-  assert.ok(G.groundRate > Go.groundRate, 'better sensors ground the lab');
+  assert.ok(G.sd[5]!.S > Go.sd[5]!.S && G.sd[0]!.S === Go.sd[0]!.S, 'better sensors judge its own runs');
   assert.ok(G.wDemand > Go.wDemand, 'the wet lab draws water');
 });
 

@@ -29,7 +29,7 @@ export function pickFour(s: State, grads = true) {
   }
 }
 // which wage each hire pays (for the wage check before hiring)
-const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
+const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', curators: 'curator' };
 /** Whether the shopper buys a full room more desks: until the room is automated, and in the first room FIRST_DESKS times
  *  whenever that is (once it is automated, as low on the list as a hire there). The first rack opens automation at about
  *  4 minutes; without this the shopper stopped at four desks in the room that leads all game, where it always had six or
@@ -60,11 +60,11 @@ export function shop(s: State, never?: string[]) {
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
       racks: full ? 99 : rackWant ? 0.5 : 3, bots: G.share < 1 ? 0.7 : 5, engineers: G.engEff < 1 ? 0.5 : 99, gens: G.powerEff < 1 || (rackWant && powerFull) ? 0.5 : 99,
       serverRoom: s.racks >= L.cap.racks(s) ? 0.8 : 99, powerRoom: s.gens >= L.cap.gens(s) ? 0.8 : 99,
-      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply || (G.f < 0.85 && G.clean < 0.3)) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
+      license: (G.dataEff < 1 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply || (G.f < 0.85 && G.clean < 0.3)) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
       dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
-      experts: s.machine ? 0.5 : 3, improve: s.machine && !L.machineCost(s).powerOk ? 4 : 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
+      improve: s.machine && !L.machineCost(s).powerOk ? 4 : 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
     for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(u.cost(s, none).mul(w[id]), () => L.buy(s, id)); }
     if (!best || (best as () => unknown)() === false) break;
   }
@@ -74,7 +74,7 @@ export function shop(s: State, never?: string[]) {
 export function benchRound(s: State, acc: number | 'pass') {
   const on = roundsOn(s); if (on && !roundReady(s)) return [];
   const b = L.built(s), n = on ? ROUND.cards : Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
-  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s), on ? items.map(x => x.k) : []); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s), on ? items.map(x => x.k) : []); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right }); }
   L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its

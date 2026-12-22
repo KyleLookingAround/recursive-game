@@ -23,7 +23,7 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 | Data | `data` |
 | Water, cooling | `water` |
 | Grading, checking | `slate` |
-| Grounding, experts | `gold` |
+| Generators, brass, the yellow line | `gold` |
 | Text, loud to quiet | `tx`, `soft`, `mu`, `dim` |
 | Walls: top, inner face, outer foot | `wallCap`, `wallFace`, `wallFoot` |
 | Floors: base and second tone | `floor*`, `coal`, and the same name with `2` |
@@ -60,7 +60,7 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 | Raised panels, blue, lit cold aisles | server room |
 | Concrete, with a yellow line | power room |
 | Checker, terracotta or teal | break room, cooling plant |
-| Carpet, plum or teal | expert lounge, data archive |
+| Carpet, plum or teal | lounge, data archive |
 | Rings round a plinth | machine hall |
 | Worn dark tiles | corridors |
 
@@ -73,7 +73,7 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 | Your office | the desk on its rug, books, the whiteboard, a visitor's chair, a plant |
 | Grading office | pigeonholes of papers, rows of desks, the automated graders' lights, the pile |
 | Break room | counter, fridge, coffee machine, sofa, round table |
-| Expert lounge | bookshelves each side of the door, armchairs on a rug |
+| Lounge | bookshelves each side of the door, armchairs on a rug, for anyone on a break |
 | Server room | racks over lit cold aisles, a cable tray |
 | Power room | generators on plinths behind a yellow line |
 | Cooling plant | chillers, pipes on the wall, drains |

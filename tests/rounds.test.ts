@@ -73,13 +73,13 @@ test('a round is never three cards from one room while another has work waiting'
     if (min <= 100) assert.ok(L.built(s).every(x => first[x.k]! > 0), 'every room still sends work'); } // (later, a new room's first cards come up far more often: CARDS.weight)
   const one = at(30); one.st.forEach((x, k) => x.built = k === 0); assert.deepStrictEqual(mixed(one, 1), [0, 0, 0], 'a lab with one room still gets its round');
 });
-test('grading on beats stopping at minute 4: sooner, and at most two points less honest (casual, seeds 1 to 3)', () => {
+test('grading on beats stopping at minute 4: sooner, and at most a point less honest (casual, seeds 1 to 3)', () => {
   for (const seed of [1, 2, 3]) { const on = ends('casual', seed), P = PROFILES.casual!, bench = P.bench; let off: State; try { P.bench = 0; off = run('casual', 12, { seed }); } finally { P.bench = bench; }
     assert.ok(on.endedAt! < off.endedAt! - 60, `seed ${seed}: ${(on.endedAt! / 60).toFixed(0)} min grading, ${(off.endedAt! / 60).toFixed(0)} min not`);
-    assert.ok(L.realShare(on) > L.realShare(off) - 0.02, `seed ${seed}: ${L.realShare(on).toFixed(3)} honest grading, ${L.realShare(off).toFixed(3)} not`); }
+    assert.ok(L.realShare(on) > L.realShare(off) - 0.01, `seed ${seed}: ${L.realShare(on).toFixed(3)} honest grading, ${L.realShare(off).toFixed(3)} not`); }
 });
 const runs = new Map<string, State>(); function ends(p: string, seed: number) { const k = p + seed; if (!runs.has(k)) runs.set(k, run(p, 12, { seed })); return runs.get(k)!; }
-test('a casual player right seven times in ten ends honest with 2 points to spare on seeds 1 to 8; a careless one ends fooled', () => {
-  for (let seed = 1; seed <= 8; seed++) { const s = ends('casual', seed), h = L.realShare(s); assert.strictEqual(L.ending(s), 'honest', `seed ${seed}: ${h.toFixed(3)}`); assert.ok(h >= L.HONEST.share + 0.02, `seed ${seed}: only ${h.toFixed(3)}`); }
+test('a casual player right seven times in ten ends honest with 3 points to spare on seeds 1 to 8; a careless one ends fooled', () => {
+  for (let seed = 1; seed <= 8; seed++) { const s = ends('casual', seed), h = L.realShare(s); assert.strictEqual(L.ending(s), 'honest', `seed ${seed}: ${h.toFixed(3)}`); assert.ok(h >= L.HONEST.share + 0.03, `seed ${seed}: only ${h.toFixed(3)}`); }
   for (const seed of [1, 2, 3]) assert.strictEqual(L.ending(ends('careless', seed)), 'fooled', `careless, seed ${seed}: ${L.realShare(ends('careless', seed)).toFixed(3)}`);
 });

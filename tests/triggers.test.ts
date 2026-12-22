@@ -23,7 +23,7 @@ test('triggers read the state', () => {
 });
 
 // triggers that wait for a feature the game doesn't have yet (they stay false)
-const LATER = new Set(['benchRounds', 'act', 'fullComputeNoChiller', 'loopNoCollapse', 'interpStudies', 'flops', 'regulatorLine', 'benchMode', 'season', 'sinceNote', 'cheatLogComplete', 'lessonsUnlocked', 'evalPassed', 'depth', 'creditsOpened', 'tapped']);
+const LATER = new Set(['benchRounds', 'act', 'fullComputeNoChiller', 'interpStudies', 'flops', 'regulatorLine', 'benchMode', 'season', 'sinceNote', 'cheatLogComplete', 'lessonsUnlocked', 'evalPassed', 'depth', 'creditsOpened', 'tapped']);
 const names = (t: Trigger): string[] => 'all' in t ? t.all.flatMap(names) : 'any' in t ? t.any.flatMap(names) : 'not' in t ? names(t.not) : [t.on];
 test('live content uses implemented triggers', () => {
   for (const it of [...NOTE_LIST, ...MILESTONES, ...EVENT_DEFS]) for (const n of it.when ? names(it.when) : [])

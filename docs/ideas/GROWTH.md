@@ -50,8 +50,8 @@ flowchart TB
     direction LR
     A1["Act I<br/>Garage<br/>bench, graders"] --> A2["Act II<br/>Startup<br/>compute, agents, data, power"]
     A2 --> A3["Act III<br/>Scale-up<br/>water, search, evals division"]
-    A3 --> A4["Act IV<br/>Frontier lab<br/>self-improvement, collapse,<br/>interpretability, regulator"]
-    A4 --> A5["Act V<br/>The Machine project<br/>experts, grounding"]
+    A3 --> A4["Act IV<br/>Frontier lab<br/>self-improvement,<br/>interpretability, regulator"]
+    A4 --> A5["Act V<br/>The Machine project"]
     A5 --> M(("The Machine"))
     M --> E1["Era 1 Superintelligence<br/>compute: fabs"]
     E1 --> E2["Era 2 Dyson swarm<br/>energy"]
@@ -88,8 +88,8 @@ Each act reveals one or two mechanics and two to four training rooms. An act end
 | I Garage | 3rd training room built | the bench; graders; verifier tiers 1 to 2 | Mazes, Sorting, Arithmetic | office, grading office, break room |
 | II Startup | first room automated and data archive running | compute and agents; power; data (public, curators, crawlers, licences) | Block towers, GPU kernels, Circuits | server room, power room, data archive |
 | III Scale-up | first room on Search, and the Abstraction room solved to level 2 | water and cooling; Search; audits; **evals division** (held-out test sets that leak if not refreshed) | Drawing, Protein folding, Code repair, Abstraction (ARC) | cooling plant, evals office, **second building** across the road |
-| IV Frontier lab | three rooms on Loop | Loop (self-improvement); model collapse; **red team**; **interpretability**; **compute threshold and regulator** | Games, Robot hand, Translation, Lab science | red-team room, interpretability lab |
-| V Machine project | the Machine is built | domain experts and grounding; the Machine hall | Theorem proving, Forecasting (the last two of 16) | expert lounge, Machine hall |
+| IV Frontier lab | three rooms on Loop | Loop (self-improvement); **red team**; **interpretability**; **compute threshold and regulator** | Games, Robot hand, Translation, Lab science | red-team room, interpretability lab |
+| V Machine project | the Machine is built | the Machine hall | Theorem proving, Forecasting (the last two of 16) | Machine hall |
 
 Founder's note (21 Dec 2026, review `2026-12-21-1615`): Act III's end in the table, "Abstraction solved to level 2", no longer fits, because Abstraction now opens with the Machine. Act III ends where the Machine's need stands today, **seven rooms looping**. Act IV's rooms go in at that seam, and the Machine's need rises with them. Acts I to III each get a guarded row in `docs/BALANCE.md` first, so inserting Act IV can be shown not to move them. Act IV's two non-training rooms (red-team room, interpretability lab) are proposed for the second building's two empty plots, beside the evals office.
 
@@ -206,7 +206,7 @@ Two mechanics in this plan carry it as well as gameplay: the pairwise "which is 
 | When | What the player is doing | What is new | What they are waiting for |
 |---|---|---|---|
 | Hour 1 | grading by hand, hiring, building rooms 2 and 3 | a new room or mechanic every 10 to 15 minutes; the first cheat caught; the next-goal line | the server room and the first agent |
-| Hour 10 | managing a two-building lab on Loop, fighting contamination and collapse | the Machine; era buildings; the regulator; interpretability highlights; the bench asking "which is better?" | Omega and the first lessons |
+| Hour 10 | managing a two-building lab on Loop, fighting contamination | the Machine; era buildings; the regulator; interpretability highlights; the bench asking "which is better?" | Omega and the first lessons |
 | Day 3 | universe 3 or 4, choosing traits and lesson nodes | evals; new rooms from the pool; a cheat log filling up | the bank cap upgrade; the next eval |
 | Day 10 | the first depth climb | the zoom-out; labs as the thing being trained; lab-scale cheats; the whisper's turn towards the player | depth 3, and the last rooms in the log |
 | Day 30 | depths 3 to 5, eval completion | one new rule per depth; seasonal content drops | completing the log and the eval record |

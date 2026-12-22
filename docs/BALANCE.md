@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 300 | 356 | honest |
-| idle | 2 | 300 | 355 | honest |
-| idle | 3 | 300 | 355 | honest |
-| casual | 1 | 230 | 291 | honest |
-| casual | 2 | 220 | 281 | honest |
-| casual | 3 | 220 | 281 | honest |
-| active | 1 | 146 | 186 | honest |
-| active | 2 | 146 | 186 | honest |
-| active | 3 | 146 | 186 | honest |
-| cheater | 1 | 200 | 259 | fooled |
-| cheater | 2 | 200 | 259 | fooled |
-| cheater | 3 | 200 | 258 | fooled |
-| careless | 1 | 165 | 211 | fooled |
-| careless | 2 | 164 | 208 | fooled |
-| careless | 3 | 165 | 211 | fooled |
+| idle | 1 | 300 | 358 | honest |
+| idle | 2 | 300 | 358 | honest |
+| idle | 3 | 300 | 358 | honest |
+| casual | 1 | 220 | 273 | honest |
+| casual | 2 | 210 | 264 | honest |
+| casual | 3 | 210 | 263 | honest |
+| active | 1 | 139 | 176 | honest |
+| active | 2 | 138 | 175 | honest |
+| active | 3 | 138 | 176 | honest |
+| cheater | 1 | 190 | 242 | fooled |
+| cheater | 2 | 185 | 232 | fooled |
+| cheater | 3 | 180 | 232 | fooled |
+| careless | 1 | 144 | 183 | fooled |
+| careless | 2 | 142 | 180 | fooled |
+| careless | 3 | 143 | 182 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -52,18 +52,18 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | idle | 1 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
 | idle | 2 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
 | idle | 3 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
-| casual | 1 | 20.0 | 10.0 | 200.0 | 220.0 | 230.0 |
-| casual | 2 | 10.0 | 10.0 | 190.0 | 210.0 | 220.0 |
-| casual | 3 | 10.0 | 10.0 | 190.0 | 210.0 | 220.0 |
-| active | 1 | 9.5 | 5.0 | 130.5 | 136.0 | 146.0 |
-| active | 2 | 9.0 | 5.0 | 130.5 | 136.5 | 145.5 |
-| active | 3 | 8.5 | 4.5 | 130.5 | 137.0 | 146.0 |
-| cheater | 1 | 15.0 | 5.0 | 180.0 | 195.0 | 200.0 |
-| cheater | 2 | 10.0 | 5.0 | 180.0 | 195.0 | 200.0 |
-| cheater | 3 | 10.0 | 5.0 | 180.0 | 195.0 | 200.0 |
-| careless | 1 | 10.0 | 5.0 | 148.0 | 155.0 | 165.0 |
-| careless | 2 | 9.0 | 5.0 | 147.0 | 155.0 | 164.0 |
-| careless | 3 | 9.0 | 5.0 | 148.0 | 157.0 | 165.0 |
+| casual | 1 | 20.0 | 10.0 | 190.0 | 210.0 | 220.0 |
+| casual | 2 | 10.0 | 10.0 | 180.0 | 200.0 | 210.0 |
+| casual | 3 | 10.0 | 10.0 | 180.0 | 200.0 | 210.0 |
+| active | 1 | 9.5 | 5.0 | 124.5 | 130.0 | 138.5 |
+| active | 2 | 9.0 | 5.0 | 123.5 | 129.5 | 137.5 |
+| active | 3 | 8.5 | 4.5 | 124.0 | 130.0 | 138.0 |
+| cheater | 1 | 15.0 | 5.0 | 170.0 | 185.0 | 190.0 |
+| cheater | 2 | 10.0 | 5.0 | 160.0 | 180.0 | 185.0 |
+| cheater | 3 | 10.0 | 5.0 | 160.0 | 175.0 | 180.0 |
+| careless | 1 | 10.0 | 5.0 | 131.0 | 138.0 | 144.0 |
+| careless | 2 | 9.0 | 5.0 | 128.0 | 135.0 | 142.0 |
+| careless | 3 | 9.0 | 5.0 | 130.0 | 137.0 | 143.0 |
 <!-- acts: end -->
 
 ## Profiles
@@ -108,7 +108,7 @@ Guards (in `GUARDS`, `test.py --sims`, seeds 1 to 3): `12-casual-never-refreshes
 
 **The price of graduating** (brief R, review of 21 Dec, 21:10): the first costs `GRAD.cost` ($200T) and each one after it ×`GRAD.costG` (5), whichever room it is, so the price climbs with the lab's income and which room goes next is the player's choice.
 
-**Graduation spacing (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00, call 1):** `test.py --sims` fails if casual or active graduate two rooms less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). On the rules before brief 5 it failed: casual graduated four rooms at one shopping visit, twice, and active's ten came 0 to 2.5 minutes apart (39 pairs on seeds 1 to 3). Each graduation makes the next wait `GRAD.gap` while the lab settles it in. The founder set that gap to a show's length plus a breath, 90 s (it was 4 min), and the lever for the late rooms to readiness: a room's depth falls by one for every `GRAD.early` (30) minutes into the run it was built, down to `GRAD.minDepth` (4), and a room ordered while the lab settles the last one in waits its turn (`s.gradQ`), so casual orders every ready room at one visit and they leave 90 s apart. The spacing guard stays: no two shows at once.
+**Graduation spacing (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00, call 1):** `test.py --sims` fails if casual or active graduate two rooms less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). On the rules before brief 5 it failed: casual graduated four rooms at one shopping visit, twice, and active's ten came 0 to 2.5 minutes apart (39 pairs on seeds 1 to 3). Each graduation makes the next wait `GRAD.gap` while the lab settles it in. The founder set that gap to a show's length plus a breath, 90 s (it was 4 min), and the lever for the late rooms to readiness: a room's depth falls by one for every `GRAD.early` (20; 30 until the bench's rounds) minutes into the run it was built, down to `GRAD.minDepth` (4), and a room ordered while the lab settles the last one in waits its turn (`s.gradQ`), so casual orders every ready room at one visit and they leave 90 s apart. The spacing guard stays: no two shows at once.
 
 **Every room graduates before Omega (review of 21 Dec, 20:00, calls 1 and 3):** guard `GRAD_ALL` in `test.py --sims`: casual and active graduate all eleven rooms before the ending on every seed, the last at least 5 minutes before it (`GRAD_LAST`) (now both graduate all 11 on seeds 1 to 3). A room graduates only while its held-out set is under `EVALS.warn` (50%; the row says so and leads to the office, with that room picked), so a casual player who never changes the kept sets graduates 6 rooms, and one who never builds the office fewer still. Before: casual graduated 3 rooms, active 5, and GPU kernels, Code repair and Abstraction never reached their depth before Omega.
 
@@ -185,19 +185,21 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - The second room comes with the first automation (fix 2): Sorting's plot opens 20 s after Mazes first runs itself (`OWN_AFTER`) and costs $200 (was $300). The opening check's first-timer builds it at 5.5, 5.1 and 4.8 min (was 7.4, 7.0 and 6.6), and between 5 and 8 min never waits 60 s for something worth buying (`tests/opening.test.ts`). Machines -1 to -2 min for active and careless, the rest on their visit but for one (cheater seed 2 210 → 205).
 - A full bar can be pressed (fix 1): the `search` and `loop` beats are gone. Search's bar is full at about 8 min for active and stood shut until 23 to 26; now it is bought as soon as it is full. That alone brought active's Machine 4 minutes sooner, so the pace is paid for later: the Loop step needs 500K in its room (was 300K). Against the game before the new player's fixes, active's Machine moves 0 to +1 min and its ending by none, careless 0 and -1 to 0. The profiles that shop by visit come one visit later: casual 220 → 230 on every seed (ending 279 → 289), idle 280 → 300 (333 → 346), cheater 210 → 215. No smaller step kept casual's first era 28 minutes after its Machine (400K gave 22, 450K 24 to 27). Outcomes unchanged.
 - The cards show the lab, and the lab starts messy (`docs/ideas/AUDIT.md`, change 1): the free data comes in unsorted until three curators sort it, and the bench's share of cheats follows each room's pressure, 25% to 65%, where it was 45% flat. A new lab counts 47% of its runs as real (was 61%), and what the unsorted data spoils is thrown away, not claimed, so it slows the opening and leaves the record alone. Act I and II end up to a minute later for active and careless, and casual seed 1 builds its third room a visit later (20 min, was 10), then its Machine a visit sooner (220, was 230). Every other Machine moves by 2 minutes at most, and endings by -9 to +5. The mess weighs 0.7 on pressure (`SORT.bite`; a crawler's was 0.8). At 0.8 the casual player's honest ending came within 0.1 point of the line; at 0.7 the mean over seeds 1 to 8 is 86.5%, against 86.6% before.
-- The Crunch button is gone, with its limit on the record and its tiredness (`docs/founder/CUTS.md`, 1). Idle, casual and careless keep every number; active moves by at most a minute, because later beats come one turn sooner. The cheater can't press it any more, so it cheats the way that is left: a minute on the bench each visit, passing every card. It ends fooled by its record (50 to 51% honest, 18 to 29 audits; it was 81%, fooled by counting presses): Machine 215 → 205, ending 257 to 258 → 265. Scenario 07 went with the button, and `11-blind-at-90` holds that care beats blind passing without it.
-- The bench brings rounds (`src/sim/rounds.ts`; the owner, 22 Dec 2026): from the first room that runs itself, three cards every 2 minutes, then 1, then 30 s by verifier step, and a finished round makes the whole lab learn ×1.5, ×1.33 or ×1.17 until the next. Everyone who grades is faster on purpose, the order of the profiles and of the acts is kept, and grading on now beats stopping at minute 4 (below). The streak's bonus is gone. The faster lab broke three spacings, mended where they are set. The Machine costs $200T (was $100T): active's still comes 8 to 12 minutes after the last loop it needs (it had fallen to 6). Every era starts a thousand times further on (8e22, was 8e19): era 1 comes 31 to 37 minutes after the Machine for casual, active and careless (it had fallen to 22 to 28), and the last graduation 5 minutes or more before Omega (it had fallen to 2.5 for active). Against the game before: active's Machine 170 → 146 and ending 225 → 186, careless 186 → 165 and 245 → 210, casual's Machine a visit sooner or the same and its ending -14 to +11 minutes. The cheater, who passes every card, ends fooled at 29 to 35% honest. Idle never grades: its Machine stays at 300 and the later eras put its ending 10 minutes on.
+- The Crunch button is gone, with its limit on the record and its tiredness (`docs/founder/CUTS.md`, 1). Idle, casual and careless keep every number; active moves by at most a minute, because later beats come one turn sooner. The cheater can't press it any more, so it cheats the way that is left: a minute on the bench each visit, passing every card. It ends fooled by its record (50 to 51% honest, 18 to 29 audits; it was 81%, fooled by counting presses): Machine 215 → 205 to 210, ending 256 to 258 → 264 to 270 (measured on the messy start). Scenario 07 went with the button, and `11-blind-at-90` holds that care beats blind passing without it.
+- Domain experts and grounding are gone (`docs/founder/CUTS.md`, 2): the Machine builds itself graders 10% stronger every 20 seconds, as it did whenever it had grounding, which was always. With them went two of the researchers' seven jobs, whose only pay was grounding, so the other five have more hands. Protein folding's gifts were grounding too: its loop now judges its own runs 2% better a depth, and its wet lab every room's 10% better (`GRAD.wetJudge`). With those gifts or without them, Machines move by a minute at most and endings by two, but casual seed 2's (295 → 291).
+- Model collapse is gone (`docs/founder/CUTS.md`, 3): real data was never short enough to set it off, in any lab the sims play. Every Machine and every ending keeps its minute.
+- The bench brings rounds (`src/sim/rounds.ts`; the owner, 22 Dec 2026; the prize as the founder's review of 22 Dec, 15:00, set it): from the first room that runs itself, three cards every 2 minutes, then 1, then 30 s by verifier step. Each right call adds 40 seconds of the whole lab learning ×1.5, up to 5 minutes banked. The streak's bonus is gone. Everyone who grades is faster on purpose, the order of the profiles and of the acts is kept, and grading on beats stopping at minute 4 (below). The faster lab broke three spacings, mended where they are set. The Machine costs $200T (was $100T): active's still comes 8 minutes or more after the last loop it needs. The eras start ten thousand times further on (8e23, was 8e19): era 1 comes 30 to 34 minutes after the Machine for casual, active and careless. A room needs one loop depth less for every 20 minutes into the run it was built (`GRAD.early`, was 30), so active's last graduation comes 5 minutes before Omega; with 25 it missed by seconds. Against the game before: active's Machine 170 → 138 and ending 226 → 176, casual's 220 to 230 → 210 to 220 and 280 to 291 → 263 to 273, careless 185 → 143 and 244 → 182. The cheater, who passes every card, ends fooled at 28 to 38% honest. Idle never grades: its Machine stays at 300 and the later eras put its ending 12 minutes on.
 
 **Grading on against stopping at minute 4** (seven calls in ten right; the ending in minutes, and honesty):
 
 | Player | Seed | Grades on | Stops | Grades on, before the rounds |
 |---|---|---|---|---|
-| casual | 1 | 291, 89.5% | 297, 89.3% | 280, 85.9% |
-| casual | 2 | 281, 90.3% | 297, 89.5% | 295, 86.1% |
-| casual | 3 | 281, 90.3% | 297, 89.7% | 289, 87.2% |
-| active | 1 | 191, 91.3% | 245, 90.5% | 231, 85.9% |
-| active | 2 | 193, 88.6% | 245, 90.4% | 229, 86.8% |
-| active | 3 | 193, 91.3% | 245, 90.6% | 229, 85.8% |
+| casual | 1 | 273, 89.4% | 295, 89.2% | 280, 85.9% |
+| casual | 2 | 264, 90.3% | 300, 89.4% | 295, 86.1% |
+| casual | 3 | 263, 90.3% | 298, 89.5% | 289, 87.2% |
+| active | 1 | 176, 91.5% | 247, 90.7% | 231, 85.9% |
+| active | 2 | 176, 91.3% | 246, 90.8% | 229, 86.8% |
+| active | 3 | 176, 91.5% | 246, 90.8% | 229, 85.8% |
 
 **Honesty with a tenth of the cards.** Few cards make a pass rate jumpy: on the old rule casual seed 1 passed 33% of the cheats it saw and ended at 82.8%. What was tried (before the Machine and the eras moved), with audits already ten times likelier for a cheat passed in a round, as each is worth ten (casual at seven in ten, seeds 1 to 8; careless, half right, seeds 1 to 3; the 85% line never moved):
 
@@ -208,6 +210,17 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 | a clean round takes one passed cheat off the record | 89.5%, 90.1% | 80.8%, two seeds of three not fooled |
 | **kept:** the first 30% of cheats passed are free (was 20%), and each point above costs a whole point (was half) | 89.4%, 89.9% | 71.7%, fooled |
 
-Final build, casual at seven in ten, seeds 1 to 8: 89.3 to 90.4% at the ending, all honest. The record still dips on the way, because a few cards decide a young lab's pass rate. Minutes under the 85% line after minute 10, seeds 1 to 4: 151, 40, 41 and 69 (before the rounds: 85, 90, 54 and 64). Seed 1 is the unlucky one: 72 to 78% until minute 120, over the line by 150, 89.5% at the ending.
+Final build, casual at seven in ten, seeds 1 to 8: 89.3 to 90.5% at the ending, all honest. The record still dips on the way, because a few cards decide a young lab's pass rate.
 
-The kept one takes the same 10 points as before at a 40% pass rate, less below it and more above it, so it tells an honest player from a careless one more sharply: six in ten right ends honest on two seeds of three, half right on none.
+**When the record turns red** (`recordWhy()`, the same review): under the 85% line the chip is red only if the player passed more than 30% of the cheats or the record is falling; otherwise it shows a plain up arrow. Casual, seeds 1 to 3, in minutes of the whole game:
+
+| Calls right | Under the line | In the red |
+|---|---|---|
+| all | 33, 28, 27 | 0, 0, 0 |
+| seven in ten | 151, 42, 42 | 151, 0, 0 |
+| half | 274, 238, 240 | 274, 218, 176 |
+| passes every cheat | 272, 262, 271 | 272, 222, 221 |
+
+Seed 1 at seven in ten did pass more than 30% of its cheats until minute 150: that red is earned.
+
+The kept one takes the same 10 points as before at a 40% pass rate, less below it and more above it, so it tells an honest player from a careless one more sharply: six in ten right ends honest on one seed of three, half right on none.

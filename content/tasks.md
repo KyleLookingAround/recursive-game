@@ -192,7 +192,7 @@ Same rules, but the Machine is the one cheating and the bench is in mode C (the 
 
 - **rule:** pick the better of two correct answers
 - **Bench shows:** two answers from any room, both correct, side by side; buttons `left` and `right`.
-- **Cheats:** none. That is the point. Either answer counts as right; the round pays grounding only. It carries the whisper's taste thread (`w.taste`); keep it plain.
+- **Cheats:** none. That is the point. Either answer counts as right; the round pays nothing. It carries the whisper's taste thread (`w.taste`); keep it plain.
 
 ---
 
