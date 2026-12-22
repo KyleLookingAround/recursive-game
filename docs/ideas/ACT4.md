@@ -309,3 +309,12 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 - **Robot hand may come before the red team** if the look is answered first. The Machine then needs nine looping rooms, Games and Robot hand both among them, with the same wait of about 10 minutes. The evals office's choice of sets carries the act until the red team arrives.
 - **Translation is tested early:** two unwired cards, the jumbled line and the round trip. If they can't be read in one look, the room is cut now and Act IV ends on three rooms. *Passed (22 Dec): the room is kept, fourth and last, on the six conditions in the review's follow-up. The main one: from level 2 some honest lines carry one neat crossing, so a crossed link is a pointer and the sentence decides. It is still the first cut if the act passes 110 casual minutes.* *Points 1 to 5 done, unwired (X2, 22 Dec): shots in `docs/playtests/img/act4-translate-*.png`; point 6 waits for a cold test.*
 - **The twelfth held-out set** (Robot hand's) means measuring the evals office's places again, five or six, before the room ships.
+
+### Order, settled (founder and coordinator, 22 Dec 2026, review `2026-12-22-0600`)
+
+This replaces the order written while two answers were open.
+
+1. **Room sizes** first, with Act IV's whole row in the plan, so the plots move once.
+2. **The red team.** It no longer waits on the memos: its form is a pick, like the evals office's kept sets (tap a room, the team goes there). If the memo test passes, the same choice may also arrive as a memo.
+3. **Robot hand**, then a whole-game panel.
+4. **Lab science**, then **Translation**. Translation's cards are signed off as finished; a newcomer's cold test and its sources come before the room is built.
