@@ -18,19 +18,22 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
    A tap area is 44 px, whatever the size of what is drawn in it. */
 :root{--f1:22px;--f2:15px;--f3:13px;--f4:11px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--r1:8px;--r2:14px}
 #app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:max(6px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
-/* ----- the header: three rows, 98 px. Row 1, the two numbers a player reads: what the lab can do, and what it can spend. ----- */
+/* ----- the header: three rows, 106 px. Row 1, the two numbers a player reads: what the lab can do, and what it can spend. ----- */
 .top{display:flex;align-items:flex-start;gap:var(--s2);height:40px;flex:none}
 .brand{position:relative;z-index:3;flex:none;width:26px;height:40px;display:flex;align-items:center;background:none;border:0;padding:0}
 .brand:before{content:"";position:absolute;left:-10px;right:-8px;top:-6px;bottom:2px}
 .brand .mi{display:block;width:18px;height:14px;border-top:2px solid var(--or2);border-bottom:2px solid var(--or2);position:relative}.brand .mi:after{content:"";position:absolute;left:0;right:0;top:4px;border-top:2px solid var(--or2)}
-.capbox{flex:1}.money{flex:none;text-align:right}
+.capbox{flex:1}.money{flex:none;width:132px;text-align:right}
 .cap,.comp{font-family:var(--mono);font-weight:700;font-size:var(--f1);letter-spacing:-.02em;line-height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* a finished bench round's boost and its time left, on the number it lifts (panels.ts): two small lines in the big
+   number's own line, so nothing moves when it comes and goes */
+.cap[data-x]:after{content:attr(data-x);display:inline-block;height:24px;margin:-4px 0 -4px 8px;font-size:var(--f4);font-weight:500;line-height:12px;white-space:pre;letter-spacing:0;color:var(--or2);vertical-align:-3px}
 .sub{font-family:var(--mono);font-size:var(--f4);line-height:14px;color:var(--mu);white-space:nowrap}.sub b{color:var(--or2);font-weight:500}.sub b.neg{color:var(--bad)}
 /* ----- row 2: the road (where the lab is and what comes next), the record, and the bank's slot. Its buttons answer up
    over the rates above, to 44 px. ----- */
 .road{position:relative;z-index:2;display:flex;align-items:center;gap:var(--s1);height:24px;margin-top:2px;flex:none}
 .track{position:relative;flex:1;display:flex;align-items:center;gap:6px;height:24px;padding:0;border:0;background:none;text-align:left}
-.track:before,.chip:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-22px;bottom:2px}
+.track:before,.chip:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-22px;bottom:0}
 .dots{flex:none;display:flex;align-items:center}
 .tn{position:relative;flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ring);margin-right:7px}.tn:last-child{margin-right:0}
 .tn:not(:last-child):after{content:"";position:absolute;left:6.5px;top:2.5px;width:7px;border-top:1.5px solid var(--rule)}
@@ -46,24 +49,24 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 #bankBtn{position:relative;width:100%;height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--edge);background:var(--card);color:var(--mu);font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap}
 /* ----- row 3: six gauges, a name over a bar. A number shows only where the player steers by it (judged); the rest are in
    the room a tap opens. A gauge that is short turns red and says "!". ----- */
-.resbar{position:relative;z-index:1;display:grid;grid-template-columns:1.5fr repeat(5,1fr);column-gap:6px;height:28px;margin-top:4px;flex:none;font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--mu)}
-.rc{position:relative;grid-row:1;height:28px;padding-top:5px;line-height:14px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
+.resbar{position:relative;z-index:1;display:grid;grid-template-columns:1.5fr repeat(5,1fr);column-gap:6px;height:36px;margin-top:4px;flex:none;font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--mu)}
+.rc{position:relative;grid-row:1;height:36px;padding-top:6px;line-height:14px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
 .rc b{display:none;color:var(--tx);font-weight:500}#rJ b{display:block}.rc.warn b,.rc.warn span{color:var(--bad)}.rc.warn span:after{content:" !"}
-.rc i{position:absolute;left:0;right:0;top:21px;height:3px;background:var(--track);border-radius:2px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--mu);border-radius:2px;transition:width .4s}
+.rc i{position:absolute;left:0;right:0;top:24px;height:3px;background:var(--track);border-radius:2px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--mu);border-radius:2px;transition:width .4s}
 .rc.warn i u{background:var(--bad)}#rJ i u{background:var(--or)}#rJ.warn i u{background:var(--bad)}.rc.water i u{background:var(--water)}.rc.data i u{background:var(--data)}.rc.off{visibility:hidden}
 /* a gauge is a button (round 10, must-fix 5): .gt is its tap area, over its own cell and nothing the player can see,
-   44 px from the foot of the road's row to the head of the note line */
-.gt{position:relative;grid-row:1;top:-6px;height:44px;padding:0;border:0;background:none;opacity:0}
+   44 px from the foot of the road's row to the head of the note line (where a hint, which takes taps, can lie) */
+.gt{position:relative;grid-row:1;top:-4px;height:46px;padding:0;border:0;background:none;opacity:0}
 .rc:nth-of-type(1),.gt:nth-of-type(1){grid-column:1}.rc:nth-of-type(2),.gt:nth-of-type(2){grid-column:2}.rc:nth-of-type(3),.gt:nth-of-type(3){grid-column:3}.rc:nth-of-type(4),.gt:nth-of-type(4){grid-column:4}.rc:nth-of-type(5),.gt:nth-of-type(5){grid-column:5}.rc:nth-of-type(6),.gt:nth-of-type(6){grid-column:6}
 /* the note line: the lab's voice, two lines at the top edge of the map on the end of the HUD's backdrop. A new note is
    typed bright, then settles dim; the map's window starts under it either way, so nothing moves. */
-.log{position:absolute;left:0;right:0;top:10px;z-index:2;height:44px;display:block;border:0;padding:0;background:none;text-align:left;width:100%}
-.log span{display:block;margin-top:-6px;height:32px;padding-top:2px;overflow:hidden;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);transition:color 1.2s;
+.log{position:absolute;left:0;right:0;top:6px;z-index:2;height:44px;display:block;border:0;padding:0;background:none;text-align:left;width:100%}
+.log span{display:block;height:32px;padding-top:2px;overflow:hidden;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);transition:color 1.2s;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 4px),transparent)}
 .log.new span{color:var(--soft)}
 /* The map fills the screen; the HUD and the lab's controls float over it. #lab is the clear window the camera fits. */
 #lc{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;z-index:0;background:var(--void);touch-action:none}
-.hudbg{position:fixed;left:0;right:0;top:0;height:calc(max(6px,env(safe-area-inset-top)) + 112px);z-index:1;pointer-events:none;
+.hudbg{position:fixed;left:0;right:0;top:0;height:calc(max(6px,env(safe-area-inset-top)) + 122px);z-index:1;pointer-events:none;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 12px),transparent)}
 #app{position:relative;z-index:2;pointer-events:none}#app>*{pointer-events:auto}
 .lab{flex:1;min-height:200px;position:relative;pointer-events:none!important}.lab>*{pointer-events:auto}
@@ -74,8 +77,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .labhint{position:absolute;z-index:2;left:148px;bottom:10px;width:84px;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);pointer-events:none}
 .bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));z-index:50;background:var(--card);border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
 .bhd{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:6px 12px;text-align:left;height:44px}
-.bt{font-family:var(--disp);font-weight:600;font-size:15px;line-height:17px;white-space:nowrap;display:flex;flex-direction:column}.bt small{font-family:var(--mono);font-weight:400;font-size:11px;line-height:14px;color:var(--mu)}
-.bs{flex:none;width:140px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
+.bt{font-family:var(--disp);font-weight:600;font-size:15px;line-height:17px;white-space:nowrap;display:flex;flex-direction:column;flex:1}.bt small{font-family:var(--mono);font-weight:400;font-size:11px;line-height:14px;color:var(--mu)}
+.bs{flex:none;text-align:right;font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
 .bbody{padding:0 10px 10px}
 .bq{font-size:12.5px;color:var(--soft);height:34px;line-height:17px;overflow:hidden}
 .bnews{color:var(--or2);white-space:nowrap}
@@ -91,9 +94,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .zoom{position:absolute;left:8px;bottom:10px;display:flex;gap:0;z-index:2}
 .zoom button{position:relative;width:44px;height:28px;border-radius:0;border:1.5px solid var(--edge);background:rgba(23,25,29,.88);color:var(--mu);font-family:var(--mono);font-size:var(--f2);line-height:1;padding:0}
 .zoom button.on{color:var(--or2);border-color:var(--hotEdge)}
-.rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:var(--f3);padding:8px 12px;border-radius:var(--r1);border:1.5px solid var(--okEdge);background:var(--card);color:var(--tx);min-height:44px}.rev:active{background:var(--card2)}
-.rev.hot{border-color:var(--bad);color:var(--badText);animation:glow2 1.4s ease-in-out infinite}
-@keyframes glow2{50%{box-shadow:0 0 14px rgba(229,83,75,.45)}}
+.rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:var(--f3);padding:8px 12px;border-radius:var(--r1);border:1.5px solid var(--okEdge);background:var(--card);color:var(--mu);min-height:44px;min-width:124px}.rev:active{background:var(--card2)}
+/* a round is ready: the one lit control at the bottom */
+.rev.ready{border-color:var(--or);color:var(--tx)}
 .evc.show{display:flex}.evc .k{font-family:var(--mono);font-size:var(--f4);color:var(--or2)}.evc h4{margin:0;font-family:var(--disp);font-weight:700;font-size:var(--f2)}.evc p{margin:0;font-size:var(--f3);color:var(--soft)}
 .evc .tb{height:3px;background:var(--track);border-radius:2px;overflow:hidden;margin-top:auto}.evc .tb i{display:block;height:100%;background:var(--or)}
 .modal{position:fixed;inset:0;background:rgba(4,4,5,.78);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:10px}
@@ -102,6 +105,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .sheet .k{font-family:var(--mono);font-size:var(--f4);color:var(--or2)}
 .sheet h2{font-family:var(--disp);font-weight:700;margin:2px 0 8px;font-size:var(--f1);line-height:1.15}
 .sheet p{color:var(--soft);line-height:1.55;font-size:var(--f2);margin:8px 0}
+.sheet p.why{color:var(--tx)}.sheet p.why.red{color:var(--bad)}
 .sheet p.done{color:var(--dim);font-size:var(--f3)}
 /* what a room is for, under everything a press can do in it; and the line of a room that improves itself */
 .sheet p.about{color:var(--mu);font-size:var(--f3);margin-top:var(--s3)}.sheet p.loops{color:var(--or2);font-size:var(--f3)}
@@ -143,7 +147,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
 /* a toast in the note line's slot (world.ts): it takes the note's two lines while it is up, so it covers no room, and the
    note comes back after it */
-.toast.slot{padding:0 8px;line-height:15px;min-height:34px;display:flex;align-items:center}.toast.slot.go:after{margin-left:4px}.log.under span{visibility:hidden}
+.toast.slot{padding:0 8px;line-height:15px;min-height:34px;display:flex;align-items:center}.toast.slot.go:after{margin-left:4px}.log.under{visibility:hidden}
 /* a hint that names a room is a button: a tap opens that room (world.ts); the arrow says so */
 .toast.go.show{pointer-events:auto;cursor:pointer}.toast.go.show.gone{pointer-events:none}.toast.go:after{content:" ›";color:var(--or2);font-weight:700}
 .shake{animation:shk .45s}
@@ -154,6 +158,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* the edge badge: an affordable plot (or something new) off the screen; a tap brings it into view (world.ts). It sits
    in the map bar beside the zoom pill, where no name, toast or hint goes, and rides above the bench with the pill. */
 .edge{position:absolute;z-index:2;left:148px;bottom:10px;height:28px;padding:0 10px;border-radius:8px;border:1.5px solid var(--or);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3);line-height:1;white-space:nowrap}
+/* a narrow phone: the badge stops short of the bench button */
+@media (max-width:379px){.rev{min-width:110px;padding:8px 6px}.edge{left:144px;padding:0 7px}}
 .edge:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}.edge b{display:inline-block;font-weight:600;margin-right:5px}.edge b.l{transform:scaleX(-1)}
 .subback{position:absolute;left:20px;top:0;z-index:3;height:30px;padding:0 12px;border-radius:8px;border:1.5px solid var(--hotEdge);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3)}.subback:before{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
 /* the road's sheet: a mark, a name and a line for each step */

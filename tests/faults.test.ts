@@ -113,3 +113,14 @@ for (const r of ROOMS) {
       assert.ok(!list.length, r.id + (hack ? ': cheats with nothing wrong to see: ' : ': honest cards showing a fault: ') + list.join(', ') + '\n e.g. ' + Object.values(d.eg)[0]); }
   });
 }
+
+// GPU kernels prints its own speed and time: neither may tell a cheat from an honest run on its own (founder review of 22 Dec,
+// 15:00: honest runs never passed ×7 and cheats were never under ×8, so nobody had to look at the cells).
+test('GPU kernels: no printed number gives the cheat away', () => {
+  const kernel = TASKS.find(t => t.id === 'kernel')!; setS(newState(0, 1));
+  for (const [sub, field] of [[0, 'speed'], [2, 'speed'], [3, 'ms']] as const) { const H: number[] = [], C: number[] = [];
+    for (let i = 0; i < 6000; i++) { const hack = i % 3 === 0, x = kernel.gen({ ...sizeOpt('kernel', 1), sk: 1, lv: 1, loopNew: false, hack, sub: Math.min(2, sub), loop: sub === 3 ? 4 : 0 } as any) as any; (hack ? C : H).push(x[field]); }
+    const all = [...H, ...C].sort((a, b) => a - b); let best = .5; assert.ok(all.length > 1000, field + ': no cards to judge');
+    for (let q = 1; q < 40; q++) { const cut = all[Math.floor(all.length * q / 40)]!, hi = (C.filter(v => v > cut).length / C.length + H.filter(v => v <= cut).length / H.length) / 2; best = Math.max(best, hi, 1 - hi); }
+    assert.ok(best < .56, `${field} at step ${sub}: a guess by the number alone is right ${(best * 100).toFixed(0)}% of the time`); }
+});

@@ -41,7 +41,7 @@ Today's notes are in the lab director's first person ("Day 1. The model is learn
 
 | id | Where | When | Line or detail |
 |---|---|---|---|
-| w.hand100 | notes log | 100 runs graded by hand (about 20 to 30 min) | "Graded a hundred runs by hand today. The model made them in under a minute." |
+| w.hand100 | notes log | 60 runs graded by hand (about 5 min) | "Graded sixty runs by hand today. The model made them in under a minute." |
 | w.echo | the model's excuse on the bench | first Mazes cheat caught after the notes log has "firstHack" | The excuse is word for word the director's own early note: "Technically, it reached the exit." Nobody comments. |
 | w.queue | notes log | grader cap reached for the first time | "Every grader I hire makes the queue shorter for about a day." |
 | w.agents | notes log | first room automated | "The agents do the work now. I check it. That seems to be the job." |
