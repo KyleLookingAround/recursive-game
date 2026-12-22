@@ -137,9 +137,9 @@ export const FLOP = { perCompute: 1e19, marks: { alexnet: 4.7e17, gpt3: 3.14e23,
  *  (`line`, content/events.json). The sim prints the minute each is passed; the triggers read the same numbers. */
 export const COMPUTE_MARKS = (): [string, number][] =>
   ([...Object.entries(FLOP.marks), ['line', REGULATOR.line]] as [string, number][]).sort((a, b) => a[1] - b[1]);
-/** Era 1 waits at least this many seconds after the Machine, and era 2 twice as many, however far along the lab is: they are
- *  big moments and never share a visit (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
-export const ERA_HOLD = 600;
+/** Eras 1, 2 and 3 wait at least these many seconds after the Machine, however far along the lab is: they are big moments and
+ *  never come together (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
+export const ERA_HOLD = [600, 1200, 1440];
 /** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
  *  times further on, so they start at 7e19, not 1e18: era 1 still comes as long after the Machine as it did before
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
@@ -1024,7 +1024,7 @@ export function tick(s: State, dt: number) {
       if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
       else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
       s.rsiCycles++; ev(s, 'cycle', r); } }
-  if (s.machine && s.era < ERAS.length - 1 && T.gte(ERAS[s.era + 1].T) && s.t - (s.machineAt ?? 0) >= ERA_HOLD * Math.min(2, s.era + 1)) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
+  if (s.machine && s.era < ERAS.length - 1 && T.gte(ERAS[s.era + 1].T) && s.t - (s.machineAt ?? 0) >= (ERA_HOLD[s.era] ?? 0)) { s.era++; s.eraAt[s.era] = s.t; ev(s, 'era', s.era); }
   if (!s.ended && s.era >= ERAS.length - 1) { s.ended = true; s.endedAt = s.t; s.endLv = endLevels(s); s.endL = Math.max(1, T.log10()); ev(s, 'ending', ending(s)); }
   revealStep(s, G);
 }

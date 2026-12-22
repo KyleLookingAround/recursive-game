@@ -168,7 +168,7 @@ From `docs/playtests/round5-summary.md`:
 ## Founder review of 22 Dec, 01:30: three follow-ups to Games
 
 - **Games graduates in time (done):** the price step between graduations is ×5 (was ×15), and the newest ready room is named first (`newestFirst()`), so casual graduates all eleven rooms, Games' stadium first, with the last show at least 5 minutes clear of Omega.
-- **The Machine's own moment (done):** era 1 waits ten minutes after it and era 2 twenty (`ERA_HOLD`); only a player who checks in every 20 minutes ever reached them sooner.
+- **The Machine's own moment (done):** eras 1, 2 and 3 wait 10, 20 and 24 minutes after it (`ERA_HOLD`); only a player who checks in every 20 minutes ever reached them sooner.
 - **Games' plot (checked):** it opens in the same visit as before the pair was split, on every seed.
 
 ## Round 9 must-fixes and ideas (`docs/playtests/round9-grind.md`)
