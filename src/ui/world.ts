@@ -17,6 +17,7 @@ import { atWork, onBooks, drawExtras, drawPerson, people, pop } from './people.t
 import { CarPark } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
+import { drawDots } from './dots.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawNames, drawWallTags, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
 import { startRefit } from './racks.ts';
@@ -365,7 +366,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
-  drawWallTags(c,VA);drawNames(c,VA);drawGradFx(c);
+  drawWallTags(c,VA);drawNames(c,VA);drawDots(c,VA,G,now,zs);drawGradFx(c);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
     for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
