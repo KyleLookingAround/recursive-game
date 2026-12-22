@@ -1,12 +1,12 @@
 // Each room's still layer: floor, light, walls and furniture that never change, painted once into a canvas and copied
 // every frame (architecture decision 5). A layer is made at the map's own scale and set down on whole pixels, so the copy
 // needs no resampling, which is most of its cost. While the scale moves (a pinch, the camera's glide) the old layer is
-// stretched; once it rests, the rooms in view are remade one a frame. While the camera stands still, which is nearly
-// always, the whole building (floor, bare plots, plots for sale, every room's layer) is one opaque picture, copied once.
+// stretched; once it rests, the rooms in view are remade one a frame. And the whole building (floor, bare
+// plots, plots for sale, every room's layer) is one opaque picture, copied once a frame, at rest and while it is panned.
 import { lc } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, TS, doorOf } from './layout.ts';
+import { LAY, TS, doorOf, outside } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 import { dress } from './setdress.ts';
 import { DOOR, LIGHT, lookOf, outline } from './theme.ts';
@@ -27,30 +27,42 @@ export const inView = (x: number, y: number, r: number) => { const X = x * want 
 /** Copies room `id`'s floor, walls and furniture onto the map. */
 export function drawStill(c: Ctx, id: string) {
   const r = LAY[id], x = (r.x * TS - MX) * want + ox, y = (r.y * TS - MY) * want + oy, w = (r.w * TS + 2 * MX) * want, h = (r.h * TS + 2 * MY) * want;
-  if (x > c.canvas.width || y > c.canvas.height || x + w < 0 || y + h < 0) return;
-  let t = stills.get(id); if (!t || (t.q !== want && rest >= REST && spare-- > 0)) { t = make(id, want, t?.el); stills.set(id, t); }
+  let t = stills.get(id);
+  if (x > c.canvas.width || y > c.canvas.height || x + w < 0 || y + h < 0) { // out of view: made ready for the whole building's picture, one a frame
+    if (whole && !outside(id) && t?.q !== want) { settled = false; if (rest >= REST && spare-- > 0) stills.set(id, make(id, want, t?.el)); } return; }
+  if (!t || (t.q !== want && rest >= REST && spare-- > 0)) { t = make(id, want, t?.el); stills.set(id, t); }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   if (t.q !== want) settled = false;
   if (t.q === want) c.drawImage(t.el, Math.round(x), Math.round(y)); else c.drawImage(t.el, x, y, w, h);
   c.restore();
 }
 
-/* The building as one picture, for the camera it was made at. It must cover its box whole: it is opaque, so the copy needs no blending. */
-let back: HTMLCanvasElement | null = null, bKey = '', bs = 0, bx = 0, by = 0, X0 = 0, Y0 = 0, still = 0, px = 0, py = 0;
-/** For checks: frames that copied the picture, frames that drew the building afresh (the camera moved), pictures made. */
+/* The building as one picture, opaque, so the copy needs no blending. When it is small enough (the home view, and up to
+   about twice that) it is the whole building, so a pan only sets it down elsewhere and a zoom stretches it, unsmoothed
+   (smoothing cost a quarter of a frame), until the scale rests a tenth of a second; zoomed in further it is the part on the screen, for a camera at rest. */
+interface Pic { el: HTMLCanvasElement; key: string; s: number; x: number; y: number } // x, y: its corner from world (0, 0), in px at scale s
+let pic: Pic | null = null, still = 0, px = 0, py = 0, whole = false;
+/** The largest whole-building picture, in canvas px (24 MB). */
+const MAX_PIC = 6e6;
+/** For checks: frames that copied the picture, frames that drew the building afresh, pictures made. */
 export const backCount = { copied: 0, drawn: 0, made: 0 };
-/** Draws the building's still parts with `draw`, from one cached picture once the camera rests. `box`: the building in
-   world px; `key`: everything besides the camera that changes what `draw` draws. */
+/** Draws the building's still parts with `draw`, from one cached picture whenever it can. `box`: the building in world
+   px; `key`: everything besides the camera that changes what `draw` draws. */
 export function drawBackdrop(c: Ctx, box: { x: number; y: number; w: number; h: number }, key: string, draw: (c: Ctx) => void) {
-  still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy;
-  const near = back && bs === want && Math.abs(ox - bx) < .1 && Math.abs(oy - by) < .1;
-  if (near && key === bKey) { backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back!, X0, Y0); c.restore(); return; }
-  if (still < 2 || rest < REST || !settled) { backCount.drawn++; settled = true; draw(c); return; }
-  const cw = c.canvas.width, ch = c.canvas.height, x0 = Math.max(0, Math.floor(box.x * want + ox)), y0 = Math.max(0, Math.floor(box.y * want + oy));
-  const x1 = Math.min(cw, Math.ceil((box.x + box.w) * want + ox)), y1 = Math.min(ch, Math.ceil((box.y + box.h) * want + oy)); if (x1 <= x0 || y1 <= y0) return;
-  back ||= document.createElement('canvas'); back.width = x1 - x0; back.height = y1 - y0; const g = back.getContext('2d', { alpha: false })!;
-  const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through a smaller window
-  backCount.made++; bKey = key; bs = want; bx = kx; by = ky; X0 = x0; Y0 = y0; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, X0, Y0); c.restore();
+  still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy; whole = box.w * box.h * want * want <= MAX_PIC;
+  const bx0 = box.x * want + ox, by0 = box.y * want + oy, bx1 = bx0 + box.w * want, by1 = by0 + box.h * want; // the building on the canvas
+  const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) return;
+  if (pic && pic.key === key) {
+    const k = want / pic.s, x = pic.x * k + ox, y = pic.y * k + oy, w = pic.el.width * k, h = pic.el.height * k, same = Math.abs(k - 1) < 1e-6;
+    const near = still < 2 || Math.abs(x - Math.round(x)) < .1 && Math.abs(y - Math.round(y)) < .1; // at rest it must sit where it was drawn, not half a pixel off
+    if (x <= vx0 + 1 && y <= vy0 + 1 && x + w >= vx1 - 1 && y + h >= vy1 - 1 && (same ? near : rest < REST)) {
+      backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (same) c.drawImage(pic.el, Math.round(x), Math.round(y)); else { c.imageSmoothingEnabled = false; c.drawImage(pic.el, x, y, w, h); } c.restore(); return; }
+  }
+  if (rest < REST || !settled || (!whole && still < 2)) { backCount.drawn++; settled = true; draw(c); return; }
+  const x0 = Math.floor(whole ? bx0 : vx0), y0 = Math.floor(whole ? by0 : vy0), x1 = Math.ceil(whole ? bx1 : vx1), y1 = Math.ceil(whole ? by1 : vy1);
+  const el = pic?.el || document.createElement('canvas'); el.width = x1 - x0; el.height = y1 - y0; const g = el.getContext('2d', { alpha: false })!;
+  const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through another window
+  backCount.made++; pic = { el, key, s: want, x: x0 - ox, y: y0 - oy }; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore();
 }
 /** Whether every room drawn in the last pass had a layer at the map's own scale. */
 let settled = false;
