@@ -10,15 +10,27 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 
 1. **A campus** (room sizes and shapes, with T3's leaked pages). The owner, 22 Dec 2026, on the live early lab (`docs/playtests/img/owner-early-lab.png`, a small lab lost in a grid of identical empty boxes): "it needs the room shapes and sizes and stuff changing"; then, on the first pictures: "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical". Two plans were drawn in simple shapes (22 Dec 2026): A, a green with the Machine hall in the middle, chosen; B, an avenue. The owner on them: "more greenspace, places for staff to hang out". Same worker as the look. *Being built: layout, paths and staff outdoors are in; checks and frame time to come. The founder plays it before it ships.*
 2. **The new player's fixes** (`docs/playtests/newplayer-1.md`, 22 Dec 2026: would carry on; an impatient friend drifts off at about 6 minutes): Search's full bar with a growing wait, the hole from 5:36 to 6:57, the road to omega shown too late, dots on buys that add nothing, the compute gauge that disagrees with the server room. *Done* (what changed and what it cost: `docs/PLAYTESTS.md`, After the first new player). Open: a visit-by-visit player now builds the Machine one visit later.
-3. The memo test, tools and docs only. *Running.*
-4. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
-5. **The robot factory's test**, tools and stills only (`docs/ideas/ROBOTS.md`; the owner: "I was thinking we manufacture the robots and ai robots"). It stops the plan if one way of splitting the robots always wins, or if the stills can't be read in one look.
-6. **The robot factory, stage 1: robots.** Needs the campus. If the test fails, the factory is something to watch, not to run.
-7. The red team (a pick, like the kept sets), which can then be pointed at the line.
-8. Robot hand with the factory's stage 2, AI robots, if stage 1 is fun; as planned before, if not.
-9. A whole-game panel, and its must-fixes.
-10. Lab science.
-11. Translation (cards signed off).
+3. **Mend the events.** The memo test (`docs/ideas/MEMO-TEST.md`, 22 Dec 2026) dropped memos: none of 20 choices was a real one. Three of the eight live events can never appear (cheap dataset, paper deadline, graders' day off: the page doesn't support their effects), and all eight pay in seconds of income, which changes nothing. Fix the three that can't appear first; how all eight should pay waits for the audit.
+4. **The systems audit** of the game as it stands: every system, what it asks of the player, what it touches, and which ones feel the same. Before the staff pools, the factory or the red team are designed further. *Running.* Known going in, from the memo test: a plain buying rule reaches the ending 11 to 13% sooner than the sims' shopper, and no shopper tried beat the rule by more than 5%, so the shop is not a decision; removing all pressure at minute 100 moves honesty by 0.3 points at most.
+5. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
+6. **Robots that walk as well as you graded Mazes** (`docs/ideas/ROBOTS.md`), needing only the campus. *The walk (S):* once Mazes improves itself, the carts drive themselves, as well as it was graded. *The hedge maze and its card (S):* it grows as Mazes improves itself; a third of Mazes' cards show a robot's way through that very hedge; pass one that pushed through, and there's a hole until it grows back. If two of three newcomers don't connect the two unasked, no other campus card is built yet.
+7. **Ines (S),** beside 6: the first hire, with a mustard jacket, a desk and a place by the pond. No story, no speeches.
+8. **The oversight dial's test,** sims and stills only, with and without a rival lab. It can stop the plan: if "always run at the safe number" is simply right, the dial is a thermostat, not a choice.
+9. **The station (S to M, drawing):** a hire gets off the train and walks in; a train comes only when there's somebody to bring.
+10. **One pool of researchers and one cap for all other staff (M),** sized after the audit.
+11. **The heart, whole (L):** the factory line, the watchers, the dial, orders that leave by train. Replaces Crunch, and later the "judged" gauge. The founder and a panel play it before anything later starts.
+12. Robot hand, AI robots and AI researchers.
+13. The later orders, and the desks people leave.
+14. The last desk, then a whole-game panel.
+
+*Waiting until the heart is loved:* the red team's hunt, five of the eight skills, the glasshouse, the robot at the coffee cart, the trains the AI runs, Lab science, Translation. *Gone:* memos, holding a train, a second bus, an interpretability building. **Nothing joins the heart unless something of its size leaves** (the founder).
+
+**The gate for anything big** (the owner, 22 Dec 2026: "we also really need to design it well and balance it and make sure all the systems interact well and synergise in fun and interesting ways and nothing is too samey within the game"). A new system is built only when, on paper and then in the sims:
+- it asks the player for a kind of thinking or a kind of touch no other system asks for, or it replaces the one that does;
+- it changes at least two other systems, and is changed by at least one, in ways the player can see;
+- at least two different ways of playing it do well, and neither wins on every seed;
+- turning it off makes the game measurably worse; leaving it alone costs what you might have had, never what you have (the founder), so a player who is away loses nothing;
+- something is taken out or folded in for it, unless the founder says why not.
 
 If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the campus before anything after it.
 

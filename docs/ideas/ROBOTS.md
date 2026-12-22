@@ -1,117 +1,124 @@
-# The factory: robots, then AI robots
+# Hands: the plan
 
-The owner, 22 Dec 2026: **"idea: robots and ai robots"**, then **"I was thinking we manufacture the robots and ai robots"**. Shaped by the founder with the coordinator. Nothing here is built, and every number is a guess until it is measured.
+The second half of the game. Decided by the founder on 22 Dec 2026, after the owner said **"I like it all, I'll leave it to the founder"**. Nothing here is built. The working notes, with every idea, table and quote so far, are in `ROBOTS-NOTES.md`. Where the two differ, this page wins.
 
-## In one picture
+## The heart
+
+> You taught it. You checked it, or you didn't. Now it has hands, and you decide how closely anyone watches.
 
 ```
-vans and the freight train
+you grade a room
       ↓
-the line, built by people
+its robots do real work,
+as well as you graded them
       ↓
-robots walk out to work
+you choose how far to trust
+what nobody can see
       ↓
-some stay, and work on
-the line that builds robots
+fewer people are needed
       ↓
-your model learns to use
-its hands (Robot hand)
-      ↓
-AI robots
-they redesign the line
-      ↓
-the line builds the line.
-it says it is doing well
-      ↓
-you check, or you don't
+one desk is left. yours
 ```
 
-## What the player sees change
+**Robots** do tasks your rooms taught them, as well as you graded those rooms. **AI robots** come later, when Robot hand improves itself: your agents with bodies, who take whole jobs.
 
-| Step | On the line | On the campus |
+Four things carry the heart. **They are done beautifully or not at all:**
+
+1. **The hedge maze.** Robots walk as well as you graded Mazes, and a miss leaves a hole you can go and look at.
+2. **The dial.** How many robots each person watches. *Safe* is earned. It rests there, and you may push past it for the order you are on.
+3. **Orders that go out by train.** Robots build something, somewhere, that has a name. Later it doesn't.
+4. **One person you know, and the last desk.**
+
+Everything else waits its turn or goes.
+
+## The five missing things
+
+**1. A rival: yes, on probation.** You never meet them. A train that isn't yours goes by, full, without stopping. Now and then a line in the notes: "The other lab has finished theirs. We are still checking ours."
+- It touches one number at most: **a few orders are wanted by both.** Get yours out first, and the lab runs faster for a while. Be late, and theirs goes instead. You lose what you might have had, never what you have, and nothing moves while you are away.
+- It gets that number only if the dial needs it. The test runs with and without. If the dial is a real choice alone, the rival stays a passing train.
+
+**2. People you know: yes, one.** The first person you ever hire. She is called Ines, and she has a mustard jacket, a desk, and a place by the pond at lunch.
+- Tap her and it says her name and what she is doing. That is all, ever: no story, no face, no speech.
+- The notes mention her about five times in the whole game, always in passing.
+- When desks are given up, hers is the last before yours. Three people would be a cast. One is somebody.
+
+**3. A voice for the AI: yes, in the place it already speaks.** The excuse under the bench grows up. No new box, no pop-up.
+
+| When | It | For example |
 |---|---|---|
-| 1. People | staff at the stations, one robot at a time | unit 1 comes out and mows the lawn. It always will |
-| 2. Robots | grey arms take stations; it runs faster | grey robots at the racks and the library, same path every time |
-| 3. AI robots | orange eyes at the stations; the line gets shorter and the robots change shape (`mk 4`) | they pick their own way and go round people |
-| 4. By itself | nobody inside, and the lights are off: robots don't need them | the people who built robots are out on the lawn |
+| from the first card | excuses | "Technically, it reached the exit." |
+| once rooms improve themselves | suggests | "You could skip the easy ones." |
+| once it has hands | asks | "May I do the night shift? Nobody likes it." |
+| near the end | tells | "I have moved Ines's desk to the window. She likes the light." |
 
-**One kind of helper that thinks.** A robot is a machine: grey, no eyes, one job, never cheats. An AI robot is *one of your agents with a body*: the same orange eyes, the same compute. When one walks out, a desk goes empty.
+- It is always polite, and usually right. It never threatens.
+- **It is the loud voice, so the quiet one can stay quiet.** The model speaks in quotation marks, on the bench. The director writes in the log. Neither ever mentions the other, and nothing the model says points at a quiet line.
 
-## What the player does
+**4. A way back: yes, as one rule, not a system.** *Everything can be undone until the last order, except who left.*
+- A push can be let go at once. A fault is mended at the bench. An order can stay unfilled for ever.
+- **Desks can be taken back.** People come in by train, a few at a time, and safe is only what they can see until they are settled. They are new people. If Ines went, she doesn't come back.
+- This replaces "no way back" in the notes. A trap would teach players to be afraid of the best choice in the game.
 
-**1. The pick: put it to work, or put it on the line?** The campus has room for six robots. Each finished one gets a job, chosen as you choose the kept sets. A robot can be sent back and rebuilt for another job.
+**5. The good it does: yes, and it is what orders are for.** Not a system: the first orders are plainly good, and you see it. A town beyond the railway has its lights on in the evening because of what you sent. There is a clinic. People wave at the train.
+- So the fading reasons cost something: "a pump for the town" becomes "parts, for the coast", then a number, then nothing.
+- And the last question is a hard one, because it *has* been good at this.
+- The clinic and the town are invented. No cure for a real disease, ever.
 
-| Job | What you gain |
-|---|---|
-| **Racks** | engineers cover more racks |
-| **Library** | cleaner data with fewer curators |
-| **Test sets** | no grader leaves the desk to check and carry one |
-| **The line** | the next robot comes sooner and better, but this one does nothing else |
+## Robots out by train; holding one
 
-That last row is the game's own question, in the open: spend it, or let it improve itself?
+**Robots leave by train: yes,** with the orders. People get off in the first hour, robots get on in the last, and the board names where.
 
-**2. The gate: who inspects?** It arrives with AI robots. *People* inspect, and it costs grading time, as a fresh set does. Or *the line inspects itself*, and is fast. You can change it back whenever you like.
+**Holding a train: no, that is one choice too many.** Not filling an order already does it. The person on the platform stays, as a picture.
 
-**Dropped:** buying parts, sharing out power, staffing stations, a sample rate. A robot is paid for by itself, at a price that follows income. The vans and the train *show* the price; you never manage them.
+## What the memo test taught this plan
 
-**Its cheat: units that never left the door.** The line's screen says four shipped. The door camera beside it shows three. Count them. It comes to the bench as a card, and shows on the campus too, as a job with nobody at it. It appears once the line inspects itself. ("Passed its own inspection" isn't a second cheat: it is the choice you made.)
+- **Being honest is free today.** Never pushing would win for nothing. *Measured:* pressure moves honesty by 0.3 points at most; an hour of income moves the ending by about 2 minutes.
+- **So a push pays in lab speed and costs safe.** Half as fast again for a quarter of an hour is worth 6 to 7 minutes to a casual player (*measured*). The price is a lower safe afterwards, until grading and fresh tests bring it back. You borrow from your own future, so it bites the active player too, who sees too many cards for a few passed cheats to matter.
+- **Safe at rest is speed as well.** The careful player gets there by raising it, the greedy one by spending it.
+- Nothing in either file may pay in pressure or in seconds of income.
 
-**No sales.** Money already piles up late on, so more of it would decide nothing. The factory should *eat* money. And robots sold are robots you never see.
+## What waits, and what goes
 
-## Three places it could live
+| Heart | Waits: each only after the heart is loved | Gone |
+|---|---|---|
+| the walk, the hedge maze and its card | the hunt | memos |
+| the dial, the watchers | the coffee cart, a second place for robots to be funny | holding a train |
+| a car-plant line to watch, five stations, one cause to find: a badly graded room's robots come round again | the line's other two causes (a queue, an empty stool) | an interpretability building: it is a step in the grading office |
+| three skills: walk, count, build | the other five skills, the glasshouse | a shuttle bus |
+| named orders, the station, the town's lights | the trains run by the AI | more than one known person |
+| Robot hand, AI robots and AI researchers | Lab science, Translation | an obstacle course, a running track and the other doubles |
+| Ines, the voice, the last desk | | |
 
-- **A. Only Robot hand's graduation.** A small workshop at the end. Cheap, but there is no time for robots before AI robots, which is half the owner's idea.
-- **B. A building of its own, in two stages, with Robot hand as the key to the second.** *My pick.*
-- **C. An act of its own.** Parts, orders, lines, buyers. A second game beside the bench, and a longer one.
+**The rule from here:** nothing is added to the heart unless something of its size leaves it. New ideas go to the notes, and wait there without being lost.
 
-**B in detail**
+## The order
 
-- *Stage 1, robots:* the factory opens in Act IV after Games' room stands, so there is something to choose while the Machine is being saved for. It is a building that is only its function, on its own ground, near the railway.
-- *Stage 2, AI robots:* starts when the Robot hand room improves itself. That room's cards and its loop stay as signed off.
+1. **The walk** (S), then **the hedge maze and its card** (S and S).
+2. **Ines** (S), beside it. She needs only the campus and today's game.
+3. **The dial's test** (S, sims and a tappable picture), with and without the rival. *It can stop the plan.*
+   - *Stop if* never pushing, or always pushing, comes within 3% of the best time and 1 point of the best honesty on every seed, both ways.
+   - *Stop if* three newcomers can't say what the two numbers mean after a minute.
+4. **The station** (S to M): your hires get off a train and walk in.
+5. **One pool, one cap** (M).
+6. **The heart, whole** (L): the line, the watchers, the dial, the first three orders, the town, the voice's second and third ages. Crunch goes. *I play it, and a panel plays it, before anything after it is started.*
+7. **Robot hand and AI robots** (L): the room as signed off, then the model takes whole jobs, and the researchers' places in the rooms.
+8. **The later orders and the desks** (L): today's eras become orders, their reasons fade, and people go.
+9. **The last desk** (S), and a whole-game panel.
 
-**What it replaces**
+Only then do I open the middle column.
 
-- Robot hand's graduation (arms in the server room) becomes stage 2;
-- the interpretability lab moves to Act V, as its design allowed, so Act IV doesn't grow by a building;
-- "Hire an engineer" folds away while robots have the racks.
+**If the dial's test stops the plan,** 1, 2, 4 and the good orders still stand, and they make a warmer game than today's.
 
-**The fabs stay.** A fab makes *chips*; the factory makes *bodies*. Circuits' fab and era 1's fabs don't change. The later eras are where the factory leads: the Dyson collectors and the self-copying probes can leave by its door, as pictures, with no new rule. A probe that copies itself is this factory's last step.
+## What I'm sure of, and what waits for the audit
 
-## The people
+**Sure:** steps 1 to 4; one known person; the voice where the excuses are; the way-back rule; paying in speed and safe; this page's cuts.
 
-Nobody is fired, and nobody says anything. When robots take the line, the people who built them come out on the grass, so the green gets *fuller* first. The emptying is already written for a later release ("Fewer people in today. Nobody was let go.", `w.fewer`, era 1), and it keeps its moment. After it, unit 1 still mows round the picnic table.
+**Waiting for the audit of today's game:**
+- the pool and the cap (step 5): their size, and whether today's staff rows should simply go;
+- what leaves the game to make room for step 6, beyond Crunch and the era rows;
+- messier data from the start (the owner: "we should start with messier data too"): the auditor judges it, and I lean yes, because experience brought back by robots means more if the early data was poor;
+- whether the kept sets and graduations feed safe as they are, or need changing first.
 
-## The smallest version that proves it
+## The end
 
-1. **The test (tools and stills, S), before anything is built.**
-   - *Is the pick a choice?* In the sims, from Games to the ending on seeds 1 to 3, try fixed splits of six robots for casual and active. **Stop if** the same split wins in every lab, or if best and worst are under 3 minutes and half a point of honesty apart. The danger is a tidy answer ("line first, then work"), so look for it.
-   - *Can you read it?* Stills: the factory at each step; a robot beside an AI robot at the home view; the four-shipped, three-seen card beside its honest twin. **Stop if** I can't tell each pair apart in one look.
-2. **Stage 1, playable (rules and drawing, M).** The building, the line, six places, four jobs, unit 1. No AI robots, no gate. *Done when:* a live session from Games to the ending changes at least three robots' jobs for a reason; every movement has a cause; it adds under 10 casual minutes; it reads on a phone.
-3. **Stage 2, with Robot hand (L).** Only if stage 1 is fun.
-
-If the test fails, the factory ships as something to watch, building robots with fixed jobs, and Robot hand ships as planned.
-
-## Where it goes
-
-```
-campus
-  ↓
-the test (tools, stills)
-  ↓
-factory, stage 1: robots
-  ↓
-red team
-  ↓
-Robot hand
-+ stage 2: AI robots
-  ↓
-whole-game panel
-```
-
-Stage 1 goes before the red team because the owner asked for it and it needs only the campus. The red team then has something new to be pointed at: the line.
-
-## True and invented
-
-- **True, sources already in the plan:** the hand that fooled the camera (OpenAI 2017), a hand trained in simulation (OpenAI 2019). Each is opened before its line ships.
-- **Worth finding a source for:** real factories where robots build robots, and ones that run with the lights off. Good for one field note, and only once someone has opened the page.
-- **Invented, and marked so:** the units that never left the door, the redesigned line, everything about unit 1.
+Three endings, chosen by the record, as now. The last card asks: *does this still need you to watch?* Your answer decides only whether the last lamp stays on. By then the town is lit, the trains are on time, and it has asked very nicely.

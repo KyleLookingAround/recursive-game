@@ -1,0 +1,9 @@
+#!/bin/sh
+# Refuses to save a merge that was left half finished: conflict markers in any file about to be committed.
+# tools/rules.py checks the same thing, but only says so; twice on 22 Dec 2026 a script went on and committed anyway.
+bad=$(git diff --cached --name-only --diff-filter=ACM -z | xargs -0 -r -I{} sh -c 'git show ":$1" 2>/dev/null | grep -aqE "^(<{7} |>{7} |\|{7} )" && echo "$1"' _ {})
+if [ -n "$bad" ]; then
+  echo "pre-commit: finish the merge first; conflict markers in:" >&2
+  printf '  %s\n' $bad >&2
+  exit 1
+fi

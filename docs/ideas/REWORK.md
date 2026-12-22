@@ -1,5 +1,7 @@
 # One big rework: running the lab (founder proposal, 21 Dec 2026)
 
+**Tested on 22 Dec 2026: the memo test says not to build idea A.** The shop is not a decision, but no real choices were found to replace it. See `MEMO-TEST.md`.
+
 The owner asked: if I could pick up one feature, or one connected set, and rework it from the ground up, what would it be, and why? This is a proposal. Nothing changes until the owner decides.
 
 Evidence is tagged **[play]** (my own sessions, reviews `2026-12-21-1811-play` and `2026-12-21-2000`), **[panel]** (`docs/PLAYTESTS.md`, `docs/playtests/`) or **[sims]**. Anything untagged is my opinion.
