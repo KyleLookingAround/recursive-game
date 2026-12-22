@@ -123,7 +123,7 @@ export const TIERS = [
 export const AUTO = [
   { job: 'Work', T: 30, cost: 60, blurb: 'AI agents make the training runs. They need compute from the server room, and get faster as the station gets smarter.' },
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
-  { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
+  { job: 'Loop', T: 5e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
 /** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing; MACHINE_EARLY: the most looping rooms of Acts I to III it counts). */
 export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built, MACHINE_EARLY = MACHINE.early;
@@ -201,7 +201,7 @@ export const RANK = ROOM_DEFS.map((r, k) => roomRank(k));
 /** Each training room's act: its `act`, or the one its place gives it (rooms.ts, roomAct). */
 export const ACT = ROOM_DEFS.map((r, k) => roomAct(k));
 // the cost curve by place (tools/balance/variant.ts patches these lines); a room's place is its RANK
-const csAt = (k: number) => Math.pow(15, k), valAt = (k: number) => Math.pow(5, k), buildAt = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
+const csAt = (k: number) => Math.pow(15, k), valAt = (k: number) => Math.pow(5, k), buildAt = (k: number) => k === 0 ? 0 : k === 1 ? 200 : 50 * Math.pow(40, k - 1);
 export const CS = (k: number) => csAt(RANK[k]);
 export const VAL = (k: number) => valAt(RANK[k]);
 /** A training room's price: ×40 a room, or its own `open.cost` (content/rooms.json) when it opens out of turn. */
@@ -666,30 +666,30 @@ export function derive(s: State): Derived {
 /** `urgent`: jumps the queue. `short`: the shortage this beat's gauge and plot answer; while it holds, the beat is
  *  released at once, without waiting out REVEAL_GAP (founder brief O, 21 Dec 20:00: a data-starved player had no data
  *  gauge at 15.6 min, because the power plot had taken the two-minute slot). Marked `rv['short:' + id]`. */
-export interface Beat { id: string; when: (s: State, G: Derived) => boolean; urgent?: (s: State, G: Derived) => boolean; short?: (s: State, G: Derived) => boolean; hint?: string; note?: string; }
+export interface Beat { id: string; own?: (s: State) => boolean; when: (s: State, G: Derived) => boolean; urgent?: (s: State, G: Derived) => boolean; short?: (s: State, G: Derived) => boolean; hint?: string; note?: string; }
 /** The shortages a beat answers (the same conditions shortages() names them by). */
 export const dataShort = (s: State, G: Derived) => G.dataEff < 1 || (G.dNeed > G.dSupply && (s.data || 0) < (G.dNeed - G.dSupply) * 60);
 export const REVEAL_GAP = 120;
+/** `own`: the player's own step opens it, so it comes then, not in its turn: a few seconds after Mazes first runs itself, the
+ *  second training room's plot (a new player met only mazes, about 70 of them, until 7:22). Marked `rv['own:' + id]`; the
+ *  next beat waits its gap from there. */
+export const OWN_AFTER = 20;
 const rv = (s: State, id: string) => !!s.rv[id];
-const autoAt = (s: State, n: number) => s.st.some(x => x.built && (x.auto > n || (x.auto === n && x.T.gte(AUTO[n].T))));
 export const BEATS: Beat[] = [
   // money and its first use together (round 10, must-fix 4): hiring used to be a beat of its own, two minutes later
   { id: 'money', when: s => s.rounds >= 2 || s.c.gte(40), hint: 'Real progress earns money. Tap the Mazes room to hire a researcher.', note: 'money' },
   { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'money') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
   { id: 'servers', when: s => s.st[0].T.gte(15) || !!s.rooms.servers, hint: 'A plot for a server room opened. Racks let AI agents train for you.' },
-  { id: 'build1', when: s => s.c.gte(BUILD(1) * 0.3) || researchers(s) >= 3 || s.st[1].built, hint: 'A plot for a second training room opened: Sorting.' },
+  { id: 'build1', own: s => s.firstAuto != null && s.t - s.firstAuto >= OWN_AFTER, when: s => s.c.gte(BUILD(1) * 0.3) || researchers(s) >= 3 || s.st[1].built, hint: 'A plot for a second training room opened: Sorting.' },
   { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'money') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
-  { id: 'track', when: s => s.firstAuto != null },
   { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1, short: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
   { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, short: dataShort, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
   { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1, short: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
   { id: 'crunch', when: s => s.firstAuto != null && s.t - s.firstAuto > 300, hint: 'Crunch unlocked: 30 s of unchecked overtime. It pays only when most runs go unjudged. More than two, and the record can\'t end honest.' },
   { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
-  { id: 'search', when: s => autoAt(s, 1), hint: 'A room is ready to choose its own experiments.' },
-  { id: 'loop', when: s => autoAt(s, 2), hint: 'A room is ready to improve its own training.' },
   { id: 'hall', when: s => looping(s) >= 2 || !!s.rooms.hall },
   { id: 'lounge', when: s => looping(s) >= 3 || !!s.rooms.lounge },
   { id: 'evals', when: s => built(s).length >= 7 || !!s.rooms.evals, // the held-out sets start leaking (EVALS), and the second building's plot opens
@@ -704,32 +704,25 @@ export const BEATS: Beat[] = [
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
 export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge', evals: 'evals' };
-/** The first step (Work) has no beat: the player's own first rack opens it at once (round 10, must-fix 2: the bar stood
- *  full for 4 to 10 minutes behind a beat that waited its turn in the queue). */
-export const AUTO_BEAT = [null, 'search', 'loop'];
-/** Whether the lab is ready for a room's next automation step, its own progress and the price apart. */
-export const autoReady = (s: State, x: Station): boolean => { const b = AUTO_BEAT[x.auto]; return b ? !!s.rv[b] : !!s.rooms.servers && s.racks >= 1; };
+/** Whether the lab is ready for a room's next automation step, its own progress and the price apart. No step waits for a beat:
+ *  the first opens with the player's own first rack, Search and Loop as soon as their bar is full (a full bar that said "opens
+ *  in about 13 min", then 17, was the new player's worst moment: docs/playtests/newplayer-1.md). */
+export const autoReady = (s: State, x: Station): boolean => x.auto > 0 || (!!s.rooms.servers && s.racks >= 1);
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
   const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
   // a shortage opens its gauge and plot now: the player cannot act on what they cannot see
   for (const b of BEATS) if (!s.rv[b.id] && b.short && b.short(s, G)) { s.rv[b.id] = true; s.rv['short:' + b.id] = true; s.rv.last = s.t; ev(s, 'reveal', b.id); return; }
+  for (const b of BEATS) if (!s.rv[b.id] && b.own && b.own(s)) { s.rv[b.id] = true; s.rv['own:' + b.id] = true; s.rv.last = s.t; ev(s, 'reveal', b.id); return; }
   if (s.t - last < REVEAL_GAP - 1e-6) return; // tolerance for the 0.1 s ticks' rounding
   let next: Beat | null = null;
   for (const b of BEATS) { if (s.rv[b.id] || !b.when(s, G)) continue; if (b.urgent && b.urgent(s, G)) { next = b; break; } if (!next) next = b; }
   if (!next) return;
   s.rv[next.id] = true; s.rv.last = s.t; ev(s, 'reveal', next.id);
 }
-/** About how many seconds until a due beat is released, for the button that waits for it: what is left of the gap, and a gap
- *  for each due beat ahead of it in the queue (one that becomes due meanwhile can still add to it). */
-export function beatIn(s: State, id: string, G: Derived = derive(s)): number {
-  if (rv(s, id)) return 0;
-  const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; let n = 0;
-  for (const b of BEATS) { if (b.id === id) break; if (!s.rv[b.id] && b.when(s, G)) n++; }
-  return Math.max(0, REVEAL_GAP - (s.t - last)) + n * REVEAL_GAP; }
 /** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
 export function hudShown(s: State) {
-  return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
+  return { money: rv(s, 'money'), track: s.firstAuto != null, resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
     gauges: { rJ: rv(s, 'graders'), rC: rv(s, 'compute'), rS: rv(s, 'res'), rD: rv(s, 'data'), rE: rv(s, 'energy'), rW: rv(s, 'water') } };
 }
 
@@ -812,6 +805,9 @@ function judgeAdvice(s: State, G: Derived): string | null {
   return advise(s, G, 'judge', steps.sort((a, b) => costOf(s, a.id).cmp(costOf(s, b.id))), judgedShare, SLIP.below);
 }
 const LICENSE: AdviceStep = { id: 'license', one: 'License a dataset', many: n => 'License ' + n + ' datasets' }, CURATORS: AdviceStep = { id: 'curators', one: 'Hire a data curator', many: n => 'Hire ' + n + ' data curators' };
+/** The 'judge' hint may show from here (seconds): after the grader's own beat has said it once, and its chain has had its
+ *  time. It waited for ten minutes, while an impatient new player's judging fell to 32% off the screen from 5:03 on. */
+export const JUDGE_FROM = 240;
 /** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
 export const SLIP = { below: 0.75, rooms: 3, every: 300 };
 /** A name's possessive: "Sorting's", but "GPU kernels'". Every line that puts a room's name in the possessive uses it. */
@@ -850,7 +846,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   // judged without the evals office's draw on the graders: it comes and goes with every set, so a share that is short only
   // while one is written is no lasting shortage, and advice and the camera (`stepPin`) must not swing with it
   const jf = Math.min(1, judgedShare(G) / (s.fresh >= 0 ? 1 - EVALS.graders : 1));
-  if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > 600) {
+  if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > JUDGE_FROM) {
     const m = judgeAdvice(s, G);
     out.push({ kind: 'judge', gauge: jf, msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
   } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {

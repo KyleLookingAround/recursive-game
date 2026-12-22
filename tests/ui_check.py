@@ -1528,22 +1528,22 @@ async def small_text(browser, saves):
 
 
 async def why_disabled(browser, saves):
-    """Principle 4 on the founder's three cases (play review 21 Dec, 18:11): Automate held by the reveal pacing with
-    the bar full and money in hand, a plot not yet open, and a plot being built. Each says why, in the same box."""
+    """Principle 4 on the founder's cases (play review 21 Dec, 18:11): Automate short of progress, then with the bar full
+    (which can always be pressed for its price: a new player's full bar said "opens in about 13 min", then 17), a plot not yet open, and a plot being built. Each says why, in the same box."""
     out = []
     p = await open_page(browser, None, None, False)
-    # the second step (Search): its bar full, money for it, but the 'search' beat not yet released
-    hold = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rooms.servers=1;s.racks=Math.max(1,s.racks);s.st[0].auto=1;s.st[0].agents=1;s.firstAuto=s.t;s.st[0].T=N(4000);s.c=N(1e4);s.rv.search=false;s.rv.build1=false;s.rv.last=s.t}"
+    # the second step (Search): its bar not full yet, then full, on a lab that has only just automated
+    hold = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rooms.servers=1;s.racks=Math.max(1,s.racks);s.st[0].auto=1;s.st[0].agents=1;s.firstAuto=s.t;s.st[0].T=N(2000);s.st[0].P=N(2000);s.c=N(1e4);s.rv.build1=false;s.rv.last=s.t}"
     await p.ev(hold); await p.step(2); await p.ev(hold)
     await p.ev("()=>openRoom('s0')"); await p.step(4)
     a = await p.ev("()=>{const b=document.getElementById('aBtn');return b&&{t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
     if not a: out.append('why: the Mazes sheet has no automate button')
     else:
-        if not a['dis'] or not re.match(r'Not yet · opens in about \d+ (s|min)$', a['t']): out.append(f"why: Automate held by the pacing reads {a['t']!r} (disabled {a['dis']})")
+        if not a['dis'] or a['t'] != 'Needs more progress here': out.append(f"why: Automate short of progress reads {a['t']!r} (disabled {a['dis']})")
         out += [f'why: Mazes: {m}' for m in await p.ev(WHY)]
-        await p.ev("()=>{const s=__g().s;s.rv.search=true}"); await p.step(30)
+        await p.ev("()=>{const s=__g().s;s.st[0].T=s.st[0].T.mul(2);s.st[0].P=s.st[0].T}"); await p.step(30)
         b = await p.ev("()=>{const b=document.getElementById('aBtn');return {t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
-        if b['dis'] or not b['t'].startswith('Automate'): out.append(f"why: released, Automate reads {b['t']!r} (disabled {b['dis']})")
+        if b['dis'] or not b['t'].startswith('Automate'): out.append(f"why: with a full bar, Automate reads {b['t']!r} (disabled {b['dis']})")
         if b['box'] != a['box']: out.append(f"why: the automate button moved when its reason changed ({a['box']} -> {b['box']})")
     await p.ev("()=>closeSheet()"); await p.ev(hold); await p.step(2)
     # Sorting's plot before its beat, then while it is being built
@@ -1569,6 +1569,23 @@ SQUARE = r"""(sel) => { const el = document.querySelector(sel), r = el.getBoundi
       if (e === el) { row[x + 1] = 1 + Math.min(row[x], up[x], up[x + 1]); best = Math.max(best, row[x + 1]); } }
     up = row; }
   return best; }"""
+
+
+async def compute_gauge(browser, saves):
+    """The new player's fix 5: compute was red at 23/32 while the server room said 32 with 35 asking (the gauge left out the
+    automated graders). The gauge and the sheet say the same two numbers, and red always means the first is the larger."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    for agents, bots in ((23, 12), (20, 12), (23, 5), (30, 40)):
+        got = await p.ev("""([a,b])=>{const s=__g().s;s.racks=8;s.engineers=9;s.gpu=0;s.gens=9;s.chillers=9;for(const x of s.st)x.agents=0;s.st[0].agents=a;s.bots=b;s.rooms.servers=1}""", [agents, bots])
+        await p.step(20); await p.ev("()=>openRoom('servers')"); await p.step(14)
+        g, sheet, warn, G = await p.ev("()=>{const f=i=>document.getElementById(i).textContent,g=document.getElementById('rC'),G=derive(__g().s);return [g.querySelector('b').textContent,f('cD')+'/'+f('cC'),g.classList.contains('warn'),[G.demand+__g().s.bots,G.compute]]}")
+        if g != sheet: out.append(f'compute: the gauge says {g}, the server room {sheet}')
+        if warn != (G[0] > G[1]) and g.split('/')[0] != g.split('/')[1]: out.append(f'compute: {g} is {"red" if warn else "not red"} ({G})')
+        await p.ev("()=>closeSheet()"); await p.step(4)
+    await p.ctx.close()
+    print('ui compute   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
 
 
 async def gauge_taps(browser, saves):
@@ -2550,8 +2567,8 @@ DOTS = r"""() => { const g = __g(), c = g.cam, lab = document.getElementById('la
     return { id: o.id, bright: o.bright, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
       rgb: at(0), edge: at(-o.r * c.s + .65) }; }) }; }"""
 SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.contains('done') && /keep it/.test(b.textContent);  // a leaked set's way to the evals office buys nothing
-  for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);
-    if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn,#gBtn')].some(b => !b.disabled && !b.classList.contains('done') && !free(b))) out.push(v.id); closeSheet(); }
+  for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);  // a row that says it adds nothing earns no dot
+    if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn,#gBtn')].some(b => !b.disabled && !/adds nothing|changes almost nothing/.test(b.textContent) && !b.classList.contains('done') && !free(b))) out.push(v.id); closeSheet(); }
   return out; }"""
 
 
@@ -2674,7 +2691,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
