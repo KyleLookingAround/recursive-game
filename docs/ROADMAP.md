@@ -6,32 +6,23 @@ Where the game is going: the owner's decisions, the next round's plan, the backl
 
 Kept by the coordinator: a brief goes on it the moment it is written, and it changes at every landing (`docs/PLAYBOOK.md`, "The workflow"). Two builders and one reader at most.
 
-**Now**
-- The new look, milestone 1: being brought up to date with everything since (drawing). It lands first.
-- The owner's dots, "something to buy here" (22 Dec 2026): lands after the look.
-- R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. The same worker goes on to R10-B, round 10's must-fixes 3, 5 to 8.
+**In order** (the owner wants an ordered list, with no days or estimates, 22 Dec 2026):
 
-**Next**
-- **Room sizes and shapes** (the look's milestone 2, with T3's leaked pages): straight after the look, today. The owner asked on 22 Dec 2026 with a shot of the early lab, `docs/playtests/img/owner-early-lab.png`: a small lab lost in a big grid of identical empty boxes. Same worker as the look.
-- The memo test, tools and docs only: starts when a worker is free.
-- One new player, 0 to 15 minutes, once R10-A is live.
-- T2, the evals follow-ups, only if this week's usage allows.
+1. The new look, milestone 1. *Being built (drawing); it lands first.*
+2. The owner's dots, "something to buy here". *Being built; lands after the look.*
+3. R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. *Being built.*
+4. **Room sizes and shapes**, with T3's leaked pages. The owner asked with a shot of the early lab, `docs/playtests/img/owner-early-lab.png`: a small lab lost in a big grid of identical empty boxes. Rough pictures go to the owner first. Same worker as the look.
+5. R10-B, round 10's must-fixes 3, 5 to 8. Same worker as R10-A.
+6. The memo test, tools and docs only, when a worker is free.
+7. One new player, 0 to 15 minutes, and its fixes.
+8. T2, the evals follow-ups.
+9. The red team (a pick, like the kept sets).
+10. Robot hand.
+11. A whole-game panel, and its must-fixes.
+12. Lab science.
+13. Translation (cards signed off).
 
-**After Saturday 26 December** (the usage limit resets at 14:00 UTC)
-- The red team (a pick, like the kept sets), Robot hand, a whole-game panel, Lab science, Translation (cards signed off).
-
-**By day** (asked for by the owner, 22 Dec 2026). Days are aims, not promises: quality and the usage limit decide, and a slip moves the rest along.
-
-| Day | Aim |
-|---|---|
-| Tue 22 | The new look, the dots and R10-A live; rough pictures of the room sizes to the owner |
-| Wed 23 | Room sizes being built; R10-B live; the memo test's answer |
-| Thu 24 | Room sizes live; one new player, 0 to 15 minutes, and its fixes |
-| Fri 25 | Nothing new: only repairs to what is live |
-| Sat 26 | Usage resets at 14:00 UTC; a whole-game panel; the red team started |
-| Sun 27 | The panel's must-fixes; the red team being built |
-| Mon 28 | The red team live; Robot hand started |
-| Tue 29 | Robot hand live, then Lab science, a panel and Translation |
+If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish 4 before anything after it.
 
 **Done today:** Games, the split pair, the kept sets, the notes log, round 10, cheats that always show.
 
