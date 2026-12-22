@@ -49,7 +49,7 @@ export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.n
 const NAME_TAG=alpha('void',.75);
 /** The level and screen tags on the wall above each training room's screen, drawn after the people: in a room whose
    door is at the top (Code repair) researchers walk through them (Round 7: one stood on "own tests · d10"). */
-export function drawWallTags(c: Ctx,V: Visible[]){for(const v of V){const k=siteK(v.id);if(v.site||k<0)continue;
+export function drawWallTags(c: Ctx,V: Visible[]){if(liveOf)return;for(const v of V){const k=siteK(v.id);if(v.site||k<0)continue;
   const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,sx=X+8,sy=Y+6,sw=W-16,d=sd(k)!,m=mon[k];
   {const lt='lv'+(d.level+1);c.font='600 6px "JetBrains Mono",monospace';const tw=c.measureText(lt).width+5;c.fillStyle=COL.screen;c.fillRect(sx+2,sy-5,tw,7.5);c.fillStyle=OR2;c.fillText(lt,sx+4.5,sy+.5);
     // the screen's own words (Mazes' "self-made · d4") on a tag of their own at the screen's other corner, off its art (Round 6)
@@ -113,11 +113,12 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=
     if(t>.95)pop(r.x+r.w/2,r.y+r.h/2,'built',OR2);buildFx[id]-=dt*1.1;if(buildFx[id]<=0)delete buildFx[id];}}
 /** Seconds since the last frame, set by drawLab before the rooms draw. */
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
+let liveOf: ((c: Ctx,id: string,now: number,G: Derived)=>boolean)|null=null;export function setRoomLive(f: typeof liveOf){liveOf=f;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
   if(v.site){const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));
     const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=ready?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText(soon?opensIn(id):'build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
-  const k=siteK(id);wall(c,id,k>=0&&mon[k].flash>0);
-  redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}
+  const mine=liveOf?liveOf(c,id,now,G):false,k=siteK(id);if(!mine)wall(c,id,k>=0&&mon[k].flash>0); // the 3D look draws what is alive in a room itself; what is wrong in it is still said in red
+  redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);if(!mine)drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}if(mine)return;
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);if(rackSt.refit<1||!rackSt.racks)drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){for(let i=0,n=gens();i<n;i++){const [gx,gy]=genAt(r,i);c.save();c.translate(gx,gy-1);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*6.4,Math.sin(b*2.09)*6.4);}c.stroke();c.restore();}
     const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}

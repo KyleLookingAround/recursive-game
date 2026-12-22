@@ -20,6 +20,7 @@ import { $, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { boostOf } from '../sim/rounds.ts';
 import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
+import { drawStudy, studying } from '../study/study.ts'; // last: the study must not change the order the game's own files start in
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
@@ -71,7 +72,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height the bank's row took (brief J)
-  const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
+  const G=derive(s);lastG=G;try{if(studying)drawStudy(now,dt);else drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});

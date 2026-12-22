@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""Frame time, old build against new, in alternating pairs, so the machine's load falls on both alike.
+"""Frame time, old build against new. Both pages stay open in one browser and take short turns, so the machine's load
+falls on both alike, and every frame is painted before the clock stops.
 
-Usage:  python3 tools/frames.py old.html                       dist/index.html against old.html: 90 and 240 minutes, 7 pairs, 1200 frames
-        python3 tools/frames.py old.html new.html more.html    several builds at once, each against the first
-        python3 tools/frames.py old.html --mins 240 --pairs 3 --frames 300      a quick look while iterating
+Usage:  python3 tools/frames.py old.html                       dist/index.html against old.html: 90 and 240 minutes, 16 turns of 75 frames
+        python3 tools/frames.py old.html old.html new.html     several builds against the first; the same page twice shows the noise
+        python3 tools/frames.py old.html --mins 240 --turns 6  a quick look while iterating
         python3 tools/frames.py old.html --move pan,zoom       while the player's camera moves
+        python3 tools/frames.py old.html 'dist/index.html?x'   a page with a query
 
 Make old.html with `npm run build` on the base commit and a copy of dist/index.html (one self-contained page). Prints the
-median, mean and 95th percentile of a whole frame, bench closed, each pair's change and the middle one (the steadiest
-figure on a busy machine). Read the mean as well as the
-median: painting is paid in a few late frames, so the median alone hides it. The bar for a change of looks is +10%.
+median, the mean and the 95th percentile of a whole frame, bench closed, and how far the middle half of the turns spread.
+The bar for a change of looks is +10%, on the median and on the slowest 5%. On a machine that is doing other work, read
+the quiet half: the same figures over the half of the turns in which both pages ran fastest.
+
+Both pages load a save made by this tree's rules. An old page from before a change to the save starts a new game instead,
+and draws almost nothing: build the old page from a commit whose saves this tree still loads, or merge it in first.
 
 Covers: src/ui/** (what a frame costs)
 """
-import argparse, asyncio, json, os, statistics as st, sys
+import argparse, asyncio, json, os, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(HERE, 'tests'), os.path.join(HERE, 'tools')]
 import golden
@@ -23,36 +28,53 @@ import ui_check
 # times it. Set as a finger does: the drawn camera follows at once.
 MOVES = {'rest': '', 'pan': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+20*Math.sin(i/47);c.uy=c.y=y0+150*Math.sin(i/60);",
          'side': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+260*Math.sin(i/70);c.uy=c.y=y0+20*Math.sin(i/47);",
-         'zoom': "c.user=1;c.ts=c.s=s0*(1.2+.4*Math.sin(i/60));c.ux=c.x=x0;c.uy=c.y=y0;"}
-RUN = """(n) => { const t = [], c = __g().cam, s0 = c.s, x0 = c.x, y0 = c.y; for (let i = 0; i < n; i++) { MOVE const a = __realNow(); __step(1, 1000/60); t.push(__realNow() - a); }
-  const m = t.reduce((a, b) => a + b, 0) / n; t.sort((a, b) => a - b); return [t[n >> 1], m, t[Math.floor(n * .95)]]; }"""
+         'zoom': "c.user=1;c.ts=c.s=s0*(1.2+.4*Math.sin(i/60));c.ux=c.x=x0;c.uy=c.y=y0;",
+         'pinch': "c.user=1;c.ts=c.s=s0*(1.2-.4*Math.cos(Math.PI*(((i/75)|0)+Math.min(1,(i%75)/30))));c.ux=c.x=x0;c.uy=c.y=y0;"}  # in or out for half a second, then held, so the pictures are made again
 
 
-async def once(browser, page, save, frames, move='rest'):
+# One turn of `n` frames. After each frame a pixel is read back, so that the browser paints what the frame asked for there
+# and then. Without that it queues many frames' painting and pays for it all in one late frame, which makes the median
+# too good and the slowest frames a matter of luck.
+TURN = """([n, from]) => { const t = [], c = __g().cam, C = document.querySelectorAll('canvas'), L = [...C].sort((a, b) => b.width * b.height - a.width * a.height)[0].getContext('2d');
+  const o = window.__home ||= { s: c.s, x: c.x, y: c.y }, s0 = o.s, x0 = o.x, y0 = o.y;
+  for (let i = from; i < from + n; i++) { MOVE const a = __realNow(); __step(1, 1000/60); L.getImageData(0, 0, 1, 1); t.push(__realNow() - a); } return t; }"""
+
+
+async def ready(browser, page, save):
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(ui_check.CANVAS_SPY)  # as in the frame budget check, so the numbers compare with it
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save':
         "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");localStorage.setItem('recursive-v5-t',String(T0));"})
-    p = await ctx.new_page(); await p.goto('file://' + os.path.abspath(page)); await p.evaluate("()=>document.fonts.ready")
-    await p.evaluate("()=>{__step(2,1000/60);if(__g().ui.open)document.getElementById('bhd').click();__step(120,1000/60)}")
-    got = await p.evaluate(RUN.replace('MOVE', MOVES[move]), frames); await ctx.close(); return got
+    path, _, query = page.partition('?'); p = await ctx.new_page(); await p.goto('file://' + os.path.abspath(path) + ('?' + query if query else '')); await p.evaluate("()=>document.fonts.ready")
+    await p.wait_for_timeout(1500)  # pictures decoded
+    await p.evaluate("()=>{__step(2,1000/60);if(__g().ui.open)document.getElementById('bhd').click();__step(300,1000/60)}"); return p
+
+
+def at(v, q): return sorted(v)[int(len(v) * q)]
 
 
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--pairs', type=int, default=7); a.add_argument('--frames', type=int, default=1200); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, or several with commas')
+    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas')
     o = a.parse_args(); pages = o.pages if len(o.pages) > 1 else o.pages + [os.path.join(HERE, 'dist', 'index.html')]
     from playwright.async_api import async_playwright
     for m, move in [(m, v) for m in o.mins.split(',') for v in o.move.split(',')]:
         save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]
         async with async_playwright() as pw:
             b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
-            for i in range(o.pairs):
-                for k in (range(len(pages)) if i % 2 else reversed(range(len(pages)))): r[k].append(await once(b, pages[k], save, o.frames, move))
+            P = [await ready(b, g, save) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
+            for p in P: await p.evaluate(run, [40, 0])  # warm up
+            for i in range(o.turns):
+                for k in (range(len(pages)) if i % 2 else reversed(range(len(pages)))): r[k].append(await P[k].evaluate(run, [o.frames, 40 + i * o.frames]))
             await b.close()
+        A = [[t for v in x for t in v] for x in r]
         for k in range(1, len(pages)):
-            for j, n in enumerate(('median', 'mean', '95th')):
-                x, y = [v[j] for v in r[0]], [v[j] for v in r[k]]
-                print(f"{m:>4} min {move:4} {os.path.basename(pages[k]):14} {n:6} {st.median(x):6.2f} -> {st.median(y):6.2f} ms  {100 * (st.median(y) / st.median(x) - 1):+4.0f}%   middle pair {100 * (st.median(q / p for p, q in zip(x, y)) - 1):+.0f}%   pairs " + ' '.join(f'{100 * (q / p - 1):+.0f}' for p, q in zip(x, y)), flush=True)
+            out = []
+            for n, f in (('median', lambda v: at(v, .5)), ('mean', lambda v: sum(v) / len(v)), ('slowest 5%', lambda v: at(v, .95))):
+                D = sorted(f(y) / f(x) - 1 for x, y in zip(r[0], r[k])); out.append(f"{n} {f(A[0]):5.1f} -> {f(A[k]):5.1f} {100 * (f(A[k]) / f(A[0]) - 1):+4.0f}% (turns {100 * D[len(D) // 4]:+.0f}..{100 * D[len(D) * 3 // 4]:+.0f})")
+            # the quiet half: the turns in which the old page ran fastest, when least else was running on the machine
+            calm = sorted(range(len(r[0])), key=lambda i: at(r[0][i], .5) + at(r[k][i], .5))[:max(1, len(r[0]) // 2)]; q = lambda j, f: sum(f(r[j][i]) for i in calm) / len(calm)
+            out.append('quiet half: median %+.0f%%, slowest 5%% %+.0f%%' % tuple(100 * (q(k, f) / q(0, f) - 1) for f in (lambda v: at(v, .5), lambda v: at(v, .95))))
+            print(f"{m:>4} min {move:4} {os.path.basename(pages[k])[:24]:24} " + '   '.join(out), flush=True)
 
 if __name__ == '__main__':
     asyncio.run(main())

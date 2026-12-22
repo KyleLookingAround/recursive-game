@@ -17,11 +17,11 @@ export const GROUNDS = { x0: -19, y0: -12.6, x1: 39.5, y1: 46.6 + DROP };
 /** Places to be outdoors, [x, y] in tiles, each with the ground it takes ([left, top, right, bottom] of x, y) and the seats it has: what stands there, and from when. */
 export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean }
 export const PLACES: Place[] = [
-  { id: 'table', x: 14.2, y: 14.6, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: () => true },
-  { id: 'pond', x: 16.6, y: 17.6, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: () => true },
-  { id: 'cart', x: 12.2, y: 18.6, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6], [1.9, .9], [-1.1, -.1]], open: f => f('break') },
-  { id: 'steps', x: 27.2, y: 17.1, box: [-2, -.5, 2, .1], seats: [[-1.4, -.25], [1.3, -.25], [2, -.2]], open: f => f('data') },
-  { id: 'court', x: 17.2, y: 14.45, box: [-1.4, -.8, 1.4, 1.65], seats: [[-.7, .1], [.9, .4], [.1, 1], [-.9, 1.2], [.4, -.4]], open: f => f(siteId(4)) },
+  { id: 'table', x: 14.63, y: 16.31, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: () => true },
+  { id: 'pond', x: 17.1, y: 18.86, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: () => true },
+  { id: 'cart', x: 12.57, y: 19.7, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6], [1.9, .9], [-1.1, -.1]], open: f => f('break') },
+  { id: 'steps', x: 27.8, y: 18.43, box: [-2, -.5, 2, .1], seats: [[-1.4, -.25], [1.3, -.25], [2, -.2]], open: f => f('data') },
+  { id: 'court', x: 17.72, y: 16.19, box: [-1.4, -.8, 1.4, 1.65], seats: [[-.7, .1], [.9, .4], [.1, 1], [-.9, 1.2], [.4, -.4]], open: f => f(siteId(4)) },
 ];
 /** The training room whose plot opens next: the first not built whose opener stands. */
 function nextK() { for (let k = 0; k < NS; k++) if (!s.st[k].built && (OPEN_AFTER[k] < 0 || s.st[OPEN_AFTER[k]].built)) return k; return -1; }
@@ -51,7 +51,7 @@ function works(c: Ctx) { // the Machine hall's site: its plan pegged out with st
 }
 /** The next training room's ground, pegged out before its plot opens. */
 function pegged(c: Ctx, id: string) { const r = LAY[id], cx = (r.x + r.w / 2) * TS, cy = (r.y + r.h / 2) * TS; pegs(c, id); pallet(c, cx - 26, cy + 2, 3); pallet(c, cx - 7, cy + 5, 2); block(c, cx + 14, cy - 3, 20, 7, 3, 'wallCap', 'wallFace'); }
-function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS;
+function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS; if (GROUND3.place && GROUND3.place(c, p.id, p.x, p.y)) return;
   if (p.id === 'table') { bench(c, x - 15, y - 11, 30); block(c, x - 16, y - 1, 32, 8, 4, 'deskTop', 'deskEdge'); bench(c, x - 15, y + 12, 30); }
   else if (p.id === 'pond') { const e = (rx: number, ry: number, col: string, dx = 0, dy = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x + dx, y + dy, rx, ry, -.12, 0, 7); c.fill(); };
     e(54, 30, alpha('steel', .4)); e(49, 25.5, COL.solar, 0, 1); e(26, 9, alpha('water', .2), -10, -6); for (const [dx, dy] of [[20, 7], [27, 2], [-26, 9], [-20, 13]]) e(3.6, 2.2, COL.leafLight, dx, dy); bench(c, x - 20, y + 32, 24); }
@@ -64,7 +64,7 @@ function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS;
 interface Tree { x: number; y: number; r: number; seed: number; on: string }
 let trees: Tree[] | null = null;
 function forest(): Tree[] {
-  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.5, -3, 20, 2.6], [-19, -5, 60, 3], [-3.6, 35, 23.5, 13.6], [-19, 48, 60, 3], [19.8, 23, 5, 7.5], [24, 22.4, 9, 7], [-9, 40, 6, 5], [1.5, 32, 11, 4]];
+  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 20.65, 2.6], [-19.4, -5, 61, 3], [-4, 38, 24.5, 13.6], [-19.4, 51, 61, 3], [20.39, 24.65, 5.01, 8.9], [24.6, 24.02, 9, 8.48], [-9.4, 43, 6, 5], [1.55, 35, 11.33, 4]];
   for (const p of PLACES) keep.push([p.x - 2.7, p.y - 1.6, 5.4, 4]);
   for (const id in RESERVED) { const q = RESERVED[id]; keep.push([q.x, q.y, q.w, q.h]); }
   for (let i = 0; i < 1500 && out.length < 170; i++) { const x = GROUNDS.x0 + hash(i * 3 + 9000) * (GROUNDS.x1 - GROUNDS.x0), y = GROUNDS.y0 + hash(i * 3 + 9001) * (GROUNDS.y1 - GROUNDS.y0), r = .4 + .55 * hash(i * 3 + 9002) ** 2;
@@ -74,6 +74,8 @@ function forest(): Tree[] {
     out.push({ x, y, r, seed: i, on }); }
   return out.sort((a, b) => a.y - b.y);
 }
+/** The 3D look paints the paths and the trees itself, where the game's rules put them. */
+export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null; place: ((c: Ctx, id: string, x: number, y: number) => boolean) | null } = { paths: null, tree: null, place: null };
 /** Everything the grounds' picture depends on besides the camera. */
 export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null);
 /** The grounds, whole: lawn, paths, places, groundworks and trees. `ids`: the plots shown as rooms or for sale. */
@@ -82,10 +84,10 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   for (let i = 0; i < 90; i++) { const x = G.x0 + hash(i * 3 + 70) * (G.x1 - G.x0), y = G.y0 + hash(i * 3 + 71) * (G.y1 - G.y0), r = 1.5 + 3.5 * hash(i * 3 + 72); c.fillStyle = i % 3 ? alpha('leaf', night ? .05 : .1) : alpha('void', .12); c.beginPath(); c.ellipse(x * TS, y * TS, r * TS, r * .55 * TS, hash(i) * .8 - .4, 0, 7); c.fill(); } // long and short grass, in soft patches
   c.lineCap = c.lineJoin = 'round'; const P: [number, number][][] = pathsFor(ids.concat('grading')).slice(), B = BUILDINGS.find(b => b.id === 'block')!, on = B.rooms.filter(shown);
   if (on.length && B.hall && P.some(p => p.some(q => Math.hypot(q[0] - B.hall!.far - .4, q[1] - B.hall!.y) < .1))) P.push([[B.hall.far + .4, B.hall.y], [Math.max(...on.map(id => LAY[id].x + LAY[id].w)) + .2, B.hall.y]]); // the path goes on to the training block's wall until the block has grown out to it
-  for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }
-  c.strokeStyle = alpha('wallCap', .13); c.lineWidth = .8; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => { if (i % 2 && i < p.length - 1) { const [qx, qy] = p[i - 1], l = Math.hypot(x - qx, y - qy) || 1, nx = (y - qy) / l * .42, ny = -(x - qx) / l * .42; c.moveTo((x - nx) * TS, (y - ny) * TS); c.lineTo((x + nx) * TS, (y + ny) * TS); } }); c.stroke(); c.lineCap = 'butt'; // slabs across the path
+  if (GROUND3.paths) GROUND3.paths(c, P); else for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }
+  if (!GROUND3.paths) { c.strokeStyle = alpha('wallCap', .13); c.lineWidth = .8; c.beginPath(); } if (!GROUND3.paths) for (const p of P) p.forEach(([x, y], i) => { if (i % 2 && i < p.length - 1) { const [qx, qy] = p[i - 1], l = Math.hypot(x - qx, y - qy) || 1, nx = (y - qy) / l * .42, ny = -(x - qx) / l * .42; c.moveTo((x - nx) * TS, (y - ny) * TS); c.lineTo((x + nx) * TS, (y + ny) * TS); } }); c.stroke(); c.lineCap = 'butt'; // slabs across the path
   for (const p of PLACES) if (p.open(shown)) place(c, p);
   if (!shown('hall') && s.firstAuto != null) works(c);
   const n = nextK(); if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));
-  for (const t of trees ||= forest()) if (!t.on || !shown(t.on) && !(t.on === 'hall' && s.firstAuto != null) && t.on !== siteId(n)) drawTree(c, t.x * TS, t.y * TS, t.r * TS, t.seed, 0, night);
+  for (const t of trees ||= forest()) if (!t.on || !shown(t.on) && !(t.on === 'hall' && s.firstAuto != null) && t.on !== siteId(n)) { if (GROUND3.tree) GROUND3.tree(c, t.x, t.y, t.r, t.seed); else drawTree(c, t.x * TS, t.y * TS, t.r * TS, t.seed, 0, night); }
 }

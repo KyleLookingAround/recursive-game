@@ -280,6 +280,18 @@ Ideas and founder's calls:
 - **Done:** a ball resting on the table (tier 1, and tier 0's and the sim cheat's real camera) draws as contact: the table's lit top edge bends under it, the ball flattens, and a contact shadow spreads round it; a held ball casts a small faint shadow on the straight edge below. The tier 1 reveal rings the contact. Re-shot with `tools/playtest/cards.py` at levels 0, 2 and 4.
 - **Left:** the founder's sign-off at H3's gate.
 
+## The 3D look: what is left (22 Dec 2026; `docs/ART.md`, "The 3D look: the standard")
+
+The look is settled and fast as a study page (`?study&near`); it is not the game yet. In order:
+
+1. **The conversion**, behind `?study`, today's look the default until it is whole. Planned way: keep the game's own plan, rules and taps, and change only what is painted. Under the switch `still.ts` paints a room's layer with the study's floor, walls and sprites (its margin above a room must grow to a wall's height, one tile); `drawOutside` paints the study's ground and paths; people and robots come from the atlas (the hooks `setSpriteFolk`, `setBake`, `setCrowd` already do this for `?all`); the Machine, the lights and the night map go over that. The study's hand-made scene (`near.json`) becomes each room's dressing, placed from the room's own corner, with desks where `spotsOf` puts the staff. Then, one at a time and counted in pictures a frame: robots at their desks, the paper carts, plots for sale, the building and graduation shows, gauges, the vacuum, weather, Fit, and every tap target, at a new lab, 12, 45, 90, 200 and 240 minutes and the ending.
+2. **The bar again**, on the converted game: +10% on the median and the slowest 5% (`tools/frames.py`, quiet machine), and the owner's phone (`tools/phone_test.py`).
+3. **Then by area, by room, by asset**, on the real game, where each can ship by itself.
+
+Where the conversion stands (22 Dec 2026, `?look`): rooms, furniture, staff, robots, screens with their level, automation lights, skill bar and hack mark, trouble cues, paths, trees, pond, table, coffee cart, paper carts, the Machine and night are in, on a plan grown to fit them. Still today's drawing or missing in `?look`: support rooms' gauges (power, grading pile, data shelves, chillers, evals), plots for sale and the building and graduation shows (drawn the flat way), the vacuum, weather, lamp posts, the court, the south grounds, the data carts of the study (`deliveries`), the count of robots past four, names over the front desks. Not checked in `?look`: taps on every stage, Fit, the ending, 90 and 200 minutes, speed.
+
+Known weak points of the study as it stands: the paths end in the grass until their building is built; names crowd each other when zoomed far out; the paper carts and the data carts have not been made to keep clear of each other (there are no paper carts yet); robots that push carts are the old render's size; sprites go soft past about 1.8 times the home zoom (64 px a tile); the hall's name lies on its floor.
+
 ## The new look (owner, 21 Dec 2026; `docs/ART.md`)
 
 - Milestone 1, light, walls, floors, furniture, grounds, and shortages shown at their cause: done, with the founder's four fixes (review `2026-12-21-2250`) and the frame bar. Waiting for the owner's look at `docs/playtests/img/look-m1-phone.png`.

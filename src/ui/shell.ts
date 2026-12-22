@@ -9,7 +9,9 @@ import { LIGHT, outline } from './theme.ts';
 
 const rects = (c: Ctx, P: number[][], g: number, oy = 0) => { c.beginPath(); for (const [x, y, w, h] of P) c.rect((x - g) * TS, (y - g) * TS + oy, (w + 2 * g) * TS, (h + 2 * g) * TS); c.fill(); };
 /** The box a building's picture needs, in world px: its parts, its shadow and the light from its doors. */
-export function boxOf(b: Building, shown: (id: string) => boolean) { const P = partsOf(b, shown), x0 = Math.min(...P.map(p => p[0])) - .7, y0 = Math.min(...P.map(p => p[1])) - .7, x1 = Math.max(...P.map(p => p[0] + p[2])) + .7, y1 = Math.max(...P.map(p => p[1] + p[3])) + .8;
+/** How far above its top a building's picture reaches, in tiles: the 3D look's back walls stand a tile high. */
+export const PAD = { top: .7 };
+export function boxOf(b: Building, shown: (id: string) => boolean) { const P = partsOf(b, shown), x0 = Math.min(...P.map(p => p[0])) - .7, y0 = Math.min(...P.map(p => p[1])) - PAD.top, x1 = Math.max(...P.map(p => p[0] + p[2])) + .7, y1 = Math.max(...P.map(p => p[1] + p[3])) + .8;
   return { x: x0 * TS, y: y0 * TS, w: (x1 - x0) * TS, h: (y1 - y0) * TS }; }
 /** A building of several rooms: shadow, south fronts, walls and the hallway's worn tiles, as one outline however its
    rooms lie. The doors at the hallway's ends stand open and lit. */
