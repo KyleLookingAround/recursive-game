@@ -338,7 +338,7 @@ The small should-fixes are listed in the report.
 
 - **Done:** `src/ui/dots.ts` and `src/sim/offers.ts` (see `docs/streams/visuals.md`, Buy dots). It counts anything a press buys now: an upgrade, a hire, automation, a graduation, the Machine. Picking the evals office's sets is free and plots have their own label, so neither counts.
 - **Measured** (`node tools/balance/dots.ts`): a casual player has about 80% of the built rooms dotted from 45 minutes on, nearly every room that sells anything. Table in `docs/PLAYTESTS.md`.
-- **Proposed, not built (the owner's call):** leave out upgrades priced under 1% of the money. Automation, graduations and the Machine would always count. That lights about a third of the rooms from 200 minutes on. The cost: a dot would no longer mean "anything at all", so a room with only cheap buys has none.
+- **Two strengths (the founder, 22 Dec 2026, done):** every room keeps its dot, full where something matters now and an outline where it is only small change (`Offer.matters`, `src/sim/offers.ts`). At 1% of the money (`MATTERS`), bright dots are 35% of the rooms (casual) and 34% (active) on average from 90 minutes to the end, but nearer half between 90 and 120. 5% would bring that stretch to about 40% and the average to 27% and 24%.
 
 ## Backlog (rough priority)
 
