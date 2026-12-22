@@ -99,6 +99,7 @@ Build order follows the ranking, through `open.after`: Games, Robot hand, Lab sc
 - **Wall screen:** the two-camera view. Once it loops, one half shows the grid-floored sim.
 - **Graduation (`arms`, depth 6):** robot arms in the server room that swap failed racks. *Gives* each engineer covers 50% more racks. *Costs* the arms draw 10 MW.
 - **Lab:** an engineer walks away from the racks the first time an arm swaps one.
+- *Founder's note (22 Dec 2026):* the graduation becomes the factory's second stage, AI robots (`ROBOTS.md`, from the owner's idea). If the factory's test fails, the arms stand as written.
 
 ### 3. Lab science (`labsci`)
 
@@ -315,6 +316,7 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 This replaces the order written while two answers were open.
 
 1. **Room sizes** first, with Act IV's whole row in the plan, so the plots move once.
-2. **The red team.** It no longer waits on the memos: its form is a pick, like the evals office's kept sets (tap a room, the team goes there). If the memo test passes, the same choice may also arrive as a memo.
-3. **Robot hand**, then a whole-game panel.
-4. **Lab science**, then **Translation**. Translation's cards are signed off as finished; a newcomer's cold test and its sources come before the room is built.
+2. **The factory, stage 1: robots** (`ROBOTS.md`, the owner's idea of 22 Dec), after its test. The interpretability lab moves to Act V to make room.
+3. **The red team.** It no longer waits on the memos: its form is a pick, like the evals office's kept sets (tap a room, the team goes there). If the memo test passes, the same choice may also arrive as a memo.
+4. **Robot hand**, with the factory's stage 2, AI robots; then a whole-game panel.
+5. **Lab science**, then **Translation**. Translation's cards are signed off as finished; a newcomer's cold test and its sources come before the room is built.

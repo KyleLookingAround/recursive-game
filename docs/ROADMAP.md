@@ -12,11 +12,13 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 2. One new player, 0 to 15 minutes, and its fixes. *Playing now, on 59d1d25.*
 3. The memo test, tools and docs only. *Running.*
 4. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
-5. The red team (a pick, like the kept sets).
-6. Robot hand.
-7. A whole-game panel, and its must-fixes.
-8. Lab science.
-9. Translation (cards signed off).
+5. **The robot factory's test**, tools and stills only (`docs/ideas/ROBOTS.md`; the owner: "I was thinking we manufacture the robots and ai robots"). It stops the plan if one way of splitting the robots always wins, or if the stills can't be read in one look.
+6. **The robot factory, stage 1: robots.** Needs the campus. If the test fails, the factory is something to watch, not to run.
+7. The red team (a pick, like the kept sets), which can then be pointed at the line.
+8. Robot hand with the factory's stage 2, AI robots, if stage 1 is fun; as planned before, if not.
+9. A whole-game panel, and its must-fixes.
+10. Lab science.
+11. Translation (cards signed off).
 
 If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the campus before anything after it.
 
