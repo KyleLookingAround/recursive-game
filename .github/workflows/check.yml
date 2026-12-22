@@ -1,4 +1,4 @@
-# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in five jobs that run
+# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in six jobs that run
 # at once. Faster by parallel work, never by checking less (docs/PLAYBOOK.md): every push runs the whole set, and
 # each job has a time budget a little over its usual time, so a slow creep fails instead of going unnoticed.
 #   browser: strict type check, rules, build, then test.py without the sims and goldens, as three jobs since 22 Dec 2026
@@ -6,7 +6,9 @@
 #            offline, the playtest helpers) and ui-1 and ui-2 (tests/ui_check.py, its checks dealt
 #            out in turn). Together they are the whole of --no-golden.
 #   sims:    test.py --sims-only: pacing on seeds 1 to 3 against docs/BALANCE.md, the same-seed check, reveal gaps,
-#            the opening, the exploit guards and keep going, every sim its own process, all at once.
+#            the opening, the exploit guards and keep going, every sim its own process, all at once. Two jobs since
+#            22 Dec 2026 (78 sims had outgrown one job's 8 minutes): guards (the exploit guards and the buys that must
+#            earn their place) and pacing (the rest).
 #   golden:  the golden screens, report-only (see below).
 # Golden screens render with the exact Chrome for Testing build that made the references (tools/chrome-version,
 # fetched by tools/chrome.sh) and the repo's own font configuration (tools/golden-fonts/), which limits the
@@ -71,7 +73,11 @@ jobs:
           if-no-files-found: warn
 
   sims:
-    name: sims
+    name: sims, ${{ matrix.share }}
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [pacing, guards]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -85,7 +91,7 @@ jobs:
       - name: Install Node packages
         run: npm ci
       - name: Sims (seeds 1 to 3, same seed, reveals, opening, exploit guards, keep going)
-        run: python3 test.py --sims-only
+        run: python3 test.py --sims-only ${{ matrix.share }}
 
   golden:
     name: golden screens
