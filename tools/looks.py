@@ -8,7 +8,7 @@ Usage:  python3 tools/looks.py shoot before            every look into tests/out
         python3 tools/looks.py pair before after 90-home docs/playtests/img/x.png   one pair, phone size, as a small PNG
 
         python3 tools/looks.py strip before after out.png 12-home 90-home 200-home   the map alone, a row a look, to show on a phone
-        python3 tools/looks.py stack before after out.png 200-home   before above after at a phone's width
+        python3 tools/looks.py stack before after out.png 200-map   before above after at a phone's width
 
 Seeded saves on golden.py's virtual clock, so the same look is the same moment in both builds. A save is made once
 per rules version (tests/out/looks/saves/); delete that folder after a change to the rules or the save version.
@@ -50,6 +50,7 @@ LOOKS = {
     '160-home':     (160, NOON, "closeBench"),
     '160-top':      (160, NOON, "closeBench;" + at(9, 7, .86)),
     '200-home':     (200, NOON, "closeBench"),
+    '200-map':      (200, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),  # the map with no hint over it, to show
     '200-out':      (200, NOON, "closeBench;" + at(9, 18, .55)),
     '200-campus':   (200, NOON, "closeBench;" + at(9, 42, .86)),
     '200-north':    (200, NOON, "closeBench;" + at(7, -4, .86)),
@@ -114,7 +115,7 @@ def sheet(a, b):
 def strip(a, b, path, *names):
     """Before and after in two columns, the map only (no HUD), labelled, one row a look."""
     from PIL import Image, ImageDraw, ImageFont
-    w, top, bot = 385, 205, 775; h = round((bot - top) * w / 390)
+    w, top, bot = 385, 217, 775; h = round((bot - top) * w / 390)
     font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 20)
     out = Image.new('RGB', (2 * w + 10, 40 + len(names) * (h + 40)), (16, 18, 20)); d = ImageDraw.Draw(out)
     d.text((w / 2, 20), 'before', (140, 142, 145), font, 'mm'); d.text((w * 1.5 + 10, 20), 'after', (237, 115, 31), font, 'mm')
@@ -124,7 +125,7 @@ def strip(a, b, path, *names):
             im = Image.open(os.path.join(OUT, t, n + '.png')).convert('RGB'); out.paste(im.crop((0, top * 2, 780, bot * 2)).resize((w, h), Image.LANCZOS), (j * (w + 10), y + 36))
     small(out, path)
 
-def stack(a, b, path, name, top='262', bottom='640'):
+def stack(a, b, path, name, top='217', bottom='680'):
     """Before above after at a phone's full width: the one image to show the owner. top, bottom: the crop in CSS px."""
     from PIL import Image, ImageDraw, ImageFont
     y0, y1 = int(top) * 2, int(bottom) * 2; h = y1 - y0; font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 30)
