@@ -59,6 +59,8 @@ export function endEvent(i: number){if(!evCur)return;const e=evCur.e;
   const ch=e.choices[i],pay=evCur.pay[i];evCur=null;$('evc').classList.remove('show');
   const amount=apply(e,ch.effects,pay);if(ch.toast)toast(ch.toast.replace('{amount}',amount));if(ch.note)note(ch.note);contentEvent({event:e.id,choice:i});
   evNext=EVENT_TIMING.gapMin+R()*EVENT_TIMING.gapRand;}
+/** The top edge of the event card on screen, in CSS px (Infinity with none up): toasts keep above it. */
+export function eventTop(){return evCur?$('evc').getBoundingClientRect().top:Infinity;}
 /** Test hooks (window.__test): open event `id`'s card now, as maybeEvent would when its turn came (checks of what a choice
  *  does), or with `any` whether or not its trigger holds; and the events the game can run. */
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__events=()=>EVENTS.map(e=>e.id);W.__event=(id: string,any=false)=>{if(evCur)return false;const all=EVENTS.splice(0);EVENTS.push(...all.filter(e=>e.id===id).map(e=>any?{...e,when:{on:'start'} as LabEventDef['when']}:e));const n=evNext;evNext=0;

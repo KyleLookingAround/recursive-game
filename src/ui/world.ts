@@ -10,6 +10,7 @@ import { LABEL, alpha, setLabelScale } from './paint.ts';
 import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, outside, roomName, siteAvail, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
 import { NORTH, drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
+import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, sheet, shortNow } from './panels.ts';
 import { reportErr } from './report.ts';
@@ -109,7 +110,7 @@ export let autoY=0,focus: string | null=null;
 let showK=-1,showWas=-1,showLook=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
-let toastKey='',seenSites: Record<string, 1> | null=null,autoReady=false;
+let seenSites: Record<string, 1> | null=null,autoReady=false;
 /** How long the auto camera looks at a new plot or a room being built before it goes back to its home band. */
 export const LOOK=5;
 const look: Record<string, number>={}; // seconds of look left, per room id
@@ -221,25 +222,38 @@ function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number
   return y;}
 /** The visible lab's top and bottom in world px (the bench covers the rest). */
 export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
-/* Toasts sit in a slot that covers no control: inside the free window (below the note line; above the zoom pill, the bench button and the open bench). The top edge by
-   default, under the note line where news is read, so a hint that takes taps leaves the middle and the bottom of the
+/* Toasts sit in a slot that covers no control: inside the free window (below the note line; above the zoom pill, the bench button, the
+   open bench and an event card). The top edge by default, under the note line where news is read, so a hint that takes taps leaves the middle and the bottom of the
    lab to the player's taps; the bottom edge when the room the camera shows (or one announcing itself) would be more
    under the top slot than under the bottom one. With a sheet open, just above the sheet, so its header stays readable
-   (Round 6 finding 5). */
-function placeToast(W: number,H: number,Hv: number,V: Visible[]){const lab=$('lab').getBoundingClientRect();let low=true;
-  const th=toastEl.offsetHeight+8,a0=free.top+8-4,b1=free.bottom+4; // the two slots, in CSS px from the window's top, with a little margin
-  const under=(id: string,y0: number,y1: number)=>{const r=LAY[id];if(!r)return 0;const t=(r.y*TS-cam.y)*cam.s,b=((r.y+r.h)*TS-cam.y)*cam.s;return Math.max(0,Math.min(b,y1)-Math.max(t,y0));};
+   (Round 6 finding 5).
+   The slot is picked when a toast appears, for where the camera is going, and kept while it shows (round 10, must-fix 7: a
+   graduation's toast sat on an event's button, then jumped to the top). Only what would cover it (a sheet opened or closed, the bench
+   opening under it) moves it, and it fades out and in again rather than jump. */
+let slot='',slotFor='',slotCover='',slotFade=0;
+function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){const t=toastEl,on=t.classList.contains('show');
+  const lab=$('lab').getBoundingClientRect(),shut=!$('modal').classList.contains('show'),card=eventTop(),sh=shut?0:Math.min(card,$('sheet').offsetTop);
+  const bot=Math.min(free.bottom,card-lab.top-8);
+  const cover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
+  if(slotFade>0){slotFade-=dt;if(slotFade>0)return;t.style.opacity='';slotFor='';} // faded out: place it afresh, then let it fade in
+  else if(on&&slotFor===t.textContent){if(cover!==slotCover){t.style.opacity='0';slotFade=.35;}return;}
+  if(!on){slotFor='';return;}
+  let low=true;const cs=cam.user?cam.ts:fitScale(V.filter(v=>!outside(v.id)),W),cy=cam.user?cam.uy:cam.uy+free.top/cam.s-free.top/cs; // where the camera is going
+  const th=t.offsetHeight+8,a0=free.top+8-4,b1=bot+4; // the two slots, in CSS px from the window's top, with a little margin
+  const on2=(r: Box,y0: number,y1: number)=>{const p=(r.y*TS-cy)*cs,q=((r.y+r.h)*TS-cy)*cs;return Math.max(0,Math.min(q,y1)-Math.max(p,y0));};
+  const under=(id: string,y0: number,y1: number)=>LAY[id]?on2(LAY[id],y0,y1):0;
   const ids: string[]=[],tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
   if(tgt)ids.push(tgt);else{for(const id in buildFx)ids.push(id);for(let k=0;k<mon.length;k++)if(mon[k].flash>0)ids.push(siteId(k));}
   let up=0,dn=0;for(const id of ids){up+=under(id,a0,a0+th);dn+=under(id,b1-th,b1);}
-  if(showLook>0&&showK>=0){const r=gradPlot(showK)!,t=(r.y*TS-cam.y)*cam.s,b=((r.y+r.h)*TS-cam.y)*cam.s,o=(y0: number,y1: number)=>Math.max(0,Math.min(b,y1)-Math.max(t,y0));up+=4*o(a0,a0+th);dn+=4*o(b1-th,b1);} // the show and its toast: the toast takes the other edge
+  if(showLook>0&&showK>=0){const r=gradPlot(showK)!;up+=4*on2(r,a0,a0+th);dn+=4*on2(r,b1-th,b1);} // the show and its toast: the toast takes the other edge
   if(subOpen())low=false; // the sub-lab's back button sits at the window's top
   else low=up<=dn;
-  const sh=$('modal').classList.contains('show')?Math.round($('sheet').getBoundingClientRect().top):0;
-  const key=W+','+Hv+','+low+','+Math.round(lab.top)+','+free.top+','+free.bottom+','+sh;if(key===toastKey)return;toastKey=key;const t=toastEl;
+  slot=sh?'sheet':low?'top':'low';slotFor=t.textContent||'';slotCover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
   if(sh){t.style.top='auto';t.style.bottom=(innerHeight-sh+8)+'px';}
-  else if(low){t.style.top=(lab.top+free.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+free.bottom)+2)+'px';}}
+  else if(low){t.style.top=(lab.top+free.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+bot)+2)+'px';}}
+/** A toast shows at the bottom of the window, where an event card would come up under it: the card waits until it has gone. */
+export function toastLow(){return slot==='low'&&toastEl.classList.contains('show');}
 /* The edge badge (Round 7 finding 1): a plot the player can afford that is off the screen shows a small arrow in the
    map bar beside the zoom pill, pointing toward it; a tap brings it into view (a look from the auto camera, a pan from
    the player's). No name, toast or hint goes there (the first hint steps aside for it), so nothing can crowd it out.
@@ -337,7 +351,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     focus=null;
     const ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;
     cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
-  placeToast(W,H,Hv,VA);
+  placeToast(W,H,Hv,VA,dt);
   if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
   $('zFit').classList.toggle('on',!!cam.user);
   // the Mazes zoom: the camera glides into the sub-lab and the small lab fades up over the window (graduation.ts)

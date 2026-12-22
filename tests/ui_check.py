@@ -1813,6 +1813,40 @@ async def event_price(browser, saves):
     return out
 
 
+async def toast_slots(browser, saves):
+    """Round 10, must-fix 7: "Sorting graduated…" sat on an event card's button, then jumped to the top. With a card up no toast
+    touches it, bench open or closed, a sheet over it or not; a toast on screen keeps its place while the camera moves and
+    rooms announce themselves (it moves only out of sight, for a sheet or the bench); and a card waits for a low toast."""
+    out = []
+    at = """()=>{const t=document.getElementById('toast'),c=document.getElementById('evc'),b=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
+      const o=+getComputedStyle(t).opacity;return {t:t.classList.contains('show')&&o>.02?t.textContent:'',box:b(t),card:c.classList.contains('show')?b(c):null}}"""
+    async def watch(p, where, frames, seen):  # every other frame: no toast on the card, none that moves in sight
+        last = None
+        for _ in range(frames // 2):
+            await p.step(2); g = await p.ev(at)
+            if not g['t']: last = None; continue
+            seen.add(g['t'])
+            if g['card'] and overlap(g['box'], g['card']): out.append(f"{where}: the toast {g['t'][:30]!r} {g['box']} covers the event card {g['card']}"); return
+            if last and last['t'] == g['t'] and last['box'] != g['box']: out.append(f"{where}: the toast {g['t'][:30]!r} jumped {last['box']} -> {g['box']}"); return
+            last = g
+    for bench in (True, False):
+        where = f'toasts (bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves[240], bench); seen = set()
+        await p.step(600)
+        if not await p.ev("()=>__event('spareGpus',true)"): out.append(f'{where}: the card would not open')
+        ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl]
+        for k in ks[:4]:  # a graduation's toast and show, north, south and on the lawns
+            if await p.ev("(k)=>{const s=__g().s;if(s.grad[k])return false;s.grad[k]=1;s.events.push({type:'graduate',msg:k});return true}", k): await watch(p, f'{where}, room {k} graduates', 420, seen)
+            if not (await p.ev(at))['card']: await p.ev("()=>__event('spareGpus',true)")
+        if not any('graduated' in t for t in seen): out.append(f'{where}: no graduation toast showed ({sorted(seen)})')
+        await p.ev("()=>{__hint('Test hint: the cooling plant.');}"); await p.step(30)
+        await p.ev("()=>{__g().s.c=__g().s.c.mul(0).add(1e30);openRoom('break')}"); await watch(p, f'{where}, a sheet opens', 120, seen)
+        await p.ev("()=>closeSheet()"); await watch(p, f'{where}, the sheet closes', 240, seen)
+        await p.ctx.close()
+    print('ui toasts    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def evals_office(browser, saves):
     """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
     it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a change to the sets
@@ -2431,7 +2465,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
