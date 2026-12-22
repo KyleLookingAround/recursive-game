@@ -741,7 +741,9 @@ export function hudShown(s: State) {
 export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'leak' | 'goal'; msg: string; every?: number;
   /** For a hint that would repeat while a lasting state holds (every one but the goal): how well it stands, 0..1, lower worse.
    *  Once shown, such a hint waits HINT_WAIT.times × SLIP.every unless this falls HINT_WAIT.fall further (brief N). */
-  gauge?: number; }
+  gauge?: number;
+  /** The purchase the hint names, by its BUY id, when one helps (advise(), ADVICE). */
+  buy?: string; }
 /** Brief N (founder review of 21 Dec, 20:00: 14 of 14 note lines were the same judging hint): a hint with a gauge waits
  *  this many SLIP.every after it shows, unless its gauge has fallen `fall` further since. */
 export const HINT_WAIT = { times: 3, fall: 0.15 };
@@ -866,6 +868,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
     if (k >= 0 && s.c.gte(gradCost(s))) out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - s.leak[k], msg: (names?.[k] || 'A room') + ' could graduate, but its test has leaked (' + Math.round(s.leak[k] * 100) + '%). Keep ' + poss(names?.[k] || 'the room') + ' set fresh in the evals office.' }); }
   // the next goal fills a quiet line; after the Machine (a ready graduation, round 9 finding 4) it also takes its turn
   if (!out.length || s.machine) { const g = nextGoal(s, names, G); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
+  const memo = adviceMemo.get(s); for (const h of out) { const id = memo?.[h.kind === 'slip' ? 'judge' : h.kind]?.id; if (id) h.buy = id; }
   return out;
 }
 /** The hint the note line shows now, from `shortages()`: the most urgent one whose own pause (`every`, else 120 s)

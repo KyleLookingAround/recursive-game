@@ -864,6 +864,9 @@ Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after 
   to buy now, over the names and under the rain: one call in `drawLab`, nothing in the room drawing. `src/sim/offers.ts`
   decides, and the sheets enable their buy buttons from the same `offers()`. The office, the break room and the evals
   office sell nothing, so they never have one; plots keep their own label and badge.
+- **Two strengths** (the founder, 22 Dec 2026): a full orange dot when something there matters now (automation, a graduation,
+  the Machine, the purchase a shortage's hint names, or an upgrade at 5% of the money or more: `Offer.matters`), an outline
+  in the dimmer `orDeep` with a dark middle when it is only small change. Same place, size and hold; told apart by shape as well as colour.
 - **Place:** `spot(id)` is the dot's centre, on the wall 2.7 world px in from the right. Names are bottom left (a long
   one fills the bottom wall), levels top left, a screen's own words end 10 px short of the corner. When a room loses
   that corner, change only `spot()`. Zoomed out the dot rises clear of the words; with its corner just under the note line it

@@ -2546,8 +2546,9 @@ async def traffic(browser, saves):
 DOTS = r"""() => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect(), cv = document.getElementById('lc');
   __ctext.length = 0; __crec = true; __step(1, 1000/60); __crec = false; const d = __dots(), px = cv.getContext('2d');
   return { on: d.on, z: c.s, cam: [c.x, c.y, c.s].map(v => +v.toFixed(3)), drawn: d.drawn.map(o => { const L = __lay[o.id], x = (o.x - c.x) * c.s, y = (o.y - c.y) * c.s, q = cv.getBoundingClientRect();
-    return { id: o.id, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
-      rgb: [...px.getImageData(Math.round((x + lab.left - q.left) * 2), Math.round((y + lab.top - q.top) * 2), 1, 1).data].slice(0, 3) }; }) }; }"""
+    const at = (dx) => [...px.getImageData(Math.round((x + dx + lab.left - q.left) * 2), Math.round((y + lab.top - q.top) * 2), 1, 1).data].slice(0, 3);
+    return { id: o.id, bright: o.bright, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
+      rgb: at(0), edge: at(-o.r * c.s + .65) }; }) }; }"""
 SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.contains('done') && /keep it/.test(b.textContent);  // a leaked set's way to the evals office buys nothing
   for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);
     if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn,#gBtn')].some(b => !b.disabled && !b.classList.contains('done') && !free(b))) out.push(v.id); closeSheet(); }
@@ -2556,9 +2557,9 @@ SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.
 
 async def buy_dots(browser, saves):
     """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
-    other. On screen it is whole, orange, about the same size at every zoom and clear of all map text and of the wall
+    other: full where something matters now, an outline where nothing does. On screen it is whole, about the same size at every zoom and clear of all map text and of the wall
     screens; it comes and goes without moving the page or the camera, and a tap on it opens its room."""
-    out = []
+    out, kinds = [], set()
     for m in (12, 90, 200, 240):
         p = await open_page(browser, None, saves[m], False)
         await no_toast(p)
@@ -2581,8 +2582,10 @@ async def buy_dots(browser, saves):
                     out.append(f'{who} is not on its top right corner ({o["right"]:.1f} in, {o["down"]:.1f} down)')
                 if o['x'] + R < 0 or o['x'] - R > 390:
                     continue
-                if not (o['rgb'][0] > 200 and 80 < o['rgb'][1] < 150 and o['rgb'][2] < 80):
-                    out.append(f'{who} is not drawn over the map: {o["rgb"]}')
+                # bright: orange through; faint: a dark middle in a dimmer orange outline
+                if not (o['rgb'][0] > 200 and 80 < o['rgb'][1] < 150 and o['rgb'][2] < 80 if o['bright'] else max(o['rgb']) < 60 and o['edge'][0] > 110 and o['edge'][0] > 2 * o['edge'][2]):
+                    out.append(f'{who} is not drawn {"bright" if o["bright"] else "faint"} over the map: {o["rgb"]}, edge {o["edge"]}')
+                kinds.add(o['bright'])
                 box = [o['x'] - R, o['y'] - R, 2 * R, 2 * R]
                 near = lambda b: math.hypot(max(b[0] - o['x'], 0, o['x'] - b[0] - b[2]), max(b[1] - o['y'], 0, o['y'] - b[1] - b[3]))
                 for t in texts:
@@ -2612,6 +2615,8 @@ async def buy_dots(browser, saves):
         if not got or (got['id'] or f's{got["k"]}') != o['id']:
             out.append(f'buy dots ({m} min): a tap on the dot of {o["id"]} opened {got}')
         await p.ctx.close()
+    if kinds != {True, False}:
+        out.append(f'buy dots: only {kinds} seen (True bright, False faint)')
     print('ui buy dots  ' + ('ok (12, 90, 200 and 240 min; home, out, in)' if not out else f'FAIL ({len(out)})'))
     return out
 

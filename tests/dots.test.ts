@@ -10,7 +10,7 @@ import * as L from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
 import { run } from '../src/sim/sim.ts';
-import { anyOffer, offers } from '../src/sim/offers.ts';
+import { MATTERS, look, offers, sells } from '../src/sim/offers.ts';
 
 /* A stand-in page: the ids of src/index.html always exist; the sheet's exist while its markup holds them. */
 const html = readFileSync(new URL('../src/index.html', import.meta.url).pathname, 'utf8'), els = new Map<string, any>();
@@ -27,7 +27,7 @@ g.document = { documentElement: el(), body: el(), addEventListener() {}, createE
 const { setS } = await import('../src/ui/state.ts');
 const P = await import('../src/ui/panels.ts');
 const { LAY, isBuilt, siteK } = await import('../src/ui/layout.ts');
-const { DOT_EVERY, DOT_HOLD, dotOn, stepDots } = await import('../src/ui/dots.ts');
+const { DOT_EVERY, DOT_HOLD, dotOf, stepDots } = await import('../src/ui/dots.ts');
 
 const copy = (s: State): State => L.upgrade(JSON.parse(JSON.stringify(s)));
 /** Presses a button of room id's sheet on a copy of the lab: whether it bought anything (late on, a price can be too small to change the money's last digit). */
@@ -40,11 +40,13 @@ function sheetButtons() { const h: string = els.get('sheet').innerHTML, all = [.
   return { all, on: all.filter(b => !g.document.getElementById(b).disabled) }; }
 
 function agree(s: State, what: string): number {
-  setS(s); P.updReveals(L.derive(s)); let n = 0; // the page reveals upgrade rows five times a second
+  setS(s); P.updReveals(L.derive(s)); let n = 0; const at = look(s), eased = L.shortages(s, at.G).map(h => h.buy); // the page reveals upgrade rows five times a second
   for (const id in LAY) {
-    if (!isBuilt(id)) { assert.ok(!anyOffer(s, id), what + ', ' + id + ': an offer in a room that is not built'); continue; }
-    const got = [...offers(s, id)].sort(), where = what + ', ' + id;
-    assert.strictEqual(anyOffer(s, id), got.length > 0, where);
+    if (!isBuilt(id)) { assert.strictEqual(sells(s, id), '', what + ', ' + id + ': an offer in a room that is not built'); continue; }
+    const list = [...offers(s, id, at)], got = list.map(o => o.button).sort(), where = what + ', ' + id;
+    assert.strictEqual(sells(s, id, at), !got.length ? '' : list.some(o => o.matters) ? 'matters' : 'some', where);
+    for (const o of list) { const [u, k] = o.button.slice(2).split('@');
+      assert.strictEqual(o.matters, !o.button.startsWith('u_') || eased.includes(u) || L.costOf(s, u!, k == null ? undefined : +k).gte(s.c.mul(MATTERS)), where + ': does ' + o.button + ' matter'); }
     P.openRoom(id); const { all, on } = sheetButtons();
     assert.deepStrictEqual(got, all.filter(b => buys(s, id, b)).sort(), where + ': what a press buys');
     for (const b of got) assert.ok(on.includes(b), where + ': ' + b + ' is offered and the sheet does not enable it');
@@ -75,15 +77,26 @@ for (const [name, load] of saves) test('the dot and the sheet agree in every roo
 });
 test('nothing is on sale in the office, the break room or the evals office', () => {
   const s = saves[4]![1](); s.c = D(1e200); setS(s); P.updReveals(L.derive(s));
-  for (const id of ['office', 'break', 'evals']) { assert.ok(isBuilt(id), id); assert.ok(!anyOffer(s, id), id); }
+  for (const id of ['office', 'break', 'evals']) { assert.ok(isBuilt(id), id); assert.strictEqual(sells(s, id), '', id); }
+});
+
+test('a small buy is faint until the money makes it matter, and what a shortage\'s hint names is bright', () => {
+  const s = L.upgrade(JSON.parse(simmed.get(90)!)); setS(s); s.gens = L.cap.gens(s) - 1; s.c = D(1e200); P.updReveals(L.derive(s));
+  const cost = L.costOf(s, 'gens'), only = (c: number) => { s.c = cost.mul(c); return [...offers(s, 'power')].find(o => o.button === 'u_gens')!; };
+  assert.ok(only(0.98 / MATTERS).matters, 'just over MATTERS of the money'); assert.ok(!only(1.02 / MATTERS).matters, 'just under it');
+  s.racks = 40; s.engineers = 5; s.gens = 0; s.c = D(1e200); const short = L.shortages(s, L.derive(s)).find(h => h.kind === 'energy')?.buy;
+  assert.ok(short, 'short of power, and the hint names a purchase');
+  assert.ok([...offers(s, 'power')].some(o => o.button === 'u_' + short && o.matters), 'cheap, and it ends the shortage');
+  assert.strictEqual(sells(s, 'power'), 'matters');
 });
 
 test('the dot follows a change only once it has lasted', () => {
-  const s = L.newState(0, 1); let want = false, t = 1000, asks = 0;
-  const run = (ms: number) => { let flips = 0; for (const end = t + ms; t < end; t += 16) { const was = dotOn('s0'); stepDots(s, ['s0'], t, () => { asks++; return want; }); if (dotOn('s0') !== was) flips++; } return flips; };
-  run(1000); assert.ok(!dotOn('s0')); assert.ok(asks <= 1000 / DOT_EVERY + 1, asks + ' asks in a second');
-  want = true; run(DOT_HOLD - 100); assert.ok(!dotOn('s0'), 'too soon'); run(2 * DOT_EVERY + 100); assert.ok(dotOn('s0'), 'shown once it has lasted');
-  let flips = 0; for (let i = 0; i < 20; i++) { want = !want; flips += run(400); } assert.strictEqual(flips, 0, 'money wavering about a price flickers it');
-  want = false; run(DOT_HOLD + 2 * DOT_EVERY); assert.ok(!dotOn('s0'), 'gone once nothing can be bought');
-  want = true; stepDots(L.newState(0, 2), ['s0'], t, () => true); assert.ok(dotOn('s0'), 'a lab just loaded is right at once');
+  const s = L.newState(0, 1); let want: '' | 'some' | 'matters' = '', t = 1000, asks = 0;
+  const dot = () => dotOf('s0'), run = (ms: number) => { let flips = 0; for (const end = t + ms; t < end; t += 16) { const was = dot(); stepDots(s, ['s0'], t, () => { asks++; return () => want; }); if (dot() !== was) flips++; } return flips; };
+  run(1000); assert.strictEqual(dot(), ''); assert.ok(asks <= 1000 / DOT_EVERY + 1, asks + ' asks in a second');
+  for (const [from, to] of [['', 'some'], ['some', 'matters'], ['matters', 'some'], ['some', '']] as const) { // on, between the strengths both ways, and off
+    want = to; run(DOT_HOLD - 100); assert.strictEqual(dot(), from, to + ' too soon'); run(2 * DOT_EVERY + 100); assert.strictEqual(dot(), to, to + ' once it has lasted');
+    let flips = 0; for (let i = 0; i < 20; i++) { want = i % 2 ? to : from; flips += run(400); } want = to; run(400); assert.strictEqual(flips, 0, 'money wavering about a price flickers it (' + (from || 'none') + ', ' + (to || 'none') + ')');
+  }
+  want = 'some'; stepDots(L.newState(0, 2), ['s0'], t, () => () => 'some'); assert.strictEqual(dot(), 'some', 'a lab just loaded is right at once');
 });

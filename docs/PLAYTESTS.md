@@ -614,24 +614,29 @@ The opening check's first-timer (`tools/balance/opening.ts`), in minutes on seed
 
 ### Buy dots (22 Dec 2026)
 
-Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`). "10 min" is the average over the ten minutes up to then; the last two columns are that average if upgrades under 1% or 5% of the money were left out. Three rooms never sell anything, so 84% is every room that does at 200 minutes.
+Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`): bright where something matters now (`Offer.matters`), faint where only small change is for sale. "10 min" is the average over the ten minutes up to then; the last column is the bright average if an upgrade had to cost 5% of the money, not 1%, to matter.
 
-| | min | now | 10 min | ≥1% | ≥5% |
-|---|---|---|---|---|---|
-| casual | 12 | 80% | 57% | 57% | 54% |
-| | 45 | 80% | 84% | 65% | 45% |
-| | 90 | 83% | 82% | 50% | 41% |
-| | 160 | 81% | 78% | 43% | 29% |
-| | 200 | 74% | 71% | 31% | 25% |
-| | 250 | 81% | 80% | 32% | 23% |
-| active | 12 | 86% | 32% | 32% | 31% |
-| | 45 | 73% | 75% | 69% | 46% |
-| | 90 | 79% | 69% | 51% | 36% |
-| | 160 | 65% | 61% | 38% | 23% |
-| | 200 | 76% | 68% | 26% | 17% |
+| | min | bright, faint now | 10 min | bright at 5% |
+|---|---|---|---|---|
+| casual | 12 | 80%, 0% | 47%, 0% | 45% |
+| | 45 | 55%, 27% | 52%, 28% | 33% |
+| | 90 | 42%, 42% | 50%, 31% | 39% |
+| | 120 | 38%, 46% | 47%, 36% | 34% |
+| | 160 | 29%, 41% | 40%, 30% | 25% |
+| | 200 | 30%, 45% | 33%, 40% | 28% |
+| | 250 | 29%, 52% | 31%, 49% | 25% |
+| | 90 to the end | | 35%, 43% | 27% |
+| active | 12 | 86%, 0% | 52%, 0% | 51% |
+| | 45 | 58%, 17% | 65%, 9% | 44% |
+| | 90 | 57%, 14% | 52%, 18% | 38% |
+| | 120 | 35%, 24% | 41%, 19% | 28% |
+| | 160 | 40%, 35% | 38%, 26% | 24% |
+| | 200 | 19%, 48% | 25%, 45% | 16% |
+| | 90 to the end | | 34%, 33% | 23% |
 
-- Active ends at 228 minutes, so has no 250. Casual has three rooms in four or more dotted for 78% of its run, active for 33%.
-- **Read:** early on the dot points somewhere; from about 45 minutes a casual player sees it nearly everywhere, because an old room's next desk or agent costs next to nothing. The simple remedy is in `docs/ROADMAP.md`.
-- Shots at 390×844: 12 and 200 minutes, zoomed out, and with the bench open.
+- Active ends at 225 minutes. The office, the break room and the evals office never sell anything, so they never have a dot.
+- **Set to 5% (coordinator, 22 Dec 2026):** at 1% half the rooms were still bright between 90 and 160 minutes; the 5% column is what the game does now.
+- **Read:** with one strength a casual player saw a dot on nearly every room from 45 minutes on. With two, the bright ones are a third of the rooms over the late game, and the outlines still answer "is anything for sale here?".
+- Shots at 390×844: 90 minutes, 200 minutes by day, by night, and zoomed out. Full and outline are easy to tell apart in all four.
 
-![Dots at 12 and 200 minutes, zoomed out, and with the bench open](playtests/img/buy-dots.png)
+![Full and outlined dots at 90 minutes, at 200 by day and night, and zoomed out](playtests/img/buy-dots.png)
