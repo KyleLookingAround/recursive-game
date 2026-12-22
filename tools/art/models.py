@@ -235,8 +235,8 @@ def arm(k, i, n=8):
 def generator(k): k.box(0, 0, 0, 1.9, 1, .16, '#4a4f58', .02); k.box(0, 0, .16, 1.7, .8, .8, '#8b93a0', .06); k.cyl(-.45, 0, .96, .28, .1, '#4a4f58'); k.box(.4, 0, .96, .5, .4, .14, '#c9652c', .03); [k.box(x, -.41, .3, .05, .02, .5, '#5b6570', 0) for x in (-.6, -.5, -.4, -.3, -.2, -.1)]; k.box(.45, -.41, .5, .4, .02, .25, mat('#ed731f', .5, .8), .01)
 def chiller(k): k.box(0, 0, 0, 1.8, 1, .95, '#a9b9c6', .05); [(k.cyl(x, 0, .95, .34, .07, '#5b6570'), k.cyl(x, 0, 1.0, .1, .05, '#c9ccd2')) for x in (-.43, .43)]; k.box(0, -.51, .2, 1.5, .02, .4, '#66788a', .01); k.rod((.9, .2, .3), (1.05, .2, .3), .09, '#5aa9d6')
 def machine(k):
-    """The Machine: a stepped dais, a core of stacked rings with fire between them under a caged lamp, and eight pylons round it, each joined to
-    the core by a conduit along the floor. The page lights a pylon and its conduit when a room joins (MACHINE in study.ts holds where they stand)."""
+    """The Machine: a stepped dais and a core of stacked rings with fire between them under a caged lamp. Its pylons are `pylon`, one for each
+    training room, however many there come to be: the page stands them round the dais and draws each one's conduit to the core."""
     D1, D2, D3, IRON, BRASS = '#2a2830', '#35323c', '#423e4b', '#222127', '#b98a4a'; fire = lambda g=2.2: mat('#ff6a14', .5, g)
     k.cyl(0, 0, 0, 3.3, .1, D1, n=8, rot=(0, 0, .3927)); k.cyl(0, 0, .1, 2.95, .1, D2, n=8, rot=(0, 0, .3927)); k.cyl(0, 0, .2, 1.45, .12, D3, n=48)
     k.cyl(0, 0, .2, 2.5, .012, mat('#6b6676', .4, 0, .6), n=64); k.cyl(0, 0, .205, 2.38, .012, D2, n=64)  # an inlaid ring
@@ -247,13 +247,10 @@ def machine(k):
     k.cyl(0, 0, z, .46, .08, BRASS, n=48); k.ball(0, 0, z + .42, .4, fire(1.7), (1, .72, .85))
     for j in range(4): a = j / 4 * 6.283 + .785; x, y = .45 * math.cos(a), .45 * math.sin(a); k.rod((x, y, z + .06), (x * .93, y * .93, z + .6), .028, IRON); k.rod((x * .93, y * .93, z + .6), (0, 0, z + 1.0), .028, IRON)
     k.ball(0, 0, z + 1.02, .07, BRASS)
-    for i in range(8):
-        a = i / 8 * 6.283 + .3927; c, n = math.cos(a), math.sin(a); x, y = 2.45 * c, 2.45 * n
-        k.box(x, y, .2, .62, .62, .1, D3, .02, a); k.box(x, y, .3, .46, .46, .78, '#3d3a46', .05, a); k.box(x, y, 1.08, .52, .52, .07, IRON, .02, a); k.box(x, y, 1.15, .3, .3, .05, mat('#3a2a22', .4), .01, a)
-        k.box(x - .24 * c, y - .24 * n, .52, .04, .2, .34, mat('#2a1c14', .4), .005, a)  # its slot, dark until the page lights it
-        m = ((1.0 * c + x) / 2, (1.0 * n + y) / 2); L = 2.45 - .23 - 1.0
-        k.box(m[0] - .12 * c, m[1] - .12 * n, .2, L, .2, .07, IRON, .02, a); k.box(m[0] - .12 * c, m[1] - .12 * n, .27, L - .1, .07, .02, mat('#2a1c14', .4), .004, a)
-        for t in (.3, .7): k.box(1.0 * c + (x - 1.0 * c) * t - .12 * c, 1.0 * n + (y - 1.0 * n) * t - .12 * n, .2, .1, .3, .1, BRASS, .015, a)
+def pylon(k):
+    """One of the Machine's pylons: there is one for every training room, set round the dais by the page, which lights its cap and its slot."""
+    IRON = '#222127'; k.cyl(0, 0, 0, .36, .1, '#423e4b', n=8, rot=(0, 0, .3927)); k.cyl(0, 0, .1, .26, .78, '#3d3a46', .23, n=8, rot=(0, 0, .3927)); k.cyl(0, 0, .88, .3, .07, IRON, n=8, rot=(0, 0, .3927)); k.cyl(0, 0, .95, .17, .05, mat('#3a2a22', .4), n=16)
+    k.box(0, -.25, .32, .16, .03, .34, mat('#2a1c14', .4), .005)
 def pigeon(k, w=3.0):
     """The graders' pigeonholes: what the room is for. Papers in most of them; a few stick out."""
     r = random.Random(11); h = 1.4; d = .34; k.box(0, .15, 0, w, .04, h, W2, .01); n = 8

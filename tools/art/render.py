@@ -22,7 +22,7 @@ def plan():
     add('rack', m.rack, box=(3, 5)); add('crac', m.crac, box=(4, 5)); add('trolley', m.trolley); add('tray', m.tray, box=(4, 5))
     add('tree1', m.tree, 1, 1.0, box=(5, 7)); add('tree2', m.tree, 6, .85, box=(5, 7)); add('bush', m.bush); add('picnic', m.picnic, box=(4, 4)); add('bench', m.bench, box=(4, 3)); add('cart', m.cart, box=(4, 5)); add('post', m.post, box=(4, 6)); add('pond', m.pond, box=(7, 5))
     for w in ('S', 'SE', 'E', 'NE', 'N'): add('robot_' + w, m.robot, w)
-    add('generator', m.generator, box=(4, 4)); add('chiller', m.chiller, box=(4, 4)); add('machine', m.machine, box=(8, 8))
+    add('generator', m.generator, box=(4, 4)); add('chiller', m.chiller, box=(4, 4)); add('machine', m.machine, box=(8, 8)); add('pylon', m.pylon, box=(2, 3))
     add('pigeon', m.pigeon, box=(5, 4)); add('papers', m.papers); add('fridge', m.fridge, box=(3, 4)); add('bin', m.bin_, box=(2, 2)); add('rug', m.rug, box=(5, 4)); add('cabinet', m.cabinet, box=(3, 4)); add('tree3', m.tree, 11, 1.15, box=(5, 7)); add('tree4', m.tree, 23, .7, box=(5, 7)); add('bush2', m.bush, 8)
     for i in (1, 2, 3): add(f'house{i}', m.house, i, box=(5, 6))
     add('shop', m.shop, box=(5, 5)); add('school', m.school, box=(7, 6)); add('clinic', m.clinic, box=(6, 5)); add('tower', m.tower, box=(4, 7)); add('fountain', m.fountain, box=(3, 3))

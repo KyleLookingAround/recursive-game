@@ -29,8 +29,8 @@ The new look (branch `look-3d`, `?study&near` in the page) is held to this. It r
 
 | What | Base | Second tone | Light tone |
 |---|---|---|---|
-| Grass | `#182a1d` | `#1f3524` | blades `#2c4a2f` |
-| Paths, paving | `#2a2623` | `#332e2a` | kerb `#1a1816` |
+| Grass | `#1d3323` | `#25402b` | blades `#345637` |
+| Paths, paving | `#39332e` | `#443d37` | kerb `#211e1b`, edge `#4d463f` |
 | A building's plinth, its hallway | `#1b191c` | `#242127` | `#2a272e` |
 | Walls: cap, inner face (top to foot), outer face | `#4b4751` | `#2f2c33` to `#211f25` | outer `#19181c` |
 | Boards (your office, Drawing) | `#4a3323` | `#3d2a1d` | `#59402c` |
@@ -48,11 +48,13 @@ The new look (branch `look-3d`, `?study&near` in the page) is held to this. It r
 
 **Materials.** No solid has one flat colour: each is mottled, each part takes a shade of its own, wood has grain, edges are rounded and rubbed paler, corners gather shade, cloth is matt, leaves and skin let light through (`mat` in `tools/art/models.py`).
 
-**Walls.** A wall stands a tile high at the back of its room and falls to a fifth of a tile at the front, so the room shows. Its cap is 0.13 of a tile. Shapes come from the outline (`outline` in `study.ts`): rounded ends for rooms for people, a cut corner, the octagon. The north-east corner stays square.
+**Walls.** A wall stands a tile high at the back of its room and falls to a fifth of a tile at the front, so the room shows. Its cap is 0.13 of a tile. Shapes come from the outline (`outline` in `study.ts`): rounded ends for rooms for people, one cut corner for the first training rooms and two for the later ones and the server room, the octagon. The north-east corner stays square.
 
-**The Machine** is the largest and brightest thing on the map. A pylon and its conduit light when a room joins.
+**The Machine** is the largest and brightest thing on the map. It has a pylon for every training room the game has, however many there come to be: the page stands them round the dais and draws each one's conduit to the core. A pylon and its conduit light once its room improves itself; an unlit one that would bring the Machine nearer has a pale ring and a dashed conduit (two rings if the Machine can't do without it). The light must tell the truth: it comes from the game's state, never from a count.
 
 **Every room has one object that says what it is for** (Mazes: the table; grading: the pigeonholes and the trolleys of runs), and keeps its live screen readable: the night shade leaves screens out.
+
+**Marks on the map** are drawn from the game's state over the picture, in screen pixels, so they stay sharp at any zoom: a room's name hangs on the edge of its front wall, below the floor, where it covers no furniture (the hall's lies on its own floor), with an orange bar once the room improves itself; the level and the screen's words sit on the wall screen's top corners; the buy dot sits at the top-right corner of the back wall; your office keeps an orange ring round the desk, with "grading bench" under it.
 
 **Small first.** A sprite is judged at the home zoom, 17.4 px a tile, before it is judged close up.
 
