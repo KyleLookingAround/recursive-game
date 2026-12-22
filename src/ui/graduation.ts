@@ -11,13 +11,14 @@ import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { FONT, alpha } from './paint.ts';
-import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SHELL, SPINE, TS, doorOf, siteId } from './layout.ts';
+import { DROP, LAY, TS, doorOf, siteId } from './layout.ts';
 import type { Plot } from './layout.ts';
 import { LINE_X } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
 import { toast } from './modals.ts';
 import { drawPerson, pop } from './people.ts';
 import type { Person } from './people.ts';
+import { way } from './walks.ts';
 import { buildFx, desk, mon } from './rooms.ts';
 import type { State } from '../sim/logic.ts';
 import { cosmetic, s } from './state.ts';
@@ -30,16 +31,16 @@ const ARENA_AT = GRAD_K.arena >= 0 ? ROOM_DEFS[GRAD_K.arena].plot : { x: 12, y: 
 /** Each kind of graduated thing, on its plot (tiles), reserved from the start. */
 export const GPLOT: Record<GradKind, Plot> = {
   sublab: { x: SUB_AT.x + 12 / TS, y: SUB_AT.y + 12 / TS, w: 32 / TS, h: 32 / TS }, // Mazes: the sub-lab, at the left of the room's wall screen
-  pipeline: { x: SPINE[0] - .3, y: CORRIDOR_YS[0] + .3, w: SPINE[1] - SPINE[0] + .3, h: doorOf('data').yCor - CORRIDOR_YS[0] + .1 }, // Sorting: the conveyor, along the corridors' south edges
+  pipeline: { x: 11, y: 11, w: 13, h: 6.6 }, // Sorting: the conveyor, along the ways from the library to every room; its show is the stretch over the lawn
   proof: { x: -2.95, y: LAY.grading.y + 1.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
-  crew: { x: 20.45, y: 32.6 + DROP, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
+  crew: { x: 20.6, y: 21.6, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
   fab: { x: -6.1, y: 37.4 + DROP, w: 3.2, h: 3.4 },                                  // Circuits: the fab, west of the substation, on the power line
-  wetlab: { x: 21.9, y: LAY.cooling.y + .5, w: 2.8, h: 3 },                                 // Protein folding: the wet lab, east of the cooling plant
-  studio: { x: 3.1, y: 30.65 + DROP, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
+  wetlab: { x: 2.2, y: 32.5, w: 2.8, h: 3 },                                 // Protein folding: the wet lab, east of the cooling plant
+  studio: { x: 8.6, y: 32.2, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
-  ci: { x: -2.95, y: CI_AT.y + .6, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
-  puzzles: { x: PUZ_AT.x + .9, y: LAB_Y1 + 1.6, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
-  arena: { x: SPINE[1] + 1.85, y: ARENA_AT.y + .9, w: 3.4, h: 2.5 },          // Games: the arena, on the east lawn past the fibre trench
+  ci: { x: CI_AT.x + 1.6, y: CI_AT.y - 3.2, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
+  puzzles: { x: PUZ_AT.x + 1.1, y: PUZ_AT.y - 1.9, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
+  arena: { x: ARENA_AT.x + 1.2, y: 23.6, w: 5, h: 3.4 },          // Games: the arena, on the east lawn past the fibre trench
 };
 /** Room k's graduated thing's plot (none for a room that can't graduate). */
 const plotOf = (k: number) => { const g = ROOM_DEFS[k].grad; return g ? GPLOT[g.kind] : null; };
@@ -101,15 +102,12 @@ function reveal(c: Ctx, k: number, b: number, draw: () => void) {
 
 /* ---- the things ---- */
 let beltPhase = 0;
-const BELT_Y = CORRIDOR_YS.filter(y => Math.abs(y - doorOf('data').yCor) > .01).map(y => y + .36), BELT_X = SPINE[0] - .25, DOOR_X = LAY.data.x + LAY.data.w / 2, ARCHIVE_Y = doorOf('data').yCor + .36;
 const DASH_BELT = [2.2, 7], DASH_WATER = [4, 3], DASH_POWER = [5, 4], NONE: number[] = [];
 /** Sorting's conveyor on the corridor floors, from the data archive's door to every row of rooms; data rides it only while it flows. */
 export function drawConveyor(c: Ctx, G: Derived, dt: number) {
   const k = K.pipeline, b = k >= 0 ? built(k) : 0; if (!b) return;
   reveal(c, k, b, () => {
-    const x0 = BELT_X * TS, x1 = SPINE[1] * TS + 6;
-    c.beginPath(); c.moveTo(DOOR_X * TS, ARCHIVE_Y * TS); c.lineTo(x0, ARCHIVE_Y * TS); c.lineTo(x0, BELT_Y[0] * TS); c.moveTo(x0, ARCHIVE_Y * TS); c.lineTo(x0, Math.max(ARCHIVE_Y, ...BELT_Y) * TS); // and down to the rows under the archive
-    for (const y of BELT_Y) { c.moveTo(x0, y * TS); c.lineTo(x1, y * TS); }
+    c.beginPath(); c.lineJoin = 'round'; for (let k = 0; k < NS; k++) if (s.st[k].built) way('data', siteId(k)).forEach(([x, y], i) => i ? c.lineTo(x * TS, (y + .36) * TS) : c.moveTo(x * TS, (y + .36) * TS));
     c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke();
     c.strokeStyle = alpha('white', .07); c.lineWidth = 3.4; c.setLineDash([1, 3]); c.stroke();
     const flow = Math.max(0, Math.min(1, G.dataEff || 0)); beltPhase += dt * 14 * flow;
@@ -122,7 +120,7 @@ function drawProof(c: Ctx, now: number) {
   const p = GPLOT.proof, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .5); c.lineWidth = 1.4; c.strokeRect(X, Y, W, H);
-  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W, Y + H * .55); c.lineTo(SPINE[0] * TS - 10, Y + H * .55); c.stroke();
+  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W, Y + H * .55); c.lineTo(LAY.grading.x * TS, Y + H * .55); c.stroke();
   c.fillStyle = COL.screen; c.fillRect(X + 4, Y + 5, W - 8, H - 16);
   const on = Math.floor(now / 700) % 5;
   for (let i = 0; i < 4; i++) { const ly = Y + 9 + i * 5.5, done = i < on;
@@ -169,7 +167,7 @@ function drawFab(c: Ctx, G: Derived, now: number) {
 function drawWet(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.wetlab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, hot = G.coolEff < 1, wy = Y + H * .5;
   c.strokeStyle = hot ? alpha('bad', .7) : alpha('water', .6); c.lineWidth = 1.8; c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); c.moveTo(SPINE[1] * TS + 10, wy); c.lineTo(X, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.beginPath(); c.moveTo(X + W / 2, 31.6 * TS); c.lineTo(X + W / 2, Y); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.floorCooling; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .45); c.lineWidth = 2.2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .14); c.lineWidth = .6; c.strokeRect(X + 2, Y + 2, W - 4, H - 4);
@@ -182,7 +180,7 @@ function drawWet(c: Ctx, G: Derived, now: number) {
  * runs the grading office judges (G.J), and now and then one is amber: a test that only checks itself. */
 function drawCI(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.ci, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W, Y + H * .3); c.lineTo(SPINE[0] * TS - 10, Y + H * .3); c.stroke();
+  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W / 2, Y + H); c.lineTo(X + W / 2, CI_AT.y * TS); c.stroke();
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .5); c.lineWidth = 1.4; c.strokeRect(X, Y, W, H);
   c.fillStyle = COL.screen; c.fillRect(X + 4, Y + 5, W - 8, H - 16);
@@ -197,7 +195,7 @@ function drawCI(c: Ctx, G: Derived, now: number) {
 const PUZ_SHAPES = [0b111101111, 0b010111010, 0b100110111, 0b111010010, 0b001011111, 0b101010101, 0b110011001];
 function drawPuzzles(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.puzzles, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W / 2, Y); c.lineTo(X + W / 2, SHELL.y1 * TS); c.stroke(); // wired to the lab's south wall
+  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W / 2, Y + H); c.lineTo(X + W / 2, PUZ_AT.y * TS); c.stroke(); // wired to its room
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .5); c.lineWidth = 1.4; c.strokeRect(X, Y, W, H);
   const set = Math.floor(now / (900 + 2600 * (1 - Math.min(1, (G.J || 0) / 40)))); // a new set the faster the lab judges
@@ -215,7 +213,7 @@ function drawPuzzles(c: Ctx, G: Derived, now: number) {
 let lapF = 0;
 function drawArena(c: Ctx, G: Derived, dt: number) {
   const p = GPLOT.arena, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, cx = X + W / 2, cy = Y + H / 2 + 3, rx = W / 2 - 4, ry = H / 2 - 7;
-  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(SPINE[1] * TS + 10, cy); c.lineTo(X + 4, cy); c.stroke(); // wired to the lab's east wall
+  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(cx, Y); c.lineTo(cx, 21.5 * TS); c.stroke();
   const oval = (a: number, b: number, col: string, w = 0) => { c.beginPath(); c.ellipse(cx, cy, a, b, 0, 0, 7); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
   c.save(); c.translate(2, 3); oval(rx + 3, ry + 3, alpha('void', .45)); c.restore();
   c.save(); c.translate(0, 3); oval(rx + 3, ry + 3, COL.wallFoot); c.restore(); oval(rx + 3, ry + 3, COL.wallFace); oval(rx + 3, ry + 3, COL.wallCap, 1.6); // the stands: a wall like the lab's, seen from the south
@@ -233,7 +231,7 @@ function drawArena(c: Ctx, G: Derived, dt: number) {
 /** Drawing's studio: a low building under the data archive with three easels, each picture drawn from the last. */
 function drawStudio(c: Ctx, now: number) {
   const p = GPLOT.studio, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, SHELL.y1 * TS); c.stroke();
+  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, 31 * TS); c.stroke();
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.floorOffice; c.fillRect(X, Y, W, H); c.strokeStyle = COL.edge; c.lineWidth = 1.6; c.strokeRect(X, Y, W, H);
   const step = Math.floor(now / 1500);

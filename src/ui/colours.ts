@@ -25,7 +25,7 @@ arc0:'#000000',arc1:'#1e93ff',arc2:'#f93c31',arc3:'#4fcc30',arc4:'#ffdc00',arc5:
 arc8:'#87d8f1',arc9:'#921231',arcLine:'#2c2e33',
 /* the set (docs/ART.md): each floor's second tone, walls seen from the south (a cap, and the face under it), desks and soft furniture */
 floorOffice2:'#35291d',floorLounge2:'#32262e',floorBreak2:'#372a21',floorServers2:'#1f2935',floorPower2:'#2b2a26',floorCooling2:'#1d3036',floorData2:'#212f31',
-coal2:'#272c34',floorHall2:'#28262c',floor2:'#2a2526',foundation:'#101317',wallCap:'#5d626a',wallFace:'#353940',wallFoot:'#202328',
+coal2:'#272c34',floorHall2:'#28262c',floor2:'#2a2526',foundation:'#101317',path:'#30343a',pathEdge:'#212529',wallCap:'#5d626a',wallFace:'#353940',wallFoot:'#202328',
 deskTop:'#524e4b',deskEdge:'#302e2d',cloth:'#5a4450',cloth2:'#463541',leafLight:'#5c8f60',pot:'#7a5238'
 };
 export type Colour = keyof typeof COL;

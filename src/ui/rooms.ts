@@ -6,7 +6,7 @@ import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { FONT, LABEL, alpha } from './paint.ts';
-import { LAY, TS, doorOf, opensIn, outside, roomName, siteCost, siteId, siteK, siteWait, spotsOf } from './layout.ts';
+import { LAY, TS, doorOf, opensIn, roomName, siteCost, siteId, siteK, siteWait, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
 import { agentState, drawRobots } from './robots.ts';
@@ -15,8 +15,6 @@ const screenBox={x:0,y:0,w:0,h:0};
 import { drawGenTag, drawServerRoomLive, drawServerRoomStatic, rackSt, syncRacks } from './racks.ts';
 import { block } from './setdress.ts';
 import { socketsOf } from './sockets.ts';
-import { drawSite } from './shell.ts';
-import { drawStill } from './still.ts';
 import { SHOWN, cause, held } from './supply.ts';
 import { DOOR, nameIn, nameUp, outline } from './theme.ts';
 import { BAD, CR, DIM, MU, OR, OR2, cosmetic, s, sd } from './state.ts';
@@ -39,7 +37,7 @@ export function stepMon(k: number,dt: number){const m=mon[k],d=sd(k);if(!d)retur
 /* ---- drawing rooms ---- */
 export const stars=Array.from({length:80},()=>({x:CR()*440-20,y:CR()*680-20,p:CR()*6}));
 /** What lights a room's walls: orange while its screen flashes. */
-export function wall(c: Ctx,id: string,lit: boolean){if(outside(id))drawStill(c,id); // the lab's rooms are in the backdrop (world.ts)
+export function wall(c: Ctx,id: string,lit: boolean){ // its floor and walls are in its building's picture (world.ts)
   if(lit){c.strokeStyle=OR;c.lineWidth=2;c.beginPath();outline(c,id,true);c.stroke();}}
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
@@ -115,7 +113,7 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=
 /** Seconds since the last frame, set by drawLab before the rooms draw. */
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
-  if(v.site){const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));if(outside(id))drawSite(c,id,ready,soon);
+  if(v.site){const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));
     const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=ready?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText(soon?opensIn(id):'build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const k=siteK(id);wall(c,id,k>=0&&mon[k].flash>0);
   redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}

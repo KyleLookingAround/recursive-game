@@ -1,32 +1,29 @@
-// The lab building round its rooms: outer walls and their shadow on the lawn, the corridors' floor, the courtyards
-// where rooms may stand later, and the plots for sale.
+// The buildings: each one's walls, hallway floor and shadow round the rooms that stand in it (layout.ts lists them), and
+// the plots for sale. A building of one room is that room: its own walls are its outline.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, SHELL, SPINE, TS } from './layout.ts';
-import { drawCourts } from './yards.ts';
+import { LAY, TS, partsOf } from './layout.ts';
+import type { Building } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 import { LIGHT, outline } from './theme.ts';
 
-/** The lab building's box now, in world px (layout.ts grows it with the lab). */
-export const labBox = () => ({ x: SHELL.x0 * TS, y: SHELL.y0 * TS, w: (SHELL.x1 - SHELL.x0) * TS, h: (SHELL.y1 - SHELL.y0) * TS });
-
-/** A building's floor and outer wall: big worn floor tiles, every other one a shade lighter and some rubbed away. World px. */
-export function building(c: Ctx, x: number, y: number, w: number, h: number) {
-  c.fillStyle = COL.corridor; c.fillRect(x, y, w, h); c.fillStyle = alpha('corridorDash', .3);
-  for (let j = 0; j < h / 22; j++) for (let i = j % 2; i < w / 22; i += 2) if (hash(i * 5 + j * 11) >= .35) c.fillRect(x + i * 22, y + j * 22, Math.min(22, w - i * 22), Math.min(22, h - j * 22));
-  c.strokeStyle = COL.shellEdge; c.lineWidth = LIGHT.cap + 1; c.strokeRect(x, y, w, h); c.strokeStyle = alpha('white', .1); c.lineWidth = .8; c.strokeRect(x - 1.4, y - 1.4, w + 2.8, h + 2.8);
+const rects = (c: Ctx, P: number[][], g: number, oy = 0) => { c.beginPath(); for (const [x, y, w, h] of P) c.rect((x - g) * TS, (y - g) * TS + oy, (w + 2 * g) * TS, (h + 2 * g) * TS); c.fill(); };
+/** The box a building's picture needs, in world px: its parts, its shadow and the light from its doors. */
+export function boxOf(b: Building, shown: (id: string) => boolean) { const P = partsOf(b, shown), x0 = Math.min(...P.map(p => p[0])) - .7, y0 = Math.min(...P.map(p => p[1])) - .7, x1 = Math.max(...P.map(p => p[0] + p[2])) + .7, y1 = Math.max(...P.map(p => p[1] + p[3])) + .8;
+  return { x: x0 * TS, y: y0 * TS, w: (x1 - x0) * TS, h: (y1 - y0) * TS }; }
+/** A building of several rooms: shadow, south fronts, walls and the hallway's worn tiles, as one outline however its
+   rooms lie. The doors at the hallway's ends stand open and lit. */
+export function drawBuilding(c: Ctx, b: Building, shown: (id: string) => boolean) {
+  if (!b.hall) return; const P = partsOf(b, shown), w = LIGHT.cap / TS;
+  c.fillStyle = alpha('void', .16); for (let i = 3; i > 0; i--) rects(c, P, w + i * .07, 6); c.fillStyle = COL.wallFoot; rects(c, P, w, 6); // its front, seen from the south
+  c.fillStyle = COL.shellEdge; rects(c, P, w); c.fillStyle = COL.corridor; rects(c, P, 0);
+  c.save(); c.beginPath(); for (const [x, y, W, H] of P) c.rect(x * TS, y * TS, W * TS, H * TS); c.clip(); c.fillStyle = alpha('corridorDash', .3);
+  const B = boxOf(b, shown); for (let j = 0; j < B.h / 22; j++) for (let i = j % 2; i < B.w / 22; i += 2) if (hash(i * 5 + j * 11) >= .35) c.fillRect(B.x + i * 22, B.y + j * 22, 22, 22); c.restore();
+  const hall = P[P.length - 1], y = (b.hall.y - .42) * TS, h = .84 * TS; for (const x of [hall[0], hall[0] + hall[2]]) if (x === b.hall.door || b.id !== 'west' && b.id !== 'games') { const s = x === hall[0] ? -1 : 1;
+    c.fillStyle = COL.corridor; c.fillRect(x * TS - 4, y, 8, h); const g = c.createLinearGradient(x * TS, 0, x * TS + s * 13, 0); g.addColorStop(0, alpha('lamp', .2)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x * TS, y); c.lineTo(x * TS + s * 13, y - 5); c.lineTo(x * TS + s * 13, y + h + 5); c.lineTo(x * TS, y + h); c.fill(); }
 }
-/** The shadow a building throws on the lawn, and its south front. */
-export function buildingShadow(c: Ctx, x: number, y: number, w: number, h: number) {
-  c.strokeStyle = alpha('void', .16); for (let i = 4; i > 0; i--) { c.lineWidth = i * 3; c.strokeRect(x, y + 3, w, h + 4); }
-  c.fillStyle = COL.wallFoot; c.fillRect(x - 1.5, y + h, w + 3, 6);
-}
-/** The lab building and the courtyards in it. `shown`: whether a plot is drawn as a room or a site. */
-export function drawShell(c: Ctx, shown: (id: string) => boolean) {
-  const B = labBox(); building(c, B.x, B.y, B.w, B.h);
-  drawCourts(c, shown);
-  const ex = SPINE[0] * TS; c.fillStyle = COL.corridor; c.fillRect(ex - 7, B.y - 2, 14, 5); c.fillStyle = alpha('lamp', .16); c.fillRect(ex - 7, B.y - 2, 14, 8); // the front door, open and lit
-}
+/** Night in a building's hallway, under its rooms (strength 0..1). */
+export function duskIn(c: Ctx, b: Building, shown: (id: string) => boolean, a: number) { if (b.hall && a > 0) { c.fillStyle = alpha('void', a); c.beginPath(); for (const [x, y, w, h] of partsOf(b, shown)) c.rect(x * TS, y * TS, w * TS, h * TS); c.fill(); } }
 /** A plot that can be built: its outline in chalk over a faint blueprint, orange once you can pay. `soon`: a plot that
    opens later, its drawing in grey, with nothing to buy yet. */
 export function drawSite(c: Ctx, id: string, ready: boolean, soon = false) {

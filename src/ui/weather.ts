@@ -7,7 +7,7 @@
 import { WEATHER } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
-import { DROP, SHELL, TS } from './layout.ts';
+import { DROP, TS } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 
 /* ---- rain: streaks in screen space, so the shower looks the same at any zoom ---- */
@@ -30,7 +30,7 @@ export function stepWet(G: Derived, dt: number) {
 }
 
 /** Puddles on the lawns and pads (tiles): they show with the wet ground and take the drops while it rains. */
-const PUDDLES = [[-1.6, 6.2, 0.9], [-1.4, 18.4, 0.7], [20, 11, 0.8], [19.9, 22.5, 0.7], [3.2, 30.9, 0.8], [9.6, 30.7, 0.6],
+const PUDDLES = [[-3.6, 9.2, 0.9], [-4.4, 21.4, 0.7], [20.3, 11.6, 0.8], [21.9, 21.4, 0.7], [11.2, 16.4, 0.8], [14.6, 20.4, 0.6],
   [19.8, 33.6, 0.9], [2.4, 43.6, 0.8], [15.5, 46.1, 0.7], [19.6, 40.2, 0.6], [6.5, -2.5, 0.8], [14.2, -2.4, 0.7]].map(([x, y, r]) => [x, y > 30 ? y + DROP : y, r]); // south of the lab they move down with its rows
 
 /** Outside, under the building and over the lawns: the wet ground and the puddles. Draw before the night veil. */
@@ -53,6 +53,8 @@ export function drawWet(c: Ctx, G: Derived, now: number, x0: number, y0: number,
 
 /** Room names and plot titles in screen px (x, y, w, h each), set by the world each frame: rain on the roof keeps off
    them, so a name is never crossed. */
+/** The buildings' roofs in world px, set by the world each frame. */
+let roofs: { x: number; y: number; w: number; h: number }[] = []; export function setRoofs(r: typeof roofs) { roofs = r; }
 export const nameBoxes = new Float32Array(4 * 64); let nNames = 0;
 export function setNameBoxes(n: number) { nNames = Math.min(n, 64); }
 const segs = new Float32Array(8 * MAXR); let nSegs = 0; // the roof's streaks in the last frame, for checks
@@ -66,10 +68,9 @@ const onName = (x: number, y: number) => {
    that end in a splash ring as each drop lands, and none across a room name or plot title (`nameBoxes`). */
 export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, cam: { x: number; y: number; s: number }, view: { x: number; y: number }) {
   const n = rainDrops(sky ? G.rain || 0 : 0); drops = n; nSegs = 0; if (!n) return;
-  const fall = H * 1.6 * dt, bx0 = (SHELL.x0 * TS - cam.x) * cam.s + view.x, bx1 = (SHELL.x1 * TS - cam.x) * cam.s + view.x;
-  const by0 = (SHELL.y0 * TS - cam.y) * cam.s + view.y, by1 = (SHELL.y1 * TS - cam.y) * cam.s + view.y;
+  const fall = H * 1.6 * dt;
   for (let i = 0; i < n; i++) { ry[i] += rv[i] * fall / H; rx[i] += rv[i] * fall * SLANT / W; if (ry[i] > 1) { ry[i] -= 1.05; rx[i] = hash(i * 13 + (now32++ & 1023)); } if (rx[i] > 1) rx[i] -= 1; }
-  const roof = (x: number, y: number) => x > bx0 && x < bx1 && y > by0 && y < by1;
+  const roof = (x: number, y: number) => { const X = (x - view.x) / cam.s + cam.x, Y = (y - view.y) / cam.s + cam.y; for (const b of roofs) if (X > b.x && X < b.x + b.w && Y > b.y && Y < b.y + b.h) return true; return false; };
   for (let pass = 0; pass < 4; pass++) { // far streaks, near streaks outside; streaks, then splashes, on the roof
     c.strokeStyle = pass === 0 ? alpha('silver', 0.26) : pass === 1 ? alpha('soft', 0.5) : pass === 2 ? alpha('soft', 0.42) : alpha('silver', 0.34);
     c.lineWidth = pass === 1 ? 1.1 : pass === 2 ? 0.9 : 0.7; c.beginPath();

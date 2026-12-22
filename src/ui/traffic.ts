@@ -6,39 +6,21 @@ import { NS, clamp } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { CORRIDOR_YS, LAY, UNDER_HALL, SPINE, TS, doorOf, siteId } from './layout.ts';
+import { TS, doorOf, siteId } from './layout.ts';
+import { way } from './walks.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
-/* ---- routes: polylines in tiles along the corridors, made once (the plots never move) ---- */
+/* ---- routes: polylines in tiles along the hallways and paths (walks.ts), made once (the plots never move) ---- */
 interface Route { x: Float32Array; y: Float32Array; d: Float32Array; total: number; }
-const CORRIDORS = CORRIDOR_YS;
-const HALL = LAY.hall;
-/** A horizontal run along corridor y from x1 to x2 is open: a real corridor, and not through the machine hall. */
-function open(y: number, x1: number, x2: number) {
-  if (Math.abs(x1 - x2) < 1e-6) return true;
-  if (!CORRIDORS.some(q => Math.abs(q - y) < 1e-3)) return false;
-  return !(y > HALL.y && y < HALL.y + HALL.h && Math.min(x1, x2) < HALL.x + HALL.w && Math.max(x1, x2) > HALL.x);
-}
-function side(x: number) { return x < (SPINE[0] + SPINE[1]) / 2 ? SPINE[0] : SPINE[1]; }
 function make(pts: number[]): Route {
   const n = pts.length / 2, x = new Float32Array(n), y = new Float32Array(n), d = new Float32Array(n);
-  for (let i = 0; i < n; i++) { x[i] = pts[2 * i]; y[i] = pts[2 * i + 1]; if (i) d[i] = d[i - 1] + Math.abs(x[i] - x[i - 1]) + Math.abs(y[i] - y[i - 1]); }
+  for (let i = 0; i < n; i++) { x[i] = pts[2 * i]; y[i] = pts[2 * i + 1]; if (i) d[i] = d[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]); }
   return { x, y, d, total: d[n - 1] };
 }
-/** From (ax, ay) in a corridor or spine to (bx, by) in a corridor, by the spines; inside points added by the caller. */
-function path(out: number[], ax: number, ay: number, bx: number, by: number) {
-  if (Math.abs(ay - by) < 1e-6 && open(ay, ax, bx)) { out.push(bx, by); return; }
-  const pref = side((ax + bx) / 2), alt = pref === SPINE[0] ? SPINE[1] : SPINE[0];
-  for (const sx of [pref, alt]) if (open(ay, ax, sx) && open(by, sx, bx)) { out.push(sx, ay, sx, by, bx, by); return; }
-  const sa = side(ax), sb = side(bx); // round by the bottom corridor, which nothing blocks
-  out.push(sa, ay, sa, UNDER_HALL, sb, UNDER_HALL, sb, by, bx, by);
-}
 function routeRooms(from: string | null, to: string): Route {
-  const pts: number[] = [], b = doorOf(to);
-  if (from) { const a = doorOf(from); pts.push(a.x, a.yIn, a.x, a.yCor); path(pts, a.x, a.yCor, b.x, b.yCor); }
-  else { pts.push(SPINE[0], -0.8); path(pts, SPINE[0], -0.8, b.x, b.yCor); }
-  pts.push(b.x, b.yIn);
+  const pts: number[] = [], b = doorOf(to); if (from) { const a = doorOf(from); pts.push(a.x, a.yIn); }
+  for (const [x, y] of way(from, to)) pts.push(x, y); pts.push(b.x, b.yIn);
   return make(pts);
 }
 const R_DATA: Route[] = [], R_GATE: Route[] = [], R_CART: Route[] = [];
@@ -57,6 +39,10 @@ function at(r: Route, t: number) {
   P.x = r.x[i - 1] + (r.x[i] - r.x[i - 1]) * f; P.y = r.y[i - 1] + (r.y[i] - r.y[i - 1]) * f;
 }
 
+/** The way route r heads at distance t, into N: a unit vector. */
+const N = { x: 0, y: 0 };
+function heading(r: Route, t: number) { const n = r.d.length; let i = 1; while (i < n - 1 && r.d[i] <= t) i++; const x = r.x[i] - r.x[i - 1], y = r.y[i] - r.y[i - 1], l = Math.hypot(x, y) || 1; N.x = x / l; N.y = y / l; }
+
 /* ---- pools ---- */
 const MAXP = 48, MAXC = 20, QMAX = 6;
 const pk = new Int8Array(MAXP).fill(-1), pkSrc = new Uint8Array(MAXP), pkT = new Float32Array(MAXP);
@@ -72,6 +58,8 @@ let queued = 0, drain = 0, dropPop = 0, turn = 0;
 export let dropped = 0; // carts turned away at a full queue since the last look (for the pop)
 const PK_V = 3.4, CART_V = 1.7;
 const ENTRY = doorOf('grading');
+/** Which side of the hallway the office is on: waiting carts pull over to it (their cY is measured away from it). */
+const SIDE = ENTRY.yIn > ENTRY.yCor ? -1 : 1;
 /** Where parking spot i is: in the corridor by the grading office door, nearest first, alternating west and east,
  * 0.9 tiles apart (a cart is 0.43 long, so a cart's length of floor or more between any two). The east end of the
  * corridor is a dead end at the machine hall's wall, so nothing drives past the carts parked there. */
@@ -81,11 +69,11 @@ function freeSpot() { let used = 0; for (let i = 0; i < MAXC; i++) if (ck[i] >= 
 
 /** Each cart in a lane (driving, or not yet pulled over at the office): where it is on the route lines and which way
  * it heads (0, 0 standing), so none closes up on the one ahead (no convoys nose to tail). */
-const hx = new Float32Array(MAXC), hy = new Float32Array(MAXC), hdx = new Int8Array(MAXC), hdy = new Int8Array(MAXC), inLane = new Uint8Array(MAXC);
+const hx = new Float32Array(MAXC), hy = new Float32Array(MAXC), hdx = new Float32Array(MAXC), hdy = new Float32Array(MAXC), inLane = new Uint8Array(MAXC);
 function lanes() {
   for (let i = 0; i < MAXC; i++) {
     inLane[i] = 0; if (ck[i] < 0) continue;
-    if (cQ[i] === -1) { const r = R_CART[ck[i]]; at(r, cT[i]); hx[i] = P.x; hy[i] = P.y; at(r, cT[i] + 0.05); hdx[i] = Math.sign(P.x - hx[i]); hdy[i] = Math.sign(P.y - hy[i]); inLane[i] = 1; continue; }
+    if (cQ[i] === -1) { const r = R_CART[ck[i]]; at(r, cT[i]); hx[i] = P.x; hy[i] = P.y; heading(r, cT[i]); hdx[i] = N.x; hdy[i] = N.y; inLane[i] = 1; continue; }
     if (cY[i] <= LANE_Q + 1e-3) continue; // parked, clear of the lane
     const tx = cQ[i] >= 0 ? slotX(cQ[i]) : ENTRY.x;
     hx[i] = cX[i]; hy[i] = ENTRY.yCor; hdx[i] = Math.abs(LANE_C - cY[i]) > 1e-3 ? 0 : Math.sign(Math.round((tx - cX[i]) * 1e3)); hdy[i] = 0; inLane[i] = 1;
@@ -188,24 +176,20 @@ export function drawTraffic(c: Ctx) {
   c.fillStyle = COL.data;
   for (let i = 0; i < MAXP; i++) if (pk[i] >= 0) {
     const r = (pkSrc[i] ? R_DATA : R_GATE)[pk[i]]; at(r, pkT[i]);
-    const ox = isV(r, pkT[i]) ? LANE_P : 0, oy = ox ? 0 : LANE_P;
-    c.fillRect((P.x + ox) * TS - 1.7, (P.y + oy) * TS - 1.7, 3.4, 3.4);
+    heading(r, pkT[i]); c.fillRect((P.x - N.y * LANE_P) * TS - 1.7, (P.y + N.x * LANE_P) * TS - 1.7, 3.4, 3.4); // keeps left; the carts keep right
   }
   // the run carts roll along the corridor floor (the owner removed their track, 21 Dec 2026)
   spy.length = 0;
   for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) {
     let x: number, y: number, dx = 0, dy = 0; const q = cQ[i] >= 0 || cQ[i] === -2;
-    if (q) { x = cX[i]; y = ENTRY.yCor + cY[i]; const tx = cQ[i] >= 0 ? slotX(cQ[i]) : ENTRY.x; if (Math.abs(tx - x) > 1e-3) dx = Math.sign(tx - x); }
+    if (q) { x = cX[i]; y = ENTRY.yCor + cY[i] * SIDE; const tx = cQ[i] >= 0 ? slotX(cQ[i]) : ENTRY.x; if (Math.abs(tx - x) > 1e-3) dx = Math.sign(tx - x); }
     else {
-      const r = R_CART[ck[i]]; at(r, cT[i] + 0.05); dx = P.x; dy = P.y; at(r, cT[i]); dx = Math.sign(dx - P.x); dy = Math.sign(dy - P.y);
-      const v = isV(r, cT[i]); x = P.x + (v ? LANE_C : 0); y = P.y + (v ? 0 : LANE_C);
+      const r = R_CART[ck[i]]; at(r, cT[i]); heading(r, cT[i]); dx = N.x; dy = N.y; x = P.x - N.y * LANE_C; y = P.y + N.x * LANE_C;
     }
     cart(c, x * TS, y * TS, q);
     if (spy.length < MAXC) spy.push([x * TS - 3.5 * CART_U, y * TS - 3.4 * CART_U, 7 * CART_U, 6.2 * CART_U, dx, dy]);
   }
 }
-/** Whether distance t along r is on a vertical leg (the lane offset goes sideways). */
-function isV(r: Route, t: number) { const n = r.d.length; let i = 1; while (i < n - 1 && r.d[i] < t) i++; return Math.abs(r.x[i] - r.x[i - 1]) < 1e-6; }
 const CART_U = 1.35; // reads at the phone's 0.76 to 0.85 scale
 function cart(c: Ctx, x: number, y: number, waiting: boolean) {
   const u = CART_U;

@@ -54,6 +54,7 @@ LOOKS = {
     '160-home':     (160, NOON, "closeBench"),
     '160-top':      (160, NOON, "closeBench;" + at(9, 7, .86)),
     '200-home':     (200, NOON, "closeBench"),
+    '200-over':     (200, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden';for(let i=0;i<14&&!__over();i++){document.getElementById('zFit').click();__step(20,16)}"),  # Fit's whole campus
     '200-map':      (200, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),  # the map with no hint over it, to show
     '200-out':      (200, NOON, "closeBench;" + at(9, 18, .55)),
     '200-campus':   (200, NOON, "closeBench;" + at(9, 42, .86)),
