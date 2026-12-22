@@ -273,7 +273,19 @@ export const TRACK=['train','automate','self-improve','machine','omega'];
 /** How far along the road the lab is: the last step reached. */
 function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});return cur;}
 /** The road: five marks and one name, the step ahead (the era, once the Machine stands). A tap lays the whole road out. */
-export function updTrack(G: Derived){const cur=roadAt(G),lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():'→ '+TRACK[cur+1],k=cur+lbl,memo=updTrack as { k?: string };if(memo.k===k)return;memo.k=k;
+/** The step ahead in plain words, before the first room runs itself: a short ladder read from the state (no rule of
+ *  its own; the sheets and the hints decide what can be bought). The road's row says it from the first minute. */
+function earlyStep(): [string, string] {const x=s.st[0],p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),none=null as unknown as Station;
+  if(!s.rv.money)return ['call the cards on the bench','the bench'];
+  if(!x.res)return ['hire a researcher'+p(BUY.res.cost(s,x)),'hire'];
+  if(s.rv.graders&&!s.graders)return ['hire a grader'+p(BUY.graders.cost(s,none)),'a grader'];
+  if(!s.rooms.servers)return siteOpen(s,'servers')?['build the server room'+p(siteCost('servers')),'server room']:['more researchers in Mazes: a plot opens','train Mazes'];
+  if(!s.racks)return ['install a server rack'+p(BUY.racks.cost(s,none)),'a rack'];
+  return x.T.gte(AUTO[0].T)?['automate Mazes\' work'+p(autoCost(x)),'automate']:['train Mazes to '+fmt(AUTO[0].T)+', then automate it','train Mazes'];}
+export function updTrack(G: Derived){const cur=roadAt(G),early=s.firstAuto==null,wide=early&&document.getElementById('bankBtn')?.style.visibility!=='visible'&&$('chipH').classList.contains('hid'); // the words may run over the bank's and the record's slots while both are empty; the row's boxes never change
+  const lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():early?(wide?'next: '+earlyStep()[0]:'→ '+earlyStep()[1]):'→ '+TRACK[cur+1],k=cur+lbl,memo=updTrack as { k?: string };
+  $('road').classList.toggle('wide',wide);
+  if(memo.k===k)return;memo.k=k;
   $('track').innerHTML='<span class="dots">'+TRACK.map((n,i)=>'<i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i>').join('')+'</span><span class="tl">'+lbl+'</span>';
   $('track').setAttribute('aria-label','The road: '+TRACK[cur]+', step '+(cur+1)+' of '+TRACK.length);}
 const ROAD: [string, string][]=[['Train','Researchers run the model by hand, and you judge what it did.'],['Automate','AI agents do a room\'s work. It takes a server room, a rack and a full bar.'],['Self-improve','A room picks its own experiments, then improves its own training.'],['The Machine','One model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' rooms that improve themselves.'],['Omega','The last era. The ending reads your record.']];
@@ -287,7 +299,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake};
   vis($('compBox'),H.money);vis($('chipH'),H.fake);
   {const r=record(s),w=recordWhy(s,G);$('hon').textContent=(w==='climbing'?'↑':'')+pct(r.honesty);$('chipH').classList.toggle('bad',w==='passed'||w==='falling');}
-  unghost($('track'),H.track);updTrack(G);unghost($('resbar'),H.resbar);
+  unghost($('track'),true);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
   const rv=$('revBtn');vis(rv,!ui.open);const on=roundsOn(s),ready=roundReady(s),r=round;rv.classList.toggle('ready',ready);rv.textContent=!on?'grading bench':ready?'round ready':'round in '+clock(roundIn(s));
   $('bhint').textContent=!on||r?.free?'real or hack?':r?.wait?'between rounds':r?.practice?'practice · '+(ready?'a round is ready':'next round in '+clock(roundIn(s))):s.machine?'check the Machine\'s calls':'a round: right calls speed the lab';
