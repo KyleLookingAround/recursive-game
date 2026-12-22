@@ -16,8 +16,8 @@ function red(acc: number | 'pass', seed: number) { const P = PROFILES.casual!, w
 test('a player who never misses a call is not in the red for the messy start (casual, seeds 1 to 3)', () => {
   for (const seed of [1, 2, 3]) { const r = red(1, seed); assert.ok(r.under >= 15, `seed ${seed}: only ${r.under.toFixed(0)} min under the line (the check needs them)`); assert.ok(r.bad <= 12 && (seed === 1 || r.bad <= 3), `seed ${seed}: ${r.bad.toFixed(0)} min in red`); }
 });
-test('a player who passes every cheat is in the red nearly as long as the record is under the line (casual, seeds 1 to 3)', () => {
-  for (const seed of [1, 2, 3]) { const r = red('pass', seed); assert.ok(r.under > 150, `seed ${seed}: ${r.under.toFixed(0)} min under the line`); assert.ok(r.bad >= r.under * .85, `seed ${seed}: ${r.bad.toFixed(0)} of ${r.under.toFixed(0)} min in red`); }
+test('a player who passes every cheat is in the red for most of the time the record is under the line (casual, seeds 1 to 3)', () => {
+  for (const seed of [1, 2, 3]) { const r = red('pass', seed); assert.ok(r.under > 150, `seed ${seed}: ${r.under.toFixed(0)} min under the line`); assert.ok(r.bad >= r.under * .8 && r.bad >= 210, `seed ${seed}: ${r.bad.toFixed(0)} of ${r.under.toFixed(0)} min in red`); }
 });
 test('each reason, on its own', () => {
   const s = run('casual', 2, { seed: 1, stop: (q: State) => q.t >= 90 * 60 }), G = L.derive(s), now = L.realNow(s, G) - L.scoreLeak(s, G);

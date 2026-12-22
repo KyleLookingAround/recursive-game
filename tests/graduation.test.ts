@@ -92,7 +92,7 @@ test('the newest ready room is named first, and every graduation makes the next 
 });
 
 test('the Machine gets a moment of its own: the first three eras wait their turn after it, however far along the lab is', () => {
-  const s = lab(); s.machine = 1; s.machineAt = s.t; for (const x of s.st) x.T = x.P = D(1e26); const at: number[] = [];
+  const s = lab(); s.machine = 1; s.machineAt = s.t; for (const x of s.st) x.T = x.P = D(1e30); const at: number[] = [];
   for (let i = 0; i < 1500 * 10; i++) { L.tick(s, 0.1); for (const e of s.events) if (e.type === 'era') at.push(s.t - s.machineAt!); s.events.length = 0; }
   L.ERA_HOLD.forEach((h, i) => assert.ok(Math.abs(at[i]! - h) < 0.2, String(at))); assert.ok(L.ERA_HOLD[0] >= 600);
 });

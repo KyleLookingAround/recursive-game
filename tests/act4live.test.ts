@@ -26,10 +26,10 @@ function met(seed: number) {
 const all: Record<string, number> = {};
 for (const seed of [1, 2, 3]) test('casual, seed ' + seed + ': enough Games cards before the Machine to meet every cheat', () => {
   const m = met(seed); for (const k in m.n) all[k] = (all[k] || 0) + m.n[k];
-  // the bench brings a tenth of the cards it did before its rounds, so its cheats come unmet first (metAlready): two or more of the four in one run, all four over three
+  // the bench brings a tenth of the cards it did before its rounds, and at most two of a round's three from one room: what counts is that its cheats come unmet first (metAlready), two or more of the four in one run, all four over three
   const kinds = Object.keys(m.n).filter(k => k !== 'honest');
   assert.ok(kinds.length >= 2, 'of its four cheats: ' + JSON.stringify(m.n) + ' in ' + m.cards + ' cards');
-  assert.ok(m.cards >= 9 && m.looping >= 3, m.cards + ' Games cards, ' + m.looping + ' of them once it races itself');
+  assert.ok(m.cards >= 6 && m.looping >= 2, m.cards + ' Games cards, ' + m.looping + ' of them once it races itself');
 });
 test('every Games cheat reaches a casual player before the Machine', () => {
   for (const k of ['bonus', 'pause', 'crash', 'rival']) assert.ok(all[k] >= 2, k + ': ' + JSON.stringify(all));

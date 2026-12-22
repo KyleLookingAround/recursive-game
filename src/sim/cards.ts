@@ -67,7 +67,7 @@ export const SEEN_ACT = 3;
  *  founder's "about 15"); deal: see metAlready(); fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
  *  shown fewer than `fresh` cards (an even draw is 1); loop: and again for its first `loop` cards once it improves itself,
  *  so its loop's own cheat comes up before the Machine too; own: the first cards of a looping Games room are all its own
- *  kind of run (self-play), honest or not (games.ts). */
+ *  kind of run (self-play), honest or not (games.ts), until its own cheat has been met. */
 export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12 };
 /** Whether a cheat of room k is one to deal again: the player has met it, and the room is still in its first cards (or its
  *  first ones since it improves itself). The bench deals up to CARDS.deal times for one not met yet: it shows a tenth of
