@@ -397,6 +397,8 @@ async def lab_in_view(p, where):
         await p.step(90)
         if not await p.ev("()=>__edge()"): return [f'{where}: {far} has something to buy off the screen, and no edge badge leads there']
     front = await p.ev("()=>__frontier()")
+    if front and front != 's0' and not await whole_in_view(p, front) and await p.ev("()=>__edge()") == front:
+        front = None  # too far down the campus to stand in the window with a built room (the bench is open): the edge badge leads there, and the view is the lab
     if front and front != 's0':
         if not await whole_in_view(p, front):
             return [f'{where}: the frontier {front} {[round(v) for v in await room_rect(p, front)]} is not whole in the visible lab']
@@ -415,18 +417,18 @@ async def camera(browser, saves):
     # a new game: money makes plots appear; the camera must not rescale
     p = await open_page(browser, None, None, True)
     s0 = await p.ev("()=>__g().cam.s")
-    await p.ev("()=>{const s=__g().s,N=s.c.constructor;s.c=new N(1e6);s.st[0].T=new N(20);s.rv.servers=true}")
+    await p.ev("()=>{const s=__g().s,N=s.c.constructor;s.c=new N(1e6);s.st[0].T=new N(20)}")
     await p.step(180)
     s1 = await p.ev("()=>__g().cam.s")
     if abs(s1 - s0) > 1e-6:
-        problems.append(f'camera rescaled from {s0:.3f} to {s1:.3f} when plots appeared')
-    # the third column opening (Sorting's plot) zooms out once, to the whole width; after that plots never rescale it
-    await p.ev("()=>{__g().s.rv.build1=true}")
+        problems.append(f'camera rescaled from {s0:.3f} to {s1:.3f} when money came in')
+    # something opening beside the first house (the server room, across the way) zooms out once, to the home column's whole width; after that plots never rescale it
+    await p.ev("()=>{__g().s.rv.servers=true}")
     await p.step(240)
     s2 = await p.ev("()=>__g().cam.s")
     if not s2 < s1 - 0.05:
-        problems.append(f'camera did not zoom out ({s1:.3f} -> {s2:.3f}) when a plot opened in the third column')
-    await p.ev("()=>{const s=__g().s,N=s.c.constructor;s.c=new N(1e30);s.rv.data=s.rv.energy=s.rv.water=s.rv.break=true}")
+        problems.append(f'camera did not zoom out ({s1:.3f} -> {s2:.3f}) when a plot opened beside the first house')
+    await p.ev("()=>{const s=__g().s,N=s.c.constructor;s.c=new N(1e30);s.rv.build1=s.rv.data=s.rv.energy=s.rv.water=s.rv.break=true}")
     await p.step(240)
     s3 = await p.ev("()=>__g().cam.s")
     if abs(s3 - s2) > 1e-6:
@@ -541,24 +543,25 @@ async def camera_mid(browser, saves):
     pin = await p.ev("()=>__pin()")
     if not pin:
         out.append('camera (50 min, bench open): no lasting shortage is kept in view (the save has one: data or water)')
-    elif not await whole_in_view(p, pin):
+    elif not await whole_in_view(p, pin) and await p.ev("()=>__edge()") not in (pin, '!' + pin):  # outside the home column the edge badge leads to it
         out.append(f'camera (50 min, bench open): the {pin} room of a lasting shortage is not in view after its toast')
     # fit pages through the lab: every room and plot is whole in view on some page, and it comes back home
     rooms = await p.ev("()=>visibleRooms().map(v=>v.id)")
     seen, home = set(), None
-    for i in range(10):
+    home0 = [r for r in rooms if await whole_in_view(p, r)]
+    for i in range(14):
         await p.ev("()=>document.getElementById('zFit').click()")
         await p.step(150)
         now = [r for r in rooms if await whole_in_view(p, r)]
         seen.update(now)
-        if pin and pin in now and i > 0:
+        if now == home0 and i > 0:
             home = i
             break
     missing = [r for r in rooms if r not in seen]
     if missing:
         out.append(f'camera (50 min, bench open): fit never shows {missing}')
-    if pin and home is None:
-        out.append('camera (50 min, bench open): fit does not come back to the shortage room')
+    if home is None:
+        out.append('camera (50 min, bench open): fit does not come back home')
     # a hint naming a room: its toast is a button; a tap opens the room's sheet and the room is in view after
     want = 'cooling'
     await p.ev("()=>__hint('Racks are overheating. Install a chiller ($9.99M) in the cooling plant.')")
@@ -612,7 +615,7 @@ EDGE = "()=>{const e=document.getElementById('edge');if(e.classList.contains('hi
 
 async def frontier(browser, saves):
     """Round 7 finding 1: Code repair's plot (the seventh row) was open and affordable, and the player never saw it.
-    Since founder brief 3 of 21 Dec, 12:11 it opens once Drawing stands, before the Machine: at 160 minutes it is open. The home view shows the lab's frontier, bench open or closed; fit pages through the lab while a
+    Since founder brief 3 of 21 Dec, 12:11 it opens once Drawing stands, before the Machine: at 160 minutes it is open. The home view shows the lab's frontier or, since the campus put it in the west wing, the edge badge to it, bench open or closed; fit pages through the lab while a
     judging hint is up; and once the plot is off the screen an edge badge points at it, clear of the hint toast and
     every control, and a tap on it brings the plot into view."""
     out = []
@@ -625,8 +628,8 @@ async def frontier(browser, saves):
             await p.ctx.close()
             continue
         await p.step(600)  # past any look
-        if not await whole_in_view(p, 's8'):
-            out.append(f'{where}: the home view leaves out Code repair\'s plot {[round(v) for v in await room_rect(p, "s8")]}')
+        if not await whole_in_view(p, 's8') and await p.ev("()=>__edge()") != 's8':
+            out.append(f'{where}: the home view leaves out Code repair\'s plot, and no edge badge leads there {[round(v) for v in await room_rect(p, "s8")]}')
         # fit pages through the lab with a judging hint up (Round 7: six presses did nothing): every press moves the camera
         ys = [await p.ev("()=>__g().cam.uy")]
         for i in range(3 if bench else 2):
@@ -1026,6 +1029,9 @@ async def standing_picture(browser, saves):
         await p.ev("()=>{__g().cam.user=0}"); await p.step(400)
     for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
                      ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
+        if what == 'a generator':  # the plant stands outside the home view: looked at from the whole campus
+            await p.ev("()=>document.getElementById('zFit').click()"); await p.step(400)
+            if not await p.ev("()=>__over()"): out.append('standing picture: Fit does not show the whole campus, so the plant is not tested')
         n = await p.ev("()=>{const s=__g().s,a=__back().made;" + js + ";__step(4,1000/60);return __back().made-a}")
         if n < 1: out.append(f'standing picture: {what} did not remake it, so the lab shows the old one')
     await p.ctx.close()
@@ -1173,7 +1179,7 @@ def coupled(carts):
 async def no_train_inside(browser, saves):
     """The owner (21 Dec 2026): no train and no track inside the lab. With a freight and a commuter train out, nothing
     the railway draws falls inside the building's outline, and no lab view (home with the bench closed and open, every
-    fit page, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all. Nor do
+    fit page but the whole campus, which the line runs past, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all. Nor do
     the run carts make one (round 8: the queue at the grading office read as a little train): with the office full and
     the queue full, over 40 frames, no two carts are coupled nose to tail, waiting or driving."""
     async def carts(m):
@@ -1214,7 +1220,7 @@ async def no_train_inside(browser, saves):
                 if overlap(q, r['shell']):
                     out.append(f'{view}: the railway draws {[round(v) for v in q]} inside the building {[round(v) for v in r["shell"]]}')
                     break
-            if any(overlap(q, [vis[0], vis[1], vis[2] - vis[0], vis[3] - vis[1]]) for q in r['rail']):
+            if not await p.ev("()=>__over()") and any(overlap(q, [vis[0], vis[1], vis[2] - vis[0], vis[3] - vis[1]]) for q in r['rail']):  # Fit's last stop shows the whole campus, and the line runs past the south of it
                 out.append(f'{view}: the railway shows in the lab view')
         await p.ctx.close()
         return out, views
@@ -1391,14 +1397,15 @@ async def weather(browser, saves):
     await p.ev("()=>{__g().s.rv.water=true}"); await p.step(2)
     if not (await p.ev("()=>__rain()"))['drops']: out.append('weather: no rain drawn once the water gauge shows')
     await p.ctx.close()
-    # in the default view the camera shows almost only the roof: rain must read there (Round 6: grey rings alone), as
+    # in the default view the camera shows roofs and the lawn between them: rain must read there (Round 6: grey rings alone), as
     # short streaks that keep off every room name and plot title
     p = await open_page(browser, None, saves[50], False)
     if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
     await p.step(120)
     got = await labels(p)
     segs = await p.ev("()=>__roofRain()")
-    if len(segs) < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roof in the default view')
+    lawn = await p.ev("()=>__lawnRain()")  # the home view is roofs with lawn between them: rain reads on both
+    if len(segs) < 8 or len(segs) + lawn < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roofs and {lawn} on the lawn in the default view')
     for x0, y0, x1, y1 in segs:
         b = [min(x0, x1), min(y0, y1), abs(x1 - x0) + .5, abs(y1 - y0)]
         for t, r, _ in got:

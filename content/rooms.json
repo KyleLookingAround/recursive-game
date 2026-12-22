@@ -102,7 +102,7 @@
   ],
   "facilities": [
     {"id": "power", "plot": {"x": -8.4, "y": 0.8, "w": 5, "h": 4.4}},
-    {"id": "servers", "plot": {"x": 13.4, "y": 6.2, "w": 7, "h": 5.2, "door": "top"}},
+    {"id": "servers", "plot": {"x": 13.4, "y": 6.2, "w": 7, "h": 4.6, "door": "top"}},
     {"id": "break", "plot": {"x": 7.2, "y": 6.2, "w": 4.8, "h": 4, "door": "top"}},
     {"id": "office", "plot": {"x": 0, "y": 1.4, "w": 4.8, "h": 3.8}},
     {"id": "grading", "plot": {"x": 0, "y": 6.2, "w": 7.2, "h": 4, "door": "top"}},

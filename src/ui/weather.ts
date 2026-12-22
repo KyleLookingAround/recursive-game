@@ -57,7 +57,7 @@ export function drawWet(c: Ctx, G: Derived, now: number, x0: number, y0: number,
 let roofs: { x: number; y: number; w: number; h: number }[] = []; export function setRoofs(r: typeof roofs) { roofs = r; }
 export const nameBoxes = new Float32Array(4 * 64); let nNames = 0;
 export function setNameBoxes(n: number) { nNames = Math.min(n, 64); }
-const segs = new Float32Array(8 * MAXR); let nSegs = 0; // the roof's streaks in the last frame, for checks
+const segs = new Float32Array(8 * MAXR); let nSegs = 0, nOut = 0; // the roof's streaks in the last frame, for checks
 const onName = (x: number, y: number) => {
   for (let k = 0; k < nNames; k++) { const o = k * 4; if (x > nameBoxes[o] - 2 && x < nameBoxes[o] + nameBoxes[o + 2] + 2 && y > nameBoxes[o + 1] - 2 && y < nameBoxes[o + 1] + nameBoxes[o + 3] + 2) return true; }
   return false; };
@@ -67,7 +67,7 @@ const onName = (x: number, y: number) => {
    gets rain too (Round 6: grey rings alone did not read as rain): short, thin streaks, a little dimmer than outside,
    that end in a splash ring as each drop lands, and none across a room name or plot title (`nameBoxes`). */
 export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, cam: { x: number; y: number; s: number }, view: { x: number; y: number }) {
-  const n = rainDrops(sky ? G.rain || 0 : 0); drops = n; nSegs = 0; if (!n) return;
+  const n = rainDrops(sky ? G.rain || 0 : 0); drops = n; nSegs = nOut = 0; if (!n) return;
   const fall = H * 1.6 * dt;
   for (let i = 0; i < n; i++) { ry[i] += rv[i] * fall / H; rx[i] += rv[i] * fall * SLANT / W; if (ry[i] > 1) { ry[i] -= 1.05; rx[i] = hash(i * 13 + (now32++ & 1023)); } if (rx[i] > 1) rx[i] -= 1; }
   const roof = (x: number, y: number) => { const X = (x - view.x) / cam.s + cam.x, Y = (y - view.y) / cam.s + cam.y; for (const b of roofs) if (X > b.x && X < b.x + b.w && Y > b.y && Y < b.y + b.h) return true; return false; };
@@ -89,12 +89,14 @@ export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, c
         }
       } else {
         if (pass !== (near ? 1 : 0)) continue;
-        const l = (near ? 15 : 7) * rv[i]; c.moveTo(x, y); c.lineTo(x - l * SLANT, y - l);
+        const l = (near ? 15 : 7) * rv[i]; c.moveTo(x, y); c.lineTo(x - l * SLANT, y - l); nOut++;
       }
     }
     c.stroke();
   }
 }
+/** For checks: how many streaks fell on the open ground in the last frame. */
+export const lawnStreaks = () => nOut;
 /** For checks: the streaks drawn on the roof in the last frame, [x0, y0, x1, y1] in screen px. */
 export function roofStreaks() { const out: number[][] = []; for (let k = 0; k < nSegs; k++) out.push(Array.from(segs.subarray(k * 4, k * 4 + 4))); return out; }
 let now32 = 0;
