@@ -307,5 +307,5 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 
 - **The red team waits for the memo answer; Robot hand waits for the look.** Robot hand needs a new map row, a wall screen and a graduation, all of it drawing.
 - **Robot hand may come before the red team** if the look is answered first. The Machine then needs nine looping rooms, Games and Robot hand both among them, with the same wait of about 10 minutes. The evals office's choice of sets carries the act until the red team arrives.
-- **Translation is tested early:** two unwired cards, the jumbled line and the round trip. If they can't be read in one look, the room is cut now and Act IV ends on three rooms.
+- **Translation is tested early:** two unwired cards, the jumbled line and the round trip. If they can't be read in one look, the room is cut now and Act IV ends on three rooms. *Passed (22 Dec): the room is kept, fourth and last, on the six conditions in the review's follow-up. The main one: from level 2 some honest lines carry one neat crossing, so a crossed link is a pointer and the sentence decides. It is still the first cut if the act passes 110 casual minutes.*
 - **The twelfth held-out set** (Robot hand's) means measuring the evals office's places again, five or six, before the room ships.
