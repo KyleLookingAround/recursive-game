@@ -7,6 +7,11 @@
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 700;font-display:block;src:url(./fonts/symbols.woff2) format("woff2");unicode-range:U+2192, U+221E, U+2264, U+2265, U+258D, U+25B4, U+25BE, U+2713, U+2715, U+2922}
 :root{color-scheme:dark;--disp:"Inter",-apple-system,system-ui,sans-serif;--sans:"Inter",-apple-system,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* a press answers at once, everywhere, without moving anything: a lighter ground on what has one, dimmer words on what is only words */
+.up:not(:disabled):active,.btn:active,.x:active,.zoom button:active,.chip:active,.edge:active,.subback:active{background:var(--card2)}
+.hbtn:not(:disabled):active{filter:brightness(.88)}
+.gt:active{background:color-mix(in srgb,var(--tx) 9%,transparent);border-radius:6px}
+.brand:active,.track:active,.log:active,.dt:active,.bhd:active .bs,.toast.go:active{opacity:.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 var(--sans);overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -142,7 +147,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .crew{font-size:var(--f3);line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}
 .up.grad{height:134px;overflow:hidden;align-items:flex-start}.up.grad:disabled{opacity:1}.up.grad:disabled .t{color:var(--mu)}.up.grad .ds.why{color:var(--dim)}.up.grad.done{border-color:transparent;background:var(--menuBg)}.up.grad.done .t{color:var(--or2)}.up.grad .c .go{font-family:var(--sans);font-size:var(--f1);line-height:20px;color:var(--tx)}.up.grad:disabled .c{color:var(--dim)}.up.grad .c{padding-top:2px}
 .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.mb{background:var(--menuBg);border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:var(--f2)}
+.mb{background:var(--menuBg);border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:var(--f2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s3)}.mg .btn{margin-top:0}
 .btn{width:100%;min-height:50px;border-radius:10px;border:1.5px solid var(--or);background:transparent;font-weight:600;font-size:var(--f2);margin-top:10px;font-family:var(--disp)}
 .btn.q{border-color:var(--edge);color:var(--mu)}
