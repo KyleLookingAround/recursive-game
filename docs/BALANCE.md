@@ -18,18 +18,18 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 300 | 337 | honest |
-| idle | 2 | 300 | 359 | honest |
-| idle | 3 | 300 | 337 | honest |
+| idle | 1 | 300 | 336 | honest |
+| idle | 2 | 300 | 358 | honest |
+| idle | 3 | 300 | 336 | honest |
 | casual | 1 | 230 | 292 | honest |
 | casual | 2 | 230 | 301 | honest |
 | casual | 3 | 220 | 282 | honest |
-| active | 1 | 174 | 230 | honest |
-| active | 2 | 173 | 230 | honest |
+| active | 1 | 174 | 229 | honest |
+| active | 2 | 173 | 229 | honest |
 | active | 3 | 172 | 224 | honest |
 | cheater | 1 | 220 | 263 | fooled |
 | cheater | 2 | 215 | 261 | fooled |
-| cheater | 3 | 215 | 258 | fooled |
+| cheater | 3 | 215 | 257 | fooled |
 | careless | 1 | 190 | 250 | fooled |
 | careless | 2 | 187 | 248 | fooled |
 | careless | 3 | 188 | 248 | fooled |
@@ -161,6 +161,6 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - The acts get guarded rows (founder brief B of 21 Dec, 16:15): `test.py --sims` checks when Acts I to III end and the Machine comes (`ACTS` in `src/sim/acts.ts`; the acts table above), at ±10%, so Act IV can be shown not to move them. Recording only: no number in the pacing table moved. Delaying automation to 30 min on seed 2 alone (a trial, reverted) failed the check on Act II for every profile on that seed (casual 10 → 40 min, active 10.5 → 30.5), while the pacing table above still passed: Machines moved at most a minute and endings 2 to 10 minutes sooner, all inside ±10%.
 - Evals with stakes (founder play review of 21 Dec, 18:11, brief F′): the leak counts on the record (`EVALS.rec`), each room's set leaks at its own rate, "worst" is the highest leak %, sets can be ordered several at a time, and a set costs 15 s of the training rooms' income. Idle's Machine 220 → 240 on seeds 1 and 3 (one 20-minute visit: it now spends on fresh sets), its ending +5 min; casual +0 to +2 min; active Machine +1 to +1.5 min; the cheater +5 min (Machine 195 → 200 on seeds 1 and 2, ending 247 → 250); careless +1 to +2 min. Outcomes unchanged; acts I and II unchanged.
 - The leak gates graduation, and late rooms graduate (founder review of 21 Dec, 20:00, brief F″): `GRAD.gap` 240 → 90 s, depth by build time (`gradDepth(k, s)`), graduations ordered in turn (`s.gradQ`), a set at least half leaked blocks its room. Casual 3 → 10 rooms before Omega, active 5 → 10. The pacing and acts tables do not move.
-- The stretch after the Machine keeps its length (founder reviews of 21 Dec, 21:10 and 22:50): with Games before it the Machine comes further on (casual at about 8e15 capability, not 6e13), which left era 1 as little as 10 minutes after it. The eras alone move, ×100: 1e20, 1e23 … 1e32 (were 1e18 … 1e30); the era buildings' prices and the 50% each Machine level adds to self-improvement stay. Minutes from the Machine to era 1 and to the ending, seed 1, before → after: casual 32/67 → 30/62, active 33/56 → 38/56, careless 34/59 → 40/60, the cheater 24/47 → 22/43, idle 13/55 → 0/37. Idle is the exception: it shops every 20 minutes and never grades, takes three more visits to loop Games and build the Machine (240 → 300), and arrives at era 1's door. (A first version moved the eras to 1e25 to 1e37 and era 1 to 54 to 67 minutes; undone.)
+- The stretch after the Machine keeps its length (founder reviews of 21 Dec, 21:10 and 22:50): with Games before it the Machine comes further on (casual at about 8e15 capability, not 6e13), which left era 1 as little as 10 minutes after it. The eras alone move, ×60: 6e19, 6e22 … 6e31 (were 1e18 … 1e30); the era buildings' prices and the 50% each Machine level adds to self-improvement stay. Minutes from the Machine to era 1 and to the ending, seed 1, before → after: casual 32/67 → 28.5/62, active 33/56 → 37/56, careless 34/59 → 39/60, the cheater 24/47 → 22/43, idle 13/55 → 0/37. Idle is the exception: it shops every 20 minutes and never grades, takes three more visits to loop Games and build the Machine (240 → 300), and arrives at era 1's door. (A first version moved the eras to 1e25 to 1e37 and era 1 to 54 to 67 minutes; undone.)
 - Act IV opens with Games (brief H1, founder reviews of 21 Dec, 17:20, 20:00 and 22:50): the Machine needs 8 looping rooms, at most seven of them from Acts I to III (`early` in `content/rooms.json`), so Games has to loop, at $120T (was seven at $3T). Games' plot opens when seven counted rooms loop (`open.loops`), at $1T, and is priced from rank 6. The price is set for the wait after Games loops: 10 to 11.5 minutes for active, one visit for casual (`MACHINE_WAIT` in `test.py`). The Machine also waits for its own beat ("The Machine can be built"), as every plot does, so a player who has the money still sees Games' loop, and its parked rival, for a couple of minutes first. Up to the seventh loop every run is the same, state for state, minute by minute (checked on seed 1), so the rows of Acts I to III do not move. Act IV takes casual 20 minutes and the Machine comes 10 later: 200 → 230 on seeds 1 and 2, 190 → 220 on seed 3; active 158 → 173, careless 174 → 190, the cheater 200 → 220, idle 240 → 300. From 150 minutes to the Machine casual still never waits 15 minutes for something new or a choice.
 - The graduations spread through the sprint (founder brief R, review of 21 Dec, 21:10): a graduation costs by how many came before it, $200T and ×15 each (`gradCost(s)`), not by the room ($10B, ×15 a room). The late rooms, ready first, used to wait for money and the cheap early ones for depth, so all ten left within 21 minutes, 40 after the Machine. Now casual's first comes 10 minutes after the Machine on every seed (on seed 1 Drawing also leaves at 220, the one a lab may graduate before it), then one or two a visit to the ending; active's come from 19 minutes after it, 1.5 to 10 minutes apart. The longest stretch with nothing new from the Machine to the ending is 10 minutes for casual, 12 for active. Guards in `test.py --sims`: `SPRINT` (casual and active, seeds 1 to 3: something new at least every 15 minutes, a refreshed set not counted; casual's first graduation within 15), with `GRAD_ALL` and `GRAD_SPACED` as they were.
