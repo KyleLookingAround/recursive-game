@@ -43,7 +43,7 @@ yard:['#2a2a2e', '#343438'], // the data halls' yard
 maze:['#c9a274', '#d4571a', '#5f4128', '#a87848', '#1b1d21'], // the maze table
 stand:['#3a3740', '#141317'], // a wall screen's frame
 conduit:['#17161a', '#3a3640'], // the Machine's unlit conduits
-shed:['#7f8791', '#99a1ac', '#565d67', '#5b6570', '#a9b2bd', '#7fc4e8', '#3d454f'], // the data halls
+shed:['#3d4249','#4a5059','#2b2f35','#2f343b','#555c66','#5aa9d6','#2a2f36'], // the data halls
 led:['#7fd4ff', '#33566b'], // rack lights
 night:['#2b3160'], // what the night multiplies the picture by
 townTag:['#e8c9a0'], // the town's name
