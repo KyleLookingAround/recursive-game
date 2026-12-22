@@ -40,7 +40,7 @@ test('no text on the page is smaller than 9.5 px, and the type scale starts at 1
   // a size outside the bench is one of the scale's
   const own = css.split('\n').filter(l => !/^\.(bench|bhd|bt|bs|bbody|bq|bnews|bc|rules|bbtns|bb|bres)\b/.test(l) && !/^(html|:root)/.test(l)).join('\n');
   const loose = [...own.matchAll(/font(?:-size)?:[^;}]*?([\d.]+)px/g)].map(m => m[0]);
-  assert.deepEqual(loose, [], 'sizes written outside the type scale');
+  assert.deepStrictEqual(loose, [], 'sizes written outside the type scale');
 });
 
 const PLOTS = [...ROOM_DEFS.map(r => ({ id: r.id, p: r.plot, training: true })), ...FACILITIES.map(f => ({ id: f.id, p: f.plot, training: false }))];

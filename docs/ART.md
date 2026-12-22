@@ -83,11 +83,30 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 
 ## Type and spacing
 
-JetBrains Mono for the lab's voice (names, numbers, notes), lowercase; Inter for sentences and buttons.
+JetBrains Mono for the lab's voice (names, numbers, notes), lowercase; Inter for sentences and buttons, hints included.
 
-- Page: 30 (capability), 23 (sheet titles), 19 (money), 15 (buttons, body), 14.5 (sheet text), 12.5, 11 (labels), 9.5 (the track, the smallest allowed).
+- Page: one scale, as tokens in `src/styles.css` (`--f1` to `--f4`): 22 (the two numbers, a sheet's title), 15 (buttons, a row's title, story text), 13 (sentences), 11 (the mono voice: labels, chips, gauges). Nothing a player is asked to read is under 11. The bench's own sizes join the scale when its rounds have landed.
 - Map: names at 9 world px, held to 11.5 px on screen by the camera's fit; tags at 6 to 7 world px.
-- Spacing on the page in steps of 2 px, from 2 to 12; corners 7 to 9 px on buttons, 14 to 16 on panels. A tap area is 44 px.
+- Space in steps of 4 (`--s1` to `--s4`: 4, 8, 12, 16); corners 8 on controls (`--r1`), 14 on surfaces (`--r2`). A tap area is 44 px whatever is drawn in it.
+
+## The interface
+
+What is on the page around the map, and why (the interface's four passes, 22 Dec 2026). Guards: `tests/art.test.ts` (the scale), `tests/ui_check.py`.
+
+**What a player needs, in order:** the lab; the one thing to do next (a hint, a dot, the bench button); money; capability; what is short; where the road leads. Everything else is one tap away.
+
+| Part | What it is |
+|---|---|
+| Row 1 | menu, capability with its rate, money with its income. Nothing else |
+| Row 2, the road | five marks and one name: the step ahead, or the era once the Machine stands. A tap lays the road out. Then the bank's slot and the record chip |
+| Row 3, the gauges | a name over a bar. Only "judged" shows a figure, because the player steers by it. A short gauge is red and says "!" (so it reads without colour); a tap opens the room that mends it, where its figures are. The staff gauge's figures and the wage bill are the first line of a training room's sheet |
+| The note line | two lines under the gauges, bright while new, then dim. A hint takes this slot while it is up and the note comes back after it, so a hint never covers a room |
+| The bottom | zoom and fit on the left, the edge badge, and the bench button, the one outlined control |
+| A sheet | title, then what can be pressed (the automate block, the rows), then the room's figures, then what the room is for |
+
+**Components.** One of each: button (filled orange for the one thing a sheet is for, outlined for the rest, grey outline when quiet), chip, gauge, row (title, what it does, price; when it can't be pressed the price column says why), card (bench, event), sheet, toast. Orange is the only loud colour: it marks what is yours to press or what is moving. A gauge's bar is grey unless it is the judged one.
+
+**Rules.** Nothing moves or resizes when the player acts: every part has its slot from the start, empty until it shows. A tap area is 44 px; where rows are closer than that, the areas reach over text that takes no taps. Reduced motion switches every transition off.
 
 ## Do and don't
 
@@ -96,7 +115,7 @@ JetBrains Mono for the lab's voice (names, numbers, notes), lowercase; Inter for
 - Do put a new colour or number in the tokens with a role.
 - Don't draw a flat box with one outline, or a floor lighter than its walls.
 - Don't move anything without a cause in the game's state.
-- Don't touch the bench cards, their frame or their tells, the HUD's layout or its words.
+- Don't touch the bench cards, their frame or their tells. The HUD's layout and words belong to the interface (above).
 - Don't copy another game's look. No trains or tracks inside the lab.
 
 ## The campus
@@ -142,3 +161,5 @@ After it, in order: the data halls in the same walls and floors, then the sheets
 `tools/looks.py`: `shoot <tag>` renders fixed looks from seeded saves, with a lab short of compute and out of data, by day and at night; `sheet <before> <after>` puts two builds side by side; `strip` and `stack` make phone-width sheets; `pair` writes one pair as a small PNG for the log.
 
 `tools/frames.py`: frame time against an old build in alternating pairs. A change of looks may cost 10% at most, on the median and the mean, on the 90 and 240 minute saves. What keeps it there: everything that only buying changes (`drawFittings`, with its counts in `fitKey`) is part of one standing picture of the building, made again when a count or the scale changes (`drawBackdrop` in `still.ts`). A pan only moves the picture and a pinch stretches it. `--move pan,zoom` times both: `side` drags across the campus. Put new furniture there, not in `drawRoom`.
+
+`tools/uistills.py`: the interface's stills. `shoot <tag>` renders the home view, a sheet and the open bench at 3, 45 and 240 minutes from the built page; `pair <before> <after> out.jpg` sets two builds side by side.
