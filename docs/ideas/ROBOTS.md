@@ -35,7 +35,7 @@ Four things carry it. **They are done beautifully or not at all:**
 The owner: "the grading bench mini game should offer a bigger reward or multiplier whenever completed, but only be offered initially every 2 minutes, then later ever 1 and 30s and then automated 5m 2m, 1m, 30s based on the level of a related sim".
 
 - **Three cards, as today.** Long enough to care, short enough to never skip.
-- **The prize: the whole lab runs faster until about the next round,** self-improving rooms included. Three right is half as fast again, two right a third, one right a sixth. It never stacks.
+- **The prize: the whole lab runs half as fast again,** self-improving rooms included. Every right call adds 40 seconds of it, up to 5 minutes. (Changed 22 Dec after playing it, review `2026-12-22-1500`: a prize that ended at the next round shrank to 30 seconds just as the lab got good.)
 - **A cheat you pass pays nothing, and goes on your record,** as now. It doesn't poison the boost.
 - **Free-flowing until the first room runs itself.** Then every 2 minutes; every minute once a room improves itself; every 30 seconds once five do.
 - **Between rounds you may practise,** for no prize and off the record. The cards are the best thing in the game; I won't lock them away from someone who likes them.
@@ -53,7 +53,7 @@ The owner: "the grading bench mini game should offer a bigger reward or multipli
 So grading is worth doing at last, for everyone; doing it well is what keeps you honest; and guessing costs you the ending. Three things to settle in the rebalance:
 - A casual seven-in-ten player still misses the honest line on one seed of three. They shouldn't.
 - If a passed cheat also turned its share of the boost fake, that player would miss it on two of three. Too hard. Don't.
-- A boost of ten minutes instead of two is worth 25 to 65 minutes to a casual player, good eye or not. **Keep it short.**
+- A boost of ten minutes instead of two is worth 25 to 65 minutes to a casual player, good eye or not. So it has a cap: 5 minutes. With it, on the built rounds and their prices, casual ends at 262 to 272 minutes and active at 175, all honest.
 
 The Machine's own rounds and the practice cards weren't tried.
 
