@@ -1,6 +1,6 @@
 # Working notes for `ROBOTS.md`
 
-**The plan is `ROBOTS.md`, and it wins where the two differ** (founder, 22 Dec 2026). This file keeps every idea, table and quote behind it, so nothing is lost by waiting. Differences to know: a push is paid for in safe and pays in lab speed; desks can be taken back; the hunt, five of the eight skills, the glasshouse and the coffee cart wait until the heart is loved.
+**The plan is `ROBOTS.md`, and it wins where the two differ** (founder, 22 Dec 2026). This file keeps every idea, table and quote behind it, so nothing is lost by waiting. Differences to know: handing jobs over replaces the dial, the graduations and the kept sets; the town replaces the rival and holds the station; everything pays into the rooms that improve themselves; desks can be taken back; the hunt, five of the eight skills, the glasshouse and the coffee cart wait until the heart is loved.
 
 # Hands: robots, and the people who watch them
 
