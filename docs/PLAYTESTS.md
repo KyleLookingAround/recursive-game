@@ -669,6 +669,32 @@ The opening check's first-timer, seeds 1 to 3: second room 5.5, 5.1, 4.8 min (wa
 
 ![The road and Sorting's plot at 5:20; Sorting at 6:00; Search bought at 10:10; 11:24](playtests/img/newplayer1-after.png)
 
+### The messy start (22 Dec 2026)
+
+The cards now show the lab. The first 12.5 minutes and minutes 40 to 50 were played at 390×844 on the held clock by a script: a card every 4 s, nine in ten right, buying in every room in turn. No page errors.
+
+| Minute | Counted as real, was | Now | Cards that cheat, was | Now |
+|---|---|---|---|---|
+| 1 | 65% | 52% | 45% | 45% |
+| 6 | 79% | 68% | 45% | 57% |
+| 7 | 81% | 80% | 45% | 33% |
+| 12 | 88% | 70% | 45% | 47% |
+| 15 | 90% | 90% | 45% | 35% |
+| 30 | 97% | 97% | 45% | 43% |
+| 60 | 98% | 99% | 45% | 48% |
+
+(The active profile, seed 1. It hires three curators at 7 minutes. At 12 it buys its second verifier a little later than it did, so "counted as real" is lower for a minute or two.)
+
+**What a player sees.** Crates lie in a heap by each training room's door. At 5 minutes the bench says once "It learns to cheat from your messy data: about 6 in 10." With curators the heap turns into a neat teal stack, and the very next cards come with "Cleaner data: about 3 in 10 cheat now, not 6."
+
+**Found and fixed on the way.** In the first try nearly every caught cheat blamed the data, and the rooms' own excuses were lost: now one in three at most may. Cards dealt before a hire are dealt again when the bench opens, or the first cards after hiring would still be the old lab's.
+
+Once the archive stood, unsorted free data counted as fake progress, and the casual player's record fell for a mess nobody chose (casual seed 1 lost its honest ending without the evals office). Now it only slows the lab, and the idle player's record is what it was.
+
+**Weak.** The line about the data comes at 5 minutes, but a player slow to automate can't act on it for several more. After about 90 minutes rooms differ more than the lab does: one room at 26% beside one at 64%, and only the average is ever named. Near the ending (active at 220 minutes, careless at 240) every room cheats at the top of the range whatever the data is like.
+
+![The messy start at 5:06, and the first curator at 12:12](playtests/img/messy-start.png)
+
 ### The cuts: two old bugs, then Crunch (22 Dec 2026)
 
 - **A new lab begins with the bench open.** Starting over, or beginning a new universe, with the bench closed gave a lab with no bench and no button for it until three cards were graded. A closed bench now always has its button. Guard: `new_lab` in `tests/ui_check.py`, which fails on the build before.

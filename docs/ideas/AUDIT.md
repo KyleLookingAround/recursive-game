@@ -52,7 +52,7 @@ The game before the robot plan. *Felt*: in play, on the morning's build (`c44d03
 
 **Three missing links, most for the least work:**
 1. **Your calls teach the loop.** Its speed follows your record in that room. Tried, with nothing rebalanced: **the bench goes from 13 minutes of an active run to 29 to 38.** It doesn't yet help the casual eye (from 8 minutes better to 18 worse), so the rebalance must make seven right in ten worth more than not looking.
-2. **The cards show the lab.** The share that cheats follows the room's pressure. Mess, curators and red-teamers become things you see. Not tried.
+2. **The cards show the lab.** The share that cheats follows the room's pressure. Mess, curators and red-teamers become things you see. Built (22 Dec 2026).
 3. **Your record opens the graduation** (the exam, below). Not tried.
 
 *Tried and dropped:* loops that slow down when runs go unjudged. It adds 30 to 40 minutes and still makes neither supplies (2 to 6 minutes) nor plots matter.

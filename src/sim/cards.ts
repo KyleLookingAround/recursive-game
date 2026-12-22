@@ -5,11 +5,60 @@
 // Acts I and II keep tiers by level and an even draw: their cards are what they were. Pure: no DOM. The bench (src/ui/
 // bench.ts) and the sims (sim.ts, tools/balance/play.ts) pick rooms with the same benchRoom(), and gradeRound() counts
 // each card it grades in s.seen.
+// The cards show the lab (the audit, docs/ideas/AUDIT.md, change 1): how many of a room's cards cheat follows the room's own
+// pressure (cheatShare()): messy data and weak or missing checks mean more, sorting the data and judging better fewer.
 import { roomAct } from '../data/rooms.ts';
-import type { State } from './logic.ts';
+import type { Derived, State } from './logic.ts';
 
-/** The share of bench cards that are cheats (the bench and the sims draw each card's room, then this). */
+/** The share of cards that cheat while a player learns: the first minutes (CHEATS.learn) and, at least, a late room's first cards. */
 export const HACK = 0.45;
+/** The share of a room's cards that cheat, from `lo` (sorted data, every run judged, a good verifier) to `hi`. It is a smooth
+ *  curve of cheatPull(), half-way at `mid` and `slope` steep. `judge`: how much a stronger verifier holds the model back;
+ *  `unchecked`: what a room whose runs nobody judges adds. `learn`: until the first of these seconds
+ *  the share is HACK whatever the lab is like, and by the second it is the lab's own. */
+export const CHEATS = { lo: 0.25, hi: 0.65, mid: -0.45, slope: 5, judge: 0.15, unchecked: 0.6, learn: [240, 300] };
+/** The things in the player's hands that move a room's share, in the units of cheatPull(): the data and the checks. */
+export interface Pull { data: number; checks: number; all: number; }
+/** How hard room k's model leans towards cheating, on a log scale (0 when the room isn't built). */
+export function cheatPull(s: State, G: Derived, k: number): Pull {
+  const d = G.sd[k]; if (!d) return { data: 0, checks: 0, all: 0 };
+  const checks = CHEATS.unchecked * Math.max(0, 1 - d.judged / d.gen) - CHEATS.judge * Math.log(d.S);
+  return { data: Math.log(G.dirt), checks, all: Math.log(d.pressure) + checks };
+}
+const curve = (x: number) => CHEATS.lo + (CHEATS.hi - CHEATS.lo) / (1 + Math.exp(-CHEATS.slope * (x - CHEATS.mid)));
+/** The share of room k's bench cards that cheat now. The bench and the sims both draw with it. `pull`: with this pull instead. */
+export function cheatShare(s: State, G: Derived, k: number, pull = cheatPull(s, G, k).all): number {
+  const [a, b] = CHEATS.learn as [number, number], u = Math.max(0, Math.min(1, (s.t - a) / (b - a))), own = HACK + (curve(pull) - HACK) * u * u * (3 - 2 * u);
+  return bySeen(k) && seenIn(s, k) < CARDS.within ? Math.max(HACK, own) : own; // a late room shows every cheat it has first
+}
+/** The share across the lab's rooms: what a bench round holds, near enough. */
+export function labShare(s: State, G: Derived): number { let a = 0, n = 0; for (const x of s.st) if (x.built) { a += cheatShare(s, G, x.k); n++; } return n ? a / n : HACK; }
+/** The part of room k's cheats that is there because of messy data: the chance that a caught one learned it there. */
+export function fromMess(s: State, G: Derived, k: number): number { const p = cheatPull(s, G, k).all, now = cheatShare(s, G, k, p);
+  return Math.max(0, 1 - cheatShare(s, G, k, p - Math.log(1 + G.messBite)) / now); }
+/** Where the lab's cards stand: their share of cheats, and what the data and the checks put into it (cheatPull(), a mean over the rooms). */
+export interface Cards { share: number; data: number; checks: number; }
+export function cardsNow(s: State, G: Derived): Cards { const o: Cards = { share: labShare(s, G), data: 0, checks: 0 }, b = s.st.filter(x => x.built);
+  for (const x of b) { const p = cheatPull(s, G, x.k); o.data += p.data / b.length; o.checks += p.checks / b.length; } return o; }
+/** A share in words: "about 4 in 10". */
+export const inTen = (share: number) => 'about ' + Math.round(share * 10) + ' in 10';
+/** NEWS.by: the share has moved enough to say so on the bench; `rounds`: how long the line stays; `pause`: seconds before the checks are named again (they drift by themselves). */
+export const NEWS = { by: 0.05, rounds: 3, pause: 240 };
+export interface CardNews { cause: 'data' | 'checks'; msg: string; }
+/** What to say when the cards have changed since they were last spoken of: how many cheat now, and which of the player's things
+ *  did it (the one that moved the same way, the furthest). Null when they haven't, or when only the rooms' own growth did. */
+export function cardNews(was: Cards, now: Cards): CardNews | null {
+  const d = now.share - was.share; if (Math.abs(d) < NEWS.by) return null;
+  const by = (['data', 'checks'] as const).map(c => ({ c, v: (now[c] - was[c]) * Math.sign(d) })).sort((a, b) => b.v - a.v)[0]!; if (by.v < 0.05) return null;
+  const why = d < 0 ? { data: 'Cleaner data', checks: 'Better checking' } : { data: 'Messier data', checks: 'More runs go unchecked' };
+  const a = Math.round(was.share * 10), b = Math.round(now.share * 10);
+  return { cause: by.c, msg: why[by.c] + ': ' + (a === b ? (d < 0 ? 'fewer' : 'more') + ' of these cheat now.' : inTen(now.share) + ' cheat now, not ' + a + '.') };
+}
+/** The one line that says where the cheats come from, once the player has learned the cards and while the free data is unsorted. */
+export const messLine = (s: State, G: Derived): string | null => G.raw > 0.5 && s.t >= CHEATS.learn[1]! ? 'It learns to cheat from your messy data: ' + inTen(labShare(s, G)) + '.' : null;
+/** What a call on the bench is worth, by how many of the room's cards cheat: a rarer catch pays more, so a round called right
+ *  pays the same in a clean lab as in a messy one, and cleaning up never costs the player bench pay. */
+export const evenPay = (share: number, pay: { catch: number; pass: number }) => { const ev = (h: number) => pay.catch * h + pay.pass * (1 - h); return ev(HACK) / ev(share); };
 /** The first act whose rooms draw cheats by cards seen. */
 export const SEEN_ACT = 3;
 /** tier: the cards seen at which tiers 1 and 2 start; within: every tier's cheats have come up by this many cards (the

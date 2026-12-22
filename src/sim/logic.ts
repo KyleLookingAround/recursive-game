@@ -7,6 +7,7 @@ import type { Decimal, Num } from './num.ts';
 import { MACHINE, ROOM_DEFS, gradIndex, roomAct, roomRank, siteK } from '../data/rooms.ts';
 import type { FlopsMark, GradKind, RoomLoop } from '../data/types.ts';
 import { REGULATOR } from '../data/content.ts';
+import { cheatShare, evenPay, inTen, labShare } from './cards.ts';
 
 export interface Station { k: number; id: string; T: Decimal; P: Decimal; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
 export type Ending = 'honest' | 'mostly' | 'fooled';
@@ -77,6 +78,8 @@ export interface StationDerived {
   /** The share of this room's judged-real progress its leaked held-out set over-reports (EVALS.over × its leak), and
    *  the share of its runs that would be real on a fresh set (f before the leak: what graduation trusts). */
   over: number; fair: number;
+  /** The share of what the room makes that is thrown away unclaimed, because the free data is unsorted (SORT). */
+  spoilt: number;
   /** The grading office can't check every run here: another agent adds only unjudged runs, which count for nothing. */
   gradingFull: boolean;
   /** Self-improvement does the lab's work: one more agent here would add under a millionth of the lab's real progress. */
@@ -86,7 +89,11 @@ export interface StationDerived {
 export interface Derived {
   genMult: number; transfer: number; mMult: number; morale: number; wages: number; upkeep: number; payEff: number;
   engCap: number; eSupply: number; eDemand: number; powerEff: number; powerCap: number; wSupply: number; wDemand: number; coolEff: number; engEff: number; compute: number;
-  licTB: number; crawlTB: number; curTB: number; dSupply: number; mess: number; clean: number; expertS: number; demandAgents: number;
+  licTB: number; crawlTB: number; curTB: number; dSupply: number; mess: number;
+  /** The share of the free public data nobody has sorted yet (SORT), 0..1. */
+  raw: number;
+  /** What messy data adds to every room's pressure (0: nothing), and the data's whole part in it: that, less what curators clean. */
+  messBite: number; dirt: number; clean: number; expertS: number; demandAgents: number;
   botsOn: number; agentCompute: number; demand: number; computeRatio: number;
   dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
   genTotal: number; J: number; gradPress: number;
@@ -171,6 +178,11 @@ export const ROOMS: Record<string, Room> = {
 // resources: energy (MW), water for cooling (L/s), data (TB, a stockpile that training drains)
 export const RES = { gridMW: 30, genMW: 30, rackMW: 5, botMW: 2, machineMW: 200, mainsL: 18, chillerL: 20, rackL: 3, genL: 2, machineL: 60, recyc: 1.4,
   storeSec: 600, publicTB: 3, curatorTB: 3, licTB: 16, licG: 1.6, crawlTB: 8, crawlG: 1.45, licMax: 100, crawlMax: 150 }; // the shoppers buy at most 60 and 91 before the ending
+/** The free public data comes in unsorted (owner, 22 Dec 2026: "we should start with messier data too"): each curator (and half as
+ *  much each researcher who curates) sorts `each` of it, so three have it neat. Messy data teaches the model to cheat (`bite`
+ *  × the messy share of what comes in, on every room's pressure). Nobody chose the mess in the free data, so what it spoils
+ *  is thrown away, not claimed: it slows the lab, but it is no fake progress, brings no audit and is not held against the record. A web crawler is the player's own choice, and its mess is claimed like any cheat. */
+export const SORT = { each: 1 / 3, bite: 0.7 };
 export const licSupply = (n: number) => RES.licTB * (Math.pow(RES.licG, n) - 1) / (RES.licG - 1);
 export const crawlSupply = (n: number) => RES.crawlTB * (Math.pow(RES.crawlG, n) - 1) / (RES.crawlG - 1);
 export const WAGE: Record<string, number> = { res: 0.4, grader: 0.35, eng: 0.6, expert: 40, curator: 0.45 };
@@ -565,9 +577,11 @@ export function derive(s: State): Derived {
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
   G.curTB = ((s.curators || 0) + F.curating * RC.curating) * RES.curatorTB * G.morale * G.payEff;
   G.dSupply = RES.publicTB + G.curTB + G.licTB + G.crawlTB;
-  G.mess = G.crawlTB / G.dSupply;
+  G.raw = Math.max(0, 1 - SORT.each * ((s.curators || 0) + F.curating * RC0.curating)); // the free data comes in unsorted, until curators have it neat
+  G.mess = (G.crawlTB + RES.publicTB * G.raw) / G.dSupply; G.messBite = SORT.bite * G.mess;
   // curators clean what the lab trains on: fewer shortcuts to learn (up to −30% pressure)
   G.clean = Math.min(0.3, 0.03 * (s.curators || 0) * G.morale * G.payEff);
+  G.dirt = (1 + G.messBite) * (1 - G.clean);
   // domain experts check real outcomes: stronger judging everywhere (+15% each)
   G.expertS = 1 + 0.15 * s.experts;
   // held-out sets leak once the lab is big enough (EVALS); crawled data leaks them faster, eval writers slower
@@ -597,11 +611,12 @@ export function derive(s: State): Derived {
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * buffed(s, 'humanAccuracy') * G.expertS * (s.machine ? 8 * s.rsiS : 1) * lf(RD[x.k].loop.judge, db(x.k))
       * (proof && RD[x.k].maths ? 1 + GRAD.proofS : 1) * ci; // the proof checker, and the CI
-    D.pressure = buffed(s, 'pressure') * (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
+    D.pressure = buffed(s, 'pressure') * G.dirt * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
       * lf(RD[x.k].loop.press, dp(x.k))
       * G.gradPress; // the Sorting pipeline and the GPU kernels racks can be contaminated, lab-wide
     D.over = leakOn ? EVALS.over * (s.leak[x.k] || 0) : 0; // a leaked held-out set: judged "real" includes remembered answers
     D.fair = D.S / (D.S + D.pressure); D.f = D.fair * (1 - D.over);
+    D.spoilt = 1 - D.fair * (1 + D.pressure / (1 + G.messBite) * (1 + SORT.bite * G.crawlTB / G.dSupply) / D.S); // what the unsorted free data spoils: thrown away, not claimed (SORT)
     D.income = x.T.pow(0.85).mul(0.05 * VAL(x.k));
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
@@ -685,7 +700,7 @@ export const BEATS: Beat[] = [
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'money') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
   { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1, short: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
-  { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, short: dataShort, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
+  { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, short: dataShort, hint: 'A plot for a data archive opened. Your free data is a mess, and the model learns to cheat from it.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
   { id: 'water', when: s => (s.chillers || 0) > 0 || s.racks >= 4 || s.gens >= 1 || !!s.rooms.cooling, urgent: (s, G) => G.coolEff < 1, short: (s, G) => G.coolEff < 1 }, // the water gauge and the cooling plant's plot
   { id: 'break', when: s => staff(s) >= 4 || !!s.rooms.break },
@@ -910,6 +925,10 @@ export function nextGoal(s: State, names?: string[], G?: Derived): string | null
 }
 
 // ---- buying ----
+/** What the next curator does, while the free data is still unsorted: how many of the player's cards cheat now, and with one more. */
+function sorting(s: State): string { const G = derive(s), tb = '+' + RES.curatorTB + ' TB/s'; if (G.raw <= 0) return tb + ' of sorted public data.';
+  const t = { ...s, curators: (s.curators || 0) + 1 }, a = labShare(s, G), b = labShare(t, derive(t)), n = Math.round(b * 10);
+  return tb + ', and sorts a third of the free data: ' + (Math.round(a * 10) === n ? 'fewer of your cards cheat.' : 'of your cards, ' + inTen(a) + ' cheat now, ' + n + ' with one more.'); }
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
   res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand (+0.5 runs/s), and picks better experiments: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.money && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
@@ -927,9 +946,9 @@ export const BUY: Record<string, Upgrade> = {
   gens: { name: 'Add a generator', desc: () => '+' + RES.genMW + ' MW, enough for 6 racks. Fuel 0.25/s, and it needs cooling.', cost: s => big(120 * Math.pow(1.3, s.gens)), ok: s => s.gens < cap.gens(s), buy: s => s.gens++, n: s => s.gens, max: s => cap.gens(s) },
   powerRoom: { name: 'Expand the power room', desc: () => '+3 generator slots', cost: s => big(1500 * Math.pow(4, s.rlvl.power) * crew(s)), ok: s => s.rooms.power && s.rlvl.power < 30, buy: s => s.rlvl.power++, n: s => s.rlvl.power },
   experts: { name: 'Hire a domain expert', desc: () => '+15% judging strength everywhere and +0.3 grounding/s: humans checking real outcomes. Wage ' + WAGE.expert + '/s.', cost: s => big(1e9 * Math.pow(1.6, s.experts)), ok: s => s.experts < cap.experts(s), buy: s => s.experts++, n: s => s.experts, max: s => cap.experts(s) },
-  curators: { name: 'Hire a data curator', desc: s => '+' + RES.curatorTB + ' TB/s of cleaned public data, and cleaner data teaches fewer shortcuts and more per run (each: −3% pressure and +' + Math.round(3 * STAFF_FX.clean * 10) / 10 + '% progress, up to 30% and ' + Math.round(30 * STAFF_FX.clean) + '%; now −' + Math.round(derive(s).clean * 100) + '%). Wage ' + WAGE.curator + '/s.', cost: s => big(25 * Math.pow(1.22, s.curators || 0)), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
+  curators: { name: 'Hire a data curator', desc: s => sorting(s) + (derive(s).raw <= 0 && derive(s).clean < 0.3 ? ' Cleaner data teaches fewer shortcuts.' : '') + ' Wage ' + WAGE.curator + '/s.', cost: s => big(25 * Math.pow(1.22, s.curators || 0)), ok: s => (s.curators || 0) < cap.curators(s), buy: s => s.curators = (s.curators || 0) + 1, n: s => s.curators || 0, max: s => cap.curators(s) },
   license: { name: 'License a dataset', desc: s => '+' + fmt(RES.licTB * Math.pow(RES.licG, s.licenses || 0)) + ' TB/s of clean, licensed data.', cost: s => big(300 * Math.pow(2.6, s.licenses || 0)), ok: s => !!s.rooms.data && (s.licenses || 0) < RES.licMax, buy: s => s.licenses = (s.licenses || 0) + 1, n: s => s.licenses || 0, max: () => RES.licMax },
-  crawler: { name: 'Run a web crawler', desc: s => '+' + fmt(RES.crawlTB * Math.pow(RES.crawlG, s.crawlers || 0)) + ' TB/s scraped from the web. Cheap, but messy data teaches the model shortcuts.', cost: s => big(80 * Math.pow(1.9, s.crawlers || 0)), ok: s => !!s.rooms.data && (s.crawlers || 0) < RES.crawlMax, buy: s => s.crawlers = (s.crawlers || 0) + 1, n: s => s.crawlers || 0, max: () => RES.crawlMax },
+  crawler: { name: 'Run a web crawler', desc: s => '+' + fmt(RES.crawlTB * Math.pow(RES.crawlG, s.crawlers || 0)) + ' TB/s scraped from the web. Cheap, but messy: more of your cards will cheat.', cost: s => big(80 * Math.pow(1.9, s.crawlers || 0)), ok: s => !!s.rooms.data && (s.crawlers || 0) < RES.crawlMax, buy: s => s.crawlers = (s.crawlers || 0) + 1, n: s => s.crawlers || 0, max: () => RES.crawlMax },
   dataRoom: { name: 'Expand the archive', desc: () => '+3 curator desks, more storage', cost: s => big(600 * Math.pow(8, s.rlvl.data || 0) * crew(s)), ok: s => !!s.rooms.data && (s.rlvl.data || 0) < 30, buy: s => s.rlvl.data = (s.rlvl.data || 0) + 1, n: s => s.rlvl.data || 0 },
   chillers: { name: 'Install a chiller', desc: s => '+' + fmt(RES.chillerL * Math.pow(RES.recyc, s.recyc || 0)) + ' L/s of cooling water. Upkeep 0.2/s.', cost: s => big(150 * Math.pow(1.3, s.chillers || 0)), ok: s => (s.chillers || 0) < cap.chillers(s), buy: s => s.chillers = (s.chillers || 0) + 1, n: s => s.chillers || 0, max: s => cap.chillers(s) },
   recyc: { name: 'Water recycling loop', desc: () => 'Reuse cooling water: ×' + RES.recyc + ' supply.', cost: s => big(2000 * Math.pow(12, s.recyc || 0)), ok: s => !!s.rooms.cooling && (s.recyc || 0) < 4, buy: s => s.recyc = (s.recyc || 0) + 1, n: s => s.recyc || 0, max: () => 4 },
@@ -1018,7 +1037,7 @@ export function gradeRound(s: State, items: GradeItem[]) {
   items.forEach(it => {
     seen[it.k] = (seen[it.k] || 0) + 1; if (s.st[it.k]?.auto >= 3) (s.seenLoop || (s.seenLoop = []))[it.k] = (s.seenLoop?.[it.k] || 0) + 1;
     const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
-    const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = it.hack ? PAY.catch : PAY.pass;
+    const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = (it.hack ? PAY.catch : PAY.pass) * evenPay(cheatShare(s, G, it.k), PAY);
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
     if (it.ok) { ok++; const r = batch * mult * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; x.labels++; s.c = s.c.add(pay.mul(w)); }
     else x.labels = Math.max(0, x.labels - 2);
@@ -1038,7 +1057,7 @@ export function tick(s: State, dt: number) {
   s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.rooms.break ? TIRED.rest : 1)); if (s.strain) s.strain = Math.max(0, s.strain - dt / TIRED.strainFade);
   let real = ZERO, prox = ZERO, leaked = ZERO; const slow = pastSlow(s, G.T);
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
-    let r: Decimal = big(d.judged * dt * d.g * d.fair), p: Decimal = big(d.judged * dt * d.g);
+    let r: Decimal = big(d.judged * dt * d.g * d.fair), p: Decimal = big(d.judged * dt * d.g * (1 - d.spoilt));
     if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt); r = r.add(self.mul(d.fair)); p = p.add(self); }
     let lp: Decimal = ZERO; if (d.over > 0) { const q = claimed(p, d.over); lp = q.sub(p); p = q; } // a leaked held-out set over-reports (EVALS)
     if (slow < 1) { r = r.mul(slow); p = p.mul(slow); lp = lp.mul(slow); } leaked = leaked.add(lp);
