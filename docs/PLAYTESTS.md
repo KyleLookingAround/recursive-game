@@ -757,4 +757,6 @@ Found on the way:
 - "lab ×1.5" could not be read on the campus: small orange words over lit floors. It now stands on a dark tag, over your office or whatever is in view.
 - GPU kernels printed its own answer: only cheating kernels were faster than a certain speed. The two ranges overlap now, so the fault has to be seen.
 - Once Games looped, its first cards could only show one of its four cheats, the loop's own. With fewer cards, a player never met the crash before the Machine. A cheat already met now gives way to the others.
+- A new toast showed for one frame where the last one had been, then jumped to its place. It is now unseen until it has its place.
+- The graduation row's words about a leaked set ran out of their box on Drawing at 330 minutes. They are shorter.
 - A third card only from rooms the player had settled in was tried, and dropped: Games and Code repair then showed too few of their cheats.

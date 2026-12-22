@@ -2343,7 +2343,7 @@ async def evals_office(browser, saves):
                       "const ok=[18,r.width/2,r.width-18].every(x=>[2,r.height-2].every(y=>document.elementFromPoint(r.left+x,r.top+y)?.id==='eS'))&&r.top<=v.top+2;b.scrollTop=q;return ok}"):
         out.append('evals office: rows show above or through the line that asks which set leaves')
     # the longest room names fit the line that asks
-    for q in range(first and len(first) - 1): await tap(q, f'room {q} was picked'); await tap(q, f'room {q} was let go')
+    for q in await p.ev("()=>__g().s.st.filter(x=>x.built).map(x=>x.k)"): await tap(q, f'room {q} was picked'); await tap(q, f'room {q} was let go')
     await p.ev("()=>closeSheet()")
     out += await carried(p, k, 'evals office')
     # an event's refresh (the heldOut effect) goes through the same courier: nothing clears until the set arrives
