@@ -153,10 +153,12 @@ const SHORT_ROOM: Record<string, string>={data:'data',collapse:'data',energy:'po
 let pinKind: string | null=null,pinAge=0,pinGone=0;
 /** Seconds a shortage lasts before the camera keeps its room in view (about a hint toast's time). */
 const PIN_AFTER=4;
+/** A shortage that comes back within this long (ms) is not shown again. */
+const PIN_AGAIN=180000,pinShown: Record<string, number>={};
 function stepPin(dt: number,V: Visible[]){const k=shortNow;
   if(k&&k===pinKind){pinAge+=dt;pinGone=0;}else if(k){pinKind=k;pinAge=0;pinGone=0;}else if(pinKind&&(pinGone+=dt)>3){pinKind=null;pinAge=0;}
   const id=pinKind&&pinAge>=PIN_AFTER?SHORT_ROOM[pinKind]:null;return id&&V.some(v=>v.id===id)?id:null;}
-let pin: string | null=null,pinOut: string | null=null; // a shortage's room in the home column, which the camera keeps in view, or outside it, which it leans out to, and the edge badge leads to once the player has moved it
+let pin: string | null=null,pinOut: string | null=null; // a shortage's room in the home column, which the camera keeps in view, or outside it: that one gets a look as the shortage takes hold, then the edge badge and its gauge lead there
 /* The toast of a hint that names a room is a button: a tap opens that room's sheet (its plot's, if not yet built) and
    the camera looks at it for longer than a plain look, so it is in view when the sheet closes. */
 let tapId: string | null=null;
@@ -334,7 +336,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const lbl=!id?'':/^g\d/.test(id)?'new':id[0]==='!'?'short':id==='evals'&&s.rooms.evals?'leak':siteK(id)>=0&&s.st[siteK(id)].built?'automate':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
+  const lbl=!id?'':/^g\d/.test(id)?'new':id[0]==='!'?'short':id==='evals'&&s.rooms.evals?'leak':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
@@ -351,9 +353,9 @@ let signs: (string|number)[][]=[]; // for checks: the plates drawn, [name, x, y,
 function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';const put: number[][]=[];signs=[];
   const up=(id: string)=>shownNow.has(id),B=BUILDINGS.map(b=>{const P=partsOf(b,up);if(!P.length)return null;const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
     return{b,P,x0:(x0*TS-zx)*zs+view.x,y0:(y0*TS-zy)*zs+view.y,x1:(x1*TS-zx)*zs+view.x,y1:(y1*TS-zy)*zs+view.y};});
-  const hits=(x: number,y: number,w: number)=>{for(const q of B)if(q)for(const p of q.P){const a=(p[0]*TS-zx)*zs+view.x,b=(p[1]*TS-zy)*zs+view.y;if(x+w/2>a&&x-w/2<a+p[2]*TS*zs&&y+7>b&&y-7<b+p[3]*TS*zs)return true;}for(const[a,b,v]of put)if(Math.abs(a-x)<(v+w)/2+3&&Math.abs(b-y)<16)return true;return x-w/2<2||x+w/2>dims.l[0]-2||y-8<view.y+free.top||y+8>view.y+free.bottom+8;};
-  for(const q of B){if(!q||!q.b.name)continue;const w=c.measureText(q.b.name).width+8,mx=(q.x0+q.x1)/2,my=(q.y0+q.y1)/2; // on the clear ground beside its building: under it, over it, or at its sides, wherever nothing stands
-    const at=[[mx,q.y1+10],[q.x0+w/2,q.y1+10],[q.x1-w/2,q.y1+10],[mx,q.y0-9],[q.x0+w/2,q.y0-9],[q.x1-w/2,q.y0-9],[q.x1+w/2+3,my],[q.x0-w/2-3,my],[q.x1+w/2+3,q.y0+9],[q.x0-w/2-3,q.y0+9]].find(([x,y])=>!hits(x,y,w))||[mx,my];put.push([at[0],at[1],w]);
+  const hits=(x: number,y: number,w: number)=>{for(const q of B)if(q)for(const p of q.P){const a=(p[0]*TS-zx)*zs+view.x,b=(p[1]*TS-zy)*zs+view.y;if(x+w/2>a&&x-w/2<a+p[2]*TS*zs&&y+7>b&&y-7<b+p[3]*TS*zs)return true;}for(const[a,b,v]of put)if(Math.abs(a-x)<(v+w)/2+3&&Math.abs(b-y)<15)return true;return x-w/2<2||x+w/2>dims.l[0]-2||y-8<view.y+free.top||y+8>view.y+free.bottom+8;};
+  for(const q of B){if(!q||!q.b.name)continue;const w=c.measureText(q.b.name).width+8,mx=(q.x0+q.x1)/2,my=(q.y0+q.y1)/2; // on the clear ground beside its building: under it, or against its side low down, wherever nothing stands
+    const at=[[mx,q.y1+10],[q.x0+w/2,q.y1+10],[q.x1-w/2,q.y1+10],[q.x0-w/2-3,q.y1-3],[q.x1+w/2+3,q.y1-3],[q.x0-w/2-3,my],[q.x1+w/2+3,my],[mx,q.y0-9]].find(([x,y])=>!hits(x,y,w))||[mx,my];put.push([at[0],at[1],w]);
     const hot=VA.some(v=>v.site&&q.b.rooms.includes(v.id)&&siteWait(v.id)<=0&&s.c.gte(siteCost(v.id)));
     c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(q.b.name,at[0],at[1]+3.8);signs.push([q.b.name,at[0]-w/2,at[1]-7,w,14]);}c.restore();}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
@@ -368,7 +370,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)
-  const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);pin=p&&!outside(p)?p:null;pinOut=p&&outside(p)?p:null;}const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
+  const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);pin=p&&!outside(p)?p:null;const o=p&&outside(p)?p:null;if(o&&o!==pinOut&&!cam.user&&now-(pinShown[o]??-1e9)>PIN_AGAIN){pinShown[o]=now;look[o]=LOOK;fitY=null;}pinOut=o;}const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;if(cam.user||!benchCover||lookAt())far=null;
   if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
@@ -397,7 +399,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     // a room or a plot outside the home column (another building, or the evals office over the road): the camera goes
     // there for its look, sideways as well as up or down, then comes home (the auto camera otherwise keeps to it)
     let tx=((sa+sb)/2)*TS-W/2/cam.s;
-    {const la=lookAt()||far||pinOut;if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.2)*TS,y1=(r.y+r.h+1)*TS,x0=(r.x-1)*TS,x1=(r.x+r.w+1)*TS,cw=W/cam.s;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
+    {const la=lookAt()||far;if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.2)*TS,y1=(r.y+r.h+1)*TS,x0=(r.x-1)*TS,x1=(r.x+r.w+1)*TS,cw=W/cam.s;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
     // a graduation show: its plot into the free window (one too big for it: as much as fits, from the nearer edge)
     if(showLook>0&&showK>=0){const r=gradPlot(showK)!,y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.4)*TS,x1=(r.x+r.w+.4)*TS,cw=W/cam.s;
       autoY=clamp(autoY,Math.min(y1-ch,y0),Math.max(y1-ch,y0));if(x1-x0<=cw){if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}

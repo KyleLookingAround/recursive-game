@@ -6,10 +6,12 @@ import { alpha, hash } from './paint.ts';
 import { inView } from './still.ts';
 
 const T = 132, Q = 2; // the lawn tile (world px) and its canvas px per world px
-const tiles: (CanvasPattern | null)[] = [null, null];
-function lawnTile(c: Ctx, dark: boolean): CanvasPattern {
+const tiles: (CanvasPattern | null)[] = [];
+/** How high the sun is by the lab's clock, 0 (morning, evening) to 3 (midday): the grass brightens with it. */
+export function sun(): number { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return Math.round(3 * Math.max(0, Math.sin((h - 6) / 12 * Math.PI))); }
+function lawnTile(c: Ctx, dark: boolean, lit: number): CanvasPattern {
   const el = document.createElement('canvas'); el.width = el.height = T * Q; const g = el.getContext('2d')!; g.scale(Q, Q);
-  g.fillStyle = dark ? COL.grassNight : COL.grass; g.fillRect(0, 0, T, T);
+  g.fillStyle = dark ? COL.grassNight : COL.grass; g.fillRect(0, 0, T, T); if (lit) { g.fillStyle = alpha('leafLight', .06 * lit); g.fillRect(0, 0, T, T); }
   for (let i = 0; i < 260; i++) { const x = hash(i * 2 + 700) * T, y = hash(i * 2 + 701) * (T - 4), v = hash(i + 1700); g.fillStyle = v > .45 ? alpha('leaf', dark ? .22 : .42) : alpha('void', .35); g.fillRect(x, y, .9, 1.5 + v * 1.8); if (v > .8) g.fillRect(x + 1.6, y + .8, .9, 1.6); }
   const p = c.createPattern(el, 'repeat')!; p.setTransform(new DOMMatrix([1 / Q, 0, 0, 1 / Q, 0, 0])); return p;
 }
@@ -18,7 +20,7 @@ export function drawLawn(c: Ctx, x: number, y: number, w: number, h: number, X0:
   c.beginPath(); for (const [a, b, p, q] of [[x, y, w, Y0 - y], [x, Y0, X0 - x, Y1 - Y0], [X1, Y0, x + w - X1, Y1 - Y0], [x, Y1, w, y + h - Y1]]) c.rect(a, b, p, q); lawnFill(c, night);
 }
 /** Fills the current path with lawn, darker at night. */
-export function lawnFill(c: Ctx, night: boolean) { const i = night ? 1 : 0; c.fillStyle = tiles[i] || (tiles[i] = lawnTile(c, night)); c.fill(); }
+export function lawnFill(c: Ctx, night: boolean) { const lit = night ? 0 : sun(), i = night ? 4 : lit; c.fillStyle = tiles[i] || (tiles[i] = lawnTile(c, night, lit)); c.fill(); }
 /** One tree from above: a shadow on the lawn, a dark skirt, the crown in clumps, and light on its upper left. sw: its sway (px). */
 export function drawTree(c: Ctx, x: number, y: number, r: number, seed: number, sw: number, night: boolean) {
   c.fillStyle = alpha('void', .4); c.beginPath(); c.ellipse(x + r * .25, y + r * .4, r * 1.05, r * .8, 0, 0, 7); c.fill();

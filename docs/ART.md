@@ -110,7 +110,8 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 | Machine hall | on its own, an octagon, on the west half of the green |
 | Training block | Arithmetic, Block towers, Circuits, Protein folding, Drawing, GPU kernels |
 | West wing | Code repair, Abstraction; ground kept for the red team and interpretability |
-| Games wing | Games; ground kept for Translation, Robot hand, Lab science |
+| Games wing | Games; ground kept for Translation and Lab science |
+| Robot factory | ground kept: wide, by the freight line, on one path with Robot hand |
 | Their own function | power, cooling, library (data), lounge, evals (over the road) |
 
 **Rules.**

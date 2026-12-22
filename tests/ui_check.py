@@ -569,12 +569,26 @@ async def camera_mid(browser, saves):
     out = []
     p = await open_page(browser, None, saves[50], True)
     await p.ev("()=>{const s=__g().s;s.chillers=0}")  # the cooling plant overheats too (the round's 23 to 31 minutes)
-    await p.step(900)  # past the shortage hints' toasts
-    pin = await p.ev("()=>__pin()")
+    shown = set()  # the cause of a shortage is shown once, and one tap reaches it until it is over (the coordinator, 22 Dec 2026)
+    for _ in range(60):  # past the shortage hints' toasts
+        await p.step(15); q = await p.ev("()=>__pin()")
+        if q and await whole_in_view(p, q): shown.add(q)
+    for _ in range(40):  # and past the look
+        if not await p.ev("()=>__look()"): break
+        await p.step(30); q = await p.ev("()=>__pin()")
+        if q and await whole_in_view(p, q): shown.add(q)
+    await p.step(120); pin = await p.ev("()=>__pin()")
     if not pin:
         out.append('camera (50 min, bench open): no lasting shortage is kept in view (the save has one: data or water)')
-    elif not await whole_in_view(p, pin):
-        out.append(f'camera (50 min, bench open): the {pin} room of a lasting shortage is not in view after its toast')
+    else:
+        if pin not in shown: out.append(f'camera (50 min, bench open): the {pin} room of a lasting shortage was never shown')
+        if not await whole_in_view(p, pin):
+            out += await lab_in_view(p, 'camera (50 min, bench open), after the look at the shortage')
+            gauge = {'power': 'rE', 'cooling': 'rW', 'data': 'rD', 'servers': 'rC', 'grading': 'rJ'}[pin]
+            x, y = await p.ev("(g)=>{const r=document.getElementById(g).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", gauge)
+            await p.page.touchscreen.tap(x, y); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(120)
+            if not await whole_in_view(p, pin): out.append(f'camera (50 min, bench open): a tap on the gauge does not bring the {pin} room into view')
+            await p.step(700)
     # fit pages through the lab: every room and plot is whole in view on some page, and it comes back home
     rooms = await p.ev("()=>visibleRooms().map(v=>v.id)")
     seen, home = set(), None
@@ -991,17 +1005,14 @@ async def campus_views(browser, saves):
         p = await open_page(browser, None, save, False)
         await p.step(600)
         vis = await p.ev(VISIBLE); rooms = await p.ev("()=>visibleRooms()"); names = {t for t, *_ in await labels(p)}
-        away = await p.ev("()=>__pin()"); away = away if away in ('power', 'cooling', 'data') else None
-        if away and not await whole_in_view(p, away): out.append(f'home view ({name}): a lasting shortage, and the {away} room that mends it is not whole in view')
         for v in rooms:
             r = await room_rect(p, v['id'])
             if r[0] >= vis[2] or r[0] + r[2] <= vis[0] or r[1] >= vis[3] or r[1] + r[3] <= vis[1]: continue  # elsewhere on the campus
-            if away: continue  # leaning out to where a shortage is mended: that room is what has to be whole
             if r[0] < -1 or r[0] + r[2] > 391 or r[1] + r[3] > vis[3] + 2: out.append(f"home view ({name}): {v['id']} {[round(q) for q in r]} is cut by the screen's edge")
             n = await p.ev("(v)=>v.site?'+ '+__roomName(v.id):__roomName(v.id).toLowerCase()", v)
             if n not in names: out.append(f'home view ({name}): no name on {n}')
         for t, r, px in await labels(p):
-            if away or r[0] > 390 or r[0] + r[2] < 0: continue
+            if r[0] > 390 or r[0] + r[2] < 0: continue
             if r[0] < 0 or r[0] + r[2] > 390: out.append(f'home view ({name}): the name "{t}" runs off the screen')
             if px < 9: out.append(f'home view ({name}): "{t}" is {px:.1f} px')
         await p.ev("()=>document.getElementById('zFit').click()"); await p.step(240)
@@ -1019,7 +1030,7 @@ async def campus_views(browser, saves):
         r = await room_rect(p, far['id'])
         if await p.ev("()=>__over()") or not inside(r, vis, 3): out.append(f"whole campus ({name}): a tap on {far['id']} does not fly to it ({[round(q) for q in r]})")
         await p.ev("()=>document.getElementById('zFit').click()"); await p.step(300)
-        if await p.ev("()=>__pin()") not in ('power', 'cooling', 'data'): out += [f'whole campus ({name}), home again: {m}' for m in await lab_in_view(p, 'after Fit')]
+        out += [f'whole campus ({name}), home again: {m}' for m in await lab_in_view(p, 'after Fit')]
         await p.ctx.close()
     print('ui campus vw ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
