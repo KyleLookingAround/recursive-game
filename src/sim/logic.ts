@@ -835,14 +835,16 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
       { id: 'serverRoom', one: 'Expand the server room', many: n => 'Expand the server room ' + n + ' times', at: ' for more racks', fill: 'racks' }, { id: 'gpu', one: 'Buy newer GPUs' }], D => D.computeRatio, 1);
     out.push({ kind: 'compute', gauge: G.computeRatio, msg: 'Agents are waiting for compute. ' + (m || 'Deploy fewer agents until there is compute for them.') });
   }
-  const jf = judgedShare(G);
+  // judged without the evals office's draw on the graders: it comes and goes with every set, so a share that is short only
+  // while one is written is no lasting shortage, and advice and the camera (`stepPin`) must not swing with it
+  const jf = Math.min(1, judgedShare(G) / (s.fresh >= 0 ? 1 - EVALS.graders : 1));
   if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > 600) {
     const m = judgeAdvice(s, G);
     out.push({ kind: 'judge', gauge: jf, msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
   } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {
     // judging slips quietly long before most runs go unchecked (round 6, finding 8): name the step that judges most for the money
     const m = judgeAdvice(s, G);
-    out.push({ kind: 'slip', every: SLIP.every, gauge: jf, msg: 'Judging is slipping: ' + Math.round(jf * 100) + '% of runs are judged. ' + (m || 'Grade on the bench: every call you make counts.') });
+    out.push({ kind: 'slip', every: SLIP.every, gauge: jf, msg: 'Judging is slipping: ' + Math.round(judgedShare(G) * 100) + '% of runs are judged. ' + (m || 'Grade on the bench: every call you make counts.') });
   }
   if (G.collapse > 0.4 && rv(s, 'data')) {
     const m = advise(s, G, 'collapse', [LICENSE, CURATORS], D => 1 - D.collapse, 0.6);

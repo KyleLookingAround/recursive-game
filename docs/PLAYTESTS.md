@@ -477,6 +477,7 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 - **Then graduation led it.** "Protein folding could graduate, but its test has leaked (67%)" with a badge to the office, then the same for GPU kernels; each swap was followed by its graduation. 7 changes in the run, 10 of 11 rooms graduated (Abstraction, built last, was not), The Aligned Bloom at 89%.
 - **Before 230 it was not felt.** From 160 to 230 nothing asks for a change while sets outside the four climb past 80%; only the sheet shows it. The hint speaks only for a held-back graduation, as the brief asks.
 - Fixed in the pass: a graduation row offered a place to a room whose loop was not deep enough yet; the line asking which set leaves let a row show above it; a kept set still 92% leaked said "fresh".
+- Fixed after it, caught by the browser checks: while a set is written the graders give it a quarter of their time, which could tip the judged share under 45% (46% to 34% on the 160 minute save). The office now writes most of the time, so the camera would have left the new plot for the grading office with every set. Judging advice and the camera now leave that draw out; the gauge still shows it.
 
 ![The sheet: the kept sets, a pick, the swap](playtests/img/briefT-sheet.png)
 ![The kept cabinets, a set carried over the road, the graduation row](playtests/img/briefT-lab.png)

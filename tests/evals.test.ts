@@ -277,3 +277,10 @@ test('a hint shown waits HINT_WAIT unless its gauge falls further; the slot pass
   assert.strictEqual(L.nextHint([slip(0.44), leak], at, L.SLIP.every * 2), null);
   assert.strictEqual(L.nextHint([slip(0.44), leak], at, L.SLIP.every * 3 + 2)?.kind, 'leak', 'after HINT_WAIT');
 });
+
+test('a set being written is no judging shortage by itself: the hint and the camera hold still while the office works (brief T)', () => {
+  const st = office([0, 1, 2, 3]); st.t = 1e4; st.rv.graders = true; st.tier = 0; st.graders = 0; st.racks = 5000; st.gens = st.chillers = st.engineers = 1e4; for (const x of st.st) x.agents = 40;
+  for (; st.graders < 1e4 && L.judgedShare(L.derive(st)) < 0.5;) st.graders += 0.1; // just enough graders while the office rests
+  const kinds = (fresh: number) => { st.fresh = fresh; const G = L.derive(st); return [L.judgedShare(G) < 0.45, L.shortages(st, G, []).filter(x => x.kind === 'judge').length] as const; };
+  const idle = kinds(-1), busy = kinds(2); assert.deepStrictEqual(idle, [false, 0]); assert.deepStrictEqual(busy, [true, 0], 'short only while the set is written: said nowhere but on the gauge');
+});

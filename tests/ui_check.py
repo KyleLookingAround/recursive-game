@@ -1611,7 +1611,8 @@ async def grad_queue(browser, saves):
         s['leak'] = [0.1 if x['built'] else 0 for x in s['st']]
         p = await open_page(browser, None, json.dumps(o), bench)
         await no_toast(p)
-        await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0);s.leak[s.st.findIndex(x=>x.built)]=0.9}"); await p.step(300)
+        # a room that could graduate but for its leaked set, which the office doesn't keep: that is what brings the badge (brief T)
+        await p.ev("()=>{const s=__g().s,k=s.st.findIndex(x=>x.id==='arith');s.keep=s.st.map(x=>x.k).filter(x=>x!==k).slice(0,4);__gradReady(k);for(const x of s.st)x.built=true;s.c=s.c.mul(0);s.leak[k]=0.9}"); await p.step(300)  # every plot built: the money that a ready room brings opens none to take the badge
         home = await p.ev(CAM)  # where this lab's camera rests before the tap: emptying the purse moves its frontier, and so its home
         e = await p.ev(EDGE)
         if not e or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
