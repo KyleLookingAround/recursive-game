@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 300 | 337 | honest |
-| idle | 2 | 300 | 358 | honest |
-| idle | 3 | 280 | 332 | honest |
-| casual | 1 | 230 | 291 | honest |
-| casual | 2 | 230 | 302 | honest |
-| casual | 3 | 220 | 281 | honest |
-| active | 1 | 173 | 229 | honest |
-| active | 2 | 173 | 230 | honest |
-| active | 3 | 172 | 224 | honest |
-| cheater | 1 | 220 | 262 | fooled |
-| cheater | 2 | 215 | 261 | fooled |
-| cheater | 3 | 215 | 259 | fooled |
-| careless | 1 | 190 | 249 | fooled |
-| careless | 2 | 187 | 247 | fooled |
-| careless | 3 | 188 | 247 | fooled |
+| idle | 1 | 280 | 328 | honest |
+| idle | 2 | 300 | 356 | honest |
+| idle | 3 | 280 | 328 | honest |
+| casual | 1 | 230 | 289 | honest |
+| casual | 2 | 230 | 296 | honest |
+| casual | 3 | 220 | 279 | honest |
+| active | 1 | 173 | 228 | honest |
+| active | 2 | 174 | 229 | honest |
+| active | 3 | 171 | 223 | honest |
+| cheater | 1 | 215 | 261 | fooled |
+| cheater | 2 | 215 | 259 | fooled |
+| cheater | 3 | 210 | 258 | fooled |
+| careless | 1 | 190 | 248 | fooled |
+| careless | 2 | 187 | 246 | fooled |
+| careless | 3 | 188 | 246 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -49,21 +49,21 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 <!-- acts: start -->
 | Profile | Seed | Act I | Act II | Act III | Act IV | Machine |
 |---|---|---|---|---|---|---|
-| idle | 1 | 20.0 | 40.0 | 240.0 | 280.0 | 300.0 |
+| idle | 1 | 20.0 | 40.0 | 220.0 | 260.0 | 280.0 |
 | idle | 2 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
 | idle | 3 | 20.0 | 40.0 | 220.0 | 260.0 | 280.0 |
 | casual | 1 | 20.0 | 20.0 | 200.0 | 220.0 | 230.0 |
 | casual | 2 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
 | casual | 3 | 10.0 | 20.0 | 190.0 | 210.0 | 220.0 |
-| active | 1 | 9.5 | 10.5 | 156.5 | 162.0 | 173.0 |
-| active | 2 | 9.5 | 10.5 | 156.5 | 161.5 | 173.0 |
-| active | 3 | 9.5 | 12.5 | 155.0 | 161.0 | 171.5 |
-| cheater | 1 | 15.0 | 15.0 | 200.0 | 215.0 | 220.0 |
+| active | 1 | 9.5 | 10.5 | 156.0 | 161.5 | 173.0 |
+| active | 2 | 9.5 | 10.5 | 156.0 | 162.0 | 173.5 |
+| active | 3 | 9.5 | 12.5 | 155.0 | 160.0 | 170.5 |
+| cheater | 1 | 15.0 | 15.0 | 195.0 | 210.0 | 215.0 |
 | cheater | 2 | 15.0 | 15.0 | 195.0 | 210.0 | 215.0 |
-| cheater | 3 | 10.0 | 15.0 | 195.0 | 210.0 | 215.0 |
-| careless | 1 | 12.0 | 11.0 | 173.0 | 181.0 | 190.0 |
-| careless | 2 | 11.0 | 11.0 | 170.0 | 177.0 | 187.0 |
-| careless | 3 | 10.0 | 11.0 | 171.0 | 178.0 | 188.0 |
+| cheater | 3 | 10.0 | 15.0 | 190.0 | 205.0 | 210.0 |
+| careless | 1 | 12.0 | 11.0 | 172.0 | 179.0 | 190.0 |
+| careless | 2 | 11.0 | 11.0 | 169.0 | 176.0 | 187.0 |
+| careless | 3 | 10.0 | 11.0 | 170.0 | 177.0 | 188.0 |
 <!-- acts: end -->
 
 ## Profiles
