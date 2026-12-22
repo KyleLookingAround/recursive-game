@@ -1,3 +1,4 @@
+import { LOOK } from '../ui/colours.ts';
 // Look study: people who have somewhere to go. Each follows a short list of errands; the frame shown comes from the
 // distance walked, so a planted foot stays put, and speed eases in and out at each end of a walk.
 import type { Ctx } from '../ui/canvas.ts';
@@ -58,7 +59,7 @@ export function begin(c: Ctx) { if (run) return; const m = c.getTransform(); T.a
 const dyed = new Map<string, HTMLCanvasElement>();
 function tint(key: string, q: number[], l: Look): HTMLCanvasElement { let el = dyed.get(key); if (el) return el;
   if (!light) { const e = document.createElement('canvas'); e.width = folk.naturalWidth; e.height = folk.naturalHeight; const k = e.getContext('2d', { willReadFrequently: true })!; k.drawImage(folk, 0, 0); light = k.getImageData(0, 0, e.width, e.height).data; k.clearRect(0, 0, e.width, e.height); k.drawImage(mask, 0, 0); parts = k.getImageData(0, 0, e.width, e.height).data; }
-  el = document.createElement('canvas'); const w = el.width = q[2], h = el.height = q[3], g = el.getContext('2d')!, W = folk.naturalWidth, out = g.createImageData(w, h), o = out.data, L = light, M = parts!, [J, K, H, R] = [l.jacket, l.skin, l.hair, l.rest].map(rgb), B = rgb('#c79a63');
+  el = document.createElement('canvas'); const w = el.width = q[2], h = el.height = q[3], g = el.getContext('2d')!, W = folk.naturalWidth, out = g.createImageData(w, h), o = out.data, L = light, M = parts!, [J, K, H, R] = [l.jacket, l.skin, l.hair, l.rest].map(rgb), B = rgb(LOOK.folk.box);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((q[5] + y) * W + q[4] + x) * 4, n = (y * w + x) * 4, a = L[i + 3]; if (!a) continue; let r = M[i] / 255, e = M[i + 1] / 255; const b = M[i + 2] / 255, both = Math.min(r, e); r -= both; e -= both; const z = Math.max(0, 1 - r - e - b - both);
     for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * (J[c] * r + K[c] * e + H[c] * b + R[c] * z + B[c] * both) / 255; o[n + 3] = a; }
   g.putImageData(out, 0, 0); dyed.set(key, el); bytes += w * h * 4; cost.dyed++; return el; }
@@ -79,9 +80,9 @@ export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k 
 export function into(c: Ctx, f: () => void) { const m = c.getTransform(), k = { ...T }, b = spare; if (!tmp || Math.abs(m.a - want) > 1e-6) begin(c); T.a = m.a; T.e = m.e; T.f = m.f; spare = 1e9; rest = Math.max(rest, 6); f(); spare = b; Object.assign(T, k); }
 /** How far a picture reaches from its foot (tiles): left, up, right, down. */
 export function reach(name: string): number[] { const q = A.at[name] || [0, 0, 0, 0], u = 1 / A.px; return [q[0] * u, q[1] * u, (q[2] - q[0]) * u, (q[3] - q[1]) * u]; }
-const COLS = { you: '#e9e9ec', res: '#c9692f', cur: '#4f9a94', grader: '#6d86a3', eng: '#4c5f75', expert: '#d9ae4a', ines: '#e0a92e' }, SK = ['#f1c7a5', '#d9a178', '#b97b52', '#8d5a3b', '#6b4630'], HR = ['#2a1d14', '#5a3a22', '#c9a060', '#1d1d1f', '#8a4a2a', '#b9b9bd'], TR = ['#33363d', '#2f3a4c', '#4a4038'];
+const COLS = LOOK.folk.job, SK = LOOK.folk.skin, HR = LOOK.folk.hair, TR = LOOK.folk.rest;
 /** Someone's colours, from their job and a number of their own. */
 export const looks = (role: keyof typeof COLS, n: number): Look => ({ jacket: COLS[role], skin: SK[(n * 7 + 2) % 5], hair: HR[(n * 5 + 1) % 6], rest: TR[n % 3] });
-export const INES: Look = { jacket: COLS.ines, skin: SK[2], hair: '#1d1d1f', rest: '#27405a' };
-const TOWN = ['#a5523a', '#7f8f5a', '#c9b48a', '#6f5a7a', '#8a6a4a', '#b98f98'];
-export const townLook = (n: number): Look => ({ jacket: TOWN[n % 6], skin: SK[(n * 3) % 5], hair: HR[(n * 5 + 3) % 6], rest: ['#4a4038', '#5a5148', '#3f4a42'][n % 3] });
+export const INES: Look = { jacket: COLS.ines, skin: SK[2], hair: HR[3], rest: LOOK.folk.inesRest };
+const TOWN = LOOK.folk.town;
+export const townLook = (n: number): Look => ({ jacket: TOWN[n % 6], skin: SK[(n * 3) % 5], hair: HR[(n * 5 + 3) % 6], rest: LOOK.folk.townRest[n % 3] });
