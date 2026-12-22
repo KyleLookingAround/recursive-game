@@ -102,7 +102,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:var(--f3);padding:8px 12px;border-radius:var(--r1);border:1.5px solid var(--okEdge);background:var(--card);color:var(--mu);min-height:44px;min-width:128px}.rev:active{background:var(--card2)}
 /* a round is ready: the one lit control at the bottom */
 .rev.ready{border-color:var(--or);color:var(--tx)}
-.evc.show{display:flex}.evc .k{font-family:var(--mono);font-size:var(--f4);color:var(--or2)}.evc h4{margin:0;font-family:var(--disp);font-weight:700;font-size:var(--f2)}.evc p{margin:0;font-size:var(--f3);color:var(--soft)}
+.evc.show{display:flex}.evc .k{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.evc h4{margin:0;font-family:var(--disp);font-weight:700;font-size:var(--f2)}.evc p{margin:0;font-size:var(--f3);color:var(--soft)}
 .evc .tb{height:3px;background:var(--track);border-radius:2px;overflow:hidden;margin-top:auto}.evc .tb i{display:block;height:100%;background:var(--or)}
 .modal{position:fixed;inset:0;background:rgba(4,4,5,.78);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:10px}
 .modal.show{display:flex}
