@@ -20,6 +20,19 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 **After Saturday 26 December** (the usage limit resets at 14:00 UTC)
 - The red team (a pick, like the kept sets), Robot hand, a whole-game panel, Lab science, Translation (cards signed off).
 
+**By day** (asked for by the owner, 22 Dec 2026). Days are aims, not promises: quality and the usage limit decide, and a slip moves the rest along.
+
+| Day | Aim |
+|---|---|
+| Tue 22 | The new look, the dots and R10-A live; rough pictures of the room sizes to the owner |
+| Wed 23 | Room sizes being built; R10-B live; the memo test's answer |
+| Thu 24 | Room sizes live; one new player, 0 to 15 minutes, and its fixes |
+| Fri 25 | Nothing new: only repairs to what is live |
+| Sat 26 | Usage resets at 14:00 UTC; a whole-game panel; the red team started |
+| Sun 27 | The panel's must-fixes; the red team being built |
+| Mon 28 | The red team live; Robot hand started |
+| Tue 29 | Robot hand live, then Lab science, a panel and Translation |
+
 **Done today:** Games, the split pair, the kept sets, the notes log, round 10, cheats that always show.
 
 ## Working with the owner
