@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.
 button{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
 button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}}.hid{display:none!important}.ghost{visibility:hidden}.rvl{animation:fadein .7s ease-out}
-#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));gap:6px}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:max(6px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));gap:4px}
 .top{display:grid;grid-template-columns:1fr 132px;grid-template-rows:15px 29px 22px;grid-template-areas:"brand money" "cap money" "row3 row3";column-gap:8px;height:66px;flex:none}
 .top>.brand{grid-area:brand}.top>.money{grid-area:money;text-align:right;align-self:start;margin-top:-4px}.top>.cap{grid-area:cap;align-self:end}
 .row3{grid-area:row3;display:flex;justify-content:space-between;align-items:center;gap:8px}.row3 .sub{margin-top:0}
@@ -26,31 +26,36 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .chips{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap;height:22px}
 .chip{font-family:var(--mono);font-size:11px;padding:2px 5px;flex:none;border-radius:5px;background:var(--panel);border:1px solid transparent;color:var(--mu);white-space:nowrap}
 #chipFake{width:98px;text-align:right}#chipH{width:86px;text-align:right}#chipR{width:112px;text-align:right}#chipFake,#chipH{position:relative;z-index:2;cursor:pointer}#chipFake:before,#chipH:before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.hot{border-color:var(--hotEdge);color:var(--or2)}
-.crunch{position:absolute;left:8px;top:54px;z-index:2;width:112px;height:26px;padding:0;border-radius:7px;font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--badEdge);background:var(--crunchBg);color:var(--crunchText);white-space:nowrap;opacity:.94}.crunch:disabled{opacity:.7}
+/* Crunch and the bank: a row of their own between the track and the lab, reserved from the start (empty until they
+   show), so they never sit on the lab's picture and nothing moves when either appears, changes or goes (brief J).
+   To keep the lab tall the row is 26 px and 2 px off the note line, the HUD's rows are 4 px apart, the track is
+   26 px and the page's top margin 6 px. Each chip answers 44 px of tap, reaching up over the track's labels (they
+   take no taps), not down onto the note line, which keeps its own. */
+.ctl{position:relative;z-index:3;height:26px;flex:none;margin-bottom:-2px}
+.crunch{position:absolute;left:0;top:0;width:112px;height:26px;padding:0;border-radius:7px;font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--badEdge);background:var(--crunchBg);color:var(--crunchText);white-space:nowrap}.crunch:disabled{opacity:.7}
 .crunch.rec{color:var(--bad);border-color:var(--bad)}
-.crunch:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
-/* the bank (platform fills it at the first automation): reserved under Crunch from the start, so nothing moves */
-.bankslot{position:absolute;left:126px;top:54px;z-index:2;width:164px;height:26px;pointer-events:none}
-#bankBtn{position:relative;pointer-events:auto;width:100%;height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap;opacity:.94}
+.crunch:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-18px;bottom:-2px}
+.bankslot{position:absolute;right:0;top:0;width:168px;height:26px;pointer-events:none}
+#bankBtn{position:relative;pointer-events:auto;width:100%;height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap}
 .resbar{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px;height:37px;flex:none;font-family:var(--mono);font-size:11px;letter-spacing:-.03em;color:var(--mu)}
 .rc{position:relative;height:17px;line-height:13px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
 .rc b{color:var(--tx);font-weight:500}.rc.warn b,.rc.warn span{color:var(--bad)}
 .rc i{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--track);border-radius:1px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--or);border-radius:1px;transition:width .4s}
 .rc.warn i u{background:var(--bad)}.rc.water i u{background:var(--water)}.rc.data i u{background:var(--data)}.rc.off{visibility:hidden}
-.track{position:relative;display:flex;justify-content:space-between;height:32px;flex:none;padding:0 6px}
+.track{position:relative;display:flex;justify-content:space-between;height:26px;flex:none;padding:0 6px}
 .track:before{content:"";position:absolute;left:24px;right:24px;top:8px;border-top:1.5px solid var(--rule)}
 .track .fill{position:absolute;left:24px;top:8px;border-top:1.5px solid var(--or);transition:width .8s}
 .tn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:20%}
 .tn i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ring);background:var(--bg);display:block;margin-top:1px}
 .tn.done i{background:radial-gradient(circle,var(--mu) 34%,var(--bg) 40%)}.tn.cur i{background:var(--or);border-color:var(--or)}
 .tn.goal i{border-radius:2px;transform:rotate(45deg) scale(.85);border-color:var(--or)}
-.tn span{font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:3px;white-space:nowrap}.tn.cur span{color:var(--tx)}.tn.goal span{color:var(--or)}
+.tn span{font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:0;line-height:11px;white-space:nowrap}.tn.cur span{color:var(--tx)}.tn.goal span{color:var(--or)}
 /* the note line floats at the top edge of the map, on the end of the HUD's backdrop */
 .log{position:absolute;left:0;right:0;top:0;z-index:2;font-family:var(--mono);font-size:11px;color:var(--mu);height:46px;line-height:13px;white-space:normal;overflow:hidden;display:block;border:0;padding:0;text-align:left;width:100%;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 4px),transparent)}
 /* The map fills the screen; the HUD and the lab's controls float over it. #lab is the clear window the camera fits. */
 #lc{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;z-index:0;background:var(--void);touch-action:none}
-.hudbg{position:fixed;left:0;right:0;top:0;height:calc(max(8px,env(safe-area-inset-top)) + 170px);z-index:1;pointer-events:none;
+.hudbg{position:fixed;left:0;right:0;top:0;height:calc(max(6px,env(safe-area-inset-top)) + 186px);z-index:1;pointer-events:none;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 12px),transparent)}
 #app{position:relative;z-index:2;pointer-events:none}#app>*{pointer-events:auto}
 .lab{flex:1;min-height:200px;position:relative;pointer-events:none!important}.lab>*{pointer-events:auto}
@@ -89,6 +94,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .sheet h2{font-family:var(--disp);font-weight:700;margin:2px 0 8px;font-size:23px;line-height:1.15}
 .sheet p{color:var(--soft);line-height:1.55;font-size:14.5px;margin:8px 0}
 .sheet p.done{color:var(--dim);font-size:12.5px}
+#endFoot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom));padding-bottom:calc(16px + env(safe-area-inset-bottom));background:var(--card)}
 .sheet .src{font-size:11.5px;color:var(--dim);margin-top:10px}
 .sheet h3{font-size:13px;margin:12px 0 4px;color:var(--tx)}.sheet p.lic{font-family:var(--mono);font-size:10.5px;line-height:1.45;color:var(--mu)}.sheet a{color:var(--or2)}
 .x{float:right;background:var(--card2);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:40px;color:var(--mu)}

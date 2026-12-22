@@ -22,7 +22,8 @@ STORY = """()=>{const m=document.getElementById('modal').classList.contains('sho
 _ending = {'seen': False}
 async def _held():
     """True while a story sheet is up (the ending, an era, the Machine): shop() leaves it for play() or the player.
-    The ending shows 0.4 s after the run ends, so a fresh end waits for it before anything opens a sheet."""
+    The Omega sheet comes first and the ending follows its Continue, so a fresh end waits for a sheet before anything
+    opens one."""
     st = await pg.evaluate(STORY)
     if st['ended'] and not _ending['seen'] and not st['story']:
         await pg.wait_for_timeout(800); st = await pg.evaluate(STORY)

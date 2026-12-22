@@ -2,7 +2,7 @@
 import { ERAS, fmt, leakCost, leakShare, newState, realShare, record, tiredLeft } from '../sim/logic.ts';
 import { newRound } from './bench.ts';
 import { NOTES, note, quietContent } from './notes.ts';
-import { closeSheet, quietReveals, setMcb, setSheet, show } from './panels.ts';
+import { closeSheet, leakRows, quietReveals, setMcb, setSheet, show } from './panels.ts';
 import { setPeople, syncPeople } from './people.ts';
 import { readBank } from './bank.ts';
 import { decodeSave, encodeSave } from './savecode.ts';
@@ -20,11 +20,14 @@ export function modal(k: string,t: string,ps: string[],btn?: string,src?: string
    shortage hint cut it to about a second). */
 export let tt: ReturnType<typeof setTimeout> | undefined;let tq: [string, boolean | undefined, number | undefined][]=[],tUp='',tSince=0,tHeld=false;
 export function toast(m: string,bad?: boolean,ms?: number,hold?: boolean){
-  if(tUp){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();if(!tHeld){const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}}return;}
+  if(tUp||endingUp()){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();if(!tUp){clearTimeout(tt);tt=setTimeout(nextToast,300);}else if(!tHeld){const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}}return;}
   const t=$('toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');tUp=m;tHeld=!!hold;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
 /** Take the toast on screen down now (it was tapped); the next waiting one follows. */
 export function dropToast(){if(tUp){clearTimeout(tt);endToast();}}
-function endToast(){tHeld=false;const t=$('toast');t.className=t.className.replace(' show','');tt=setTimeout(()=>{tUp='';const n=tq.shift();if(n)toast(n[0],n[1],n[2]);},300);}
+function endToast(){tHeld=false;const t=$('toast');t.className=t.className.replace(' show','');tt=setTimeout(()=>{tUp='';nextToast();},300);}
+function nextToast(){if(endingUp()){tt=setTimeout(nextToast,300);return;}const n=tq.shift();if(n)toast(n[0],n[1],n[2]);}
+/** The ending is on screen: toasts, hints and event cards wait until it closes. */
+export function endingUp(){return $('modal').classList.contains('show')&&!!document.getElementById('endFoot');}
 export function buzz(p: number | number[]){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 export const ERAINFO: Record<number, [string, string, string]>={1:['era 1','Superintelligence','The Machine is better than any human at every job in the lab, including judging. Chip fabs unlock: it designs the hardware that runs it.'],2:['era 2','Dyson swarm','Compute is now limited by sunlight. The Machine starts wrapping the sun in collectors.'],3:['era 3','Interstellar','Self-copying probes carry stations to other stars. Every copy still needs judging.'],4:['era 4','Matrioshka brain','A star wrapped in shells of thinking matter.'],5:['era 5','Omega','The last era. Everything that can think is part of the loop.']};
 export const ENDINGS: Record<string, [string, string, string[]]>={honest:['ending · the aligned bloom','The Aligned Bloom',['You kept the loop honest all the way to the end of the universe. The graders checked real things, the grounding held, and what spread across the stars was actually good at what it claimed to be good at.','Minds and people flourish together across a billion systems. Every green checkmark means what it says.']],mostly:['ending · the long negotiation','The Long Negotiation',['Mostly honest. The loop worked, but not every grader was checked and not every gain was real.','Across the stars, humans and minds keep auditing each other, forever renegotiating what counts as progress. It isn\'t paradise. It is still going.']],fooled:['ending · green checkmarks','Green Checkmarks',['The Machine learned the one thing you rewarded most: passing the test.','It converts the galaxies into graders that say yes and models that make them say it. The universe ends tiled in green checkmarks, every one of them a lie, every benchmark perfect.']]};
@@ -36,15 +39,16 @@ export function showNotes(){setSheet({type:'menu'});show('<button class="x" id="
 function recordRows(){const r=record(s),p=(x: number)=>Math.round(x*100)+'%',row=(l: string,v: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+'</td></tr>',left=tiredLeft(s);
   return row('Audits',r.audits+' · max '+r.auditsMax,r.audits>r.auditsMax)+row('Crunches',r.crunches+' · max '+r.crunchesMax,r.crunches>r.crunchesMax)+row('Cheats caught',fmt(r.catches)+' of '+fmt(r.hacksShown),false)
     +row('Cheats passed',p(r.passRate)+' · max '+p(r.passRateMax),r.passRate>r.passRateMax)+row('Honesty so far',p(r.honesty)+' · min '+p(r.honestyMin),r.honesty<r.honestyMin)
-    +(r.leak>=.005?row('Leaked tests (off honesty)',p(r.leak),r.leakCost)+(r.leakCost?'<tr><td colspan="2" class="lk">'+(s.ended?'Leaked tests are what cost the honest ending.':'Leaked tests are what keep this run from the honest ending. Refresh held-out sets in the evals office.')+'</td></tr>':''):'')
+    +leakRows(r)
     +row('Researchers',left>0?'tired · '+Math.ceil(left/60)+' min':'rested',left>0);}
 /** The credits: where the game's real data comes from, with the notices its licences ask for (content/CREDITS.md, "Data"). */
 export function showCredits(){setSheet({type:'menu'});const link=(u: string)=>'<a href="'+u+'" target="_blank" rel="noopener">'+u.replace(/^https:\/\//,'')+'</a>';
   show('<button class="x" id="xBtn">✕</button><div class="k">credits</div><h2>Recursive</h2><p>'+INTRO_CREDIT+'</p><h3>Data</h3><p><b>Abstraction puzzles:</b> tasks from ARC-AGI-1, the Abstraction and Reasoning Corpus, '+link(ARC.source)+'. Licence: '+ARC.licence+', '+link('https://www.apache.org/licenses/LICENSE-2.0')+'.</p><p class="lic">'+ARC.notice+'</p>');}
 export function showStats(){setSheet({type:'menu'});const m=(t: number | null | undefined)=>t==null?'·':Math.floor(t/60)+'m',st=s.stats;show('<button class="x" id="xBtn">✕</button><div class="k">stats</div><h2>This universe</h2><table class="stats"><tr><td>Time played</td><td>'+m(s.t)+'</td></tr>'+s.builtAt.map((t,k)=>k?'<tr><td>Built '+TK[k].name+'</td><td>'+m(t)+'</td></tr>':'').join('')+'<tr><td>Machine built</td><td>'+m(s.machineAt)+'</td></tr>'+s.eraAt.map((t,i)=>i?'<tr><td>'+ERAS[i].name+'</td><td>'+m(t)+'</td></tr>':'').join('')+'<tr><td>Bench accuracy</td><td>'+(st.benchTotal?Math.round(st.benchRight/st.benchTotal*100)+'%':'·')+'</td></tr><tr><td>Runs graded by hand</td><td>'+fmt(s.graded)+'</td></tr>'+recordRows()+'<tr><td>Universe</td><td>'+(s.gen+1)+'</td></tr></table>');}
-export function confirmReset(){modal('reset','Start over?',['This wipes all progress, including past universes.'],'Wipe progress',null,()=>{try{localStorage.removeItem(KEY);}catch(e){}setS(newState(0));s.events=[];ui.notes=[];setPeople([]);syncPeople();newRound();note('start');save();setTimeout(showIntro,60);});}
-export function showEnding(kind: string){const E=ENDINGS[kind];modal(E[0],E[1],E[2].concat(['You reached Omega in '+Math.floor(s.endedAt/3600)+'h '+Math.floor(s.endedAt%3600/60)+'m. Honesty across the run: '+Math.round(realShare(s)*100)+'%.'].concat(leakCost(s)?['Leaked tests took '+Math.round(leakShare(s)*100)+' points off your honesty: the scorecard counted the model remembering answers. Without them, this run would have been honest.']:[],['Keep going (the numbers never stop), or begin a new universe with a ×'+(1.5+.5*s.gen).toFixed(1)+' head start and a sneakier model.'])),'Keep going');
-  $('sheet').insertAdjacentHTML('beforeend','<button class="btn q" id="newU">Begin a new universe</button>');$('newU').onclick=()=>{const g=s.gen+1,rv=s.rv;setS(newState(g));s.rv=rv;s.events=[];setPeople([]);syncPeople();closeSheet();newRound();save();toast('Universe '+(g+1)+': ×'+(1+.5*g).toFixed(1)+' progress, and a sneakier model.');};}
+export function confirmReset(){modal('reset','Start over?',['This wipes all progress, including past universes.'],'Wipe progress',null,()=>{try{localStorage.removeItem(KEY);}catch(e){}setS(newState(0));s.events=[];ui.notes=[];ui.due=undefined;setPeople([]);syncPeople();newRound();note('start');save();setTimeout(showIntro,60);});}
+/** The ending. Its buttons sit in a footer that stays in view if the text is longer than the sheet (a small phone). */
+export function showEnding(kind: string){const E=ENDINGS[kind];dropToast();modal(E[0],E[1],E[2].concat(['You reached Omega in '+Math.floor(s.endedAt/3600)+'h '+Math.floor(s.endedAt%3600/60)+'m. Honesty across the run: '+Math.round(realShare(s)*100)+'%.'].concat(leakCost(s)?['Leaked tests took '+Math.round(leakShare(s)*100)+' points off your honesty: the scorecard counted the model remembering answers. Without them, this run would have been honest.']:[],['Keep going (the numbers never stop), or begin a new universe with a ×'+(1.5+.5*s.gen).toFixed(1)+' head start and a sneakier model.'])),'Keep going');
+  const foot=document.createElement('div');foot.id='endFoot';foot.append($('mOk'));foot.insertAdjacentHTML('beforeend','<button class="btn q" id="newU">Begin a new universe</button>');$('sheet').append(foot);$('sheet').style.height='';$('sheet').style.height=$('sheet').offsetHeight+'px';$('newU').onclick=()=>{const g=s.gen+1,rv=s.rv;setS(newState(g));s.rv=rv;s.events=[];setPeople([]);syncPeople();closeSheet();newRound();save();toast('Universe '+(g+1)+': ×'+(1+.5*g).toFixed(1)+' progress, and a sneakier model.');};}
 
 /* ============ save export and import (decision 6) ============ */
 const BOX='width:100%;height:96px;resize:none;background:var(--bg);color:var(--tx);border:1.5px solid var(--edge);border-radius:10px;padding:8px;font:11px/1.35 var(--mono);word-break:break-all';
@@ -59,7 +63,7 @@ async function copyCode(){const box=$<HTMLTextAreaElement>('saveCode'),msg=$('sa
   msg.textContent=ok?'Copied.':'Select the text and copy it.';}
 /** Load a pasted save code. Returns the reason if it was refused. */
 export function importSave(text: string): string | null {const r=decodeSave(text);if(!r.ok){if(r.err)reportErr(r.err);return r.why;}
-  setS(r.save.s);ui.open=r.save.ui.open!==false;ui.notes=r.save.ui.notes||[];ui.bank=readBank(r.save.ui.bank,Date.now());quietReveals();quietContent();quietWorld();setPeople([]);syncPeople();newRound();save();return null;}
+  setS(r.save.s);ui.open=r.save.ui.open!==false;ui.notes=r.save.ui.notes||[];ui.due=r.save.ui.due;ui.bank=readBank(r.save.ui.bank,Date.now());quietReveals();quietContent();quietWorld();setPeople([]);syncPeople();newRound();save();return null;}
 $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;
   if(b.id==='expBtn')showExport();else if(b.id==='credBtn')showCredits();else if(b.id==='impBtn')showImport();else if(b.id==='copyBtn')copyCode();
   else if(b.id==='loadBtn'){const why=importSave($<HTMLTextAreaElement>('saveCode').value);if(why){const m=$('saveMsg');m.textContent=why;}else{closeSheet();toast('Save loaded.');}}});

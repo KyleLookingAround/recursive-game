@@ -42,6 +42,11 @@ test('the banked-time fixture keeps its bank', () => {
   if (r.ok) assert.deepStrictEqual(readBank(r.save.ui.bank, 0), { bank: 5400, lastSeen: 1797768000000 });
 });
 
+test('an ending still to show travels with the save; anything else in its place is dropped', () => {
+  const s = L.newState(0, 1), due = (v: string) => { const r = decodeSave(encodeSave(s, { due: v })); return r.ok ? r.save.ui.due : 'refused'; };
+  assert.strictEqual(due('mostly'), 'mostly'); assert.strictEqual(due('nonsense'), undefined);
+});
+
 test('a new game round-trips', () => {
   const s = L.newState(0, 42);
   const r = decodeSave(encodeSave(s, { open: false, notes: [{ k: 'start', t: 0 }] }));

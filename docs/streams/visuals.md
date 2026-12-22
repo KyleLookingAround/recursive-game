@@ -822,3 +822,22 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
 - **Small text:** the story band's lines are 13 px from its top, so three lines end above its fade. `hint(m, live)`
   says a hint again from the state when it comes up, or drops it; shortages pass their kind (`shortMsg`). Pop-up
   words are moved in from the screen's edge (`popX` in `people.ts`). Shots: `docs/playtests/img/brief[IKL]-*.png`.
+
+## Round 9b's fixes (21 Dec 2026)
+
+- **Sheets** (`show()` in `panels.ts`): a sheet keeps its height only when the same room, training room or plot is drawn again in place. Any other sheet that takes an open one's place is new: its own height, from its top.
+- **The ending** waits for the Omega sheet to close (`ui.due`, kept in the save, so closing the page there doesn't lose it). Omega is what the player has worked toward for hours, so the arrival gets its own beat and the verdict follows; dropping the sheet would open the last era unannounced. Its buttons are a sticky footer (`#endFoot`), and toasts, hints and event cards wait while it is up (`endingUp()`).
+- **The edge badge** (`world.ts`): from the game's camera, a tap is a timed look (`look[id]` for a plot or the office, `showLook` for a graduated thing) that goes home; a graduation show takes it over. A player who has panned still gets a pan of their own camera, which stays theirs until Fit.
+- **What a hint names** (`ADVICE`, `advise()` in `src/sim/logic.ts`): it tries each purchase on a copy of the state, sizes it to a tenth of the money (no more than ends the shortage or starts another), and names one only if that moves the hint's gauge by a point (or by a twentieth of where it stands). Every shortage uses it, and has a `gauge`, so `nextHint()` spaces them all like judging (`HINT_WAIT`).
+- **The leak on the record** is drawn by `leakRows()` (`panels.ts`) on both Stats and the record chip's sheet, so the words stay the same.
+- **Possessives of names** go through `poss()` (`src/sim/logic.ts`).
+
+### Chips in slots (founder's play review, 21 Dec 2026, brief J)
+
+- Crunch and the bank chip live in `#ctl`, a 26 px row between the track and the lab, reserved from the first frame
+  (Crunch left, the bank right). The lab's map window starts below it, so `measureFree` (`world.ts`) no longer counts
+  them and the camera, labels and toasts keep only to the note line at the top. Each chip's tap area is 44 px, more
+  above than below. To keep the lab tall the HUD's rows are 4 px apart, the track is 26 px, the page's top margin 6 px, and the zoom pill rides
+  8 px above the open bench (`setBenchCover` in `main.ts`). `chip_slots` in `tests/ui_check.py` fails if a chip
+  overlaps a room, a plot, a graduated building, the road or the evals building at any camera, Fit page or bench state
+  on the fresh, 12, 90, 190 and 240 minute saves, or if a chip's state moves a box. Shots: `docs/playtests/img/briefJ-*.png`.

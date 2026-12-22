@@ -354,11 +354,11 @@ async def save_codes(browser, url, save):
         errors.append(f'the import sheet moved when it refused a paste ({box} -> {box2})')
     await page.wait_for_timeout(1500)  # the lab plays on, then the code takes it back
     await page.fill('#saveCode', code)
-    await page.click('#loadBtn')
+    # the clock is read in the same breath as the press: on a busy machine seconds of play pass between two calls
+    t_loaded = await page.evaluate("()=>{document.getElementById('loadBtn').click();return __g().s.t}")
     if await page.evaluate("()=>document.getElementById('modal').classList.contains('show')"):
         errors.append('the import sheet stayed open after a good code')
-    t_loaded = await page.evaluate("()=>__g().s.t")
-    if not (t_saved - 1 <= t_loaded <= t_saved + 3):
+    if not (t_saved - 1 <= t_loaded <= t_saved + 1):
         errors.append(f'loaded clock {t_loaded:.1f}, exported near {t_saved:.1f}')
     await ctx.close()
     status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)

@@ -379,6 +379,25 @@ Scripted pass at 390×844 on a fresh game held at minute 7 (Mazes' bar full, $2K
 ![The longest story note in its band](playtests/img/briefL-story-band.png)
 ![The goal toast, no copy of the money](playtests/img/briefL-goal-toast.png)
 
+### Founder brief J: Crunch and the bank in their own row (21 Dec 2026)
+
+The 18:11 play and the 21:10 review: Crunch and the bank chip floated over the lab's top row, the evals office and the road when zoomed out, and over the Mazes screen at a graduation. They now sit in a row of their own between the track and the lab (`#ctl` in `index.html`): Crunch on the left, the bank on the right, reserved from the first frame and empty until either shows, so the lab's picture starts under the note line and nothing on it is ever under a chip. Nothing moves when a chip shows, goes, locks, empties, counts down, or the researchers tire.
+
+- What it cost and how it was paid: the row is 26 px with 2 px to the note line; the HUD's rows went from 6 to 4 px apart, the track from 32 to 26 px, the page's top margin from 8 to 6 px, and the zoom pill rides 8 px above the open bench instead of 16. The lab is 14 px shorter with the bench closed and 6 px shorter with it open. The first try (a 30 px row, no trims) left the fresh lab with the bench open no room for a room and its toast: `ui camera` failed on the server room's and the grading office's toasts, and the overlays check found no room names on the fresh and 6 minute labs.
+- Each chip answers a 44 px tap, reaching 18 px up over the track's labels (they take no taps) and not down onto the note line, which keeps its own.
+- Shots at 390×844, seed 1: the 190 minute lab zoomed out twice, the 240 minute lab during Mazes' graduation show, the 12 minute lab with the bench open (before and after each), the fresh lab with the bench open and a locked bank, and the 90 minute lab with Crunch cooling down and tired researchers.
+- Guard: `chip_slots` in `tests/ui_check.py`. On the fresh, 12, 90, 190 and 240 minute saves, bench open and closed, with both chips up: at the auto camera, zoomed in, zoomed all the way out, Fit and three more Fit pages, panned to the second building, and during a graduation show on the 240 minute save, neither chip may overlap a room, a plot, what a room built, the road or the evals building, reach into the map window, or meet the toast, the zoom pill or the bench button, and nothing of the lab may be drawn above the window. The chips', the lab's, the note line's, the track's and the controls' boxes stay put through the bank locked, at ×20, empty and back, a crunch, its cool-down and tired researchers. With the row floated back over the lab (a style put into the built page) it fails 426 ways.
+- Seen, not changed: zooming out keeps the camera's middle, so the road and the evals office are reached by panning up; at the top they are under the note line's backing, as before.
+
+![Before: zoomed out, the chips on the road](playtests/img/briefJ-before-zoomout.png)
+![After: zoomed out](playtests/img/briefJ-after-zoomout.png)
+![Before: the bank chip on Mazes' screen at its graduation](playtests/img/briefJ-before-grad.png)
+![After: the graduation show](playtests/img/briefJ-after-grad.png)
+![Before: 12 minutes, bench open](playtests/img/briefJ-before-12m-bench.png)
+![After: 12 minutes, bench open](playtests/img/briefJ-after-12m-bench.png)
+![After: a fresh game, bench open, bank locked](playtests/img/briefJ-after-fresh-bench.png)
+![After: 90 minutes, Crunch cooling down, tired researchers](playtests/img/briefJ-after-90m-cooling-tired.png)
+
 ### Founder brief O: a shortage opens its gauge and plot at once (21 Dec 2026)
 
 Round 9 saw a data-starved player at 15.6 min with no data gauge: the archive's plot came at 16.3, because the power plot had taken the two-minute reveal slot. Now a beat with a `short` condition (data, energy, water: the same conditions `shortages()` names them by) is released the moment its shortage holds, whatever the reveal clock says, and marked `rv['short:' + id]`; the next ordinary beat still waits out the gap. Every shortage hint waits for its gauge's beat (data, energy, water, compute, judged, the evals office), so none comes before the gauge and plot it points at.
@@ -429,3 +448,17 @@ A short re-check of `669fa2f` (`docs/playtests/round9b.md`): two live runs from 
 
 ![The ending as it opens](playtests/img/round9b-ending.png)
 ![Shows on screen, and off it after a badge tap](playtests/img/round9b-grad.png)
+
+### Round 9b's fixes (21 Dec 2026)
+
+Scripted at 390×844, bench open, from the 240 minute save, with the capability set just past Omega so the rules fire the last era and the ending themselves.
+
+- **The ending** opens at its own height with the honesty line, the leak line and both buttons on screen, for all three endings; on a 568 px tall phone the text scrolls and the buttons stay. The Omega sheet waits for its Continue first. Before: 201 px tall, with a toast above it.
+- **The edge badge** no longer takes the camera: a tap on "leak" shows the evals office for 10 s, and the two graduations after it (one during the look) are both in view, bench open and closed.
+- **Sheets** open at their title; a purchase keeps its sheet's scroll and height.
+- **The record chip's sheet** lists "Leaked tests (off honesty)" with the line Stats has.
+- **Words:** the leak hint says "GPU kernels' held-out set", for every room name ending in s.
+- **Judging advice** says how many to buy ("Deploy 25 automated graders ($91.7T)" on the 190 minute save given $1Qa) and names a purchase only if a tenth of the money moves the judged share by a point; when none does (that save's own $11.9T) it says to grade on the bench.
+- **Energy, water, data and compute hints** follow the same rule ("Add 29 generators ($11.1M) in the power room") and judging's spacing: a lasting shortage shows every 15 minutes, sooner only if it gets 15 points worse, or if it ended for two minutes and came back.
+
+![The ending before; the Omega sheet, then the ending now](playtests/img/round9bfix-ending.png)

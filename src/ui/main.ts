@@ -7,11 +7,11 @@ import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent } from './events.ts';
 import { gradBusy } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
-import { ERAINFO, buzz, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
+import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
 import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
-import { evalsState, stepEvals } from './evals.ts';
+import { NORTH, evalsState, stepEvals } from './evals.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
@@ -35,10 +35,10 @@ function bankShown(){return ui.bank.bank>=.5&&(ui.bank.bank>=BANK_SHOW||(speed>1
 /** What a bank is worth: "about 9m at ×20". */
 function bankWorth(sec: number){const top=SPEEDS[SPEEDS.length-1];return 'about '+bankText(sec/(top-1))+' at ×'+top;}
 let bankEl: HTMLButtonElement | null=null;
-/** The bank in the HUD. Visuals reserve #bankSlot; until it exists, a chip floats in the lab's corner (out of the layout flow, so nothing moves). */
+/** The bank in the HUD: its button lives in #bankSlot, beside Crunch in their own row above the lab (never on the lab's picture, brief J). */
 function updBank(){
-  if(!bankEl){const slot=document.getElementById('bankSlot');bankEl=document.createElement('button');bankEl.id='bankBtn';bankEl.setAttribute('aria-label','Banked time: tap to change the fast-forward speed');
-    if(slot)slot.appendChild(bankEl);else{bankEl.style.cssText='position:absolute;left:8px;bottom:26px;z-index:2;width:136px;min-height:32px;padding:6px 10px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);text-align:left;white-space:nowrap;overflow:hidden';$('lab').appendChild(bankEl);}
+  if(!bankEl){bankEl=document.createElement('button');bankEl.id='bankBtn';bankEl.setAttribute('aria-label','Banked time: tap to change the fast-forward speed');
+    $('bankSlot').appendChild(bankEl);
     bankEl.onclick=()=>{if(bankLocked()){toast('Banked time unlocks when a room runs itself: '+bankWorth(ui.bank.bank)+'.');return;}if(ui.bank.bank<.5){toast('The bank fills while the lab is closed.');return;}speed=SPEEDS[(SPEEDS.indexOf(speed as typeof SPEEDS[number])+1)%SPEEDS.length];updBank();};}
   const shown=bankShown();bankEl.style.visibility=shown?'visible':'hidden';if(!shown)return;
   if(ui.bank.bank<.5||bankLocked())speed=1;const live=liveSpeed();
@@ -58,14 +58,17 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3)hint(TK[e.msg.k].name+' now improves itself.');}
     else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. From here, the grounding you earn on the bench and from experts is what keeps it honest.'],'Continue');newRound();}
     else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
-    else if(e.type==='ending')setTimeout(()=>showEnding(e.msg),400);
+    else if(e.type==='ending')ui.due=e.msg;
     else if(e.type==='cycle'&&e.msg.rsi==='drift'&&CR()<.3)toast('The Machine\'s self-judging drifted. More grounding needed.',true);}
   s.events.length=0;
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy())maybeEvent(dt); // an event card waits for a graduation show
+  // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
+  // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
+  if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!endingUp())maybeEvent(dt); // an event card waits for a graduation show
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
-  {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top+6):0);}
+  {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height Crunch's row took (brief J)
   const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
@@ -79,4 +82,4 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), __evals: evalsState, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), __evals: evalsState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });
