@@ -69,7 +69,7 @@ export function crewLine(k: number){const c: Partial<Record<Role, number>>={};le
   const who='<b>'+n+' researcher'+(n>1?'s':'')+'</b>';if(parts.length===1)return who+', '+(n>1?'all ':'')+parts[0].replace(/^\d+ /,'')+'.';
   return who+': '+parts.join(', ')+'.';}
 export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[k];let h='<button class="x" id="xBtn">✕</button><div class="k">'+t.field+' · training room</div><h2>'+t.name+'</h2>';const about='<p class="about">The wall screen shows the model practising '+t.name.toLowerCase()+' live. Its favourite cheat: it '+t.cheat+'.</p>';
-  h+='<div class="pips">'+['Work','Search','Loop'].map((j,i)=>'<div class="pip'+(x.auto>i?' on':'')+'">'+j+(x.auto>i?' ✓':'')+'</div>').join('')+(s.machine?'<div class="pip on">Machine</div>':'')+'</div>';
+  h+='<div class="pips">'+['Work','Search','Loop'].map((j,i)=>'<div class="pip'+(x.auto>i?' on':'')+'">'+j+(x.auto>i?' ✓':'')+'</div>').join('')+(s.machine?'<div class="pip on">Machine</div>':'')+'</div><div class="pay" id="sPay"></div>';
   const nums='<div class="m2"><div class="mb"><div class="l">skill · level</div><div class="v" id="sSk"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="sF"></div></div><div class="mb"><div class="l">runs per second</div><div class="v" id="sG"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="sJ"></div></div></div><div class="crew" id="sR"></div>';
   const ids=STATION_UPS;const su=shownUps(ids,k),ups=(su.length?'<div class="sec">Upgrades</div>'+su.map(i=>upRow(keyOf(i,k))).join(''):'')+moreLine(ids,k);
   // before the server room exists, lead with what can be done now (hire), and say plainly what automation waits for
@@ -101,7 +101,7 @@ export function updSheet(G: Derived){if(!sheet)return;const can=new Set(sheet.ty
     const by=ok&&!gFull?bulk(s,id,k):null,many=by&&by.n>1;el.dataset.n=many?by.n+'':'1'; // a press buys what the row says
     const short=!ok&&!full&&!noRoom; // the only reason left is money: say so beside the price (principle 4)
     $('uc_'+key).innerHTML=full?'full':noRoom?'<small style="color:var(--bad)">no spare compute</small>':short?'<small class="why">needs</small>$'+fmt(u.cost(s,x)):gFull?'<small class="gf">grading full</small>$'+fmt(u.cost(s,x)):many?'<small class="by">+'+by.n+' at once</small>$'+fmt(by.cost):'$'+fmt(u.cost(s,x));el.disabled=!ok;el.classList.toggle('ok',!!ok);};
-  if(sheet.type==='st'){const k=sheet.k!,x=s.st[k],d=G.sd[k];if(!d)return;$('sSk').textContent=Math.round(d.skill*100)+'% · lv'+(d.level+1);$('sF').textContent=Math.round(d.f*100)+'%';$('sG').textContent=fmt(d.gen);$('sJ').textContent=fmt(d.judged);$('sR').innerHTML=crewLine(k);
+  if(sheet.type==='st'){const k=sheet.k!,x=s.st[k],d=G.sd[k];if(!d)return;$('sSk').textContent=Math.round(d.skill*100)+'% · lv'+(d.level+1);$('sF').textContent=Math.round(d.f*100)+'%';$('sG').textContent=fmt(d.gen);$('sJ').textContent=fmt(d.judged);$('sR').innerHTML=crewLine(k);{const tp=talent(s),h='researchers <b>'+tp.hired+'/'+tp.cap+'</b> · the lab pays <b>$'+fmt(G.wages+G.upkeep)+'/s</b>';if($('sPay').innerHTML!==h)$('sPay').innerHTML=h;}
     if($('aBtn')&&x.auto<3){const A=AUTO[x.auto];$('aP').style.width=Math.min(100,toNum(x.T)/A.T*100)+'%';$('aT').textContent=fmt(x.T)+' / '+fmt(A.T);$<HTMLButtonElement>('aBtn').disabled=!can.has('aBtn');$('aBtn').textContent=autoLabel(k);}
     ['res','agents','desks'].forEach(id=>setUp(id,k));updGrad(k,G,can.has('gBtn'));}
   if(sheet.type==='room'){const id=sheet.id!;(ROOMUPS[id]||[]).forEach(i=>setUp(i));
@@ -200,8 +200,8 @@ export function unghost(el: HTMLElement,on: boolean){if(on&&el.classList.contain
 
 /* ============ HUD ============ */
 /* The record chip: the real share since rooms began running themselves, which the ending reads. It is red under its
-   limit, and while too much of what the lab claims now is fake (the "fake now" chip said that beside it until the
-   cuts; its number is on the chip's sheet). A tap explains it. */
+   limit. A tap explains it, with how much of what the lab claims now is fake (the "fake now" chip said that beside
+   it until the cuts). */
 const FAKE_RED=FAKE.red,FAKE_AUDIT=FAKE.audit;
 /** The leaked held-out sets on the record, for every sheet that lists it (Stats, the record chip): what they took off
  *  honesty, in the bad colour with a line saying so when they are what keeps the run from the honest ending. */
@@ -275,7 +275,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake};
   vis($('compBox'),H.money);vis($('chipH'),H.fake);
-  {const r=record(s);$('hon').textContent=pct(r.honesty);$('chipH').classList.toggle('bad',r.honesty<r.honestyMin||G.gap>FAKE_RED);}
+  {const r=record(s);$('hon').textContent=pct(r.honesty);$('chipH').classList.toggle('bad',r.honesty<r.honestyMin);}
   unghost($('track'),H.track);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
   const rv=$('revBtn');vis(rv,!ui.open);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';

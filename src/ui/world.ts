@@ -285,9 +285,9 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   const cover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   if(slotFade>0){slotFade-=dt;if(slotFade>0)return;t.style.opacity='';t.classList.remove('gone');slotFor='';} // faded out: place it afresh, then let it fade in
   else if(on&&slotFor===t.textContent){if(cover!==slotCover){t.style.opacity='0';t.classList.add('gone');slotFade=.35;}return;}
-  if(!on){slotFor='';return;}
+  if(!on){slotFor='';$('log').classList.remove('under');t.classList.remove('slot');return;}
   let low=true;const cs=cam.user?cam.ts:fitScale(hold?hold.V:V.filter(v=>!outside(v.id)),W),cy=cam.user?cam.uy:cam.uy+free.top/cam.s-free.top/cs; // where the camera is going
-  const th=t.offsetHeight+8,a0=free.top+8-4,b1=bot+4; // the two slots, in CSS px from the window's top, with a little margin
+  const th=t.offsetHeight+8,a0=free.top+8-4-NOTE_LINE-6,b1=bot+4; // the two slots, in CSS px from the window's top, with a little margin
   const on2=(r: Box,y0: number,y1: number)=>{const p=(r.y*TS-cy)*cs,q=((r.y+r.h)*TS-cy)*cs;return Math.max(0,Math.min(q,y1)-Math.max(p,y0));};
   const under=(id: string,y0: number,y1: number)=>LAY[id]?on2(LAY[id],y0,y1):0;
   const ids: string[]=[],tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
@@ -298,8 +298,10 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   else low=up<=dn;
   slot=sh?'sheet':low?'top':'low';slotFor=t.textContent||'';slotCover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
+  const inNote=!sh&&low;t.classList.toggle('slot',inNote);$('log').classList.toggle('under',inNote); // the top slot is the note line's own: the note waits under the toast
+  if(inNote){t.style.left=lab.left+'px';t.style.width=W+'px';}
   if(sh){t.style.top='auto';t.style.bottom=(innerHeight-sh+8)+'px';}
-  else if(low){t.style.top=(lab.top+free.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+bot)+2)+'px';}}
+  else if(low){t.style.top=(lab.top+2)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+bot)+2)+'px';}}
 /** A toast shows at the bottom of the window, where an event card would come up under it: the card waits until it has gone. */
 export function toastLow(){return slot==='low'&&toastEl.classList.contains('show');}
 /* The edge badge (Round 7 finding 1): a plot the player can afford that is off the screen shows a small arrow in the

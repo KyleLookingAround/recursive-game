@@ -67,6 +67,8 @@ async def shoot(tag, mins, views, query):
                 if VIEWS[v]:
                     await pg.evaluate("()=>{" + VIEWS[v] + "}")
                 await pg.evaluate("()=>__step(60,1000/60)")
+                await pg.wait_for_timeout(60)  # a resize observer answers in real time: let it, then draw again
+                await pg.evaluate("()=>__step(4,1000/60)")
                 path = os.path.join(dest, f'{v}-{m}.png')
                 await pg.screenshot(path=path, animations='disabled', caret='hide')
                 print(os.path.relpath(path, HERE), ('ERRORS: ' + '; '.join(errs[:2])) if errs else '')

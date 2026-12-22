@@ -14,9 +14,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}}.hid{display:none!important}.ghost{visibility:hidden}.rvl{animation:fadein .7s ease-out}
 /* ===== The interface's own scales (docs/ART.md, "The interface"). Every size on the page is one of these. =====
    Type: f1 the two numbers and a sheet's title, f2 buttons and a row's title, f3 sentences, f4 the lab's small mono
-   voice (labels, chips, gauges), f5 the smallest allowed. Space: s1 to s4. Corners: r1 controls, r2 surfaces.
+   voice (labels, chips, gauges) and the smallest a player is asked to read. Space: s1 to s4. Corners: r1 controls, r2 surfaces.
    A tap area is 44 px, whatever the size of what is drawn in it. */
-:root{--f1:22px;--f2:15px;--f3:13px;--f4:11px;--f5:9.5px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--r1:8px;--r2:14px}
+:root{--f1:22px;--f2:15px;--f3:13px;--f4:11px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--r1:8px;--r2:14px}
 #app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:max(6px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
 /* ----- the header: three rows, 98 px. Row 1, the two numbers a player reads: what the lab can do, and what it can spend. ----- */
 .top{display:flex;align-items:flex-start;gap:var(--s2);height:40px;flex:none}
@@ -126,11 +126,12 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .evs .up .t{grid-column:1/-1;white-space:nowrap}.evs .up .ds{grid-column:1;min-height:calc(3em*1.35)}.evs .up .c{grid-column:2;grid-row:2;min-width:7.5em;text-align:right}
 .up .c{font-family:var(--mono);font-weight:500;font-size:var(--f3);color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:var(--f4)}
 .sec{font-family:var(--mono);font-size:var(--f4);color:var(--dim);margin:16px 2px 0}
+.pay{font-family:var(--mono);font-size:var(--f4);line-height:14px;height:14px;white-space:nowrap;overflow:hidden;color:var(--mu);margin-top:var(--s2)}.pay b{color:var(--tx);font-weight:500}
 .crew{font-size:var(--f3);line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}
 .up.grad{height:134px;overflow:hidden;align-items:flex-start}.up.grad:disabled{opacity:1}.up.grad:disabled .t{color:var(--mu)}.up.grad .ds.why{color:var(--dim)}.up.grad.done{border-color:transparent;background:var(--menuBg)}.up.grad.done .t{color:var(--or2)}.up.grad .c .go{font-family:var(--sans);font-size:var(--f1);line-height:20px;color:var(--tx)}.up.grad:disabled .c{color:var(--dim)}.up.grad .c{padding-top:2px}
 .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .mb{background:var(--menuBg);border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:var(--f2)}
-.btn{width:100%;min-height:50px;border-radius:10px;border:1.5px solid var(--or);background:transparent;font-weight:600;font-size:15px;margin-top:10px;font-family:var(--disp)}
+.btn{width:100%;min-height:50px;border-radius:10px;border:1.5px solid var(--or);background:transparent;font-weight:600;font-size:var(--f2);margin-top:10px;font-family:var(--disp)}
 .btn.q{border-color:var(--edge);color:var(--mu)}
 .stats{width:100%;border-collapse:collapse;font-size:var(--f3);margin-top:6px}.stats td{padding:6px 0;border-bottom:1px solid var(--line)}.stats td:last-child{text-align:right;font-family:var(--mono)}
 .stats td.lk{text-align:left;font-family:inherit;font-size:var(--f3);color:var(--bad);line-height:1.35}
@@ -140,6 +141,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .pips{display:flex;gap:6px;margin-top:8px}.pip{flex:1;text-align:center;font-family:var(--mono);font-size:var(--f4);padding:6px 0;border-radius:7px;border:1.5px solid var(--edge);color:var(--dim)}.pip.on{border-color:var(--or);color:var(--or2)}
 .toast{position:fixed;left:20px;bottom:20px;width:300px;background:var(--card);border:1.5px solid var(--or);font-family:var(--sans);font-size:var(--f3);line-height:17px;padding:6px 10px;border-radius:var(--r1);z-index:120;opacity:0;transition:opacity .35s;pointer-events:none}
 .toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
+/* a toast in the note line's slot (world.ts): it takes the note's two lines while it is up, so it covers no room, and the
+   note comes back after it */
+.toast.slot{padding:0 8px;line-height:15px;min-height:34px;display:flex;align-items:center}.toast.slot.go:after{margin-left:4px}.log.under span{visibility:hidden}
 /* a hint that names a room is a button: a tap opens that room (world.ts); the arrow says so */
 .toast.go.show{pointer-events:auto;cursor:pointer}.toast.go.show.gone{pointer-events:none}.toast.go:after{content:" ›";color:var(--or2);font-weight:700}
 .shake{animation:shk .45s}
