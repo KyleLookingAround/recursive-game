@@ -928,6 +928,7 @@ async def tired(browser, saves):
     out = []
     p = await open_page(browser, None, saves[6], True)
     await p.step(30)
+    await p.step(600)  # hints take turns: the one about dots, due in this save too, has its say first
     if await p.ev("()=>__tiredMarks()"):
         out.append('tired: rested researchers carry the tired mark')
     await p.ev("()=>{const s=__g().s;s.tired=40;delete s.rv.tiredSeen}")
