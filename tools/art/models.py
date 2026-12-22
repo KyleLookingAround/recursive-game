@@ -270,6 +270,20 @@ def papers(k):
     for x, n_ in ((-.2, 7), (.18, 4)):
         for i in range(n_): k.box(x + r.uniform(-.02, .02), r.uniform(-.02, .02), .52 + i * .035, .3, .4, .03, r.choice(['#e4e1d8', '#d9d4c6', '#e9dcc0']), .004, r.uniform(-.12, .12))
     k.box(0, 0, .18, .5, .36, .14, '#a67a52', .01)
+def datacart(k, way, full=True):
+    """A hand cart of data on its way to a room: two crates with teal labels, pushed from behind. What moves on the map is a person, a robot
+    or a vehicle with a reason, never a dot."""
+    a = math.radians(TURN[way]); cos, sin = math.cos(a), math.sin(a); T = lambda x, y, z: (x * cos - y * sin, x * sin + y * cos, z); TEAL = mat('#6fb7b0', .5, .6)
+    def b(x, y, z, w, d, h, m, bev=.012): o = k.box(*T(x, y, z), w, d, h, m, bev); o.rotation_euler = (0, 0, a); return o
+    for x in (-.26, .26):
+        for y in (-.3, .3): o = k.cyl(*T(x, y, 0), .075, .05, DARK, rot=(0, 1.5708, a)); o.location.z = .075
+    b(0, 0, .13, .62, .86, .05, STEEL)
+    for x in (-.27, .27): k.rod(T(x, -.4, .16), T(x, -.47, .78), .018, STEEL)
+    k.rod(T(-.27, -.47, .78), T(.27, -.47, .78), .02, DARK)
+    for y, z, w in ((-.02, .18, .54), (.02, .52, .46)) if full else ():
+        b(0, y, z, w, .6 if z < .3 else .5, .32, W3, .015); b(0, y, z + .32, w + .02, (.6 if z < .3 else .5) + .02, .025, W1, .008)
+        for sx in (-1, 1): b(sx * (w / 2 + .004), y, z + .09, .012, .3, .15, TEAL, .003)
+        b(0, y + (.3 if z < .3 else .25) + .004, z + .09, .26, .012, .15, TEAL, .003); b(0, y - (.3 if z < .3 else .25) - .004, z + .09, .26, .012, .15, TEAL, .003)
 def fridge(k): k.box(0, 0, 0, .8, .7, 1.7, '#c3c9d0', .04); k.box(0, -.355, .62, .76, .01, .02, '#7d8794', 0); [k.box(-.3, -.37, z, .03, .03, h, '#5b6570', .01) for z, h in ((.75, .5), (.2, .3))]; k.box(.1, -.36, 1.25, .2, .01, .26, '#e9dcc0', .003, 0); k.box(-.05, -.36, 1.0, .14, .01, .14, '#c9652c', .003)
 def bin_(k): k.cyl(0, 0, 0, .14, .34, '#3d434d', .18); k.ball(.03, 0, .34, .09, '#e4e1d8', (1, 1, .6)); k.ball(-.05, .04, .36, .07, '#d9d4c6', (1, 1, .7))
 def rug(k, w=3.2, d=2.2, c='#7a3f2a', c2='#b9763f'):

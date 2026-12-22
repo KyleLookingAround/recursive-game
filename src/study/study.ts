@@ -24,7 +24,7 @@ import { setBake, setCrowd } from '../ui/world.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { E, INES, N, S, W, actor, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, reach, ready, step, townLook } from './folk.ts';
+import { E, INES, N, S, TOP, W, actor, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, reach, ready, step, townLook } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
@@ -203,6 +203,38 @@ function pylonLight(c: Ctx, x: number, y: number, k: number, i: number) { const 
   else if (can) { c.strokeStyle = COL.soft; c.lineWidth = .045 * TS; for (let j = 0; j < can; j++) { c.beginPath(); c.ellipse(X, cy, (.24 + j * .1) * k * TS, (.17 + j * .07) * k * TS, 0, 0, 7); c.stroke(); } } }
 function coreLight(c: Ctx, px: number, py: number, k: number) { c.save(); c.globalCompositeOperation = 'lighter'; const O: P = [px * TS, (py - 1.75 * .707 * k) * TS]; for (const [r, al] of [[2.3, .3], [.9, .45]]) { const g = c.createRadialGradient(O[0], O[1], 0, O[0], O[1], r * k * TS); g.addColorStop(0, alpha('or2', al)); g.addColorStop(1, alpha('or', 0)); c.fillStyle = g; c.fillRect(O[0] - r * k * TS, O[1] - r * k * TS, 2 * r * k * TS, 2 * r * k * TS); } c.restore(); }
 let still: Thing[] | null = null;
+/* ---- deliveries ---- */
+/* Data reaches a room as crates with a teal label on a hand cart, pushed from the archive's door down the paths and the hallway to the room's door, and
+   the empty cart pushed back: by a curator until some room has robots, by a robot after. One cart to a room, setting off each CYCLE seconds or, to a far room, a few seconds after it is back;
+   slower as data runs short and none when it is out. Carts leave GAP seconds apart at least, keep to the right, and wait out of sight in the archive. */
+const CYCLE = 26, GAP = 3.6, LANE = .3;
+interface Run { p: Actor; wait: { do: 'stand'; way: number; secs: number }; base: number }
+let carts: Run[] = [], lastOut = -99, clock = 0;
+/** The ways a cart can go: the paths, and each built building's hallway, joined where they meet; `find` is the shortest way between two points near them. */
+function ways() { const N: P[] = [], E: number[][] = [], lines: P[][] = [...Z.paths.map(l => l.map(q => [q[0], q[1]] as P))];
+  for (const [n, [a, b, m]] of Object.entries(Z.halls)) if (Z.buildings.find(q => q[0] === n)![1].some(i => ROOMS.includes(R[i]))) lines.push([[a, m], [b, m]]);
+  const node = (q: P) => { N.push(q); E.push([]); return N.length - 1; }, link = (i: number, j: number) => { if (i !== j) { E[i].push(j); E[j].push(i); } };
+  const on: { t: number; i: number }[][] = lines.map(() => []); lines.forEach((l, li) => l.forEach((q, k) => on[li].push({ t: k, i: node(q) })));
+  /** The nearest point to q on the lines (not on line `skip`), as a node, if within `reach`. */
+  const nearest = (q: P, reach: number, skip = -1) => { let best = reach, at: [number, number, P] | null = null; lines.forEach((l, li) => { if (li === skip) return; for (let k = 1; k < l.length; k++) { const [a, b] = [l[k - 1], l[k]], dx = b[0] - a[0], dy = b[1] - a[1], f = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))), x = a[0] + dx * f, y = a[1] + dy * f, d = Math.hypot(q[0] - x, q[1] - y); if (d < best) { best = d; at = [li, k - 1 + f, [x, y]]; } } });
+    if (!at) return -1; const [li, t, x] = at as [number, number, P], had = on[li].find(o => Math.abs(o.t - t) < 1e-3); if (had) return had.i; const i = node(x); on[li].push({ t, i }); return i; };
+  lines.forEach((l, li) => { for (const k of [0, l.length - 1]) { const j = nearest(l[k], 1.9, li); if (j >= 0) link(on[li].find(o => o.t === k)!.i, j); } });
+  const door = (r: Room): P => [doorAt(r), r.door === 'n' ? r.y - .55 : r.y + r.h + .55], ends = ROOMS.map(r => { const i = node(door(r)), j = nearest(door(r), 5); if (j >= 0) link(i, j); return i; });
+  on.forEach(L => { L.sort((a, b) => a.t - b.t); for (let k = 1; k < L.length; k++) link(L[k - 1].i, L[k].i); });
+  return (from: Room, to: Room): P[] | null => { const a = ends[ROOMS.indexOf(from)], b = ends[ROOMS.indexOf(to)], D = N.map(() => Infinity), back = N.map(() => -1), open = new Set([a]); D[a] = 0;
+    while (open.size) { let u = -1; for (const i of open) if (u < 0 || D[i] < D[u]) u = i; open.delete(u); if (u === b) break; for (const v of E[u]) { const d = D[u] + Math.hypot(N[u][0] - N[v][0], N[u][1] - N[v][1]); if (d < D[v]) { D[v] = d; back[v] = u; open.add(v); } } }
+    if (D[b] === Infinity) return null; const out: P[] = []; for (let i = b; i >= 0; i = back[i]) out.unshift(N[i]); return out; }; }
+/** A line moved `by` to the right of the way it runs, so that those going and those coming back pass each other. */
+function lane(l: P[], by: number): P[] { return l.map((q, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / d * by, q[1] + (b[0] - a[0]) / d * by] as P; }); }
+function deliveries() { carts = []; if (!NEAR || !R.data || !ROOMS.includes(R.data)) return; const find = ways(), L = ROOMS.filter(r => kOf(r) >= 0), robot = s.st.some(x => x.built && x.auto >= 1); let n = 0;
+  L.forEach(r => { const way = (find(R.data, r) || []).filter((q, i, A) => !i || Math.hypot(q[0] - A[i - 1][0], q[1] - A[i - 1][1]) > .25); if (way.length < 2) return; let len = 0; for (let i = 1; i < way.length; i++) len += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); const trip = 2 * len / TOP + 6, two = 1, out = lane(way, LANE), home = lane(way.slice().reverse(), LANE);
+    for (let j = 0; j < two; j++) { const wait = { do: 'stand' as const, way: S, secs: Math.max(4, two * CYCLE - trip) }, whole = wait.secs + trip, at = (n * 7.3 + j * CYCLE) % whole; n++;
+      carts.push({ wait, base: wait.secs, p: actor(robot ? null : looks('cur', kOf(r) + j * 5 + 20), out[0][0], out[0][1], [wait, { go: out.slice(1), carry: true }, { do: 'stand', way: r.door === 'n' ? S : N, secs: 1.6 }, { go: home.slice(1), carry: true }], (whole - at) % whole) }); } }); }
+/** Moves the carts on, and returns those out of the archive. */
+function deliver(dt: number): Run[] { clock += dt; const eff = derive(s).dataEff, out: Run[] = [];
+  for (const q of carts) { const p = q.p, was = p.i; q.wait.secs = eff > .02 ? q.base + (CYCLE / Math.max(.15, eff) - CYCLE) : 1e9; if (was === 0 && (p.t + dt >= q.wait.secs && clock - lastOut < GAP)) continue; // the one ahead has only just left
+    step(p, dt); if (was === 0 && p.i === 1) lastOut = clock; if (p.i !== 0) out.push(q); } stats.carts = out.length; return out; }
+const WAY4 = (a: number): [string, boolean] => { const h = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4; return [h === 1 ? 'S' : h === 3 ? 'N' : 'E', h === 2]; };
 function things(): Thing[] { const L: Thing[] = [], add = (n: string, x: number, y: number, sy = y, k = 1) => L.push({ name: n, x, y, sy, r: reach(n).map(v => v * k + .05), k });
   for (const r of ROOMS) { L.push({ x: r.x, y: r.y, sy: r.y, r: [1, RISE + 1, r.w + 1, r.h + 1], draw: c => back(c, r) }, { x: r.x, y: r.y + r.h, sy: r.y + r.h + .05, r: [1, 1, r.w + 1, 1], draw: c => front(c, r) });
     for (const [n, x, y, k] of r.props) { if (r.id === 'maze' && AGE === 3 && (n === 'stool' || n === 'chair_n')) continue; add(n, r.x + x, r.y + y, r.y + y + (n === 'rack' ? .3 : n === 'tray' ? .9 : n === 'shelf_books' || n === 'shelf_mazes' ? -.2 : n === 'board' ? -.2 : n === 'maze_table' ? 1.7 : n === 'round_table' ? .1 : n === 'rug' ? -9 : n === 'pigeon' ? -.2 : n === 'machine' ? -3.4 : 0), k); if (n === 'machine') for (let i = 0; i < s.st.length; i++) { const [ax, ay] = pylonAt(i, s.st.length); L.push({ name: 'pylon', x: r.x + x + ax * (k || 1), y: r.y + y + ay * (k || 1), sy: r.y + y + ay * (k || 1), r: reach('pylon').map(v => v * (k || 1) + .05), k, i }); } } }
@@ -217,10 +249,10 @@ function things(): Thing[] { const L: Thing[] = [], add = (n: string, x: number,
 const freeTop = () => { const l = document.getElementById('log'); return l && l.textContent!.trim() ? l.offsetTop + l.offsetHeight : 0; }, freeBot = () => (document.querySelector('.zoom') as HTMLElement | null)?.offsetTop ?? view.h;
 interface Ride { n: string; x: number; y: number; v: number; w: string }
 const rides: Ride[] = []; for (let i = 0; i < Math.min(7, 1 + TOWN / 4); i++) rides.push({ n: i % 3 === 2 ? 'van' : 'car', x: 10 + i * 9, y: TY + [93.6, 101, 108.2][i % (TOWN > 20 ? 3 : TOWN > 8 ? 2 : 1)], v: i % 2 ? -2.2 : 2.4, w: 'E' }); for (let i = 0; i < 3; i++) rides.push({ n: i ? 'car' : 'van', x: i * 30 - 20, y: i % 2 ? -10.9 : -9.8, v: i % 2 ? -4 : 4, w: 'E' });
-let trainX = num('train', 20), begun = false, seen = 0; const stats = { drawn: 0, people: 0 };
+let trainX = num('train', 20), begun = false, seen = 0; const stats = { drawn: 0, people: 0, carts: 0 };
 export function drawStudy(now: number, dt: number) { const c = lx, [CW, CH, D] = dims.l || [0, 0, 1]; if (!CW || !ready) return; if (!view.w) { const a = document.getElementById('lab')!.getBoundingClientRect(), b = c.canvas.getBoundingClientRect(); view.x = a.left - b.left; view.y = a.top - b.top; view.w = a.width; view.h = a.height; }
-  if (begun && upNow()) { folk.length = 0; bots.length = 0; cast(); crowd(num('crowd', 0)); still = things(); }
-  if (!begun) { begun = true; upNow(); cast(); crowd(num('crowd', 0)); still = things(); const [ax, ay] = (Q.get('at') || '9.5,13').split(',').map(Number); cam.s = cam.ts = num('z', 19.4) / TS; cam.x = cam.ux = ax * TS - view.w / 2 / cam.s; cam.y = cam.uy = Q.has('home') ? -1.3 * TS - (freeTop() + 14) / cam.s : Q.has('top') ? num('top', 0) * TS : ay * TS - (view.h - 80) / 2 / cam.s; cam.user = 1; }
+  if (begun && upNow()) { folk.length = 0; bots.length = 0; cast(); crowd(num('crowd', 0)); still = things(); deliveries(); }
+  if (!begun) { begun = true; upNow(); cast(); crowd(num('crowd', 0)); still = things(); deliveries(); const [ax, ay] = (Q.get('at') || '9.5,13').split(',').map(Number); cam.s = cam.ts = num('z', 19.4) / TS; cam.x = cam.ux = ax * TS - view.w / 2 / cam.s; cam.y = cam.uy = Q.has('home') ? -1.3 * TS - (freeTop() + 14) / cam.s : Q.has('top') ? num('top', 0) * TS : ay * TS - (view.h - 80) / 2 / cam.s; cam.user = 1; }
   const s = cam.s, x = cam.x, y = cam.y; c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = COL.void; c.fillRect(0, 0, CW, CH); c.save(); c.translate(view.x, view.y); c.scale(s, s); c.translate(-x, -y); setStillView(s * D, (view.x - x * s) * D, (view.y - y * s) * D);
   const vx0 = (x - view.x / s) / TS, vy0 = (y - view.y / s) / TS, vx1 = vx0 + CW / s / TS, vy1 = vy0 + CH / s / TS, big = s < .5 ? CHUNK * 2 : CHUNK;
   /* What stands still is in the ground's pictures: walls, furniture, trees, each set down once. A frame copies those pictures, then draws what is alive:
@@ -232,6 +264,7 @@ export function drawStudy(now: number, dt: number) { const c = lx, [CW, CH, D] =
   for (const p of folk) step(p, dt); for (const p of bots) step(p, dt);
   begin(c);
   const live: Thing[] = []; stats.people = 0; for (const p of folk) if (p.x > vx0 - 1 && p.x < vx1 + 1 && p.y > vy0 - 1 && p.y < vy1 + 2) { live.push({ x: p.x, y: p.y, sy: p.y, r: [.5, 1.8, .5, .2], who: p }); stats.people++; } for (const p of bots) live.push({ x: p.x, y: p.y, sy: p.y, r: [.5, 1.2, .5, .2], who: p });
+  for (const q of deliver(dt)) { const p = q.p, full = p.i < 3, ax = p.x + Math.cos(p.a) * .62, ay = p.y + Math.sin(p.a) * .62, [w, f] = WAY4(p.a); live.push({ x: p.x, y: p.y, sy: p.y, r: [.5, 1.8, .5, .2], who: p }, { x: ax, y: ay, sy: ay, r: [.7, 1.3, .7, .3], draw: c => pic(c, (full ? 'datacart_' : 'handcart_') + w, ax, ay, f) }); }
   for (const q of rides) { q.x += q.v * dt; const a = q.y < 0 ? X0 : 6 + TX, b = q.y < 0 ? X1 : 58 + TX; if (q.x > b) q.x = a; if (q.x < a) q.x = b; live.push({ x: q.x, y: q.y, sy: q.y + .3, r: [2, 2, 2, 2], draw: c => pic(c, q.n + '_E', q.x, q.y, q.v < 0) }); }
   if (!Q.has('train')) trainX = (trainX + dt * 5) % 130; for (let i = 0; i < 4; i++) live.push({ x: trainX - 40 - i * 3.5, y: 81.3 + TY, sy: 81.4 + TY, r: [2, 2, 2, 1], draw: c => pic(c, i ? 'train' : 'engine', (Q.has('train') ? trainX : trainX - 40) - i * 3.45, 81.3 + TY) });
   const near: Thing[] = []; for (const t of still!) if (hit(t, vx0, vy0, vx1, vy1)) { if (t.alive === 2) live.push(t); else { near.push(t); if (t.alive) sprite(t); else lit(t); } }

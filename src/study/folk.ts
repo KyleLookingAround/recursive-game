@@ -9,7 +9,7 @@ export type P = [number, number];
 export type Step = { go: P[]; carry?: boolean } | { do: 'stand' | 'talk' | 'lean' | 'type' | 'sit' | 'mug'; way: number; secs: number };
 export interface Look { id?: string; jacket: string; skin: string; hair: string; rest: string }
 export interface Actor { look: Look | null; steps: Step[]; i: number; t: number; x: number; y: number; a: number; v: number; d: number; len: number; line: P[]; run: number; tall?: number }
-const TOP = 1.25, PULL = 2.6, TURN = 7; // tiles a second, a second a second, radians a second
+export const TOP = 1.25; const PULL = 2.6, TURN = 7; // tiles a second, a second a second, radians a second
 export const N = -Math.PI / 2, S = Math.PI / 2, E = 0, W = Math.PI;
 
 /** Corners rounded: each bend becomes a short curve. */
