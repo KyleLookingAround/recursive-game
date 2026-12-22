@@ -669,6 +669,27 @@ The opening check's first-timer, seeds 1 to 3: second room 5.5, 5.1, 4.8 min (wa
 
 ![The road and Sorting's plot at 5:20; Sorting at 6:00; Search bought at 10:10; 11:24](playtests/img/newplayer1-after.png)
 
+### The campus (22 Dec 2026)
+
+The owner, on the early lab: "it needs the room shapes and sizes and stuff changing"; then "maybe more of a campus?" and "more greenspace, places for staff to hang out". Shots: `docs/playtests/img/look-m2-green.png`, `look-m2-whole.png`; the plans `campus-a-green.png` (chosen) and `campus-b-avenue.png`.
+
+- **Looks queue.** Two plots opening together sent the camera to the far east and at once to the far west. One look now ends before the next starts.
+- **A plot far down the campus** can't share a phone's window with a built room while the bench is open. The view stays on the lab and the edge badge leads there.
+- **Carts merging** from two paths closed up nose to tail. They now keep their gap in the road left to go.
+- **Rain** is counted on roofs and lawn together, since the home view shows both.
+- **The path to the library** cut the lawn in two and clipped the kickabout. It now runs under the east house, and the court and pond share one lawn.
+- **Plates** covered the court, the car park and the lab's sign. They now stay off all three and off the dots; the car park starts further east and the sign stands west of the gate. `campus_views` checks it.
+- **A blank shot** from `looks.py` was the tool: the map's canvas is cleared when it resizes, and the stepped clock drew nothing after it. It draws one more frame now.
+
+**The founder's gate, 12:00: ship after four fixes** (`docs/founder/reviews/2026-12-22-1200.md`).
+
+- **The view stays put with the bench open.** The same 9 minute save with the same buys for 90 seconds set the camera off 6 times; now none. The home view is worked out when the bench opens or the player taps, and held. Graduation shows still bring the view (round 9, finding 4). `stays` in `camera` checks it.
+- **Plates.** A building with one room built takes that room's name, and a plate stands nearer its own building than any other, or on its floor (the Machine hall's).
+- **Empty data-hall plots** are mown lawn with a dashed edge.
+- **Lunch** no longer waits for the judging, starts at twelve and lasts two and a half to five minutes. From 45 to 250 minutes 17 to 23 people are out at 12:20 (it was 3 or 4); eight more seats, at most 24 out.
+
+![Lunch at 90 minutes](playtests/img/look-m2-people.png)
+
 ### The messy start (22 Dec 2026)
 
 The cards now show the lab. The first 12.5 minutes and minutes 40 to 50 were played at 390×844 on the held clock by a script: a card every 4 s, nine in ten right, buying in every room in turn. No page errors.

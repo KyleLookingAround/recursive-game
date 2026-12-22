@@ -17,7 +17,7 @@ const PX = 7.5, PY = 8.4; // desk pitch
 
 /* Desk origin (bottom-centre of the robot) for desk i in room id, world px. */
 export function robotSpotX(id: string, i: number): number { const r = LAY[id]; return (r.x + r.w) * TS - 7 - (i % 4) * PX; }
-export function robotSpotY(id: string, i: number): number { const r = LAY[id]; return r.y * TS + TS * 3.3 + ((i / 4) | 0) * PY; }
+export function robotSpotY(id: string, i: number): number { const r = LAY[id]; return (r.y + r.h - .7) * TS + ((i / 4) | 0) * PY; }
 
 /* One robot desk. x, y: the robot's feet; on: it has compute; i: phase. */
 export function drawRobotDesk(c: CanvasRenderingContext2D, x: number, y: number, on: boolean, i: number, t: number): void {

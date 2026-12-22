@@ -4,12 +4,12 @@
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { DROP, LAY, SPINE, TS } from './layout.ts';
+import { DROP, LAY, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
-const X = -1.6, Y0 = 44.6 + DROP, X0 = -14;                 // up the west lawn from the rail corridor (tiles)
-const Y1 = LAY.data.y + 1.2, WALL = SPINE[0] - 0.45;  // into the archive's west wall
+const X = LAY.data.x - .8, Y0 = 44.6 + DROP, X0 = -14;                 // up the west lawn from the rail corridor (tiles)
+const Y1 = LAY.data.y + 1.2, WALL = LAY.data.x;  // into the archive's west wall
 const L1 = X - X0, L = L1 + (Y0 - Y1);               // the route's length (tiles)
 const MAXF = 16, fd = new Float32Array(MAXF).fill(-1); // distance along the route of each pulse
 let acc = 0;
@@ -17,7 +17,7 @@ let acc = 0;
 export function licensed() { return s.rooms.data ? s.licenses || 0 : 0; }
 export function stepFibre(dt: number, G: Derived) {
   if (licensed() > 0) { acc += (0.5 + Math.min(2.5, 0.3 * Math.log10(1 + G.licTB / 16))) * dt; while (acc >= 1) { acc -= 1; for (let i = 0; i < MAXF; i++) if (fd[i] < 0) { fd[i] = 0; break; } } }
-  else acc = 0;
+  else { acc = 0; fd.fill(-1); }
   for (let i = 0; i < MAXF; i++) if (fd[i] >= 0) { fd[i] += 7 * dt; if (fd[i] > L) fd[i] = -1; }
 }
 export function drawFibre(c: Ctx) {

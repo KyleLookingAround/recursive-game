@@ -35,7 +35,7 @@ export const LABEL_PX = 11.5;
 const mono = (w: string, px: number, k: number) => w + ' ' + Math.round(px * k * 4) / 4 + 'px "JetBrains Mono",monospace';
 /** The label fonts at the current growth `k`: room names, the tag after one ("· gen 4"), plot titles and their price line. */
 export const LABEL = { k: 1, name: FONT.label as string, tag: FONT.small as string, site: '600 9px Inter,sans-serif', siteSub: FONT.small as string,
-  clear: (_y0: number, _y1: number): boolean => true };
+  clear: (_y0: number, _y1: number): boolean => true, inside: (_y0: number, _y1: number): boolean => true };
 /** Sets the label growth for the camera's scale s (1 at the early lab's scale or above), at most `kmax` (the growth at
    which the longest name still fits its room); fonts change only when it does. */
 export function setLabelScale(s: number, kmax = Infinity): void {

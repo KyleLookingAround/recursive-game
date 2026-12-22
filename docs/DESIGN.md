@@ -65,10 +65,11 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `state.ts` | `s` (the game state; replace it with `setS`), `ui`, `KEY`, `save`, `fresh`, seeded UI draws `R`/`RI`/`pick`, looks-only `CR`/`CRI`/`cpick`/`cosmetic`, `$` |
 | `colours.ts` | `COL`, the colour tokens; it also sets the CSS custom properties |
 | `canvas.ts` | canvas contexts, `fit`/`resizeAll`, `rr` (rounded rect) |
-| `layout.ts` | `LAY` (every plot, from `content/rooms.json` through `floorPlan()`; `TS`=22 px per tile), `siteId`/`siteK` (training plots are `s0`, `s1`...), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
+| `layout.ts` | `LAY` (every plot, from `content/rooms.json` through `floorPlan()`; `TS`=22 px per tile), `siteId`/`siteK` (training plots are `s0`, `s1`...), `BUILDINGS` and `partsOf` (which rooms share a building and its hallway), `HOME` and `outside` (the home view's column), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
 | `notes.ts` | `NOTES` table, `note(key)`, `drawLog` (the line under the HUD), `logEntries` (the notes log: `ui.notes` newest first, each under its lab day, `LAB_DAY` = 10 game minutes, with the quiet lines filed among them) |
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
 | `rooms.ts` | `wall` (the still layer and what lights it), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
+| `walks.ts`, `gardens.ts`, `outdoors.ts` | the campus: the network of hallways and curving paths everything travels (`way`, `wayOut`); the grounds, trees and places to sit; which staff are outdoors and why |
 | `crates.ts` | the crates of data by each training room's door: in a mess as far as the data coming in is (`G.mess`), neat once it is sorted; they move only when that changes |
 | `theme.ts`, `still.ts`, `setdress.ts`, `shell.ts`, `grounds.ts` | the look (`docs/ART.md`): light, floors and room outlines; the cached still layer of each room; its furniture; the building and bare plots; lawn, trees and lamps |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
