@@ -257,7 +257,7 @@ Evals (challenges, from universe 3):
 
 | Eval | Rule | Reward (permanent) |
 |---|---|---|
-| Honest lab | end "honest", no crunch | the bench shows the room's rule on every item |
+| Honest lab | end "honest" | the bench shows the room's rule on every item |
 | No crawlers | never run a crawler | public data +20% |
 | Vibes only | no verifier tier above Self-assessment until the Machine | graders +10% |
 | Skeleton crew | at most 20 staff | +1 desk in every room |

@@ -7,6 +7,7 @@ import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent, updEvent } from './events.ts';
 import { gradBusy } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
+import { rackSt } from './racks.ts';
 import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
 import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
@@ -22,8 +23,8 @@ export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
 export let speed=1;export function setSpeed(v: number){speed=v;}let hold=0,wasShort=false,lastG: Derived | null=null;
-/** What the lab is running at right now: ×1 during a hold (a shortage just started, an audit), during a crunch (its 30 s are real seconds), while a story sheet or lab event is up, or with an empty bank. */
-export function liveSpeed(){return bankLocked()||hold>0||s.crunch>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
+/** What the lab is running at right now: ×1 during a hold (a shortage just started, an audit), while a story sheet or lab event is up, or with an empty bank. */
+export function liveSpeed(){return bankLocked()||hold>0||evCur||(sheet===null&&$('modal').classList.contains('show'))||ui.bank.bank<.5?1:speed;}
 /** Fast-forward unlocks at the first automation: before it, the lab only moves when the player does, so a fast hour buys almost nothing. */
 function bankLocked(){return !s.st.some(x=>x.auto>0);}
 /** Banked time worth a tap, in seconds. A glance away (another tab, the phone locked) banks the few seconds since the
@@ -36,7 +37,7 @@ function bankShown(){return ui.bank.bank>=.5&&(ui.bank.bank>=BANK_SHOW||(speed>1
 /** What a bank is worth: "about 9m at ×20". */
 function bankWorth(sec: number){const top=SPEEDS[SPEEDS.length-1];return 'about '+bankText(sec/(top-1))+' at ×'+top;}
 let bankEl: HTMLButtonElement | null=null;
-/** The bank in the HUD: its button lives in #bankSlot, beside Crunch in their own row above the lab (never on the lab's picture, brief J). */
+/** The bank in the HUD: its button lives in #bankSlot, in a row of its own above the lab (never on the lab's picture, brief J). */
 function updBank(){
   if(!bankEl){bankEl=document.createElement('button');bankEl.id='bankBtn';bankEl.setAttribute('aria-label','Banked time: tap to change the fast-forward speed');
     $('bankSlot').appendChild(bankEl);
@@ -69,7 +70,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));dispatch(dt,derive(s));stepPeople(q);stepVacuum(dt);}catch(err){reportErr(err);}
-  {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height Crunch's row took (brief J)
+  {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height the bank's row took (brief J)
   const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
@@ -83,4 +84,4 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), __evals: evalsState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed(), racks: rackSt }), __evals: evalsState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });

@@ -73,7 +73,7 @@ const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   hired: { staff: req(lit('res', 'graders', 'engineers', 'curators', 'experts')), gte },
   roomBuilt: { room: req(other) }, trainingRoomBuilt: { room: req(training) }, trainingRooms: { gte },
   roomsAtTier: { tier: req(lit(1, 2, 3)), gte }, roomLevel: { room: req(room), gte }, roomLoop: { room: req(training), gte }, roomGraduated: { room: opt(training) },
-  buildingOpened: { building: req(str) }, act: { gte }, audits: { gte }, fakeShare: { gt: opt(num) }, crunches: { gte }, tired: {}, honesty: { gte: opt(num) }, passRate: { gt: opt(num) },
+  buildingOpened: { building: req(str) }, act: { gte }, audits: { gte }, fakeShare: { gt: opt(num) }, tired: {}, honesty: { gte: opt(num) }, passRate: { gt: opt(num) },
   shortage: { res: req(lit('power', 'water', 'data')) }, crawlers: { gte }, collapse: { gt: opt(num) },
   generators: { gte }, chillers: { gte }, fullComputeNoChiller: { gte }, loopNoCollapse: { gte },
   heldOutLeak: { gte }, heldOutRefreshed: { gte }, interpStudies: { gte },

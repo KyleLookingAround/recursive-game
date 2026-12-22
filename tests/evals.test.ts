@@ -236,7 +236,7 @@ test('at 29 of 30 graders with the Formal verifier the advice is a purchase that
   for (let i = 0; i < +m![1]; i++) assert.ok(L.buy(s, 'bots'), 'and the player can afford them all');
   assert.ok(s.c.gte(1e12 * (1 - L.ADVICE.spend) * 0.999), 'for a tenth of the money at most'); assert.ok(L.judgedShare(L.derive(s)) >= jf + L.ADVICE.gain, 'which moves judging');
   // when the automated graders cost too much to matter, nothing is worth naming: the bench is
-  const full = late(1e12); full.bots = 150; const f = advice(full); assert.ok(/Grade on the bench/.test(f) && !/\$/.test(f), f);
+  const full = late(1e12); full.bots = 150; const f = advice(full); assert.ok(/Grade a round on the bench/.test(f) && !/\$/.test(f), f);
   const now = JSON.stringify(s); advice(s); assert.strictEqual(JSON.stringify(s), now, 'trying purchases changes nothing');
 });
 

@@ -165,7 +165,7 @@ The existing `gen` multiplier (×(1 + 0.5·gen) progress, ×1.3^gen pressure) st
 
 - **Universe traits.** Before each new universe, pick 1 of 3 seeded traits from those unlocked: *Thirsty planet* (mains water halved), *Data drought* (no public data), *Cheap power* (generators half price), *Strict regulator* (threshold lower, honest audits pay double), *Clever model* (pressure ×1.5, lessons ×1.5). Traits are data, so the content stream adds more.
 - **New rooms from the pool.** Not every room appears in every run. The first run builds the 16 core rooms. Later universes can swap a room for an unlocked one (a "room pool" of 20 to 30 by day 10), chosen at reset. This is where new content lands without making run 1 longer.
-- **Evals (challenges), from universe 3.** Run a universe under a rule, for a permanent reward and a line in the eval record. Examples: *Honest lab* (end honest, no crunch); *No crawlers*; *Vibes only until the Machine*; *Skeleton crew* (at most 20 staff); *Dry lab* (no chillers). Requirements rise with each completion (Antimatter Dimensions). The name is the joke: you are the one being evaluated now.
+- **Evals (challenges), from universe 3.** Run a universe under a rule, for a permanent reward and a line in the eval record. Examples: *Honest lab* (end honest); *No crawlers*; *Vibes only until the Machine*; *Skeleton crew* (at most 20 staff); *Dry lab* (no chillers). Requirements rise with each completion (Antimatter Dimensions). The name is the joke: you are the one being evaluated now.
 
 **Pacing per universe** (casual, game hours to Omega):
 

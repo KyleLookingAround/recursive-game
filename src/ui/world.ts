@@ -25,7 +25,7 @@ import { drawLamps, drawLawn, drawTree } from './grounds.ts';
 import { cause, held, stepSupply } from './supply.ts';
 import { LAB_BOX, buildingShadow, drawShell, drawSite } from './shell.ts';
 import { backCount, drawBackdrop, drawStill, inView, setStillView } from './still.ts';
-import { startRefit } from './racks.ts';
+import { forgetRacks, startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
@@ -74,7 +74,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   drawLamps(c,n);}
 export const park=new CarPark();let parkReady=false;
 /** A save was loaded in place: the hardware and halls already there are the loaded lab's, not deliveries (no trucks, no hall toasts), as after a reload. */
-export function quietWorld(){lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);}
+export function quietWorld(){lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);forgetRacks();}
 export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(SPINE[0]-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
   if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
   if(lastCrew>=0&&atWork-lastCrew>=4){if(sendCommuter(Math.ceil((atWork-lastCrew)/4)))lastCrew=atWork;}else if(lastCrew<0||atWork<lastCrew)lastCrew=atWork;
@@ -98,7 +98,7 @@ let railSpy: number[][] | null=null,shellAt: number[]=[]; // checks: the railway
 export function setBenchCover(v: number){benchCover=v;}
 
 /* The auto camera fits what is built and open, inside the part of the map window that no overlay covers (`free`):
-   the note line at the top (Crunch and the bank have their own row above the window), the map bar (the zoom pill, the first hint and the bench
+   the note line at the top (the bank has its own row above the window), the map bar (the zoom pill, the first hint and the bench
    button) and the open bench at the bottom. Its scale fits the lab's open columns to the screen's width, so the early lab (two columns) is
    drawn large, and it zooms out once, smoothly, when a plot opens in the third column; plots in columns already shown
    never rescale it. Room names and plot titles grow as it zooms out, so they stay readable (`setLabelScale`).

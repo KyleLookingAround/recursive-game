@@ -27,10 +27,9 @@ test('the share of cheating cards runs from about 25% to about 65% with the room
   assert.ok(Math.abs(seen[0]! - 0.25) < 0.01, `at the least pressure ${seen[0]}`); assert.ok(Math.abs(last - 0.65) < 0.01, `at the most ${last}`);
 });
 
-test('messy data, unjudged runs, a crunch and a weak verifier each mean more cheats', () => {
+test('messy data, unjudged runs and a weak verifier each mean more cheats', () => {
   const clean = share(lab(s => { s.curators = 3; }));
-  for (const [what, set] of [['unsorted data', () => {}], ['crawled data', s => { s.curators = 3; s.crawlers = 3; }], ['no graders', s => { s.curators = 3; s.graders = 0; s.st[0]!.auto = 1; s.st[0]!.agents = 40; }],
-    ['a crunch', s => { s.curators = 3; s.crunch = 30; }]] as [string, (s: L.State) => void][]) { const h = share(lab(set)); assert.ok(h > clean + 0.05, `${what}: ${h.toFixed(3)}, a clean lab ${clean.toFixed(3)}`); }
+  for (const [what, set] of [['unsorted data', () => {}], ['crawled data', s => { s.curators = 3; s.crawlers = 3; }], ['no graders', s => { s.curators = 3; s.graders = 0; s.st[0]!.auto = 1; s.st[0]!.agents = 40; }]] as [string, (s: L.State) => void][]) { const h = share(lab(set)); assert.ok(h > clean + 0.05, `${what}: ${h.toFixed(3)}, a clean lab ${clean.toFixed(3)}`); }
   const strong = share(lab(s => { s.tier = 2; })), weak = share(lab()); assert.ok(strong < weak, `a stronger verifier: ${strong.toFixed(3)}, ${weak.toFixed(3)}`);
 });
 
@@ -42,7 +41,7 @@ test('each curator lowers the share of the next cards, three of them by at least
 
 test('the first four minutes are the ones every new player learns on, whatever the lab is like, and the change after them is gradual', () => {
   const at = (t: number, set?: (s: L.State) => void) => share(lab(s => { set?.(s); s.t = t; }));
-  for (const t of [0, 60, 239, 240]) for (const set of [undefined, (s: L.State) => { s.curators = 3; }, (s: L.State) => { s.crunch = 30; }]) assert.strictEqual(at(t, set), HACK, `at ${t} s`);
+  for (const t of [0, 60, 239, 240]) for (const set of [undefined, (s: L.State) => { s.curators = 3; }]) assert.strictEqual(at(t, set), HACK, `at ${t} s`);
   for (let t = 240; t < CHEATS.learn[1]! + 5; t++) assert.ok(Math.abs(at(t + 1) - at(t)) < 0.02, `a step at ${t} s`);
 });
 
@@ -52,7 +51,7 @@ test('a room of Act III or later shows its cheats first: its share is never unde
 });
 
 test('the sims\' bench draws cheats at the rooms\' own share', () => {
-  for (const [name, set] of [['messy', () => {}], ['sorted', (s: L.State) => { s.curators = 3; }], ['crunching', (s: L.State) => { s.crunch = 30; }]] as [string, (s: L.State) => void][]) {
+  for (const [name, set] of [['messy', () => {}], ['sorted', (s: L.State) => { s.curators = 3; }]] as [string, (s: L.State) => void][]) {
     let hacks = 0, n = 0; const want = labShare(lab(set), L.derive(lab(set)));
     for (let i = 0; i < 4000; i++) { const s = lab(set); s.rng = (i * 2654435761) >>> 0; for (const it of benchRound(s, 1)) { n++; if (it.hack) hacks++; } }
     assert.ok(Math.abs(hacks / n - want) < 0.025, `${name}: ${(hacks / n).toFixed(3)} of ${n} cards cheat, the rule says ${want.toFixed(3)}`); }
@@ -85,12 +84,12 @@ test('cleaning up costs no bench pay: a round called right is worth the same at 
   for (const h of [0.25, 0.35, 0.55, 0.65]) assert.ok(Math.abs(ev(h) - ev(HACK)) < 1e-9, `at ${h}: ${ev(h)}, ${ev(HACK)}`);
 });
 
-test('the bench names what changed the cards: the data, the checks or a crunch, and says nothing when nothing did', () => {
+test('the bench names what changed the cards: the data or the checks, and says nothing when nothing did', () => {
   const at = (set?: (s: L.State) => void) => { const s = lab(set); return cardsNow(s, L.derive(s)); }, raw = at(), sorted = at(s => { s.curators = 3; });
   assert.strictEqual(cardNews(raw, raw), null);
   const n = cardNews(raw, sorted)!; assert.strictEqual(n.cause, 'data'); assert.ok(/^Cleaner data: about \d in 10 cheat now, not \d\.$/.test(n.msg), n.msg);
   assert.strictEqual(cardNews(sorted, raw)!.msg.startsWith('Messier data'), true);
-  assert.strictEqual(cardNews(sorted, at(s => { s.curators = 3; s.crunch = 30; }))!.cause, 'crunch');
+  assert.strictEqual(cardNews(sorted, at(s => { s.curators = 3; s.graders = 0; s.st[0]!.auto = 1; s.st[0]!.agents = 40; }))!.cause, 'checks');
   assert.strictEqual(cardNews({ ...raw }, { ...raw, share: raw.share + 2 * NEWS.by }), null, 'a room\'s own growth is not put down to the player');
   const s = lab(); assert.ok(/messy data/.test(messLine(s, L.derive(s))!)); s.t = 200; assert.strictEqual(messLine(s, L.derive(s)), null, 'not while the player learns'); s.t = 900; s.curators = 3; assert.strictEqual(messLine(s, L.derive(s)), null);
 });

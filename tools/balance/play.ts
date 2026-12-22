@@ -12,9 +12,7 @@ export interface Strategy {
   /** Shopping: every `every` game seconds (and every second for the first `intro` seconds, like the sim). */
   shop?: { every: number; policy?: 'sim' | 'tuned' | 'cheapest' | 'none'; weights?: Record<string, number>; never?: string[]; intro?: number; agentsIfJudged?: boolean; agentsPastGrading?: boolean }; // skipping agents past grading is now the default; agentsPastGrading buys them anyway (the old shopper)
   /** Bench grading: a round every `every` s, for `window` s after each shop (Infinity = always). */
-  bench?: { every?: number; window?: number; policy: 'acc' | 'blind' | 'perfect'; acc?: number };
-  /** Crunch: never, whenever ready, at most `max` times, and only when the judged share is below `shareBelow`. */
-  crunch?: { max?: number; shareBelow?: number };
+  bench?: { every?: number; window?: number; policy: 'acc' | 'blind' | 'perfect'; acc?: number | 'pass' };
   /** Lab events, as parts/bench_events.js plays them (a random eligible one every 240–420 s once revealed). */
   events?: { redTeam?: 'patch' | 'ignore'; anomaly?: 'audit' | 'ride'; proposal?: 'accept' | 'review' };
   /** Banked time: the player is present `session` s, then away `away` s (banked, capped at `cap`); spends the bank at `speed`× while present. */
@@ -22,7 +20,7 @@ export interface Strategy {
 }
 export interface Scenario { name?: string; seed?: number; hours?: number; stopAt?: 'machine'; start?: { save?: string; gen?: number }; strategy: Strategy; knobs?: Record<string, number>; }
 export interface Result {
-  machine: number | null; end: number | null; outcome: LT.Ending; honesty: number; audits: number; crunches: number; hacked: number;
+  machine: number | null; end: number | null; outcome: LT.Ending; honesty: number; audits: number; hacked: number;
   leak: number; leakCost: boolean; // the share of claimed progress that was leaked held-out sets, and whether it cost the honest ending
   T: number; T0: number; money: number; // capability (real progress) at the end and at the start, money at the end
   shortage: { data: number; power: number; water: number; compute: number; unpaid: number; paused: number }; // fraction of game time
@@ -56,7 +54,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     if (sh.policy === 'cheapest') return cheapest(L, s, log, sh.never || []);
     tuned(L, S, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading); if (!(sh.never || []).includes('picks')) S.pickFour(s, false); // this runner never graduates a room
   };
-  let bl = 0, crunches = 0, evNext = 120, evRevealed = -1;
+  let bl = 0, evNext = 120, evRevealed = -1;
   const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }, shortPre = { data: 0, power: 0, water: 0 }; let shareMin: number | null = null, shareLow = 0;
   const autoAt: Record<number, number> = {};
   // banked time: `present` counts down the session; away time is banked; while present, ticks run `speed` per real second
@@ -83,7 +81,6 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   }
   function step(dt: number) {
     const G = L.derive(s), pre = !s.machine;
-    if (st.crunch && crunches < (st.crunch.max ?? Infinity) && G.share < (st.crunch.shareBelow ?? 2) && L.crunch(s)) { crunches++; }
     if (st.events) { if (evRevealed < 0 && s.firstAuto != null && s.t - s.firstAuto > 240) evRevealed = s.t;
       if (evRevealed >= 0 && (evNext -= dt) <= 0) evNext = event(L, s, st.events); }
     L.advance(s, dt * 1000);
@@ -96,14 +93,14 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     if (pre && s.firstAuto != null && G.share < 0.1) shareLow += dt;
   }
   const T = s.t - t0 || 1; for (const k in short) (short as Record<string, number>)[k] /= T;
-  return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), leak: L.leakShare(s), leakCost: L.leakCost(s), audits: s.audits, crunches: s.crunches, hacked: toNum(s.hacked), T: toNum(L.totT(s)), T0, money: toNum(s.c),
+  return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), leak: L.leakShare(s), leakCost: L.leakCost(s), audits: s.audits, hacked: toNum(s.hacked), T: toNum(L.totT(s)), T0, money: toNum(s.c),
     shortage: short, shortPre, share3hMin: shareMin, shareLow: shareLow / 60,
     roomLag: s.st.map((x, k) => x.built && autoAt[k] != null ? (autoAt[k] - (s.builtAt[k] || 0)) / 60 : null),
     spend, realMinutes: bk ? realT / 60 : undefined, sessions: bk ? sessions : undefined, final: s };
 }
 
 // ---- bench: one round, as the UI builds it (1 item with one room, 2 with two or three, else 3) ----
-function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: number }, intro: boolean) {
+function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: number | 'pass' }, intro: boolean) {
   if (b.policy === 'acc' || intro) return S.benchRound(s, intro ? 0.8 : b.acc);
   const on = roundsOn(s); if (on && !roundReady(s)) return; // between rounds the cards are practice, off the record
   const bs = L.built(s), nb = bs.length, n = on || s.machine ? ROUND.cards : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [], G = L.derive(s);

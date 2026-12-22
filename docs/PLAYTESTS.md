@@ -36,7 +36,7 @@ The helpers (`tools/playtest/helpers.py`):
 | `play(secs, acc=.85, gap=3000)` | Grades for `secs` real seconds by tapping Hack or Real on every card in the stack, right `acc` of the time (from the hidden truth), in every bench mode: A (one card), B2 and B3 (two or three) and C (the Machine's verdicts). Opens a closed bench, closes a room sheet, taps Continue on a story sheet (an era, the Machine) after printing its title. Stops at the ending and leaves it up. Returns `{'rounds', 'modes', 'stories', 'ending'}`. |
 | `shop(priority=False)` | Opens every visible room's sheet and buys its cheapest affordable thing. It never closes or covers a story sheet: with one up it does nothing, so the ending stays on screen. `priority=True` buys what moves the game first (build a plot, automate, the Machine, graduate), and while one of those is short only of money it spends just the change on cheap items, so it saves up. `test.py` checks that 20× speed with `shop(priority=True)` from the 166 min save reaches the Machine; the plain shopper does not by 297 min. |
 | `bank(secs=8h, keep=False)` | Tops the banked time (`__g().ui.bank.bank`) up to `secs`. `keep=True` is the founder's unlimited bank: `play()`, `shop()` and `speed()` top it up again every step. |
-| `speed(n)` | Sets fast-forward to ×n (1, 2, 5, 20) as a player does, by tapping the bank chip until it reads ×n. Needs banked time and a room that runs itself (before that the game holds ×1). Returns `{'speed', 'live'}`: `live` is ×1 while the game holds it (a sheet, an event, a crunch). |
+| `speed(n)` | Sets fast-forward to ×n (1, 2, 5, 20) as a player does, by tapping the bank chip until it reads ×n. Needs banked time and a room that runs itself (before that the game holds ×1). Returns `{'speed', 'live'}`: `live` is ×1 while the game holds it (a sheet, an event). |
 | `load(code)` | Import save, in place: a save code or a save's JSON, such as `node src/sim/state.ts <minutes>`'s output. |
 | `status()`, `toasts()` | A one-line summary of the economy; the toasts on screen. |
 
@@ -694,3 +694,10 @@ Once the archive stood, unsorted free data counted as fake progress, and the cas
 **Weak.** The line about the data comes at 5 minutes, but a player slow to automate can't act on it for several more. After about 90 minutes rooms differ more than the lab does: one room at 26% beside one at 64%, and only the average is ever named. Near the ending (active at 220 minutes, careless at 240) every room cheats at the top of the range whatever the data is like.
 
 ![The messy start at 5:06, and the first curator at 12:12](playtests/img/messy-start.png)
+
+### The cuts: two old bugs, then Crunch (22 Dec 2026)
+
+- **A new lab begins with the bench open.** Starting over, or beginning a new universe, with the bench closed gave a lab with no bench and no button for it until three cards were graded. A closed bench now always has its button. Guard: `new_lab` in `tests/ui_check.py`, which fails on the build before.
+- **A loaded lab shows its own racks.** A save loaded over another kept the old racks' GPU generation until the next GPU buy. Guard: `load_over`, the same.
+- **Crunch is gone** (`docs/founder/CUTS.md`, 1): the button, its two lines on the record and in Stats, two notes, two hints, its audits, its own share of the tiredness, a balance scenario and a choice. Tiredness from passed cheats stays as it was. The sims' cheater now passes every card for a minute each visit, and still ends fooled.
+- Looked at 6, 45, 90 and 200 minutes beside the build before: every box is where it was and only the button is missing. The bank keeps its place on the right of its row, so before any time is banked that row is empty.

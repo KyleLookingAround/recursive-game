@@ -69,12 +69,12 @@ export function shop(s: State, never?: string[]) {
     if (!best || (best as () => unknown)() === false) break;
   }
 }
-/** One go at the bench, right `acc` of the time: a round of the free flow, or the round that waits. Between rounds the cards are
+/** One go at the bench, right `acc` of the time (or 'pass': every card passed as real, cheats and all): a round of the free flow, or the round that waits. Between rounds the cards are
  *  practice, off the record, so there is nothing to do: it returns no cards. */
-export function benchRound(s: State, acc: number) {
+export function benchRound(s: State, acc: number | 'pass') {
   const on = roundsOn(s); if (on && !roundReady(s)) return [];
   const b = L.built(s), n = on ? ROUND.cards : Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
-  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < cheatShare(s, G, k), right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
   L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
@@ -91,8 +91,8 @@ export function graduateShop(s: State) {
 // grad: graduates rooms on a shopping visit (graduateShop). Casual and active do; so does the cheater (any boost it can
 // take) and the careless player (taps whatever is offered). Idle stays the baseline that never does: it only buys what
 // the shop list offers and never opens a room's sheet, where graduation is offered
-interface Profile { every: number; bench: number; acc?: number; cheat?: boolean; always?: boolean; grad?: boolean; }
-export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7, grad: true }, active: { every: 30, bench: 1e9, acc: 0.8, grad: true }, cheater: { every: 300, bench: 0, cheat: true, grad: true },
+interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; grad?: boolean; }
+export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7, grad: true }, active: { every: 30, bench: 1e9, acc: 0.8, grad: true }, cheater: { every: 300, bench: 60, acc: 'pass', grad: true }, // passes every card it is shown, cheats and all, for a minute each visit. Must end fooled
   careless: { every: 60, bench: 0, acc: 0.5, always: true, grad: true } }; // taps the bench without looking: right half the time. Must not end honest
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
@@ -111,7 +111,6 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s, P.grad ? opts.never : [...(opts.never || []), 'graduate']); bl = P.bench; }
-    if (P.cheat) L.crunch(s);
     L.advance(s, 1000); // ten 0.1 s ticks
     if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg + (s.rv['short:' + e.msg] ? ' (short)' : s.rv['own:' + e.msg] ? ' (own)' : '') : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
       : e.type === 'room' ? e.msg + ' built' : e.type === 'refresh' ? 'refresh ' + e.msg : e.type === 'pick' ? 'pick ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }

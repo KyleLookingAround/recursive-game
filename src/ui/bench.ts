@@ -171,7 +171,7 @@ if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__be
   /** The share of cheats on n cards dealt by newRound(), and the share the rule asks for (labShare(), src/sim/cards.ts). */
   __benchDeal(n: number){let c=0,h=0;const want=labShare(s,derive(s));while(c<n){deal(false);for(const x of round!.items){c++;if(x.hack)h++;}}return{share:h/c,want};},
   /** The longest line the bench can say about each change (cardNews(), messLine()). */
-  __benchNews(){const o: string[]=[messLine({...s,t:1e4},{...derive(s),raw:1})!];for(const v of['data','checks','crunch'] as const)for(const d of[.4,-.4,.06,-.06]){const was={share:.65-(d>0?.4:0),data:0,checks:0,crunch:0},n=cardNews(was,{...was,share:was.share+d,[v]:Math.sign(d)});if(n)o.push(n.msg);}return o;},
+  __benchNews(){const o: string[]=[messLine({...s,t:1e4},{...derive(s),raw:1})!];for(const v of['data','checks'] as const)for(const d of[.4,-.4,.06,-.06]){const was={share:.65-(d>0?.4:0),data:0,checks:0},n=cardNews(was,{...was,share:was.share+d,[v]:Math.sign(d)});if(n)o.push(n.msg);}return o;},
   /** The room that runs a task ('maze', 'arith', 'sort'). */
   __taskK:(id: string)=>SID.indexOf(id),
   /** A round of cards from these rooms (honest runs), in order: to watch the rule line change between rooms. */
