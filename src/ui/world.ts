@@ -95,7 +95,7 @@ let railSpy: number[][] | null=null,shellAt: number[]=[]; // checks: the railway
 export function setBenchCover(v: number){benchCover=v;}
 
 /* The auto camera fits what is built and open, inside the part of the map window that no overlay covers (`free`):
-   the note line and the Crunch and bank chips at the top, the map bar (the zoom pill, the first hint and the bench
+   the note line at the top (Crunch and the bank have their own row above the window), the map bar (the zoom pill, the first hint and the bench
    button) and the open bench at the bottom. Its scale fits the lab's open columns to the screen's width, so the early lab (two columns) is
    drawn large, and it zooms out once, smoothly, when a plot opens in the third column; plots in columns already shown
    never rescale it. Room names and plot titles grow as it zooms out, so they stay readable (`setLabelScale`).
@@ -186,7 +186,6 @@ function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid'
 let barAt=-1;
 function measureFree(H: number){let note=0,top=0,bot: number;
   const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+log.offsetHeight;
-  for(const id of ['crunch','bankBtn']){const el=document.getElementById(id);if(!shown(el))continue;const box=id==='bankBtn'?$('bankSlot'):el!;top=Math.max(top,box.offsetTop+box.offsetHeight);}
   if(benchCover)bot=zoomEl.offsetTop-benchCover; // the zoom pill rides above the bench
   else{bot=zoomEl.offsetTop;for(const id of ['revBtn']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
@@ -203,16 +202,16 @@ function labelMax(V: Visible[]){const key=V.map(v=>v.id+(v.site?'*':'')).join()+
   const c=lx;c.save();for(const v of V){const W=LAY[v.id].w*TS-8;c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
     kmax=Math.min(kmax,W/c.measureText(v.site?'+ '+roomName(v.id):roomName(v.id).toLowerCase()).width);}c.restore();return kmax;}
 /* A label is drawn only in the free part of the window, where no overlay cuts it: not across the band of the note
-   line's edge, Crunch and the bank chip, nor the map bar's fade, nor the bench's edge (the auto camera keeps names
+   line's edge, nor the map bar's fade, nor the bench's edge (the auto camera keeps names
    there, below; a player's zoom or pan may not). Outside it a label would be hidden whole or cut, so it is left out.
    Read in world y at the camera being drawn. */
 let lz={y:0,s:1,on:true};
 LABEL.clear=(y0: number,y1: number)=>{if(!lz.on)return true;const f=free,p0=(y0-lz.y)*lz.s,p1=(y1-lz.y)*lz.s;return p0>=f.top-.5&&p1<=f.bottom+.5;};
 /** Room names sit on each room's bottom wall, plot titles in the plot's middle. Returns the camera top nearest to `y`
    (in [hi, lo]) at which none of them is cut by an overlay: fully under the note line's or the map bar's dark backing
-   is fine, but not across their edges, under Crunch or the bank chip, or in the map bar's fade. It keeps the last
+   is fine, but not across their edges, or in the map bar's fade. It keeps the last
    room the camera was pointed at in the free part of the window if it can. Within a few tiles it first looks for a
-   top at which no room or plot runs under the note line or the chips at all (each is hidden whole or clear of them)
+   top at which no room or plot runs under the note line at all (each is hidden whole or clear of them)
    and every room that was whole in the free part stays so, so the overlays never sit on a room the player sees. */
 function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number){const f=free;
   const inFree=(id: string,y: number)=>{const r=LAY[id];return r.y*TS>=y&&((r.y+r.h)*TS-y)*ts+f.top<=f.bottom;};
@@ -227,8 +226,7 @@ function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number
   return y;}
 /** The visible lab's top and bottom in world px (the bench covers the rest). */
 export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
-/* Toasts sit in a slot that covers no control: inside the free window (below the note line, Crunch and the bank
-   chip, clear of their 44 px tap areas; above the zoom pill, the bench button and the open bench). The top edge by
+/* Toasts sit in a slot that covers no control: inside the free window (below the note line; above the zoom pill, the bench button and the open bench). The top edge by
    default, under the note line where news is read, so a hint that takes taps leaves the middle and the bottom of the
    lab to the player's taps; the bottom edge when the room the camera shows (or one announcing itself) would be more
    under the top slot than under the bottom one. With a sheet open, just above the sheet, so its header stays readable
@@ -332,7 +330,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       let y=fitY!=null?clamp(fitY,hi,lo):home;baseY=y;
       const la=lookAt(),tgt=fitY==null?(la&&!outside(la)?la:null)||hr:null;keep=tgt||(fitY==null?pin:null); // home, moved just enough to show what the game points at; a page the player asked for wins (a hint never freezes fit)
       if(tgt){const r=LAY[tgt],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>y+ch)y=y1-ch;if(y0<y)y=y0;}
-      autoY=clearOfOverlays(V,clamp(y,hi,lo),hi-1.5*TS,lo,ts);} // it may hang the lab a little lower rather than lift its top row under the chips
+      autoY=clearOfOverlays(V,clamp(y,hi,lo),hi-1.5*TS,lo,ts);} // it may hang the lab a little lower rather than lift its top row under the note line
     // a room just built across the road (the evals office): the camera crosses the road for its look, then comes back
     // to the lab (round 8; the auto camera otherwise keeps to the lab, MAP rule 3)
     {const la=lookAt();if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.6)*TS,y1=(r.y+r.h+.6)*TS;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;}}
