@@ -38,7 +38,7 @@ import folkUrl from './atlas-folk.webp';
 import maskUrl from './atlas-mask.webp';
 const A = json as unknown as { px: number; at: Record<string, number[]> }; // [anchor x, anchor y, w, h, x, y] in atlas px
 const load = (u: string) => { const i = new Image(); i.src = u; return i; }, props = load(propsUrl), folk = load(folkUrl), mask = load(maskUrl);
-export let ready = false; export const cost = { looks: 0, load: 0 };
+export let ready = false; export const cost = { looks: 0, load: 0, dyed: 0 };
 { const t0 = performance.now(); void Promise.all([props, folk, mask].map(i => i.decode())).then(() => { ready = true; cost.load = performance.now() - t0; }); }
 let light: Uint8ClampedArray | null = null, parts: Uint8ClampedArray | null = null;
 const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; return m.slice(0, 3).map(Number); } if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
@@ -49,24 +49,32 @@ const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; ret
    it rests they are made again, a few a frame. */
 interface Slot { el: HTMLCanvasElement; q: number; ax: number; ay: number; used: number }
 const MOST = 1600, A_FRAME = 12; let tmp: HTMLCanvasElement | null = null, tg: CanvasRenderingContext2D | null = null;
-let want = 0, rest = 0, spare = 0, frame = 0, bytes = 0; const slots = new Map<string, Slot>(), T = { a: 1, e: 0, f: 0 };
+let run = false, want = 0, rest = 0, spare = 0, frame = 0, bytes = 0; const slots = new Map<string, Slot>(), T = { a: 1, e: 0, f: 0 };
 export const cacheMB = () => bytes / 1e6;
 /** Once a frame, before any picture: the transform the map is drawn with. */
-export function begin(c: Ctx) { const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; } rest = Math.abs(m.a - want) < 1e-6 ? rest + 1 : 0; want = m.a; spare = A_FRAME; frame++;
+export function begin(c: Ctx) { if (run) return; const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; } rest = Math.abs(m.a - want) < 1e-6 ? rest + 1 : 0; want = m.a; spare = A_FRAME; frame++;
   if (slots.size > MOST) for (const [k, v] of slots) if (v.used < frame - 600) { bytes -= v.el.width * v.el.height * 4; slots.delete(k); } }
-function tint(q: number[], l: Look) { const g = tg!; g.clearRect(0, 0, 256, 256);
+/** A person's picture in their own colours, at the atlas's size: made once for each look, so a new scale only copies it. */
+const dyed = new Map<string, HTMLCanvasElement>();
+function tint(key: string, q: number[], l: Look): HTMLCanvasElement { let el = dyed.get(key); if (el) return el;
   if (!light) { const e = document.createElement('canvas'); e.width = folk.naturalWidth; e.height = folk.naturalHeight; const k = e.getContext('2d', { willReadFrequently: true })!; k.drawImage(folk, 0, 0); light = k.getImageData(0, 0, e.width, e.height).data; k.clearRect(0, 0, e.width, e.height); k.drawImage(mask, 0, 0); parts = k.getImageData(0, 0, e.width, e.height).data; }
-  const w = q[2], h = q[3], W = folk.naturalWidth, out = g.createImageData(w, h), o = out.data, L = light, M = parts!, [J, K, H, R] = [l.jacket, l.skin, l.hair, l.rest].map(rgb), B = rgb('#c79a63');
+  el = document.createElement('canvas'); const w = el.width = q[2], h = el.height = q[3], g = el.getContext('2d')!, W = folk.naturalWidth, out = g.createImageData(w, h), o = out.data, L = light, M = parts!, [J, K, H, R] = [l.jacket, l.skin, l.hair, l.rest].map(rgb), B = rgb('#c79a63');
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((q[5] + y) * W + q[4] + x) * 4, n = (y * w + x) * 4, a = L[i + 3]; if (!a) continue; let r = M[i] / 255, e = M[i + 1] / 255; const b = M[i + 2] / 255, both = Math.min(r, e); r -= both; e -= both; const z = Math.max(0, 1 - r - e - b - both);
     for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * (J[c] * r + K[c] * e + H[c] * b + R[c] * z + B[c] * both) / 255; o[n + 3] = a; }
-  g.putImageData(out, 0, 0); }
-function make(key: string, q: number[], flip: boolean, k: number, look: Look | null | undefined, old?: Slot): Slot { const u = want * TS / A.px * k, el = old?.el || document.createElement('canvas'); bytes -= old ? el.width * el.height * 4 : 0; el.width = Math.ceil(q[2] * u) + 2; el.height = Math.ceil(q[3] * u) + 2; bytes += el.width * el.height * 4;
-  if (look) tint(q, look); const g = el.getContext('2d')!, src = look ? tmp! : props; g.imageSmoothingQuality = 'high'; g.translate(1 + (flip ? q[2] * u : 0), 1); if (flip) g.scale(-1, 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
+  g.putImageData(out, 0, 0); dyed.set(key, el); bytes += w * h * 4; cost.dyed++; return el; }
+function make(key: string, q: number[], flip: boolean, k: number, look: Look | null | undefined, old?: Slot): Slot { const u = want * TS / A.px * k, el = old?.el || document.createElement('canvas'), w = Math.ceil(q[2] * u) + 2, h = Math.ceil(q[3] * u) + 2; bytes -= old ? el.width * el.height * 4 : 0;
+  const g = el.getContext('2d')!; if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); } bytes += w * h * 4;
+  const src = look ? tint(name0(key), q, look) : props; g.imageSmoothingQuality = 'high'; g.setTransform(flip ? -1 : 1, 0, 0, 1, 1 + (flip ? q[2] * u : 0), 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
   const r = { el, q: want, ax: 1 + (flip ? q[2] - q[0] : q[0]) * u, ay: 1 + q[1] * u, used: frame }; slots.set(key, r); cost.looks++; return r; }
+const name0 = (key: string) => key.replace(/[<>][\d.]+/, '|'); // the same picture mirrored or at another size is dyed once
+/* A run of pictures is set down in canvas px. `pics` opens a run and `done` ends it; between them nothing else may draw. Outside a run each picture
+   sets the transform and puts it back, which costs a tenth of a millisecond for sixty of them. */
+export function pics(c: Ctx) { run = true; c.setTransform(1, 0, 0, 1, 0, 0); }
+export function done(c: Ctx) { run = false; c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
 /** One picture, its foot at (x, y) in tiles. */
 export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest : ''); let r = slots.get(key);
   if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, flip, k, look, r); r.used = frame;
-  c.setTransform(1, 0, 0, 1, 0, 0); const X = x * TS * T.a + T.e, Y = y * TS * T.a + T.f; if (r.q === want) c.drawImage(r.el, Math.round(X - r.ax), Math.round(Y - r.ay)); else { const z = want / r.q; c.imageSmoothingEnabled = false; c.drawImage(r.el, X - r.ax * z, Y - r.ay * z, r.el.width * z, r.el.height * z); c.imageSmoothingEnabled = true; } c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
+  if (!run) c.setTransform(1, 0, 0, 1, 0, 0); const X = x * TS * T.a + T.e, Y = y * TS * T.a + T.f; if (r.q === want) c.drawImage(r.el, Math.round(X - r.ax), Math.round(Y - r.ay)); else { const z = want / r.q; c.imageSmoothingEnabled = false; c.drawImage(r.el, X - r.ax * z, Y - r.ay * z, r.el.width * z, r.el.height * z); c.imageSmoothingEnabled = true; } if (!run) c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
 /** Draws into another canvas (a building's standing picture) at the map's scale: what `f` sets down lands on the same pixels as on the map. */
 export function into(c: Ctx, f: () => void) { const m = c.getTransform(), k = { ...T }, b = spare; if (!tmp || Math.abs(m.a - want) > 1e-6) begin(c); T.a = m.a; T.e = m.e; T.f = m.f; spare = 1e9; rest = Math.max(rest, 6); f(); spare = b; Object.assign(T, k); }
 /** How far a picture reaches from its foot (tiles): left, up, right, down. */

@@ -19,7 +19,7 @@ import { setBake, setCrowd } from '../ui/world.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { E, INES, N, S, W, actor, begin, cacheMB, cost, into, looks, pic, pictureOf, reach, ready, step, townLook } from './folk.ts';
+import { E, INES, N, S, W, actor, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, reach, ready, step, townLook } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 const Q = new URLSearchParams(location.search), num = (k: string, d: number) => +(Q.get(k) ?? d);
@@ -184,5 +184,5 @@ if (Q.has('all')) { const G: [string, number, number][] = []; for (let i = 0; i 
   setCrowd((c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);
     for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y);
       if (k >= 0) for (let i = 0; i < Math.min(6, s.st[k].agents); i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 2.4 + (i % 3) * .8, r.y + r.h - 1.2 + ((i / 3) | 0) * .7); }
-    for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y); }); }
+    for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y); done(c); }); }
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });

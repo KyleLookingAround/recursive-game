@@ -10,7 +10,11 @@ Usage:  python3 tools/frames.py old.html                       dist/index.html a
 
 Make old.html with `npm run build` on the base commit and a copy of dist/index.html (one self-contained page). Prints the
 median, the mean and the 95th percentile of a whole frame, bench closed, and how far the middle half of the turns spread.
-The bar for a change of looks is +10%, on the median and on the slowest 5%.
+The bar for a change of looks is +10%, on the median and on the slowest 5%. On a machine that is doing other work, read
+the quiet half: the same figures over the half of the turns in which both pages ran fastest.
+
+Both pages load a save made by this tree's rules. An old page from before a change to the save starts a new game instead,
+and draws almost nothing: build the old page from a commit whose saves this tree still loads, or merge it in first.
 
 Covers: src/ui/** (what a frame costs)
 """
@@ -67,6 +71,9 @@ async def main():
             out = []
             for n, f in (('median', lambda v: at(v, .5)), ('mean', lambda v: sum(v) / len(v)), ('slowest 5%', lambda v: at(v, .95))):
                 D = sorted(f(y) / f(x) - 1 for x, y in zip(r[0], r[k])); out.append(f"{n} {f(A[0]):5.1f} -> {f(A[k]):5.1f} {100 * (f(A[k]) / f(A[0]) - 1):+4.0f}% (turns {100 * D[len(D) // 4]:+.0f}..{100 * D[len(D) * 3 // 4]:+.0f})")
+            # the quiet half: the turns in which the old page ran fastest, when least else was running on the machine
+            calm = sorted(range(len(r[0])), key=lambda i: at(r[0][i], .5) + at(r[k][i], .5))[:max(1, len(r[0]) // 2)]; q = lambda j, f: sum(f(r[j][i]) for i in calm) / len(calm)
+            out.append('quiet half: median %+.0f%%, slowest 5%% %+.0f%%' % tuple(100 * (q(k, f) / q(0, f) - 1) for f in (lambda v: at(v, .5), lambda v: at(v, .95))))
             print(f"{m:>4} min {move:4} {os.path.basename(pages[k])[:24]:24} " + '   '.join(out), flush=True)
 
 if __name__ == '__main__':
