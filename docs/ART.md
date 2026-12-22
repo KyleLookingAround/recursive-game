@@ -11,7 +11,7 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 3. **You know a room before you read its name.** Each has its own floor and furniture. A training room's floor is inlaid with what it teaches.
 4. **Still things stay quiet.** Furniture is low in contrast and never moves. What moves, or reads as a number, is live and brighter.
 5. **A shortage is red, at its cause and at the rooms it costs.** See below.
-6. **Size means something** (milestone 2, below).
+6. **Size means something** (the campus, below).
 
 ## Palette by role
 
@@ -99,37 +99,35 @@ JetBrains Mono for the lab's voice (names, numbers, notes), lowercase; Inter for
 - Don't touch the bench cards, their frame or their tells, the HUD's layout or its words.
 - Don't copy another game's look. No trains or tracks inside the lab.
 
-## Milestone 2: room sizes and shapes (planned)
+## The campus
 
-Waits for the graduation camera and the chips leaving the lab (founder review `2026-12-21-2110`). Tried on this pass and it worked at 12, 90 and 200 minutes; what was learned is below.
+The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `content/rooms.json` holds each room's plot in tiles; `BUILDINGS` in `layout.ts` says which rooms share a building and where its hallway runs. The rules never read any of it.
 
-**What size means.** A room is as wide as what stands in it.
-
-| Row (y) | Plots: x, width in tiles |
+| Building | Rooms |
 |---|---|
-| 0 | power 0, 5 · servers 5, 7 · break 12, 5 |
-| 5 | office 0, 4.8 · Mazes 4.8, 7.2 · Sorting 12, 6 |
-| 10 | grading 0, 6.6 · hall 6.6, 6.3 · Arithmetic 12.9, 5.1 |
-| 15 | Block towers 0, 5.5 · (hall) · Circuits 12.9, 5.1 |
-| 20 | Protein folding 0, 6.8 · Drawing 6.8, 5.2 · GPU kernels 12, 6 |
-| 25 | data 0, 6.8 · lounge 6.8, 5.2 · cooling 12, 6 |
-| 30 | Code repair 0, 5.6 · Abstraction 5.6, 6.4 · free 12, 6 (the next room) |
-
-Mazes, the model's first home, is the widest training room. Rooms whose task is written on a board (Arithmetic, Circuits) are the narrowest. The grading office is wider than the training rooms beside it. Your office is small: the work is out there.
+| First house | your office, Mazes, grading, break room |
+| East house | Sorting, server room |
+| Machine hall | on its own, an octagon, on the west half of the green |
+| Training block | Arithmetic, Block towers, Circuits, Protein folding, Drawing, GPU kernels |
+| West wing | Code repair, Abstraction; ground kept for the red team and interpretability |
+| Games wing | Games; ground kept for Translation, Robot hand, Lab science |
+| Their own function | power, cooling, library (data), lounge, evals (over the road) |
 
 **Rules.**
 
-- **Same place, new size.** Rooms keep their neighbours and their order in the row, so a player still finds Circuits where it was.
-- **Size never changes in play.** Width says what kind of room it is, not how well it is doing.
-- **One move.** Games' plot and the whole of Act IV's row are in the plan from the start, so plots, camera and goldens change once. Fix the row at 30 and one below it with Games on `main`; the table's last line is only the trial's.
-- Rows stay 5 tiles apart: 4 of room, 1 of corridor.
-- One wall line at 12 tiles in the first two rows, so the early lab fills a phone and the camera zooms out once. `openSpan` must then test "past 12", not "near the east corridor": the narrower break room ends at 17.
-- Smallest widths: 5.1 for a training room (five desks clear of the robots' corner), 6.2 for the server room (eight racks), 4.8 otherwise. At the home view's 0.86 scale 4.8 tiles is 91 px wide and 4 tiles is 76 px tall; the farthest zoom out (0.55) leaves 58 by 48. Every tap target stays 44 px or more; add a check.
-- Plots stay rectangles, so taps, doors, paths and the camera don't change (`docs/ideas/MAP.md`, rule 2). Shapes are drawn inside them, in `outline()` in `theme.ts`, which the floor, walls, night shade, building site and bare plot already share.
-- **Shapes:** rooms for people get rounded corners (office, break room, lounge); the machine hall is an octagon; rooms for work stay square. Never cut a corner that a wall screen needs. A name moves in past a cut corner.
-- A gap of 0.7 to 2 tiles in a row can hold a planter and a bench. This goes last, and may be cut: the octagon and the rounded people rooms are enough shape.
-- **Every graduation plot fits the free window with the bench open.** The plots that hang on rooms follow them (`SUB_AT`, `CI_AT`, `PUZ_AT`, `kernels`); the server room, the widest, is 7 by 4. Add a check that steps through every kind with the bench open, and re-take round 9's graduation shots.
-- Goldens refreshed once, in the same change. The sims must not move: plots are not in the rules.
+- **A room never moves or changes size.** Ground for rooms to come is in `RESERVED` (`src/data/rooms.ts`); nothing is drawn there until a room opens. Only the next room is pegged out.
+- **Size means something.** A room is as big as what stands in it: Mazes and Protein folding are the largest training rooms, the ones whose task is written on a board the smallest, and the Machine hall is the grandest.
+- **The green stays green.** Nothing is ever built on the lawn beside the Machine hall. The picnic table, the pond, the coffee cart and the kickabout court are on it.
+- **The home view is one column** (`HOME` in `layout.ts`), as wide as a phone shows with names readable. A room is whole in it, walls and all, or wholly outside. It starts on the first house and widens once, when something opens beside it.
+- **Paths curve** (`walks.ts`): one network of hallways and paths, which people, carts and data all walk. Don't draw a route of your own.
+- **Corners by act:** act I square, act II one cut, act III two, act IV rounded. Rooms for people are rounded. The north-east corner is always square, for the mark that floats there.
+- Buildings step in and out with their rooms and stand off each other's lines. Don't line them up in a grid, and don't tilt one: wall screens must read.
+
+**Staff outdoors** (`outdoors.ts`). People go to a seat on the grounds (`PLACES` in `gardens.ts`) only for a reason the game already has: nothing left to judge, a room held up by a shortage, racks that need nobody, a full archive, tiredness, or lunch by the lab's clock. They come in for work and for rain. At most nine are out. An idle lab looks relaxed and a busy one has an empty lawn; keep it that way.
+
+**Getting about.** With the bench closed, Fit from home shows the whole campus, each building's name on a plate on clear ground beside it; a tap flies there. With the bench open it pages down the home column, then to each room outside it. The edge badge leads to whatever is waiting off the screen, or to where a shortage is mended.
+
+Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus_views` and `outdoors` in `ui_check.py`.
 
 After it, in order: the data halls and the yard in the same walls and floors, then the sheets' type and spacing.
 
@@ -137,4 +135,4 @@ After it, in order: the data halls and the yard in the same walls and floors, th
 
 `tools/looks.py`: `shoot <tag>` renders fixed looks from seeded saves, with a lab short of compute and out of data, by day and at night; `sheet <before> <after>` puts two builds side by side; `strip` and `stack` make phone-width sheets; `pair` writes one pair as a small PNG for the log.
 
-`tools/frames.py`: frame time against an old build in alternating pairs. A change of looks may cost 10% at most, on the median and the mean, on the 90 and 240 minute saves. What keeps it there: everything that only buying changes (`drawFittings`, with its counts in `fitKey`) is part of one standing picture of the building, made again when a count or the scale changes (`drawBackdrop` in `still.ts`). A pan only moves the picture and a pinch stretches it. `--move pan,zoom` times both: at milestone 1 they cost what the old look did, and room sizes must keep that. Put new furniture there, not in `drawRoom`.
+`tools/frames.py`: frame time against an old build in alternating pairs. A change of looks may cost 10% at most, on the median and the mean, on the 90 and 240 minute saves. What keeps it there: everything that only buying changes (`drawFittings`, with its counts in `fitKey`) is part of one standing picture of the building, made again when a count or the scale changes (`drawBackdrop` in `still.ts`). A pan only moves the picture and a pinch stretches it. `--move pan,zoom` times both: `side` drags across the campus. Put new furniture there, not in `drawRoom`.

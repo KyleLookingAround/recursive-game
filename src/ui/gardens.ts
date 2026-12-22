@@ -1,5 +1,6 @@
 // The campus's grounds, painted into one still picture: the lawn, the paths people use, the trees, the places to sit, and
 // the ground being made ready for what opens next. Nothing here moves (docs/ART.md); who sits there is people.ts's.
+import { RESERVED } from '../data/rooms.ts';
 import { NS, OPEN_AFTER } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -58,6 +59,7 @@ let trees: Tree[] | null = null;
 function forest(): Tree[] {
   const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.5, -3, 20, 2.6], [-19, -5, 60, 3], [-3.6, 35, 23.5, 13.6], [-19, 48, 60, 3], [19.8, 23, 5, 7.5], [24, 22.4, 9, 6], [-9, 40, 6, 5], [1.5, 32, 11, 4]];
   for (const p of PLACES) keep.push([p.x - 2.7, p.y - 1.6, 5.4, 4]);
+  for (const id in RESERVED) { const q = RESERVED[id]; keep.push([q.x, q.y, q.w, q.h]); }
   for (let i = 0; i < 1500 && out.length < 170; i++) { const x = GROUNDS.x0 + hash(i * 3 + 9000) * (GROUNDS.x1 - GROUNDS.x0), y = GROUNDS.y0 + hash(i * 3 + 9001) * (GROUNDS.y1 - GROUNDS.y0), r = .4 + .55 * hash(i * 3 + 9002) ** 2;
     if (keep.some(k => x > k[0] - r && x < k[0] + k[2] + r && y > k[1] - r && y < k[1] + k[3] + r) || walks.some(w => Math.hypot(w[0] - x, w[1] - y) < r + .75) || out.some(t => Math.hypot(t.x - x, t.y - y) < (t.r + r) * 1.25)) continue;
     let on = ''; for (const id in LAY) { const q = LAY[id]; if (x > q.x - .6 - r && x < q.x + q.w + .6 + r && y > q.y - .6 - r && y < q.y + q.h + .8 + r) on = id; }

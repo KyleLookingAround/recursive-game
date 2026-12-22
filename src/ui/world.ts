@@ -59,7 +59,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
   // a solar field appears with the generators
-  const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(20.6+(i%2)*1.1)*TS,py=(23.6+((i/2)|0)*1.2)*TS;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
+  const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21.8+(i%2)*1.1)*TS,py=(23.6+((i/2)|0)*1.2)*TS;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
   // delivery trucks bring new hardware
   trucks.forEach(t=>{t.x+=t.v*dt;if(t.stop>0&&Math.abs(t.x-GATE_X*TS)<6){if(t.gen){startRefit(t.gen);t.gen=0;}t.v=0;t.stop-=dt;if(t.stop<=0){t.v=70;pop(GATE_X,-2.6,t.what,OR2);}}
     const x=t.x,y=ry-TS*.45;c.fillStyle=COL.panel;c.fillRect(x-16,y,26,12);c.fillStyle=t.col;c.fillRect(x+10,y+2,8,10);c.fillStyle=COL.slate;c.fillRect(x+15,y+3,3,4);c.fillStyle=COL.ink;c.beginPath();c.arc(x-10,y+12,2.4,0,7);c.arc(x+12,y+12,2.4,0,7);c.fill();

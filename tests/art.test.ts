@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { FACILITIES, ROOM_DEFS } from '../src/data/rooms.ts';
+import { FACILITIES, RESERVED, ROOM_DEFS } from '../src/data/rooms.ts';
 
 const read = (p: string) => readFileSync(fileURLToPath(new URL('../' + p, import.meta.url)), 'utf8');
 const COL: Record<string, string> = Object.fromEntries([...read('src/ui/colours.ts').matchAll(/(\w+):'(#[0-9a-f]{3,6})'/gi)].map(m => [m[1], m[2]]));
@@ -46,6 +46,10 @@ test('a room is wholly in the home view, walls and all, or wholly out of it', ()
   let home = 0; for (const { id, p } of PLOTS) { const m = .55, over = p.x < HOME.x1 && p.x + p.w > HOME.x0 && p.y < HOME.y1 && p.y + p.h > HOME.y0; if (!over) continue; home++;
     assert.ok(p.x - m >= HOME.x0 - .2 && p.x + p.w + m <= HOME.x1 + .01 && p.y + p.h <= HOME.y1, id + ' is cut by the edge of the home view'); }
   assert.ok(home >= 13, 'the home view holds ' + home + ' rooms');
+});
+test('the ground kept for rooms to come is clear', () => {
+  const all = [...PLOTS.map(q => ({ id: q.id, p: q.p as { x: number; y: number; w: number; h: number } })), ...Object.entries(RESERVED).map(([id, p]) => ({ id, p }))];
+  for (const [id, r] of Object.entries(RESERVED)) for (const q of all) if (q.id !== id) assert.ok(q.p.x + q.p.w <= r.x + 1e-9 || q.p.x >= r.x + r.w - 1e-9 || q.p.y + q.p.h <= r.y + 1e-9 || q.p.y >= r.y + r.h - 1e-9, q.id + ' stands on the ground kept for ' + id);
 });
 test('rooms differ in size by what they do', () => {
   const T = PLOTS.filter(q => q.training).map(q => q.p), area = T.map(p => p.w * p.h), w = T.map(p => p.w); assert.ok(Math.max(...area) / Math.min(...area) >= 1.6 && Math.max(...w) / Math.min(...w) >= 1.4, 'the widest and the smallest training room differ clearly');

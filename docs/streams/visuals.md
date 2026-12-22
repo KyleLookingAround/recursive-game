@@ -837,7 +837,7 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
 
 Wall screens stay lit at night. Desks keep clear of the robots' corner. The second building has the lab's walls and floor. Guards: `tests/art.test.ts` (contrast of text, floors and shirts; no page text under 9.5 px), `tests/supply.test.ts` (cause and cost of a shortage), `ui standing` in `ui_check.py` (the picture is reused at rest and made again when something is bought), `tools/frames.py` (not in the build: run it on a change of looks).
 
-Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after the graduation camera and the chips; then the data halls and the yard in the same materials; then the sheets' type and spacing.
+Next, in order: milestone 2 (done: the campus, below); then the data halls and the yard in the same materials; then the sheets' type and spacing.
 
 ## Round 9b's fixes (21 Dec 2026)
 
@@ -857,3 +857,8 @@ Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after 
   8 px above the open bench (`setBenchCover` in `main.ts`). `chip_slots` in `tests/ui_check.py` fails if a chip
   overlaps a room, a plot, a graduated building, the road or the evals building at any camera, Fit page or bench state
   on the fresh, 12, 90, 190 and 240 minute saves, or if a chip's state moves a box. Shots: `docs/playtests/img/briefJ-*.png`.
+
+## The campus (22 Dec 2026)
+
+- `layout.ts` (`BUILDINGS`, `HOME`), `walks.ts` (one network, shortest way), `gardens.ts` (grounds, places, trees), `outdoors.ts` (staff on the lawn). `shell.ts` draws a building from its parts; `still.ts` keeps the ground and each building as its own picture, and makes those out of view ahead of time.
+- The camera (`world.ts`): the home column `V` and everything `VA`; `lookNow`/`lookAt` (looks wait their turn), `far` (Fit's pages outside the column with the bench open), `over` (the whole campus), `pinOut` (a shortage mended outside the column gets the edge badge).

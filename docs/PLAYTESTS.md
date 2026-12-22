@@ -578,3 +578,13 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 ### The owner's phone: the map jumped at the end of a pinch (22 Dec 2026)
 
 "zooming jumps to the finger last on screen. it's annoying". When one finger of a pinch lifted, the other went on as a drag measured from where the first finger had gone down, so the map jumped by up to 281 px. Now the finger left starts a new drag from where it is, has to travel 14 px before it pans, and opens no room when it lifts (`endPtr`, `startPinch` in `world.ts`). `pinch_lift` in `tests/ui_check.py` pinches out and in with either finger lifting first; on the old code it fails nine ways. Its first version sent its touches to the box round the map and passed on the broken code: run a new check against the old code before trusting it.
+
+### The campus (22 Dec 2026)
+
+The owner, on the early lab: "it needs the room shapes and sizes and stuff changing"; then "maybe more of a campus?" and "more greenspace, places for staff to hang out". Shots: `docs/playtests/img/look-m2-green.png`, `look-m2-whole.png`; the plans `campus-a-green.png` (chosen) and `campus-b-avenue.png`.
+
+- **Looks queue.** Two plots opening together sent the camera to the far east and at once to the far west. One look now ends before the next starts.
+- **A plot far down the campus** can't share a phone's window with a built room while the bench is open. The view stays on the lab and the edge badge leads there.
+- **Carts merging** from two paths closed up nose to tail. They now keep their gap in the road left to go.
+- **Rain** is counted on roofs and lawn together, since the home view shows both.
+
