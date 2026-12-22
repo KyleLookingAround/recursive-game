@@ -31,7 +31,6 @@ export const KNOBS: Record<string, Patch> = {
   genMW: res('genMW', 30, 'energy per generator, MW'),
   mainsL: res('mainsL', 18, 'mains water, L/s'),
   chillerL: res('chillerL', 20, 'water per chiller, L/s'),
-  anchorK: { find: /\(0\.25 \* G\.synthRuns/, to: v => `(${v} * G.synthRuns`, help: 'real data needed per synthetic run (collapse anchor)', def: 0.25 },
   dBuffer: res('storeSec', 600, 'data storage, in seconds of supply'),
   // new-room catch-up: a room behind the leader trains ×(1 + v·log10(leader/T)); 0 = today
   catchup: { find: /D\.g = \(x\.auto >= 2 \? 3 : 1\)/, to: v => `D.g = (1 + ${v} * Math.max(0, Math.max(...s.st.filter(y => y.built).map(y => y.T.add(1).log10())) - x.T.add(1).log10())) * (x.auto >= 2 ? 3 : 1)`, help: 'catch-up for rooms behind the leader (0 = today)', def: 0 },

@@ -54,11 +54,9 @@ export type TriggerLeaf =
   | { on: 'passRate'; gt?: number }
   | { on: 'shortage'; res: 'power' | 'water' | 'data' }
   | { on: 'crawlers'; gte?: number }
-  | { on: 'collapse'; gt?: number }
   | { on: 'generators'; gte?: number }
   | { on: 'chillers'; gte?: number }
   | { on: 'fullComputeNoChiller'; gte?: number }
-  | { on: 'loopNoCollapse'; gte?: number }
   | { on: 'heldOutLeak'; gte?: number }
   | { on: 'heldOutRefreshed'; gte?: number }
   | { on: 'interpStudies'; gte?: number }

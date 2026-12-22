@@ -140,7 +140,7 @@ function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('sh
    toast has gone, so "Install a chiller in the cooling plant" never points under the bench (Round 6 finding 1). It
    takes hold after the toast's own time and lets go a few seconds after the shortage ends, so a flicker never jerks
    the camera. The fit button's pages (below) win over it: the player asked to see the rest. */
-const SHORT_ROOM: Record<string, string>={data:'data',collapse:'data',energy:'power',water:'cooling',compute:'servers',judge:'grading'};
+const SHORT_ROOM: Record<string, string>={data:'data',energy:'power',water:'cooling',compute:'servers',judge:'grading'};
 let pinKind: string | null=null,pinAge=0,pinGone=0;
 /** Seconds a shortage lasts before the camera keeps its room in view (about a hint toast's time). */
 const PIN_AFTER=4;

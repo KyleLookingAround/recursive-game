@@ -230,7 +230,6 @@ Round 4 asks for a few milestones with a toast and a note. The first ten are mil
 | a.fooled | Fooled | end a run "fooled" | ending |
 | a.noaudit | Spotless | reach the Machine with no audit | run |
 | a.dry | Dry lab | 30 minutes at full compute with no chiller | run |
-| a.anchor | Anchored | a Loop room with no collapse for an hour | Act IV |
 | a.alexnet, a.gpt3, a.frontier | Epoch milestones | compute counter passes each | Acts II to V |
 | a.arc | Abstraction | Abstraction room reaches ARC-AGI-2 tasks | Act IV+ |
 | a.u2, a.u5, a.u10 | Many worlds | universes 2, 5, 10 | layer 1 |

@@ -15,10 +15,9 @@ type Patch = [RegExp, string];
 /** Every patch must match exactly once, so a change of the rules stops the tool instead of measuring nothing. */
 export const OFF: Record<string, Patch[]> = {
   none: [],
-  pressure: [[/D\.fair = D\.S \/ \(D\.S \+ D\.pressure\); D\.f/, 'D.pressure = 0; D.fair = D.S / (D.S + D.pressure); D.f']], // no cheating at all (collapse can still add to nothing)
+  pressure: [[/D\.fair = D\.S \/ \(D\.S \+ D\.pressure\); D\.f/, 'D.pressure = 0; D.fair = D.S / (D.S + D.pressure); D.f']], // no cheating at all
   mess: [[/bite: 0\.7 \}/, 'bite: 0 }'], [/mess: 1, over/, 'mess: 0, over']],
   clean: [[/G\.clean = Math\.min/, 'G.clean = 0 * Math.min']],
-  collapse: [[/G\.collapse = s\.machine \? 0 :/, 'G.collapse = 1 ? 0 :']],
   data: [[/G\.dataEff = /, 'G.dataEff = 1 ? 1 : ']],
   power: [[/G\.powerEff = G\.eDemand > 0/, 'G.powerEff = 0 > 1']],
   water: [[/G\.coolEff = G\.wDemand > 0/, 'G.coolEff = 0 > 1']],

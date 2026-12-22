@@ -195,7 +195,7 @@ Checked in the sims before each piece is built, and again before it ships:
 
 The growing need, in two parts.
 
-1. **Before the Machine: experience.** The lab has read everything there is. Robots bring back what isn't written down. It feeds the data gauge you already have, and it is real, so it holds off model collapse. No new resource.
+1. **Before the Machine: experience.** The lab has read everything there is. Robots bring back what isn't written down. It feeds the data gauge you already have, and it is real. No new resource.
 2. **After the Machine: its projects.** The eras you already have, each needing far more hands: chip fabs, the collectors round the sun, probes, the shells. A project is built by robots, not bought by a tap. The crowd grows from a dozen to a number with a letter after it. Then they leave from the railway and, later, the sky, because the campus can't hold them.
 
 You can leave any order unfilled. Nothing is lost, and the project simply waits. The orders pull and the dial decides, so there is no "accept" button.

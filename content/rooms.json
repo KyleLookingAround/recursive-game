@@ -58,7 +58,7 @@
      "grad": {"kind": "studio",
               "what": "a synthetic data studio",
               "where": "a studio by the data archive",
-              "gives": "every room needs 30% less real data, but collapse needs 50% more real data to hold off",
+              "gives": "every room needs 30% less real data",
               "say": "Drawing graduated: a studio stands under the data archive."}},
     {"id": "kernel", "since": "R0", "task": "kernel", "screen": "kernel", "leak": 0.8, "maths": true,
      "plot": {"x": 12, "y": 20, "w": 6, "h": 4},

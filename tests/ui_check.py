@@ -1465,16 +1465,17 @@ async def grad_row(browser, saves):
         if rule['ready']: out.append(f'grad: room {k} is already ready on the 200 minute save; nothing to test')
         if not row['dis'] or not row['why'] or rule['why'].lower() not in row['d'].lower():
             out.append(f"grad: the row does not say why it can't graduate ({row['d']!r}, rules: {rule['why']!r})")
-        # full depth but not calm yet (raising its level may bring an era sheet: put it away first), then calm
-        await p.ev("()=>closeSheet()"); await p.ev(f"()=>__gradReady({k},false)"); await p.step(30)
+        # full depth but another room went first (raising its level may bring an era sheet: put it away first), then free to go
+        other = await p.ev(f"()=>__g().s.st.findIndex((x,i)=>x.built&&i!=={k})")
+        await p.ev("()=>closeSheet()"); await p.ev(f"()=>{{__gradReady({k});__g().s.grad[{other}]=1}}"); await p.step(30)
         for _ in range(4):
             await p.ev("()=>{const b=document.getElementById('mOk');b?b.click():closeSheet()}"); await p.step(10)
         await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
         row, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
-        if 'collapsed' not in rule['why'] or rule['why'].lower() not in row['d'].lower() or not row['dis']:
-            out.append(f"grad: a room short of calm minutes does not say so ({row['d']!r}, rules: {rule['why']!r})")
+        if 'only one room' not in rule['why'] or rule['why'].lower() not in row['d'].lower() or not row['dis']:
+            out.append(f"grad: a second room before the Machine does not say so ({row['d']!r}, rules: {rule['why']!r})")
         base = await p.ev(BOXES)
-        await p.ev(f"()=>__gradReady({k})"); await p.step(14)
+        await p.ev(f"()=>{{__g().s.grad[{other}]=0;__gradReady({k})}}"); await p.step(14)
         ready, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
         if not rule['can']: out.append(f"grad: the test hook did not make room {k} ready ({rule['why']})")
         if ready['dis'] or ready['why'] or rule['gives'].lower() not in ready['d'].lower() or '$' not in ready['c']:

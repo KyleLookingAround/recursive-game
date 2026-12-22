@@ -25,7 +25,7 @@ export const first = (s: State, u: string, k?: number): boolean => { const n = B
  *  its places are full. What always helps (a researcher, a better verifier, the Machine's own) always does. */
 const TIGHT = 0.9;
 export function helps(s: State, G: Derived, u: string, k?: number): boolean {
-  const judging = G.genTotal > G.J * TIGHT, compute = !s.racks || G.demand + (s.bots || 0) > G.compute * TIGHT, data = G.dNeed > G.dSupply || G.collapse > 0, power = G.eDemand > G.eSupply * TIGHT, water = G.wDemand > G.wSupply * TIGHT;
+  const judging = G.genTotal > G.J * TIGHT, compute = !s.racks || G.demand + (s.bots || 0) > G.compute * TIGHT, data = G.dNeed > G.dSupply, power = G.eDemand > G.eSupply * TIGHT, water = G.wDemand > G.wSupply * TIGHT;
   switch (u) {
     case 'agents': return !idle(G, u, k);
     case 'desks': return s.st[k!].res >= cap.res(s.st[k!]);

@@ -9,7 +9,7 @@ import * as L from '../src/sim/logic.ts';
 import { PROFILES, benchRound, graduateShop, shop } from '../src/sim/sim.ts';
 
 /** Each shortage kind's gauge beat, and the room whose plot answers it (if any). */
-const GAUGE: Record<string, string> = { data: 'data', energy: 'energy', water: 'water', compute: 'compute', judge: 'graders', slip: 'graders', collapse: 'data', leak: 'evals' };
+const GAUGE: Record<string, string> = { data: 'data', energy: 'energy', water: 'water', compute: 'compute', judge: 'graders', slip: 'graders', leak: 'evals' };
 const PLOT: Record<string, string> = { data: 'data', energy: 'power', water: 'cooling' };
 /** The shortage behind each beat that a shortage opens. */
 const SHORT: [string, (s: L.State, G: L.Derived) => boolean][] = [['data', L.dataShort], ['energy', (s, G) => G.powerEff < 1], ['water', (s, G) => G.coolEff < 1]];

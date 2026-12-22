@@ -63,11 +63,9 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `passRate` | `gt` | share of the cheats shown that were passed (after 10 shown) | `passRate(s)` |
 | `shortage` | `res` | a resource is short right now: `power` (`powerEff<1`), `water` (`coolEff<1`), `data` (stockpile empty) | `G.powerEff`, `G.coolEff` |
 | `crawlers` | `gte` | crawlers owned | `s.crawlers` |
-| `collapse` | `gt` | model collapse level | `G.collapse` |
 | `generators` | `gte` | generators owned | |
 | `chillers` | `gte` | chillers owned | |
 | `fullComputeNoChiller` | `gte` | minutes in a row at full compute with no chiller | |
-| `loopNoCollapse` | `gte` | minutes a looping room has run with anchor ≥ 1 | |
 | `heldOutLeak` | `gte` | held-out test sets at least half leaked (evals division, `EVALS.warn`) | `s.leak` |
 | `heldOutRefreshed` | `gte` | held-out test sets refreshed | `s.refreshes` |
 | `interpStudies` | `gte` | interpretability studies run | |

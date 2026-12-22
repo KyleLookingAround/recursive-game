@@ -21,7 +21,7 @@ export function gauges(s: State, G: L.Derived): Record<string, number> {
   const over = (a: number, b: number) => b > 0 ? a / b : 9, racks = s.racks + 1;
   return { judged: over(G.J, G.genTotal), compute: !s.rooms.servers ? 9 : over(G.agentCompute, G.demand + 1),
     power: s.rooms.servers ? over(G.eSupply, G.eDemand + L.RES.rackMW) : 9, water: s.rooms.servers ? over(G.wSupply, G.wDemand + L.RES.rackL) : 9,
-    data: Math.min(over(G.dSupply, G.dNeed), s.machine || !G.synthRuns ? 9 : G.anchor || 0) };
+    data: over(G.dSupply, G.dNeed) };
 }
 /** A shopper's taste, for the search for a better one (memosearch.ts): the level at which a gauge counts as short (1 for the
  *  manager), a weight on each buy's price when it picks the cheapest (1), the share of the
