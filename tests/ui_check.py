@@ -424,6 +424,28 @@ def calm(save):
     return json.dumps(o)
 
 
+CAMAT = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"
+
+
+async def stays(p, frames, where):
+    """With the bench open the view stays put while a card waits (founder, 22 Dec 2026): nothing the game does in these
+    frames moves the map, by a pixel or by scale."""
+    a = await p.ev(CAMAT); far = 0
+    for _ in range(frames // 15): await p.step(15); b = await p.ev(CAMAT); far = max(far, abs(b[0] - a[0]) * a[2], abs(b[1] - a[1]) * a[2], 300 * abs(b[2] - a[2]))
+    return [f'{where}: the view moved {far:.0f} px by itself with the bench open'] if far > 1 else []
+
+
+async def by_badge(p, rid, where):
+    """The edge badge points at rid, and a tap on it brings rid into view."""
+    for _ in range(20):
+        if await p.ev("()=>__edge()") in (rid, '!' + rid) and await p.ev(EDGE): break
+        await p.step(15)
+    e = await p.ev(EDGE)
+    if not e or await p.ev("()=>__edge()") not in (rid, '!' + rid): return [f'{where}: no edge badge for {rid} off the screen ({await p.ev("()=>__edge()")})']
+    await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(150)
+    return [] if await whole_in_view(p, rid) else [f'{where}: a tap on the edge badge does not bring {rid} into view']
+
+
 async def camera(browser, saves):
     problems = []
     # a new game: money makes plots appear; the camera must not rescale
@@ -434,19 +456,23 @@ async def camera(browser, saves):
     s1 = await p.ev("()=>__g().cam.s")
     if abs(s1 - s0) > 1e-6:
         problems.append(f'camera rescaled from {s0:.3f} to {s1:.3f} when money came in')
-    # something opening beside the first house (the server room, across the way) zooms out once, to the home column's whole width; after that plots never rescale it
+    # something opening beside the first house (the server room, across the way): the view stays put, the edge badge leads
+    # there, and the tap zooms out once, to the home column's whole width; after that plots never rescale it
     await p.ev("()=>{__g().s.rv.servers=true}")
-    await p.step(240)
+    problems += await stays(p, 240, 'the server room\'s plot opens')
+    problems += await by_badge(p, 'servers', 'the server room\'s plot, bench open')
     s2 = await p.ev("()=>__g().cam.s")
     if not s2 < s1 - 0.05:
         problems.append(f'camera did not zoom out ({s1:.3f} -> {s2:.3f}) when a plot opened beside the first house')
     await p.ev("()=>{const s=__g().s,N=s.c.constructor;s.c=new N(1e30);s.rv.build1=s.rv.data=s.rv.energy=s.rv.water=s.rv.break=true}")
-    await p.step(240)
+    await p.step(720)
     s3 = await p.ev("()=>__g().cam.s")
+    if await p.ev("()=>__look()"): problems.append('camera: the look a tap asked for never ends')
     if abs(s3 - s2) > 1e-6:
         problems.append(f'camera rescaled from {s2:.3f} to {s3:.3f} when plots appeared in the open width')
     await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e6)}")
-    # build the server room: once built it sits above the bench, and its hint toast stays off it
+    # build the server room, looked for by its gauge: once built it sits above the bench, and its hint toast stays off it
+    await p.ev("()=>lookRoom('servers')"); await p.step(90)
     await p.ev("()=>{openSite('servers')}")
     await p.step(2)
     await p.ev("()=>document.getElementById('siteBtn').click()")
@@ -463,8 +489,11 @@ async def camera(browser, saves):
         if overlap(t, room):
             problems.append('toast covers the server room it announces')
     await p.ctx.close()
-    # a late lab with the bench open: a room built at the bottom is brought up above the bench
+    # a late lab with the bench open: a room built at the bottom, reached by its badge, is up above the bench
     p = await open_page(browser, None, saves[90], True)
+    await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30)}"); await p.step(90)
+    problems += await stays(p, 300, 'the 90 minute lab, money for everything')
+    problems += await by_badge(p, 's5', 'the 90 minute lab')
     await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30);openSite('s5')}")
     await p.step(2)
     await p.ev("()=>document.getElementById('siteBtn').click()")
@@ -474,14 +503,16 @@ async def camera(browser, saves):
         problems.append(f'new room s5 {[round(v) for v in room]} is under the bench (visible lab {[round(v) for v in vis]})')
     problems += clear_of(room, await p.ev(OVERLAYS), 'new room s5')
     await p.ctx.close()
-    # the data archive's plot opens (about 18 minutes in) where the player can see it, bench open or closed; after a
-    # short look the camera goes back to the lab (Round 5b: it stayed on the plot, the only room in view)
+    # the data archive's plot opens (about 18 minutes in) where the player can see it with the bench closed; with it open
+    # the view stays put until they ask; after a short look the camera goes back to the lab (Round 5b: it stayed on the plot, the only room in view)
     for bench in (True, False):
         p = await open_page(browser, None, calm(saves[18]), bench)
+        where = f'data archive plot (bench {"open" if bench else "closed"})'
+        if bench: await p.step(120)
         await p.ev("()=>{const s=__g().s;s.rv.data=true;s.c=new s.c.constructor(5000)}")
+        if bench: problems += await stays(p, 300, where); await p.ev("()=>lookRoom('data')")
         await p.step(150)
         room, vis = await p.ev(ROOMRECT, PLOTS['data']), await p.ev(VISIBLE)
-        where = f'data archive plot (bench {"open" if bench else "closed"})'
         if not inside(room, vis):
             problems.append(f'{where} {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}')
         problems += clear_of(room, await p.ev(OVERLAYS), where)
@@ -489,38 +520,34 @@ async def camera(browser, saves):
         problems += await lab_in_view(p, f'{where}, after the look')
         await p.ctx.close()
     # the same plot when it opens because the lab has run out of data (the quicker opening's 12 minute lab), bench open: the
-    # camera shows it once, goes home, and while the shortage lasts a tap on its gauge brings it into view (the archive
-    # stands across the campus: a view that is always a bit off is worse than one tap); once it is built the camera goes home
-    p = await open_page(browser, None, calm(saves[12]), True)
-    await p.ev("()=>{const s=__g().s;s.data=0;s.c=s.c.mul(0).add(5000)}"); await p.step(200)
+    # view stays put, the edge badge points at it, and while the shortage lasts a tap on its gauge brings it into view;
+    # once it is built the camera goes home
+    p = await open_page(browser, None, calm(saves[12]), True); await p.step(120)
+    await p.ev("()=>{const s=__g().s;s.data=0;s.c=s.c.mul(0).add(5000)}"); problems += await stays(p, 210, 'out of data')
     if not await p.ev("()=>visibleRooms().some(v=>v.id==='data'&&v.site)"): problems.append('out of data: the archive\'s plot did not open (the check needs it)')
-    shown = False
-    for _ in range(20):
-        await p.step(60); shown = shown or await whole_in_view(p, 'data')
-    if not shown: problems.append('out of data: the archive\'s plot was never shown')
-    if await p.ev("()=>__look()"): problems.append(f'out of data: the camera is still on {await p.ev("()=>__look()")} after 24 s')
-    problems += await lab_in_view(p, 'out of data, after the look')
+    problems += await stays(p, 1200, 'out of data, 24 s on')
+    if not await p.ev("()=>__edge()"): problems.append('out of data: no edge badge is up')
+    problems += await lab_in_view(p, 'out of data')
     x, y = await p.ev("()=>{const r=document.getElementById('rD').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
     await p.page.touchscreen.tap(x, y); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(120)
     if not await whole_in_view(p, 'data'): problems.append('out of data: a tap on the data gauge does not bring the archive\'s plot into view')
     await p.ev("()=>{const s=__g().s;s.data=1e5;s.licenses=5;openSite('data');document.getElementById('siteBtn').click()}"); await p.step(900)
     problems += await lab_in_view(p, 'after the archive is built')
     await p.ctx.close()
-    # a hint toast about a room brings that room into view while it shows, then the camera goes back (Round 5b: the
-    # grading office sat under the bench while "Hire a grader" repeated)
+    # a hint toast about a room is a button: the view stays put while it shows, a tap brings the room into view, then the
+    # camera goes back (Round 5b: the grading office sat under the bench while "Hire a grader" repeated)
     p = await open_page(browser, None, calm(saves[12]), True)
     await p.ev("()=>__hint(\"Grading can't keep up: most runs go unchecked. Hire a grader ($20).\")")
     for _ in range(40):  # another hint may be up: wait for this one's turn
         if await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('Grading')}"): break
         await p.step(15)
-    await p.step(90)
+    problems += await stays(p, 90, 'a hint about the grading office')
+    t = await p.ev("()=>{const t=document.getElementById('toast');const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+    await p.page.touchscreen.tap(t[0] + t[2] / 2, t[1] + t[3] / 2); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(120)
     room, vis = await p.ev(ROOMRECT, PLOTS['grading']), await p.ev(VISIBLE)
     if not inside(room, vis):
-        problems.append(f'grading office {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]} while its toast shows')
-    t = await p.ev("()=>{const t=document.getElementById('toast');const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
-    if overlap(t, room):
-        problems.append('the toast covers the grading office it is about')
-    await p.step(400)
+        problems.append(f'grading office {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]} after its toast was tapped')
+    await p.step(720)
     problems += await lab_in_view(p, 'after the grading toast')
     await p.ctx.close()
     # the fit button with the bench open frames the lab's home band, wherever the player had panned
@@ -566,27 +593,20 @@ HUD_INK = r"""() => { const lc = document.getElementById('lc'), x = lc.getContex
 
 async def camera_mid(browser, saves):
     """Minutes 40 to 55 with the bench open (Round 6 finding 1: the same two rows from 31 to 60 min, while the hints
-    named rooms under the bench). A lasting shortage keeps its room in view after its toast; the fit button pages
+    named rooms under the bench). A lasting shortage leaves the view where it is and one tap on its gauge shows its room
+    (founder, 22 Dec 2026: the camera used to go there by itself); the fit button pages
     through every room and plot and comes back; a hint that names a room is a button that opens that room's sheet
     and brings it into view."""
     out = []
     p = await open_page(browser, None, saves[50], True)
     await p.ev("()=>{const s=__g().s;s.chillers=0}")  # the cooling plant overheats too (the round's 23 to 31 minutes)
-    shown = set()  # the cause of a shortage is shown once, and one tap reaches it until it is over (the coordinator, 22 Dec 2026)
-    for _ in range(60):  # past the shortage hints' toasts
-        await p.step(15); q = await p.ev("()=>__pin()")
-        if q and await whole_in_view(p, q): shown.add(q)
-    for _ in range(40):  # and past the look
-        if not await p.ev("()=>__look()"): break
-        await p.step(30); q = await p.ev("()=>__pin()")
-        if q and await whole_in_view(p, q): shown.add(q)
-    await p.step(120); pin = await p.ev("()=>__pin()")
+    await p.step(120); out += await stays(p, 1200, 'camera (50 min, a lasting shortage)')  # past the shortage hints' toasts
+    pin = await p.ev("()=>__pin()")
     if not pin:
-        out.append('camera (50 min, bench open): no lasting shortage is kept in view (the save has one: data or water)')
+        out.append('camera (50 min, bench open): no lasting shortage is named (the save has one: data or water)')
     else:
-        if pin not in shown: out.append(f'camera (50 min, bench open): the {pin} room of a lasting shortage was never shown')
         if not await whole_in_view(p, pin):
-            out += await lab_in_view(p, 'camera (50 min, bench open), after the look at the shortage')
+            out += await lab_in_view(p, 'camera (50 min, bench open), a lasting shortage')
             gauge = {'power': 'rE', 'cooling': 'rW', 'data': 'rD', 'servers': 'rC', 'grading': 'rJ'}[pin]
             x, y = await p.ev("(g)=>{const r=document.getElementById(g).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", gauge)
             await p.page.touchscreen.tap(x, y); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(120)
@@ -1050,6 +1070,12 @@ async def outdoors(browser, saves):
     out = []
     p = await open_page(browser, None, saves[90], False)
     roles = "()=>__outdoors().out.map(o=>o.role+' '+o.why)"
+    p = await open_page(browser, None, saves[50], False)  # the checks' clock starts at noon
+    await p.ev(SKY, 'clear'); await p.step(6000)
+    n, share = await p.ev("()=>[__outdoors().out.filter(o=>o.why==='lunch').length,__g().derive(__g().s).share]")
+    if share > .9: out.append(f'outdoors: the 50 minute lab judges {share:.0%} of its runs (the check needs one that falls behind)')
+    if n < 3: out.append(f'outdoors: {n} people at lunch on the lawn just after noon')
+    await p.ctx.close()
     await p.ev(SKY, 'clear'); await p.step(1500)
     if any(r == 'grader waiting' for r in await p.ev(roles)): out.append('outdoors: graders wait outside while runs go unjudged')
     await p.ev("()=>{__g().s.graders=15;__g().s.tier=6}"); await p.step(1800)
@@ -1070,12 +1096,6 @@ async def outdoors(browser, saves):
 async def standing_picture(browser, saves):
     """The building's still parts are one cached picture (src/ui/still.ts): it is copied, not drawn afresh, every
     frame, at rest and while the player pans or pinches, and it is made again at once when something bought changes it (never a stale lab)."""
-    p = await open_page(browser, None, saves[50], False)  # the checks' clock starts at noon
-    await p.ev(SKY, 'clear'); await p.step(6000)
-    n, share = await p.ev("()=>[__outdoors().out.filter(o=>o.why==='lunch').length,__g().derive(__g().s).share]")
-    if share > .9: out.append(f'outdoors: the 50 minute lab judges {share:.0%} of its runs (the check needs one that falls behind)')
-    if n < 3: out.append(f'outdoors: {n} people at lunch on the lawn just after noon')
-    await p.ctx.close()
     out = []
     p = await open_page(browser, None, saves[90], False)
     await p.step(600)  # past any look
