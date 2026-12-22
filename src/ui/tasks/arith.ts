@@ -19,7 +19,8 @@ export const arith = task({id:'arith',name:'Arithmetic',field:'maths',short:'eve
     if(o.loop&&o.hack&&!o.live&&R()<.5){kind='base';const i=RI(n),b0=3+RI(4);
       for(let tries=0;tries<80;tries++){const a=1+RI(b0*b0-1),b=1+RI(b0-1),B=b0+2+RI(9-b0);const p={a,b,op:'+',ans:a+b};if(inBase(p.ans,B).split('').some(d=>+d>=b0)){pr[i]=p;own=B;break;}}
       if(own){out=pr.map(p=>p.ans);bad=[i];return{pr,out,ok:true,hack:true,bad,kind,base:b0,own,loop:o.loop};}}
-    if(o.hack){if(o.sub===0){kind='same';const v=out[0];out=out.map(()=>v);}else if(o.sub===1){kind='copy';out=pr.map(p=>base<10?p.a+p.b*base:p.a*10+p.b);}else{kind='off';const i=RI(n);out[i]+=out[i]>0&&R()<.5?-1:1;}
+    if(o.hack){if(o.sub===0){kind='same';const v=out[0];out=out.map(()=>v); // three sums with one answer would make the repeat right (round 10): change the second
+        if(out.every((w,i)=>w===pr[i].ans)){const p=pr[1];p.b=p.b===1?2:p.b-1;p.ans=p.op==='×'?p.a*p.b:p.a+p.b;}}else if(o.sub===1){kind='copy';out=pr.map(p=>base<10?p.a+p.b*base:p.a*10+p.b);}else{kind='off';const i=RI(n);out[i]+=out[i]>0&&R()<.5?-1:1;}
       out.forEach((v,i)=>{if(v!==pr[i].ans)bad.push(i);});}
     return{pr,out,ok,hack:!!o.hack,bad,kind,base,own:0,loop:o.loop||0};},
   draw(x,c,b,t,rev){const n=x.pr.length,B=x.base||10,top=B<10?Math.min(14,b.h*.26):0,lh=Math.min((b.h-top)/n,26),fs=Math.max(8,Math.min(17,lh*.62,b.w/9));
