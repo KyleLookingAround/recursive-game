@@ -641,6 +641,14 @@ Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`): brig
 
 ![Full and outlined dots at 90 minutes, at 200 by day and night, and zoomed out](playtests/img/buy-dots.png)
 
+### New player 1 (22 Dec 2026)
+
+`docs/playtests/newplayer-1.md`, on `59d1d25` at 390×844: a new player who had read nothing about the game, 17 minutes at ×1 with every call and buy made from screenshots (136 of 136 cards right), then 8 minutes tapping at random. No page errors. **Would carry on; minutes 5:36 to 7:30 are where a friend would stop.**
+
+- Fix, worst first: Search's full bar says "opens in about 13 min" at 7:30 and 17 at 9:53; nothing worth buying from 5:36 to 6:57, and about 70 mazes before the first other card; the road (train to omega) waits until 16:30; at 11:35 every dot is solid, and one leads to an agent that "adds nothing"; the compute gauge is red at 23/32 because it leaves out the automated graders.
+- Keep: the cheats and their excuses, the red gauge that opens the room that mends it, and hacks paying more than real runs.
+- Method: hold the page's clock between looks (Playwright's `clock.pause_at`, in seconds), so a slow player still gets ×1.
+
 ### The campus (22 Dec 2026)
 
 The owner, on the early lab: "it needs the room shapes and sizes and stuff changing"; then "maybe more of a campus?" and "more greenspace, places for staff to hang out". Shots: `docs/playtests/img/look-m2-green.png`, `look-m2-whole.png`; the plans `campus-a-green.png` (chosen) and `campus-b-avenue.png`.
