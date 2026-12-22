@@ -72,7 +72,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |
 | `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
-| `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
+| `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge` (each gauge's tap area, `.gt`, opens `gaugeRoom()`), `updTrack` |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
 | `report.ts` | `reportErr`: every catch around game code logs through it (once per message, `console.error`), so the browser checks fail |
 | `testrooms.ts` | test hook, imported first by `src/main.ts`: under `window.__test`, extra rooms (`window.__rooms`) and wall-screen drawers (`window.__screens`) join before the rules load |

@@ -11,7 +11,7 @@ const RULES=logic as unknown as { takeToast?: (s: unknown) => string | null; BEA
 const hinted: Record<string, boolean>={};
 import { renderBench } from './bench.ts';
 import { openSub } from './graduation.ts';
-import { isBuilt, roomName, siteCost, siteK, opensIn, siteWait } from './layout.ts';
+import { isBuilt, roomName, siteCost, siteId, siteK, opensIn, siteWait } from './layout.ts';
 import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast } from './modals.ts';
 import { note } from './notes.ts';
 import { deskPile, syncPeople } from './people.ts';
@@ -210,8 +210,19 @@ $('crunch').onclick=()=>{if(crunch(s)){toast('Crunch: 30 seconds of skipped judg
 export const pct=(x: number)=>Math.round(x*100)+'%';
 export const lastLv: Record<number, number>={};
 export function levelUps(G: Derived){built(s).forEach(x=>{const L=G.sd[x.k]!.level;if(lastLv[x.k]!=null&&L>lastLv[x.k]){mon[x.k].flash=2;mon[x.k].x=null;if(!rvQuiet&&L<=4)hint(TK[x.k].name+' reached level '+(L+1)+': harder problems.');}lastLv[x.k]=L;});}
+const gts: Record<string, HTMLElement>={};document.querySelectorAll<HTMLElement>('.gt').forEach(b=>{gts[b.dataset.g!]=b;});
+/** A gauge's tap area: gone while the gauge is off, so its neighbour in the column answers there. */
+const tapOf=(id: string)=>gts[id];
 // resource gauges: value, fill (0..1), warning
-export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);tapOf(id).classList.toggle('hid',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+/** The room that fixes what gauge `id` shows: the room itself, or its plot while it isn't built. Staff: a training room with a
+ *  free desk, the cheapest to hire in (its row says how many the talent pool has left), or the newest one. */
+export function gaugeRoom(id: string): string {
+  const at=(room: string)=>s.rooms[room]||siteOpen(s,room)?room:'servers';
+  if(id==='rJ')return 'grading';if(id==='rD')return at('data');if(id==='rE')return at('power');if(id==='rW')return at('cooling');if(id==='rC')return 'servers';
+  const st=built(s),free=st.filter(x=>x.res<cap.res(x));return siteId((free[0]||st[st.length-1]).k);}
+$('resbar').addEventListener('click',e=>{const id=(e.target as HTMLElement).dataset.g;if(!id||$(id).classList.contains('off'))return;
+  const r=gaugeRoom(id);if(siteK(r)<0&&!s.rooms[r]){if(siteOpen(s,r))openSite(r);else return;}else openRoom(r);buzz(8);});
 export const shortAt: Record<string, number>={};
 /** The kind of the shortage holding the lab back most right now, if any (the camera keeps its room in view: world.ts). */
 export let shortNow: string | null=null;

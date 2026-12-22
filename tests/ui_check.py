@@ -37,7 +37,7 @@
    state, during a graduation show, nor meet the toast or the lab's controls; their states move no box.
 14. The notes log (brief W1): readable, scrolls under a header that stays, the same after a reload; nothing moves when it
    opens, closes or a note arrives.
-15. The opening (round 10): nothing says a room can automate before it can.
+15. The opening (round 10): nothing says a room can automate before it can, and a tap on each gauge opens its room.
 
 test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
@@ -1457,6 +1457,49 @@ async def why_disabled(browser, saves):
     return out
 
 
+# The side of the largest square (CSS px) in which every tap reaches the element: a tap area need not be a plain box.
+SQUARE = r"""(sel) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(), W = Math.floor(r.width), H = Math.floor(r.height); let best = 0, up = new Array(W + 1).fill(0);
+  for (let y = 0; y < H; y++) { const row = new Array(W + 1).fill(0);
+    for (let x = 0; x < W; x++) { const e = document.elementFromPoint(r.left + x + .5, r.top + y + .5);
+      if (e === el) { row[x + 1] = 1 + Math.min(row[x], up[x], up[x + 1]); best = Math.max(best, row[x + 1]); } }
+    up = row; }
+  return best; }"""
+
+
+async def gauge_taps(browser, saves):
+    """Round 10, must-fix 5: the red "judged" gauge did nothing when tapped, and the open bench hid the office that fixes it.
+    A tap on each gauge opens its room (or the room's plot), bench open or closed, in every state of the lab, and moves
+    nothing. Tap areas are 44 px, but for the staff gauge once the record chips sit over it (its row is 17 px and the
+    water gauge's area starts below), and the compute gauge's under the grounding chip."""
+    out, sizes = [], []
+    ROOM = {'rJ': 'grading', 'rC': 'servers', 'rD': 'data', 'rE': 'power', 'rW': 'cooling'}
+    for m, away in ((6, 0), (18, 0), (90, 3600), (250, 3600)):
+        for bench in (True, False):
+            p = await open_page(browser, None, saves[m], bench, away=away)
+            where = f'gauges: {m} min (bench {"open" if bench else "closed"})'
+            await p.ev("()=>{const s=__g().s;s.rv.crunch=true}"); await p.step(20)
+            chips, ground = await p.ev("()=>['chipFake','chipR'].map(i=>!document.getElementById(i).classList.contains('hid'))")
+            shown = await p.ev("()=>[...document.querySelectorAll('.rc:not(.off)')].map(e=>{const r=e.getBoundingClientRect();return [e.id,r.x+r.width/2,r.y+r.height/2]})")
+            if not shown: out.append(f'{where}: no gauge shows')
+            base = await p.ev(BOXES)
+            for gid, x, y in shown:
+                side = await p.ev(SQUARE, f'.gt[data-g="{gid}"]') if await p.ev("(g)=>!!document.querySelector(`.gt[data-g=\"${g}\"]`)", gid) else 0
+                need = 17 if (gid == 'rS' and chips) or (gid == 'rC' and ground) else 44
+                if side < need: out.append(f'{where}: {gid} answers a {side} px square, needs {need}')
+                sizes.append(side)
+                await p.page.touchscreen.tap(x, y); await p.step(6)
+                got = await p.ev("()=>document.getElementById('modal').classList.contains('show')?__sheetOf():null")
+                ids = [got.get('id'), f"s{got['k']}" if got.get('k') is not None else None] if got else []
+                want = [ROOM[gid]] if gid in ROOM else [f's{k}' for k in range(20)]
+                if not got: out.append(f'{where}: a tap on {gid} opens nothing')
+                elif not any(i in want for i in ids): out.append(f'{where}: a tap on {gid} opens {got}, not {want[0]}')
+                out += [f'{where}: a tap on {gid} moved {d}' for d in diff(base, {k: v for k, v in (await p.ev(BOXES)).items() if 'sheet' not in k})]
+                await p.ev("()=>closeSheet()"); await p.step(25)
+            await p.ctx.close()
+    print(f'ui gauges    {len(sizes)} taps, areas {min(sizes, default=0)} to {max(sizes, default=0)} px ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def opening_words(browser, saves):
     """Round 10, must-fix 2: "Rooms can now automate their work" came with the server room, 4 to 10 minutes before they
     could. From the server room to the first rack, no toast says a room can run itself, and the button says what it waits
@@ -2343,7 +2386,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, opening_words, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
