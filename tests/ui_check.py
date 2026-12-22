@@ -987,6 +987,49 @@ async def trains(browser, saves):
     return out
 
 
+async def pinch_lift(browser, saves):
+    """The owner, 22 Dec 2026: "zooming jumps to the finger last on screen". A real two-finger pinch, out and in, either
+    finger lifted first: the map does not move as the first finger lifts, nor for the wobble of the one left; that
+    finger then pans one for one, with no step, and lifting it opens no room. Three fingers down to two: no step."""
+    out = []
+    fire = ("(l)=>{const c=document.getElementById('lc'),r=c.getBoundingClientRect();for(const [t,id,x,y] of l)"
+            "c.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:id,pointerType:'touch',isPrimary:id===1,bubbles:true,cancelable:true,clientX:r.left+x,clientY:r.top+y}))}")
+    view = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"
+    for m in (12, 200):
+        for spread in (1.6, 0.7):
+            for first in (1, 2):
+                p = await open_page(browser, None, saves[m], False)
+                where = f'pinch ({m} min, {"out" if spread > 1 else "in"}, finger {first} lifts first)'
+                was0 = await p.ev(view); cy = (await p.ev("()=>document.getElementById('lab').getBoundingClientRect().height")) / 2
+                at = {1: [130, cy - 60], 2: [260, cy + 60]}
+                await p.ev(fire, [['down', i, *at[i]] for i in (1, 2)])
+                for k in range(1, 13):  # both fingers slide 5 px a step to the right as they part or close
+                    f = 1 + (spread - 1) * k / 12
+                    pos = {i: [195 + 5 * k + (at[i][0] - 195) * f, cy + (at[i][1] - cy) * f] for i in (1, 2)}
+                    await p.ev(fire, [['move', i, *pos[i]] for i in (1, 2)]); await p.step(1)
+                await p.step(20); start, was = was0, await p.ev(view)
+                if (was[2] / start[2] - 1) * (spread - 1) < 0.02: out.append(f'{where}: the pinch did not zoom ({start[2]:.2f} to {was[2]:.2f}), so this proves nothing')
+                rest = 3 - first
+                await p.ev(fire, [['up', first, *pos[first]]]); x, y = pos[rest]
+                for dx, dy in ((2, 1), (4, -2), (3, 3)): await p.ev(fire, [['move', rest, x + dx, y + dy]])
+                await p.step(20); now = await p.ev(view)
+                gap = math.hypot(now[0] - was[0], now[1] - was[1]) * now[2]
+                if gap > 0.5 or abs(now[2] - was[2]) > 1e-6: out.append(f'{where}: the map moved {gap:.0f} px as the first finger lifted')
+                await p.ev(fire, [['move', rest, x + 3, y + 3 - d] for d in range(4, 41, 4)]); await p.step(20)
+                then = await p.ev(view); pan = abs(then[1] - now[1]) * now[2]
+                if pan > 41: out.append(f'{where}: a 40 px drag by the finger left moved the map {pan:.0f} px')
+                await p.ev(fire, [['up', rest, x + 3, y - 37]]); await p.step(10)
+                if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'{where}: lifting the last finger opened a sheet')
+                await p.ctx.close()
+    p = await open_page(browser, None, saves[200], False)
+    await p.ev(fire, [['down', 1, 120, 200], ['down', 2, 260, 330], ['down', 3, 330, 180], ['move', 2, 270, 340]]); await p.step(20)
+    was = await p.ev(view); await p.ev(fire, [['up', 1, 120, 200], ['move', 2, 271, 340]]); await p.step(20); now = await p.ev(view)
+    if math.hypot(now[0] - was[0], now[1] - was[1]) * now[2] > 4 or abs(now[2] / was[2] - 1) > 0.02: out.append(f'pinch: three fingers down to two stepped the map {was} -> {now}')
+    await p.ctx.close()
+    print('ui pinch     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def fit_cycle(browser, saves):
     """Round 8 finding 7: with the bench open on the 190 and 250 minute labs, Fit paged down to the last page and
     stayed there (a row taller than the window kept being "next"). From home, bench open and closed, on the 90, 190
@@ -2310,7 +2353,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
     if share is not None:
