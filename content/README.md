@@ -206,12 +206,14 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 
 ### Effects
 
+`src/sim/effects.ts` lists the ones the game can carry out. An event that uses any other is not offered, and `tests/events.test.ts` fails if the shipped release has one, or has an event no run ever meets.
+
 | Effect | Fields | Does |
 |---|---|---|
 | `spend` | `incomeSec`, or `price`: `heldOut` | pay N seconds of current income, or what the evals office pays for a fresh set. The button shows the price, fixed when the card opens; short of money it reads "needs $…" and can't be pressed |
 | `gain` | `incomeSec` | gain N seconds of current income |
 | `audit` | `voluntary` | run an audit now (voluntary audits cost a pause, no reputation) |
-| `auditRisk` | `add` | add to the chance of an audit at the next check |
+| `auditRisk` | `add` | add to the chance of one audit, drawn 45 s later (`riskAudit()`); more risk before then adds to the same draw |
 | `pause` | `sec` | pause income for N seconds |
 | `inspection` | `honestPays`, `fakeCost` | the Registry's inspection: pays `honestPays` if fake progress is under 2% of real, otherwise applies `fakeCost` |
 | `graders` | `perRoom` | add automated graders to every built room |
@@ -221,7 +223,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 | `grounding` | `add`, `perExpert` | add grounding, plus some per expert |
 | `data` | `supplySec` | add N seconds of current data supply to the stockpile |
 | `heldOut` | `room`, `refresh` or `leak` | refresh a room's held-out test set (a courier carries it over the road; its leak clears when it arrives), or leak it further |
-| `buff` | `stat`, `mul`, `sec`, `after` | multiply a stat for `sec` seconds (0 = rest of the run), starting `after` seconds from now. Stats: `compute`, `pressure`, `judging`, `humanJudging`, `humanAccuracy`, `mainsWater`, `cooling` |
+| `buff` | `stat`, `mul`, `sec`, `after` | multiply a stat for `sec` seconds (0 = rest of the run), starting `after` seconds from now. Stats: `compute`, `pressure`, `judging`, `humanJudging`, `humanAccuracy`, `mainsWater`, `cooling`; the rules have `pressure`, `humanJudging` (what the human graders judge) and `humanAccuracy` (judging strength) so far (`BUFFS`). The same buff again starts over, it never stacks |
 | `gridBoost` | `mw`, `afterSec` | add grid power, after a delay |
 | `discount` | `buy`, `mul`, `count` | the next `count` purchases of `buy` cost `mul` as much |
 | `schedule` | `event`, `afterSec` | bring an event back after a delay |

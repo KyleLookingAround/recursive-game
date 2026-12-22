@@ -10,7 +10,7 @@ import * as L from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
 import { run } from '../src/sim/sim.ts';
-import { MATTERS, look, offers, sells } from '../src/sim/offers.ts';
+import { MATTERS, MATTERS_NEW, NEW_LAB, first, helps, idle, look, mattersAt, offers, sells } from '../src/sim/offers.ts';
 
 /* A stand-in page: the ids of src/index.html always exist; the sheet's exist while its markup holds them. */
 const html = readFileSync(new URL('../src/index.html', import.meta.url).pathname, 'utf8'), els = new Map<string, any>();
@@ -44,9 +44,10 @@ function agree(s: State, what: string): number {
   for (const id in LAY) {
     if (!isBuilt(id)) { assert.strictEqual(sells(s, id), '', what + ', ' + id + ': an offer in a room that is not built'); continue; }
     const list = [...offers(s, id, at)], got = list.map(o => o.button).sort(), where = what + ', ' + id;
-    assert.strictEqual(sells(s, id, at), !got.length ? '' : list.some(o => o.matters) ? 'matters' : 'some', where);
+    assert.strictEqual(sells(s, id, at), list.every(o => o.idle) ? '' : list.some(o => o.matters) ? 'matters' : 'some', where);
     for (const o of list) { const [u, k] = o.button.slice(2).split('@');
-      assert.strictEqual(o.matters, !o.button.startsWith('u_') || eased.includes(u) || L.costOf(s, u!, k == null ? undefined : +k).gte(s.c.mul(MATTERS)), where + ': does ' + o.button + ' matter'); }
+      const at_k = k == null ? undefined : +k, none = o.button.startsWith('u_') && idle(at.G, u!, at_k); assert.strictEqual(!!o.idle, none, where + ': does ' + o.button + ' add nothing');
+      assert.strictEqual(o.matters, !none && (!o.button.startsWith('u_') || eased.includes(u) || (helps(s, at.G, u!, at_k) && (first(s, u!, at_k) || L.costOf(s, u!, at_k).gte(s.c.mul(mattersAt(s)))))), where + ': does ' + o.button + ' matter'); }
     P.openRoom(id); const { all, on } = sheetButtons();
     assert.deepStrictEqual(got, all.filter(b => buys(s, id, b)).sort(), where + ': what a press buys');
     for (const b of got) assert.ok(on.includes(b), where + ': ' + b + ' is offered and the sheet does not enable it');
@@ -81,7 +82,8 @@ test('nothing is on sale in the office, the break room or the evals office', () 
 });
 
 test('a small buy is faint until the money makes it matter, and what a shortage\'s hint names is bright', () => {
-  const s = L.upgrade(JSON.parse(simmed.get(90)!)); setS(s); s.gens = L.cap.gens(s) - 1; s.c = D(1e200); P.updReveals(L.derive(s));
+  const s = L.upgrade(JSON.parse(simmed.get(90)!)); setS(s); s.gens = 1; s.racks = 12; s.engineers = 2; s.bots = 0; s.c = D(1e200); // 60 MW of 60 used: a generator helps, and nothing is short
+  assert.ok(!L.shortages(s, L.derive(s)).some(h => h.kind === 'energy'), 'the check needs power tight, not short'); P.updReveals(L.derive(s));
   const cost = L.costOf(s, 'gens'), only = (c: number) => { s.c = cost.mul(c); return [...offers(s, 'power')].find(o => o.button === 'u_gens')!; };
   assert.ok(only(0.98 / MATTERS).matters, 'just over MATTERS of the money'); assert.ok(!only(1.02 / MATTERS).matters, 'just under it');
   s.racks = 40; s.engineers = 5; s.gens = 0; s.c = D(1e200); const short = L.shortages(s, L.derive(s)).find(h => h.kind === 'energy')?.buy;
@@ -99,4 +101,25 @@ test('the dot follows a change only once it has lasted', () => {
     let flips = 0; for (let i = 0; i < 20; i++) { want = i % 2 ? to : from; flips += run(400); } want = to; run(400); assert.strictEqual(flips, 0, 'money wavering about a price flickers it (' + (from || 'none') + ', ' + (to || 'none') + ')');
   }
   want = 'some'; stepDots(L.newState(0, 2), ['s0'], t, () => () => 'some'); assert.strictEqual(dot(), 'some', 'a lab just loaded is right at once');
+});
+
+test('a buy whose own row says it adds nothing lights no dot, and what the lab has no use for is never bright', () => {
+  const s = L.newState(0, 1); s.rooms.servers = 1; s.racks = 4; s.engineers = 1; s.rv.money = true; s.c = D(100); const x = s.st[0]; x.auto = 1; x.agents = 14; x.res = 2; x.T = D(1500);
+  s.rv.ups = { 'agents@0': true, 'racks': true, 'engineers': true };
+  const at = look(s); assert.ok(at.G.sd[0]!.gradingFull, 'the check needs a full grading office');
+  s.c = L.costOf(s, 'agents', 0).mul(1.5); const a = [...offers(s, 's0', look(s))].find(o => o.button === 'u_agents@0'); // 5:42 of the new player's run
+  assert.ok(a && a.idle && !a.matters, 'the agent row'); assert.strictEqual(sells(s, 's0'), '');
+  s.c = D(400); assert.ok(!helps(s, look(s).G, 'engineers')); assert.ok(sells(s, 'servers') !== 'matters', 'an engineer with every rack covered');
+});
+test('the first hire is bright however full the purse, so the first dot a new player sees is a solid one', () => {
+  const s = L.newState(0, 1); s.rv.money = true; s.rv.ups = { 'res@0': true }; s.c = D(500); assert.strictEqual(sells(s, 's0'), 'matters');
+  assert.ok(L.buy(s, 'res', 0)); assert.strictEqual(sells(s, 's0'), 'some', 'the second is small change');
+});
+test('in the first 20 minutes no more than half the rooms are bright, on average, and at 12 minutes (first-timer, seeds 1 to 3)', () => {
+  assert.ok(MATTERS_NEW > MATTERS && NEW_LAB >= 1200);
+  for (const seed of [1, 2, 3]) { let sum = 0, n = 0, at12 = 0;
+    run('active', 0.4, { seed, stop: s => s.t >= 1200, watch: s => { if (Math.round(s.t) % 10 || s.t < 240) return;
+      const q = { ...s, rv: { ...s.rv, ups: new Proxy({}, { get: () => true }) as any } }, ids = Object.keys(LAY).filter(id => siteK(id) >= 0 ? s.st[siteK(id)]?.built : s.rooms[id]), l = look(q), v = ids.filter(id => sells(q, id, l) === 'matters').length / ids.length;
+      sum += v; n++; if (Math.abs(s.t - 720) < 30) at12 = Math.max(at12, v); } });
+    assert.ok(sum / n <= 0.5 && at12 <= 0.5, `seed ${seed}: ${(sum / n * 100).toFixed(0)}% bright on average, ${(at12 * 100).toFixed(0)}% at 12 minutes`); }
 });
