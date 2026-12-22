@@ -145,11 +145,11 @@ export const COMPUTE_MARKS = (): [string, number][] =>
  *  never come together (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
 export const ERA_HOLD = [600, 1200, 1440];
 /** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
- *  times further on, so they start at 7e19, not 1e18: era 1 still comes as long after the Machine as it did before
+ *  times further on, so they start at 8e19, not 1e18: era 1 still comes as long after the Machine as it did before
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 7e19 }, { name: 'Dyson swarm', T: 7e22 },
-  { name: 'Interstellar', T: 7e25 }, { name: 'Matrioshka brain', T: 7e28 }, { name: 'Omega', T: 7e31 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e19 }, { name: 'Dyson swarm', T: 8e22 },
+  { name: 'Interstellar', T: 8e25 }, { name: 'Matrioshka brain', T: 8e28 }, { name: 'Omega', T: 8e31 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {
@@ -678,7 +678,6 @@ export const BEATS: Beat[] = [
   { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'money') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
   { id: 'servers', when: s => s.st[0].T.gte(15) || !!s.rooms.servers, hint: 'A plot for a server room opened. Racks let AI agents train for you.' },
   { id: 'build1', when: s => s.c.gte(BUILD(1) * 0.3) || researchers(s) >= 3 || s.st[1].built, hint: 'A plot for a second training room opened: Sorting.' },
-  { id: 'auto', when: s => !!s.rooms.servers && (s.racks >= 1 || s.firstAuto != null), hint: 'Rooms can automate now. Open Mazes to put AI agents to work.' },
   { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'money') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
@@ -705,7 +704,11 @@ export const BEATS: Beat[] = [
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
 export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge', evals: 'evals' };
-export const AUTO_BEAT = ['auto', 'search', 'loop'];
+/** The first step (Work) has no beat: the player's own first rack opens it at once (round 10, must-fix 2: the bar stood
+ *  full for 4 to 10 minutes behind a beat that waited its turn in the queue). */
+export const AUTO_BEAT = [null, 'search', 'loop'];
+/** Whether the lab is ready for a room's next automation step, its own progress and the price apart. */
+export const autoReady = (s: State, x: Station): boolean => { const b = AUTO_BEAT[x.auto]; return b ? !!s.rv[b] : !!s.rooms.servers && s.racks >= 1; };
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
   const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
@@ -717,6 +720,13 @@ export function revealStep(s: State, G: Derived) {
   if (!next) return;
   s.rv[next.id] = true; s.rv.last = s.t; ev(s, 'reveal', next.id);
 }
+/** About how many seconds until a due beat is released, for the button that waits for it: what is left of the gap, and a gap
+ *  for each due beat ahead of it in the queue (one that becomes due meanwhile can still add to it). */
+export function beatIn(s: State, id: string, G: Derived = derive(s)): number {
+  if (rv(s, id)) return 0;
+  const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; let n = 0;
+  for (const b of BEATS) { if (b.id === id) break; if (!s.rv[b.id] && b.when(s, G)) n++; }
+  return Math.max(0, REVEAL_GAP - (s.t - last)) + n * REVEAL_GAP; }
 /** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
 export function hudShown(s: State) {
   return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
@@ -941,7 +951,7 @@ export function costOf(s: State, id: string, k?: number): Decimal { const u = BU
 
 export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k); }
 /** The next automation step is open at this station (revealed and progressed enough), whatever it costs. */
-export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && (x.auto > 0 || !!s.rooms.servers) && !!s.rv[AUTO_BEAT[x.auto]]; }
+export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && autoReady(s, x); }
 export function canAuto(s: State, k: number) { const x = s.st[k]; return autoOpen(s, x) && s.c.gte(autoCost(x)); }
 export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
 export function canBuild(s: State, k: number): boolean { return plotOpen(s, k) && s.c.gte(buildCost(s, k)); }

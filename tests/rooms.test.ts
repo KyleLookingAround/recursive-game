@@ -50,7 +50,7 @@ test('it builds after the room before it, then runs, automates and loops', () =>
   assert.ok(L.build(s, SHIPPED), 'it builds');
   const x = s.st[SHIPPED]; assert.ok(x.built);
   assert.ok(L.derive(s).sd[SHIPPED], 'it has rates');
-  s.rooms.servers = 1; s.racks = 6; s.engineers = 1; for (const id of L.AUTO_BEAT) s.rv[id] = true;
+  s.rooms.servers = 1; s.racks = 6; s.engineers = 1; for (const id of L.AUTO_BEAT) if (id) s.rv[id] = true;
   x.T = D(1e6); assert.ok(L.doAuto(s, SHIPPED) && L.doAuto(s, SHIPPED) && L.doAuto(s, SHIPPED), 'it automates to a loop');
   const T0 = x.T; for (let i = 0; i < 100; i++) { L.tick(s, 0.1); s.events.length = 0; }
   assert.ok(x.T.gt(T0), 'it trains');
