@@ -34,18 +34,18 @@ export function visibleRooms(): Visible[] {const L: Visible[]=[];for(const id in
 
 /* ---- the buildings ---- */
 /** A building: its rooms, and the hallway they open on (y of its middle, from its front door at x `door` to `far`; none
-   for a building that is one room). It is as big as the rooms that stand or are for sale in it, and grows with them. */
+   for a building that is one room, which goes by the room's name). It is as big as the rooms that stand or are for sale in it, and grows with them. */
 export interface Building { id: string; name: string; rooms: string[]; hall?: { y: number; door: number; far: number } }
 const rid=(id: string)=>siteId(roomIndex(id));
 export const BUILDINGS: Building[]=[
   {id:'house',name:'first house',rooms:['office',rid('maze'),'grading','break'],hall:{y:5.7,door:-.45,far:12.45}},
   {id:'east',name:'east house',rooms:[rid('sort'),'servers'],hall:{y:5.7,door:12.98,far:20.82}},
-  {id:'hall',name:'machine hall',rooms:['hall']},
+  {id:'hall',name:'',rooms:['hall']},
   {id:'block',name:'training block',rooms:['arith','tower','circuit','fold','draw','kernel'].map(rid),hall:{y:26.5,door:-.45,far:18.5}},
   {id:'west',name:'west wing',rooms:['code','arc'].map(rid),hall:{y:15.9,door:-2.8,far:-15.4}},
   {id:'games',name:'games wing',rooms:[rid('games')],hall:{y:5.7,door:24,far:37.6}},
-  {id:'power',name:'power',rooms:['power']},{id:'cooling',name:'plant',rooms:['cooling']},
-  {id:'data',name:'library',rooms:['data']},{id:'lounge',name:'lounge',rooms:['lounge']},{id:'evals',name:'evals',rooms:['evals']}];
+  {id:'power',name:'',rooms:['power']},{id:'cooling',name:'',rooms:['cooling']},
+  {id:'data',name:'',rooms:['data']},{id:'lounge',name:'',rooms:['lounge']},{id:'evals',name:'',rooms:['evals']}];
 for(const id in LAY)if(!BUILDINGS.some(b=>b.rooms.includes(id)))BUILDINGS.push({id:'b_'+id,name:'',rooms:[id]}); // a room added since stands on its own until it is given a building
 /** The parts of a building that are up now, [x, y, w, h] in tiles, walls included: its shown rooms and as much hallway as they need. */
 export function partsOf(b: Building,shown: (id: string)=>boolean): number[][] {const on=b.rooms.filter(shown);if(!on.length)return [];const m=.42,P=on.map(id=>{const r=LAY[id];return[r.x-m,r.y-m,r.w+2*m,r.h+2*m];});

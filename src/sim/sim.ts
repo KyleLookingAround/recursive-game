@@ -6,7 +6,7 @@ import { D, Decimal, isFiniteNum } from './num.ts';
 import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 import { ACTS, markActs } from './acts.ts';
-import { HACK, benchRoom } from './cards.ts';
+import { benchRoom, cheatShare } from './cards.ts';
 
 /** The evals office's kept places, as a player who minds them picks (founder reviews of 21 Dec, 22:50, and 22 Dec, 01:30,
  *  brief T). A room about to graduate (its loop there or a step away) whose set is near EVALS.warn gets a place at once, the
@@ -69,8 +69,8 @@ export function shop(s: State, never?: string[]) {
   }
 }
 export function benchRound(s: State, acc: number) {
-  const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [];
-  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < HACK, right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
+  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < cheatShare(s, G, k), right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its

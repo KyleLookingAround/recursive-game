@@ -65,13 +65,20 @@ export function pad(c: Ctx, p: Plot) {
   c.strokeStyle = alpha('wallCap', 0.1); c.lineWidth = 0.8; c.beginPath(); for (let x = 22; x < W; x += 22) { c.moveTo(X + x, Y - 6); c.lineTo(X + x, Y + H + 6); } for (let y = 22; y < H; y += 22) { c.moveTo(X - 6, Y + y); c.lineTo(X + W + 6, Y + y); } c.stroke();
 }
 
+/** Ground kept for a hall or a yard, with nothing on it yet: lawn mown short in stripes inside a dashed edge. */
+function kept(c: Ctx, p: Plot) {
+  const X = p.x * TS + 3, Y = p.y * TS + 3, W = p.w * TS - 6, H = p.h * TS - 6; c.fillStyle = alpha('leafLight', 0.07); c.fillRect(X, Y, W, H);
+  c.fillStyle = alpha('leafLight', 0.07); for (let x = 0; x < W; x += 28) c.fillRect(X + x, Y, Math.min(14, W - x), H);
+  c.strokeStyle = alpha('paper', 0.3); c.lineWidth = 1; c.setLineDash([5, 4]); c.strokeRect(X, Y, W, H); c.setLineDash(NONE);
+}
+
 /** The campus, drawn after the lawn and before the night veil outside: pads, halls and racks, the substation, and the lines. */
 export function drawCampus(c: Ctx, G: Derived, now: number) {
   const racks = shownRacks(), n = hallsOnline(racks), gen = rackSt.gen || 1;
   // pads for the plots
-  const next = racks >= MAX_RACKS / 2 ? n : -1; // the ground is lawn until the server room is half full, then a pad is laid for the next hall
-  for (let i = 0; i <= next && i < HALLS.length; i++) pad(c, HALLS[i]);
-  if (next >= 0) pad(c, SUB);
+  const next = racks >= MAX_RACKS / 2 ? n : -1; // the ground is lawn until the server room is half full, then the next hall's plot is marked out
+  for (let i = 0; i <= next && i < HALLS.length; i++) (i < n ? pad : kept)(c, HALLS[i]);
+  if (next >= 0) (n ? pad : kept)(c, SUB);
   for (let i = 0; i < n; i++) {
     const h = HALLS[i], X = h.x * TS, Y = h.y * TS, W = h.w * TS, H = h.h * TS, k = hallRacks(i, racks);
     c.fillStyle = alpha('void', LIGHT.shadow); c.fillRect(X + 1, Y + H + 3, W + 3, 5); c.fillStyle = COL.wallFoot; c.fillRect(X - 1, Y + H, W + 2, 5); // its front and its shadow, as the lab's (theme.ts)

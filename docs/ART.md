@@ -127,13 +127,13 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 - **Corners by act:** act I square, act II one cut, act III two, act IV rounded. Rooms for people are rounded. The north-east corner is always square, for the mark that floats there.
 - Buildings step in and out with their rooms and stand off each other's lines. Don't line them up in a grid, and don't tilt one: wall screens must read.
 
-**Staff outdoors** (`outdoors.ts`). People go to a seat on the grounds (`PLACES` in `gardens.ts`) only for a reason the game already has: nothing left to judge, a room held up by a shortage, racks that need nobody, a full archive, tiredness, or lunch by the lab's clock. They come in for work and for rain. At most nine are out. An idle lab looks relaxed and a busy one has an empty lawn; keep it that way.
+**Staff outdoors** (`outdoors.ts`). People go to a seat on the grounds (`PLACES` in `gardens.ts`) only for a reason the game already has: nothing left to judge, a room held up by a shortage, racks that need nobody, a full archive, tiredness, or lunch by the lab's clock. They come in for work and for rain. At most twenty-four are out. Lunch comes however busy the lab is, once each from twelve, most of them early, so the lawn fills at noon. An idle lab looks relaxed and a busy one has an empty lawn; keep it that way.
 
-**Getting about.** With the bench closed, Fit from home shows the whole campus, each building's name on a plate on clear ground beside it, off every building, place to sit, car, sign and dot; a tap flies there. The forecourt between the gate and the car park is kept clear for the first house's plate. With the bench open it pages down the home column, then to each room outside it. The edge badge leads to whatever is waiting off the screen, or to where a shortage is mended.
+**Getting about.** With the bench closed, Fit from home shows the whole campus, each building's name on a plate on clear ground beside it, off every building, place to sit, car, sign and dot; a tap flies there. The forecourt between the gate and the car park is kept clear for the first house's plate. A building with one room built goes by that room's name, and a plate stands nearer its own building than any other, or on its floor. With the bench open the view stays put: a new plot, a shortage, a hint or a room just built only light the badge, the gauge and the toast, and the view moves for a tap or a graduation's show. Fit pages down the home column, then to each room outside it. The edge badge leads to whatever is waiting off the screen, or to where a shortage is mended.
 
 Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus_views` and `outdoors` in `ui_check.py`.
 
-The data halls, the substation and the plant's yard stand on paving in the paths' stone, rounded into the lawn (`pad` in `campus.ts`).
+The plot kept for a data hall or the substation is mown lawn with a dashed edge. The halls, the substation and the plant's yard stand on paving in the paths' stone, rounded into the lawn (`pad` in `campus.ts`).
 
 After it, in order: the data halls in the same walls and floors, then the sheets' type and spacing.
 

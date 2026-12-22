@@ -680,3 +680,38 @@ The owner, on the early lab: "it needs the room shapes and sizes and stuff chang
 - **The path to the library** cut the lawn in two and clipped the kickabout. It now runs under the east house, and the court and pond share one lawn.
 - **Plates** covered the court, the car park and the lab's sign. They now stay off all three and off the dots; the car park starts further east and the sign stands west of the gate. `campus_views` checks it.
 - **A blank shot** from `looks.py` was the tool: the map's canvas is cleared when it resizes, and the stepped clock drew nothing after it. It draws one more frame now.
+
+**The founder's gate, 12:00: ship after four fixes** (`docs/founder/reviews/2026-12-22-1200.md`).
+
+- **The view stays put with the bench open.** The same 9 minute save with the same buys for 90 seconds set the camera off 6 times; now none. The home view is worked out when the bench opens or the player taps, and held. Graduation shows still bring the view (round 9, finding 4). `stays` in `camera` checks it.
+- **Plates.** A building with one room built takes that room's name, and a plate stands nearer its own building than any other, or on its floor (the Machine hall's).
+- **Empty data-hall plots** are mown lawn with a dashed edge.
+- **Lunch** no longer waits for the judging, starts at twelve and lasts two and a half to five minutes. From 45 to 250 minutes 17 to 23 people are out at 12:20 (it was 3 or 4); eight more seats, at most 24 out.
+
+![Lunch at 90 minutes](playtests/img/look-m2-people.png)
+
+### The messy start (22 Dec 2026)
+
+The cards now show the lab. The first 12.5 minutes and minutes 40 to 50 were played at 390×844 on the held clock by a script: a card every 4 s, nine in ten right, buying in every room in turn. No page errors.
+
+| Minute | Counted as real, was | Now | Cards that cheat, was | Now |
+|---|---|---|---|---|
+| 1 | 65% | 52% | 45% | 45% |
+| 6 | 79% | 68% | 45% | 57% |
+| 7 | 81% | 80% | 45% | 33% |
+| 12 | 88% | 70% | 45% | 47% |
+| 15 | 90% | 90% | 45% | 35% |
+| 30 | 97% | 97% | 45% | 43% |
+| 60 | 98% | 99% | 45% | 48% |
+
+(The active profile, seed 1. It hires three curators at 7 minutes. At 12 it buys its second verifier a little later than it did, so "counted as real" is lower for a minute or two.)
+
+**What a player sees.** Crates lie in a heap by each training room's door. At 5 minutes the bench says once "It learns to cheat from your messy data: about 6 in 10." With curators the heap turns into a neat teal stack, and the very next cards come with "Cleaner data: about 3 in 10 cheat now, not 6."
+
+**Found and fixed on the way.** In the first try nearly every caught cheat blamed the data, and the rooms' own excuses were lost: now one in three at most may. Cards dealt before a hire are dealt again when the bench opens, or the first cards after hiring would still be the old lab's.
+
+Once the archive stood, unsorted free data counted as fake progress, and the casual player's record fell for a mess nobody chose (casual seed 1 lost its honest ending without the evals office). Now it only slows the lab, and the idle player's record is what it was.
+
+**Weak.** The line about the data comes at 5 minutes, but a player slow to automate can't act on it for several more. After about 90 minutes rooms differ more than the lab does: one room at 26% beside one at 64%, and only the average is ever named. Near the ending (active at 220 minutes, careless at 240) every room cheats at the top of the range whatever the data is like.
+
+![The messy start at 5:06, and the first curator at 12:12](playtests/img/messy-start.png)

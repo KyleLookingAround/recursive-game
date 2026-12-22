@@ -75,6 +75,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .bs{flex:none;width:140px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
 .bbody{padding:0 10px 10px}
 .bq{font-size:12.5px;color:var(--soft);height:34px;line-height:17px;overflow:hidden}
+.bnews{color:var(--or2);white-space:nowrap}
 .bc{display:block;width:100%;height:clamp(150px,21vh,180px);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
 .rules{font-family:var(--mono);font-size:10.5px;color:var(--mu);margin-top:5px;line-height:15px;height:45px;overflow:hidden}.rules b{color:var(--tx);font-weight:500}
 .bbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
@@ -109,7 +110,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .hbtn{width:100%;min-height:50px;margin-top:10px;border-radius:10px;border:1.5px solid var(--or);background:var(--or);color:var(--onOr);font-family:var(--disp);font-weight:700;font-size:15px}
 .hbtn:disabled{background:transparent;color:var(--or2);opacity:.6}
 .up{display:flex;gap:10px;align-items:center;background:transparent;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px;margin-top:8px;width:100%;text-align:left;min-height:56px}
-.up:disabled{opacity:.45}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
+.up:disabled{opacity:.45}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.by{color:var(--tx);font-family:var(--mono)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
 .up .l{flex:1}.up .t{font-size:14.5px;font-weight:600}.up .ds{font-size:12px;color:var(--mu);margin-top:2px;line-height:1.35}
 /* the evals office's held-out sets: every row the same size whatever its state (nothing moves on a refresh) */
 /* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"

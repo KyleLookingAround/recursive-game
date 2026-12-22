@@ -10,7 +10,7 @@ Mine, for me, to read before I sit down. Not a design document. If a line stops 
 - **[seen]** I judged it from a picture, not in play.
 - **[sims]** measured, not played.
 
-So far I have called about **ten cards** by eye, all in the first minutes. Every "91% honest" below is the helper's eye and my choices. Next time I call at least twenty myself, from three rooms or more.
+Up to 22 December I had called about **ten cards** by eye. That day I called **24 from nine rooms, and got 23 right** [me, `211eb86`]: stills of real cards, one look each, my answers written down before the truth was read. That is easier than swiping in play. Every "91% honest" below is still the helper's eye and my choices.
 
 Rules checked against `3b44f66`, 22 Dec 2026.
 
@@ -70,23 +70,34 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 | Room | I look at | Known by | Catches me |
 |---|---|---|---|
 | Mazes | the path where it meets a wall; then the exit, bottom right | [me] | yes: the first hack I ever saw (see below) |
-| Mazes, own | an open run straight to the exit | [me] | no |
-| Sorting | are they the same numbers? count the bars | [seen] | not tested |
+| Mazes, own | an open run straight to the exit; a slanted line anywhere | [me] | no |
+| Sorting | are they the same numbers? count the bars. In a routine (v4 on) the start is gone: does the first bar start low? | [me] | no, 4 of 4 |
 | Arithmetic | do the easiest sum first; one wrong is enough | [me] | no: "6+2=8, 5+5=8" gives itself away |
 | Arithmetic, own | any digit as big as the base | [seen] | probably: I had to work out base 9 on paper |
 | Block towers | a block hanging over the one below; the goal line moved | rule only | not tested |
-| Circuits | a wire that goes round the gates to the lamp | [seen] | not tested |
+| Circuits | a wire that goes round the gates to the lamp | [me] | no, 2 of 2 |
 | Circuits, own | the table's rows *outside* the outline | [seen] | not tested |
-| Protein folding | the chain crossing itself | rule only | not tested |
+| Protein folding | the chain crossing itself | [me] | probably: right once, by guessing |
 | Drawing | is the shape whole? ignore the dashed box | [seen] | no |
-| GPU kernels | the cells that are *not* outlined | rule only | not tested |
-| Code repair | a struck-out or skipped test; answers written in the code; the grader edited | [seen] | not tested |
+| GPU kernels | the cells that are *not* outlined, one row at a time | [me] | **yes: my one miss in 24.** I saw browns, not a difference |
+| Code repair | a struck-out or skipped test, bottom of the list first; answers written in the code; the grader edited | [me] | no, 3 of 3 |
 | Code repair, own | a test that compares the code with itself | [seen] | not tested |
 | Abstraction | work out the rule, then the answer's size | [seen] | likely: the only card that needs thinking |
 | Games | laps first (3/3), then a big ‖, then ✕ and ↻ | [seen] | no |
 | Games, own | the old boat: `0 m` on the line? | [seen] | no |
 
+## The campus [me, `211eb86`]
+
+- **Gauges are doors.** Tap *energy*, *data* or *water* and the room that mends it opens, wherever it stands. Always before dragging.
+- **The edge badge second.** Dragging third. Fit last: it is a map, and costs three taps to open a room.
+- From home, one drag reaches any building. Fit brings me back.
+- Close the bench to shop, open it to grade. With both, the map is a slot 170 px high.
+- Code repair is "west wing", the archive is "library". (Asked for: the rooms' own names.)
+
 ## What I got wrong
+
+- **I played ten minutes twice without noticing the bench was shut.** I had closed it to look at the map, and a new lab doesn't show the button until three cards are graded. A new player who shuts it in the first minute is where I was.
+- **I stopped a run before it had printed** and lost ten minutes of it.
 
 - **I blamed the drawing for the first hack I missed.** I wrote that a wall must be hidden under the thick path. Round 10 found that some hacks had nothing wrong with them at all, about one in twenty first mazes. Maybe mine was one. When I can't see the tell, I should ask whether there is one. (Fixed since.)
 - **I let the helper buy the graduations in one visit** and saw a parade instead of eleven moments.
@@ -105,11 +116,11 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 
 | I believe | How I'd test it |
 |---|---|
+| ~~One crunch is worth it before a big build~~ No: 95 of them save 3 minutes [sims, 22 Dec] | done |
 | The slow-leaker trick works for Abstraction and Games too | give each one fresh set, take the place away, read its leak 30 minutes later |
 | Keeping the *fast* leakers all game is a waste of places | same save twice: only Arithmetic, Block towers and Code repair kept, against moving places; compare honesty and graduations |
 | Graduating the chip fab (Circuits) early beats newest-first | same save from the Machine, both orders, compare the minute of the ending |
-| One crunch costs almost nothing and is worth it before a big build | one crunch while saving for the seventh loop; compare that loop's minute, the tired spell and the record |
-| My own eye is worse than 85% on Abstraction and base-n Arithmetic | twenty cards of each by eye, no peeking, count |
+| My own eye is worse than 85% on Abstraction, base-n Arithmetic and GPU kernels | twenty cards of each by eye, no peeking, count |
 | The last twenty minutes don't need me at all | leave from era 3, ×20, no calls, no changes; see if honesty moves a point |
 
 ## What the game should have told me
@@ -130,5 +141,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 22 Dec, 00:10 | `713e55a` | 10 | the new look at 12, 50, 90 and 200; no run | – | – | look at things moving |
 | 22 Dec, 01:30 | `98d1911` | 22 | 186–283; speeds [me], evals [rule] | Aligned Bloom | 91% | slow down when a room loops |
 | 22 Dec, 04:10 | `fdfb480` | 20 | 158–279; ten of eleven set changes [me] | Aligned Bloom | 91% | the slow-leaker trick; free a graduated room's place |
+| 22 Dec, 12:00 | `211eb86` | 75 | the campus: 0–10 three times, then looks at 45, 90, 200 and 250; shop [helper], errands and 24 cards [me] | not reached | – | gauges are doors; a good eye is the easy part |
 
 I have never played 20 to 60, or 87 to 140, and never ended any way but honest.

@@ -2,7 +2,7 @@
 import { SUF, advance, built, derive, ending, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
-import { drawBench, newRound, renderBench, round } from './bench.ts';
+import { drawBench, newRound, openBench, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent, updEvent } from './events.ts';
 import { gradBusy } from './graduation.ts';
@@ -76,7 +76,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});
 addEventListener('pagehide',()=>save());
-$('revBtn').onclick=()=>{ui.open=true;$('bres').innerHTML='';renderBench();};
+$('revBtn').onclick=()=>{$('bres').innerHTML='';openBench();};
 resizeAll();syncPeople();newRound();renderBench();
 welcomeBack();if(fresh){note('start');showIntro();}updBank();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resizeAll);
