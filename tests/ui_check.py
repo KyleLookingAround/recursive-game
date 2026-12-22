@@ -500,6 +500,9 @@ async def camera(browser, saves):
     # grading office sat under the bench while "Hire a grader" repeated)
     p = await open_page(browser, None, calm(saves[12]), True)
     await p.ev("()=>__hint(\"Grading can't keep up: most runs go unchecked. Hire a grader ($20).\")")
+    for _ in range(40):  # another hint may be up: wait for this one's turn
+        if await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('Grading')}"): break
+        await p.step(15)
     await p.step(90)
     room, vis = await p.ev(ROOMRECT, PLOTS['grading']), await p.ev(VISIBLE)
     if not inside(room, vis):
