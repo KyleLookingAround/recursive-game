@@ -313,7 +313,7 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 
 ### Order, replaced (founder, 22 Dec 2026)
 
-The owner's ideas of 22 December change the second half of the game. **`ROBOTS.md` now holds the plan and its order**, and `ROBOTS-NOTES.md` the workings. The red team (as a hunt), Lab science and Translation wait until its heart is loved. The list below is what we go back to if the dial's test stops the plan.
+The owner's ideas of 22 December change the second half of the game. **`ROBOTS.md` now holds the plan and its order**, and `ROBOTS-NOTES.md` the workings. The red team (as a hunt), Lab science and Translation wait until its heart is loved. The list below is what we go back to if the plan is ever stopped.
 
 ### Order, settled earlier (founder and coordinator, 22 Dec 2026, review `2026-12-22-0600`)
 
