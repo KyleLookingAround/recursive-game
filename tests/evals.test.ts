@@ -167,7 +167,7 @@ test('each row shows what its set costs; they add up to the sheet\'s total, and 
   const G = L.derive(s), ks = L.built(s).map(x => x.k), back = ks.map(k => L.honestyBack(s, k));
   assert.ok(Math.abs(back.reduce((a, b) => a + b, 0) - 100 * L.scoreLeak(s, G)) < 1e-9, 'the rows add up to "off honesty now"');
 assert.strictEqual(Math.max(...back), L.honestyBack(s, 3), 'the most leaked set costs the most');
-  assert.ok(/honesty points/.test(L.setWorth(s, 3)), 'and the row says so: ' + L.setWorth(s, 3));
+  assert.ok(/points off honesty now/.test(L.setWorth(s, 3)), 'and the row says so: ' + L.setWorth(s, 3));
   // refreshing Block towers (89%) beats refreshing Mazes (9%), though Mazes makes the most progress
   const after = (k: number) => { const t = L.newState(0, 1); Object.assign(t, JSON.parse(JSON.stringify(s))); L.reviveNums(t); t.firstAuto = 0; t.hon = t.honT = t.honLeak = 0; t.rv.last = 1e9; t.leak[k] = 0; for (let i = 0; i < 3000; i++) { L.tick(t, 0.1); t.events.length = 0; } return L.realShare(t); };
   assert.ok(after(3) > after(0) + 0.02, 'a fresh Block towers set keeps more honesty than a fresh Mazes one: ' + after(3) + ' / ' + after(0));

@@ -858,6 +858,25 @@ Next, in order: milestone 2 (done: the campus, below); then the data halls and t
   overlaps a room, a plot, a graduated building, the road or the evals building at any camera, Fit page or bench state
   on the fresh, 12, 90, 190 and 240 minute saves, or if a chip's state moves a box. Shots: `docs/playtests/img/briefJ-*.png`.
 
+### Buy dots (owner, 22 Dec 2026)
+
+- `src/ui/dots.ts` draws a small still orange dot on the top right corner of each built room whose sheet has something
+  to buy now, over the names and under the rain: one call in `drawLab`, nothing in the room drawing. `src/sim/offers.ts`
+  decides, and the sheets enable their buy buttons from the same `offers()`. The office, the break room and the evals
+  office sell nothing, so they never have one; plots keep their own label and badge.
+- **Two strengths** (the founder, 22 Dec 2026): a full orange dot when something there matters now (automation, a graduation,
+  the Machine, the purchase a shortage's hint names, or an upgrade at 5% of the money or more: `Offer.matters`), an outline
+  in the dimmer `orDeep` with a dark middle when it is only small change. Same place, size and hold; told apart by shape as well as colour.
+- **Place:** `spot(id)` is the dot's centre, on the wall 2.7 world px in from the right. Names are bottom left (a long
+  one fills the bottom wall), levels top left, a screen's own words end 10 px short of the corner. When a room loses
+  that corner, change only `spot()`. Zoomed out the dot rises clear of the words; with its corner just under the note line it
+  comes down the wall by up to 8 px; with the corner off the window it is not drawn.
+- **Size:** 4 px in radius on screen with a 1 px dark ring (3.3 at the farthest zoom, 9 at the closest).
+- **Still:** asked four times a second, and a change must last 0.6 s. A lab just loaded is right at once.
+- **Guards:** `tests/dots.test.ts` (the real sheet on a stand-in page against `offers()` and against pressing each
+  button, every room, money either side of every price) and `buy_dots` in `tests/ui_check.py` (place, size, clear of text
+  and screens at three zooms, moves nothing, a tap opens the room).
+
 ## The campus (22 Dec 2026)
 
 - `layout.ts` (`BUILDINGS`, `HOME`), `walks.ts` (one network, shortest way), `gardens.ts` (grounds, places, trees), `outdoors.ts` (staff on the lawn). `shell.ts` draws a building from its parts; `still.ts` keeps the ground and each building as its own picture, and makes those out of view ahead of time.

@@ -50,8 +50,10 @@ export const nameUp = (id: string) => (lookOf(id).corners?.bl || 0) * TS * .72;
 export const nameIn = (id: string) => (lookOf(id).corners?.bl || 0) * TS * .3;
 /** A clear spot in a room's north-east corner (world px), on the back wall, for a mark no bigger than 3 px across the
    middle: nothing else is drawn there. */
+/** How far in and down from its plot's north-east corner a room's wall stands, where the corner is cut or rounded (world px). */
+export const cornerIn = (id: string) => { const L = lookOf(id); return (L.corners?.tr || 0) * TS * (L.round ? .3 : .5); };
 export function markAt(id: string): { x: number; y: number } {
-  const r = LAY[id], L = lookOf(id), t = (L.corners?.tr || 0) * TS, d = 5 + t * (L.round ? .3 : .5); return { x: (r.x + r.w) * TS - d, y: r.y * TS + d };
+  const r = LAY[id], d = 5 + cornerIn(id); return { x: (r.x + r.w) * TS - d, y: r.y * TS + d };
 }
 /** Traces a room's outline in world px, moved by (ox, oy). `gap`: from one side of the door round to the other (to
    stroke the walls); else the closed shape (to fill or clip). The caller begins the path. Everything that draws, lights

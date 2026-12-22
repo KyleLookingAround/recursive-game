@@ -53,7 +53,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
       const n0 = new Map(Object.keys(L.BUY).map(id => [id, 0]));
       const before = snapshot(s); S.shop(s, [...(sh.never || []), 'graduate']); diffLog(before, s, spend, n0); return; }
     if (sh.policy === 'cheapest') return cheapest(L, s, log, sh.never || []);
-    tuned(L, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading); if (!(sh.never || []).includes('picks')) S.pickFour(s, false); // this runner never graduates a room
+    tuned(L, S, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading); if (!(sh.never || []).includes('picks')) S.pickFour(s, false); // this runner never graduates a room
   };
   let bl = 0, crunches = 0, evNext = 120, evRevealed = -1;
   const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }, shortPre = { data: 0, power: 0, water: 0 }; let shareMin: number | null = null, shareLow = 0;
@@ -150,7 +150,7 @@ function cheapest(L: L, s: State, log: Log, never: string[]) {
 }
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
 /** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
-function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
+function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
   const W = (id: string, v: Num) => D(v).mul(wm[id] ?? 1);
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: [string, () => boolean] | null = null, bv: Decimal | null = null;
@@ -164,7 +164,7 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
       if (L.autoOpen(s, x)) consider('auto', L.autoCost(x) * 0.4, () => L.doAuto(s, k));
       if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider('res', L.costOf(s, 'res', k).mul(x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
       if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && (pastGrading || (!d!.gradingFull && !d!.agentsMoot))) consider('agents', L.costOf(s, 'agents', k).mul(G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
-      if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider('desks', L.costOf(s, 'desks', k).mul(1.2), () => L.buy(s, 'desks', k)); });
+      if (x.res >= L.cap.res(x) && S.wantsDesks(x) && L.BUY.desks.ok(s, x)) consider('desks', L.costOf(s, 'desks', k).mul(x.auto >= 1 ? 6 : 1.2), () => L.buy(s, 'desks', k)); });
     // a rack with no power or water to run on would sit idle: buy the power or the cooling first
     const rackWant = G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6, powerFull = G.eDemand + L.RES.rackMW > G.eSupply, waterFull = G.wDemand + L.RES.rackL > G.wSupply, full = powerFull || waterFull;
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,

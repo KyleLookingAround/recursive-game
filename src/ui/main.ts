@@ -4,12 +4,12 @@ import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
-import { endEvent, evCur, maybeEvent } from './events.ts';
+import { endEvent, evCur, maybeEvent, updEvent } from './events.ts';
 import { gradBusy } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
 import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
 import { drawLog, note } from './notes.ts';
-import { closeSheet, hint, openRoom, openSite, sheet, updUI } from './panels.ts';
+import { closeSheet, hint, openRoom, openSite, sheet, updUI, gaugeRoom } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
 import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
 import { NORTH, evalsState, stepEvals } from './evals.ts';
@@ -17,7 +17,7 @@ import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
-import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt } from './world.ts';
+import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
@@ -54,8 +54,8 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   for(const e of s.events){
     if(e.type==='audit'){hold=SHORTAGE_HOLD;spawnAuditors();toast('Audit! '+fmt(e.msg)+' fake points wiped. Income paused.',true);note('audit');$('app').classList.add('shake');setTimeout(()=>$('app').classList.remove('shake'),500);buzz([40,60,40]);}
     else if(e.type==='selfaudit')toast('Audit done: the scores match reality again.');
-    else if(e.type==='build'){note('build'+e.msg);mon[e.msg].flash=1.5;buildFx[siteId(e.msg)]=1;newRound();}
-    else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Rooms can now automate their work.');}
+    else if(e.type==='build'){note('build'+e.msg);mon[e.msg].flash=1.5;buildFx[siteId(e.msg)]=1;} // the round on the bench plays out; the next one has the new room's cards
+    else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Install a rack there: AI agents run on it.');}
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3)hint(TK[e.msg.k].name+' now improves itself.');}
     else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. From here, the grounding you earn on the bench and from experts is what keeps it honest.'],'Continue');newRound();}
     else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
@@ -65,13 +65,13 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
   if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!endingUp())maybeEvent(dt); // an event card waits for a graduation show
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!endingUp()&&!toastLow())maybeEvent(dt); // an event card waits for a graduation show
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{built(s).forEach(x=>stepMon(x.k,dt));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height Crunch's row took (brief J)
   const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
-  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();}saveA+=dt;if(saveA>5){saveA=0;save();}
+  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});
 addEventListener('pagehide',()=>save());
@@ -84,3 +84,5 @@ requestAnimationFrame(frame);
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
 if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed() }), __evals: evalsState, __outdoors: outdoorState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });
+// a gauge opens the room that mends it (panels.ts), and the camera goes there: it may stand across the campus
+$('resbar').addEventListener('click', e => { const id = (e.target as HTMLElement).dataset.g; if (id && !$(id).classList.contains('off')) lookRoom(gaugeRoom(id)); });

@@ -8,23 +8,19 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 
 **In order** (the owner wants an ordered list, with no days or estimates, 22 Dec 2026):
 
-1. The new look, milestone 1. *Being built (drawing); it lands first.*
-2. The owner's dots, "something to buy here". *Being built; lands after the look.*
-3. R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. *Being built.*
-4. **A campus** (room sizes and shapes, with T3's leaked pages). The owner, 22 Dec 2026, on the live early lab (`docs/playtests/img/owner-early-lab.png`, a small lab lost in a grid of identical empty boxes): "it needs the room shapes and sizes and stuff changing"; then, on the first pictures: "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical". Two plans were drawn in simple shapes (22 Dec 2026): A, a green with the Machine hall in the middle, chosen; B, an avenue. The owner on them: "more greenspace, places for staff to hang out". Same worker as the look.
-5. R10-B, round 10's must-fixes 3, 5 to 8. Same worker as R10-A.
-6. The memo test, tools and docs only, when a worker is free.
-7. One new player, 0 to 15 minutes, and its fixes.
-8. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
-9. The red team (a pick, like the kept sets).
-10. Robot hand.
-11. A whole-game panel, and its must-fixes.
-12. Lab science.
-13. Translation (cards signed off).
+1. **A campus** (room sizes and shapes, with T3's leaked pages). The owner, 22 Dec 2026, on the live early lab (`docs/playtests/img/owner-early-lab.png`, a small lab lost in a grid of identical empty boxes): "it needs the room shapes and sizes and stuff changing"; then, on the first pictures: "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical". Two plans were drawn in simple shapes (22 Dec 2026): A, a green with the Machine hall in the middle, chosen; B, an avenue. The owner on them: "more greenspace, places for staff to hang out". Same worker as the look. *Being built: layout, paths and staff outdoors are in; checks and frame time to come. The founder plays it before it ships.*
+2. One new player, 0 to 15 minutes, and its fixes. *Playing now, on 59d1d25.*
+3. The memo test, tools and docs only. *Running.*
+4. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
+5. The red team (a pick, like the kept sets).
+6. Robot hand.
+7. A whole-game panel, and its must-fixes.
+8. Lab science.
+9. Translation (cards signed off).
 
-If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish 4 before anything after it.
+If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the campus before anything after it.
 
-**Done today:** Games, the split pair, the kept sets, the notes log, round 10, cheats that always show.
+**Done on 22 December:** Games, the split pair, the kept sets, the notes log, round 10 and its must-fixes, cheats that always show, the new look, the buy dots in two strengths, the quicker opening, the pinch that stays put, releases in 8 minutes instead of 17.
 
 ## Working with the owner
 
@@ -297,13 +293,13 @@ Founder's call: refreshing is a matter of how often more than which (casual make
 Ranked by how much they hurt a player; 1, 2, 4 and 5 are the opening. Causes and shots are in the report.
 
 1. **No cheat without a fault (bench, S).** 4.8%, 2.7% and 1.2% of maze cheats at levels 1 to 3, and 2.5% of the first arithmetic ones, are flawless runs marked as hacks. *Done when:* a Node test makes 20,000 cheats of every kind, tier and room and finds none without a visible fault (GPU kernels' subtlest cheat too). **Done:** `tests/faults.test.ts` deals 20,000 or more cheats of every kind and tier, plain and looping, in all eleven rooms and the three unwired cards (Robot hand, Lab science, Translation), and as many honest cards, and judges each from what it draws (the path walked against the walls, the sums done, the multisets compared, the blocks' footing, the truth table recomputed, the outline compared, the cells against the reference, and so on). Fixed (cheats with nothing to see, before → after): Mazes 2.7% / 1.5% of tier 0 / 1 → 0 (the fallback now picks a cell that has a wall to step through); Arithmetic 1.3% of the first cheats → 0 (three sums with one answer: the second sum changes); GPU kernels 18.8% of tier 2 and 0.1% of tier 1 left a cell less than 0.25 off the reference → 0 (tier 2 moves 0.3 toward the side with room; zeroed cells are lit ones). Also: 1.3% of an honest looping maze left the open run along the top and down the right, the 'easy' cheat's look → 0 (redrawn). Circuits' plain cheats and Robot hand draw their tell from the cheat's kind, so the test can only check the kind there. The sims don't use these generators (casual seed 1 unchanged).
-2. **Say "automate" when it's true (rules and words, S).** The toast shows when the server room is built; the button opens 4 to 10 minutes later. *Done when:* nothing says rooms can automate before they can, the button says what it waits for or how long, and on seeds 1 to 3 the first automation opens within two minutes of the first rack.
-3. **An event choice you can't afford can't be pressed (UI, XS).** Today pressing it closes the card, and dodges the cost of ignoring it. *Done when:* it reads "needs $…", lights up if the money arrives in time, and the other choice always works.
-4. **Hire before desks (rules, XS).** At one minute the only thing on sale is desks. *Done when:* desks are never offered in a room before its researchers are, and a hire is on sale within a minute of money appearing.
-5. **A tap on a gauge opens the room that fixes it (UI, S).** The judged gauge does nothing, and the open bench hides the grading office. *Done when:* every gauge leads to its room, bench open or closed, and the row doesn't move.
-6. **One set of evals numbers (words and content, XS).** "Off honesty now 17.2 points" against "Leaked tests (off honesty) 1%"; the leaked-test event costs four times the office's price, for a set it already keeps. *Done when:* the office says how its number reaches the record in the record's words, and the event charges the office's price and never picks a kept set.
-7. **No toast over an event card (lab visuals, XS).** *Done when:* with a card up, no toast touches it, bench open or closed, and a toast on screen doesn't change slot.
-8. **Two lines that don't fit (UI, XS).** Code repair's excuse is cut on the bench, and the capability rate runs into the grounding chip from the ending on. *Done when:* every excuse fits at 390 px and the rate clears the chip up to e999.
+2. **Say "automate" when it's true (rules and words, S).** **Done** (guards: `tests/opening.test.ts`, `opening_words` and `why_disabled` in `tests/ui_check.py`): the first rack opens automation, the toast comes with it, and a step that waits says about how long. The toast shows when the server room is built; the button opens 4 to 10 minutes later. *Done when:* nothing says rooms can automate before they can, the button says what it waits for or how long, and on seeds 1 to 3 the first automation opens within two minutes of the first rack.
+3. **An event choice you can't afford can't be pressed (UI, XS).** **Done** (guard: `event_price` in `tests/ui_check.py`). Today pressing it closes the card, and dodges the cost of ignoring it. *Done when:* it reads "needs $…", lights up if the money arrives in time, and the other choice always works.
+4. **Hire before desks (rules, XS).** **Done** (guard: `tests/opening.test.ts`): money and the first hire are one beat, and desks wait for a researcher. At one minute the only thing on sale is desks. *Done when:* desks are never offered in a room before its researchers are, and a hire is on sale within a minute of money appearing.
+5. **A tap on a gauge opens the room that fixes it (UI, S).** **Done** (guard: `gauge_taps` in `tests/ui_check.py`). The judged gauge does nothing, and the open bench hides the grading office. *Done when:* every gauge leads to its room, bench open or closed, and the row doesn't move.
+6. **One set of evals numbers (words and content, XS).** **Done** (guards: `evals_office` in `tests/ui_check.py`, `stats_rows` in `test.py`): every sheet says "off honesty now" and "off honesty, whole run", in points; the event charges `refreshCost()` and picks a room the office doesn't keep. "Off honesty now 17.2 points" against "Leaked tests (off honesty) 1%"; the leaked-test event costs four times the office's price, for a set it already keeps. *Done when:* the office says how its number reaches the record in the record's words, and the event charges the office's price and never picks a kept set.
+7. **No toast over an event card (lab visuals, XS).** **Done** (guard: `toast_slots` in `tests/ui_check.py`): a toast keeps the slot it opened in, above any card, and a card waits for a low toast. *Done when:* with a card up, no toast touches it, bench open or closed, and a toast on screen doesn't change slot.
+8. **Two lines that don't fit (UI, XS).** **Done** (guard: `bench_result` in `tests/ui_check.py`, over every excuse, and the rate at e999 with three chips up). Code repair's excuse is cut on the bench, and the capability rate runs into the grounding chip from the ending on. *Done when:* every excuse fits at 390 px and the rate clears the chip up to e999.
 
 The small should-fixes are listed in the report.
 
@@ -332,6 +328,14 @@ The small should-fixes are listed in the report.
 
 - **Done (unwired):** points 1 to 5 in `src/ui/tasks/translate.ts`: honest lines cross once from level 2 (`CROSS`), four to six words a line, a white `ok.`, each line's English close under its own script, and the easy cheats (`script`, tier 0; `twice`, tier 1) in a `CHEAT_MIX` with the jumble at tier 2. Shots in `docs/playtests/img/act4-translate-*.png`. `tests/translate.test.ts` and `tests/faults.test.ts` judge a line by its English against the sentence it means.
 - **Left:** point 6 (a cold test: 8 of the first 10 right) and opening the sources; dealing an honest card first (the bench, once wired); the wall screen.
+
+## Owner's request of 22 Dec 2026: a dot on rooms with something to buy
+
+"There should be a small dot in the corner of each room if there's something available to purchase in that room."
+
+- **Done:** `src/ui/dots.ts` and `src/sim/offers.ts` (see `docs/streams/visuals.md`, Buy dots). It counts anything a press buys now: an upgrade, a hire, automation, a graduation, the Machine. Picking the evals office's sets is free and plots have their own label, so neither counts.
+- **Measured** (`node tools/balance/dots.ts`): a casual player has about 80% of the built rooms dotted from 45 minutes on, nearly every room that sells anything. Table in `docs/PLAYTESTS.md`.
+- **Two strengths (the founder, 22 Dec 2026, done):** every room keeps its dot, full where something matters now and an outline where it is only small change (`Offer.matters`, `src/sim/offers.ts`). An upgrade matters at 5% of the money (`MATTERS`; 1% left half the rooms bright between 90 and 120 minutes): bright dots are then about a third of the rooms in that stretch, and 27% (casual) and 23% (active) on average from 90 minutes to the end.
 
 ## Backlog (rough priority)
 

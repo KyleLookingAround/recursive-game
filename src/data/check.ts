@@ -140,7 +140,7 @@ const milestonesFile = obj<MilestonesFile>({
 
 const effRoom = req(either(lit('event'), room));
 const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
-  spend: { incomeSec: req(num), orToast: opt(str) }, gain: { incomeSec: req(num) }, audit: { voluntary: opt(bool) },
+  spend: { incomeSec: opt(num), price: opt(lit('heldOut')) }, gain: { incomeSec: req(num) }, audit: { voluntary: opt(bool) },
   auditRisk: { add: req(num) }, pause: { sec: req(num) },
   inspection: { honestPays: req(obj<{ incomeSec: number }>({ incomeSec: req(num) })), fakeCost: req(lit('audit')) },
   graders: { perRoom: req(num) },
@@ -157,7 +157,7 @@ const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
 });
 const choice = obj<Choice>({ label: req(str), effects: req(arr(effect)), toast: opt(str), note: opt(str) });
 const labEvent = obj<LabEventDef>({
-  ...item, label: req(str), title: req(str), body: req(str), when: req(trigger), room: opt(lit('random')),
+  ...item, label: req(str), title: req(str), body: req(str), when: req(trigger), room: opt(lit('random', 'unkept')),
   act: opt(int), era: opt(int), fill: opt(rec(str)), choices: req(arr(choice)), default: req(int),
   basis: opt(str), source: opt(str), fiction: opt(str),
 });

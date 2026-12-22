@@ -145,11 +145,11 @@ export const COMPUTE_MARKS = (): [string, number][] =>
  *  never come together (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
 export const ERA_HOLD = [600, 1200, 1440];
 /** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
- *  times further on, so they start at 7e19, not 1e18: era 1 still comes as long after the Machine as it did before
+ *  times further on, so they start at 8e19, not 1e18: era 1 still comes as long after the Machine as it did before
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 7e19 }, { name: 'Dyson swarm', T: 7e22 },
-  { name: 'Interstellar', T: 7e25 }, { name: 'Matrioshka brain', T: 7e28 }, { name: 'Omega', T: 7e31 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e19 }, { name: 'Dyson swarm', T: 8e22 },
+  { name: 'Interstellar', T: 8e25 }, { name: 'Matrioshka brain', T: 8e28 }, { name: 'Omega', T: 8e31 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {
@@ -470,7 +470,7 @@ export function nextSet(s: State): number { let k = -1, w = EVALS.at;
   return k; }
 /** What room k's held-out set is worth to the player now, in a line: what it holds up, or what it takes off honesty. */
 export function setWorth(s: State, k: number, g = graduation(s)[k]): string {
-  const pts = honestyBack(s, k), off = pts < 0.05 ? 'Costs no honesty now.' : 'Costs ' + pts.toFixed(1) + ' honesty points.';
+  const pts = honestyBack(s, k), off = pts < 0.05 ? 'Takes nothing off honesty now.' : 'Takes ' + pts.toFixed(1) + ' points off honesty now.';
   return g.leakOnly ? 'Could graduate now: only a fresh set is missing.' : g.ready ? 'Ready to graduate, while this set stays fresh.' : g.done || g.queued ? 'Graduated. ' + off : off + (leakWord(k) ? ' ' + leakWord(k).trim() : ''); }
 /** The room a kept place would let out: it would graduate now but for its leaked set, and the office does not keep it (-1: none). */
 export function heldBack(s: State, G: Derived = derive(s)): number {
@@ -673,15 +673,14 @@ export const REVEAL_GAP = 120;
 const rv = (s: State, id: string) => !!s.rv[id];
 const autoAt = (s: State, n: number) => s.st.some(x => x.built && (x.auto > n || (x.auto === n && x.T.gte(AUTO[n].T))));
 export const BEATS: Beat[] = [
-  { id: 'money', when: s => s.rounds >= 2 || s.c.gte(40), hint: 'Real progress earns money.', note: 'money' },
-  { id: 'tapRoom', when: s => rv(s, 'money') && (s.c.gte(12) || researchers(s) > 0), hint: 'Tap the Mazes room to hire a researcher.' },
-  { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'tapRoom') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
+  // money and its first use together (round 10, must-fix 4): hiring used to be a beat of its own, two minutes later
+  { id: 'money', when: s => s.rounds >= 2 || s.c.gte(40), hint: 'Real progress earns money. Tap the Mazes room to hire a researcher.', note: 'money' },
+  { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'money') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
   { id: 'servers', when: s => s.st[0].T.gte(15) || !!s.rooms.servers, hint: 'A plot for a server room opened. Racks let AI agents train for you.' },
   { id: 'build1', when: s => s.c.gte(BUILD(1) * 0.3) || researchers(s) >= 3 || s.st[1].built, hint: 'A plot for a second training room opened: Sorting.' },
-  { id: 'auto', when: s => !!s.rooms.servers && (s.racks >= 1 || s.firstAuto != null), hint: 'Rooms can automate now. Open Mazes to put AI agents to work.' },
   { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
-  { id: 'fake', when: (s, G) => rv(s, 'tapRoom') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
+  { id: 'fake', when: (s, G) => rv(s, 'money') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
   { id: 'track', when: s => s.firstAuto != null },
   { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1, short: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
   { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, short: dataShort, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
@@ -705,7 +704,11 @@ export const BEATS: Beat[] = [
 ];
 /** The beat that gates each room's plot, and each automation step (Work, Search, Loop). */
 export const ROOM_BEAT: Record<string, string> = { servers: 'servers', data: 'data', power: 'energy', cooling: 'water', break: 'break', hall: 'hall', lounge: 'lounge', evals: 'evals' };
-export const AUTO_BEAT = ['auto', 'search', 'loop'];
+/** The first step (Work) has no beat: the player's own first rack opens it at once (round 10, must-fix 2: the bar stood
+ *  full for 4 to 10 minutes behind a beat that waited its turn in the queue). */
+export const AUTO_BEAT = [null, 'search', 'loop'];
+/** Whether the lab is ready for a room's next automation step, its own progress and the price apart. */
+export const autoReady = (s: State, x: Station): boolean => { const b = AUTO_BEAT[x.auto]; return b ? !!s.rv[b] : !!s.rooms.servers && s.racks >= 1; };
 /** Release the next beat if one is due. Called at the end of every tick. */
 export function revealStep(s: State, G: Derived) {
   const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
@@ -717,6 +720,13 @@ export function revealStep(s: State, G: Derived) {
   if (!next) return;
   s.rv[next.id] = true; s.rv.last = s.t; ev(s, 'reveal', next.id);
 }
+/** About how many seconds until a due beat is released, for the button that waits for it: what is left of the gap, and a gap
+ *  for each due beat ahead of it in the queue (one that becomes due meanwhile can still add to it). */
+export function beatIn(s: State, id: string, G: Derived = derive(s)): number {
+  if (rv(s, id)) return 0;
+  const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; let n = 0;
+  for (const b of BEATS) { if (b.id === id) break; if (!s.rv[b.id] && b.when(s, G)) n++; }
+  return Math.max(0, REVEAL_GAP - (s.t - last)) + n * REVEAL_GAP; }
 /** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
 export function hudShown(s: State) {
   return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
@@ -731,7 +741,9 @@ export function hudShown(s: State) {
 export interface Shortage { kind: 'data' | 'energy' | 'water' | 'judge' | 'slip' | 'compute' | 'collapse' | 'leak' | 'goal'; msg: string; every?: number;
   /** For a hint that would repeat while a lasting state holds (every one but the goal): how well it stands, 0..1, lower worse.
    *  Once shown, such a hint waits HINT_WAIT.times × SLIP.every unless this falls HINT_WAIT.fall further (brief N). */
-  gauge?: number; }
+  gauge?: number;
+  /** The purchase the hint names, by its BUY id, when one helps (advise(), ADVICE). */
+  buy?: string; }
 /** Brief N (founder review of 21 Dec, 20:00: 14 of 14 note lines were the same judging hint): a hint with a gauge waits
  *  this many SLIP.every after it shows, unless its gauge has fallen `fall` further since. */
 export const HINT_WAIT = { times: 3, fall: 0.15 };
@@ -851,11 +863,12 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
     out.push({ kind: 'collapse', gauge: 1 - G.collapse, msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
   if (!s.rooms.evals) { if (G.over > EVALS.hint && roomAvail(s, 'evals')) // held-out sets have leaked (EVALS): build the office that keeps some fresh
-    out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - G.over, msg: 'Held-out tests have leaked: ' + Math.round(G.over * 100) + '% of judged progress is the model remembering answers. Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' });
+    out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - G.over, msg: 'Held-out tests have leaked: ' + points(scoreLeak(s, G)) + ' off honesty now. Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' });
   } else { const k = heldBack(s, G); // then only when a set outside the kept ones holds a room back that the player could let out
     if (k >= 0 && s.c.gte(gradCost(s))) out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - s.leak[k], msg: (names?.[k] || 'A room') + ' could graduate, but its test has leaked (' + Math.round(s.leak[k] * 100) + '%). Keep ' + poss(names?.[k] || 'the room') + ' set fresh in the evals office.' }); }
   // the next goal fills a quiet line; after the Machine (a ready graduation, round 9 finding 4) it also takes its turn
   if (!out.length || s.machine) { const g = nextGoal(s, names, G); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
+  const memo = adviceMemo.get(s); for (const h of out) { const id = memo?.[h.kind === 'slip' ? 'judge' : h.kind]?.id; if (id) h.buy = id; }
   return out;
 }
 /** The hint the note line shows now, from `shortages()`: the most urgent one whose own pause (`every`, else 120 s)
@@ -904,9 +917,9 @@ export function nextGoal(s: State, names?: string[], G?: Derived): string | null
 // ---- buying ----
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
-  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand (+0.5 runs/s), and picks better experiments: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.tapRoom && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: all ' + P.cap + ' in the talent pool work here. New rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') : 'Runs training here by hand (+0.5 runs/s), and picks better experiments: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Wage ' + WAGE.res + '/s. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.money && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading full: runs here already go unjudged, so another agent adds nothing. Hire graders first.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
-  desks: { name: 'Expand the room', st: true, desc: () => '+2 desks for researchers. Once this room improves itself, each researcher at a desk steers its loop: +' + Math.round(STAFF_FX.steer * 100) + '% self-improvement, ' + Math.round((MORALE - 1) * 100) + '% more with a break room.', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
+  desks: { name: 'Expand the room', st: true, desc: () => '+2 desks for researchers. Once this room improves itself, each researcher at a desk steers its loop: +' + Math.round(STAFF_FX.steer * 100) + '% self-improvement, ' + Math.round((MORALE - 1) * 100) + '% more with a break room.', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.res > 0 && x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
   graders: { name: 'Hire a grader', desc: () => '+0.8 runs judged/s for every station. Wage ' + WAGE.grader + '/s.', cost: s => big(20 * Math.pow(1.2, s.graders)), ok: s => !!s.rv.graders && s.graders < cap.graders(s), buy: s => s.graders++, n: s => s.graders, max: s => cap.graders(s) },
   tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => big(s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity), ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
@@ -941,7 +954,7 @@ export function costOf(s: State, id: string, k?: number): Decimal { const u = BU
 
 export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k); }
 /** The next automation step is open at this station (revealed and progressed enough), whatever it costs. */
-export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && (x.auto > 0 || !!s.rooms.servers) && !!s.rv[AUTO_BEAT[x.auto]]; }
+export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && autoReady(s, x); }
 export function canAuto(s: State, k: number) { const x = s.st[k]; return autoOpen(s, x) && s.c.gte(autoCost(x)); }
 export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
 export function canBuild(s: State, k: number): boolean { return plotOpen(s, k) && s.c.gte(buildCost(s, k)); }
@@ -1074,6 +1087,8 @@ export function realShare(s: State): number { return Math.max(0, runShare(s) - l
  *  counted once on the scorecard, whatever its room's size. */
 /** What a fresh set for room k would take off scoreLeak(), in honesty points (EVALS.rec × its leak ÷ the sets): the evals
  *  sheet's rows add up to its "off honesty now", so the worst row is visibly the largest (round 9 must-fix 2). */
+/** A share of honesty in the words every sheet uses: "17.2 points". */
+export const points = (share: number) => (share * 100).toFixed(1) + ' points';
 export function honestyBack(s: State, k: number): number { const n = s.st.filter(x => x.built).length; return n ? 100 * EVALS.rec * (s.leak[k] || 0) / n : 0; }
 export function scoreLeak(s: State, G: Derived): number { if (!G.leakRate) return 0; let a = 0, n = 0; for (const x of s.st) { if (!x.built || !G.sd[x.k]) continue; a += s.leak[x.k] || 0; n++; } return n ? EVALS.rec * a / n : 0; }
 /** The share of the scorecard that was leaked held-out sets over the run (EVALS), measured tick by tick like runShare;
