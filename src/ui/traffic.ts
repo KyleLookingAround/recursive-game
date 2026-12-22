@@ -189,7 +189,9 @@ export function drawTraffic(c: Ctx) {
     let x: number, y: number, dx = 0, dy = 0; const q = cQ[i] >= 0 || cQ[i] === -2;
     if (q) { x = cX[i]; y = ENTRY.yCor + cY[i] * SIDE; const tx = cQ[i] >= 0 ? slotX(cQ[i]) : ENTRY.x; if (Math.abs(tx - x) > 1e-3) dx = Math.sign(tx - x); }
     else {
-      const r = R_CART[ck[i]]; at(r, cT[i]); heading(r, cT[i]); dx = N.x; dy = N.y; x = P.x - N.y * LANE_C; y = P.y + N.x * LANE_C;
+      const r = R_CART[ck[i]]; at(r, cT[i]); heading(r, cT[i]); dx = N.x; dy = N.y;
+      const off = dx > .5 && P.x < ENTRY.x && Math.abs(P.y - ENTRY.yCor) < .3 ? LANE_C * (1 - 2 * clamp((P.x + 2.5) / 1.5, 0, 1)) : LANE_C; // coming in from the west it crosses over before the office's hallway, where the south side is for the carts that wait
+      x = P.x - N.y * off; y = P.y + N.x * off;
     }
     cart(c, x * TS, y * TS, q);
     if (spy.length < MAXC) spy.push([x * TS - 3.5 * CART_U, y * TS - 3.4 * CART_U, 7 * CART_U, 6.2 * CART_U, dx, dy]);
