@@ -1,8 +1,8 @@
 {
-  "name": "Evals: a careful, always-there player who never refreshes a held-out set misses the honest ending",
-  "about": "Founder play review of 21 Dec, 18:11 (brief F'): the best grader in the sims (active, 80% on the bench all the time) still loses the honest ending if the evals office is ignored: the leak takes more off honesty than the bench can earn. The same player ordering sets (the sim's own active) ends honest.",
+  "name": "Evals: a careful, always-there player who never builds the evals office misses the honest ending",
+  "about": "Founder play review of 21 Dec, 18:11 (brief F'): the best grader in the sims (active, 80% on the bench all the time) still loses the honest ending if the evals office is ignored: the leak takes more off honesty than the bench can earn. The same player with the office (the sim's own active) ends honest.",
   "seeds": [1, 2, 3], "hours": 12,
-  "strategy": { "shop": { "every": 30, "policy": "sim", "never": ["refresh"] }, "bench": { "policy": "acc", "acc": 0.8, "window": 1000000000 } },
+  "strategy": { "shop": { "every": 30, "policy": "sim", "never": ["room:evals"] }, "bench": { "policy": "acc", "acc": 0.8, "window": 1000000000 } },
   "compare": { "shop": { "every": 30, "policy": "sim" }, "bench": { "policy": "acc", "acc": 0.8, "window": 1000000000 } },
   "guard": "r.outcome !== 'honest' && r.leakCost && base.outcome === 'honest'"
 }
