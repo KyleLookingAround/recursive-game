@@ -1,6 +1,6 @@
 // The game's content, loaded from content/*.json and checked against src/data/types.ts (src/data/check.ts) when it
 // loads, so a bad content drop fails loudly in the tests instead of quietly in the game. arc.json is not loaded here
-// (src/data/arc.ts loads it for the Abstraction room). Whispers are loaded but not used yet: they wait for a readable notes log.
+// (src/data/arc.ts loads it for the Abstraction room). Of the whispers only the log's lines are used so far (src/sim/whispers.ts).
 import notesJson from '../../content/notes.json' with { type: 'json' };
 import eventsJson from '../../content/events.json' with { type: 'json' };
 import milestonesJson from '../../content/milestones.json' with { type: 'json' };
@@ -32,7 +32,7 @@ export const NOTE_LIST: Note[] = notesFile.notes.filter(n => live(n) && n.kind !
 export const NOTE_TEXT: Record<string, string> = Object.fromEntries(notesFile.notes.filter(live).map(n => [n.id, n.text]));
 export const MILESTONES: Milestone[] = milestonesFile.milestones.filter(live);
 export const EVENT_DEFS: LabEventDef[] = eventsFile.events.filter(live);
-/** Whispers this release ships (not shown yet: they wait for a readable notes log). */
+/** Whispers this release ships (src/sim/whispers.ts files the notes log's lines; the other places wait for their slots). */
 export const WHISPERS: Whisper[] = whispersFile.whispers.filter(live);
 export const EVENT_TIMING = eventsFile.timing;
 export const REGULATOR = eventsFile.regulator;

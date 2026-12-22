@@ -275,6 +275,13 @@ Founder's call: refreshing is a matter of how often more than which (casual make
 - **Verdict:** the round trip reads in one look; the jumble reads in one look from level 2 and is weak at level 0 (three words). Details and caveats in `docs/PLAYTESTS.md`. The founder decides from `docs/playtests/img/act4-translate-*.png`.
 - **Not built:** tiers 0 and 1, the wall screen, the rest of the room. Sources pending (aclanthology.org not opened from this network).
 
+## Founder review of 22 Dec, 04:10: brief W1, the notes log
+
+- **The log (done):** Lab notes (the menu, the grading office and the note line under the HUD all open it) lists every note the player has been shown, newest first, under the lab day it was written (`LAB_DAY`, 10 game minutes). Text is 15 px; the title and a 44 px close button stay in view while it scrolls. Notes live in the save's `ui.notes`, as before; the loader drops a damaged entry, and a note this version doesn't know is left out of the log and the note line.
+- **The first quiet lines (done):** `w.hand100`, `w.agents` and `w.leak`, word for word from `content/whispers.json`, filed among the other notes by `dueQuiet()` (`src/sim/whispers.ts`), at least 60 game minutes apart. They show in the log only: not on the note line, not in a toast, with nothing to mark them.
+- **Guards:** `notes_log` in `tests/ui_check.py`: order, text size, a real swipe, the close button's tap area and place, a note arriving while it is open, a reload, saves with no log or a bad one; and the quiet lines come one at a time, look like every other note and show nowhere else. `tests/whispers.test.ts`: later releases' lines stay off, once per save, never two in 45 game minutes (casual and active, seeds 1 to 3, and over a new universe), and nothing in the lab changes.
+- **Left:** the bench, Stats and credits lines of the first release wait for their slots. The founder reads the lines in place before this ships.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

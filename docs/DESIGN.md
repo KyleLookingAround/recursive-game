@@ -31,6 +31,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 |---|---|
 | `src/sim/logic.ts` | All game rules. Strict TypeScript with no DOM: the `State` interface, `newState`/`upgrade`, `derive()` (every rate, typed `Derived`), buying, `tick()` and endings. Node runs it directly (type stripping), so it stays erasable TypeScript (no enums or namespaces). The UI imports it as a module. |
 | `src/sim/cards.ts` | Which room a bench card comes from and, from Act III on, the tier its cards seen give it (founder review 2026-12-21-2000, brief P): `benchRoom()` (the bench and the sims draw with it), `seenTier()`, `CARDS`, `HACK`. Pure, no DOM. |
+| `src/sim/whispers.ts` | The notes log's quiet lines (`content/whispers.json`): `dueQuiet()` says which one is due. It changes no state and draws nothing from the seed. |
 | `src/sim/num.ts` | Big numbers: the one door to `break_infinity.js`. `D()` makes a Decimal, `revive()` reads one from a save, `isFiniteNum()`, `toNum()`, comparisons. |
 | `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one self-contained page, `dist/index.html` (`npm run build`). |
 | `src/ui/` | The screen, as strict TypeScript modules (see Code map). `colours.ts` holds the colour tokens; `state.ts` the shared UI state, saving and the seeded UI random draws. |
@@ -62,7 +63,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `colours.ts` | `COL`, the colour tokens; it also sets the CSS custom properties |
 | `canvas.ts` | canvas contexts, `fit`/`resizeAll`, `rr` (rounded rect) |
 | `layout.ts` | `LAY` (every plot, from `content/rooms.json` through `floorPlan()`; `TS`=22 px per tile), `siteId`/`siteK` (training plots are `s0`, `s1`...), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
-| `notes.ts` | `NOTES` table, `note(key)`, `drawLog` |
+| `notes.ts` | `NOTES` table, `note(key)`, `drawLog` (the line under the HUD), `logEntries` (the notes log: `ui.notes` newest first, each under its lab day, `LAB_DAY` = 10 game minutes, with the quiet lines filed among them) |
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
 | `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |

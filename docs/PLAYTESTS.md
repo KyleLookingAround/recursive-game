@@ -491,3 +491,19 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 
 ![The sheet: the kept sets, a pick, the swap](playtests/img/briefT-sheet.png)
 ![The kept cabinets, a set carried over the road, the graduation row](playtests/img/briefT-lab.png)
+
+### Brief W1: the notes log (22 Dec 2026)
+
+- **Before:** the log was one unbroken list of 13.5 px lines, and its title and close button scrolled away with it.
+- **Now:** 15 px text under lab days, newest first, with the title and the close button always in view. Read at 390×844 with 40 notes (about four screens): a swipe scrolls it, the last note clears the sheet's edge, and nothing outside the sheet moves.
+- **The quiet lines** in place, casual on seed 1 at 12, 75, 175 and 280 minutes (`node tools/balance/quiet.ts` prints the minutes):
+
+| Line | casual | active |
+|---|---|---|
+| `w.hand100` | 11 min | 7 min |
+| `w.agents` | 71 min | 67 min |
+| `w.leak` | 171 min | 127 min |
+
+  They read as ordinary notes among their neighbours. The gap, not the trigger, sets when `w.agents` comes: it is due before then and waits its hour. An idle player never grades a hundred runs, so gets two of the three.
+
+![The log at 12, 75, 175 and 280 minutes](playtests/img/briefW1-log.png)

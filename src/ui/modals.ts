@@ -1,7 +1,7 @@
 // Modal sheets and toasts: intro, menu, lab notes, stats, reset, eras and endings.
 import { ERAS, fmt, leakCost, leakShare, newState, realShare, record, tiredLeft } from '../sim/logic.ts';
 import { newRound } from './bench.ts';
-import { NOTES, note, quietContent } from './notes.ts';
+import { logEntries, note, quietContent } from './notes.ts';
 import { closeSheet, leakRows, quietReveals, setMcb, setSheet, show } from './panels.ts';
 import { setPeople, syncPeople } from './people.ts';
 import { readBank } from './bank.ts';
@@ -34,7 +34,11 @@ export const ENDINGS: Record<string, [string, string, string[]]>={honest:['endin
 export function showIntro(){modal('an idle game about recursive self-improvement','Train it until it trains itself',['Your model is learning to solve mazes. It wants a good score, and it isn\'t above cheating.','Call each attempt: <b>real</b> or <b>hack</b>.'],'Start','Inspired by bycloud\'s video on the bottleneck of recursive self-improvement, and Google\'s Dream-RSI paper.');}
 export function showMenu(){setSheet({type:'menu'});show('<button class="x" id="xBtn">✕</button><div class="k">menu</div><h2>Recursive</h2><p><b>Training rooms</b> each teach the model one kind of task; the wall screen shows it learning. Hire researchers to train by hand, then automate the room: its work, its search, then its own improvement loop.</p><p><b>The economy:</b> money comes in from the model and goes out on wages. AI agents need compute from server racks, racks need power and engineers, and every run must pass through the grading office.</p><p><b>Fake progress</b> is what slips past the graders. Too much and an audit wipes it and pauses income.</p><p><b>The bench</b> is optional: every correct call is real progress and sharpens that station\'s judge.</p><button class="btn q" id="notesBtn">Lab notes</button><button class="btn q" id="statsBtn">Stats</button><button class="btn q" id="credBtn">Credits</button><button class="btn q" id="expBtn">Export save</button><button class="btn q" id="impBtn">Import save</button><button class="btn q" id="resetBtn">Reset all progress</button>');}
 $('brand').onclick=showMenu;$('log').onclick=showNotes;
-export function showNotes(){setSheet({type:'menu'});show('<button class="x" id="xBtn">✕</button><div class="k">lab notes</div><h2>The story so far</h2><div class="notes">'+ui.notes.slice().reverse().map(n=>'<div><span>'+Math.floor(n.t/60)+'m</span>'+NOTES[n.k]+'</div>').join('')+'</div>');}
+/** The notes log: every note the player has been shown, newest first, under the lab day it was written. Its header stays in
+ *  view while the notes scroll. It is drawn once when it opens, so a note that arrives meanwhile moves nothing. */
+export function showNotes(){setSheet({type:'menu'});let day=0;
+  show('<div class="nhd"><button class="x" id="xBtn">✕</button><div class="k">lab notes</div><h2>The story so far</h2></div><div class="notes">'
+    +logEntries().map(n=>(n.day!==day?'<h3>day '+(day=n.day)+'</h3>':'')+'<p>'+n.text+'</p>').join('')+'</div>');}
 /** The record beside its honest limits, and how tired the researchers are (R4.3). A number past its limit is in the bad colour. */
 function recordRows(){const r=record(s),p=(x: number)=>Math.round(x*100)+'%',row=(l: string,v: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+'</td></tr>',left=tiredLeft(s);
   return row('Audits',r.audits+' · max '+r.auditsMax,r.audits>r.auditsMax)+row('Crunches',r.crunches+' · max '+r.crunchesMax,r.crunches>r.crunchesMax)+row('Cheats caught',fmt(r.catches)+' of '+fmt(r.hacksShown),false)
