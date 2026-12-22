@@ -5,13 +5,13 @@
    and every room's sheet sits inside its own box and inside every box that clips it (no ellipsis, no line clamp,
    no text running under a neighbour). Scroll containers may scroll vertically.
 2. Nothing in the bench header touches: the title block and the close label keep at least 8 px apart.
-3. Tap targets: the menu, the note line, Crunch, the zoom buttons and the bench button answer a tap at least
+3. Tap targets: the menu, the note line, the bank, the zoom buttons and the bench button answer a tap at least
    44x44 CSS px around their centre (hit-tested, so padding pseudo-elements count). Gauge text is at least 11 px.
 4. The layout never jumps: the boxes of the HUD, gauges, track, note line, lab, bench and sheet header stay put
-   across Crunch's states, a bench answer and a purchase in a sheet. The lab camera keeps its scale when plots
+   across the bank's states, a bench answer and a purchase in a sheet. The lab camera keeps its scale when plots
    appear in the open columns and zooms out once when the third column opens; a room being built and a new plot
    (the data archive's, bench open or closed) end up in the visible lab, clear of every overlay; the server room
-   stays out from under Crunch and the bank chip; and a hint toast stays inside the visible lab and off the room it
+   stays out from under the bank chip; and a hint toast stays inside the visible lab and off the room it
    announces.
 5. Canvas text: text drawn on the lab and bench canvases is not cut by its screen's clip, stays on the bench card,
    and does not overlap other text drawn in the same frame (rising pop-up words excepted), over ten sampled frames.
@@ -19,7 +19,7 @@
 7. No page errors and no console errors (the frame guard logs caught exceptions with console.error).
 8. Frame time: the median frame on the late-game save in the rain, over 60 s of play, stays under FRAME_BUDGET_MS.
 9. Overlays: on the early, 18 minute and later saves, bench open or closed (the bank chip hidden while empty), no room name or plot title runs under the note
-   line, Crunch, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
+   line, the bank chip, the zoom pill, the bench button, the first hint or the map bar (an opaque backing
    may hide one whole, never cut it), and the early lab's room names are at least MIN_LABEL_PX tall on screen.
 10. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
    heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site; the tanker truck
@@ -32,9 +32,9 @@
    finger), nothing in the page moves, and the back button or a tap zooms out to the camera it left.
 12. Rooms are data: a test-only ninth training room, given to the page as a data entry and a placeholder wall-screen
    drawer (src/ui/testrooms.ts), opens its plot, builds from its sheet, trains, loops and draws its screen.
-13. Chips in slots (founder brief J): Crunch and the bank chip sit in their own row above the map window and never
-   overlap a room, a plot, a graduated building, the road or the evals building, at any camera, Fit page or bench
-   state, during a graduation show, nor meet the toast or the lab's controls; their states move no box.
+13. The bank's slot (founder brief J): the bank chip sits in its own row above the map window and never
+   overlaps a room, a plot, a graduated building, the road or the evals building, at any camera, Fit page or bench
+   state, during a graduation show, nor meets the toast or the lab's controls; its states move no box.
 14. The notes log (brief W1): readable, scrolls under a header that stays, the same after a reload; nothing moves when it
    opens, closes or a note arrives.
 15. Buy dots (owner, 22 Dec 2026): a dot in the same corner of every room whose sheet has a button that buys now, and of
@@ -100,7 +100,7 @@ TAPS = r"""(ids) => {
 }"""
 
 BOXES = r"""() => { const o = {};
-  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#chipR', '#crunch', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
+  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#chipR', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
   for (const s of sel) document.querySelectorAll(s).forEach((e, i) => { if (e.closest('.hid') || !e.getClientRects().length) return;
     const r = e.getBoundingClientRect(); o[s + ':' + i] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); });
   return o; }"""
@@ -109,7 +109,7 @@ HEADER = r"""() => { const b = document.getElementById('bench'); if (b.classList
   const t = document.querySelector('.bt').getBoundingClientRect(), s = document.getElementById('streak').getBoundingClientRect();
   return s.left - t.right; }"""
 
-HUD = ['.top', '#resbar', '#track', '#log', '.lab', '#bench']  # .lab holds Crunch and the bank
+HUD = ['.top', '#resbar', '#track', '#ctl', '#log', '.lab', '#bench']  # #ctl holds the bank
 
 # Principle 4: a button that cannot be pressed says why; it never shows a price it will not take. A disabled button in
 # a sheet whose label is only a name and a price fails: an upgrade row needs a reason line in its price cell (a <small>:
@@ -238,27 +238,22 @@ async def scene(browser, url, name, save):
             problems.append(f'{where}: the save did not load (a sheet is open over the lab)')
             await p.ctx.close()
             continue
-        # Crunch revealed in every state, so its slot is checked too
-        await p.ev("()=>{const s=__g().s;s.rv.crunch=true}")
+        # the bank up in every state, so its slot is checked too
+        await p.ev("()=>{__g().ui.bank.bank=28000}")
         await p.step(20)
         problems += [f'{where}: {m}' for m in await p.ev(CLIP, HUD)]
         problems += [f'{where}: {m}' for m in sorted(set(canvas_problems(await p.ev(CANVAS_TEXT))))]
-        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'crunch', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn', 'chipFake', 'chipH', 'edge'])]
+        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn', 'chipFake', 'chipH', 'edge'])]
         gap = await p.ev(HEADER)
         if gap is not None and gap < 8:
             problems.append(f'{where}: bench header title and close label are {gap:.0f} px apart')
-        # every Crunch state keeps every box where it was
+        # the bank empty, a tired team and the bank back keep every box where it was
         base = await p.ev(BOXES)
-        # past the honest limit (no crunches left) the ready label reads "Crunch · record" in the same box (R4.1)
-        for js in ("s.crunch=29;s.crunchCd=0", "s.crunch=0;s.crunchCd=148", "s._cr=s.crunches;s.crunches=99;s.crunch=0;s.crunchCd=0", "s.crunches=s._cr;delete s._cr;s.crunch=0;s.crunchCd=0"):
-            await p.ev("()=>{const s=__g().s;" + js + "}")
+        for js in ("ui.bank.bank=0", "s.tired=40", "s.tired=0;ui.bank.bank=28000"):
+            await p.ev("()=>{const {s,ui}=__g();" + js + "}")
             await p.step(20)
-            want = 'Crunch · record' if 'crunches=99' in js else None
-            got = await p.ev("()=>document.getElementById('crunch').textContent")
-            if want and got != want:
-                problems.append(f'{where}: crunch past the honest limit reads "{got}", not "{want}"')
-            problems += [f'{where}: crunch {js}: {d}' for d in diff(base, await p.ev(BOXES))]
-            problems += [f'{where}: crunch {js}: {m}' for m in await p.ev(CLIP, HUD)]
+            problems += [f'{where}: {js}: {d}' for d in diff(base, await p.ev(BOXES))]
+            problems += [f'{where}: {js}: {m}' for m in await p.ev(CLIP, HUD)]
         if bench:
             await p.ev("()=>{const b=document.querySelector('#bbtns button');b&&b.click()}")
             await p.step(30)
@@ -312,7 +307,7 @@ OVERLAYS = r"""() => { const out = [], add = (n, el) => { if (!el || el.closest(
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return;
     const r = el.getBoundingClientRect(); if (r.width >= 1 && r.height >= 1) out.push([n, r.left, r.top, r.width, r.height]); };
   const log = document.getElementById('log'); if (log.textContent.trim()) add('note line', log);
-  add('Crunch', document.getElementById('crunch')); add('bank chip', document.getElementById('bankBtn'));
+  add('bank chip', document.getElementById('bankBtn'));
   add('zoom pill', document.querySelector('.zoom')); add('bench button', document.getElementById('revBtn'));
   add('first hint', document.getElementById('labhint')); add('bench', document.getElementById('bench'));
   add('map bar', document.getElementById('labbar'));
@@ -524,12 +519,12 @@ async def camera(browser, saves):
     problems += await lab_in_view(p, 'fit with the bench open')
     await p.ctx.close()
     problems += await camera_mid(browser, saves)
-    # the auto camera keeps the top row (the server room) out from under Crunch and the bank chip
+    # the auto camera keeps the top row (the server room) out from under the bank chip
     p = await open_page(browser, None, saves[90], False)
-    await p.ev("()=>{__g().s.rv.crunch=true}")
+    await p.ev("()=>{__g().ui.bank.bank=28000}")
     await p.step(120)
-    occ = [o for o in await p.ev(OVERLAYS) if o[0] in ('Crunch', 'bank chip')]
-    if not occ: problems.append('the 90 minute lab shows neither Crunch nor the bank chip')
+    occ = [o for o in await p.ev(OVERLAYS) if o[0] == 'bank chip']
+    if not occ: problems.append('the 90 minute lab does not show the bank chip (the check needs it)')
     problems += clear_of(await p.ev(ROOMRECT, PLOTS['servers']), occ, 'server room (90 minutes)')
     await p.ctx.close()
     print('ui camera    ' + ('ok' if not problems else f'FAIL ({len(problems)})'))
@@ -547,7 +542,7 @@ async def whole_in_view(p, rid):
 
 
 TOAST = "()=>{const r=document.getElementById('toast').getBoundingClientRect();return [r.x,r.y,r.width,r.height]}"
-CONTROLS = ('note line', 'Crunch', 'bank chip', 'zoom pill', 'bench button', 'bench')
+CONTROLS = ('note line', 'bank chip', 'zoom pill', 'bench button', 'bench')
 # Lab pixels on the canvas above the map window (under the HUD): anything but the void colour, in device pixels.
 HUD_INK = r"""() => { const lc = document.getElementById('lc'), x = lc.getContext('2d'), k = lc.width / lc.getBoundingClientRect().width;
   const h = Math.floor(document.getElementById('lab').getBoundingClientRect().top * k) - 2; if (h <= 0) return 0;
@@ -597,7 +592,7 @@ async def camera_mid(browser, saves):
         out.append('camera (50 min, bench open): the cooling plant hint toast is not a button for the cooling plant')
     else:
         await p.step(30)
-        # the toast keeps to a slot that covers no control (Round 6 finding 5: it sat on Crunch and the bank chip)
+        # the toast keeps to a slot that covers no control (Round 6 finding 5: it sat on the bank chip)
         tb = await p.ev(TOAST)
         out += [f'camera (50 min, bench open): the hint toast {[round(v) for v in tb]} covers the {o[0]}'
                 for o in await p.ev(OVERLAYS) if o[0] in CONTROLS and overlap(tb, o[1:])]
@@ -695,7 +690,7 @@ async def frontier(browser, saves):
 
 async def zoom_labels(browser, saves):
     """Round 7 finding 5: after a tap on + the names kept the fitted view's growth (about 16 px, then 23 px on screen),
-    ran into the next room and were cut under the note line and Crunch. After +, + (bench open and closed) they are
+    ran into the next room and were cut under the note line. After +, + (bench open and closed) they are
     drawn at the map's own scale (9 px in world units), none is wider than its room, and none is cut by an overlay."""
     out = []
     for bench in (False, True):
@@ -825,7 +820,7 @@ async def record_chips(browser, saves):
         await p.step(2)
     # round 9b: the leak is what turns the record red, so the chip's sheet lists it, in the words Stats uses
     rows = "()=>[...document.querySelectorAll('#sheet .stats tr')].filter(r=>/[Ll]eaked tests/.test(r.textContent)).map(r=>[r.textContent,r.lastElementChild.style.color])"
-    await p.ev("()=>{const s=__g().s;s.audits=s.crunches=0;s.honT=1e6;s.hon=.95e6;s.honLeak=.14e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;}"); await p.step(20)
+    await p.ev("()=>{const s=__g().s;s.audits=0;s.honT=1e6;s.hon=.95e6;s.honLeak=.14e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;}"); await p.step(20)
     if not await p.ev("()=>document.getElementById('chipH').classList.contains('bad')"): out.append('chips: a run at 81% by its leak does not turn the record red (the check needs it)')
     await p.ev("()=>document.getElementById('chipH').click()"); await p.step(4); chip = await p.ev(rows)
     out += [f'chips: the record sheet with the leak: {m}' for m in await p.ev(CLIP, ['#sheet'])]
@@ -837,10 +832,10 @@ async def record_chips(browser, saves):
     return out
 
 
-# What the lab's picture shows that a chip must never sit on (founder brief J): every room and plot (the evals office
+# What the lab's picture shows that the bank chip must never sit on (founder brief J): every room and plot (the evals office
 # across the road too), what graduated rooms built, the road, and the second building, in CSS px, cut to the map window
-# (the canvas draws nothing above it: HUD_INK). Returns [chip, thing, chip box, thing box] for each overlap, and the
-# chips' boxes with the window's top.
+# (the canvas draws nothing above it: HUD_INK). Returns [thing, chip box, thing box] for each overlap, and the
+# chip's box (null when it is not up) with the window's top.
 CHIP_CLEAR = r"""() => { const c = __g().cam, lab = document.getElementById('lab').getBoundingClientRect(), T = 22, N = __north;
   const scr = (x, y, w, h) => [(x * T - c.x) * c.s + lab.left, (y * T - c.y) * c.s + lab.top, w * T * c.s, h * T * c.s];
   const things = visibleRooms().map(v => { const L = __lay[v.id]; return [v.id, scr(L.x, L.y, L.w, L.h)]; });
@@ -848,42 +843,38 @@ CHIP_CLEAR = r"""() => { const c = __g().cam, lab = document.getElementById('lab
   const rd = scr(0, -4.3, 0, 1.4); things.push(['road', [0, rd[1], innerWidth, rd[3]]]);
   things.push(['evals building', scr(N.x0, N.y0, N.x1 - N.x0, N.y1 - N.y0)]);
   const cut = r => { const y0 = Math.max(r[1], lab.top), y1 = Math.min(r[1] + r[3], lab.bottom); return [r[0], y0, r[2], y1 - y0]; };
-  const chips = []; for (const [n, id] of [['Crunch', 'crunch'], ['bank chip', 'bankBtn']]) { const el = document.getElementById(id);
-    if (!el || el.closest('.hid') || getComputedStyle(el).visibility === 'hidden') continue; const r = el.getBoundingClientRect(); chips.push([n, [r.x, r.y, r.width, r.height]]); }
-  const hit = []; for (const [n, a] of chips) for (const [m, r0] of things) { const b = cut(r0);
-    if (b[3] > 0 && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]) hit.push([n, m, a.map(Math.round), b.map(Math.round)]); }
-  return { hit, chips, top: lab.top }; }"""
-CHIP_STATES = (  # bank and Crunch states: none may move a box (the chips', the lab's, the note line's)
+  const el = document.getElementById('bankBtn'), r = el.getBoundingClientRect(), a = getComputedStyle(el).visibility === 'hidden' ? null : [r.x, r.y, r.width, r.height];
+  const hit = []; if (a) for (const [m, r0] of things) { const b = cut(r0);
+    if (b[3] > 0 && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]) hit.push([m, a.map(Math.round), b.map(Math.round)]); }
+  return { hit, chip: a, top: lab.top }; }"""
+CHIP_STATES = (  # the bank's states: none may move a box (the chip's, the lab's, the note line's)
     ('bank locked', "g.ui.bank.bank=28000;for(const x of g.s.st)x._a=x.auto,x.auto=0"),
     ('bank ×20', "for(const x of g.s.st)if(x._a!=null){x.auto=x._a;delete x._a}g.ui.bank.bank=28000;setSpeed(20)"),
     ('bank empty', "setSpeed(1);g.ui.bank.bank=0"),
     ('bank back', "g.ui.bank.bank=28000"),
-    ('crunching', "g.s.crunch=29;g.s.crunchCd=0"),
-    ('crunch cooling', "g.s.crunch=0;g.s.crunchCd=148"),
-    ('tired', "g.s.crunchCd=0;g.s.tired=40"),
+    ('tired', "g.s.tired=40"),
 )
-CHIP_BOXES = r"""() => { const o = {}; for (const s of ['#ctl', '#crunch', '#bankSlot', '#bankBtn', '#lab', '#log', '#track', '.zoom', '#revBtn']) {
+CHIP_BOXES = r"""() => { const o = {}; for (const s of ['#ctl', '#bankSlot', '#bankBtn', '#lab', '#log', '#track', '.zoom', '#revBtn']) {
     const e = document.querySelector(s); if (!e || !e.getClientRects().length) continue; const r = e.getBoundingClientRect();
     o[s] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); } return o; }"""
 
 
 async def chip_slots(browser, saves):
-    """Founder brief J: Crunch and the bank chip have their own row between the track and the lab, so neither ever
-    sits on the lab's picture. On the fresh, 12, 90, 190 and 240 minute saves, bench open and closed, with both chips
-    up, at the auto camera, zoomed in, zoomed all the way out, each Fit page and panned to the second building, neither
-    chip overlaps a room, a plot, what a room built, the road or the evals building, both sit above the map window, and
-    nothing of the lab is drawn above the window. Their boxes, the lab's and the note line's stay put through the
-    bank's and Crunch's states (locked, x20, empty, crunching, cooling down, tired researchers); the toast and the zoom
-    pill and bench button never touch them."""
+    """Founder brief J: the bank chip has its own row between the track and the lab, so it never sits on the lab's
+    picture. On the fresh, 12, 90, 190 and 240 minute saves, bench open and closed, with the chip up, at the auto
+    camera, zoomed in, zoomed all the way out, each Fit page and panned to the second building, it overlaps no room,
+    plot, thing a room built, road or evals building, it sits above the map window, and nothing of the lab is drawn
+    above the window. Its box, the lab's and the note line's stay put through the bank's states (locked, x20, empty)
+    and a tired team; the toast and the zoom pill and bench button never touch it."""
     out = []
     for name, save in [('fresh', None), ('12m', saves[12]), ('90m', saves[90]), ('190m', saves[190]), ('240m', saves[240])]:
         for bench in (True, False):
             where = f'chips {name} (bench {"open" if bench else "closed"})'
             p = await open_page(browser, None, save, bench)
-            await p.ev("()=>{const g=__g();g.s.rv.crunch=true;g.ui.bank.bank=28000}")
+            await p.ev("()=>{__g().ui.bank.bank=28000}")
             await p.step(60)
-            if not await p.ev("()=>getComputedStyle(document.getElementById('bankBtn')).visibility==='visible'&&!document.getElementById('crunch').closest('.hid')"):
-                out.append(f'{where}: Crunch and the bank chip are not both up (the check needs them)')
+            if not await p.ev("()=>getComputedStyle(document.getElementById('bankBtn')).visibility==='visible'"):
+                out.append(f'{where}: the bank chip is not up (the check needs it)')
             base = await p.ev(CHIP_BOXES)
             cams = [('auto', None), ('zoomed in', "zIn;zIn"), ('zoomed out', "zOut;zOut;zOut;zOut"), ('fit', "zFit")] + [(f'fit page {i}', "zFit") for i in range(2, 5)]
             for cam, taps in cams:
@@ -891,27 +882,28 @@ async def chip_slots(browser, saves):
                     if b: await p.ev(f"()=>document.getElementById('{b}').click()"); await p.step(4)
                 await p.step(90)
                 got = await p.ev(CHIP_CLEAR)
-                out += [f'{where}, {cam}: the {h[0]} {h[2]} overlaps the {h[1]} {h[3]}' for h in got['hit']]
-                out += [f'{where}, {cam}: the {n} {[round(v) for v in r]} reaches into the map window (top {got["top"]:.0f})' for n, r in got['chips'] if r[1] + r[3] > got['top'] + .5]
+                out += [f'{where}, {cam}: the bank chip {h[1]} overlaps the {h[0]} {h[2]}' for h in got['hit']]
+                r = got['chip']
+                if not r: out.append(f'{where}, {cam}: the bank chip went'); continue
+                if r[1] + r[3] > got['top'] + .5: out.append(f'{where}, {cam}: the bank chip {[round(v) for v in r]} reaches into the map window (top {got["top"]:.0f})')
                 n = await p.ev(HUD_INK)
                 if n: out.append(f'{where}, {cam}: {n} pixels of the lab drawn above the map window')
                 t = await p.ev("()=>{const t=document.getElementById('toast');if(!t.classList.contains('show'))return null;const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
                 ctl = [o for o in await p.ev(OVERLAYS) if o[0] in ('zoom pill', 'bench button')]
-                for n2, r in got['chips']:
-                    if t and overlap(t, r): out.append(f'{where}, {cam}: the toast {[round(v) for v in t]} covers the {n2}')
-                    out += [f'{where}, {cam}: the {o[0]} touches the {n2}' for o in ctl if overlap(o[1:], r)]
+                if t and overlap(t, r): out.append(f'{where}, {cam}: the toast {[round(v) for v in t]} covers the bank chip')
+                out += [f'{where}, {cam}: the {o[0]} touches the bank chip' for o in ctl if overlap(o[1:], r)]
             if name == '240m':  # a graduation show (18:11 play: the bank chip sat on the Mazes screen as its sub-lab appeared)
                 await p.ev("()=>{const g=__g().s.grad;const k=g.findIndex((v,i)=>i>0&&!v);g[k>0?k:0]=1}")
                 await p.ev("()=>document.getElementById('zFit').click()")
                 for i in range(4):
                     await p.step(60)
                     got = await p.ev(CHIP_CLEAR)
-                    out += [f'{where}, graduation show: the {h[0]} {h[2]} overlaps the {h[1]} {h[3]}' for h in got['hit']]
+                    out += [f'{where}, graduation show: the bank chip {h[1]} overlaps the {h[0]} {h[2]}' for h in got['hit']]
                 if not await p.ev("()=>__gradBusy()"): out.append(f'{where}: no graduation show is playing (the check needs one)')
             await p.ev("()=>{const c=__g().cam,N=__north;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=N.y0*22}")  # panned up to the second building
             await p.step(60)
             got = await p.ev(CHIP_CLEAR)
-            out += [f'{where}, panned north: the {h[0]} {h[2]} overlaps the {h[1]} {h[3]}' for h in got['hit']]
+            out += [f'{where}, panned north: the bank chip {h[1]} overlaps the {h[0]} {h[2]}' for h in got['hit']]
             n = await p.ev(HUD_INK)
             if n: out.append(f'{where}, panned north: {n} pixels of the lab drawn above the map window')
             for st, js in CHIP_STATES:
@@ -925,7 +917,7 @@ async def chip_slots(browser, saves):
 
 async def tired(browser, saves):
     """Round 5b finding 4: tiredness shows where the player looks when it happens. The first time the researchers are
-    worn out (here from passed cheats, before any crunch or break room) a hint says why and names the mark, the note
+    worn out (here from passed cheats, before any break room) a hint says why and names the mark, the note
     line says it, and each tired researcher on screen carries a drawn z; rested researchers carry none."""
     out = []
     p = await open_page(browser, None, saves[6], True)
@@ -1601,7 +1593,7 @@ async def gauge_taps(browser, saves):
         for bench in (True, False):
             p = await open_page(browser, None, saves[m], bench, away=away)
             where = f'gauges: {m} min (bench {"open" if bench else "closed"})'
-            await p.ev("()=>{const s=__g().s;s.rv.crunch=true}"); await p.step(20)
+            await p.ev("()=>{__g().ui.bank.bank=28000}"); await p.step(20)
             chips, ground = await p.ev("()=>['chipFake','chipR'].map(i=>!document.getElementById(i).classList.contains('hid'))")
             shown = await p.ev("()=>[...document.querySelectorAll('.rc:not(.off)')].map(e=>{const r=e.getBoundingClientRect();return [e.id,r.x+r.width/2,r.y+r.height/2]})")
             if not shown: out.append(f'{where}: no gauge shows')
@@ -2293,7 +2285,7 @@ async def ending_opens(browser, saves):
         out, where = [], f'ending ({kind}, {height} px tall)'
         p = await open_page(browser, None, saves[240], True)
         if height != 844: await p.page.set_viewport_size({'width': 390, 'height': height})
-        await p.ev("([hon,leak])=>{const g=__g(),s=g.s;closeSheet();s.era=4;s.grace=1e9;s.audits=0;s.crunches=0;s.honT=1e6;s.hon=hon*1e6;s.honLeak=leak*1e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;"
+        await p.ev("([hon,leak])=>{const g=__g(),s=g.s;closeSheet();s.era=4;s.grace=1e9;s.audits=0;s.honT=1e6;s.hon=hon*1e6;s.honLeak=leak*1e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;"
                    "for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e40);x.P=x.T}", [hon, leak])  # far past Omega, wherever the eras stand
         for _ in range(30):
             await p.step(2); m = await p.ev(ENDING_BOX)

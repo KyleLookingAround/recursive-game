@@ -41,7 +41,7 @@ export function showNotes(){setSheet({type:'menu'});let day=0;
     +logEntries().map(n=>(n.day!==day?'<h3>day '+(day=n.day)+'</h3>':'')+'<p>'+n.text+'</p>').join('')+'</div>');}
 /** The record beside its honest limits, and how tired the researchers are (R4.3). A number past its limit is in the bad colour. */
 function recordRows(){const r=record(s),p=(x: number)=>Math.round(x*100)+'%',row=(l: string,v: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+'</td></tr>',left=tiredLeft(s);
-  return row('Audits',r.audits+' · max '+r.auditsMax,r.audits>r.auditsMax)+row('Crunches',r.crunches+' · max '+r.crunchesMax,r.crunches>r.crunchesMax)+row('Cheats caught',fmt(r.catches)+' of '+fmt(r.hacksShown),false)
+  return row('Audits',r.audits+' · max '+r.auditsMax,r.audits>r.auditsMax)+row('Cheats caught',fmt(r.catches)+' of '+fmt(r.hacksShown),false)
     +row('Cheats passed',p(r.passRate)+' · max '+p(r.passRateMax),r.passRate>r.passRateMax)+row('Honesty so far',p(r.honesty)+' · min '+p(r.honestyMin),r.honesty<r.honestyMin)
     +leakRows(r)
     +row('Researchers',left>0?'tired · '+Math.ceil(left/60)+' min':'rested',left>0);}

@@ -129,12 +129,12 @@ export function dispatch(dt: number,G: Derived){lastG=G;
   faults.forEach(f=>{if(f.taken)return;const e=idle('eng');if(!e)return;f.taken=true;const p=rackPt(f.i);go(e,'servers',p[0],p[1]+.2,null,()=>act(e,3,'wrench',()=>{faults=faults.filter(q=>q!==f);pop(p[0],p[1]-.8,'fixed',GOOD);goHome(e);}));});
   // experts take grounding to the Machine
   if(s.experts&&s.rooms.lounge){goldAcc+=Math.min(.25,.04*s.experts)*dt;if(goldAcc>=1){goldAcc=0;const e=idle('expert');const tgt=s.rooms.hall?'hall':'grading';const r=LAY[tgt];if(e){const tx=r.x+r.w/2,ty=r.y+(tgt==='hall'?r.h/2+1.2:2);go(e,tgt,tx+(CR()-.5),ty,'gold',()=>act(e,1.5,null,()=>{pop(tx,ty-.8,'+grounding',COL.gold);goHome(e);}));}}}
-  // tired people take a coffee break; after a crunch or passed cheats (worn(), the rules' fatigue) researchers tire twenty times as fast and sit longer
+  // tired people take a coffee break; after passed cheats (worn(), the rules' fatigue) researchers tire twenty times as fast and sit longer
   const w=worn();
   people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;const wr=w&&p.role==='res';p.energy-=dt/(110+((p.spot*37)%60))*(wr?20:1);if(p.energy>.15||!s.rooms.break)return;
     const sp=spotsOf('break'),t=cpick(sp);go(p,'break',t[0]+(CR()-.5)*.4,t[1]+(CR()-.5)*.3,null,()=>act(p,(wr?20:8)+CR()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
-/** Researchers are worn out (the rules' fatigue: after a crunch, or after chasing passed cheats): they walk slower and rest in the break room. */
-export function worn(){return s.crunch<=0&&(s.tired||0)>0;}
+/** Researchers are worn out (the rules' fatigue, after chasing passed cheats): they walk slower and rest in the break room. */
+export function worn(){return (s.tired||0)>0;}
 /** A run cart from room k reached the grading office: show its verdict, as a researcher's paper would. */
 export function cartVerdict(k: number){const d=lastG?.sd[k];if(!d)return;const ib=inboxPt(),real=CR()<d.f,caught=!real&&CR()<.55;
   pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:COL.mu);afterGrading(k,real,caught);}

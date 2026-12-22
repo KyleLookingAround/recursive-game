@@ -32,7 +32,7 @@ export async function runFile(path: string, only?: number) {
 const m = (t: number | null | undefined) => t == null ? '-' : String(Math.round(t / 60));
 export function line(r: Result) {
   const sp = Object.entries(r.spend).filter(([, e]) => e.dead).map(([id, e]) => id + ' ' + e.dead + '/' + e.n).join(', ');
-  return `machine ${m(r.machine)}m, end ${m(r.end)}m, ${r.outcome} (honesty ${(r.honesty * 100).toFixed(0)}%, audits ${r.audits}, crunches ${r.crunches}${r.leak ? ', leak ' + (r.leak * 100).toFixed(0) + '%' + (r.leakCost ? ' cost it' : '') : ''})`
+  return `machine ${m(r.machine)}m, end ${m(r.end)}m, ${r.outcome} (honesty ${(r.honesty * 100).toFixed(0)}%, audits ${r.audits}${r.leak ? ', leak ' + (r.leak * 100).toFixed(0) + '%' + (r.leakCost ? ' cost it' : '') : ''})`
     + `, short data ${(r.shortage.data * 100).toFixed(0)}% power ${(r.shortage.power * 100).toFixed(0)}% water ${(r.shortage.water * 100).toFixed(0)}%`
     + (r.share3hMin != null ? `, share≥3h min ${(r.share3hMin * 100).toFixed(0)}%` : '') + `, <10% for ${r.shareLow.toFixed(0)}m`
     + (r.realMinutes != null ? `, real ${r.realMinutes.toFixed(0)} min` : '') + (sp ? `, dead buys: ${sp}` : '');
@@ -42,11 +42,11 @@ async function parity() {
   const { L, S } = await load();
   const prof: Record<string, Scenario['strategy']> = {
     idle: { shop: { every: 1200 } }, casual: { shop: { every: 600 }, bench: { policy: 'acc', acc: 0.7, window: 60 } },
-    active: { shop: { every: 30 }, bench: { policy: 'acc', acc: 0.8, window: Infinity } }, cheater: { shop: { every: 300 }, crunch: {} } };
+    active: { shop: { every: 30 }, bench: { policy: 'acc', acc: 0.8, window: Infinity } }, cheater: { shop: { every: 300 }, bench: { policy: 'acc', acc: 'pass', window: 60 } } };
   let bad = 0;
   for (const seed of [1, 2, 3]) for (const name in prof) for (const policy of ['sim', 'tuned'] as const) {
     const st = { ...prof[name], shop: { ...prof[name].shop!, policy } };
-    // the sim's idle/cheater profiles still grade for the first 4 minutes
+    // the sim's idle profile still grades for the first 4 minutes
     if (!st.bench) st.bench = { policy: 'acc', acc: 0.8, window: 0 };
     const a = S.run(name, 12, { seed }), b = play(L, S, { seed, hours: 12, strategy: st }).final;
     const same = a.machineAt === b.machineAt && a.endedAt === b.endedAt && a.audits === b.audits && L.totT(a).eq(L.totT(b)) && a.rng === b.rng;
@@ -67,7 +67,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
       if (only != null && !rows.length) { console.error(p + ' has no seed ' + only); process.exit(2); }
       for (const { seed, r, base, pass, note } of rows) {
         if (pass === false) bad++;
-        if (json) { out.push({ file: p, seed, pass, machine: r.machine, end: r.end, outcome: r.outcome, honesty: r.honesty, audits: r.audits, crunches: r.crunches, base: base && { machine: base.machine, end: base.end, outcome: base.outcome } }); continue; }
+        if (json) { out.push({ file: p, seed, pass, machine: r.machine, end: r.end, outcome: r.outcome, honesty: r.honesty, audits: r.audits, base: base && { machine: base.machine, end: base.end, outcome: base.outcome } }); continue; }
         console.log(`${pass === false ? 'EXPLOIT' : pass ? 'guarded' : 'info   '}  ${f.name || p}  seed ${seed}\n    run:  ${line(r)}` + (base ? `\n    base: ${line(base)}` : '') + (note ? `\n    ${note}` : ''));
       }
     }

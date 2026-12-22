@@ -11,7 +11,7 @@ export const PROFILES: Record<string, Strategy> = {
   idle: { shop: { every: 1200 }, bench: { policy: 'acc', acc: 0.8, window: 0 } },
   casual: { shop: { every: 600 }, bench: { policy: 'acc', acc: 0.7, window: 60 } },
   active: { shop: { every: 30 }, bench: { policy: 'acc', acc: 0.8, window: 1e9 } },
-  cheater: { shop: { every: 300 }, bench: { policy: 'acc', acc: 0.8, window: 0 }, crunch: {} },
+  cheater: { shop: { every: 300 }, bench: { policy: 'acc', acc: 'pass', window: 60 } },
   // a first-timer: buys the cheapest thing in sight (backlog 3), checking in like casual / like idle
   novice: { shop: { every: 600, policy: 'cheapest' }, bench: { policy: 'acc', acc: 0.7, window: 60 } },
   idleNovice: { shop: { every: 1200, policy: 'cheapest' }, bench: { policy: 'acc', acc: 0.8, window: 0 } },

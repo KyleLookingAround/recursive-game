@@ -97,7 +97,7 @@ let railSpy: number[][] | null=null,shellAt: number[]=[]; // checks: the railway
 export function setBenchCover(v: number){benchCover=v;}
 
 /* The auto camera fits what is built and open, inside the part of the map window that no overlay covers (`free`):
-   the note line at the top (Crunch and the bank have their own row above the window), the map bar (the zoom pill, the first hint and the bench
+   the note line at the top (the bank has its own row above the window), the map bar (the zoom pill, the first hint and the bench
    button) and the open bench at the bottom. Its scale fits the lab's open columns to the screen's width, so the early lab (two columns) is
    drawn large, and it zooms out once, smoothly, when a plot opens in the third column; plots in columns already shown
    never rescale it. Room names and plot titles grow as it zooms out, so they stay readable (`setLabelScale`).

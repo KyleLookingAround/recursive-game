@@ -23,7 +23,6 @@ for (const name of Object.keys(PROFILES)) for (const seed of [1, 2, 3]) {
       if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
       if (bl > 0) bl--;
       if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s); bl = P.bench; }
-      if (P.cheat) L.crunch(s);
       L.advance(s, 1000); s.events.length = 0;
       const G = L.derive(s), at = (t / 60).toFixed(1) + ' min';
       for (const h of L.shortages(s, G)) {

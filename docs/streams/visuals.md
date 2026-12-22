@@ -7,7 +7,7 @@ the body markup of `src/index.html`, `sketches/**`, `tests/ui_check.py`, `tools/
 ## Guards
 
 `tests/ui_check.py` (run by `test.py`) fails on clipped DOM text, a crowded bench header, tap targets under 44 px,
-gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through Crunch states, bench answers
+gauge text under 11 px, any HUD, gauge, bench or sheet-header box that moves through the bank's states, bench answers
 and purchases, a camera that rescales when plots appear, a new room or plot (the data archive's, bench open or closed)
 left under the bench or any overlay, a camera that does not come back to the lab after a look at a plot or a hint
 toast, the frontier (Code repair's plot at 190 minutes) out of the home view or without an edge badge once off the screen, fit that stops paging under a hint (or on its last page with the bench open, instead of coming round), a name grown past the map's scale after the player zooms in, wider than its room or cut by an overlay, two graduation shows at once (or one before the last one's toast has gone), a room's graduated building off the screen with no badge to it (or a badge that takes more than one tap, or a show under a sheet counted as seen), a grader hint whose room stays out of view, bench results that colour anything but the call, fit with the bench open that leaves the training rooms off screen, a lasting shortage's room out of view on the 50 minute lab with the bench open, fit that never pages to a room or plot there, a hint naming a room whose toast does not open it, a welcome-back line cut short by a waiting hint, a hint toast over a control or an open sheet, lab pixels drawn under the HUD, the server room under Crunch or the bank chip, and a hint toast outside the
@@ -850,7 +850,7 @@ Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after 
 
 ### Chips in slots (founder's play review, 21 Dec 2026, brief J)
 
-- Crunch and the bank chip live in `#ctl`, a 26 px row between the track and the lab, reserved from the first frame
+- (The Crunch button was cut on 22 Dec 2026; the row is the bank's, and nothing moved.) Crunch and the bank chip live in `#ctl`, a 26 px row between the track and the lab, reserved from the first frame
   (Crunch left, the bank right). The lab's map window starts below it, so `measureFree` (`world.ts`) no longer counts
   them and the camera, labels and toasts keep only to the note line at the top. Each chip's tap area is 44 px, more
   above than below. To keep the lab tall the HUD's rows are 4 px apart, the track is 26 px, the page's top margin 6 px, and the zoom pill rides

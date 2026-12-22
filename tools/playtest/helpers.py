@@ -84,7 +84,7 @@ async def _topup():
 async def speed(n):
     """Set fast-forward to ×n (1, 2, 5 or 20) the way a player does: tap the bank chip (#bankBtn) until it reads ×n.
     Needs a bank (bank() first) and a room that runs itself (before that the game keeps ×1 and says so in a toast).
-    Returns {'speed': chosen, 'live': running now (×1 while the game holds it: a sheet, an event, a crunch)}."""
+    Returns {'speed': chosen, 'live': running now (×1 while the game holds it: a sheet, an event)}."""
     await _topup()
     for _ in range(8):
         if await _answer(): print('speed: the ending is up; tap Keep going first'); return {'speed': None, 'live': None}
