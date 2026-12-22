@@ -39,7 +39,9 @@
    opens, closes or a note arrives.
 15. Buy dots (owner, 22 Dec 2026): a dot in the same corner of every room whose sheet has a button that buys now, and of
    no other; whole, clear of text and screens at any zoom; it moves nothing, and a tap on it opens the room.
-16. The opening (round 10): nothing says a room can automate before it can, and a tap on each gauge opens its room.
+16. A new lab: starting over or beginning a new universe with the bench closed opens it, a closed bench always has its
+   button.
+17. The opening (round 10): nothing says a room can automate before it can, and a tap on each gauge opens its room.
 
 test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
@@ -2603,6 +2605,26 @@ async def buy_tens(browser, saves):
     return out
 
 
+async def new_lab(browser, saves):
+    """A lab begun with the bench closed (starting over, a new universe) had no bench and no button for it until three cards
+    were graded (founder, 22 Dec 2026): it begins with the bench open, and a closed bench always has its button."""
+    out = []
+    shown = "()=>{const up=id=>{const e=document.getElementById(id);return !e.closest('.hid')&&e.getBoundingClientRect().height>0};return {t:__g().s.t,rounds:__g().s.rounds,bench:up('bench'),button:up('revBtn')}}"
+    for what, press in (('starting over', "()=>{openRoom('office');document.getElementById('resetBtn').click();document.getElementById('mOk').click()}"),
+                        ('a new universe', "()=>{showEnding('honest');document.getElementById('newU').click()}")):
+        p = await open_page(browser, None, saves[90], False)
+        await p.ev(press); await p.step(10)
+        a = await p.ev(shown)
+        if a['t'] > 60 or a['rounds']: out.append(f'new lab: {what} began no new lab ({a})')
+        if not a['bench']: out.append(f'new lab: {what} with the bench closed begins with no bench ({a})')
+        await p.step(120); await p.ev("()=>{closeSheet();if(__g().ui.open)document.getElementById('bhd').click()}"); await p.step(4)
+        b = await p.ev(shown)
+        if b['bench'] or not b['button']: out.append(f'new lab: after {what}, the bench closed before a card is graded leaves no button for it ({b})')
+        await p.ctx.close()
+    print('ui new lab   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def buy_dots(browser, saves):
     """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
     other: full where something matters now, an outline where nothing does. On screen it is whole, about the same size at every zoom and clear of all map text and of the wall
@@ -2720,7 +2742,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
