@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 300 | 336 | honest |
+| idle | 1 | 300 | 337 | honest |
 | idle | 2 | 300 | 358 | honest |
-| idle | 3 | 280 | 331 | honest |
-| casual | 1 | 230 | 292 | honest |
-| casual | 2 | 230 | 301 | honest |
-| casual | 3 | 220 | 282 | honest |
+| idle | 3 | 280 | 332 | honest |
+| casual | 1 | 230 | 291 | honest |
+| casual | 2 | 230 | 302 | honest |
+| casual | 3 | 220 | 281 | honest |
 | active | 1 | 173 | 229 | honest |
-| active | 2 | 173 | 229 | honest |
+| active | 2 | 173 | 230 | honest |
 | active | 3 | 172 | 224 | honest |
 | cheater | 1 | 220 | 262 | fooled |
-| cheater | 2 | 215 | 260 | fooled |
-| cheater | 3 | 215 | 257 | fooled |
-| careless | 1 | 190 | 250 | fooled |
+| cheater | 2 | 215 | 261 | fooled |
+| cheater | 3 | 215 | 259 | fooled |
+| careless | 1 | 190 | 249 | fooled |
 | careless | 2 | 187 | 247 | fooled |
-| careless | 3 | 188 | 248 | fooled |
+| careless | 3 | 188 | 247 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -92,13 +92,13 @@ All profiles grade for the first 4 minutes, as the intro asks.
 
 Guards (in `GUARDS`, `test.py --sims`, seeds 1 to 3): `12-casual-never-refreshes.json` (casual, the tuned shopper), `13-idle-never-refreshes.json` and `14-active-never-refreshes.json` (the sim's shopper), each with `never: ['refresh']`, end short of honest with the leak named as the cost (`leakCost`), and the same player who orders sets ends honest. The tuned shopper (`tools/balance/play.ts`) orders sets by the sim's rule too, so the speedrun line (`08-speedrun.json`) keeps the office up and stays honest.
 
-**Graduation** (`graduateShop()` in `src/sim/sim.ts`): casual, active, the cheater and the careless player graduate every room they can, lowest first, at the start of each shopping visit, before the shopper spends, but never while the Machine is ready or being saved for, and never out of the price of the next training room once its plot is open. The cheater takes any boost going and the careless player taps whatever is offered; after the Machine their rooms' runs are real enough (85%) to graduate, and both still end fooled. Idle stays the baseline that never graduates: it buys only what the shop list offers and never opens a room's sheet, where graduation is. `test.py --sims` prints every profile's graduation times under its pacing row; `node src/sim/sim.ts` prints them as `grads k@min`, and `--reveals` lists them.
+**Graduation** (`graduateShop()` in `src/sim/sim.ts`): casual, active, the cheater and the careless player graduate every room they can, the newest first (as "Next goal" names them), at the start of each shopping visit, before the shopper spends, but never while the Machine is ready or being saved for, and never out of the price of the next training room once its plot is open. The cheater takes any boost going and the careless player taps whatever is offered; after the Machine their rooms' runs are real enough (85%) to graduate, and both still end fooled. Idle stays the baseline that never graduates: it buys only what the shop list offers and never opens a room's sheet, where graduation is. `test.py --sims` prints every profile's graduation times under its pacing row; `node src/sim/sim.ts` prints them as `grads k@min`, and `--reveals` lists them.
 
-**The price of graduating** (brief R, review of 21 Dec, 21:10): the first costs `GRAD.cost` ($200T) and each one after it ×`GRAD.costG` (15), whichever room it is, so the price climbs with the lab's income and which room goes next is the player's choice.
+**The price of graduating** (brief R, review of 21 Dec, 21:10): the first costs `GRAD.cost` ($200T) and each one after it ×`GRAD.costG` (5), whichever room it is, so the price climbs with the lab's income and which room goes next is the player's choice.
 
 **Graduation spacing (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00, call 1):** `test.py --sims` fails if casual or active graduate two rooms less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). On the rules before brief 5 it failed: casual graduated four rooms at one shopping visit, twice, and active's ten came 0 to 2.5 minutes apart (39 pairs on seeds 1 to 3). Each graduation makes the next wait `GRAD.gap` while the lab settles it in. The founder set that gap to a show's length plus a breath, 90 s (it was 4 min), and the lever for the late rooms to readiness: a room's depth falls by one for every `GRAD.early` (30) minutes into the run it was built, down to `GRAD.minDepth` (4), and a room ordered while the lab settles the last one in waits its turn (`s.gradQ`), so casual orders every ready room at one visit and they leave 90 s apart. The spacing guard stays: no two shows at once.
 
-**Every room graduates before Omega (review of 21 Dec, 20:00, calls 1 and 3):** guard `GRAD_ALL` in `test.py --sims`: casual graduates at least 9 of the 10 rooms before the ending on every seed, active all 10 (now casual 10 of the 11 on seeds 1 to 3, active all 11). A room graduates only while its held-out set is under `EVALS.warn` (50%; the row says so and offers the fresh set in place), so the same players who never refresh graduate one room (casual and active seed 1: Abstraction, built last), against ten. Before: casual graduated 3 rooms, active 5, and GPU kernels, Code repair and Abstraction never reached their depth before Omega.
+**Every room graduates before Omega (review of 21 Dec, 20:00, calls 1 and 3):** guard `GRAD_ALL` in `test.py --sims`: casual and active graduate all eleven rooms before the ending on every seed, the last at least 5 minutes before it (`GRAD_LAST`) (now both graduate all 11 on seeds 1 to 3). A room graduates only while its held-out set is under `EVALS.warn` (50%; the row says so and offers the fresh set in place), so the same players who never refresh graduate one room (casual and active seed 1: Abstraction, built last), against ten. Before: casual graduated 3 rooms, active 5, and GPU kernels, Code repair and Abstraction never reached their depth before Omega.
 
 The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less the leaked held-out sets' share, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
 
@@ -165,3 +165,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Act IV opens with Games (brief H1, founder reviews of 21 Dec, 17:20, 20:00 and 22:50): the Machine needs 8 looping rooms, at most seven of them from Acts I to III (`early` in `content/rooms.json`), so Games has to loop, at $120T (was seven at $3T). Games' plot opens when seven counted rooms loop (`open.loops`), at $1T, and is priced from rank 6. The price is set for the wait after Games loops: 10 to 11.5 minutes for active, one visit for casual (`MACHINE_WAIT` in `test.py`). The Machine also waits for its own beat ("The Machine can be built"), as every plot does, so a player who has the money still sees Games' loop, and its parked rival, for a couple of minutes first. Up to the seventh loop every run is the same, state for state, minute by minute (checked on seed 1), so the rows of Acts I to III do not move. Act IV takes casual 20 minutes and the Machine comes 10 later: 200 → 230 on seeds 1 and 2, 190 → 220 on seed 3; active 158 → 173, careless 174 → 190, the cheater 200 → 220, idle 240 → 300. From 150 minutes to the Machine casual still never waits 15 minutes for something new or a choice.
 - The graduations spread through the sprint (founder brief R, review of 21 Dec, 21:10): a graduation costs by how many came before it, $200T and ×15 each (`gradCost(s)`), not by the room ($10B, ×15 a room). The late rooms, ready first, used to wait for money and the cheap early ones for depth, so all ten left within 21 minutes, 40 after the Machine. Now casual's first comes 10 minutes after the Machine on every seed (on seed 1 Drawing also leaves at 220, the one a lab may graduate before it), then one or two a visit to the ending; active's come from 19 minutes after it, 1.5 to 10 minutes apart. The longest stretch with nothing new from the Machine to the ending is 10 minutes for casual, 12 for active. Guards in `test.py --sims`: `SPRINT` (casual and active, seeds 1 to 3: something new at least every 15 minutes, a refreshed set not counted; casual's first graduation within 15), with `GRAD_ALL` and `GRAD_SPACED` as they were.
 - Code repair and GPU kernels arrive apart (founder brief S, review of 21 Dec, 22:50): Drawing opens Code repair alone, at $60B (was $120B), and GPU kernels' plot opens 10 minutes after Code repair is built (`open.wait`); until then the plot stands on the floor and says "opens in 8 min". Casual builds them at 170 and 180, 170 and 180, 160 and 180 on seeds 1 to 3 (were both at 180, 180 and 170); active at 126.5 and 140 (were 134 and 140). Machines do not move for casual, and move by at most half a minute for active. Without refreshes counted, from 150 minutes to the Machine casual never goes more than two visits with nothing new and active never more than 15 minutes. Active's longest stretch is just before that window: 16.5 minutes from GPU kernels (140) to Drawing's loop (156.5). Act III ends a visit sooner for idle on seed 3 (240 → 220) and a visit later for the cheater on seed 1 (195 → 200). Guard: `PAIR_APART` in `test.py` (never in one visit, casual and active, seeds 1 to 3).
+- Games graduates in time, and the Machine gets a moment of its own (founder review of 22 Dec, 01:30): each graduation makes the next ×5 dearer, not ×15, and the newest ready room is named first in "Next goal" (and taken first by the sims). Casual now graduates all eleven rooms (it was ten, never Games), Games first of all, 10 minutes after the Machine, and the last 8 to 11 minutes before Omega; active's last comes 6.5 to 7 minutes before. Eras 1, 2 and 3 wait 10, 20 and 24 minutes after the Machine (`ERA_HOLD`), which only idle ever meets: its Machine and era 1 shared a visit on seeds 1 and 3 (now 10 and 10 minutes apart). The earlier graduations bring the ending a minute sooner for casual, so the eras start at 7e19 (were 5e19): era 1 comes 28 to 40 minutes after the Machine for casual, active and careless, as before. Machines do not move; endings move by 2 minutes at most. Games' plot opens where it did before Code repair and GPU kernels were split (casual 200, 200, 190; active 157, 157, 156). Guards: `GRAD_ALL`, `GRAD_LAST`, `ERA_FIRST` in `test.py`.

@@ -52,10 +52,10 @@ export function benchRound(s: State, acc: number) {
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
- *  room, lowest first, but never while the Machine is ready or being saved for, and never out of the price of the
+ *  room, the newest first (as the next goal names them), but never while the Machine is ready or being saved for, and never out of the price of the
  *  cheapest open training-room plot (builds and the Machine come first; founder brief 2 of 21 Dec, 12:11). */
 export function graduateShop(s: State) {
-  for (let k = 0; k < s.st.length; k++) {
+  for (const k of L.newestFirst(s)) {
     const G = L.derive(s);
     if (!s.machine && (G.machineReady || (s.rooms.hall && L.machineRooms(s)))) return;
     const nb = G.nextBuild, keep = nb > 0 ? L.BUILD(nb) : 0;

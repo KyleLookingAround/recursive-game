@@ -32,9 +32,13 @@ SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing
 # the sprint shows one graduation at a time (founder brief 5 of 21 Dec, 12:11): these profiles never graduate two rooms
 # within GRAD_GAP game seconds of each other, on any seed. The founder's review of 21 Dec, 20:00 (call 1) set the gap to a
 # show's length plus a breath, GRAD.gap = 90 s; 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
-# Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the ten rooms first.
+# Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the eleven rooms first.
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
-GRAD_ALL = {'casual': 9, 'active': 10}
+GRAD_ALL = {'casual': 11, 'active': 11}
+# and the last show has GRAD_LAST seconds clear before Omega, so none is lost under the ending (founder review of 22 Dec, 01:30)
+GRAD_LAST = 300
+# the Machine and era 1 never share a visit: at least this many minutes apart, every profile (same review; ERA_HOLD in logic.ts)
+ERA_FIRST = 10
 # and something new keeps coming (founder review of 21 Dec, 21:10, brief R): these profiles never go SPRINT minutes (REVEAL_RULES.
 # sprintGapMin in src/sim/sim.ts) from the Machine to the ending with nothing new, and their first graduation comes within
 # FIRST_GRAD minutes of the Machine
@@ -194,7 +198,9 @@ def balance(workers=None, share=None):
             n = len([g for g in r['grads'] if end is not None and g['at'] <= end])
             if n < need:
                 short.append(f'{prof} {seed}: {n} of {need}')
-    out.append('rooms graduated before Omega (casual 9, active 10): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
+            if r['grads'] and end is not None and end - r['grads'][-1]['at'] < GRAD_LAST:
+                short.append(f"{prof} {seed}: {r['grads'][-1]['room']} {(end - r['grads'][-1]['at']) / 60:.1f} min before Omega")
+    out.append('all eleven rooms graduated, the last at least 5 min before Omega (casual, active): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
     ok &= not short
     slow = []
     for seed in seeds:
@@ -240,8 +246,10 @@ def balance(workers=None, share=None):
             row.append('-' if gap is None else f'{gap:.0f}')
             if prof in ERA_GAPS and (gap is None or not ERA_GAP[0] <= round(gap) <= ERA_GAP[1]):
                 wide.append(f'{prof} {seed}: {row[-1]} min')
+            elif gap is not None and gap < ERA_FIRST - .05:
+                wide.append(f'{prof} {seed}: {row[-1]} min, under {ERA_FIRST}')
         gaps.append(f"{prof} {'/'.join(row)}")
-    out.append(f"era 1 comes, in minutes after the Machine: {', '.join(gaps)}; {ERA_GAP[0]} to {ERA_GAP[1]} for {', '.join(ERA_GAPS)}: "
+    out.append(f"era 1 comes, in minutes after the Machine: {', '.join(gaps)}; {ERA_GAP[0]} to {ERA_GAP[1]} for {', '.join(ERA_GAPS)}, at least {ERA_FIRST} for all: "
                + ('ok' if not wide else 'FAIL, ' + ', '.join(wide)))
     ok &= not wide
     few = []
