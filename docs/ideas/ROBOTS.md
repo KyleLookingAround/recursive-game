@@ -11,7 +11,9 @@ The plan for the second half of the game. Shaped by the founder with the coordin
 5. "tie it back into the other AI side of the campus. thread it all together"
 6. "you still need a human that can have oversight of X number robots or ai robots. that x should grow, and this becomes the function to letting humans go"
 
-The sixth is the backbone. Everything below hangs from it.
+7. "we also really need to design it well and balance it and make sure all the systems interact well and synergise in fun and interesting ways and nothing is too samey within the game"
+
+The sixth is the backbone. The seventh is the test every part has to pass: see "No two alike" and "What feeds what".
 
 ## The whole thing on one phone
 
@@ -41,16 +43,16 @@ the gap is where it cheats
 ## The one decision: how many robots each person watches
 
 - **Safe** is how many one person can truly watch. You earn it.
-- **Yours** is how many you ask them to watch. You set it.
+- **Yours** is how many you ask them to watch. **It rests at safe by itself.** You may push it past, and the push lasts until the order you are working on goes out. Then it settles back.
 - **People needed = robots ÷ yours.** Robots keep growing and people are capped, so the pull upwards never stops.
 - **More each** means robots wait less for a person's yes, so they work faster, and fewer people are needed.
 - **Past safe,** the extra goes unseen. It works fast, and some of it is only made to look done.
 
 | You run | Pace | What goes wrong |
 |---|---|---|
-| under safe | slow: robots wait for a nod | nothing you can't see |
-| at safe | steady | a little |
-| past safe | fast | unseen work, faults, a worse record |
+| at safe | steady | nothing you can't see |
+| a little past | faster | a few faults, soon mended |
+| far past | much faster | work that only looks done, and a worse record |
 
 **It is the "judged" gauge, out in the world.** Safe ÷ yours is the share that is watched, just as judged is the share of runs that is checked. So it replaces it: once the Machine grades its own runs, "judged" becomes **"watched"**, in the same slot.
 
@@ -65,10 +67,12 @@ the gap is where it cheats
    yours, then safe
 ```
 
-- Orange at or under safe, red past it. A tap opens the grading office with one row: **− 8 +**, both numbers, and one line on what the next step does.
+- Orange at safe, red past it. A tap opens the grading office with one row: **push +**, both numbers, and one line on what this push does. Tap again to go further; hold to let go.
 - **In the lab:** the grading office gets a wall of small camera feeds, one per robot up to 24. Watched feeds are lit, unwatched ones are dark. On the campus each robot carries a small lamp, lit while somebody is watching it. One glance: how many lamps are out?
 
-**The danger, said now:** "always run at safe" may be the tidy right answer, and then this is a thermostat, not a decision. It is only a choice if a big order makes going past safe worth it for a while, and the harm can be mended afterwards but not for free. That is the first thing to test, and it can stop the plan.
+**Why it rests at safe.** A dial that must be kept at the right number is a thermostat, and a chore. This way nobody tends it, and the only act is the daring one: *how far do I push this order?*
+
+**The danger, said now:** "never push" or "always push" may be the tidy right answer. It is only a choice if some orders are worth a push and others aren't, and the harm can be mended but not for free. That is the first thing to test, and it can stop the plan.
 
 ## What raises safe
 
@@ -80,12 +84,104 @@ One system: the AI side of the campus earns the number, the factory side spends 
 | Graders | whose eyes? | they become the watchers |
 | Grading office | how do they watch? | its next steps: one by one (1 or 2), spot checks (about 10), reports (about 50), AI watchers (thousands) |
 | Evals and the kept sets | what can it really do? | a leaked test makes a robot look more able than it is: safe falls |
-| Red team | how does it break? | the station it is pointed at counts as tested, for a while |
+| Red team | how does it break? | what a hunt catches is fixed for good, and safe is higher for a while |
 | Interpretability | why did it do that? | AI watchers can be believed only with it |
 
-So nothing on the campus is a separate mini-game any more. The kept sets and the red team stay as picks, and both now answer to one number.
+So nothing on the campus is a separate mini-game any more. They all answer to one number, and each asks you for something different (next section).
 
 **When the watchers are AI,** the safe number on the chip is *their* word for it. The bench then shows you their reports beside the camera, and you are grading the graders again, as in the first minute of the game.
+
+## No two alike
+
+I had solved four things with the same shape: pick some from a list. That is over. Each system asks for its own kind of thinking and its own touch.
+
+| System | What it asks of you | The touch | The feeling |
+|---|---|---|---|
+| **The bench** | *see it:* is this one real? | swipe a card | a quick eye |
+| **Building the lab** | *save for it:* what next, and what can wait? | tap a plot | wanting |
+| **The kept sets** | *time it:* when has this place done its job? | swap two rows | a rhythm |
+| **Graduations** | *order it:* who goes first, when each makes the next dearer? | tap a room | a line-up |
+| **The line** | *diagnose it:* why is it slow? | look, then tap the station | the click of an answer |
+| **The dial** | *dare it:* how far do I push? | tap, and tap again | nerve |
+| **The red team** | *hunt it:* which one is faking? | follow one on the campus | a chase |
+| **The desks** | *give it up:* can I do without them? | one row, seldom | a held breath |
+
+**What changes to make that true**
+
+- **The line is read, not listed.** My "speed up the slowest" button did the thinking for you. Instead, a slow station *looks* slow in one of three ways, and each has a different cure:
+  - bodies queue in front of it → it needs a machine;
+  - bodies come back round → the skill is poor, so grade that room;
+  - an empty stool → it needs a person.
+
+  You tap the station and choose the cure. The wrong one helps a little and shows you why.
+- **The red team is a hunt, not a pick.** Now and then the team says "one of these is faking" and names a building. You go there, follow one robot from door to door, and tap the one whose work doesn't match its walk: it leaves with a parcel and arrives with none. A card is a still you judge in a second; this is a moving thing you watch for ten. It is an offer, never an alarm, and it goes away by itself.
+  - *If it plays like the bench with smaller pictures,* it is folded into the bench as a card, and the red team becomes something that works by itself.
+- **The kept sets are timing,** as they already play best: a set goes in, comes back fresh, and its place moves on.
+
+**Folded or cut**
+
+- "Everyone here" (the pin on a room) goes: it was a fifth list. An empty stool on the line, or a new room, is what draws people.
+- Robots' jobs: already gone.
+- Interpretability asks nothing of you. It is something the lab learns, and it makes the AI watchers believable.
+- Orders aren't a system. They are what the line and the dial are *for*.
+- Memos, if their test passes, are for the once-only questions (the desks, the last card), not another stream of cards.
+
+## What feeds what
+
+```
+BENCH
+  ├ skill ──→ LINE
+  └ record ─→ SAFE
+
+LINE ───────→ robots
+robots
+  ├ experience → ROOMS
+  └ hands ────→ ORDERS
+
+ORDERS ─────→ a PUSH
+a PUSH ─────→ faults
+faults ─────→ the HUNT
+the HUNT ───→ SAFE, skill
+
+KEPT SETS ──→ SAFE,
+              graduations
+SAFE ───────→ free DESKS
+DESKS ──────→ SAFE,
+              and no way back
+```
+
+In words:
+
+- The **bench** sets each room's skill, which is how well a **station** runs, and the record, which scales **safe**.
+- The **line** makes robots; robots bring **experience** back to the rooms and build the **orders**.
+- An **order** makes you want to push the **dial**; a push lets faults through; faults are what the **hunt** catches; a hunt mends them for good and lifts safe.
+- The **kept sets** hold safe up while they are fresh, and let a room **graduate**. A graduated room works its station by itself, so its people are free.
+- As safe grows, **desks** come free; giving them up lifts safe again and closes the way back.
+
+Every loop has a brake: skill is held by the bench, pushing by the record, the line by its slowest station, the desks by never coming back.
+
+### Three that should make you grin
+
+1. **The fast frame.** Keep Block towers clean for ten cards and the frame station gets a second hook: two bodies at a time, and you can see them swing. Pass a wobbly tower and the hook stops. *Your eye, turned into iron.*
+2. **Bait.** Push the dial hard just before a hunt. With nobody watching, the fakers get bold, and the hunt finds three instead of one. You pay in record and earn it back in fixes. *Leaving the door open on purpose.* (Each kind of fault pays once, or it becomes a farm.)
+3. **Fresh paper, big day.** A fresh test lands the moment its room's robots go out on an order. For that order, safe jumps. *Two clocks you made meet.*
+
+None is written down anywhere. The notes may smile at one after you have done it.
+
+## Three ways to play it
+
+- **The careful player** never pushes. Tests rotate, robots walk straight, every desk is kept. Orders take longer, and the campus is a pleasure to look at: full lawn, every lamp lit. They get the Aligned Bloom and earn it.
+- **The greedy player** pushes every order and lives off hunts and quick mending. Crowds, sparks, a leaning hall propped up by its own robots. They reach Omega first, and the ending tells them what it cost.
+- **The absent player** comes back to a dial resting at safe, nothing broken, a full bank and one slow station to work out. Two minutes well spent, and off again.
+
+### How it must balance
+
+Checked in the sims before each piece is built, and again before it ships:
+
+- **Each way wins at something:** greedy fastest, careful most honest, absent the most for the least time. None wins at two on every seed.
+- **Every system is missed:** play without it and the run is at least 3% slower or a point less honest. **None is everything:** no more than 25%.
+- **Combinations are treats, not duties:** a player who never finds one loses less than 10%.
+- **Leaving something alone** costs what you might have had, never what you have.
 
 ## What they are needed for
 
@@ -132,7 +228,7 @@ door ── ROAD TEST ── BRAIN
 
 - Frame leans on Block towers, wiring on Circuits, hands on Robot hand, road test on Mazes. A weak room is a slow station: robots that fail the road test go round again, and you see it.
 - **Engineers and technicians** work it. Machines, then robots, then AI robots take their places at the stations.
-- **One button:** "Speed up the slowest: wiring · $…". The slowest station is the one with the queue in front of it. You never choose a mix, buy parts, or share out staff.
+- **You find the slow one by looking,** then choose its cure ("No two alike", above). You never choose a mix, buy parts, or share out staff.
 
 Jobs aren't assigned either. Robots go where the lab is shortest. This drops the "six places, four jobs" pick from the last draft: with the dial, it is one decision too many.
 
@@ -153,7 +249,7 @@ So a plus and minus for each room would be a chore: today it changes nothing, an
 
 - One **"Hire a researcher"** button, the same in every room's sheet: "Lab: 9 of 12". The first hire in the first minute looks just as it does now.
 - **The lab places them itself:** a new room first, then where they do most. They walk there.
-- **One pin.** Tap "Everyone here" in a room when you want its skill better. One room at a time, off when you like. That is all the control there is.
+- **You draw them by what you do:** a new room, or an empty stool on the line. There is nothing to set.
 - Desks, "Expand the room" and the seven spare-time roles go. Freed researchers do one thing: they watch.
 
 ### One cap for everyone else
@@ -185,7 +281,7 @@ The owner's sixth line settles this: people are let go, and it follows from X.
 
 - When more people watch than are needed, the extra ones have nothing to do. They go out on the lawn, and stay as long as you like.
 - The office then offers one row: **"Their desks are free. Keep them · Give them to the model."**
-- **Keep:** they are your way back. You can lower the dial at any moment, because there are eyes to do it with.
+- **Keep:** they are real eyes. If the model's own count turns out wrong, safe falls only as far as they can see.
 - **Give up:** safe goes up, by the model's own count. Those people take the evening bus. They don't come back quickly: the crew cap stays lower.
 - You may always say no. The game can be finished with every desk kept, only more slowly.
 
@@ -213,17 +309,18 @@ Before Omega one desk is left in the grading office, and it is yours. The Machin
 1. **Robots that walk as well as you graded Mazes** (drawing, S). The run carts become small robots. Grade Mazes badly and they bump into walls; grade ten well and they stop. *It shows the thread, needs only the campus, and doesn't wait for the pools.*
    - *Done when:* a newcomer, told nothing, says which of two labs graded its mazes better; no run is delayed enough to move the sims; frame time holds.
 2. **The dial's test** (tools and a tappable picture, S, beside step 1). A small model in the sims: robots, people, safe, yours, orders.
-   - *Stop if* always running at safe comes within 3% of the best time and 1 point of the best honesty on every seed; or if always running far past it does.
+   - *Stop if* never pushing, or always pushing, comes within 3% of the best time and 1 point of the best honesty on every seed.
+   - It also tries the greedy, careful and absent players, and says who wins at what.
    - *Stop if* three newcomers can't say, after one minute with the picture, what the two numbers mean.
 3. **One pool, one cap** (rules and sheets, M). *Done when:* the first hour's rows don't move; the Machine and the ending stay within the guard; eleven rooms' hire and desk rows are gone.
-4. **The line, the watchers and the dial** (rules, screen, drawing, L). Five stations, robots that carry and swap racks, experience as data. Crunch goes. *This is the heart. The founder plays it before it ships.*
-5. **The red team** (S to M), pointed at a station or a room, feeding safe.
+4. **The line, the watchers and the dial** (rules, screen, drawing, L). Five stations, robots that carry and swap racks, experience as data, the fast frame. Crunch goes. *This is the heart. The founder plays it before it ships.*
+5. **The hunt** (M). First as a rough one on the carts of step 1, with three newcomers. *Stop if* they call it "the cards again", or can't follow a robot with a thumb at 390 px; then it becomes a card.
 6. **Robot hand and AI robots** (L). The room as signed off, then the model on the line, and the door camera's card.
 7. **The Machine's projects** (L). Eras become orders. AI researchers, AI watchers, interpretability, the desks.
 8. **The last desk** (S).
 9. A whole-game panel.
 
-If step 2 stops the plan, steps 1 and 3 still stand. The line becomes something to watch, robots get fixed jobs, and the red team and Robot hand go back to the earlier plan.
+If step 2 stops the plan, steps 1 and 3 still stand. The line becomes something to watch, robots get fixed jobs, the hunt is still tried on the carts, and Robot hand goes back to the earlier plan.
 
 **The cost, honestly.** Steps 4, 6 and 7 are each as big as Games was, or bigger. Together they replace about a third of the rules and most of the late game's balance. Old saves will break, which is allowed for now. Panels are needed after 4 and after 7, not only at the end.
 

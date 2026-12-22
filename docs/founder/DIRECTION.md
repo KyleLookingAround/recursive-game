@@ -17,6 +17,8 @@ Recursive is a calm, dark, orange-lit lab on your phone where you train a model 
 7. **True when real, invented when not.** Real facts carry a source and say only what it says. Anything that would be a real law, person or company in a mechanic is fictional instead.
 8. **Small, green, shipped.** Every green merge ships. Plans are horizons, not contracts: build the next small playable step, look at it, then plan the next.
 
+9. **No two systems ask the same thing.** Each has its own kind of thinking and its own touch: see, save, time, order, diagnose, dare, hunt, give up (`docs/ideas/ROBOTS.md`, "No two alike"). If two turn out the same, one is folded into the other. Systems must feed each other in ways you can see, and a careful, a greedy and an absent player should each have a good time (owner, 22 Dec 2026).
+
 ## What Recursive is not
 
 - Not a spreadsheet: no screen of numbers the lab does not also show.
