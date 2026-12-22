@@ -800,3 +800,13 @@ The owner asked for the interface to be lifted as the look is: the whole, then a
 - **Checks that moved with a control:** the edge-badge check pans the plot off the screen first (the taller map window showed it at once); the story-band check measures the note's own two-line box; the rate's clearance is measured against the money, its neighbour now, and with a boost up. A show behind the menu no longer counts as seen: the shorter header left a strip of dimmed map above the menu, where it did.
 
 ![Home at 3, 45 and 240 minutes, before and after](playtests/img/ui-pass1-home.jpg)
+
+### The 3D look: the game itself, on a bigger plan (22 Dec 2026)
+
+Looked at: the game with `?look` at 12, 45 and 240 minutes, day and night, beside today's look on the same plan (`docs/playtests/img/hero-plan.jpg`, `hero-look.jpg`).
+
+- The game's own rooms, staff, robots, paths, trees, pond, paper carts and screens now paint in the 3D look behind `?look`; today's look is the default and reads the same plan.
+- The old plan was too tight for people of this size: desks a tile apart put every sitter on the next one's desk. The plan grew (`docs/ART.md`, "The people set the plan"): a hallway a little over two tiles wide between rows, rooms about 8% bigger, one row of desks a training room. Both rows of the training block still fit the home view at about 17 px a tile.
+- Seen and not yet fixed: a room's front desks sit behind its name; the hallways are wide and bare; the chalk court and the lamp posts are still flat; support rooms have lost their gauges in the new look (power bar, grading pile, data shelves, chillers, the evals office); robots show four to a room and no count.
+- No speed figures: the machine was busy throughout. The bar is to be taken again on a quiet machine before the switch.
+

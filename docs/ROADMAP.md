@@ -288,6 +288,8 @@ The look is settled and fast as a study page (`?study&near`); it is not the game
 2. **The bar again**, on the converted game: +10% on the median and the slowest 5% (`tools/frames.py`, quiet machine), and the owner's phone (`tools/phone_test.py`).
 3. **Then by area, by room, by asset**, on the real game, where each can ship by itself.
 
+Where the conversion stands (22 Dec 2026, `?look`): rooms, furniture, staff, robots, screens with their level, automation lights, skill bar and hack mark, trouble cues, paths, trees, pond, table, coffee cart, paper carts, the Machine and night are in, on a plan grown to fit them. Still today's drawing or missing in `?look`: support rooms' gauges (power, grading pile, data shelves, chillers, evals), plots for sale and the building and graduation shows (drawn the flat way), the vacuum, weather, lamp posts, the court, the south grounds, the data carts of the study (`deliveries`), the count of robots past four, names over the front desks. Not checked in `?look`: taps on every stage, Fit, the ending, 90 and 200 minutes, speed.
+
 Known weak points of the study as it stands: the paths end in the grass until their building is built; names crowd each other when zoomed far out; the paper carts and the data carts have not been made to keep clear of each other (there are no paper carts yet); robots that push carts are the old render's size; sprites go soft past about 1.8 times the home zoom (64 px a tile); the hall's name lies on its floor.
 
 ## The new look (owner, 21 Dec 2026; `docs/ART.md`)
