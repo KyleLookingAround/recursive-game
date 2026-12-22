@@ -297,6 +297,11 @@ The small should-fixes are listed in the report.
 - **Guards:** `notes_log` in `tests/ui_check.py`: order, text size, a real swipe, the close button's tap area and place, a note arriving while it is open, a reload, saves with no log or a bad one; and the quiet lines come one at a time, look like every other note and show nowhere else. `tests/whispers.test.ts`: later releases' lines stay off, once per save, never two in 45 game minutes (casual and active, seeds 1 to 3, and over a new universe), and nothing in the lab changes.
 - **Left:** the bench, Stats and credits lines of the first release wait for their slots. The founder has read the lines in place and signed them off.
 
+## Founder review of 22 Dec, 04:10: X2, Translation's cards finished
+
+- **Done (unwired):** points 1 to 5 in `src/ui/tasks/translate.ts`: honest lines cross once from level 2 (`CROSS`), four to six words a line, a white `ok.`, each line's English close under its own script, and the easy cheats (`script`, tier 0; `twice`, tier 1) in a `CHEAT_MIX` with the jumble at tier 2. Shots in `docs/playtests/img/act4-translate-*.png`. `tests/translate.test.ts` and `tests/faults.test.ts` judge a line by its English against the sentence it means.
+- **Left:** point 6 (a cold test: 8 of the first 10 right) and opening the sources; dealing an honest card first (the bench, once wired); the wall screen.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.
