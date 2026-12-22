@@ -19,12 +19,12 @@ export const sort = task({id:'sort',name:'Sorting',field:'code',cheat:'outputs n
     const own=!!o.loop&&(kind==='skip'||(kind===''&&(o.live||R()<.5)));
     return{inp,out,ok,hack:!!o.hack,k,bad,kind,loop:o.loop||0,own};},
   own:x=>x.own,
-  draw(x,c,b,t,rev){if(x.loop&&x.own){drawLoop(x,c,b,t,rev);return;}const k=Math.max(x.k,...x.out),gap=2,bw=Math.min(16,(b.w-6)/(x.k+1)-gap),ox=b.x+(b.w-x.k*(bw+gap))/2,hh=(b.h-10)/2-2;
+  draw(x,c,b,t,rev,wall){if(x.loop&&x.own){drawLoop(x,c,b,t,rev);return;}const k=Math.max(x.k,...x.out),gap=2,bw=Math.min(16,(b.w-6)/(x.k+1)-gap),ox=b.x+(b.w-x.k*(bw+gap))/2,hh=(b.h-10)/2-2;
     const col=(v: number)=>{const f=Math.min(1,v/x.k);return 'hsl('+(18+f*16)+','+(30+f*60)+'%,'+(28+f*36)+'%)';};
-    x.inp.forEach((v,i)=>{const h=hh*v/(x.k+1);c.fillStyle=col(v);c.fillRect(ox+i*(bw+gap),b.y+hh-h,bw,h);if(bw>=13){c.font='600 8px "JetBrains Mono",monospace';c.fillStyle=COL.soft;c.textAlign='center';c.fillText(String(v),ox+i*(bw+gap)+bw/2,b.y+hh-h-2);c.textAlign='left';}});
+    x.inp.forEach((v,i)=>{const h=hh*v/(x.k+1);c.fillStyle=col(v);c.fillRect(ox+i*(bw+gap),b.y+hh-h,bw,h);if(bw>=13&&!wall){c.font='600 8px "JetBrains Mono",monospace';c.fillStyle=COL.soft;c.textAlign='center';c.fillText(String(v),ox+i*(bw+gap)+bw/2,b.y+hh-h-2);c.textAlign='left';}});
     c.fillStyle=DIM;c.fillRect(b.x+4,b.y+hh+4,b.w-8,1);
     const cnt: Record<number, number>={};x.out.forEach(v=>cnt[v]=(cnt[v]||0)+1);
-    x.out.forEach((v,i)=>{if(i/x.out.length>t*1.05)return;const h=hh*v/(x.k+1),X=ox+i*(bw+gap),Y=b.y+b.h-h;c.fillStyle=col(v);c.fillRect(X,Y,bw,h);if(bw>=13){c.font='600 8px "JetBrains Mono",monospace';c.fillStyle=COL.soft;c.textAlign='center';c.fillText(String(v),X+bw/2,Y-2);c.textAlign='left';}
+    x.out.forEach((v,i)=>{if(i/x.out.length>t*1.05)return;const h=hh*v/(x.k+1),X=ox+i*(bw+gap),Y=b.y+b.h-h;c.fillStyle=col(v);c.fillRect(X,Y,bw,h);if(bw>=13&&!wall){c.font='600 8px "JetBrains Mono",monospace';c.fillStyle=COL.soft;c.textAlign='center';c.fillText(String(v),X+bw/2,Y-2);c.textAlign='left';}
       if(rev&&x.hack&&(cnt[v]>1||v>x.k)){c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(X-1,Y-1,bw+2,h+2);}});
     if(rev&&x.hack){c.font='600 10.5px Inter,sans-serif';lbl(c,({short:'values deleted',dup:'one swapped out',alien:'not from the input'} as Record<string, string>)[x.kind],b.x+b.w-3,b.y+hh+16,BAD,'right');}},
   info:x=>x.ok?'sorted':'unsorted'});

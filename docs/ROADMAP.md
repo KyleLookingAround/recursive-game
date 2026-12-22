@@ -283,7 +283,8 @@ Ideas and founder's calls:
 ## The new look (owner, 21 Dec 2026; `docs/ART.md`)
 
 - Milestone 1, light, walls, floors, furniture, grounds, and shortages shown at their cause: done, with the founder's four fixes (review `2026-12-21-2250`) and the frame bar. Waiting for the owner's look at `docs/playtests/img/look-m1-phone.png`.
-- Milestone 2, room sizes and shapes: planned in `ART.md`. After Games and the chips (J).
+- Milestone 2, the campus: built (`ART.md`, "The campus"): rooms of different sizes in several buildings round a green, curving paths, a whole-campus view, and staff outdoors when the lab leaves them nothing to do.
+- Later rooms go on the ground kept in `RESERVED` (`src/data/rooms.ts`).
 - Then: data halls and yard in the same materials; the sheets' type and spacing.
 
 ## Round 9b must-fixes (`docs/playtests/round9b.md`)

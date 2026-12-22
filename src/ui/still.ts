@@ -1,14 +1,14 @@
 // Each room's still layer: floor, light, walls and furniture that never change, painted once into a canvas and copied
 // every frame (architecture decision 5). A layer is made at the map's own scale and set down on whole pixels, so the copy
 // needs no resampling, which is most of its cost. While the scale moves (a pinch, the camera's glide) the old layer is
-// stretched; once it rests, the rooms in view are remade one a frame. And the whole building (floor, bare
-// plots, plots for sale, every room's layer) is one opaque picture, copied once a frame, at rest and while it is panned.
+// stretched; once it rests, the rooms in view are remade one a frame. And the ground, and each
+// building with its rooms, is one picture, copied once a frame, at rest and while the map is panned.
 import { lc } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, TS, doorOf, outside } from './layout.ts';
+import { LAY, TS, doorOf } from './layout.ts';
 import { alpha, hash } from './paint.ts';
-import { dress } from './setdress.ts';
+import { HALL_UP, dress } from './setdress.ts';
 import { DOOR, LIGHT, lookOf, outline } from './theme.ts';
 
 /** World px of margin round a room in its layer, for its walls' caps at the sides and its foot, shadow and doorway light
@@ -20,7 +20,8 @@ let want = 2, spare = 1, rest = 0, ox = 0, oy = 0;
 /** Frames the scale must hold before the layers are remade. */
 const REST = 6;
 /** Once a frame, before the rooms: the scale the map is drawn at (canvas px per world px) and where world (0, 0) falls on the canvas. */
-export function setStillView(s: number, x: number, y: number) { rest = Math.abs(s - want) < 1e-6 ? rest + 1 : 0; want = s; ox = x; oy = y; spare = 1; }
+export function setStillView(s: number, x: number, y: number) { rest = Math.abs(s - want) < 1e-6 ? rest + 1 : 0; want = s; ox = x; oy = y; spare = 1;
+  still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy; }
 
 /** Whether anything within r of the world point (x, y) shows on the canvas (world px). */
 export const inView = (x: number, y: number, r: number) => { const X = x * want + ox, Y = y * want + oy, R = r * want; return X > -R && Y > -R && X < lc.width + R && Y < lc.height + R; };
@@ -28,8 +29,8 @@ export const inView = (x: number, y: number, r: number) => { const X = x * want 
 export function drawStill(c: Ctx, id: string) {
   const r = LAY[id], x = (r.x * TS - MX) * want + ox, y = (r.y * TS - MY) * want + oy, w = (r.w * TS + 2 * MX) * want, h = (r.h * TS + 2 * MY) * want;
   let t = stills.get(id);
-  if (x > c.canvas.width || y > c.canvas.height || x + w < 0 || y + h < 0) { // out of view: made ready for the whole building's picture, one a frame
-    if (whole && !outside(id) && t?.q !== want) { settled = false; if (rest >= REST && spare-- > 0) stills.set(id, make(id, want, t?.el)); } return; }
+  if (x > c.canvas.width || y > c.canvas.height || x + w < 0 || y + h < 0) { // out of view: made ready for its building's picture, one a frame
+    if (whole && t?.q !== want) { settled = false; if (rest >= REST && spare-- > 0) stills.set(id, make(id, want, t?.el)); } return; }
   if (!t || (t.q !== want && rest >= REST && spare-- > 0)) { t = make(id, want, t?.el); stills.set(id, t); }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   if (t.q !== want) settled = false;
@@ -37,35 +38,39 @@ export function drawStill(c: Ctx, id: string) {
   c.restore();
 }
 
-/* The building as one picture, opaque, so the copy needs no blending. When it is small enough (the home view, and up to
-   about twice that) it is the whole building, so a pan only sets it down elsewhere and a zoom stretches it, unsmoothed
-   (smoothing cost a quarter of a frame), until the scale rests a tenth of a second; zoomed in further it is the part on the screen, for a camera at rest. */
-interface Pic { el: HTMLCanvasElement; key: string; s: number; x: number; y: number } // x, y: its corner from world (0, 0), in px at scale s
-let pic: Pic | null = null, still = 0, px = 0, py = 0, whole = false;
-/** The largest whole-building picture, in canvas px (24 MB). */
+/* Pictures: the ground, and each building with everything in it that only buying changes. When one is small enough it is
+   whole, so a pan only sets it down elsewhere and a zoom stretches it, unsmoothed (smoothing cost a quarter of a frame),
+   until the scale rests a tenth of a second; one too big for that is the part on the screen, for a camera at rest. */
+interface Pic { el: HTMLCanvasElement | null; key: string; s: number; x: number; y: number; ready: boolean } // x, y: its corner from world (0, 0), in px at scale s; ready: every room in it had a layer at the map's own scale when last drawn
+const pics: Record<string, Pic> = {};
+let still = 0, px = 0, py = 0, whole = false, settled = false;
+/** The largest whole picture, in canvas px (24 MB). */
 const MAX_PIC = 6e6;
-/** For checks: frames that copied the picture, frames that drew the building afresh, pictures made. */
+/** For checks: pictures copied, drawn afresh, and made. */
 export const backCount = { copied: 0, drawn: 0, made: 0 };
-/** Draws the building's still parts with `draw`, from one cached picture whenever it can. `box`: the building in world
-   px; `key`: everything besides the camera that changes what `draw` draws. */
-export function drawBackdrop(c: Ctx, box: { x: number; y: number; w: number; h: number }, key: string, draw: (c: Ctx) => void) {
-  still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy; whole = box.w * box.h * want * want <= MAX_PIC;
-  const bx0 = box.x * want + ox, by0 = box.y * want + oy, bx1 = bx0 + box.w * want, by1 = by0 + box.h * want; // the building on the canvas
-  const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) return;
-  if (pic && pic.key === key) {
-    const k = want / pic.s, x = pic.x * k + ox, y = pic.y * k + oy, w = pic.el.width * k, h = pic.el.height * k, same = Math.abs(k - 1) < 1e-6;
+/** Draws one thing's still parts with `draw`, from its cached picture whenever it can. `box`: where it is, in world px;
+   `key`: everything besides the camera that changes what `draw` draws; `solid`: it fills its box (no blending). */
+export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: number; h: number }, key: string, solid: boolean, draw: (c: Ctx) => void) {
+  const p = pics[id] ||= { el: null, key: '', s: 0, x: 0, y: 0, ready: false }; whole = box.w * box.h * want * want <= MAX_PIC;
+  const bx0 = box.x * want + ox, by0 = box.y * want + oy, bx1 = bx0 + box.w * want, by1 = by0 + box.h * want; // it on the canvas
+  const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) { // out of view: its picture is made ahead, one now and then while the camera rests, so a drag or a pinch that brings it in has it ready
+    if (whole && rest > 30 && still > 30 && (p.key !== key || p.s !== want) && ++idle > 12) { idle = 0; settled = true; make1(c, p, bx0, by0, bx1, by1, key, solid, draw, false); } return; }
+  if (p.el && p.key === key) {
+    const k = want / p.s, x = p.x * k + ox, y = p.y * k + oy, w = p.el.width * k, h = p.el.height * k, same = Math.abs(k - 1) < 1e-6;
     const near = still < 2 || Math.abs(x - Math.round(x)) < .1 && Math.abs(y - Math.round(y)) < .1; // at rest it must sit where it was drawn, not half a pixel off
     if (x <= vx0 + 1 && y <= vy0 + 1 && x + w >= vx1 - 1 && y + h >= vy1 - 1 && (same ? near : rest < REST)) {
-      backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (same) c.drawImage(pic.el, Math.round(x), Math.round(y)); else { c.imageSmoothingEnabled = false; c.drawImage(pic.el, x, y, w, h); } c.restore(); return; }
+      backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (same) c.drawImage(p.el, Math.round(x), Math.round(y)); else { c.imageSmoothingEnabled = false; c.drawImage(p.el, x, y, w, h); } c.restore(); return; }
   }
-  if (rest < REST || !settled || (!whole && still < 2)) { backCount.drawn++; settled = true; draw(c); return; }
-  const x0 = Math.floor(whole ? bx0 : vx0), y0 = Math.floor(whole ? by0 : vy0), x1 = Math.ceil(whole ? bx1 : vx1), y1 = Math.ceil(whole ? by1 : vy1);
-  const el = pic?.el || document.createElement('canvas'); el.width = x1 - x0; el.height = y1 - y0; const g = el.getContext('2d', { alpha: false })!;
-  const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through another window
-  backCount.made++; pic = { el, key, s: want, x: x0 - ox, y: y0 - oy }; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore();
+  if (rest < REST || !p.ready || (!whole && still < 2)) { backCount.drawn++; settled = true; draw(c); p.ready = settled; return; }
+  if (whole) make1(c, p, bx0, by0, bx1, by1, key, solid, draw, true); else make1(c, p, vx0, vy0, vx1, vy1, key, solid, draw, true);
 }
-/** Whether every room drawn in the last pass had a layer at the map's own scale. */
-let settled = false;
+let idle = 0;
+/** Makes a picture of what lies in (ax, ay, bx, by) on the canvas, and sets it down if `show`. */
+function make1(c: Ctx, p: Pic, ax: number, ay: number, bx: number, by: number, key: string, solid: boolean, draw: (c: Ctx) => void, show: boolean) {
+  const x0 = Math.floor(ax), y0 = Math.floor(ay), el = p.el || document.createElement('canvas'); el.width = Math.ceil(bx) - x0; el.height = Math.ceil(by) - y0; const g = el.getContext('2d', { alpha: !solid })!;
+  const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through another window
+  backCount.made++; p.el = el; p.key = key; p.s = want; p.x = x0 - ox; p.y = y0 - oy; p.ready = true; if (show) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore(); }
+}
 function make(id: string, q: number, old?: HTMLCanvasElement): Still {
   const r = LAY[id], el = old || document.createElement('canvas'); el.width = Math.ceil((r.w * TS + 2 * MX) * q); el.height = Math.ceil((r.h * TS + 2 * MY) * q);
   const c = el.getContext('2d')!; c.setTransform(q, 0, 0, q, (MX - r.x * TS) * q, (MY - r.y * TS) * q); paint(c, id); return { q, el };
@@ -114,6 +119,6 @@ const FLOOR: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number,
   raised(c, X, Y, W, H, b) { c.fillStyle = b; for (let j = 0; j * 11 < H; j++) for (let i = 0; i * 11 < W; i++) { c.globalAlpha = .55 + .45 * hash(i * 13 + j); c.fillRect(X + i * 11 + .5, Y + j * 11 + .5, 10, 10); } c.globalAlpha = 1; },
   concrete(c, X, Y, W, H, b) { c.fillStyle = b; for (let i = 0; i < 26; i++) { c.globalAlpha = .35; c.beginPath(); c.ellipse(X + hash(i + 90) * W, Y + hash(i + 190) * H, 5 + hash(i) * 13, 3 + hash(i + 40) * 8, hash(i) * 3, 0, 7); c.fill(); } c.globalAlpha = 1; c.fillStyle = alpha('void', .35); for (let x = 44; x < W; x += 44) c.fillRect(X + x, Y, .8, H); c.fillRect(X, Y + H / 2, W, .8); },
   slate(c, X, Y, W, H, b) { c.fillStyle = b; for (let j = 0; j * 16 < H; j++) for (let i = -1; i * 28 < W; i++) { c.globalAlpha = .25 + .75 * hash(i * 7 + j * 3 + 2); c.fillRect(X + i * 28 + (j % 2) * 14 + .6, Y + j * 16 + .6, 26.8, 14.8); } c.globalAlpha = 1; },
-  rings(c, X, Y, W, H, b) { c.strokeStyle = b; c.globalAlpha = .45; for (let i = 1; i < 12; i++) { c.lineWidth = i % 2 ? 6 : 1; c.beginPath(); c.arc(X + W / 2, Y + H / 2, i * 11, 0, 7); c.stroke(); } c.globalAlpha = 1; },
-  lab(c, X, Y, W, H, b) { c.fillStyle = b; c.beginPath(); c.roundRect(X + 6, Y + 50, W - 12, H - 56, 3); c.fill(); },
+  rings(c, X, Y, W, H, b) { c.strokeStyle = b; c.globalAlpha = .45; for (let i = 1; i < 12; i++) { c.lineWidth = i % 2 ? 6 : 1; c.beginPath(); c.arc(X + W / 2, Y + H / 2 - HALL_UP, i * 11, 0, 7); c.stroke(); } c.globalAlpha = 1; },
+  lab(c, X, Y, W, H, b) { c.fillStyle = b; c.beginPath(); c.roundRect(X + 6, Y + H - 38, W - 12, 32, 3); c.fill(); },
 };

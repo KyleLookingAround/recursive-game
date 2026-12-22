@@ -4,12 +4,12 @@
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { drawCar } from './carpark.ts';
-import { SPINE, TS } from './layout.ts';
+import { GATE_X, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 
 const LANE_Y = -3.6 * TS + TS * 0.35;
 /** The visitor bay, on the lawn just west of the entrance path, nose to the building (world px). */
-export const PARK_X = SPINE[0] * TS - 20, PARK_Y = -1.5 * TS;
+export const PARK_X = GATE_X * TS - 20, PARK_Y = -1.5 * TS;
 const X_IN = -180, X_OUT = 600;
 const car = { x: X_IN, state: 0, out: 0, wait: 0, turn: 0 }; // state 0 away, 1 arriving, 2 parked, 3 leaving; turn 0 on the lane .. 1 in the bay
 let parked: (() => void) | null = null;
