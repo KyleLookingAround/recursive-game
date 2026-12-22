@@ -798,7 +798,7 @@ async def record_chips(browser, saves):
     await p.ev("()=>document.getElementById('chipH').click()"); await p.step(4); chip = await p.ev(rows)
     out += [f'chips: the record sheet with the leak: {m}' for m in await p.ev(CLIP, ['#sheet'])]
     await p.ev("()=>{closeSheet();openRoom('office');document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
-    if len(stats) != 2 or not stats[0][1]: out.append(f'chips: Stats does not say the leak costs the honest ending ({stats})')
+    if len(stats) != 3 or not stats[1][1]: out.append(f'chips: Stats does not say the leak costs the honest ending ({stats})')
     if chip != stats: out.append(f'chips: the record sheet says {chip} of the leak, Stats says {stats}')
     await p.ctx.close()
     print('ui chips     ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -1517,7 +1517,7 @@ async def opening_words(browser, saves):
     for; with the rack in, the button lights up at once and the toast that says so leads to Mazes."""
     out = []
     p = await open_page(browser, None, None, False)
-    set_up = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rounds=9;s.rv.money=s.rv.servers=true;s.rv.last=s.t;s.st[0].T=N(400);s.st[0].P=N(400);s.c=N(2000)}"
+    set_up = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rounds=9;s.rv.money=s.rv.servers=true;s.rv.last=s.t;s.st[0].T=N(400);s.st[0].P=N(400);s.c=N(2000);s.stats.hacksShown=s.stats.hacksPassed=30}"
     button = "()=>{const b=document.getElementById('aBtn');return b&&[b.textContent,b.disabled,...Object.values(b.getBoundingClientRect().toJSON()).map(Math.round)]}"
     said = set()
     async def listen(n):  # every toast shown over n frames
@@ -1536,6 +1536,15 @@ async def opening_words(browser, saves):
     await p.ev("()=>openRoom('s0')"); await p.step(4); b = await p.ev(button)
     if not b or b[1] or not b[0].startswith('Automate · $'): out.append(f'opening: with the first rack in, Automate reads {b}')
     elif a and b[2:] != a[2:]: out.append(f'opening: the automate button moved when it lit up ({a[2:]} -> {b[2:]})')
+    # the press shows the agents at once, on the sheet that is open; and building a room leaves the bench's round alone
+    if b and not b[1]:
+        await p.ev("()=>document.getElementById('aBtn').click()"); await p.step(4)
+        if not await p.ev("()=>!!document.getElementById('u_agents@0')"): out.append('opening: after Automate the open sheet has no row for AI agents')
+    await p.ev("()=>{closeSheet();const s=__g().s;s.rv.build1=true;s.c=new s.c.constructor(1e4);window.__r0=__g().round;openSite('s1')}"); await p.step(4)
+    await p.ev("()=>document.getElementById('siteBtn').click()"); await p.step(10)
+    if not await p.ev("()=>__g().s.st[1].built&&__g().round===window.__r0"): out.append('opening: building Sorting threw away the round on the bench')
+    # the note about the record waits for the record: not in the seconds after the first automation, whatever two wrong calls did
+    if any('under 85%' in t for t in await p.ev("()=>__g().ui.notes.map(n=>n.k==='honestySlip'?'under 85%':'')")): out.append('opening: the note on the record came with the first automation')
     await p.ctx.close()
     print('ui opening   ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1906,7 +1915,7 @@ async def evals_office(browser, saves):
     await p.ev("()=>closeSheet()")
     out += await carried(p, k, 'evals office')
     # an event's refresh (the heldOut effect) goes through the same courier: nothing clears until the set arrives
-    s0 = await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e15);s.rv.events=true;return 1}")
+    s0 = await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e15);s.rv.events=true;document.querySelector('#evc.show button:not(:disabled)')?.click();return 1}")  # an event of its own may be up
     if not await p.ev("()=>__event('leakedTests')"): out.append('evals office: the leaked-tests event would not open')
     else:
         # it charges what the office charges, and is never about a set the office keeps or has on order (round 10, must-fix 6)
