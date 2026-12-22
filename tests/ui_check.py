@@ -1610,8 +1610,9 @@ async def grad_queue(browser, saves):
         o = json.loads(saves[240]); s = o['s']; s['rooms']['evals'] = 1; s['rv']['evals'] = True; s['c'] = '1'  # poor: no plot to build takes the badge
         s['leak'] = [0.1 if x['built'] else 0 for x in s['st']]
         p = await open_page(browser, None, json.dumps(o), bench)
-        await no_toast(p); home = await p.ev(CAM)
-        await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0);s.leak[s.st.findIndex(x=>x.built)]=0.9}"); await p.step(120)
+        await no_toast(p)
+        await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0);s.leak[s.st.findIndex(x=>x.built)]=0.9}"); await p.step(300)
+        home = await p.ev(CAM)  # where this lab's camera rests before the tap: emptying the purse moves its frontier, and so its home
         e = await p.ev(EDGE)
         if not e or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
             await p.ctx.close(); return [f'{where}: no "leak" badge to tap ({await p.ev("()=>__edge()")})']
