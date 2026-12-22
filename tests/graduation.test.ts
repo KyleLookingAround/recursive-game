@@ -42,12 +42,12 @@ test('one graduation at a time: the next ordered leaves once the lab has settled
 
 test('a room graduates only while its held-out set is under EVALS.warn (founder review of 21 Dec, 20:00, call 3)', () => {
   const s = lab(); s.machine = 1; s.rv.evals = true; s.leak[5] = L.EVALS.warn + 0.01;
-  const g = L.graduation(s)[5]; assert.ok(!g.can && g.leak && g.leakOnly && /leaked test/.test(g.why) && /keeps fresh/.test(g.why), g.why);
+  const g = L.graduation(s)[5]; assert.ok(!g.can && g.leak && g.leakOnly && /% leaked, so nobody trusts it/.test(g.why) && /keeps fresh/.test(g.why), g.why);
   s.leak[5] = L.EVALS.warn - 0.01; assert.ok(L.graduation(s)[5].can);
 });
 
 test('a late room needs less depth, so every room can graduate before Omega (founder review of 21 Dec, 20:00, call 1)', () => {
-  const s = lab(); s.builtAt = [0, 600, 3600, 7200, 10800, 14400];
+  const s = lab(), E = L.GRAD.early * 60; s.builtAt = [0, E / 3, 2 * E, 4 * E, 6 * E, 8 * E];
   assert.deepStrictEqual(s.builtAt.map((t, k) => L.gradDepth(k, s)), [10, 10, 8, 6, 4, 4]);
   s.builtAt[L.GRAD_K.ci] = 0; assert.strictEqual(L.gradDepth(L.GRAD_K.ci, s), 6, 'never past the room\'s own grad.depth');
 });
@@ -91,7 +91,7 @@ test('the newest ready room is named first, and every graduation makes the next 
 });
 
 test('the Machine gets a moment of its own: the first three eras wait their turn after it, however far along the lab is', () => {
-  const s = lab(); s.machine = 1; s.machineAt = s.t; for (const x of s.st) x.T = x.P = D(1e26); const at: number[] = [];
+  const s = lab(); s.machine = 1; s.machineAt = s.t; for (const x of s.st) x.T = x.P = D(1e30); const at: number[] = [];
   for (let i = 0; i < 1500 * 10; i++) { L.tick(s, 0.1); for (const e of s.events) if (e.type === 'era') at.push(s.t - s.machineAt!); s.events.length = 0; }
   L.ERA_HOLD.forEach((h, i) => assert.ok(Math.abs(at[i]! - h) < 0.2, String(at))); assert.ok(L.ERA_HOLD[0] >= 600);
 });

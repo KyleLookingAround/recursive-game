@@ -7,6 +7,7 @@ import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 import { ACTS, markActs } from './acts.ts';
 import { benchRoom, cheatShare } from './cards.ts';
+import { ROUND, roundReady, roundsOn } from './rounds.ts';
 
 /** The evals office's kept places, as a player who minds them picks (founder reviews of 21 Dec, 22:50, and 22 Dec, 01:30,
  *  brief T). A room about to graduate (its loop there or a step away) whose set is near EVALS.warn gets a place at once, the
@@ -68,11 +69,13 @@ export function shop(s: State, never?: string[]) {
     if (!best || (best as () => unknown)() === false) break;
   }
 }
-/** A round on the bench: right `acc` of the time, or 'pass': every card passed as real, cheats and all. */
+/** One go at the bench, right `acc` of the time (or 'pass': every card passed as real, cheats and all): a round of the free flow, or the round that waits. Between rounds the cards are
+ *  practice, off the record, so there is nothing to do: it returns no cards. */
 export function benchRound(s: State, acc: number | 'pass') {
-  const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
-  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right }); }
-  s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items); return items;
+  const on = roundsOn(s); if (on && !roundReady(s)) return [];
+  const b = L.built(s), n = on ? ROUND.cards : Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
+  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s), on ? items.map(x => x.k) : []); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right }); }
+  L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
  *  room, the newest first (as the next goal names them), but never while the Machine is ready or being saved for, and never out of the price of the
@@ -105,7 +108,7 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
-    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards) opts.cards(s, items); } }
+    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s, P.grad ? opts.never : [...(opts.never || []), 'graduate']); bl = P.bench; }
     L.advance(s, 1000); // ten 0.1 s ticks

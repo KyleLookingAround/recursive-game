@@ -11,7 +11,7 @@ import { socketsOf } from '../src/ui/sockets.ts';
 import { HOLD, cause, held, heldBack, shortage, stepMark, stepSupply } from '../src/ui/supply.ts';
 
 const load = (m: string) => { const d = join(dirname(fileURLToPath(import.meta.url)), 'saves'), o = JSON.parse(readFileSync(join(d, m), 'utf8')) as { s: L.State }; return L.upgrade(Object.assign(L.newState(o.s.gen), o.s)); };
-const lab = () => load(SAVE), SAVE = 'v17-90m.json';
+const lab = () => load(SAVE), SAVE = 'v18-90m.json';
 const starve = (s: L.State) => { s.data = 0; s.curators = 0; s.licenses = 0; s.crawlers = 0; return s; };
 
 test('a fed lab shows no shortage', () => {
@@ -41,7 +41,7 @@ test('a shortage that comes and goes every 1.5 s changes the lab at most once in
     assert.ok(at.length > 0); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= HOLD - 1e-6, `${on}/${off}: changes ${(at[i] - at[i - 1]).toFixed(2)} s apart`); }
 });
 test('the hall lights only the rooms that would bring the Machine nearer', () => {
-  const s = load('v17-200m.json'), can = socketsOf(s), left = L.MACHINE_NEED - L.machineLooping(s);
+  const s = load('v18-200m.json'), can = socketsOf(s), left = L.MACHINE_NEED - L.machineLooping(s);
   assert.ok(left > 0 && can.filter(Boolean).length >= left, 'enough lit sockets to finish'); s.st.forEach((x, k) => { if (x.auto >= 3) assert.ok(!can[k], 'a looping room is no empty socket'); });
   L.ROOM_DEFS.forEach((r, k) => { if (r.open?.machine || r.open?.counts === false) assert.ok(!can[k], r.id + ' cannot count'); });
   const must = L.ROOM_DEFS.map((_, k) => k).filter(k => can[k] === 2); assert.deepStrictEqual(must.map(k => L.ROOM_DEFS[k].id), ['games'], 'the Machine cannot do without Games');

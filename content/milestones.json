@@ -46,8 +46,8 @@
   ],
   "achievements": [
     {"id": "a.eagle", "name": "Eagle eye", "since": "R1", "hidden": false,
-     "when": {"on": "catchStreak", "gte": 50},
-     "toast": "Eagle eye: 50 catches in a row.", "note": "recEagle"},
+     "when": {"on": "benchCatch", "gte": 50},
+     "toast": "Eagle eye: 50 cheats caught.", "note": "recEagle"},
     {"id": "a.allcheats", "name": "Field guide", "since": "R2", "hidden": false,
      "when": {"on": "cheatLogComplete", "rooms": "core"},
      "toast": "Field guide: every cheat seen.", "note": "recFieldGuide"},
@@ -95,7 +95,7 @@
      "toast": null, "note": "recSmall",
      "comment": "Whisper-adjacent: earned silently, no toast (WHISPER.md rule 4). Shows as ??? until earned."},
     {"id": "a.slow", "name": "The slowest room", "since": "R1", "hidden": true,
-     "when": {"on": "handGraded", "gte": 10000},
+     "when": {"on": "handGraded", "gte": 1000},
      "toast": null, "note": "recSlow",
      "comment": "Whisper-adjacent: earned silently, no toast. Shows as ??? until earned."}
   ]

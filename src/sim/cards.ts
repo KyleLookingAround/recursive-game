@@ -8,6 +8,7 @@
 // The cards show the lab (the audit, docs/ideas/AUDIT.md, change 1): how many of a room's cards cheat follows the room's own
 // pressure (cheatShare()): messy data and weak or missing checks mean more, sorting the data and judging better fewer.
 import { roomAct } from '../data/rooms.ts';
+import { ROUND } from './rounds.ts';
 import type { Derived, State } from './logic.ts';
 
 /** The share of cards that cheat while a player learns: the first minutes (CHEATS.learn) and, at least, a late room's first cards. */
@@ -62,19 +63,24 @@ export const evenPay = (share: number, pay: { catch: number; pass: number }) => 
 /** The first act whose rooms draw cheats by cards seen. */
 export const SEEN_ACT = 3;
 /** tier: the cards seen at which tiers 1 and 2 start; within: every tier's cheats have come up by this many cards (the
- *  founder's "about 15"); fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
+ *  founder's "about 15"); deal: see metAlready(); fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
  *  shown fewer than `fresh` cards (an even draw is 1); loop: and again for its first `loop` cards once it improves itself,
  *  so its loop's own cheat comes up before the Machine too; own: the first cards of a looping Games room are all its own
- *  kind of run (self-play), honest or not (games.ts). */
-export const CARDS = { tier: [3, 6], within: 15, fresh: 25, weight: 6, loop: 15, own: 6 };
+ *  kind of run (self-play), honest or not (games.ts), until its own cheat has been met. */
+export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12 };
+/** Whether a cheat of room k is one to deal again: the player has met it, and the room is still in its first cards (or its
+ *  first ones since it improves itself). The bench deals up to CARDS.deal times for one not met yet: it shows a tenth of
+ *  the cards it did before it brought rounds (rounds.ts), so each new cheat has to come by plan, not by luck. */
+export const metAlready = (s: State, k: number, kind: string) => benchWeight(s, k) > 1 && !!s.met?.[k]?.includes(kind);
 /** Whether room k's cheats follow the cards seen in it. */
 export const bySeen = (k: number) => roomAct(k) >= SEEN_ACT;
 /** The cards the bench has shown from room k. */
 export const seenIn = (s: State, k: number) => s.seen?.[k] || 0;
-/** The tier the cards seen give room k: 0 for rooms before Act III. */
+/** The tier the cards seen give room k: 0 for rooms before Act III. Each cheat the player has met brings the next tier too, so
+ *  a room whose cards come a round at a time still shows them all before the Machine. */
 export function seenTier(s: State, k: number): number {
-  if (!bySeen(k)) return 0; const n = seenIn(s, k);
-  return n >= CARDS.tier[1]! ? 2 : n >= CARDS.tier[0]! ? 1 : 0;
+  if (!bySeen(k)) return 0; const n = seenIn(s, k), met = s.met?.[k]?.length || 0;
+  return Math.max(Math.min(2, met), n >= CARDS.tier[1]! ? 2 : n >= CARDS.tier[0]! ? 1 : 0);
 }
 /** The cards the bench has shown from room k since it began to improve itself. */
 export const seenLooping = (s: State, k: number) => s.seenLoop?.[k] || 0;
@@ -82,8 +88,10 @@ export const seenLooping = (s: State, k: number) => s.seenLoop?.[k] || 0;
  *  in its first CARDS.loop once it improves itself, else 1. */
 export const benchWeight = (s: State, k: number) => bySeen(k) && (seenIn(s, k) < CARDS.fresh || ((s.st[k]?.auto ?? 0) >= 3 && seenLooping(s, k) < CARDS.loop)) ? CARDS.weight : 1;
 /** The room a bench card comes from, out of rooms ks, for one random number r in [0, 1). With every weight 1 it is
- *  ks[floor(r * ks.length)], the even draw the bench always made. */
-export function benchRoom(s: State, ks: number[], r: number): number {
+ *  ks[floor(r * ks.length)], the even draw the bench always made. `had`: the rooms of the round's cards so far. A round's
+ *  last card never comes from the one room all the others came from while another room has work waiting. */
+export function benchRoom(s: State, ks: number[], r: number, had: number[] = []): number {
+  if (had.length === ROUND.cards - 1 && had.every(k => k === had[0]) && ks.some(k => k !== had[0])) ks = ks.filter(k => k !== had[0]);
   const w = ks.map(k => benchWeight(s, k)), x = r * w.reduce((a, b) => a + b, 0); let acc = 0;
   for (let i = 0; i < ks.length; i++) { acc += w[i]!; if (x < acc) return ks[i]!; }
   return ks[ks.length - 1]!;
