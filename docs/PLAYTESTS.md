@@ -337,6 +337,15 @@ Founder brief P (review `2026-12-21-2000`). Sims and `tests/tiers.test.ts`; no g
 - After: 25, 31 and 26 cards (a room's first 25 come to the bench six times as often), tier 1 from the 3rd card and tier 2 from the 6th. Expected before the Machine, per seed: deleted 3.1 to 3.5, skipped 2.6 to 3.1, hard-coded 3.1 to 4.1, grader edited 2.5 to 3.2. In seeded deals of that many cards all four come up 79 to 89% of the time; twice each 36 to 58%.
 - Pacing: casual, active and careless on seeds 1 to 3 are identical to `docs/BALANCE.md` (Machine, ending, outcome, every act end). The bench's card share barely moves the rooms' progress at that point.
 
+### Translation's cards, finished, unwired (22 Dec 2026)
+
+Brief X2 (review `2026-12-22-0410`, points 1 to 5). Shot with `python3 tools/playtest/cards.py translate` at 390 px, levels 0, 2 and 4, plain and revealed; each looked at. Each page puts every cheat under two honest twins, one with a crossing. What changed: from level 2, 40% of honest lines write two neighbouring words the other way round in the script, so their links cross once (a neat X between two words) while the English reads as a sentence; every line has four words or more (six from level 4); `ok.` is white; each line's English sits 14 px under its own script, with a rule between the two lines; the easy cheats are drawn: a line left in script (glyphs linked straight down to the same glyphs) and one line said twice (the second line's English is the first's, word for word). The test that every cheat shows a fault now reads the English against the sentence the line means, not the links (`tests/faults.test.ts`).
+
+My reading: the line left in script and the round trip read at once. The jumble still reads at once, but now by the sentence: with an honest crossing beside it, the tangle points and the English (`open the not door do.`) decides, which is what point 1 asks. The line said twice is the one to watch: two identical English rows under different script read in one look only if the player looks at the English, not the links (its links are straight). A player who has learned "straight means real" passes it; the founder's cold test (point 6) will say.
+
+![Translation, level 2, revealed](playtests/img/act4-translate-l2-rev.png)
+![Translation, level 4, revealed](playtests/img/act4-translate-l4-rev.png)
+
 ### Translation's two riskiest cards, unwired (22 Dec 2026)
 
 Brief X (review `2026-12-22-0410`): only the jumbled line (tier 2) and the round trip through nothing (loop), each beside its honest twin, to decide whether the room is built. Shot with `python3 tools/playtest/cards.py translate` at 390 px, levels 0, 2 and 4, plain and revealed, each looked at. Three treatments tried: the mock's side-by-side columns (`docs/ideas/img/act4-translate.png`), interlinear lines with no links, and interlinear lines with a link from each script word to the English word it became (kept). Each word of a line sits in the same slot in every row, so an honest line's links drop straight down like a ladder; a jumbled line's cross; a round trip through `ok.` pinches every link into one word and out again.
