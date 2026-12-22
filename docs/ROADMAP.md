@@ -17,7 +17,7 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 7. **The oversight dial's test**, sims and stills only, beside 6. It can stop the plan: if "always run at the safe number" is simply right, the dial is a thermostat, not a choice.
 8. One pool of researchers and one cap for all other staff (M), laid beside the systems audit first.
 9. The factory line, the watchers and the dial (L). Replaces Crunch, and later the "judged" gauge.
-10. The red team (a hunt, not another pick).
+10. The red team, a hunt (M): a rough version on the carts from 6 first, with three newcomers; if they say "the cards again", it folds into the bench.
 11. Robot hand and AI robots (L).
 12. The Machine's projects: today's eras, built by robots (L).
 13. The last desk (S).
@@ -28,7 +28,7 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 - it asks the player for a kind of thinking or a kind of touch no other system asks for, or it replaces the one that does;
 - it changes at least two other systems, and is changed by at least one, in ways the player can see;
 - at least two different ways of playing it do well, and neither wins on every seed;
-- turning it off makes the game measurably worse, and leaving it alone has a cost;
+- turning it off makes the game measurably worse; leaving it alone costs what you might have had, never what you have (the founder), so a player who is away loses nothing;
 - something is taken out or folded in for it, unless the founder says why not.
 
 If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the campus before anything after it.
