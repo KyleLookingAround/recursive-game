@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .tn.done{background:var(--mu);border-color:var(--mu)}.tn.done:after{border-color:var(--mu)}.tn.cur{background:var(--tx);border-color:var(--tx)}
 .tn.goal{border-radius:1px;transform:rotate(45deg)}
 /* before the bank and the record have shown, the road's words run over their empty slots: no box changes */
-.road.wide .tl{overflow:visible}
+.road.wide .tl{overflow:visible;position:relative}.road.wide .tl:after{content:"";position:absolute;left:0;right:-190px;top:-22px;bottom:0}
 .tl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--tx)}
 .chip{position:relative;flex:none;height:24px;padding:0 6px;border-radius:6px;border:1px solid transparent;background:var(--panel);color:var(--mu);font-family:var(--mono);font-size:var(--f4);line-height:22px;letter-spacing:-.03em;white-space:nowrap}
 .chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.bad b:after{content:" !"}
