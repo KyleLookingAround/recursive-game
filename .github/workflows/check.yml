@@ -26,8 +26,34 @@ on:
 env:
   PYTHONUNBUFFERED: '1'  # print each check as it finishes, so the log's timestamps show where the time goes
 jobs:
+  # A release pushes to main a commit that has already passed here on its branch. Running it all again proved nothing,
+  # took 8 of the 17 minutes from commit to live, and once blocked a release by timing out (22 Dec 2026). So on main,
+  # the jobs below are skipped if this very commit has a successful run of this workflow; any other commit runs in full.
+  seen:
+    name: already passed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.ask.outputs.passed }}
+    steps:
+      - id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=no
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?head_sha=$GITHUB_SHA&status=success&event=push" --jq '[.workflow_runs[] | select(.head_sha == "'"$GITHUB_SHA"'")] | length') || n=0
+            if [ "${n:-0}" -gt 0 ]; then passed=yes; fi
+          fi
+          echo "this commit has already passed: $passed"
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
   browser:
     name: browser, ${{ matrix.part }}
+    needs: seen
+    if: needs.seen.outputs.passed != 'yes'
     strategy:
       fail-fast: false  # each part reports, whatever the others find
       matrix:
@@ -80,6 +106,8 @@ jobs:
 
   node:
     name: node tests
+    needs: seen
+    if: needs.seen.outputs.passed != 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -97,6 +125,8 @@ jobs:
 
   sims:
     name: sims, ${{ matrix.share }}
+    needs: seen
+    if: needs.seen.outputs.passed != 'yes'
     strategy:
       fail-fast: false
       matrix:
@@ -118,6 +148,8 @@ jobs:
 
   golden:
     name: golden screens
+    needs: seen
+    if: needs.seen.outputs.passed != 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
