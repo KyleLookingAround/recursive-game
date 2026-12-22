@@ -32,7 +32,8 @@ export interface Result {
 }
 
 const ENABLERS = new Set(['room:servers', 'room:power', 'room:break', 'room:hall', 'room:lounge', 'room:data', 'room:cooling', 'desks', 'gradingRoom', 'serverRoom', 'powerRoom', 'dataRoom', 'coolRoom', 'tier']);
-const sig = (G: LT.Derived) => [toNum(G.realRate), toNum(G.income), G.J, G.compute, G.dSupply, G.eSupply, G.wSupply, G.dataEff, G.powerEff, G.coolEff].map(v => +v.toPrecision(9)).join();
+// what a purchase can move: the lab's rates, and each room's own (an agent in a young room speeds it toward its next step, too little to show in a late lab's total)
+const sig = (G: LT.Derived) => [toNum(G.realRate), toNum(G.income), G.J, G.compute, G.dSupply, G.eSupply, G.wSupply, G.dataEff, G.powerEff, G.coolEff, ...G.sd.map(d => d ? toNum(d.realRate) : 0)].map(v => +v.toPrecision(9)).join();
 
 export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   const st = sc.strategy, seed = sc.seed ?? 1, secs = (sc.hours ?? 12) * 3600;
