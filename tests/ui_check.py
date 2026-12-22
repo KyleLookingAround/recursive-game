@@ -1807,6 +1807,62 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
   return [t, v, have]; }"""
 
 
+async def next_step(browser, saves):
+    """From the first minute the road's row says the one thing to do next, as a buy (the interface's pass 2): a tap on
+    the words goes where it is made and shows its button; with the money for it the button can be pressed, and
+    pressing it changes the step. No shortage hint speaks over it, and the walk ends at the first room that runs
+    itself, where the row names the road's next stage."""
+    out, seen = [], []
+    p = await open_page(browser, None, None, False)
+    info = "()=>{const g=__g(),to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:g.s.firstAuto!=null,wide:document.getElementById('road').classList.contains('wide')}}"
+    rich = "()=>{const s=__g().s;if(s.c.lt(1e5))s.c=new s.c.constructor(1e5)}"
+    shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
+    for _ in range(60):
+        a = await p.ev(info)
+        if a['auto']: break
+        n = a['n']
+        if not n: out.append(f'next step: nothing named before the first room runs itself (after {seen[-3:]})'); break
+        if a['label'] != ('next: ' + n['long'] if a['wide'] else '→ ' + n['short']): out.append(f"next step: the row reads {a['label']!r} for the step {n}")
+        if a['toast'] and a['toast'] in a['short']: out.append(f"next step: a shortage hint speaks over the row ({a['toast']!r} beside {a['label']!r})")
+        if not seen or seen[-1] != n['long']: seen.append(n['long'])
+        if len(seen) == 1:  # the words take a 44 px tap of their own, beside the marks
+            hit = await p.ev("()=>{const t=document.querySelector('#track .tl'),d=document.querySelector('#track .dots'),r=t.getBoundingClientRect(),q=d.getBoundingClientRect(),at=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#track')};return [at(r.left+50,r.top-18)&&at(r.left+50,r.bottom+1)&&at(r.right-4,r.top+4),q.width,at(q.right-6,q.top-16)&&at(q.right-6,q.bottom+5)]}")
+            if not hit[0] or hit[1] < 44 or not hit[2]: out.append(f'next step: the words or the marks do not answer a 44 px tap ({hit})')
+        await p.ev("()=>{closeSheet();const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}"); await p.step(4)
+        await p.ev("()=>document.querySelector('#track .tl').click()"); await p.step(8)
+        btn = n.get('btn')
+        if btn and not await p.ev(shown, btn): out.append(f"next step: a tap on {n['long']!r} does not show its button #{btn}"); break
+        if not btn and not await p.ev("()=>document.getElementById('modal').classList.contains('show')||!document.getElementById('bench').classList.contains('hid')"): out.append(f"next step: a tap on {n['long']!r} opens nothing")
+        if btn == 'bReal':
+            for _ in range(40):
+                await p.ev("()=>{const b=document.getElementById('bReal');if(b&&!b.disabled)b.click()}"); await p.step(30)
+                if (await p.ev(info))['n']['long'] != n['long']: break
+        elif btn:
+            await p.ev(rich); await p.step(4)
+            if await p.ev("(id)=>document.getElementById(id).disabled", btn): out.append(f"next step: {n['long']!r} cannot be done even with the money for it"); break
+            await p.ev("(id)=>document.getElementById(id).click()", btn); await p.step(30)
+            if (await p.ev(info))['n'] and (await p.ev(info))['n'].get('btn') == btn: await p.step(600)  # a buy that can be made again (another researcher): the lab runs on between two
+        elif n.get('need') is not None:
+            await p.ev("(v)=>{const x=__g().s.st[0];x.T=new x.T.constructor(v)}", n['need']); await p.step(30)
+        else:
+            for _ in range(40):  # a wait the row owns up to (a plot's turn to open: reveals come two minutes apart)
+                await p.step(600)
+                if (await p.ev(info))['n'] is None or (await p.ev(info))['n']['long'] != n['long']: break
+        b = await p.ev(info)
+        if not b['auto'] and b['n'] and b['n']['long'] == n['long']: out.append(f"next step: doing {n['long']!r} did not change the step"); break
+    else:
+        out.append(f'next step: the first room does not run itself after 60 steps ({seen[-4:]})')
+    a = await p.ev(info)
+    if a['auto'] and (a['n'] or not a['label'].startswith('→ ')): out.append(f"next step: with a room running itself the row should name the road's next stage ({a['label']!r})")
+    for want in ('hire a researcher', 'server room', 'server rack', 'automate'):  # the bench's own step is over once the first money shows, which a fresh page's first cards bring
+        if not any(want in x for x in seen): out.append(f'next step: the walk never named {want!r} ({seen})')
+    await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
+    if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
+    await p.ctx.close()
+    print(f'ui next step {len(seen)} steps ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def row_details(browser, saves):
     """A buy row says what it does in one sentence, and the rest of its words are one tap away (the interface's pass 2):
     "details" shows them for every row, answers a 44 px tap, and stays as the player left it in the next sheet. On the
@@ -3127,7 +3183,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

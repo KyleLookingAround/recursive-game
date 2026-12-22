@@ -261,7 +261,8 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const h=nextHint(all,shortAt,s.t);if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
+  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const h=s.firstAuto==null?null:nextHint(all,shortAt,s.t); // before the first room runs itself the road's row says a shortage's advice, and the hint waits
+    if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
     short('energy',G.powerEff<1,s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
@@ -273,21 +274,49 @@ export const TRACK=['train','automate','self-improve','machine','omega'];
 /** How far along the road the lab is: the last step reached. */
 function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});return cur;}
 /** The road: five marks and one name, the step ahead (the era, once the Machine stands). A tap lays the whole road out. */
-export function updTrack(G: Derived){const cur=roadAt(G),lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():'→ '+TRACK[cur+1],k=cur+lbl,memo=updTrack as { k?: string };if(memo.k===k)return;memo.k=k;
+/** The step ahead in plain words, before the first room runs itself: a buy, where it is made (a room, a plot, the
+ *  bench) and the button that makes it. A short ladder read from the state: no rule of its own; a shortage's own
+ *  advice comes first, in the hint's words, so the row and a hint never say two things (the hint waits meanwhile). */
+export interface Step { long: string; short: string; at: string; btn?: string; need?: number }
+/** The map's side of a step's tap: the room a sentence names, and going there. world.ts sets both, and may load before
+ *  this file has run (the two import each other), so they are kept on the function, which exists from the start. */
+type Ways={named?: (m: string)=>string | null;go?: (id: string)=>void};
+export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>void){const w=setStepWays as Ways;w.named=named;w.go=go;}
+const roomIn=(m: string)=>(setStepWays as Ways).named?.(m)??null,goTo=(id: string)=>{const g=(setStepWays as Ways).go;if(g)g(id);else if(id==='office')openBench();else openRoom(id);};
+export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),none=null as unknown as Station;
+  const hire=(why: string): Step=>BUY.res.ok(s,x)?{long:'hire another researcher'+p(BUY.res.cost(s,x))+' ('+x.res+' of '+cap.res(x)+')',short:'hire',at:'s0',btn:'u_res@0'}
+    :s.rv.ups['desks@0']&&BUY.desks.ok(s,x)?{long:'expand Mazes'+p(BUY.desks.cost(s,x))+': 2 more desks',short:'expand Mazes',at:'s0',btn:'u_desks@0'}:{long:why,short:'train Mazes',at:'s0'};
+  const sh=RULES.shortages?RULES.shortages(s,G,TK.map(t=>t.name)).find(e=>e.kind!=='goal'):null;
+  if(sh){const a=sh.msg.replace(/^.*?[.:] (?=[A-Z])/,'').replace(/\.$/,''),id=roomIn(sh.msg);if(id)return {long:a[0].toLowerCase()+a.slice(1),short:'see '+roomName(id).toLowerCase(),at:id};}
+  if(!s.rv.money)return {long:'call the cards on the bench',short:'the bench',at:'office',btn:'bReal'};
+  if(!x.res)return {long:'hire a researcher'+p(BUY.res.cost(s,x)),short:'hire',at:'s0',btn:'u_res@0'};
+  if(s.rv.graders&&!s.graders)return {long:'hire a grader'+p(BUY.graders.cost(s,none)),short:'a grader',at:'grading',btn:'u_graders'};
+  if(!s.rooms.servers){const need=15; // ROOMS.servers.need: Mazes at 15, then its plot's turn to open
+    return siteOpen(s,'servers')?{long:'build the server room'+p(siteCost('servers')),short:'server room',at:'servers',btn:'siteBtn'}:x.T.lt(need)?{...hire('Mazes must reach '+need+': now '+fmt(x.T)),need}:hire('the server room\'s plot opens soon');}
+  if(!s.racks)return {long:'install a server rack'+p(BUY.racks.cost(s,none)),short:'a rack',at:'servers',btn:'u_racks'};
+  const need=AUTO[0].T;if(x.T.lt(need))return {...hire('Mazes must reach '+fmt(need)+': now '+fmt(x.T)),need};
+  return autoOpen(s,x)?{long:'automate Mazes\' work'+p(autoCost(x)),short:'automate',at:'s0',btn:'aBtn'}:{long:'spare compute for Mazes: a rack or an engineer',short:'compute',at:'servers'};}
+let stepNow: Step | null=null;
+export function updTrack(G: Derived){const cur=roadAt(G),early=s.firstAuto==null&&!s.ended,wide=early&&document.getElementById('bankBtn')?.style.visibility!=='visible'&&$('chipH').classList.contains('hid'); // the words may run over the bank's and the record's slots while both are empty; the row's boxes never change
+  stepNow=early?earlyStep(G):null;
+  const lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():stepNow?(wide?'next: '+stepNow.long:'→ '+stepNow.short):'→ '+TRACK[cur+1],k=cur+lbl,memo=updTrack as { k?: string };
+  $('road').classList.toggle('wide',wide);
+  if(memo.k===k)return;memo.k=k;
   $('track').innerHTML='<span class="dots">'+TRACK.map((n,i)=>'<i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i>').join('')+'</span><span class="tl">'+lbl+'</span>';
   $('track').setAttribute('aria-label','The road: '+TRACK[cur]+', step '+(cur+1)+' of '+TRACK.length);}
 const ROAD: [string, string][]=[['Train','Researchers run the model by hand, and you judge what it did.'],['Automate','AI agents do a room\'s work. It takes a server room, a rack and a full bar.'],['Self-improve','A room picks its own experiments, then improves its own training.'],['The Machine','One model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' rooms that improve themselves.'],['Omega','The last era. The ending reads your record.']];
 /** The road's sheet: every step reached, the one ahead in full, and the rest unnamed until they are near (reveal slowly). */
 export function showRoad(){setSheet({type:'menu'});const cur=roadAt(derive(s));
   show('<button class="x" id="xBtn">✕</button><div class="k">the road</div><h2>'+(s.ended?'Omega':'Next: '+ROAD[Math.min(4,cur+1)][0].toLowerCase())+'</h2><div class="rd">'+ROAD.map(([n,d],i)=>{const near=i<=cur+1||i===4;return '<div class="rs'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i><b>'+(near?n:'?')+(i<cur||(i===cur&&s.ended)?' ✓':i===cur?' · now':'')+'</b><span>'+(i<=cur+1?d:i===4?'The end of the road.':'Not in sight yet.')+'</span></div>';}).join('')+'</div>');}
-$('track').onclick=showRoad;
+// the marks lay the road out; the words, while they name a step, go where it is made
+$('track').onclick=e=>{const st=stepNow;if(st&&(e.target as HTMLElement).closest('.tl')){buzz(8);goTo(st.at);}else showRoad();};
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
   $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake};
   vis($('compBox'),H.money);vis($('chipH'),H.fake);
   {const r=record(s),w=recordWhy(s,G);$('hon').textContent=(w==='climbing'?'↑':'')+pct(r.honesty);$('chipH').classList.toggle('bad',w==='passed'||w==='falling');}
-  unghost($('track'),H.track);updTrack(G);unghost($('resbar'),H.resbar);
+  unghost($('track'),true);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
   const rv=$('revBtn');vis(rv,!ui.open);const on=roundsOn(s),ready=roundReady(s),r=round;rv.classList.toggle('ready',ready);rv.textContent=!on?'grading bench':ready?'round ready':'round in '+clock(roundIn(s));
   $('bhint').textContent=!on||r?.free?'real or hack?':r?.wait?'between rounds':r?.practice?'practice · '+(ready?'a round is ready':'next round in '+clock(roundIn(s))):s.machine?'check the Machine\'s calls':'a round: right calls speed the lab';
@@ -297,7 +326,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, past the wait after the last one, able to pay) and read its row's state.
-{const W=window as unknown as Record<string, unknown>;if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__next=()=>stepNow;W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>e.msg):[];}if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;s.gradQ=[];s.leak[k]=0;if(s.c.lt(gradCost(s)*2))s.c=D(gradCost(s)*2);return graduation(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});
