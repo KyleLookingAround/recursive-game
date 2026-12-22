@@ -121,7 +121,7 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 
 - **A room never moves or changes size.** Ground for rooms to come is in `RESERVED` (`src/data/rooms.ts`); nothing is drawn there until a room opens. Only the next room is pegged out.
 - **Size means something.** A room is as big as what stands in it: Mazes and Protein folding are the largest training rooms, the ones whose task is written on a board the smallest, and the Machine hall is the grandest.
-- **The green stays green.** Nothing is ever built on the lawn beside the Machine hall. The picnic table, the pond, the coffee cart and the kickabout court are on it.
+- **The green stays green.** Nothing is ever built on the lawn beside the Machine hall. The picnic table, the pond, the coffee cart and the kickabout court are on it. It is one lawn: the path to the library runs along the foot of the east house, not across it.
 - **The home view is one column** (`HOME` in `layout.ts`), as wide as a phone shows with names readable. A room is whole in it, walls and all, or wholly outside. It starts on the first house and widens once, when something opens beside it.
 - **Paths curve** (`walks.ts`): one network of hallways and paths, which people, carts and data all walk. Don't draw a route of your own.
 - **Corners by act:** act I square, act II one cut, act III two, act IV rounded. Rooms for people are rounded. The north-east corner is always square, for the mark that floats there.
@@ -129,11 +129,13 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 
 **Staff outdoors** (`outdoors.ts`). People go to a seat on the grounds (`PLACES` in `gardens.ts`) only for a reason the game already has: nothing left to judge, a room held up by a shortage, racks that need nobody, a full archive, tiredness, or lunch by the lab's clock. They come in for work and for rain. At most nine are out. An idle lab looks relaxed and a busy one has an empty lawn; keep it that way.
 
-**Getting about.** With the bench closed, Fit from home shows the whole campus, each building's name on a plate on clear ground beside it; a tap flies there. With the bench open it pages down the home column, then to each room outside it. The edge badge leads to whatever is waiting off the screen, or to where a shortage is mended.
+**Getting about.** With the bench closed, Fit from home shows the whole campus, each building's name on a plate on clear ground beside it, off every building, place to sit, car, sign and dot; a tap flies there. The forecourt between the gate and the car park is kept clear for the first house's plate. With the bench open it pages down the home column, then to each room outside it. The edge badge leads to whatever is waiting off the screen, or to where a shortage is mended.
 
 Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus_views` and `outdoors` in `ui_check.py`.
 
-After it, in order: the data halls and the yard in the same walls and floors, then the sheets' type and spacing.
+The data halls, the substation and the plant's yard stand on paving in the paths' stone, rounded into the lawn (`pad` in `campus.ts`).
+
+After it, in order: the data halls in the same walls and floors, then the sheets' type and spacing.
 
 ## Tools
 

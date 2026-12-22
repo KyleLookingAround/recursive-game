@@ -5,6 +5,7 @@
 // tower per few chillers, up to three. Fixed pools, no per-frame allocation.
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
+import { pad } from './campus.ts';
 import { COL } from './colours.ts';
 import { DROP, TS } from './layout.ts';
 import type { Plot } from './layout.ts';
@@ -41,10 +42,8 @@ export function stepPlant(dt: number, G: Derived) {
 
 /** The yard: its pad always; the pipe, the water tower and the cooling towers with the cooling plant. */
 export function drawPlant(c: Ctx, G: Derived, now: number) {
-  const X = YARD.x * TS, Y = YARD.y * TS, W = YARD.w * TS, H = YARD.h * TS;
   if (!s.rooms.cooling) return; // lawn until there is a cooling plant
-  c.fillStyle = COL.shell; c.fillRect(X - 3, Y - 3, W + 6, H + 6);
-  c.setLineDash(DASH); c.strokeStyle = COL.corridorDash; c.lineWidth = 1; c.strokeRect(X + 3, Y + 3, W - 6, H - 6); c.setLineDash(NONE);
+  pad(c, YARD);
   const hot = G.coolEff < 1, n = coolingTowers();
   // the supply pipe: out of the cooling plant, down the east side, along the yard to every tower
   c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8; c.setLineDash(DASH); c.lineDashOffset = hot ? 0 : -now / 50;

@@ -33,7 +33,7 @@ link('road', 'gate'); link('gate', 'hw', [[-1.1, 1.6], [-.9, 3.8]]); link('north
 link('hw', D('hall'), [[-1.5, 8.2], [-.6, 10.6], [2.2, 10.75]]); link(D('hall'), 'ne', [[8, 10.9]]); link('he', 'ne', [[12.9, 7.6], [12.4, 9.9]]);
 link('ne', 'green', [[11.2, 13.2]]); link('green', 'lawn', [[13.4, 18]]); link('lawn', 'be', [[18.8, 22.6], [19.6, 25]]); link('green', 'bw', [[10.4, 19.2], [6, 20.7], [.6, 20.6], [-1.3, 23.4]]);
 link('hw', 'wd', [[-1.9, 8.4], [-1.2, 11.6], [-1.6, 14.4]]); link('wd', 'bw', [[-1.4, 17.4], [-1.9, 21], [-1.5, 24.8]]);
-link('ne', 'lib', [[14.6, 13], [18.4, 14.8]]); link('lawn', 'lib', [[19.6, 19.4]]); link('ee', 'lib', [[22.2, 8], [21.9, 12.4]]); link('ee', 'gd', [[22.6, 5.4]]); link('lib', D('data'), [[25, 17.1]]); link(D('data'), 'libe', [[29.6, 17.1]]);
+link('ne', 'lib', [[14.6, 12.1], [18.6, 12.6], [21.4, 14.4]]); link('lawn', 'lib', [[19.6, 19.4]]); link('ee', 'lib', [[22.2, 8], [21.9, 12.4]]); link('ee', 'gd', [[22.6, 5.4]]); link('lib', D('data'), [[25, 17.1]]); link(D('data'), 'libe', [[29.6, 17.1]]);
 link('hw', 'works', [[-1.9, 5.5]]); link('works', D('power')); link(D('power'), D('cooling'), [[-8.8, 6.2]]); link('be', 'south', [[19.9, 29], [18.9, 31.6]]);
 if (dist(node[D('data')], node[D('lounge')]) > .01) link(D('data'), D('lounge'));
 // a room added since: its door joins the nearest point

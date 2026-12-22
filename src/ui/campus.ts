@@ -58,10 +58,11 @@ export function stepCampus(dt: number, G: Derived) {
   for (let i = 0; i < MAXF; i++) if (fy[i] >= 0) { fy[i] -= 6 * dt; if (fy[i] < F_TOP) fy[i] = -1; }
 }
 
-function pad(c: Ctx, p: Plot) { // the concrete pad every plot has from the start
-  const X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.fillStyle = alpha('void', 0.35); c.fillRect(X - 3, Y - 1, W + 7, H + 7); c.fillStyle = COL.shell; c.fillRect(X - 3, Y - 3, W + 6, H + 6);
-  c.setLineDash(DASH_WATER); c.strokeStyle = COL.corridorDash; c.lineWidth = 1; c.strokeRect(X + 3, Y + 3, W - 6, H - 6); c.setLineDash(NONE);
+/** The paved ground a hall or a yard stands on: the paths' stone, kerbed and rounded into the lawn, its slabs just showing. */
+export function pad(c: Ctx, p: Plot) {
+  const X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, box = (m: number, r: number, col: string, dy = 0) => { c.fillStyle = col; c.beginPath(); c.roundRect(X - m, Y - m + dy, W + 2 * m, H + 2 * m, r); c.fill(); };
+  box(8, 12, alpha('void', 0.3), 3); box(8, 12, COL.pathEdge); box(5.5, 10, COL.path); box(5.5, 10, alpha('void', 0.28));
+  c.strokeStyle = alpha('wallCap', 0.1); c.lineWidth = 0.8; c.beginPath(); for (let x = 22; x < W; x += 22) { c.moveTo(X + x, Y - 6); c.lineTo(X + x, Y + H + 6); } for (let y = 22; y < H; y += 22) { c.moveTo(X - 6, Y + y); c.lineTo(X + W + 6, Y + y); } c.stroke();
 }
 
 /** The campus, drawn after the lawn and before the night veil outside: pads, halls and racks, the substation, and the lines. */

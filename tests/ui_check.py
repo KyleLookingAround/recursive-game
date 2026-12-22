@@ -1004,7 +1004,7 @@ async def campus_views(browser, saves):
     """The campus on a phone (owner and founder, 22 Dec 2026). Home: every room and plot in the home column is whole in
     the window with its name drawn whole, on a new lab and at 12, 50, 90 and 200 minutes, and nothing beside it is cut
     there. Fit from home shows the whole campus: every room on the screen, every building's name on a plate that covers no
-    building or other plate, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home."""
+    building, other plate, place to sit, car park or sign, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home."""
     out = []
     for name, save in [('new lab', None), ('12 min', saves[12]), ('50 min', saves[50]), ('90 min', saves[90]), ('200 min', saves[200])]:
         p = await open_page(browser, None, save, False)
@@ -1026,9 +1026,11 @@ async def campus_views(browser, saves):
             r = await room_rect(p, v['id'])
             if not inside(r, [0, vis[1], 390, vis[3]], 3): out.append(f"whole campus ({name}): {v['id']} {[round(q) for q in r]} is off the screen")
         signs, walls = await p.ev("()=>__signs()"), [await room_rect(p, v['id']) for v in rooms]
+        stands = await p.ev("()=>{const c=__g().cam,q=document.getElementById('lab').getBoundingClientRect();return __standing().map(([x,y,w,h])=>[(x-c.x)*c.s+q.left,(y-c.y)*c.s+q.top,w*c.s,h*c.s])}")
         for i, a in enumerate(signs):
             if any(overlap(a[1:], b[1:]) for b in signs[i + 1:]): out.append(f'whole campus ({name}): the plate "{a[0]}" is under another')
             if any(overlap(a[1:], w) for w in walls): out.append(f'whole campus ({name}): the plate "{a[0]}" covers a building')
+            if any(overlap(a[1:], w) for w in stands): out.append(f'whole campus ({name}): the plate "{a[0]}" covers something on the ground')
         far = max(rooms, key=lambda v: abs(PLOTS[v['id']]['x'] - 8)); r = await room_rect(p, far['id'])
         small = 22 - min(r[2], r[3]) / 2  # a finger's edge: 44 px about the building's middle
         await p.ev("([x,y])=>tapAt(x,y)", [r[0] + r[2] / 2, r[1] + r[3] / 2 + (r[3] / 2 + small - 1 if small > 0 else 0)]); await p.step(200)

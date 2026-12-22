@@ -1,5 +1,5 @@
 /* Priority 2c: the car park in front of the building, one car per person at work.
-   It sits between the pavement and the front wall, right of the sign. Bays fill nearest the door
+   It sits between the pavement and the front wall, east of the forecourt. Bays fill nearest the door
    first (with a little shuffle), each bay keeps its own car colour, and cars drive in and out along
    the road rather than popping. Staff past the last bay come by bus (busstop.ts).
    In era 1 (whisper w.fewer) the count simply drops, and the lot thins on its own. */
@@ -9,7 +9,7 @@ import { alpha, hash } from './paint.ts';
 import { TS } from './layout.ts';
 const ROAD_Y = -3.6 * TS;
 
-export const LOT = { x: 74, y: -2.9 * TS + 4, w: 330, h: 0 }; // world px; h set below
+export const LOT = { x: 184, y: -2.9 * TS + 4, w: 330, h: 0 }; // world px; h set below
 LOT.h = (-TS - 2) - LOT.y - 2;
 export const BAY_W = 11, BAYS = Math.floor(LOT.w / BAY_W);
 const CAR_W = 7.5, CAR_L = 14;

@@ -677,3 +677,6 @@ The owner, on the early lab: "it needs the room shapes and sizes and stuff chang
 - **A plot far down the campus** can't share a phone's window with a built room while the bench is open. The view stays on the lab and the edge badge leads there.
 - **Carts merging** from two paths closed up nose to tail. They now keep their gap in the road left to go.
 - **Rain** is counted on roofs and lawn together, since the home view shows both.
+- **The path to the library** cut the lawn in two and clipped the kickabout. It now runs under the east house, and the court and pond share one lawn.
+- **Plates** covered the court, the car park and the lab's sign. They now stay off all three and off the dots; the car park starts further east and the sign stands west of the gate. `campus_views` checks it.
+- **A blank shot** from `looks.py` was the tool: the map's canvas is cleared when it resizes, and the stepped clock drew nothing after it. It draws one more frame now.
