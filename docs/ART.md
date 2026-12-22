@@ -29,7 +29,7 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 | Floors: base and second tone | `floor*`, `coal`, and the same name with `2` |
 | Wood, cloth, plants | `deskTop`, `deskEdge`, `walnut`, `cloth`, `cloth2`, `plant`, `leafLight`, `pot` |
 
-Orange on the map has four jobs in a training room, and no others: the wall screen, the progress bar under it, working robots, and a tick by the name of a room that improves itself. People's desk screens are pale blue (`slate`), so they never join the bar. The hall's empty sockets are bright (`soft` outlines, dashed spokes) for the rooms that would bring the Machine nearer and dim for the rest, so "6/7" reads as "one more of these". `sockets.ts` asks the rules which those are; it holds no list.
+Orange on the map has four jobs in a training room, and no others: the wall screen, the progress bar under it, working robots, and a tick by the name of a room that improves itself. People's desk screens are pale blue (`slate`), so they never join the bar. The hall's empty sockets are bright (`soft` outlines, dashed spokes) for the rooms that would bring the Machine nearer and dim for the rest, so "6/8" reads as "some of these"; the room the Machine can't do without is framed twice. `sockets.ts` asks the rules which those are; it holds no list.
 
 On furniture and floors orange stays at or below 0.13 opacity (the inlays, your rug), so it keeps its meaning. The machine hall is the exception, because it is the model's room.
 
@@ -43,6 +43,7 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 
 `src/ui/supply.ts` reads it from the rules' own rates and changes none of them.
 
+- A plot that opens later is drawn in grey (`steel`), never orange: there is nothing to buy yet.
 - **Its cause** gets red walls and a red floor, by day and at night, deeper the more is short (plain at 8%, the smallest shown): the archive for data; for compute the server room, or the power room or cooling plant if that is what keeps the racks from giving it.
 - **The rooms it holds back** get a red doorway, as deep as the share of their progress they lose. Compute and data are shared evenly, but the cost is not: a room that mostly improves itself loses little, and one whose extra runs would go unjudged loses nothing.
 - A mark holds at least 5 seconds, and goes only after 5 seconds with nothing short, so a supply that flutters never blinks.
@@ -65,7 +66,7 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 
 ## Set dressing
 
-`setdress.ts`, painted once into a still layer per room (`still.ts`). Use `block` for anything solid. No text and no state in a still layer; keep the desks' and robots' floor clear; leave the bottom left to the room's name; one or two things that say what the room is, not a full shelf of props. A new room works with no drawing: it gets the lab floor and a plain inlay. To finish it, add its task to `INLAY`.
+`setdress.ts`, painted once into a still layer per room (`still.ts`). Use `block` for anything solid. No text and no state in a still layer; keep the desks' and robots' floor clear; leave the bottom left to the room's name, and the top right (the last 9 px of the back wall) to a mark that floats there, such as the "something to buy" dot; one or two things that say what the room is, not a full shelf of props. A new room works with no drawing: it gets the lab floor and a plain inlay. To finish it, add its task to `INLAY`.
 
 | Room | What stands in it |
 |---|---|
@@ -77,6 +78,7 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 | Power room | generators on plinths behind a yellow line |
 | Cooling plant | chillers, pipes on the wall, drains |
 | Data archive | stacks, a runner, a sorting cabinet |
+| Evals office | a cabinet per held-out set; the sets it keeps fresh framed in orange, each wired to its desk |
 | Machine hall | the plinth in its rings, a node per room |
 
 ## Type and spacing

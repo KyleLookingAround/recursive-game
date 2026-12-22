@@ -74,9 +74,9 @@ export function drawEvalsRoom(c: Ctx, r: Plot, now: number, G: Derived) {
     const ki = keepKs.indexOf(k);
     if (ki >= 0) { // kept: its lamp is lit, and a desk works on it
       c.fillStyle = COL.lamp; c.fillRect(cx, cy - 2.5, cw - 5, 1.6); c.strokeStyle = COL.or; c.lineWidth = 0.9; c.strokeRect(cx, cy, cw, 15);
-      const q = seats[Math.min(4, Math.round(ki * 4 / Math.max(1, keepKs.length - 1)))], x0 = cx + cw / 2, y0 = cy + 16, x1 = q[0] * TS, y1 = q[1] * TS - 11;
-      c.strokeStyle = alpha('or', 0.35); c.lineWidth = 0.8; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-      if (s.fresh === k) { const f = (now / 900) % 1; c.fillStyle = COL.or2; c.beginPath(); c.arc(x1 + (x0 - x1) * f, y1 + (y0 - y1) * f, 1.2, 0, 7); c.fill(); } }
+      const q = seats[Math.min(4, Math.round(ki * 4 / Math.max(1, keepKs.length - 1)))], x0 = cx + cw / 2, y0 = cy + 16, x1 = q[0] * TS, y1 = q[1] * TS - 12.6, ym = y0 + 1.6 + (ki % 2) * 1.6; // across under the cabinets, then down to its desk's screen
+      c.strokeStyle = alpha('or', 0.75); c.lineWidth = 0.9; c.beginPath(); c.moveTo(x0, y0 - 1); c.lineTo(x0, ym); c.lineTo(x1, ym); c.lineTo(x1, y1); c.stroke();
+      if (s.fresh === k) { const f = (now / 900) % 1; c.fillStyle = COL.or2; c.beginPath(); c.arc(x1 + (x0 - x1) * f, ym, 1.4, 0, 7); c.fill(); } }
     if (lk > 0.25 && s.fresh !== k) { const m = Math.min(3, 1 + ((lk - 0.25) * 4) | 0); // pages drift out of the gap, more as more of it has been read
       for (let p = 0; p < m; p++) { const f = (now / 2600 + p / m + i * 0.13) % 1, px = cx + cw - 1 + f * 4 + Math.sin(f * 9 + p) * 1.2, py = cy + 7 + f * 9;
         c.fillStyle = alpha('paper', 0.9 * (1 - f * f)); c.fillRect(px, py, 2.4, 3); } }

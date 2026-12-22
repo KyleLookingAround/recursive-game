@@ -218,7 +218,7 @@ function drawArena(c: Ctx, G: Derived, dt: number) {
   c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(SPINE[1] * TS + 10, cy); c.lineTo(X + 4, cy); c.stroke(); // wired to the lab's east wall
   const oval = (a: number, b: number, col: string, w = 0) => { c.beginPath(); c.ellipse(cx, cy, a, b, 0, 0, 7); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
   c.save(); c.translate(2, 3); oval(rx + 3, ry + 3, alpha('void', .45)); c.restore();
-  oval(rx + 3, ry + 3, COL.card2); oval(rx + 3, ry + 3, alpha('slate', .5), 1.4); // the stands
+  c.save(); c.translate(0, 3); oval(rx + 3, ry + 3, COL.wallFoot); c.restore(); oval(rx + 3, ry + 3, COL.wallFace); oval(rx + 3, ry + 3, COL.wallCap, 1.6); // the stands: a wall like the lab's, seen from the south
   c.setLineDash([1.5, 2.5]); oval(rx, ry, alpha('paper', .35), 1.6); c.setLineDash(NONE); // seats
   oval(rx - 3.5, ry - 3.5, COL.solar); oval(rx - 13, ry - 11, COL.grass); // the water, and the green in the middle
   lapF = (lapF + dt * .3 * Math.min(1, (G.J || 0) / 40)) % 3; // three laps to a race, as on the card

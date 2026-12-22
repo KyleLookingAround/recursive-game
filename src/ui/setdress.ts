@@ -78,7 +78,7 @@ const DRESS: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number)
   },
   lounge: (c, X, Y, W, H) => {
     rug(c, X + 9, Y + 25, W - 18, 46, 'gold', .1);
-    shelf(c, X + 6, Y + 4, W / 2 - 20, 13, ['gold', 'brown', 'slate', 'cloth'], 31); shelf(c, X + W / 2 + 13, Y + 4, W / 2 - 20, 13, ['gold', 'slate', 'walnut', 'paper2'], 47);
+    shelf(c, X + 6, Y + 4, W / 2 - 20, 13, ['gold', 'brown', 'slate', 'cloth'], 31); shelf(c, X + W / 2 + 13, Y + 4, W / 2 - 26, 13, ['gold', 'slate', 'walnut', 'paper2'], 47);
     plant(c, X + W - 9, Y + H - 7, 6, 8);
   },
   servers: (c, X, Y, W, H) => {
