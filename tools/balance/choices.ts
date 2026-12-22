@@ -26,7 +26,7 @@ const gross = (s: State) => Decimal.max(5, L.derive(s).gross), addFx = (s: State
 const room = (s: State, r: number) => { const b = L.built(s); return b[r % b.length]!; };
 function effect(s: State, f: Effect, r: number, ev: string) { const G = L.derive(s), x = room(s, r);
   switch (f.do) {
-    case 'spend': s.c = s.c.sub(gross(s).mul(f.incomeSec)); if (ev === 'shortcut') L.caughtCheat(s); break;
+    case 'spend': s.c = s.c.sub(f.price ? L.refreshCost(s) : gross(s).mul(f.incomeSec)); /* a held-out set costs what the office pays */ if (ev === 'shortcut') L.caughtCheat(s); break;
     case 'gain': s.c = s.c.add(gross(s).mul(f.incomeSec)); break;
     case 'audit': L.audit(s, true); break;
     case 'pause': s.pause = Math.max(s.pause, f.sec); break;
@@ -48,7 +48,7 @@ function effect(s: State, f: Effect, r: number, ev: string) { const G = L.derive
   } }
 const DO = (e: LabEventDef, i: number) => (s: State, r: number) => { for (const f of e.choices[i]!.effects) effect(s, f, r, e.id); };
 const LIVE = ['anomaly', 'proposal', 'shortcut', 'heatwave', 'leakedTests'];
-const price = (e: LabEventDef) => Math.max(...e.choices.map(c => c.effects.reduce((a, f) => a + (f.do === 'spend' ? f.incomeSec : 0), 0))); // seconds of income
+const price = (e: LabEventDef) => Math.max(...e.choices.map(c => c.effects.reduce((a, f) => a + (f.do === 'spend' ? f.incomeSec ?? 0 : 0), 0))); // seconds of income
 const events: Choice[] = EV.map(e => ({ id: e.id, built: LIVE.includes(e.id) ? 'live' : 'no',
   // the interpretability lab isn't built: its finding is asked once three rooms loop
   ask: (s, G) => (e.id === 'interpFinding' ? L.looping(s) >= 3 : e.id === 'inspector' ? s.flops >= REG.line : triggered(e.when, s, G)) && s.c.gte(gross(s).mul(price(e))),

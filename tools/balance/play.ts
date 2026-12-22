@@ -150,11 +150,7 @@ function cheapest(L: L, s: State, log: Log, never: string[]) {
 }
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
 /** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
-<<<<<<< HEAD
-function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
-=======
-export function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
->>>>>>> memo-test
+export function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
   const W = (id: string, v: Num) => D(v).mul(wm[id] ?? 1);
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: [string, () => boolean] | null = null, bv: Decimal | null = null;

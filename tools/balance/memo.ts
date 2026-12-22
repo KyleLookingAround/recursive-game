@@ -16,14 +16,14 @@ const LINE = JSON.parse(readFileSync(fileURLToPath(new URL('scenarios/08-speedru
 const ERA = ['fabs', 'swarm', 'probes', 'shells', 'omega'];
 const log = (_: string, fn: () => boolean) => fn();
 export type Shopper = { visit: (s: State) => void; between?: (s: State) => void };
-export const weighted = (w: Record<string, number>, never: string[] = []): Shopper => ({ visit: s => tuned(L, s, log, w, never) });
+export const weighted = (w: Record<string, number>, never: string[] = []): Shopper => ({ visit: s => tuned(L, S, s, log, w, never) });
 export function shopper(name: string): Shopper {
   const [id, arg] = name.split(':'), taste = arg ? { spend: +arg } : {};
   if (id === 'sim') return { visit: s => S.shop(s, ['picks']) }; // the run picks the kept sets itself, for every shopper
   if (id === 'line') return weighted(LINE.weights, LINE.never.filter(x => !ERA.includes(x)));
   if (id === 'w') return weighted(JSON.parse(name.slice(2)));
   if (id === 'split') { const theirs = ['build', 'auto', 'improve', ...ERA, ...Object.keys(L.ROOMS).map(r => 'room:' + r)]; // who wins on the routine alone: the player's part as with the manager, the routine by the sims' weights
-    return { visit: s => { for (let i = 0; i < 2; i++) { managed(s, 'both', { never: ROUTINE }); tuned(L, s, log, {}, theirs); } } }; }
+    return { visit: s => { for (let i = 0; i < 2; i++) { managed(s, 'both', { never: ROUTINE }); tuned(L, S, s, log, {}, theirs); } } }; }
   if (id === 'manager') return { visit: s => managed(s, 'both', taste) };
   if (id === 'always') return { visit: s => managed(s, 'both', taste), between: s => managed(s, 'manager', taste) };
   throw new Error('no shopper ' + name);
