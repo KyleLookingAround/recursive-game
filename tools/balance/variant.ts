@@ -20,7 +20,7 @@ export const KNOBS: Record<string, Patch> = {
   buildBase: { find: /50 \* Math\.pow\(40, k - 1\)/, to: v => `50 * Math.pow(${v}, k - 1)`, help: 'cost growth to build the next room', def: 40 },
   botJ: { find: /BOT_J = 0\.6/, to: v => `BOT_J = ${v}`, help: 'runs judged per automated grader', def: 0.6 },
   botCostG: { find: /bigPow\(1\.16, s\.bots \|\| 0\)/, to: v => `bigPow(${v}, s.bots || 0)`, help: 'cost growth per automated grader', def: 1.16 },
-  graderJ: { find: /s\.graders \* 0\.8 \+/, to: v => `s.graders * ${v} +`, help: 'runs judged per human grader', def: 0.8 },
+  graderJ: { find: /s\.graders \* 0\.8 \* buffed/, to: v => `s.graders * ${v} * buffed`, help: 'runs judged per human grader', def: 0.8 },
   tierJ: { find: /Math\.pow\(1\.7, s\.tier\)/, to: v => `Math.pow(${v}, s.tier)`, help: 'judging speed per verifier tier', def: 1.7 },
   // judging that grows with the GPU generation (a late-game lever; 1 = off)
   botGpu: { find: /BOT_GPU = [\d.]+/, to: v => `BOT_GPU = ${v}`, help: 'automated graders judge ×v per GPU generation (1 = off)', def: 1.15 },
