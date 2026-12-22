@@ -68,7 +68,7 @@ const MIN = [12, 90, 200, 240], simmed = new Map<number, string>();
 run('casual', 4.1, { seed: 1, watch: s => { const m = Math.round(s.t / 6) / 10; if (MIN.includes(m) && !simmed.has(m)) simmed.set(m, JSON.stringify({ ...s, events: [] })); } });
 const saves: [string, () => State][] = [['fresh', () => L.newState(0, 1)],
   ...MIN.map(m => [m + ' min', () => L.upgrade(JSON.parse(simmed.get(m)!))] as [string, () => State]),
-  ...['v16-265m-ended', 'v16-600m-keepgoing'].map(f => [f, () => L.upgrade(JSON.parse(readFileSync(new URL('./saves/' + f + '.json', import.meta.url).pathname, 'utf8')).s)] as [string, () => State])];
+  ...['v17-281m-ended', 'v17-600m-keepgoing'].map(f => [f, () => L.upgrade(JSON.parse(readFileSync(new URL('./saves/' + f + '.json', import.meta.url).pathname, 'utf8')).s)] as [string, () => State])];
 for (const [name, load] of saves) test('the dot and the sheet agree in every room: ' + name, () => {
   const s0 = load(); agree(copy(s0), name + ', as saved');
   let some = 0;

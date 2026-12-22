@@ -40,7 +40,7 @@ Each variant patches a copy of `src/sim/logic.ts` (`tools/balance/variant.ts`, 1
 | generators, mains, chillers more | 0 | 0 | ok | 260 | 20/15 | 14%/14% | 21 | 83 |
 | collapse anchor 0.15 or 0.4 (0.25) | 0 | 0 | ok | 260 | 20/15 | 14%/14% | 21 | 83 |
 
-The cheater ends "fooled" in every variant tried: that ending comes from the Crunch count, which no economy number touches (see E7 in `exploits.md`).
+The cheater ends "fooled" in every variant tried: that ending comes from the Crunch count, which no economy number touches (see E7 in `exploits.md`). (Since 22 Dec 2026 there is no Crunch: the cheater passes every card, and its honesty is what ends it.)
 
 ## What the sweeps say
 

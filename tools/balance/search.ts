@@ -11,7 +11,7 @@ export const PROFILES: Record<string, Strategy> = {
   idle: { shop: { every: 1200 }, bench: { policy: 'acc', acc: 0.8, window: 0 } },
   casual: { shop: { every: 600 }, bench: { policy: 'acc', acc: 0.7, window: 60 } },
   active: { shop: { every: 30 }, bench: { policy: 'acc', acc: 0.8, window: 1e9 } },
-  cheater: { shop: { every: 300 }, bench: { policy: 'acc', acc: 0.8, window: 0 }, crunch: {} },
+  cheater: { shop: { every: 300 }, bench: { policy: 'acc', acc: 'pass', window: 60 } },
   // a first-timer: buys the cheapest thing in sight (backlog 3), checking in like casual / like idle
   novice: { shop: { every: 600, policy: 'cheapest' }, bench: { policy: 'acc', acc: 0.7, window: 60 } },
   idleNovice: { shop: { every: 1200, policy: 'cheapest' }, bench: { policy: 'acc', acc: 0.8, window: 0 } },
@@ -37,7 +37,7 @@ export function variants(which: string): [string, Knobs][] {
   const single: Record<string, number[]> = {
     csBase: [10, 12, 18], buildBase: [30, 50], botJ: [0.9, 1.2], botCostG: [1.12, 1.14], graderJ: [1.2], tierJ: [2.0],
     botGpu: [1, 1.2], publicTB: [6], curatorTB: [6], licTB: [32], gridMW: [20, 40], genMW: [45], mainsL: [36], chillerL: [30],
-    anchorK: [0.15, 0.4], dBuffer: [90, 1800], catchup: [0.15, 0.3],
+    dBuffer: [90, 1800], catchup: [0.15, 0.3],
   };
   if (which === 'single' || which === 'all') for (const k in single) for (const x of single[k]) v.push([k + '=' + x, { [k]: x }]);
   const combos: Record<string, Knobs> = {

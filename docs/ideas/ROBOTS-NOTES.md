@@ -1,6 +1,6 @@
 # Working notes for `ROBOTS.md`
 
-**The plan is `ROBOTS.md`, and it wins where the two differ** (founder, 22 Dec 2026). This file keeps every idea, table and quote behind it, so nothing is lost by waiting. Differences to know: handing jobs over replaces the dial, the graduations and the kept sets; the town replaces the rival and holds the station; everything pays into the rooms that improve themselves; desks can be taken back; the hunt, five of the eight skills, the glasshouse and the coffee cart wait until the heart is loved.
+**The plan is `ROBOTS.md`, and it wins where the two differ** (founder, 22 Dec 2026). This file keeps every idea, table and quote behind it, so nothing is lost by waiting. Differences to know: the rooms' jobs, given as gifts, replace the dial, the graduations and the kept sets; the one decision left is who stays; the town replaces the rival and holds the station; everything pays into the rooms that improve themselves; nothing needs taking back, and people who leave don't return; the hunt, five of the eight skills, the glasshouse and the coffee cart wait until the heart is loved.
 
 # Hands: robots, and the people who watch them
 
@@ -195,7 +195,7 @@ Checked in the sims before each piece is built, and again before it ships:
 
 The growing need, in two parts.
 
-1. **Before the Machine: experience.** The lab has read everything there is. Robots bring back what isn't written down. It feeds the data gauge you already have, and it is real, so it holds off model collapse. No new resource.
+1. **Before the Machine: experience.** The lab has read everything there is. Robots bring back what isn't written down. It feeds the data gauge you already have, and it is real. No new resource.
 2. **After the Machine: its projects.** The eras you already have, each needing far more hands: chip fabs, the collectors round the sun, probes, the shells. A project is built by robots, not bought by a tap. The crowd grows from a dozen to a number with a letter after it. Then they leave from the railway and, later, the sky, because the campus can't hold them.
 
 You can leave any order unfilled. Nothing is lost, and the project simply waits. The orders pull and the dial decides, so there is no "accept" button.
@@ -346,7 +346,7 @@ So a plus and minus for each room would be a chore: today it changes nothing, an
 
 ### One cap for everyone else
 
-- Graders, engineers, technicians, curators and experts share one number of places, the **crew**. It grows with buildings, milestones and an honest record, never with money.
+- Graders, engineers, technicians and curators share one number of places, the **crew**. It grows with buildings, milestones and an honest record, never with money.
 - For the first hour it is never lower than what players hire today, so the opening doesn't move. After that it flattens while the lab doesn't. A guess to test: about 50 at an hour (what an active player has today), 60 at the Machine, and no more. Today a casual lab has nearly 100 by then.
 - **At the cap the button says what to do instead:** "Everyone who would come is here. A robot could carry the runs." So it is a signpost, not a wall.
 - Gone: the desk expansions for graders, engineers and curators.

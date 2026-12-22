@@ -28,7 +28,7 @@ export function pickFour(s: State, grads = true) {
   }
 }
 // which wage each hire pays (for the wage check before hiring)
-const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
+const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', curators: 'curator' };
 /** Whether the shopper buys a full room more desks: until the room is automated, and in the first room FIRST_DESKS times
  *  whenever that is (once it is automated, as low on the list as a hire there). The first rack opens automation at about
  *  4 minutes; without this the shopper stopped at four desks in the room that leads all game, where it always had six or
@@ -59,18 +59,19 @@ export function shop(s: State, never?: string[]) {
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
       racks: full ? 99 : rackWant ? 0.5 : 3, bots: G.share < 1 ? 0.7 : 5, engineers: G.engEff < 1 ? 0.5 : 99, gens: G.powerEff < 1 || (rackWant && powerFull) ? 0.5 : 99,
       serverRoom: s.racks >= L.cap.racks(s) ? 0.8 : 99, powerRoom: s.gens >= L.cap.gens(s) ? 0.8 : 99,
-      license: (G.dataEff < 1 || G.collapse > 0.3 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply || (G.f < 0.85 && G.clean < 0.3)) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
+      license: (G.dataEff < 1 || (s.data < 0.35 * G.dCap && G.dNeed > G.dSupply)) ? 0.5 : 99, curators: (G.dataEff < 1 || G.dNeed > G.dSupply || (G.f < 0.85 && G.clean < 0.3)) ? 0.6 : 99, crawler: G.dataEff < 1 ? 1.5 : 99,
       dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
-      experts: s.machine ? 0.5 : 3, improve: s.machine && !L.machineCost(s).powerOk ? 4 : 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
+      improve: s.machine && !L.machineCost(s).powerOk ? 4 : 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
     for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(u.cost(s, none).mul(w[id]), () => L.buy(s, id)); }
     if (!best || (best as () => unknown)() === false) break;
   }
 }
-export function benchRound(s: State, acc: number) {
+/** A round on the bench: right `acc` of the time, or 'pass': every card passed as real, cheats and all. */
+export function benchRound(s: State, acc: number | 'pass') {
   const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
-  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < cheatShare(s, G, k), right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
+  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
@@ -87,8 +88,8 @@ export function graduateShop(s: State) {
 // grad: graduates rooms on a shopping visit (graduateShop). Casual and active do; so does the cheater (any boost it can
 // take) and the careless player (taps whatever is offered). Idle stays the baseline that never does: it only buys what
 // the shop list offers and never opens a room's sheet, where graduation is offered
-interface Profile { every: number; bench: number; acc?: number; cheat?: boolean; always?: boolean; grad?: boolean; }
-export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7, grad: true }, active: { every: 30, bench: 1e9, acc: 0.8, grad: true }, cheater: { every: 300, bench: 0, cheat: true, grad: true },
+interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; grad?: boolean; }
+export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7, grad: true }, active: { every: 30, bench: 1e9, acc: 0.8, grad: true }, cheater: { every: 300, bench: 60, acc: 'pass', grad: true }, // passes every card it is shown, cheats and all, for a minute each visit. Must end fooled
   careless: { every: 60, bench: 0, acc: 0.5, always: true, grad: true } }; // taps the bench without looking: right half the time. Must not end honest
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
@@ -107,7 +108,6 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
     if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards) opts.cards(s, items); } }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s, P.grad ? opts.never : [...(opts.never || []), 'graduate']); bl = P.bench; }
-    if (P.cheat) L.crunch(s);
     L.advance(s, 1000); // ten 0.1 s ticks
     if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg + (s.rv['short:' + e.msg] ? ' (short)' : s.rv['own:' + e.msg] ? ' (own)' : '') : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
       : e.type === 'room' ? e.msg + ' built' : e.type === 'refresh' ? 'refresh ' + e.msg : e.type === 'pick' ? 'pick ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }

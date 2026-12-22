@@ -46,18 +46,6 @@
         "toast": "Patched."},
        {"label": "Ignore it", "effects": [{"do": "fake", "room": "event", "shareOfProgress": 0.08}]}
      ], "default": 1},
-    {"id": "spareGpus", "since": "R0", "label": "good news", "title": "Spare GPUs overnight",
-     "when": {"on": "roomsAtTier", "tier": 1, "gte": 1},
-     "body": "A partner lab has idle hardware tonight.",
-     "choices": [
-       {"label": "Take them", "effects": [{"do": "gain", "incomeSec": 60}], "toast": "Worth ${amount} of compute."}
-     ], "default": 0},
-    {"id": "council", "since": "R0", "label": "humans", "title": "An expert council offers to help",
-     "when": {"on": "roomsAtTier", "tier": 3, "gte": 3},
-     "body": "Real-world checks: slow, but trustworthy.",
-     "choices": [
-       {"label": "Accept", "effects": [{"do": "grounding", "add": 5, "perExpert": 1}], "toast": "+{amount} grounding"}
-     ], "default": 0},
 
     {"id": "heatwave", "since": "R1", "act": 2, "label": "weather", "title": "Heatwave",
      "when": {"all": [{"on": "roomBuilt", "room": "cooling"}, {"on": "weather", "is": "heat", "gt": 0.3}]},

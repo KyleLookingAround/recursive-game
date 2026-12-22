@@ -40,6 +40,10 @@ test('the checker rejects bad content', () => {
   assert.ok(bad({ on: 'roomBuilt', room: 'maze' }).length, 'a training room is not a room');
   assert.ok(bad({ any: [{ on: 'machine', extra: 1 }] }).length, 'unknown field, nested');
 });
+test('every event card asks something: two choices, never one button', () => {
+  const c = structuredClone(loaded) as unknown as Content; assert.ok(c.events.events.length); c.events.events[0]!.choices.pop(); c.events.events[0]!.default = 0;
+  assert.ok(crossCheck(c).some(m => /two choices/.test(m)));
+});
 test('an event that costs money says money, not compute (round 6, finding 4)', () => {
   const ev = JSON.parse(readFileSync(join(DIR, 'events.json'), 'utf8')) as { events: { id: string; body: string; choices: { effects: { do: string; incomeSec?: number; price?: string }[] }[] }[] };
   for (const e of ev.events) for (const c of e.choices) for (const f of c.effects) if (f.do === 'spend') {

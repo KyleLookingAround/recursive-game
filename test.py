@@ -58,7 +58,7 @@ ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 40)
 REVEAL_PROFILES = ('casual', 'active')
 PAIR, PAIR_APART = (8, 7), {'casual': 600, 'active': 600}
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
-GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '08-speedrun', '11-blind-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
 
 
 def sim_jobs(profiles, seeds):
@@ -472,9 +472,9 @@ async def stats_rows(browser, url, save):
     watch_errors(page, errors)
     await page.goto(url)
     await page.wait_for_timeout(800)
-    rows = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.tired=200;s.crunches=3;openRoom('office');document.getElementById('statsBtn').click();
+    rows = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.tired=200;s.audits=6;openRoom('office');document.getElementById('statsBtn').click();
       const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=[td[1].textContent,td[1].style.color];}return o}""")
-    for label, bad in (('Audits', False), ('Crunches', True), ('Cheats caught', False), ('Cheats passed', False), ('Honesty so far', None), ('Researchers', True)):
+    for label, bad in (('Audits', True), ('Cheats caught', False), ('Cheats passed', False), ('Honesty so far', None), ('Researchers', True)):
         if label not in rows:
             errors.append(f'no "{label}" row')
         elif bad is not None and bool(rows[label][1]) != bad:
@@ -482,7 +482,7 @@ async def stats_rows(browser, url, save):
     if 'Researchers' in rows and not rows['Researchers'][0].startswith('tired'):
         errors.append('tired researchers read "' + rows['Researchers'][0] + '"')
     # a run the leaked held-out sets keep from the honest ending says so (founder review of 21 Dec, 16:15, follow-up 3)
-    leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=9000;s.honLeak=600;s.crunches=0;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
+    leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=9000;s.honLeak=600;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
       openRoom('office');document.getElementById('statsBtn').click();const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=td[1]?[td[1].textContent,td[1].style.color]:null;}
       return {row:o['Leaked tests, off honesty, whole run'],now:o['Leaked tests, off honesty now'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
     if not leak['row'] or leak['row'][0] != '6.0 points' or not leak['row'][1]:

@@ -111,7 +111,7 @@ test('the note line names the office until it stands, then only a set that holds
   assert.ok(/Build the evals office/.test(hint()!.msg) && /across the road/.test(hint()!.msg), hint()?.msg);
   s.rooms.evals = 1; s.keep = [0, 1, 2, 3]; assert.strictEqual(hint(), undefined, 'leaking alone is no news once the office stands: its sheet shows it');
   // Drawing's loop is there, and only its set is missing
-  s.machine = 1; s.t = 1e4; s.calmAt = 0; s.tier = 6; s.builtAt = s.st.map(() => 9000); s.c = D(1e20); s.st[6].T = s.st[6].P = D(1e12);
+  s.machine = 1; s.t = 1e4; s.tier = 6; s.builtAt = s.st.map(() => 9000); s.c = D(1e20); s.st[6].T = s.st[6].P = D(1e12);
   assert.strictEqual(L.heldBack(s), 6); assert.ok(/^draw could graduate, but its test has leaked \(90%\)\. Keep draw's set fresh in the evals office\.$/.test(hint()!.msg), hint()?.msg);
   assert.ok(/one of the 4 places/.test(L.graduation(s)[6].why), L.graduation(s)[6].why); assert.ok(/only a fresh set is missing/.test(L.setWorth(s, 6)));
   s.c = D(1); assert.strictEqual(hint(), undefined, 'nothing to say while the graduation itself is out of reach'); s.c = D(1e20);
@@ -178,7 +178,7 @@ test('the leak hint writes every room\'s possessive properly: "GPU kernels\' hel
   assert.ok(names.every(Boolean) && names.includes('GPU kernels') && names.includes('Sorting'), 'the page\'s own room names: ' + names);
   for (let k = 0; k < names.length; k++) {
     const s = lab(); for (const x of s.st) { x.built = true; x.auto = 3; x.T = x.P = D(1e6); } s.rv.evals = true; s.rooms.evals = 1; s.keep = [0, 1, 2, 3].map(q => q === k ? 4 : q); s.leak = s.leak.map((_, i) => i === k ? 0.9 : 0.1);
-    s.machine = 1; s.t = 1e5; s.calmAt = 0; s.tier = 6; s.c = D(1e30); s.st[k].T = s.st[k].P = D(1e25);
+    s.machine = 1; s.t = 1e5; s.tier = 6; s.c = D(1e30); s.st[k].T = s.st[k].P = D(1e25);
     const m = L.shortages(s, L.derive(s), names).find(x => x.kind === 'leak')!.msg;
     assert.ok(m.includes('Keep ' + names[k] + (/s$/.test(names[k]) ? "'" : "'s") + ' set fresh'), m);
   }
@@ -213,7 +213,7 @@ test('from 140 min to Act III\'s end, and through Act IV to the Machine, the lea
 });
 
 test('the judging advice names a step that matters at the player\'s money, not the cheapest (brief N)', () => {
-  const s = lab(); s.rv.graders = true; s.rooms.servers = 1; s.racks = 40; s.engineers = 6; s.gens = 30; s.chillers = 30; s.tier = 2; s.graders = 2;
+  const s = lab(); s.rv.graders = true; s.rooms.servers = s.rooms.break = 1; s.racks = 40; s.engineers = 6; s.gens = 30; s.chillers = 30; s.tier = 2; s.graders = 2; // a break room, so half the freed researchers mentor and a grader still matters
   for (let k = 0; k < 7; k++) { s.st[k].agents = 40; s.st[k].T = D(1e12); s.st[k].P = D(1e12); }
   s.t = 1000; s.c = D(4e11);
   const G = L.derive(s), jf = L.judgedShare(G), h = L.shortages(s, G, []).find(x => x.kind === 'slip' || x.kind === 'judge');

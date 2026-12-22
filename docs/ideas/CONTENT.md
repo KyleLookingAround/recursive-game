@@ -158,7 +158,7 @@ At depth 2 the thing being trained is a lab (`GROWTH.md`, layer 2). Its bench sh
 
 ### Events
 
-Today: anomaly, new grader proposal, red team shortcut, spare GPUs, expert council. New ones, placed by act:
+Today: anomaly, new grader proposal, red team shortcut. New ones, placed by act:
 
 | Act or layer | Event | Choice |
 |---|---|---|
@@ -230,7 +230,6 @@ Round 4 asks for a few milestones with a toast and a note. The first ten are mil
 | a.fooled | Fooled | end a run "fooled" | ending |
 | a.noaudit | Spotless | reach the Machine with no audit | run |
 | a.dry | Dry lab | 30 minutes at full compute with no chiller | run |
-| a.anchor | Anchored | a Loop room with no collapse for an hour | Act IV |
 | a.alexnet, a.gpt3, a.frontier | Epoch milestones | compute counter passes each | Acts II to V |
 | a.arc | Abstraction | Abstraction room reaches ARC-AGI-2 tasks | Act IV+ |
 | a.u2, a.u5, a.u10 | Many worlds | universes 2, 5, 10 | layer 1 |
@@ -257,7 +256,7 @@ Evals (challenges, from universe 3):
 
 | Eval | Rule | Reward (permanent) |
 |---|---|---|
-| Honest lab | end "honest", no crunch | the bench shows the room's rule on every item |
+| Honest lab | end "honest" | the bench shows the room's rule on every item |
 | No crawlers | never run a crawler | public data +20% |
 | Vibes only | no verifier tier above Self-assessment until the Machine | graders +10% |
 | Skeleton crew | at most 20 staff | +1 desk in every room |

@@ -25,7 +25,7 @@ Facts are quoted or paraphrased, not copied, and each note carries its source in
 | fieldMaze | Tom Murphy VII, "The First Level of Super Mario Bros. is Easy with Lexicographic Orderings and Time Travel", 2013, http://tom7.org/mario/mario.pdf |
 | fieldSort | Lehman et al., "The Surprising Creativity of Digital Evolution", 2018, https://arxiv.org/abs/1803.03453 |
 | fieldList | Krakovna et al., "Specification gaming: the flip side of AI ingenuity", DeepMind, 2020, https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/ |
-| fieldCrawl, fieldCollapse | Shumailov et al., "AI models collapse when trained on recursively generated data", Nature 631, 2024, https://www.nature.com/articles/s41586-024-07566-y |
+| fieldCrawl | Shumailov et al., "AI models collapse when trained on recursively generated data", Nature 631, 2024, https://www.nature.com/articles/s41586-024-07566-y |
 | fieldEnergy, fieldIEA | International Energy Agency, "Key questions on energy and AI", 2026, https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary; earlier: "Energy and AI", 2025, https://www.iea.org/reports/energy-and-ai |
 | fieldWater | Environmental and Energy Study Institute, "Data Centers and Water Consumption", https://www.eesi.org/articles/view/data-centers-and-water-consumption |
 | epochGpt3 | Brown et al., "Language Models are Few-Shot Learners", 2020, https://arxiv.org/abs/2005.14165 |

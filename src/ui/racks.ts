@@ -134,6 +134,8 @@ export function drawGenTag(c: CanvasRenderingContext2D, gen: number, room: numbe
    across the racks over about four seconds once it has stopped at the door (world.ts calls startRefit). */
 export const rackSt: RackState = { racks: 0, gen: 0, refit: 1, coolEff: 1, powerEff: 1 };
 export function startRefit(gen: number): void { if (gen > rackSt.gen) { rackSt.gen = gen; rackSt.refit = 0; } }
+/** A save was loaded in place: the racks take the loaded lab's generation at the next draw, as after a reload. */
+export function forgetRacks(): void { rackSt.gen = 0; rackSt.refit = 1; }
 export function syncRacks(racks: number, gen: number, coolEff: number, powerEff: number, dt: number): void {
   if (!rackSt.gen) rackSt.gen = gen; // on load: no animation
   if (gen < rackSt.gen) { rackSt.gen = gen; rackSt.refit = 1; } // a reset

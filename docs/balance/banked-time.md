@@ -36,7 +36,6 @@ What this shows:
 | Auto-pause to ×1 | when a shortage starts (5 s), when a lab event opens, when an automation, room or Machine becomes affordable for the first time, and at audits | "The bank never spends past a decision" (GROWTH) |
 | Reveal | fast-forward unlocks in Act II, at the first automation, in a HUD slot reserved from the start; before that, a return still shows the bank (locked) and a welcome-back line saying what it buys | Reveal slowly; the layout never jumps |
 | Bench | rounds run in real time and pay per round, so grading during fast-forward is worth less per game minute | Honest: fast-forward is for the automated lab |
-| Crunch | fast-forward holds at ×1 while a crunch runs, so its 30 s are real seconds (`liveSpeed()` in `src/ui/main.ts`); the cooldown still runs at game speed, like every other timer | At ×20, the 150 s cooldown would be 7.5 real seconds |
 | Offline progress | removed (`parts/away.js` and the "while you were away" sheet); the welcome back line says how much was banked | Decision 8 |
 | Daily cap (Melvor, GROWTH) | not needed while a run fits in one bank; revisit at 24 h | Keep it simple |
 

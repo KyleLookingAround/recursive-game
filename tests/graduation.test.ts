@@ -5,15 +5,14 @@ import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
 
-/** A lab with every room built and looping at depth 10, honest, calm for ten minutes, and rich. */
+/** A lab with every room built and looping at depth 10, honest, and rich. */
 const lab = () => { const s = L.newState(0, 1); s.rooms.servers = 1; s.racks = 12; s.engineers = 2; s.tier = 6; s.graders = 6; s.gens = 20; s.chillers = 30;
   for (const x of s.st) { x.built = true; x.auto = 3; x.T = D(1e19); x.P = D(1e19); x.agents = 2; }
-  s.t = 1000; s.calmAt = 0; s.c = D(1e30); return s; };
+  s.t = 1000; s.c = D(1e30); return s; };
 
-test('a room graduates only at full depth, honest, calm, and by the player\'s choice', () => {
+test('a room graduates only at full depth, honest, and by the player\'s choice', () => {
   const s = lab(); assert.ok(L.graduation(s)[0].can, L.graduation(s)[0].why);
   const shallow = lab(); shallow.st[0].T = D(1e10); assert.ok(/depth/.test(L.graduation(shallow)[0].why));
-  const stormy = lab(); stormy.calmAt = 900; assert.ok(/collapsed/.test(L.graduation(stormy)[0].why));
   const poor = lab(); poor.c = D(1); assert.ok(L.graduation(poor)[0].ready && !L.graduation(poor)[0].can);
   for (let i = 0; i < 100; i++) L.tick(s, 0.1); assert.ok(!s.grad[0], 'never automatic');
 });
@@ -59,7 +58,7 @@ test('what each graduation gives, and what it costs', () => {
   assert.ok(Gf.compute > 1.5 * base.compute && Gf.eDemand > base.eDemand, 'the fab: compute x2, and it draws power');
   assert.ok(Gf.sd[4]!.pressure < base.sd[4]!.pressure, 'Circuits stops adding loop pressure in the room');
   const crew = lab(); L.graduate(crew, 3); assert.ok(L.costOf(crew, 'serverRoom').lt(L.costOf(lab(), 'serverRoom')), 'the crew builds cheaper');
-  const wet = lab(); L.graduate(wet, 5); const Gw = L.derive(wet); assert.ok(Gw.groundRate > base.groundRate && Gw.wDemand > base.wDemand, 'the wet lab grounds and drinks');
+  const wet = lab(); L.graduate(wet, 5); const Gw = L.derive(wet); assert.ok(Gw.sd[0]!.S > base.sd[0]!.S && Gw.wDemand > base.wDemand, 'the wet lab checks every room\'s runs, and drinks');
   const proof = lab(); L.graduate(proof, 2); const Gp = L.derive(proof); assert.ok(Gp.sd[7]!.S > base.sd[7]!.S && Gp.sd[0]!.S === base.sd[0]!.S, 'the proof checker judges maths-like rooms');
   const pipe = lab(); L.graduate(pipe, 1); assert.ok(L.derive(pipe).sd[0]!.pressure > base.sd[0]!.pressure, 'the pipeline can be contaminated');
   const kern = lab(); L.graduate(kern, 7); assert.ok(L.derive(kern).demand < base.demand, 'every rack runs the new kernels');

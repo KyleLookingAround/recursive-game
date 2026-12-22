@@ -44,7 +44,7 @@ function effect(s: State, f: Effect, r: number, ev: string) { const G = L.derive
     case 'auditRisk': if ((r >>> 8) / 16777216 < f.add) L.audit(s, false); break;
     case 'inspection': if (G.gap < 0.02) s.c = s.c.add(gross(s).mul(f.honestPays.incomeSec)); else L.audit(s, false); break;
     case 'schedule': break; // the later visit is the side's `later`
-    default: throw new Error('no effect ' + f.do);
+    default: throw new Error('no effect ' + JSON.stringify(f));
   } }
 const DO = (e: LabEventDef, i: number) => (s: State, r: number) => { for (const f of e.choices[i]!.effects) effect(s, f, r, e.id); };
 const LIVE = ['anomaly', 'proposal', 'shortcut', 'heatwave', 'leakedTests'];
@@ -61,14 +61,13 @@ const memos: Choice[] = [
     sides: [{ name: 'Graduate rooms now', act: s => S.graduateShop(s) }, { name: 'Hold them back 15 min', hold: { min: 15, grads: true } }] },
   { id: 'M2 kept place', built: 'rules', ask: (s, G) => { const a = s.rooms.evals ? soon(s, G).find(k => !L.kept(s, k) && s.leak[k]! >= 0.4) : undefined; return a != null && loose(s)[0] !== a; },
     sides: [{ name: 'The room about to graduate', act: s => give(s, soon(s, L.derive(s)).find(k => !L.kept(s, k) && s.leak[k]! >= 0.4)!), hold: { min: 20, picks: true } }, { name: 'The most leaked set', act: s => give(s, loose(s)[0]!), hold: { min: 20, picks: true } }] },
-  { id: 'M3 crunch', built: 'rules', ask: (s, G) => !!G.crunchReady && s.crunches === 0, sides: [{ name: 'Take the crunch', act: s => { L.crunch(s); } }, { name: 'No crunch' }] },
   { id: 'M4 room or people', built: 'rules', ask: (s, G) => G.nextBuild > 0 && s.c.gte(L.buildCost(s, G.nextBuild)),
     sides: [{ name: 'Build the room now', act: s => { L.build(s, L.derive(s).nextBuild); } }, { name: 'Hire first, build in 20 min', hold: { min: 20, never: ['build'] } }] },
   // invented numbers (REWORK.md: "x3 speed and the room leaves your bench"): three times as fast, judged half as well, for good
   { id: 'M5 its own grader', built: 'no', when: 'after', ask: s => s.st[8]!.auto >= 3, sides: [{ name: 'Let it grade Code repair', act: s => { addFx(s, { stat: 'speed', v: 3, k: 8, from: s.t, to: 1e12 }); addFx(s, { stat: 'humanAccuracy', v: 0.5, k: 8, from: s.t, to: 1e12 }); } }, { name: 'Keep our graders on it' }] },
   { id: 'M6 improve itself', built: 'rules', when: 'after', ask: s => s.machine >= 2 && !!L.canBuy(s, 'improve'), sides: [{ name: 'Let it improve itself', act: s => { L.buy(s, 'improve'); } }, { name: 'Hold its level 10 min', hold: { min: 10, never: ['improve'] } }] },
 ];
-/** Not one of the twenty: M5 with a cost the record can see, the room's test left fully leaked for good. Does size alone make a choice real? */
+/** Not one of the memos: M5 with a cost the record can see, the room's test left fully leaked for good. Does size alone make a choice real? */
 const probe: Choice = { ...memos[4]!, id: 'P1 its own test', sides: [{ ...memos[4]!.sides[0], name: 'Let it write the test too', act: s => { addFx(s, { stat: 'speed', v: 3, k: 8, from: s.t, to: 1e12 }); s.keep = s.keep!.map(q => q === 8 ? s.st.find(x => x.built && !L.kept(s, x.k))!.k : q); s.leak[8] = 1; }, hold: { min: 1e9, leak: 8 } }, memos[4]!.sides[1]] };
 export const CHOICES = [...events, ...memos, probe];
 const sgn = (x: number) => (x >= 0 ? '+' : '') + x.toFixed(1);

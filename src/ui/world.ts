@@ -29,7 +29,7 @@ import { GROUNDS, PLACES, drawGrounds, groundKey } from './gardens.ts';
 import { nameIn, nameUp } from './theme.ts';
 import { boxOf, drawBuilding, drawSite, duskIn } from './shell.ts';
 import { backCount, drawPicture, drawStill, setStillView } from './still.ts';
-import { startRefit } from './racks.ts';
+import { forgetRacks, startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
@@ -80,7 +80,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   drawLamps(c,n);}
 export const park=new CarPark();let parkReady=false;
 /** A save was loaded in place: the hardware and halls already there are the loaded lab's, not deliveries (no trucks, no hall toasts), as after a reload. */
-export function quietWorld(){hold=null;holdT=0;lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);}
+export function quietWorld(){hold=null;holdT=0;lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);forgetRacks();}
 export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(LAY.data.x-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
   if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
   if(lastCrew>=0&&atWork-lastCrew>=4){if(sendCommuter(Math.ceil((atWork-lastCrew)/4)))lastCrew=atWork;}else if(lastCrew<0||atWork<lastCrew)lastCrew=atWork;
@@ -106,7 +106,7 @@ let railSpy: number[][] | null=null,shellAt: number[]=[]; // checks: the railway
 export function setBenchCover(v: number){benchCover=v;}
 
 /* The auto camera fits what is built and open, inside the part of the map window that no overlay covers (`free`):
-   the note line at the top (Crunch and the bank have their own row above the window), the map bar (the zoom pill, the first hint and the bench
+   the note line at the top (the bank has its own row above the window), the map bar (the zoom pill, the first hint and the bench
    button) and the open bench at the bottom. Its scale fits the lab's open columns to the screen's width, so the early lab (two columns) is
    drawn large, and it zooms out once, smoothly, when a plot opens in the third column; plots in columns already shown
    never rescale it. Room names and plot titles grow as it zooms out, so they stay readable (`setLabelScale`).
@@ -147,7 +147,7 @@ function stepLooks(dt: number,V: Visible[]){const cur=lookAt();let n=0;for(const
    own show and keeps the camera still. Data halls are on the campus, not in the lab. */
 const TOAST_ROOM: [RegExp, string][]=[[/grading office|grader|grading/i,'grading'],[/server room|server rack|\brack|compute|GPU/i,'servers'],
   [/data archive|dataset|curator|\bdata\b/i,'data'],[/power room|generator|energy/i,'power'],[/cooling plant|chiller|overheat|\bwater\b/i,'cooling'],
-  [/break room/i,'break'],[/expert lounge|domain expert/i,'lounge'],[/machine hall/i,'hall']];
+  [/break room/i,'break'],[/\blounge\b/i,'lounge'],[/machine hall/i,'hall']];
 let toastText='',toastId: string | null=null;
 function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('show'))return null;const m=t.textContent||'';if(!isHint(m))return null;
   if(subOpen()){toastText=m;toastId=null;return null;} // a hint that shows while the sub-lab is zoomed is news only: it neither moves the camera nor takes taps
@@ -159,7 +159,7 @@ function toastRoom(V: Visible[]){const t=$('toast');if(!t.classList.contains('sh
    toast has gone, so "Install a chiller in the cooling plant" never points under the bench (Round 6 finding 1). It
    takes hold after the toast's own time and lets go a few seconds after the shortage ends, so a flicker never jerks
    the camera. The fit button's pages (below) win over it: the player asked to see the rest. */
-const SHORT_ROOM: Record<string, string>={data:'data',collapse:'data',energy:'power',water:'cooling',compute:'servers',judge:'grading'};
+const SHORT_ROOM: Record<string, string>={data:'data',energy:'power',water:'cooling',compute:'servers',judge:'grading'};
 let pinKind: string | null=null,pinAge=0,pinGone=0;
 /** Seconds a shortage lasts before the camera keeps its room in view (about a hint toast's time). */
 const PIN_AFTER=4;

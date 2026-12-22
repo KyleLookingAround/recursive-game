@@ -1,0 +1,10 @@
+{
+  "name": "E10 blind passing beats careful grading at 90 min",
+  "about": "Round 5 panel (d): from a 90-minute save, a player who passed every card as fast as the bench allows, with two presses of the old Crunch button, gained +59% capability in 3.7 min, against +49% for a careful player at 100%, with the same money. The button is gone; blind passing must still not pay. Run: blind passing every 2 s, no shopping, for 4 min. Base: right every time, one round every 4 s. Fixed: passed cheats tire researchers (TIRED: slower work, a break room helps), and the honesty record sits next to the fake chip.",
+  "start": { "save": "tests/saves/v17-90m.json" },
+  "seeds": [1, 2, 3],
+  "hours": 0.0667,
+  "strategy": { "shop": { "every": 600, "policy": "none", "intro": 0 }, "bench": { "policy": "blind", "every": 2, "window": 1e9 } },
+  "compare": { "shop": { "every": 600, "policy": "none", "intro": 0 }, "bench": { "policy": "acc", "acc": 1, "every": 4, "window": 1e9 } },
+  "guard": "base.T - base.T0 > r.T - r.T0"
+}

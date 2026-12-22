@@ -63,7 +63,7 @@ test('a late save with an empty log is given none of them: 270 minutes, and past
   assert.ok(s.t >= 270 * 60 && s.machine && !s.ended && s.graded >= 100, 'the save this is about: the Machine running, a hundred runs graded');
   assert.ok(QUIET.some(w => triggered(w.when, s, L.derive(s))), 'their triggers still hold: only the moment has passed');
   assert.deepStrictEqual(fileAll(s), []);
-  const o = JSON.parse(readFileSync(fileURLToPath(new URL('./saves/v16-265m-ended.json', import.meta.url)), 'utf8')) as { s: L.State };
+  const o = JSON.parse(readFileSync(fileURLToPath(new URL('./saves/v17-281m-ended.json', import.meta.url)), 'utf8')) as { s: L.State };
   assert.deepStrictEqual(fileAll(L.upgrade(Object.assign(L.newState(o.s.gen), o.s))), []);
 });
 test('asking changes nothing in the lab, its random draws included', () => {

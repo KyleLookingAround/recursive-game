@@ -21,7 +21,7 @@ export const OTHER_ROOMS = ['servers', 'power', 'break', 'data', 'cooling', 'hal
 export type TrainingRoom = typeof TRAINING_ROOMS[number];
 export type OtherRoom = typeof OTHER_ROOMS[number];
 export type RoomId = TrainingRoom | OtherRoom;
-export type Staff = 'res' | 'graders' | 'engineers' | 'curators' | 'experts';
+export type Staff = 'res' | 'graders' | 'engineers' | 'curators';
 export type FlopsMark = 'alexnet' | 'gpt3' | 'frontier' | 'beyond';
 export type EndingKind = 'honest' | 'mostly' | 'fooled';
 
@@ -49,17 +49,14 @@ export type TriggerLeaf =
   | { on: 'act'; gte?: number }
   | { on: 'audits'; gte?: number }
   | { on: 'fakeShare'; gt?: number }
-  | { on: 'crunches'; gte?: number }
-  | { on: 'tired' } // researchers are worn out right now (after a crunch or passed cheats)
+  | { on: 'tired' } // researchers are worn out right now (passed cheats)
   | { on: 'honesty'; gte?: number } // use inside `not` for "below"
   | { on: 'passRate'; gt?: number }
   | { on: 'shortage'; res: 'power' | 'water' | 'data' }
   | { on: 'crawlers'; gte?: number }
-  | { on: 'collapse'; gt?: number }
   | { on: 'generators'; gte?: number }
   | { on: 'chillers'; gte?: number }
   | { on: 'fullComputeNoChiller'; gte?: number }
-  | { on: 'loopNoCollapse'; gte?: number }
   | { on: 'heldOutLeak'; gte?: number }
   | { on: 'heldOutRefreshed'; gte?: number }
   | { on: 'interpStudies'; gte?: number }
@@ -224,7 +221,6 @@ export type Effect =
   | { do: 'labels'; perRoom?: number; room?: EffectRoom; add?: number; min?: number }
   | { do: 'fake'; room: EffectRoom; shareOfProgress: number }
   | { do: 'progress'; room: EffectRoom; mul: number }
-  | { do: 'grounding'; add: number; perExpert?: number }
   | { do: 'data'; supplySec: number }
   | { do: 'tanker'; sec: number }
   | { do: 'heldOut'; room: EffectRoom; refresh?: boolean; leak?: number }
@@ -238,7 +234,7 @@ export type EffectName = Effect['do'];
 export interface Choice {
   label: string;
   effects: Effect[]; // applied in order
-  toast?: string; // may use {amount}
+  toast?: string;
   note?: string; // a note id to add
 }
 
@@ -251,7 +247,7 @@ export interface LabEventDef extends Item {
   act?: number;
   era?: number;
   fill?: Record<string, string>;
-  choices: Choice[]; // one or two
+  choices: Choice[]; // two: a card that asks nothing is not an event
   default: number; // the choice taken when the timer runs out
   basis?: string;
   source?: string;
@@ -336,7 +332,6 @@ export interface RoomLoop {
   agentCompute?: number; // compute each agent uses, +share per depth
   mw?: number; // power draw, MW per depth
   water?: number; // the lab's water demand, +share per depth
-  ground?: number; // grounding, per second per depth
 }
 /** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
 export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles' | 'arena';
