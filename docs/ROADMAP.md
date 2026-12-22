@@ -19,7 +19,7 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 9. The factory line, the watchers and the dial (L). Replaces Crunch, and later the "judged" gauge. The AI takes over the trains and the north road's bus as the dial arrives: they then keep to a timetable, whoever is on them.
 10. The red team, a hunt (M): a rough version on the carts from 6 first, with three newcomers; if they say "the cards again", it folds into the bench.
 11. Robot hand and AI robots (L).
-12. The Machine's projects: today's eras, built by robots (L).
+12. The Machine's projects: today's eras, built by robots (L). The robots leave by train (the owner: "they could eventually be used for sending robots out"): early on people come in and nothing goes out; at the end nobody comes in and robots go out all day. The departure board names each destination, more vaguely as time goes on, and at last not at all. For the founder to weigh: a person at the station can hold a train, at the price of the order.
 13. The last desk (S).
 14. A whole-game panel, and its must-fixes.
 15. Lab science, then Translation (cards signed off): they wait to see where the plan leaves them.
