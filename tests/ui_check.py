@@ -1050,6 +1050,11 @@ async def campus_views(browser, saves):
         stands = await p.ev("()=>{const c=__g().cam,q=document.getElementById('lab').getBoundingClientRect();return __standing().map(([x,y,w,h])=>[(x-c.x)*c.s+q.left,(y-c.y)*c.s+q.top,w*c.s,h*c.s])}")
         lone = await p.ev("()=>{const L=visibleRooms().filter(v=>!v.site).map(v=>v.id);return __houses().map(b=>b.filter(id=>L.includes(id))).filter(b=>b.length===1).map(b=>__roomName(b[0]).toLowerCase())}")
         out += [f'whole campus ({name}): no plate says "{q}", the one room built in its building' for q in lone if q not in [a[0] for a in signs]]
+        for q, r in [(q, r) for q, r in zip(own, walls) if q]:  # a one-room building's name stands by it or on it: a plate off to its side is nowhere near another building
+            t = next((a[1:] for a in signs if a[0] == q), None)
+            if not t or t[0] + t[2] > r[0] and t[0] < r[0] + r[2]: continue
+            gap = lambda w: math.hypot(max(w[0] - t[0] - t[2], t[0] - w[0] - w[2], 0), max(w[1] - t[1] - t[3], t[1] - w[1] - w[3], 0))
+            if min([gap(w) for w in walls if w is not r] or [99]) < gap(r) + 20: out.append(f'whole campus ({name}): the plate "{q}" reads as its neighbour\'s name')
         for i, a in enumerate(signs):
             if any(overlap(a[1:], b[1:]) for b in signs[i + 1:]): out.append(f'whole campus ({name}): the plate "{a[0]}" is under another')
             if any(overlap(a[1:], w) and a[0] != own[i] for i, w in enumerate(walls)): out.append(f'whole campus ({name}): the plate "{a[0]}" covers a building')
