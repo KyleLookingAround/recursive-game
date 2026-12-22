@@ -25,7 +25,7 @@ In this order, each shipped alone.
 | **AI agents against automated graders** | the one supply | one "fill the racks" |
 | **"Expand the room" in the supply rooms, the archive and the grading office** | the one supply | a second price tag on the same buy. The rooms still grow in the picture |
 | **Desks in the training rooms** | the one pool of researchers | at 4 minutes it is still something to want, so not sooner |
-| **Kept sets, leaks and the swapping** | the exam (`ROBOTS.md`, "Handing over") | 14 taps for 3 points, with one right answer. The office stays, as the exam room |
+| **Kept sets, leaks and the swapping** | the exam (`ROBOTS.md`, "The jobs") | 14 taps for 3 points, with one right answer. The office stays, as the exam room |
 | **Graduations, as a thing to buy** | the same | the shows and the buildings stay |
 | **The other events** | each is mended to `MEMO-TEST.md`'s shape, or goes | they pay in seconds of income, which is nothing |
 | **Era rows** | the later orders | pressed without reading |
@@ -46,7 +46,7 @@ In this order, each shipped alone.
 ## 4. In our own plan
 
 - **The rival lab: gone.** I had it on trial. Handing jobs over is reason enough to hurry or not, and a race would teach people to skip the checking.
-- **The dial, as its own control: gone.** It becomes how many handed-over jobs you can watch (`ROBOTS.md`).
+- **The dial: gone in every form.** Tested as a limit on the jobs you can watch, it did nothing (`docs/ideas/HANDOVER-TEST.md`). What is left of it is a number that lets people go (`ROBOTS.md`, "Do they stay?").
 - **The factory line as a puzzle: gone.** It is a line to watch, and that is enough.
 - **Far-off orders in the first set: gone.** The town is nearer and you can see it.
 

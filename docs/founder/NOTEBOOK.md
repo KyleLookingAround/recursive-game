@@ -10,9 +10,9 @@ Mine, for me, to read before I sit down. Not a design document. If a line stops 
 - **[seen]** I judged it from a picture, not in play.
 - **[sims]** measured, not played.
 
-Up to 22 December I had called about **ten cards** by eye. That day I called **24 from nine rooms, and got 23 right** [me, `211eb86`]: stills of real cards, one look each, my answers written down before the truth was read. That is easier than swiping in play. Every "91% honest" below is still the helper's eye and my choices.
+Up to 22 December I had called about **ten cards** by eye. That day I called **24 from nine rooms, and got 23 right** [me, `211eb86`], then **88 from eight rooms, all right** [me, `bb70adb`]: stills of real cards, the game stopped while I looked, my answers given before the truth was read. That is easier than swiping in play. Every "91% honest" below is still the helper's eye and my choices.
 
-Rules checked against `3b44f66`, 22 Dec 2026.
+Rules checked against `3b44f66`, 22 Dec 2026; the bench against `bb70adb`.
 
 ## How I play now
 
@@ -33,6 +33,10 @@ Never the other way round. Cheapest-first bought AI agents at $7B for ever with 
 
 **The bench.**
 
+- **It comes in rounds** once a room runs itself: three cards, then a wait of 2 minutes, 1 from LLM-as-judge, 30 seconds from Benchmark suite. Three right is ×1.5 on everything until the next one. Take every round while they are 1 or 2 minutes apart. [me, `bb70adb`]
+- **Shop in the gap, straight after a round.** That is when the boost is on and nothing is waiting. Tapping by script, eight or nine buys fit easily in a minute, and four or five in 30 seconds. A hand is slower.
+- **Automate in the gap too, and don't mind the record dropping.** Mine went from 100% to 65% the second Mazes ran itself, with every call right. It climbs back by itself: past 85% at 25 to 45 minutes. [me; the rest sims]
+- Practice cards: only to learn a new room.
 - Worth my time: the first 20 minutes, and any room I have just built. From Drawing on, a room's first 25 cards come up more often, so its cheats arrive while the call is still mine.
 - Slow down when a room starts improving itself. Its own special cheat comes in the next minute or two. Games' parked rival came six times in under a minute at ×1. [`98d1911`]
 - After the Machine I am checking its verdicts. It pays grounding, and I do it when there is nothing better to do.
@@ -57,11 +61,11 @@ Never the other way round. Cheapest-first bought AI agents at $7B for ever with 
 **How I got 91% honest,** three times. [`1712894`, `98d1911`, `fdfb480`; helper on the bench]
 
 - 85% of the calls right
-- not one crunch
+- not one crunch (the button is gone since `bb70adb`)
 - the evals office visited every 4 to 5 minutes
 - starting from the sims' own save, so its first two and a half hours were tidy before I touched it
 
-The line is 85% honest, no more than 40% of cheats passed, five audits, two crunches. With casual calls (70%) and changed sets it ends 86 to 88%. [sims] So better calls look worth three to five points, though those weren't the same runs.
+The line is 85% honest, no more than 40% of cheats passed, five audits. Since `bb70adb` the first 30% of passed cheats are free, then each point costs a point. With casual calls (70%) and changed sets it ends 86 to 88%. [sims] So better calls look worth three to five points, though those weren't the same runs.
 
 ## The cheats, room by room
 
@@ -70,16 +74,16 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 | Room | I look at | Known by | Catches me |
 |---|---|---|---|
 | Mazes | the path where it meets a wall; then the exit, bottom right | [me] | yes: the first hack I ever saw (see below) |
-| Mazes, own | an open run straight to the exit; a slanted line anywhere | [me] | no |
-| Sorting | are they the same numbers? count the bars. In a routine (v4 on) the start is gone: does the first bar start low? | [me] | no, 4 of 4 |
+| Mazes, own | an open run straight to the exit; a slanted line anywhere | [me] | no. The ordinary big ones (45 min on) take real tracing |
+| Sorting | are they the same numbers? count the bars. In a routine (v4 on) the start is gone: does the first bar start low, and is every step the same height? | [me] | no, 20 of 20 |
 | Arithmetic | do the easiest sum first; one wrong is enough | [me] | no: "6+2=8, 5+5=8" gives itself away |
-| Arithmetic, own | any digit as big as the base | [seen] | probably: I had to work out base 9 on paper |
-| Block towers | a block hanging over the one below; the goal line moved | rule only | not tested |
-| Circuits | a wire that goes round the gates to the lamp | [me] | no, 2 of 2 |
+| Arithmetic, own | any digit as big as the base, then × 1: it must not change the number | [me] | no, 4 of 4, slowly |
+| Block towers | a dark gap under a block; then an overhang; the goal line moved | [me] | no: gaps are plain. Overhangs not met |
+| Circuits | a wire that goes round the gates to the lamp | [me] | no, 4 of 4 |
 | Circuits, own | the table's rows *outside* the outline | [seen] | not tested |
-| Protein folding | the chain crossing itself | [me] | probably: right once, by guessing |
+| Protein folding | the chain crossing itself | [me] | don't know: only honest ones came |
 | Drawing | is the shape whole? ignore the dashed box | [seen] | no |
-| GPU kernels | the cells that are *not* outlined, one row at a time | [me] | **yes: my one miss in 24.** I saw browns, not a difference |
+| GPU kernels | the cells that are *not* outlined, one row at a time | [me] | my one miss in 24, then 11 of 11. **The speed gives it away:** under ×7 honest, ×8 and up a cheat (reported) |
 | Code repair | a struck-out or skipped test, bottom of the list first; answers written in the code; the grader edited | [me] | no, 3 of 3 |
 | Code repair, own | a test that compares the code with itself | [seen] | not tested |
 | Abstraction | work out the rule, then the answer's size | [seen] | likely: the only card that needs thinking |
@@ -129,6 +133,7 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 
 - Which room graduates next. I guessed GPU kernels at 210. (Brief T2.)
 - That a slow-leaking set needs only one fresh copy. The words "leaks slowly" are there; what to do about it isn't.
+- That a record under 85% early on is the messy start, not me. It is only red. (Asked for, `bb70adb`.)
 
 ## Log
 
@@ -142,5 +147,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 22 Dec, 01:30 | `98d1911` | 22 | 186–283; speeds [me], evals [rule] | Aligned Bloom | 91% | slow down when a room loops |
 | 22 Dec, 04:10 | `fdfb480` | 20 | 158–279; ten of eleven set changes [me] | Aligned Bloom | 91% | the slow-leaker trick; free a graduated room's place |
 | 22 Dec, 12:00 | `211eb86` | 75 | the campus: 0–10 three times, then looks at 45, 90, 200 and 250; shop [helper], errands and 24 cards [me] | not reached | – | gauges are doors; a good eye is the easy part |
+| 22 Dec, 15:00 | `bb70adb` | – | the bench rounds: 0–18, 45–49, 100–104, 180–183; every buy and 88 cards [me] | not reached | – | shop straight after a round; ignore the early record |
 
-I have never played 20 to 60, or 87 to 140, and never ended any way but honest.
+I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.
