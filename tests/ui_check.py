@@ -907,7 +907,7 @@ async def chip_slots(browser, saves):
             await p.step(60)
             if not await p.ev("()=>getComputedStyle(document.getElementById('bankBtn')).visibility==='visible'&&!document.getElementById('crunch').closest('.hid')"):
                 out.append(f'{where}: Crunch and the bank chip are not both up (the check needs them)')
-            base = await p.ev(CHIP_BOXES)
+            base = await p.ev(CHIP_BOXES); said = await p.ev("()=>document.getElementById('revBtn').textContent")
             cams = [('auto', None), ('zoomed in', "zIn;zIn"), ('zoomed out', "zOut;zOut;zOut;zOut"), ('fit', "zFit")] + [(f'fit page {i}', "zFit") for i in range(2, 5)]
             for cam, taps in cams:
                 for b in (taps or '').split(';'):
@@ -940,7 +940,9 @@ async def chip_slots(browser, saves):
             for st, js in CHIP_STATES:
                 await p.ev("()=>{const g=__g();" + js + "}")
                 await p.step(20)
-                out += [f'{where}, {st}: {d}' for d in diff(base, await p.ev(CHIP_BOXES))]
+                now, says = await p.ev(CHIP_BOXES), await p.ev("()=>document.getElementById('revBtn').textContent")
+                if says != said and '#revBtn' in base and '#revBtn' in now: base['#revBtn'], said = now['#revBtn'], says  # a flagged run reached your desk meanwhile, so the bench button says so: new words, not a chip's doing
+                out += [f'{where}, {st}: {d}' for d in diff(base, now)]
             await p.ctx.close()
     print('ui chip slots ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out

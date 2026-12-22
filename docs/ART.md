@@ -113,6 +113,7 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 | Games wing | Games; ground kept for Translation and Lab science |
 | Robot factory | ground kept: wide, by the freight line, on one path with Robot hand; a goods yard between it and the railway |
 | Station | ground kept: a platform and a small square on the railway, with a straight way north to the training block's east door, where the paths to the first house begin |
+| Beyond the railway | kept free: a town will light up there |
 | Hedge maze, glasshouse | ground kept: over the west path from the training block; west of the cooling plant (`GROUNDS` has to reach further west when it is built) |
 | Their own function | power, cooling, library (data), lounge, evals (over the road) |
 
