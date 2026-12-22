@@ -13,6 +13,7 @@ The plan for the second half of the game. Shaped by the founder with the coordin
 
 7. "we also really need to design it well and balance it and make sure all the systems interact well and synergise in fun and interesting ways and nothing is too samey within the game"
 8. "what could we do to show more of the skills on phone? or change the training?"
+9. "we could add new features, new parts to the campus to enable more ways to show the training"
 
 The sixth is the backbone. The seventh is the test every part has to pass: see "No two alike" and "What feeds what".
 
@@ -212,7 +213,7 @@ The owner asked how to show more of them. I had said four, because I was looking
 | **Games** | works together | two carry a long beam | they drop it |
 | **Robot hand** | holds | the crate arrives | crates on the path |
 
-**Eight, then.** As a treat, Drawing paints the lines on the kickabout court, and you will know if you let it cheat. Protein folding, GPU kernels and Abstraction make every robot tougher, quicker and readier for something new; that isn't a picture, and we don't pretend it is. Lab science (a greenhouse) and Translation wait with their rooms.
+**Eight, then.** As a treat, Drawing paints the lines on the kickabout court, and you will know if you let it cheat. GPU kernels and Abstraction make every robot quicker and readier for something new; that isn't a picture, and we don't pretend it is. Protein folding isn't a robot's skill either, but it gets a place of its own (the glasshouse, below). Lab science and Translation wait with their rooms.
 
 **Never eight at once. Each order calls on three,** and names them: *"Data hall 3 · build, wire, carry"*. Only those three show in what is going up. This does more than save the eye:
 
@@ -225,7 +226,7 @@ The owner asked how to show more of them. I had said four, because I was looking
 
 | Room | The card becomes | Cost |
 |---|---|---|
-| **Mazes** | a robot's route over a small map of your campus: does the line go through a wall or the pond? | a new maker of cards |
+| **Mazes** | a robot's route through your own hedge maze: did it go round, or through? | the same maker, drawn as hedge |
 | **Block towers** | the wall it built today | the same maker, drawn in bricks |
 | **Arithmetic** | the crates it says it counted: "6", and five in the picture | the same maker, drawn as crates |
 | **Robot hand** | its two cameras, which are this already | none |
@@ -235,6 +236,34 @@ The owner asked how to show more of them. I had said four, because I was looking
 - **A miss gets a face.** Pass a wobbly wall and that wall goes up on the campus, leaning. You can go and look at it. The robots straighten it after a few minutes. One at a time, never permanent, never in your way.
 - **Every hack still has a fault you can see,** checked over 20,000 cards as the others are, and so does the thing on the campus it stands for.
 - It also answers the bench after the Machine: the picture on the card is somewhere you know.
+
+## Places on the campus where the training shows
+
+The owner's ninth line. **Yes, and few.** A place earns its ground if people would use it without robots, and if it shows something no other place does.
+
+| Place | For | What you see | Ground |
+|---|---|---|---|
+| **The hedge maze** | Mazes | staff wander in at lunch and take a while to come out. Robots go through properly, or push through the hedge and leave a hole | new, on the near west green |
+| **The glasshouse** | Protein folding | in bloom, or wilting | it *is* the wet lab, grown bigger, by the cooling plant that waters it |
+| **The goods yard** | Sorting and Arithmetic | bays of one colour, or mixed; six pads, five crates | the factory's own front yard, by the railway |
+| **The coffee cart** | Robot hand | a robot serves the queue, or spills it | none: the cart is there already |
+
+**The same picture twice, so no:** an obstacle course (the hedge maze again), a running track (the arena again), a painted square (the kickabout court does it), an avenue of lamps (the lights along a new wall), a repair bay (part of the factory).
+
+**Graduations that don't change:** all but one. Mazes' sub-lab stays inside its screen, exactly as it is: it is the best of them, and it is about the lab inside the lab, not about walking. The hedge maze sits beside it and replaces nothing. The conveyor, the proof checker, the crane, the fab, the studio, the booth, the puzzle board and the arena stay. Only the wet lab turns into the glasshouse, keeping its bonus and its water. Lab science gives up the greenhouse I had pencilled in.
+
+**When they appear.** The hedge is planted when Mazes starts improving itself, ankle high, and grows with the depth of its loop. The others come whole, with what they belong to. A half-built patch for every room would be eleven more things to ignore.
+
+**The place and the job do different things.**
+
+- **The place shows how a skill stands now.** Between orders, robots practise there, and staff use it too.
+- **The site shows what is at stake.** While an order goes up, its three skills show where it is being built.
+
+So before you push the dial you can glance at the hedge maze: any holes? It is the honest record again, as something growing on the lawn.
+
+**The hedge maze makes the route card cheaper.** It is a real grid of walls, so its card comes from the maze maker we already have, drawn as hedge. The card shows *that* maze. Pass a robot that pushed through, and there is a hole in *that* hedge until it grows back.
+
+**Ground:** nothing goes on the lawn beside the Machine hall. The maze is just over the west path from the training block, about 7 by 7 tiles. The glasshouse is by the cooling plant, about 5 by 4. The goods yard is the strip between the factory and the railway.
 
 ## Through a robot's eyes: only in the hunt
 
@@ -344,8 +373,8 @@ Before Omega one desk is left in the grading office, and it is yours. The Machin
 
 1. **Robots that walk as well as you graded Mazes,** in two landings. *It shows the thread, needs only the campus, and doesn't wait for the pools.*
    - *The walk* (drawing, S). When Mazes starts improving itself, the run carts learn to drive themselves. Grade Mazes badly and they bump into walls; grade ten well and they stop. Nothing changes before that, so the opening doesn't move.
-   - *The route card* (bench, S). A third of Mazes' own cards become a robot's route over your campus. Pass a bad one, and a robot walks that very route.
-   - *Done when:* a newcomer, told nothing, says which of two labs graded its mazes better; no run is delayed enough to move the sims; frame time holds. For the card: every hack crosses something you can see at 390 px, and two of three newcomers say, unasked, that the robot did what the card showed. *If they don't, stop at the walk and think again before any other campus card.*
+   - *The hedge maze and its card* (drawing and bench, S each, landed together). A third of Mazes' own cards become a robot's route through your hedge maze. Pass a bad one, and there is a hole in the hedge.
+   - *Done when:* a newcomer, told nothing, says which of two labs graded its mazes better; no run is delayed enough to move the sims; frame time holds. For the card: every hack crosses something you can see at 390 px, and two of three newcomers say, unasked, that the robot did what the card showed. *If they don't, stop there and think again before any other place or campus card.*
 2. **The dial's test** (tools and a tappable picture, S, beside step 1). A small model in the sims: robots, people, safe, yours, and orders that each call on three rooms.
    - *Stop if* never pushing, or always pushing, comes within 3% of the best time and 1 point of the best honesty on every seed.
    - It also tries the greedy, careful and absent players, and says who wins at what.
@@ -367,6 +396,7 @@ If step 2 stops the plan, steps 1 and 3 still stand. The line becomes something 
 - **All fourteen skills:** eight show, by what they leave behind, and three at a time. The rest would be a table.
 - **Campus cards for every room:** four are better than what they replace. Ten more would be ten skins.
 - **A free view through any robot:** it would empty the hunt.
+- **A place for every room:** three new grounds and the coffee cart. Eleven would be a theme park, and would eat the green.
 - **Robots wearing out:** it is upkeep, the refresh chore again. Bigger orders already do that work.
 - **Sharing researchers out by hand:** measured above. It is either nothing or one right answer.
 - **Pools and caps first, as the foundation:** they come third. Alone they can't be felt.
