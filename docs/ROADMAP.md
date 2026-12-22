@@ -13,16 +13,17 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 3. **Mend the events.** The memo test (`docs/ideas/MEMO-TEST.md`, 22 Dec 2026) dropped memos: none of 20 choices was a real one. Three of the eight live events can never appear (cheap dataset, paper deadline, graders' day off: the page doesn't support their effects), and all eight pay in seconds of income, which changes nothing. Fix the three that can't appear first; how all eight should pay waits for the audit.
 4. **The systems audit** of the game as it stands: every system, what it asks of the player, what it touches, and which ones feel the same. Before the staff pools, the factory or the red team are designed further. *Running.* Known going in, from the memo test: a plain buying rule reaches the ending 11 to 13% sooner than the sims' shopper, and no shopper tried beat the rule by more than 5%, so the shop is not a decision; removing all pressure at minute 100 moves honesty by 0.3 points at most.
 5. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
-6. **Robots that walk as well as you graded Mazes** (`docs/ideas/ROBOTS.md`), needing only the campus, in two steps. *The walk (S):* once Mazes improves itself, the carts drive themselves, as well as it was graded. *The hedge maze and its card (S):* a hedge maze on the campus that grows as Mazes improves itself; a third of Mazes' cards show a robot's way through that very hedge; pass one that pushed through, and there's a hole until it grows back. If two of three newcomers don't say so unasked, no other campus card is built yet.
-7. **The oversight dial's test**, sims and stills only, beside 6. It can stop the plan: if "always run at the safe number" is simply right, the dial is a thermostat, not a choice.
-8. One pool of researchers and one cap for all other staff (M), laid beside the systems audit first. **With it, the station (S to M, drawing):** a platform, a square and a path up to the first house; a hire gets off the train and walks in; a train comes only when there's somebody to bring.
-9. The factory line, the watchers and the dial (L). Replaces Crunch, and later the "judged" gauge. The AI takes over the trains and the north road's bus as the dial arrives: they then keep to a timetable, whoever is on them.
-10. The red team, a hunt (M): a rough version on the carts from 6 first, with three newcomers; if they say "the cards again", it folds into the bench.
-11. Robot hand and AI robots (L).
-12. The Machine's projects: today's eras, built by robots (L). The robots leave by train (the owner: "they could eventually be used for sending robots out"): early on people come in and nothing goes out; at the end nobody comes in and robots go out all day. The departure board names each destination, more vaguely as time goes on, and at last not at all. For the founder to weigh: a person at the station can hold a train, at the price of the order.
-13. The last desk (S).
-14. A whole-game panel, and its must-fixes.
-15. Lab science, then Translation (cards signed off): they wait to see where the plan leaves them.
+6. **Robots that walk as well as you graded Mazes** (`docs/ideas/ROBOTS.md`), needing only the campus. *The walk (S):* once Mazes improves itself, the carts drive themselves, as well as it was graded. *The hedge maze and its card (S):* it grows as Mazes improves itself; a third of Mazes' cards show a robot's way through that very hedge; pass one that pushed through, and there's a hole until it grows back. If two of three newcomers don't connect the two unasked, no other campus card is built yet.
+7. **Ines (S),** beside 6: the first hire, with a mustard jacket, a desk and a place by the pond. No story, no speeches.
+8. **The oversight dial's test,** sims and stills only, with and without a rival lab. It can stop the plan: if "always run at the safe number" is simply right, the dial is a thermostat, not a choice.
+9. **The station (S to M, drawing):** a hire gets off the train and walks in; a train comes only when there's somebody to bring.
+10. **One pool of researchers and one cap for all other staff (M),** sized after the audit.
+11. **The heart, whole (L):** the factory line, the watchers, the dial, orders that leave by train. Replaces Crunch, and later the "judged" gauge. The founder and a panel play it before anything later starts.
+12. Robot hand, AI robots and AI researchers.
+13. The later orders, and the desks people leave.
+14. The last desk, then a whole-game panel.
+
+*Waiting until the heart is loved:* the red team's hunt, five of the eight skills, the glasshouse, the robot at the coffee cart, the trains the AI runs, Lab science, Translation. *Gone:* memos, holding a train, a second bus, an interpretability building. **Nothing joins the heart unless something of its size leaves** (the founder).
 
 **The gate for anything big** (the owner, 22 Dec 2026: "we also really need to design it well and balance it and make sure all the systems interact well and synergise in fun and interesting ways and nothing is too samey within the game"). A new system is built only when, on paper and then in the sims:
 - it asks the player for a kind of thinking or a kind of touch no other system asks for, or it replaces the one that does;
