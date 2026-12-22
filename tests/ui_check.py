@@ -1431,7 +1431,7 @@ async def messy(browser, saves):
     after = await p.ev("()=>__benchDeal(1500)")
     if after['share'] > deal['share'] - 0.08: out.append(f"messy: {after['share']:.0%} of the cards cheat after three curators, {deal['share']:.0%} before")
     lines = await p.ev("""()=>{const q=document.getElementById('bq'),n=__benchNews();return n.map(t=>{q.innerHTML='Swipe each run: right if real, left if it cheats.<div class="bnews"></div>';
-      const e=q.lastChild;e.textContent=t;return [t,e.scrollWidth<=e.clientWidth&&q.scrollHeight<=q.clientHeight]})}""")
+      const e=q.lastChild;e.textContent=t;const a=e.getBoundingClientRect(),b=q.getBoundingClientRect();return [t,e.scrollWidth<=e.clientWidth&&a.top>=b.top-.5&&a.bottom<=b.bottom+.5]})}""")  # the news is the one line shown above the card (it takes the instruction's place), whole
     if len(lines) != 10: out.append(f'messy: {len(lines)} lines to measure, not the first, four for each of the two causes and the first round\'s')
     out += [f'messy: the line {t!r} does not fit' for t, ok in lines if not ok]
     await p.ctx.close()
@@ -1805,6 +1805,39 @@ BAND = r"""(texts) => { const l = document.getElementById('logT'), old = l.textC
 TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent, m = t.match(/you have \$([0-9.]+)([A-Za-z]*)/); if (!m) return null;
   const v = parseFloat(m[1]) * Math.pow(1000, Math.max(0, SUF.indexOf(m[2]))), c = __g().s.c, have = typeof c === 'number' ? c : c.toNumber();
   return [t, v, have]; }"""
+
+
+async def row_details(browser, saves):
+    """A buy row says what it does in one sentence, and the rest of its words are one tap away (the interface's pass 2):
+    "details" shows them for every row, answers a 44 px tap, and stays as the player left it in the next sheet. On the
+    bench the card is the biggest thing, and a result lies over the card's foot, never over the rule or the calls."""
+    out = []
+    p = await open_page(browser, None, saves[45], False)
+    await p.ev("()=>openRoom('s0')"); await p.step(10)
+    rows = "()=>[...document.querySelectorAll('#sheet .up .ds')].filter(e=>e.querySelector('.more')).map(e=>{const m=e.querySelector('.more');return [e.dataset.t,e.textContent,m.getClientRects().length>0,/[.!?]$/.test(e.firstChild.textContent)]})"
+    a = await p.ev(rows)
+    if not a: out.append('details: no row at 45 minutes has more than one sentence (the check needs one)')
+    out += [f'details: the row {r[0][:40]!r} shows its fine print before it is asked for, or its first line is not a sentence' for r in a if r[2] or not r[3]]
+    out += [f'details: the row {r[0][:40]!r} lost words ({r[1]!r})' for r in a if r[0] != r[1]]
+    out += [f'details: {m}' for m in await p.ev(TAPS, ['dtBtn'])]
+    await p.ev("()=>document.getElementById('dtBtn').click()"); await p.step(4)
+    b = await p.ev(rows)
+    if not b or not all(r[2] for r in b) or await p.ev("()=>document.getElementById('dtBtn').textContent") != 'less': out.append(f'details: a tap on "details" does not show the rest of each row ({b})')
+    out += [f'details, open: {m}' for m in await p.ev(CLIP, ['#sheet .up'])]
+    await p.ev("()=>{closeSheet();openRoom('servers')}"); await p.step(10)
+    c = await p.ev(rows)
+    if c and not all(r[2] for r in c): out.append('details: the next sheet forgot that details were on')
+    await p.ctx.close()
+    p = await open_page(browser, None, saves[45], True)
+    await p.step(20)
+    box = "()=>{const r=x=>{const e=document.getElementById(x).getBoundingClientRect();return [e.top,e.bottom,e.height]};return {bc:r('bc'),bres:r('bres'),rules:r('rules'),bbtns:r('bbtns'),bench:r('bench')}}"
+    g = await p.ev(box)
+    if g['bc'][2] < 0.5 * g['bench'][2]: out.append(f"bench: the card is {g['bc'][2]:.0f} px of the bench's {g['bench'][2]:.0f} (half at least)")
+    if g['bres'][0] < g['bc'][0] + 0.6 * g['bc'][2] or g['bres'][1] > g['rules'][0] + 0.5: out.append(f"bench: the result's band {g['bres'][:2]} is not over the card's foot (card {g['bc'][:2]}, rule from {g['rules'][0]})")
+    if g['bench'][1] - g['bbtns'][1] > 14: out.append(f"bench: {g['bench'][1] - g['bbtns'][1]:.0f} px of nothing under the two calls")
+    await p.ctx.close()
+    print('ui details   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
 
 
 async def small_text(browser, saves):
@@ -3094,7 +3127,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

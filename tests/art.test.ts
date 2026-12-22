@@ -30,17 +30,15 @@ test('every floor stands out from the corridor, and people stand out from every 
   }
 });
 
-test('no text on the page is smaller than 9.5 px, and the type scale starts at 11', () => {
+test('every text size is one of the type scale\'s, and the scale starts at 11 px', () => {
   const css = read('src/styles.css');
-  // sizes written out (the bench's own, until it joins the scale) and the scale's tokens, which every other rule uses
-  const sizes = [...css.matchAll(/font(?:-size)?:[^;}]*?([\d.]+)px/g)].map(m => +m[1]);
   const scale = [...css.matchAll(/--f\d:([\d.]+)px/g)].map(m => +m[1]);
-  assert.ok(sizes.length > 5 && scale.length >= 4); assert.ok(Math.min(...sizes) >= 9.5, 'smallest is ' + Math.min(...sizes));
-  assert.ok(Math.min(...scale) >= 11, 'the scale goes down to ' + Math.min(...scale));
-  // a size outside the bench is one of the scale's
-  const own = css.split('\n').filter(l => !/^\.(bench|bhd|bt|bs|bbody|bq|bnews|bc|rules|bbtns|bb|bres)\b/.test(l) && !/^(html|:root)/.test(l)).join('\n');
+  assert.ok(scale.length >= 4); assert.ok(Math.min(...scale) >= 11, 'the scale goes down to ' + Math.min(...scale));
+  // no size is written out anywhere, the bench included (it joined the scale in the interface's pass 2)
+  const own = css.split('\n').filter(l => !/^(html|:root)/.test(l)).join('\n');
   const loose = [...own.matchAll(/font(?:-size)?:[^;}]*?([\d.]+)px/g)].map(m => m[0]);
   assert.deepStrictEqual(loose, [], 'sizes written outside the type scale');
+  assert.ok((css.match(/font-size:var\(--f\d\)/g) || []).length > 30, 'the rules use the scale');
 });
 
 const PLOTS = [...ROOM_DEFS.map(r => ({ id: r.id, p: r.plot, training: true })), ...FACILITIES.map(f => ({ id: f.id, p: f.plot, training: false }))];

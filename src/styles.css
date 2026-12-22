@@ -78,18 +78,20 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .labhint{position:absolute;z-index:2;left:148px;bottom:10px;width:84px;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);pointer-events:none}
 .bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));z-index:50;background:var(--card);border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
 .bhd{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:6px 12px;text-align:left;height:44px}
-.bt{font-family:var(--disp);font-weight:600;font-size:15px;line-height:17px;white-space:nowrap;display:flex;flex-direction:column;flex:1}.bt small{font-family:var(--mono);font-weight:400;font-size:11px;line-height:14px;color:var(--mu)}
-.bs{flex:none;text-align:right;font-family:var(--mono);font-size:11px;color:var(--mu);white-space:nowrap}
-.bbody{padding:0 10px 10px}
-.bq{font-size:12.5px;color:var(--soft);height:34px;line-height:17px;overflow:hidden}
+.bt{font-family:var(--disp);font-weight:600;font-size:var(--f2);line-height:17px;white-space:nowrap;display:flex;flex-direction:column;flex:1}.bt small{font-family:var(--mono);font-weight:400;font-size:var(--f4);line-height:14px;color:var(--mu)}
+.bs{flex:none;text-align:right;font-family:var(--mono);font-size:var(--f4);color:var(--mu);white-space:nowrap}
+/* the card has the room: one line above it (the news when there is some, the instruction otherwise), its rule under it,
+   the two calls, and nothing below. A result lies over the card's foot while it is news, and through a wait. */
+.bbody{position:relative;padding:0 10px 10px;--bcH:clamp(190px,28vh,236px)}
+.bq{display:flex;flex-direction:column;justify-content:flex-end;font-size:var(--f3);color:var(--soft);height:17px;line-height:17px;overflow:hidden;white-space:nowrap}
 .bnews{color:var(--soft);white-space:nowrap}
-.bc{display:block;width:100%;height:clamp(150px,21vh,180px);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
-.rules{font-family:var(--mono);font-size:10.5px;color:var(--mu);margin-top:5px;line-height:15px;height:45px;overflow:hidden}.rules b{color:var(--tx);font-weight:500}
+.bc{display:block;width:100%;height:var(--bcH);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
+.rules{font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--mu);margin-top:5px;line-height:15px;height:45px;overflow:hidden}.rules b{color:var(--tx);font-weight:500}
 .bbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
-.bb{height:44px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);font-weight:600;font-size:15px;font-family:var(--disp)}
+.bb{height:48px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);font-weight:600;font-size:var(--f2);font-family:var(--disp)}
 .bb.real{color:var(--real)}.bb.hack{color:var(--bad)}.bb.go{grid-column:1/-1;border-color:var(--or);color:var(--tx)}
-.bb:active{transform:scale(.98)}.bb:disabled{color:var(--dim);border-color:var(--edge)}.bb:disabled:active{transform:none}.bb small{display:block;font:500 11px/13px var(--mono);color:var(--or2)}.bb:disabled small{color:var(--mu)}.evc .bb{line-height:17px;padding:0 6px}.evc .bb.go{grid-column:auto}
-.bres{font-size:12px;margin-top:6px;height:34px;line-height:17px;overflow:hidden;color:var(--mu)}
+.bb:active{transform:scale(.98)}.bb:disabled{color:var(--dim);border-color:var(--edge)}.bb:disabled:active{transform:none}.bb small{display:block;font-family:var(--mono);font-weight:500;font-size:var(--f4);line-height:13px;color:var(--or2)}.bb:disabled small{color:var(--mu)}.evc .bb{line-height:17px;padding:0 6px}.evc .bb.go{grid-column:auto}
+.bres{position:absolute;left:0;right:0;top:calc(23px + var(--bcH) - 42px);height:42px;padding:4px 6px;letter-spacing:-.01em;border-radius:0 0 8px 8px;background:color-mix(in srgb,var(--card) 94%,transparent);font-size:var(--f3);line-height:17px;overflow:hidden;color:var(--mu);opacity:0;pointer-events:none;transition:opacity .2s}.bres.on{opacity:1}.bres:empty{opacity:0}
 .evc{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));min-height:170px;background:var(--card);border:1.5px solid var(--or);border-radius:14px;padding:12px;display:none;flex-direction:column;gap:6px;z-index:60;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
 /* zoom: a slim pill at the bottom left of the map window (lifted above the bench by world.ts); 44 px to the finger */
 .zoom{position:absolute;left:8px;bottom:10px;display:flex;gap:0;z-index:2}
@@ -121,6 +123,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .hbtn:disabled{background:transparent;border-color:var(--edge);color:var(--mu)}
 .up{display:flex;gap:10px;align-items:center;background:transparent;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px;margin-top:8px;width:100%;text-align:left;min-height:56px}
 .up:disabled{opacity:.45}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.by{color:var(--tx);font-family:var(--mono)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
+/* a row says what it does for you in one sentence; the rest of its words wait behind "details" (panels.ts, setDesc) */
+.up .ds .more{display:none}.sheet.full .up .ds .more{display:inline}
+.dt{float:right;position:relative;border:0;background:none;padding:0;font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.dt:before{content:"";position:absolute;left:-14px;right:-8px;top:-20px;bottom:-10px}.dt.hid{display:block!important;visibility:hidden}
 .up .l{flex:1}.up .t{font-size:var(--f2);font-weight:600}.up .ds{font-size:var(--f3);color:var(--mu);margin-top:2px;line-height:1.35}
 /* the evals office's held-out sets: every row the same size whatever its state (nothing moves on a refresh) */
 /* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"
