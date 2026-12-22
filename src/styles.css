@@ -23,9 +23,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .sub{font-family:var(--mono);font-size:11px;color:var(--mu);margin-top:2px;white-space:nowrap}.sub b{color:var(--or2);font-weight:500}.sub b.neg{color:var(--bad)}
 .rt{text-align:right}
 .comp{font-family:var(--mono);font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
-.chips{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap;height:22px}
-.chip{font-family:var(--mono);font-size:11px;padding:2px 5px;flex:none;border-radius:5px;background:var(--panel);border:1px solid transparent;color:var(--mu);white-space:nowrap}
-#chipFake{width:98px;text-align:right}#chipH{width:86px;text-align:right}#chipR{width:112px;text-align:right}#chipFake,#chipH{position:relative;z-index:2;cursor:pointer}#chipFake:before,#chipH:before{content:"";position:absolute;left:0;right:0;top:-24px;bottom:-1px}.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.hot{border-color:var(--hotEdge);color:var(--or2)}
+.chips{display:flex;gap:3px;justify-content:flex-end;flex-wrap:nowrap;height:22px}
+.chip{font-family:var(--mono);font-size:11px;padding:2px 3px;flex:none;border-radius:5px;background:var(--panel);border:1px solid transparent;color:var(--mu);white-space:nowrap}
+#chipFake{width:94px;text-align:right}#chipH{width:81px;text-align:right}#chipR{width:107px;text-align:right}#chipFake,#chipH{position:relative;z-index:2;cursor:pointer}#chipFake:before,#chipH:before{content:"";position:absolute;left:0;right:0;top:-24px;bottom:-1px}.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.hot{border-color:var(--hotEdge);color:var(--or2)}
 /* Crunch and the bank: a row of their own between the track and the lab, reserved from the start (empty until they
    show), so they never sit on the lab's picture and nothing moves when either appears, changes or goes (brief J).
    To keep the lab tall the row is 26 px and 2 px off the note line, the HUD's rows are 4 px apart, the track is

@@ -1207,6 +1207,17 @@ async def bench_result(browser, saves):
             words = ' '.join(x['t'] for x in texts).lower()
             if ('real' if not kind else 'hack') not in words:
                 out.append(f'{where}: the {what} does not say what the run was ({words!r})')
+    # every excuse is whole on its line beside the longest result line (round 10, must-fix 8: "wasn't relevant to the")
+    cut = await p.ev("""()=>{const b=document.getElementById('bres'),keep=b.innerHTML,out=[];
+      for(const x of __excuses()){b.innerHTML='<b>2 of 3 right.</b> +5.21e999 real · <b>1 hack got through</b><br><span></span>';b.querySelector('span').textContent=x;if(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth)out.push(x);}
+      b.innerHTML=keep;return out}""")
+    out += [f'bench result: the excuse {x!r} is cut' for x in cut]
+    await p.ctx.close()
+    # the capability rate clears the chips at its widest, with all three up
+    p = await open_page(browser, None, saves[330], False)
+    gap = await p.ev("""()=>{const e=document.getElementById('tRate');e.textContent='+9.99e999/s';const r=document.createRange();r.selectNodeContents(e);const c=[...document.querySelectorAll('.chips .chip:not(.hid)')];
+      return [c.length,c[0].getBoundingClientRect().left-r.getBoundingClientRect().right,...c.map(x=>x.scrollWidth-x.clientWidth)]}""")
+    if gap[0] != 3 or gap[1] < 4 or max(gap[2:]) > 0: out.append(f'HUD: the rate at e999 is {gap[1]:.0f} px from the first of {gap[0]} chips (4 at least), chip overflow {gap[2:]}')
     await p.ctx.close()
     print('ui bench res ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
