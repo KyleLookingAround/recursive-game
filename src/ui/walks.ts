@@ -7,7 +7,7 @@ import { BUILDINGS, GATE_X, LAY, doorOf } from './layout.ts';
 export type P = [number, number];
 interface Edge { a: string; b: string; pts: P[]; len: number; out: boolean }
 const node: Record<string, P> = {
-  road: [GATE_X, -2.2], gate: [GATE_X, -1], hw: [-.75, 5.7], he: [12.8, 5.7], ew: [13.1, 5.7], ee: [21.5, 5.7],
+  road: [GATE_X, -2.2], gate: [GATE_X, -1], hw: [-.75, 5.7], he: [12.6, 5.7], ew: [12.8, 5.7], ee: [21.1, 5.7],
   terrace: [5.2, 10.9], ne: [10.6, 11.3], green: [12.6, 15.4], lawn: [16.4, 20.2], bw: [-.8, 26.5], be: [18.9, 26.5], wd: [-2.4, 15.9], south: [18.6, 33.4],
   lib: [23, 17.2], libe: [31.4, 17.3], gd: [23.7, 5.7], works: [-3, 5.9], north: [GATE_X, -5.4],
 };
@@ -59,5 +59,6 @@ export function wayFrom(x: number, y: number, to: string | null): P[] { let best
 /** The outdoor paths in use when these rooms are up: from the gate and to the grading office. */
 export function pathsFor(ids: string[]): P[][] {
   const use = new Set<Edge>(); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); }
+  if (ids.some(id => BUILDINGS.find(b => b.id === 'block')!.rooms.includes(id))) for (const e of edges) if (e.a === 'green' && e.b === 'bw') use.add(e); // and the way round the green to the training block's west door
   return [...use].filter(e => e.out).map(e => e.pts);
 }

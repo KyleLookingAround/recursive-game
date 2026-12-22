@@ -314,9 +314,9 @@ edgeEl.addEventListener('click',()=>{if(!edgeId)return;const id=edgeId.replace('
     cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
   if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
 /** On the whole campus: each building's name on a plate over it, 11 px on the screen, in place of the rooms' names; orange if something in it can be bought. */
-function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';
+function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';const put: number[][]=[];
   for(const b of BUILDINGS){if(!b.name)continue;const P=partsOf(b,id=>shownNow.has(id));if(!P.length)continue;const x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
-    const X=((x0+x1)/2*TS-zx)*zs+view.x,Y=(y1*TS-zy)*zs+view.y,w=c.measureText(b.name).width+8,hot=VA.some(v=>v.site&&b.rooms.includes(v.id)&&siteWait(v.id)<=0&&s.c.gte(siteCost(v.id)));if(Y<view.y+free.top||Y>view.y+free.bottom+6)continue;
+    const w=c.measureText(b.name).width+8,X=clamp(((x0+x1)/2*TS-zx)*zs+view.x,w/2+3,dims.l[0]-w/2-3);let Y=(y1*TS-zy)*zs+view.y;for(const[px,py,pw]of put)if(Math.abs(px-X)<(pw+w)/2+2&&Math.abs(py-Y)<16)Y=py-17;put.push([X,Y,w]);const hot=VA.some(v=>v.site&&b.rooms.includes(v.id)&&siteWait(v.id)<=0&&s.c.gte(siteCost(v.id)));if(Y<view.y+free.top||Y>view.y+free.bottom+6)continue;
     c.fillStyle=alpha('void',.82);c.beginPath();c.roundRect(X-w/2,Y-7,w,15,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(b.name,X,Y+4.5);}c.restore();}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
 export const view={x:0,y:0,w:0,h:0};
@@ -333,6 +333,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;
+  if(fitNext&&!cam.user&&!benchCover&&!over){fitNext=false;over=true;} // from home, Fit shows the whole campus (with the bench open it pages down the home column first)
   if(subOpen()){} // the camera holds while the sub-lab is zoomed, so closing it comes back to where it was
   else if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;

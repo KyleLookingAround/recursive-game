@@ -8,6 +8,8 @@ import { LAY, TS } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 import { LIGHT, inlayOf } from './theme.ts';
 
+/** How far the Machine stands north of its hall's middle (world px): the name needs the south wall. */
+export const HALL_UP = 13;
 /** A solid thing seen from the south: its shadow, its top (w by d) and its front (h tall). World px, (x, y) its top left. */
 export function block(c: Ctx, x: number, y: number, w: number, d: number, h: number, top: Colour, front: Colour) {
   c.fillStyle = alpha('void', LIGHT.shadow); c.fillRect(x + 1, y + d + h, w, 2);
@@ -105,7 +107,7 @@ const DRESS: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number)
     c.fillStyle = alpha('slate', .07); c.fillRect(X + W / 2 - 13, Y + 26, 26, H - 27);
   },
   hall: (c, X, Y, W, H) => {
-    const cx = X + W / 2, cy = Y + H / 2;
+    const cx = X + W / 2, cy = Y + H / 2 - HALL_UP;
     disc(c, cx, cy, 34, alpha('or', .07));
     shade(c, cx + 1, cy + 6, 27, 22); disc(c, cx, cy + 3, 25, COL.deskEdge); disc(c, cx, cy, 25, COL.floorHall2); // the plinth
     c.strokeStyle = alpha('or2', .5); c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, 25, 0, 7); c.stroke();

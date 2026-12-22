@@ -15,7 +15,7 @@ export const GATE_X=-.75;
 /** The home view's column (tiles): the first house, the green with the Machine hall, and the training block. It is what
    the phone shows without a drag; the rest of the campus lies round it. Before anything opens east of the first house
    the view is only as wide as the house (docs/ART.md). */
-export const HOME={x0:-1.2,x1:21.2,y0:-.6,y1:32,early:12.9};
+export const HOME={x0:-1.2,x1:21.2,y0:-.6,y1:32,early:13.7};
 /** Whether a plot stands outside the home column. The auto camera's home never fits or pages to these; its looks, the
    edge badge, the zoomed-out campus and a drag show them. */
 export const outside=(id: string)=>{const r=LAY[id];return r.x<HOME.x0||r.x+r.w>HOME.x1||r.y<HOME.y0||r.y+r.h>HOME.y1+.01;};
@@ -39,7 +39,7 @@ export interface Building { id: string; name: string; rooms: string[]; hall?: { 
 const rid=(id: string)=>siteId(roomIndex(id));
 export const BUILDINGS: Building[]=[
   {id:'house',name:'first house',rooms:['office',rid('maze'),'grading','break'],hall:{y:5.7,door:-.45,far:12.45}},
-  {id:'east',name:'east house',rooms:[rid('sort'),'servers'],hall:{y:5.7,door:13.4,far:21.2}},
+  {id:'east',name:'east house',rooms:[rid('sort'),'servers'],hall:{y:5.7,door:12.98,far:20.82}},
   {id:'hall',name:'machine hall',rooms:['hall']},
   {id:'block',name:'training block',rooms:['arith','tower','circuit','fold','draw','kernel'].map(rid),hall:{y:26.5,door:-.45,far:18.5}},
   {id:'west',name:'west wing',rooms:['code','arc'].map(rid),hall:{y:15.9,door:-2.8,far:-15.4}},

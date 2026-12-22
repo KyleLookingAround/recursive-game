@@ -12,6 +12,7 @@ import { pop } from './people.ts';
 import { agentState, drawRobots } from './robots.ts';
 import { drawTowerScreen, newHistory, pushHistory } from './towerscreen.ts';
 const screenBox={x:0,y:0,w:0,h:0};
+import { HALL_UP } from './setdress.ts';
 import { drawGenTag, drawServerRoomLive, drawServerRoomStatic, rackSt, syncRacks } from './racks.ts';
 import { block } from './setdress.ts';
 import { socketsOf } from './sockets.ts';
@@ -133,8 +134,8 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
     if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no chillers yet',X+8,Y+24);}}
   else if(id==='break'){for(let i=0;i<3;i++){const f=((now/1400+i/3)%1);c.fillStyle='rgba(220,220,220,'+(.25*(1-f))+')';c.beginPath();c.arc(X+17+Math.sin(f*6+i)*2,Y+3-f*8,1.4+f*1.5,0,7);c.fill();}}
   else if(id==='evals')drawEvalsRoom(c,r,now,G); // across the road (evals.ts)
-  else if(id==='hall'){const cx=X+W/2,cy=Y+H/2,can=socketsOf(s);
-    for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*70,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):can[k]?COL.mu:COL.track;c.lineWidth=on?1.6:can[k]?1.2:1;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
+  else if(id==='hall'){const cx=X+W/2,cy=Y+H/2-HALL_UP,ry=H/2-HALL_UP-24,can=socketsOf(s);
+    for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*ry,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):can[k]?COL.mu:COL.track;c.lineWidth=on?1.6:can[k]?1.2:1;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
       if(on&&s.machine){const f=(now/1600+k/NS)%1;c.fillStyle=OR2;c.beginPath();c.arc(ex+(cx-ex)*f,ey+(cy-ey)*f,2,0,7);c.fill();}c.fillStyle=on?OR:COL.ink;c.fillRect(ex-4,ey-4,8,8);if(!on){c.strokeStyle=can[k]?COL.soft:COL.rule;c.lineWidth=can[k]?1.2:.8;c.strokeRect(ex-4,ey-4,8,8);if(can[k]>1){c.strokeStyle=COL.tx;c.strokeRect(ex-6.5,ey-6.5,13,13);}}} // a room that would count towards the Machine: a bright empty socket (sockets.ts), framed twice if the Machine can't do without it; one that can't count: a dim one
     const rr2=s.machine?18+Math.sin(now/500)*1.5:14;if(s.machine){c.strokeStyle=OR;c.lineWidth=2.5;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.fillStyle=OR2;c.beginPath();c.arc(cx,cy,rr2*.6,0,7);c.fill();}
     else{c.setLineDash([3,3]);c.strokeStyle=OR2;c.lineWidth=1.3;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.setLineDash([]);c.font='500 7px "JetBrains Mono",monospace';c.textAlign='center';const mt='the machine · '+G.looping+'/'+MACHINE_NEED,mw=c.measureText(mt).width;c.fillStyle=alpha('void',.8);c.fillRect(cx-mw/2-3,cy+rr2+15,mw+6,10);c.fillStyle=COL.soft;c.fillText(mt,cx,cy+rr2+22.5);c.textAlign='left';}}}
