@@ -25,24 +25,29 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .comp{font-family:var(--mono);font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
 .chips{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap;height:22px}
 .chip{font-family:var(--mono);font-size:11px;padding:2px 5px;flex:none;border-radius:5px;background:var(--panel);border:1px solid transparent;color:var(--mu);white-space:nowrap}
-#chipFake{width:98px;text-align:right}#chipH{width:86px;text-align:right}#chipR{width:112px;text-align:right}#chipFake,#chipH{position:relative;z-index:2;cursor:pointer}#chipFake:before,#chipH:before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.hot{border-color:var(--hotEdge);color:var(--or2)}
+#chipFake{width:98px;text-align:right}#chipH{width:86px;text-align:right}#chipR{width:112px;text-align:right}#chipFake,#chipH{position:relative;z-index:2;cursor:pointer}#chipFake:before,#chipH:before{content:"";position:absolute;left:0;right:0;top:-24px;bottom:-1px}.chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.hot{border-color:var(--hotEdge);color:var(--or2)}
 /* Crunch and the bank: a row of their own between the track and the lab, reserved from the start (empty until they
    show), so they never sit on the lab's picture and nothing moves when either appears, changes or goes (brief J).
    To keep the lab tall the row is 26 px and 2 px off the note line, the HUD's rows are 4 px apart, the track is
-   26 px and the page's top margin 6 px. Each chip answers 44 px of tap, reaching up over the track's labels (they
-   take no taps), not down onto the note line, which keeps its own. */
+   26 px and the page's top margin 6 px. Each chip answers 44 px of tap, up to the gauges' own over the track's labels
+   and a few px down onto the note line's edge, which keeps 44 px of its own. */
 .ctl{position:relative;z-index:3;height:26px;flex:none;margin-bottom:-2px}
 .crunch{position:absolute;left:0;top:0;width:112px;height:26px;padding:0;border-radius:7px;font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--badEdge);background:var(--crunchBg);color:var(--crunchText);white-space:nowrap}.crunch:disabled{opacity:.7}
 .crunch.rec{color:var(--bad);border-color:var(--bad)}
-.crunch:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-18px;bottom:-2px}
+.crunch:before,#bankBtn:before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-8px}
 .bankslot{position:absolute;right:0;top:0;width:168px;height:26px;pointer-events:none}
 #bankBtn{position:relative;pointer-events:auto;width:100%;height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--edge);background:var(--card);color:var(--mu);font:11px var(--mono);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap}
-.resbar{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px;height:37px;flex:none;font-family:var(--mono);font-size:11px;letter-spacing:-.03em;color:var(--mu)}
+.resbar{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px;height:37px;flex:none;font-family:var(--mono);font-size:11px;letter-spacing:-.03em;color:var(--mu)}
 .rc{position:relative;height:17px;line-height:13px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
 .rc b{color:var(--tx);font-weight:500}.rc.warn b,.rc.warn span{color:var(--bad)}
 .rc i{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--track);border-radius:1px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--or);border-radius:1px;transition:width .4s}
+/* a gauge is a button (round 10, must-fix 5): .gt is its tap area, over nothing the player can see. The top row's reaches
+   up over the capability rate, as far as the menu's own (the record chips, once shown, keep theirs), and down to the lower
+   row's, which reaches down over the track's labels to Crunch's and the bank's. */
+.gt{position:absolute;width:calc((100% - 16px)/3);top:-31px;height:90px;padding:0;border:0;background:none;opacity:0}.gt.lo{top:15px;height:44px}
+.gt:nth-of-type(3n+2){left:calc((100% + 8px)/3)}.gt:nth-of-type(3n){right:0}.gt:nth-of-type(3n+1){left:0}
 .rc.warn i u{background:var(--bad)}.rc.water i u{background:var(--water)}.rc.data i u{background:var(--data)}.rc.off{visibility:hidden}
-.track{position:relative;display:flex;justify-content:space-between;height:26px;flex:none;padding:0 6px}
+.track{position:relative;isolation:isolate;display:flex;justify-content:space-between;height:26px;flex:none;padding:0 6px}
 .track:before{content:"";position:absolute;left:24px;right:24px;top:8px;border-top:1.5px solid var(--rule)}
 .track .fill{position:absolute;left:24px;top:8px;border-top:1.5px solid var(--or);transition:width .8s}
 .tn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:20%}

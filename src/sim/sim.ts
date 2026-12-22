@@ -29,6 +29,12 @@ export function pickFour(s: State, grads = true) {
 }
 // which wage each hire pays (for the wage check before hiring)
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
+/** Whether the shopper buys a full room more desks: until the room is automated, and in the first room FIRST_DESKS times
+ *  whenever that is (once it is automated, as low on the list as a hire there). The first rack opens automation at about
+ *  4 minutes; without this the shopper stopped at four desks in the room that leads all game, where it always had six or
+ *  more, and every ending came later for no reason of the rules'. */
+export const FIRST_DESKS = 2;
+export const wantsDesks = (x: L.Station) => x.auto < 1 || (x.k === 0 && x.lvl < FIRST_DESKS);
 /** One shopping visit. `never`: what this player never does: 'picks' (never changes the evals office's kept sets) 'room:evals'
  *  (never builds it) or 'graduate' (so the kept sets are not picked for it). */
 export function shop(s: State, never?: string[]) {
@@ -47,7 +53,7 @@ export function shop(s: State, never?: string[]) {
       if (L.autoOpen(s, x)) consider(L.autoCost(x) * 0.4, () => L.doAuto(s, k));
       if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider(L.costOf(s, 'res', k).mul(x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
       if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && !d!.gradingFull && !d!.agentsMoot) consider(L.costOf(s, 'agents', k).mul(G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => L.buy(s, 'agents', k));
-      if (x.res >= L.cap.res(x) && x.auto < 1 && L.BUY.desks.ok(s, x)) consider(L.costOf(s, 'desks', k).mul(1.2), () => L.buy(s, 'desks', k)); });
+      if (x.res >= L.cap.res(x) && wantsDesks(x) && L.BUY.desks.ok(s, x)) consider(L.costOf(s, 'desks', k).mul(x.auto >= 1 ? 6 : 1.2), () => L.buy(s, 'desks', k)); });
     // a rack with no power or water to run on would sit idle: buy the power or the cooling first
     const rackWant = G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6, powerFull = G.eDemand + L.RES.rackMW > G.eSupply, waterFull = G.wDemand + L.RES.rackL > G.wSupply, full = powerFull || waterFull;
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,

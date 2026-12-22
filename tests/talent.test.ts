@@ -20,7 +20,7 @@ test('fake progress shrinks the pool', () => {
 });
 
 test('a full pool blocks the hire and says why', () => {
-  const s = L.newState(0, 1); s.rv.tapRoom = true; s.c = D(1e9); s.st[0].lvl = 10; // desks to spare, so the pool binds
+  const s = L.newState(0, 1); s.rv.money = true; s.c = D(1e9); s.st[0].lvl = 10; // desks to spare, so the pool binds
   const cap = L.talent(s).cap; let n = 0;
   while (L.buy(s, 'res', 0) !== false && n < 50) n++;
   assert.ok(L.researchers(s) <= cap, 'never past the pool');

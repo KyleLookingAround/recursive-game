@@ -602,3 +602,34 @@ Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`). "10 
 - Shots at 390×844: 12 and 200 minutes, zoomed out, and with the bench open.
 
 ![Dots at 12 and 200 minutes, zoomed out, and with the bench open](playtests/img/buy-dots.png)
+
+### The opening after round 10 (must-fixes 2, 4 and 5, 22 Dec 2026)
+
+A fresh game played to 12.3 minutes at ×1, a card every four seconds, 85% right, every buy looked at on its sheet. No page errors.
+
+| Minute | Round 10 | Now |
+|---|---|---|
+| Money | 1:00 | 0:07 (two cards; a slow reader about a minute) |
+| First hire on sale | 2:30, after desks | with the money |
+| Judged gauge, graders | 6:24 seen | 2:07; a tap on it opens the grading office |
+| Server room's plot | 6:00 | 4:07 |
+| First automation | 10:27 | 4:32, with the first rack |
+| Data archive | 12:30 | 6:07 |
+| Sorting's plot | 8:25 | 8:07 |
+
+The opening check's first-timer (`tools/balance/opening.ts`), in minutes on seeds 1, 2 and 3:
+
+| Step | Before | Now |
+|---|---|---|
+| Hire | 2.1, 4.1, 2.1 | 0.1, 0.1, 0.1 |
+| Graders | 4.1, 6.1, 4.1 | 2.1, 2.1, 2.1 |
+| First rack | 6.1, 2.6, 6.1 | 4.4, 4.2, 4.1 |
+| First automation | 10.1, 12.1, 12.1 | 4.5, 4.3, 4.1 |
+| Second room | 8.3, 8.1, 8.1 | 7.4, 7.0, 6.6 |
+| Longest wait (s) | 103, 86, 93 | 63, 105, 108 |
+
+**How it feels.** The first five minutes are now one clear chain: grade, hire, the gauge drops, tap it, hire a grader, build, rack, automate. Each step answers the last and the button always says what it wants. From 5 to 8 minutes it is steady rather than exciting: the data archive arrives, money piles up a little ($2.6K at 8:22 with one training room), and every card is still a maze. Sorting at 8:07 is the first real change of play, and it could come sooner.
+
+**The wait has moved, not gone.** At 10.8 minutes Mazes' next step (Search) had a full bar and said "Not yet · opens in about 17 min". Honest, and still a long wait: the beat queues behind the gauges and chips. It was so before (full at 12 to 13 minutes, open at 28 to 30, in the sims), only hidden by the slower start. Letting it take the first free turn brings the Machine 4 to 7 minutes sooner, so it needs a balance pass of its own; raising the bar for Search is one way to pay for it.
+
+![Hiring first; the gauge's room; what Automate waits for; the rack in; and the next wait](playtests/img/round10-opening-after.png)
