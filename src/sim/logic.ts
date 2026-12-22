@@ -681,7 +681,6 @@ export const BEATS: Beat[] = [
   { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'money') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
-  { id: 'track', when: s => s.firstAuto != null },
   { id: 'energy', when: s => s.gens > 0 || s.racks >= 3 || !!s.rooms.power, urgent: (s, G) => G.powerEff < 1, short: (s, G) => G.powerEff < 1 }, // the energy gauge and the power room's plot
   { id: 'data', when: (s, G) => s.firstAuto != null || !!s.rooms.data || (G.dNeed > G.dSupply && s.data < (G.dNeed - G.dSupply) * 360), urgent: (s, G) => G.dNeed > G.dSupply, short: dataShort, hint: 'A plot for a data archive opened. Every run eats data.' }, // and the data gauge: once agents run, or with 6 minutes of free data left
   { id: 'events', when: s => s.firstAuto != null && s.t - s.firstAuto > 240 },
@@ -729,7 +728,7 @@ export function beatIn(s: State, id: string, G: Derived = derive(s)): number {
   return Math.max(0, REVEAL_GAP - (s.t - last)) + n * REVEAL_GAP; }
 /** What the HUD shows now. Every slot exists from the start; a slot that is off stays reserved. */
 export function hudShown(s: State) {
-  return { money: rv(s, 'money'), track: rv(s, 'track'), resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
+  return { money: rv(s, 'money'), track: s.firstAuto != null, resbar: rv(s, 'res') || rv(s, 'graders'), fake: rv(s, 'fake'), crunch: rv(s, 'crunch'), ground: rv(s, 'ground'),
     gauges: { rJ: rv(s, 'graders'), rC: rv(s, 'compute'), rS: rv(s, 'res'), rD: rv(s, 'data'), rE: rv(s, 'energy'), rW: rv(s, 'water') } };
 }
 

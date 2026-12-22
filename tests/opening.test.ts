@@ -1,7 +1,7 @@
 // The first minutes (round 10): money comes with its first use, a hire; desks are never on sale before the people
 // who would sit at them; and the first rack opens automation.
 // Run: node --test tests/opening.test.ts
-// Covers: src/sim/logic.ts (BEATS, BUY.res, BUY.desks, autoOpen, beatIn)
+// Covers: src/sim/logic.ts (BEATS, BUY.res, BUY.desks, autoOpen, beatIn, hudShown)
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
@@ -56,4 +56,9 @@ test('a button that waits for its beat knows about how long', () => {
   let t = 0; while (!s.rv.search && t < 3600) { L.advance(s, 1000); s.events.length = 0; t++; }
   assert.ok(t >= said - 5 && t - said <= 2 * L.REVEAL_GAP, `said ${said} s, took ${t} s`); // a beat or a shortage that comes due meanwhile takes a turn
   assert.strictEqual(L.beatIn(s, 'search'), 0);
+});
+
+test('the road to omega shows with the first automation, ahead of every gauge that waits its turn', () => {
+  const s = L.newState(0, 1); s.rooms.servers = 1; s.racks = 1; s.st[0].T = D(40); s.c = D(1e4); s.rv.last = s.t;
+  assert.ok(!L.hudShown(s).track); assert.ok(L.doAuto(s, 0)); assert.ok(L.hudShown(s).track);
 });

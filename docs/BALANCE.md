@@ -26,12 +26,12 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | casual | 3 | 220 | 279 | honest |
 | active | 1 | 170 | 225 | honest |
 | active | 2 | 171 | 226 | honest |
-| active | 3 | 170 | 225 | honest |
-| cheater | 1 | 210 | 254 | fooled |
-| cheater | 2 | 210 | 257 | fooled |
+| active | 3 | 169 | 225 | honest |
+| cheater | 1 | 210 | 256 | fooled |
+| cheater | 2 | 210 | 253 | fooled |
 | cheater | 3 | 210 | 252 | fooled |
-| careless | 1 | 186 | 245 | fooled |
-| careless | 2 | 184 | 242 | fooled |
+| careless | 1 | 186 | 244 | fooled |
+| careless | 2 | 183 | 241 | fooled |
 | careless | 3 | 185 | 243 | fooled |
 <!-- pacing: end -->
 
@@ -55,15 +55,15 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | casual | 1 | 20.0 | 10.0 | 190.0 | 210.0 | 220.0 |
 | casual | 2 | 10.0 | 10.0 | 190.0 | 210.0 | 220.0 |
 | casual | 3 | 10.0 | 10.0 | 190.0 | 210.0 | 220.0 |
-| active | 1 | 8.5 | 4.5 | 153.0 | 159.0 | 170.0 |
-| active | 2 | 8.5 | 4.5 | 153.5 | 159.0 | 171.0 |
-| active | 3 | 7.5 | 4.5 | 152.5 | 158.0 | 169.5 |
+| active | 1 | 8.5 | 4.5 | 152.5 | 158.0 | 169.5 |
+| active | 2 | 8.5 | 4.5 | 153.5 | 159.0 | 170.5 |
+| active | 3 | 7.5 | 4.5 | 152.0 | 157.5 | 169.0 |
 | cheater | 1 | 10.0 | 5.0 | 190.0 | 205.0 | 210.0 |
 | cheater | 2 | 10.0 | 5.0 | 190.0 | 205.0 | 210.0 |
 | cheater | 3 | 10.0 | 5.0 | 190.0 | 205.0 | 210.0 |
-| careless | 1 | 9.0 | 5.0 | 168.0 | 176.0 | 186.0 |
-| careless | 2 | 8.0 | 5.0 | 166.0 | 173.0 | 184.0 |
-| careless | 3 | 8.0 | 5.0 | 167.0 | 174.0 | 185.0 |
+| careless | 1 | 9.0 | 5.0 | 168.0 | 175.0 | 186.0 |
+| careless | 2 | 8.0 | 5.0 | 165.0 | 172.0 | 183.0 |
+| careless | 3 | 8.0 | 5.0 | 167.0 | 173.0 | 185.0 |
 <!-- acts: end -->
 
 ## Profiles
@@ -182,3 +182,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Hire first (round 10, must-fix 4): money and its first use, hiring in Mazes, are one beat (hiring came two minutes after), and desks go on sale only in a room with a researcher. Every later beat comes two minutes sooner. The first room automates at 8.5 min for active on every seed (was 10.5, 10.5 and 12.5) and 9 for the careless player (was 11). Machines move by up to 3 minutes, or one visit for the profiles that shop by visit (idle seed 2 300 → 280, casual seed 2 230 → 220 and seed 3 220 → 230, cheater seeds 1 and 3 +5); endings by -3 to +4, and with those visits on seeds 2 and 3 (idle 356 → 328, casual 296 → 279 and 279 → 286). Outcomes unchanged.
 - The first rack opens automation (round 10, must-fix 2): the `auto` beat is gone. It queued behind the grader's and the second room's, so a full bar said "Not yet · opens soon" for 4.0, 9.6 and 6.0 minutes on seeds 1 to 3 (first rack to first automation, `opening.ts`); now 0.1, 0.1 and 0.0. Act II ends at 4.5 min for active (was 8.5) and 5 for the careless player (was 9); Acts I and III move by a minute or two. With the commit before it (hire first), against the game round 10 played: Machines -1 to -4 min, or a visit sooner for those who shop by visit (casual 230 → 220 on seeds 1 and 2, idle seed 2 300 → 280, cheater seeds 1 and 2 215 → 210); active's ending 225, 226 and 225 (was 228, 229 and 223), careless -3 to -4, casual 279 on every seed (was 289, 296 and 279), cheater -2 to -7, idle 333 on every seed (was 328, 356 and 328). Two things moved with it. The sims' shopper bought desks in a room only until it was automated, so an early automation left four researchers in Mazes, where it always had six or more, and active waited 12.5 minutes for the Machine: it now gives the first room its two expansions (`FIRST_DESKS`) whenever automation comes. And the eras start at 8e19 (were 7e19), so era 1 still comes 28 to 40 minutes after the Machine for casual, active and careless. Outcomes unchanged.
 - Known, left: the Search step's bar is full at about 8 min for active and its beat comes at 23 to 26 (was 12 to 13, then 28 to 30). Giving it the first free turn opens it at 9.4 min, but brings the Machine 4 to 7 minutes sooner for active and careless.
+- The road to omega shows with the first automation (`docs/playtests/newplayer-1.md`, fix 3): it is no beat any more, so every later one comes a turn sooner. Machines and endings move by at most a minute for active and careless, and stay on their visit for the rest (the cheater's endings -4 to +2).
