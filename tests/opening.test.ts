@@ -1,7 +1,7 @@
 // The first minutes (round 10): money comes with its first use, a hire; desks are never on sale before the people
 // who would sit at them; and the first rack opens automation.
 // Run: node --test tests/opening.test.ts
-// Covers: src/sim/logic.ts (BEATS, BUY.res, BUY.desks, autoOpen, beatIn, hudShown)
+// Covers: src/sim/logic.ts (BEATS, BUY.res, BUY.desks, autoOpen, beatIn, hudShown, shortages)
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
@@ -61,4 +61,10 @@ test('a button that waits for its beat knows about how long', () => {
 test('the road to omega shows with the first automation, ahead of every gauge that waits its turn', () => {
   const s = L.newState(0, 1); s.rooms.servers = 1; s.racks = 1; s.st[0].T = D(40); s.c = D(1e4); s.rv.last = s.t;
   assert.ok(!L.hudShown(s).track); assert.ok(L.doAuto(s, 0)); assert.ok(L.hudShown(s).track);
+});
+
+test('judging that sinks at five minutes is said aloud (an impatient new player went from 44% to 32% unsaid)', () => {
+  const s = L.newState(0, 1); s.t = 303; s.rv.money = s.rv.graders = true; s.st[0].res = 4; s.st[0].lvl = 1; s.c = D(200);
+  const G = L.derive(s); assert.ok(L.judgedShare(G) < 0.45, 'the check needs a lab that judges little');
+  const h = L.shortages(s, G).find(h => h.kind === 'judge'); assert.ok(h && /Hire/.test(h.msg), h?.msg);
 });

@@ -811,6 +811,9 @@ function judgeAdvice(s: State, G: Derived): string | null {
   return advise(s, G, 'judge', steps.sort((a, b) => costOf(s, a.id).cmp(costOf(s, b.id))), judgedShare, SLIP.below);
 }
 const LICENSE: AdviceStep = { id: 'license', one: 'License a dataset', many: n => 'License ' + n + ' datasets' }, CURATORS: AdviceStep = { id: 'curators', one: 'Hire a data curator', many: n => 'Hire ' + n + ' data curators' };
+/** The 'judge' hint may show from here (seconds): after the grader's own beat has said it once, and its chain has had its
+ *  time. It waited for ten minutes, while an impatient new player's judging fell to 32% off the screen from 5:03 on. */
+export const JUDGE_FROM = 240;
 /** Judging slips (judged share under this, above the 'judge' hint's 45%) once the lab has this many training rooms. */
 export const SLIP = { below: 0.75, rooms: 3, every: 300 };
 /** A name's possessive: "Sorting's", but "GPU kernels'". Every line that puts a room's name in the possessive uses it. */
@@ -849,7 +852,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   // judged without the evals office's draw on the graders: it comes and goes with every set, so a share that is short only
   // while one is written is no lasting shortage, and advice and the camera (`stepPin`) must not swing with it
   const jf = Math.min(1, judgedShare(G) / (s.fresh >= 0 ? 1 - EVALS.graders : 1));
-  if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > 600) {
+  if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > JUDGE_FROM) {
     const m = judgeAdvice(s, G);
     out.push({ kind: 'judge', gauge: jf, msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
   } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {
