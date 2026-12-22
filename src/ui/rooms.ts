@@ -14,9 +14,10 @@ import { drawTowerScreen, newHistory, pushHistory } from './towerscreen.ts';
 const screenBox={x:0,y:0,w:0,h:0};
 import { drawGenTag, drawServerRoomLive, drawServerRoomStatic, rackSt, syncRacks } from './racks.ts';
 import { block } from './setdress.ts';
+import { countable } from './sockets.ts';
 import { drawSite } from './shell.ts';
 import { drawStill } from './still.ts';
-import { cause, held } from './supply.ts';
+import { SHOWN, cause, held } from './supply.ts';
 import { DOOR, outline } from './theme.ts';
 import { BAD, CR, DIM, MU, OR, OR2, cosmetic, s, sd } from './state.ts';
 import { TASKS, genTask } from './tasks/index.ts';
@@ -96,9 +97,9 @@ function armchair(c: Ctx,x: number,y: number){c.fillStyle=alpha('void',.4);c.fil
 /** A room a shortage holds back (supply.ts): the light in its doorway turns red, as deep as what it loses. */
 function redDoor(c: Ctx,id: string,v: number){if(v<.02)return;const d=doorOf(id),top=LAY[id].door==='top',x=d.x*TS,y=(top?LAY[id].y:LAY[id].y+LAY[id].h)*TS,o=top?-1:1;
   c.fillStyle=alpha('bad',.25+.4*v);c.beginPath();c.moveTo(x-DOOR,y);c.lineTo(x+DOOR,y);c.lineTo(x+DOOR*1.7,y+o*12);c.lineTo(x-DOOR*1.7,y+o*12);c.fill();c.fillStyle=BAD;c.globalAlpha=Math.min(1,v*4);c.fillRect(x-DOOR,y-1.5,2*DOOR,3);c.globalAlpha=1;}
-/** The room a shortage comes from: red walls and a red floor, so the eye finds it first. */
-function redRoom(c: Ctx,id: string,v: number){if(!(v>.02))return;c.fillStyle=alpha('bad',.2*v);c.beginPath();outline(c,id);c.fill();
-  c.globalAlpha=v;c.strokeStyle=BAD;c.lineWidth=3.5;c.beginPath();outline(c,id,true);c.stroke();c.globalAlpha=1;}
+/** The room a shortage comes from: red walls and a red floor, deeper the more is short; plain to see at the smallest shown (supply.ts, SHOWN). */
+function redRoom(c: Ctx,id: string,v=0){if(v<.02)return;v=Math.min(1,v/SHOWN)*(.3+.7*v);c.fillStyle=alpha('bad',.26*v);c.beginPath();outline(c,id);c.fill();
+  c.globalAlpha=v;c.strokeStyle=BAD;c.lineWidth=2.5+1.5*v;c.beginPath();outline(c,id,true);c.stroke();c.globalAlpha=1;}
 /** A coffee mug from the break room (its morale), beside a researcher's desk. */
 function mug(c: Ctx,x: number,y: number){c.fillStyle=COL.paper;c.fillRect(x-1.5,y-3,3,3);c.strokeStyle=COL.paper;c.lineWidth=.6;c.beginPath();c.arc(x+2,y-1.5,1,-1.6,1.6);c.stroke();}
 /** Researchers steering a self-improving room's loop (STAFF_FX.steer): a thin line from each occupied desk up to the wall
@@ -117,7 +118,7 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
   if(v.site){if(outside(id))drawSite(c,id,s.c.gte(siteCost(id)));
     const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const k=siteK(id);wall(c,id,k>=0&&mon[k].flash>0);
-  redRoom(c,id,cause[id]);if(k>=0){redDoor(c,id,held[k]||0);drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}
+  redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);if(rackSt.refit<1||!rackSt.racks)drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){for(let i=0,n=gens();i<n;i++){const [gx,gy]=genAt(r,i);c.save();c.translate(gx,gy-1);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*6.4,Math.sin(b*2.09)*6.4);}c.stroke();c.restore();}
     const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}
@@ -134,8 +135,8 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
     if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no chillers yet',X+8,Y+24);}}
   else if(id==='break'){for(let i=0;i<3;i++){const f=((now/1400+i/3)%1);c.fillStyle='rgba(220,220,220,'+(.25*(1-f))+')';c.beginPath();c.arc(X+17+Math.sin(f*6+i)*2,Y+3-f*8,1.4+f*1.5,0,7);c.fill();}}
   else if(id==='evals')drawEvalsRoom(c,r,now,G); // across the road (evals.ts)
-  else if(id==='hall'){const cx=X+W/2,cy=Y+H/2;
-    for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*70,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):COL.mu;c.lineWidth=on?1.6:1.2;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
-      if(on&&s.machine){const f=(now/1600+k/NS)%1;c.fillStyle=OR2;c.beginPath();c.arc(ex+(cx-ex)*f,ey+(cy-ey)*f,2,0,7);c.fill();}c.fillStyle=on?OR:COL.ink;c.fillRect(ex-4,ey-4,8,8);if(!on){c.strokeStyle=COL.soft;c.lineWidth=1.2;c.strokeRect(ex-4,ey-4,8,8);}} // a room still to loop: an empty socket, easy to count
+  else if(id==='hall'){const cx=X+W/2,cy=Y+H/2,can=countable(s);
+    for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*70,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):can[k]?COL.mu:COL.track;c.lineWidth=on?1.6:can[k]?1.2:1;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
+      if(on&&s.machine){const f=(now/1600+k/NS)%1;c.fillStyle=OR2;c.beginPath();c.arc(ex+(cx-ex)*f,ey+(cy-ey)*f,2,0,7);c.fill();}c.fillStyle=on?OR:COL.ink;c.fillRect(ex-4,ey-4,8,8);if(!on){c.strokeStyle=can[k]?COL.soft:COL.rule;c.lineWidth=can[k]?1.2:.8;c.strokeRect(ex-4,ey-4,8,8);}} // a room that would count towards the Machine: a bright empty socket (sockets.ts); one that can't: a dim one
     const rr2=s.machine?18+Math.sin(now/500)*1.5:14;if(s.machine){c.strokeStyle=OR;c.lineWidth=2.5;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.fillStyle=OR2;c.beginPath();c.arc(cx,cy,rr2*.6,0,7);c.fill();}
     else{c.setLineDash([3,3]);c.strokeStyle=OR2;c.lineWidth=1.3;c.beginPath();c.arc(cx,cy,rr2,0,7);c.stroke();c.setLineDash([]);c.font='500 7px "JetBrains Mono",monospace';c.textAlign='center';const mt='the machine · '+G.looping+'/'+MACHINE_NEED,mw=c.measureText(mt).width;c.fillStyle=alpha('void',.8);c.fillRect(cx-mw/2-3,cy+rr2+15,mw+6,10);c.fillStyle=COL.soft;c.fillText(mt,cx,cy+rr2+22.5);c.textAlign='left';}}}

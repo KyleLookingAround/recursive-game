@@ -1,12 +1,14 @@
-// What a shortage shows in the lab: the rooms it really holds back, and the room it comes from (docs/ART.md).
-// Run: node --test tests/supply.test.ts   Covers: src/ui/supply.ts
+// What a shortage shows in the lab: the rooms it really holds back, and the room it comes from (docs/ART.md); and which
+// empty sockets the Machine hall lights.
+// Run: node --test tests/supply.test.ts   Covers: src/ui/supply.ts, src/ui/sockets.ts
 import test from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
-import { cause, held, heldBack, shortage, stepSupply } from '../src/ui/supply.ts';
+import { countable } from '../src/ui/sockets.ts';
+import { HOLD, cause, held, heldBack, shortage, stepMark, stepSupply } from '../src/ui/supply.ts';
 
 const load = (m: string) => { const d = join(dirname(fileURLToPath(import.meta.url)), 'saves'), o = JSON.parse(readFileSync(join(d, m), 'utf8')) as { s: L.State }; return L.upgrade(Object.assign(L.newState(o.s.gen), o.s)); };
 const lab = () => load(SAVE), SAVE = 'v16-90m.json';
@@ -28,8 +30,19 @@ test('short of compute, the cause is what keeps the racks from giving it', () =>
   for (let k = 0; k < L.NS; k++) if (G.sd[k]?.gradingFull) assert.strictEqual(heldBack(t, G, k), 0, 'a room whose extra runs would go unjudged is not held back by supply');
   for (let k = 0; k < L.NS; k++) if (t.st[k].built && t.st[k].auto < 1) assert.ok(heldBack(t, G, k) < 1e-9, 'a room worked by hand needs no compute');
 });
-test('it eases in and clears', () => {
-  const s = starve(lab()), G = L.derive(s); stepSupply(s, G, .1); assert.ok(cause.data > 0 && cause.data < 1);
-  for (let i = 0; i < 100; i++) stepSupply(s, G, .1); assert.strictEqual(cause.data, 1);
-  const f = lab(), F = L.derive(f); for (let i = 0; i < 100; i++) stepSupply(f, F, .1); assert.strictEqual(cause.data, 0); assert.ok(held.every(v => v === 0));
+test('a mark follows the size of the shortage, eases in, and clears', () => {
+  const s = starve(lab()), G = L.derive(s); stepSupply(s, G, .1); assert.ok(cause.data.v > 0 && cause.data.v < .5);
+  for (let i = 0; i < 100; i++) stepSupply(s, G, .1); assert.strictEqual(cause.data.v, shortage(s, G).v);
+  const f = lab(), F = L.derive(f); for (let i = 0; i < 200; i++) stepSupply(f, F, .1); assert.strictEqual(cause.data.v, 0); assert.ok(held.every(m => m.v === 0));
+});
+test('a shortage that comes and goes every 1.5 s changes the lab at most once in 5 s', () => {
+  for (const [on, off] of [[1.5, 1.5], [.1, 6], [1, 5.2]]) { const m = { on: false, v: 0, size: 0, since: HOLD, quiet: 0 }, at: number[] = []; let was = false;
+    for (let t = 0; t < 120; t += .05) { stepMark(m, t % (on + off) < on ? .12 : 0, .05); if (m.on !== was) { at.push(t); was = m.on; } }
+    assert.ok(at.length > 0); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= HOLD - 1e-6, `${on}/${off}: changes ${(at[i] - at[i - 1]).toFixed(2)} s apart`); }
+});
+test('the hall lights only the rooms that would bring the Machine nearer', () => {
+  const s = load('v16-200m.json'), can = countable(s), left = L.MACHINE_NEED - L.machineLooping(s);
+  assert.ok(left > 0 && can.filter(Boolean).length >= left, 'enough lit sockets to finish'); s.st.forEach((x, k) => { if (x.auto >= 3) assert.ok(!can[k], 'a looping room is no empty socket'); });
+  L.ROOM_DEFS.forEach((r, k) => { if (r.open?.machine || r.open?.counts === false) assert.ok(!can[k], r.id + ' cannot count'); });
+  s.machine = 1; assert.ok(!countable(s).some(Boolean), 'none once the Machine stands');
 });

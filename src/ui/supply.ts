@@ -23,12 +23,24 @@ export function shortage(s: State, G: Derived): { id: string; v: number } {
 /** A shortage smaller than this isn't shown (0..1). */
 export const SHOWN = .08;
 
-/** What the lab shows, eased over about a second so a supply that flutters round its need doesn't flash. */
-export const held: number[] = [];
-export const cause: Record<string, number> = {};
+/** Seconds between two changes of a mark, and the quiet a shortage needs before its mark goes: a supply that flutters
+    round its need keeps one steady mark instead of blinking. */
+export const HOLD = 5;
+/** One mark: `on`, how strongly it is drawn now (`v`, eased over about a second), the size it follows, and its clocks. */
+export interface Mark { on: boolean; v: number; size: number; since: number; quiet: number }
+const mark = (): Mark => ({ on: false, v: 0, size: 0, since: HOLD, quiet: 0 });
+/** Steps a mark by dt towards a shortage of this size (0: none now). */
+export function stepMark(m: Mark, size: number, dt: number) {
+  m.since += dt;
+  if (size > 0) { m.quiet = 0; m.size = size; if (!m.on && m.since >= HOLD) { m.on = true; m.since = 0; } }
+  else { m.quiet += dt; if (m.on && m.quiet >= HOLD && m.since >= HOLD) { m.on = false; m.since = 0; } }
+  const to = m.on ? m.size : 0; m.v = Math.abs(to - m.v) < .005 ? to : m.v + (to - m.v) * Math.min(1, dt * 2);
+}
+/** The marks the lab shows: each training room a shortage holds back, and the room it comes from. */
+export const held: Mark[] = [];
+export const cause: Record<string, Mark> = {};
 export function stepSupply(s: State, G: Derived, dt: number) {
-  const f = Math.min(1, dt * 2), to = (a: number, b: number) => Math.abs(b - a) < .005 ? b : a + (b - a) * f, c = shortage(s, G);
-  for (let k = 0; k < s.st.length; k++) { const v = heldBack(s, G, k); held[k] = to(held[k] || 0, v < SHOWN ? 0 : v); }
-  if (c.id && cause[c.id] == null) cause[c.id] = 0;
-  for (const id in cause) cause[id] = to(cause[id], id === c.id ? 1 : 0);
+  const c = shortage(s, G); if (c.id) cause[c.id] ||= mark();
+  for (let k = 0; k < s.st.length; k++) { const v = heldBack(s, G, k); stepMark(held[k] ||= mark(), v < SHOWN ? 0 : v, dt); }
+  for (const id in cause) stepMark(cause[id], id === c.id ? c.v : 0, dt);
 }
