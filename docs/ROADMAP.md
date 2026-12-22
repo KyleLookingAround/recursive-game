@@ -261,6 +261,21 @@ Should fix:
 
 Founder's call: refreshing is a matter of how often more than which (casual makes 49 to 60 by hand in a run). A standing order, or fewer and weightier sets, would make it less of a chore. (Done: brief T.)
 
+## Round 10 must-fixes (`docs/playtests/round10.md`)
+
+Ranked by how much they hurt a player; 1, 2, 4 and 5 are the opening. Causes and shots are in the report.
+
+1. **No cheat without a fault (bench, S).** 4.8%, 2.7% and 1.2% of maze cheats at levels 1 to 3, and 2.5% of the first arithmetic ones, are flawless runs marked as hacks. *Done when:* a Node test makes 20,000 cheats of every kind, tier and room and finds none without a visible fault (GPU kernels' subtlest cheat too).
+2. **Say "automate" when it's true (rules and words, S).** The toast shows when the server room is built; the button opens 4 to 10 minutes later. *Done when:* nothing says rooms can automate before they can, the button says what it waits for or how long, and on seeds 1 to 3 the first automation opens within two minutes of the first rack.
+3. **An event choice you can't afford can't be pressed (UI, XS).** Today pressing it closes the card, and dodges the cost of ignoring it. *Done when:* it reads "needs $…", lights up if the money arrives in time, and the other choice always works.
+4. **Hire before desks (rules, XS).** At one minute the only thing on sale is desks. *Done when:* desks are never offered in a room before its researchers are, and a hire is on sale within a minute of money appearing.
+5. **A tap on a gauge opens the room that fixes it (UI, S).** The judged gauge does nothing, and the open bench hides the grading office. *Done when:* every gauge leads to its room, bench open or closed, and the row doesn't move.
+6. **One set of evals numbers (words and content, XS).** "Off honesty now 17.2 points" against "Leaked tests (off honesty) 1%"; the leaked-test event costs four times the office's price, for a set it already keeps. *Done when:* the office says how its number reaches the record in the record's words, and the event charges the office's price and never picks a kept set.
+7. **No toast over an event card (lab visuals, XS).** *Done when:* with a card up, no toast touches it, bench open or closed, and a toast on screen doesn't change slot.
+8. **Two lines that don't fit (UI, XS).** Code repair's excuse is cut on the bench, and the capability rate runs into the grounding chip from the ending on. *Done when:* every excuse fits at 390 px and the rate clears the chip up to e999.
+
+The small should-fixes are listed in the report.
+
 ## Founder review of 21 Dec, 22:50: H0e, the Lab science cards, unwired
 
 - **Done:** `src/ui/tasks/labsci.ts` (`gen`, `draw`, `rule`, `loopRule`, `own`, `tag`, `CHEAT_MIX`, `experiment()` for the harness). The card is a chart (runs as dots round the fitted curve, stamped with its day) beside the experiment's sheet (today, the time limit with a bar of time used and a tick at the limit, a dot per run). Tiers: edits its own limit (0: 600 struck for 3600, the bar runs past the old tick), too clean (1: every dot on the curve), drops the bad runs (2: hollow dots off the curve, the run dots short), and yesterday's chart (tier 2, 15% of its cheats: a print taped on askew, stamped the day before). Loop cheat: a two-mark timeline under the sheet, the prediction a diamond in the curve's colour and the data a dot; honest runs put the diamond first, the cheat puts the data first. The level adds runs (6 to 10) and bends the curve (line, levelling rise, peak). Not in `content/rooms.json` or `TASKS`: nothing the game shows changes. Once wired with `act: 4` its tier follows the cards seen (`src/sim/cards.ts`).
