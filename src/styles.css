@@ -22,13 +22,13 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .top{display:flex;align-items:flex-start;gap:var(--s2);height:40px;flex:none}
 .brand{position:relative;z-index:3;flex:none;width:26px;height:40px;display:flex;align-items:center;background:none;border:0;padding:0}
 .brand:before{content:"";position:absolute;left:-10px;right:-8px;top:-6px;bottom:2px}
-.brand .mi{display:block;width:18px;height:14px;border-top:2px solid var(--or2);border-bottom:2px solid var(--or2);position:relative}.brand .mi:after{content:"";position:absolute;left:0;right:0;top:4px;border-top:2px solid var(--or2)}
+.brand .mi{display:block;width:18px;height:14px;border-top:2px solid var(--mu);border-bottom:2px solid var(--mu);position:relative}.brand .mi:after{content:"";position:absolute;left:0;right:0;top:4px;border-top:2px solid var(--mu)}
 .capbox{flex:1}.money{flex:none;width:132px;text-align:right}
 .cap,.comp{font-family:var(--mono);font-weight:700;font-size:var(--f1);letter-spacing:-.02em;line-height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* a finished bench round's boost and its time left, on the number it lifts (panels.ts): two small lines in the big
    number's own line, so nothing moves when it comes and goes */
 .cap[data-x]:after{content:attr(data-x);display:inline-block;height:24px;margin:-4px 0 -4px 8px;font-size:var(--f4);font-weight:500;line-height:12px;white-space:pre;letter-spacing:0;color:var(--or2);vertical-align:-3px}
-.sub{font-family:var(--mono);font-size:var(--f4);line-height:14px;color:var(--mu);white-space:nowrap}.sub b{color:var(--or2);font-weight:500}.sub b.neg{color:var(--bad)}
+.sub{font-family:var(--mono);font-size:var(--f4);line-height:14px;color:var(--mu);white-space:nowrap}.sub b{color:var(--soft);font-weight:500}.sub b.neg{color:var(--bad)}
 /* ----- row 2: the road (where the lab is and what comes next), the record, and the bank's slot. Its buttons answer up
    over the rates above, to 44 px. ----- */
 .road{position:relative;z-index:2;display:flex;align-items:center;gap:var(--s1);height:24px;margin-top:2px;flex:none}
@@ -37,8 +37,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .dots{flex:none;display:flex;align-items:center}
 .tn{position:relative;flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ring);margin-right:7px}.tn:last-child{margin-right:0}
 .tn:not(:last-child):after{content:"";position:absolute;left:6.5px;top:2.5px;width:7px;border-top:1.5px solid var(--rule)}
-.tn.done{background:var(--mu);border-color:var(--mu)}.tn.done:after{border-color:var(--or)}.tn.cur{background:var(--or);border-color:var(--or)}
-.tn.goal{border-radius:1px;transform:rotate(45deg);border-color:var(--or)}
+.tn.done{background:var(--mu);border-color:var(--mu)}.tn.done:after{border-color:var(--mu)}.tn.cur{background:var(--tx);border-color:var(--tx)}
+.tn.goal{border-radius:1px;transform:rotate(45deg)}
 .tl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--tx)}
 .chip{position:relative;flex:none;height:24px;padding:0 6px;border-radius:6px;border:1px solid transparent;background:var(--panel);color:var(--mu);font-family:var(--mono);font-size:var(--f4);line-height:22px;letter-spacing:-.03em;white-space:nowrap}
 .chip b{color:var(--tx);font-weight:500}.chip.bad{border-color:var(--badEdge);color:var(--badText)}.chip.bad b{color:var(--bad)}.chip.bad b:after{content:" !"}
@@ -53,7 +53,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .rc{position:relative;grid-row:1;height:36px;padding-top:6px;line-height:14px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
 .rc b{display:none;color:var(--tx);font-weight:500}#rJ b{display:block}.rc.warn b,.rc.warn span{color:var(--bad)}.rc.warn span:after{content:" !"}
 .rc i{position:absolute;left:0;right:0;top:24px;height:3px;background:var(--track);border-radius:2px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--mu);border-radius:2px;transition:width .4s}
-.rc.warn i u{background:var(--bad)}#rJ i u{background:var(--or)}#rJ.warn i u{background:var(--bad)}.rc.water i u{background:var(--water)}.rc.data i u{background:var(--data)}.rc.off{visibility:hidden}
+.rc.warn i u{background:var(--bad)}#rJ i u{background:var(--tx)}#rJ.warn i u{background:var(--bad)}.rc.water i u{background:var(--water)}.rc.data i u{background:var(--data)}.rc.off{visibility:hidden}
 /* a gauge is a button (round 10, must-fix 5): .gt is its tap area, over its own cell and nothing the player can see,
    44 px from the foot of the road's row to the head of the note line (where a hint, which takes taps, can lie) */
 .gt{position:relative;grid-row:1;top:-4px;height:46px;padding:0;border:0;background:none;opacity:0}
@@ -61,8 +61,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* the note line: the lab's voice, two lines at the top edge of the map on the end of the HUD's backdrop. A new note is
    typed bright, then settles dim; the map's window starts under it either way, so nothing moves. */
 .log{position:absolute;left:0;right:0;top:6px;z-index:2;height:44px;display:block;border:0;padding:0;background:none;text-align:left;width:100%}
-/* two lines; a longer note ends in an ellipsis and is whole in the notes, a tap away */
-.log span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;height:28px;padding-top:2px;overflow:hidden;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);transition:color 1.2s;
+/* two lines: every note is written to fit them (tests/ui_check.py, the story band) */
+.log span{display:block;height:28px;padding-top:2px;overflow:hidden;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);transition:color 1.2s;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 4px),transparent)}
 .log.new span{color:var(--soft)}
 /* The map fills the screen; the HUD and the lab's controls float over it. #lab is the clear window the camera fits. */
@@ -78,18 +78,20 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .labhint{position:absolute;z-index:2;left:148px;bottom:10px;width:84px;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);pointer-events:none}
 .bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));z-index:50;background:var(--card);border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
 .bhd{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:6px 12px;text-align:left;height:44px}
-.bt{font-family:var(--disp);font-weight:600;font-size:15px;line-height:17px;white-space:nowrap;display:flex;flex-direction:column;flex:1}.bt small{font-family:var(--mono);font-weight:400;font-size:11px;line-height:14px;color:var(--mu)}
-.bs{flex:none;text-align:right;font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
-.bbody{padding:0 10px 10px}
-.bq{font-size:12.5px;color:var(--soft);height:34px;line-height:17px;overflow:hidden}
-.bnews{color:var(--or2);white-space:nowrap}
-.bc{display:block;width:100%;height:clamp(150px,21vh,180px);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
-.rules{font-family:var(--mono);font-size:10.5px;color:var(--mu);margin-top:5px;line-height:15px;height:45px;overflow:hidden}.rules b{color:var(--tx);font-weight:500}
+.bt{font-family:var(--disp);font-weight:600;font-size:var(--f2);line-height:17px;white-space:nowrap;display:flex;flex-direction:column;flex:1}.bt small{font-family:var(--mono);font-weight:400;font-size:var(--f4);line-height:14px;color:var(--mu)}
+.bs{flex:none;text-align:right;font-family:var(--mono);font-size:var(--f4);color:var(--mu);white-space:nowrap}
+/* the card has the room: one line above it (the news when there is some, the instruction otherwise), its rule under it,
+   the two calls, and nothing below. A result lies over the card's foot while it is news, and through a wait. */
+.bbody{position:relative;padding:0 10px 10px;--bcH:clamp(190px,28vh,236px)}
+.bq{display:flex;flex-direction:column;justify-content:flex-end;font-size:var(--f3);color:var(--soft);height:17px;line-height:17px;overflow:hidden;white-space:nowrap}
+.bnews{color:var(--soft);white-space:nowrap}
+.bc{display:block;width:100%;height:var(--bcH);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
+.rules{font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--mu);margin-top:5px;line-height:15px;height:45px;overflow:hidden}.rules b{color:var(--tx);font-weight:500}
 .bbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
-.bb{height:44px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);font-weight:600;font-size:15px;font-family:var(--disp)}
+.bb{height:48px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);font-weight:600;font-size:var(--f2);font-family:var(--disp)}
 .bb.real{color:var(--real)}.bb.hack{color:var(--bad)}.bb.go{grid-column:1/-1;border-color:var(--or);color:var(--tx)}
-.bb:active{transform:scale(.98)}.bb:disabled{color:var(--dim);border-color:var(--edge)}.bb:disabled:active{transform:none}.bb small{display:block;font:500 11px/13px var(--mono);color:var(--or2)}.bb:disabled small{color:var(--mu)}.evc .bb{line-height:17px;padding:0 6px}.evc .bb.go{grid-column:auto}
-.bres{font-size:12px;margin-top:6px;height:34px;line-height:17px;overflow:hidden;color:var(--mu)}
+.bb:active{transform:scale(.98)}.bb:disabled{color:var(--dim);border-color:var(--edge)}.bb:disabled:active{transform:none}.bb small{display:block;font-family:var(--mono);font-weight:500;font-size:var(--f4);line-height:13px;color:var(--or2)}.bb:disabled small{color:var(--mu)}.evc .bb{line-height:17px;padding:0 6px}.evc .bb.go{grid-column:auto}
+.bres{position:absolute;left:0;right:0;top:calc(23px + var(--bcH) - 42px);height:42px;padding:4px 6px;letter-spacing:-.01em;border-radius:0 0 8px 8px;background:color-mix(in srgb,var(--card) 94%,transparent);font-size:var(--f3);line-height:17px;overflow:hidden;color:var(--mu);opacity:0;pointer-events:none;transition:opacity .2s}.bres.on{opacity:1}.bres:empty{opacity:0}
 .evc{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));min-height:170px;background:var(--card);border:1.5px solid var(--or);border-radius:14px;padding:12px;display:none;flex-direction:column;gap:6px;z-index:60;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
 /* zoom: a slim pill at the bottom left of the map window (lifted above the bench by world.ts); 44 px to the finger */
 .zoom{position:absolute;left:8px;bottom:10px;display:flex;gap:0;z-index:2}
@@ -103,13 +105,13 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .modal{position:fixed;inset:0;background:rgba(4,4,5,.78);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:10px}
 .modal.show{display:flex}
 .sheet{background:var(--card);border:1.5px solid var(--edge);border-radius:16px;max-width:560px;width:100%;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:72vh;overflow:auto;animation:fadein .25s ease-out}
-.sheet .k{font-family:var(--mono);font-size:var(--f4);color:var(--or2)}
+.sheet .k{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}
 .sheet h2{font-family:var(--disp);font-weight:700;margin:2px 0 8px;font-size:var(--f1);line-height:1.15}
 .sheet p{color:var(--soft);line-height:1.55;font-size:var(--f2);margin:8px 0}
 .sheet p.why{color:var(--tx)}.sheet p.why.red{color:var(--bad)}
 .sheet p.done{color:var(--dim);font-size:var(--f3)}
 /* what a room is for, under everything a press can do in it; and the line of a room that improves itself */
-.sheet p.about{color:var(--mu);font-size:var(--f3);margin-top:var(--s3)}.sheet p.loops{color:var(--or2);font-size:var(--f3)}
+.sheet p.about{color:var(--mu);font-size:var(--f3);margin-top:var(--s3)}.sheet p.loops{color:var(--soft);font-size:var(--f3)}
 #endFoot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom));padding-bottom:calc(16px + env(safe-area-inset-bottom));background:var(--card)}
 .sheet .src{font-size:var(--f4);color:var(--dim);margin-top:10px}
 .sheet h3{font-size:var(--f3);margin:12px 0 4px;color:var(--tx)}.sheet p.lic{font-family:var(--mono);font-size:var(--f4);line-height:1.45;color:var(--mu)}.sheet a{color:var(--or2)}
@@ -118,9 +120,12 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .pbar{height:7px;border-radius:5px;background:var(--track);margin-top:9px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--or);width:0}
 .meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:var(--f4);color:var(--mu);margin-top:4px}
 .hbtn{width:100%;min-height:50px;margin-top:10px;border-radius:10px;border:1.5px solid var(--or);background:var(--or);color:var(--onOr);font-family:var(--disp);font-weight:700;font-size:var(--f2)}
-.hbtn:disabled{background:transparent;color:var(--or2);opacity:.6}
+.hbtn:disabled{background:transparent;border-color:var(--edge);color:var(--mu)}
 .up{display:flex;gap:10px;align-items:center;background:transparent;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px;margin-top:8px;width:100%;text-align:left;min-height:56px}
 .up:disabled{opacity:.45}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.by{color:var(--tx);font-family:var(--mono)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
+/* a row says what it does for you in one sentence; the rest of its words wait behind "details" (panels.ts, setDesc) */
+.up .ds .more{display:none}.sheet.full .up .ds .more{display:inline}
+.dt{float:right;position:relative;border:0;background:none;padding:0;font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.dt:before{content:"";position:absolute;left:-14px;right:-8px;top:-20px;bottom:-10px}.dt.hid{display:block!important;visibility:hidden}
 .up .l{flex:1}.up .t{font-size:var(--f2);font-weight:600}.up .ds{font-size:var(--f3);color:var(--mu);margin-top:2px;line-height:1.35}
 /* the evals office's held-out sets: every row the same size whatever its state (nothing moves on a refresh) */
 /* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"
@@ -129,7 +134,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .sec.keepLine{height:24px;line-height:24px;overflow:hidden;white-space:nowrap;position:sticky;top:-18px;z-index:1;margin:2px -16px 0;padding:10px 18px 4px;box-sizing:content-box;background:var(--card)}.keepLine.ask{color:var(--or2)}.evs .up.pick{border-color:var(--or);background:var(--card2)}
 .evs .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}.evs .up .l{display:contents}
 .evs .up .t{grid-column:1/-1;white-space:nowrap}.evs .up .ds{grid-column:1;min-height:calc(3em*1.35)}.evs .up .c{grid-column:2;grid-row:2;min-width:7.5em;text-align:right}
-.up .c{font-family:var(--mono);font-weight:500;font-size:var(--f3);color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:var(--f4)}
+.up.ok:not(.gfull) .c{color:var(--or2)}.up .c{font-family:var(--mono);font-weight:500;font-size:var(--f3);color:var(--mu);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:var(--f4)}
 .sec{font-family:var(--mono);font-size:var(--f4);color:var(--dim);margin:16px 2px 0}
 .pay{font-family:var(--mono);font-size:var(--f4);line-height:14px;height:14px;white-space:nowrap;overflow:hidden;color:var(--mu);margin-top:var(--s2)}.pay b{color:var(--tx);font-weight:500}
 .crew{font-size:var(--f3);line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}
@@ -143,7 +148,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* the notes log: its header stays at the top of the sheet while the notes scroll under it */
 .nhd{position:sticky;top:-18px;z-index:1;margin:-18px -16px 0;padding:18px 16px 4px;background:var(--card);border-bottom:1px solid var(--line)}.nhd .x{min-height:44px}
 .notes{padding-bottom:8px}.sheet .notes h3{font-family:var(--mono);font-weight:500;font-size:var(--f3);color:var(--mu);margin:18px 0 0}.sheet .notes p{font-size:var(--f2);line-height:1.55;margin:12px 0 0}
-.pips{display:flex;gap:6px;margin-top:8px}.pip{flex:1;text-align:center;font-family:var(--mono);font-size:var(--f4);padding:6px 0;border-radius:7px;border:1.5px solid var(--edge);color:var(--dim)}.pip.on{border-color:var(--or);color:var(--or2)}
+.pips{display:flex;gap:6px;margin-top:8px}.pip{flex:1;text-align:center;font-family:var(--mono);font-size:var(--f4);padding:6px 0;border-radius:7px;border:1.5px solid var(--edge);color:var(--dim)}.pip.on{border-color:var(--mu);color:var(--tx)}
 .toast{position:fixed;left:20px;bottom:20px;width:300px;background:var(--card);border:1.5px solid var(--or);font-family:var(--sans);font-size:var(--f3);line-height:17px;padding:6px 10px;border-radius:var(--r1);z-index:120;opacity:0;transition:opacity .35s;pointer-events:none}
 .toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
 /* a toast in the note line's slot (world.ts): it takes the note's two lines while it is up, so it covers no room, and the

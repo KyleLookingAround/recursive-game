@@ -774,3 +774,14 @@ The owner asked for the interface to be lifted as the look is: the whole, then a
 - **Checks that moved with a control:** the edge-badge check pans the plot off the screen first (the taller map window showed it at once); the story-band check measures the note's own two-line box; the rate's clearance is measured against the money, its neighbour now, and with a boost up. A show behind the menu no longer counts as seen: the shorter header left a strip of dimmed map above the menu, where it did.
 
 ![Home at 3, 45 and 240 minutes, before and after](playtests/img/ui-pass1-home.jpg)
+
+### The interface, pass 2: area by area (22 Dec 2026)
+
+After the coordinator's notes on pass 1. Stills: `playtests/img/ui-pass2-*.jpg`.
+
+- **Notes.** Two lines, and none cut: the twenty notes that ran to three were shortened, facts and sources kept (the ellipsis of pass 1 is gone, and the band check asks for two whole lines).
+- **Orange.** Everything shouted: rates, the judged gauge, the road's marks, stage chips, every price, section labels, the menu icon. Orange now means "yours to press next" (`docs/ART.md`). At 45 minutes the home view has three orange things where it had about twelve: the hint, "round ready" and the buy dots on the map.
+- **The bench.** The card was 177 px of 412. The instruction and the news shared two lines above it, and a 40 px strip under the two calls waited for a result. Now one line above (the news takes the instruction's place; the calls say "Hack" and "Real" themselves), the result lies over the card's foot while it is news, and the card is 236 px. The wait's line is "Three cards every minute."; the prize stays in the rule's slot under the countdown. The bench's type joined the scale, and the guard in `tests/art.test.ts` no longer exempts it.
+- **Rows.** A row carried up to five lines. It now shows its first sentence, which is what the buy does; "details" beside "Upgrades" shows the rest for every row. Mazes at 45 minutes shows its two rows and the first number cards on one screen, where it showed one row and a half.
+- **A row's first sentence carries the cost and the way out.** The first cut hid "Hire graders first." behind details. Every row was read again: a warning says what to do ("Grading is full: hire graders first."), and a wage, an upkeep or a draw of power stands in the first sentence beside what it buys. Not done: the curator's wage, which follows a sentence built elsewhere.
+- **Weak.** The result covers the foot of the next card for four seconds in the free bench of the first minutes.
