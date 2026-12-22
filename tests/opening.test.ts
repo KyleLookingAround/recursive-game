@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
 import { benchRound } from '../src/sim/sim.ts';
+import { offers } from '../src/sim/offers.ts';
 import { opening } from '../tools/balance/opening.ts';
 
 const SEEDS = [1, 2, 3];
@@ -44,7 +45,8 @@ test('the first automation opens within two minutes of the first rack (seeds 1 t
 test('automation never opens without a rack, and opens with the first one once the bar is full', () => {
   const s = L.newState(0, 1); s.c = D(1e6); s.st[0].T = D(40); s.rooms.servers = 1;
   assert.ok(!L.autoOpen(s, s.st[0]), 'open with no racks: agents would have nothing to run on');
-  assert.ok(L.buy(s, 'racks')); assert.ok(L.canAuto(s, 0), 'the first rack is in, the bar is full and the money is there');
+  const lit = () => [...offers(s, 's0')].includes('aBtn'); assert.ok(!lit(), 'the sheet and the dot offer it with no rack');
+  assert.ok(L.buy(s, 'racks')); assert.ok(lit(), 'the sheet and the dot offer it with the first rack'); assert.ok(L.canAuto(s, 0), 'the first rack is in, the bar is full and the money is there');
   s.st[0].T = D(20); assert.ok(!L.canAuto(s, 0), 'the bar is not full');
 });
 

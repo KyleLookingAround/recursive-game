@@ -484,9 +484,11 @@ async def stats_rows(browser, url, save):
     # a run the leaked held-out sets keep from the honest ending says so (founder review of 21 Dec, 16:15, follow-up 3)
     leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=9000;s.honLeak=600;s.crunches=0;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
       openRoom('office');document.getElementById('statsBtn').click();const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=td[1]?[td[1].textContent,td[1].style.color]:null;}
-      return {row:o['Leaked tests (off honesty)'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
-    if not leak['row'] or leak['row'][0] != '6%' or not leak['row'][1]:
+      return {row:o['Leaked tests, off honesty, whole run'],now:o['Leaked tests, off honesty now'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
+    if not leak['row'] or leak['row'][0] != '6.0 points' or not leak['row'][1]:
         errors.append(f'no leak row in the bad colour when the leak keeps the run from honest ({leak["row"]})')
+    if not leak['now'] or not leak['now'][0].endswith(' points'):
+        errors.append(f'Stats does not say what leaked tests take off honesty now ({leak["now"]})')
     if 'Leaked tests' not in leak['line']:
         errors.append('Stats does not say the leaked tests are what keep the run from honest')
     await ctx.close()

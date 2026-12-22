@@ -83,7 +83,7 @@
      "text": "We spent the afternoon chasing a cheat I passed. The team is tired: slower work until they rest."},
     {"id": "passedMany", "kind": "story", "since": "R1", "when": {"on": "passRate", "gt": 0.4},
      "text": "I have passed more than 40% of the cheats I was shown. The auditors have started reading my calls."},
-    {"id": "honestySlip", "kind": "story", "since": "R1", "when": {"all": [{"on": "roomsAtTier", "tier": 1, "gte": 1}, {"not": {"on": "honesty", "gte": 0.85}}]},
+    {"id": "honestySlip", "kind": "story", "since": "R1", "when": {"all": [{"on": "roomsAtTier", "tier": 2, "gte": 1}, {"not": {"on": "honesty", "gte": 0.85}}]},
      "text": "Our record is under 85% real. Researchers read our numbers too: fewer of them want to work here."},
     {"id": "hall", "kind": "story", "since": "R0", "when": {"on": "roomBuilt", "room": "hall"},
      "text": "We cleared out the middle of the lab. Something bigger could be built here."},

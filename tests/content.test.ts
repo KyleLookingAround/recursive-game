@@ -41,7 +41,9 @@ test('the checker rejects bad content', () => {
   assert.ok(bad({ any: [{ on: 'machine', extra: 1 }] }).length, 'unknown field, nested');
 });
 test('an event that costs money says money, not compute (round 6, finding 4)', () => {
-  const ev = JSON.parse(readFileSync(join(DIR, 'events.json'), 'utf8')) as { events: { id: string; body: string; choices: { effects: { do: string; orToast?: string }[] }[] }[] };
+  const ev = JSON.parse(readFileSync(join(DIR, 'events.json'), 'utf8')) as { events: { id: string; body: string; choices: { effects: { do: string; incomeSec?: number; price?: string }[] }[] }[] };
   for (const e of ev.events) for (const c of e.choices) for (const f of c.effects) if (f.do === 'spend') {
-    assert.ok(!/costs? compute|enough compute/i.test(e.body + ' ' + (f.orToast || '')), e.id + ': a spend of income is described as compute'); }
+    assert.ok(!/costs? compute|enough compute/i.test(e.body), e.id + ': a spend of income is described as compute');
+    assert.ok((f.incomeSec == null) !== (f.price == null), e.id + ': a spend has one price'); }
+  for (const e of ev.events) assert.ok(e.choices.some(c => !c.effects.some(f => f.do === 'spend')), e.id + ': no free choice, so a lab short of money could answer nothing');
 });

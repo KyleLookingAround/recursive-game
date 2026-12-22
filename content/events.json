@@ -33,7 +33,7 @@
      "choices": [
        {"label": "Accept it", "effects": [{"do": "graders", "perRoom": 2}, {"do": "labels", "perRoom": -10, "min": 0}],
         "toast": "Faster judging everywhere. Slightly weaker."},
-       {"label": "Review it", "effects": [{"do": "spend", "incomeSec": 30, "orToast": "Not enough money to review it: Accept it or wait."}, {"do": "labels", "perRoom": 8}],
+       {"label": "Review it", "effects": [{"do": "spend", "incomeSec": 30}, {"do": "labels", "perRoom": 8}],
         "toast": "Reviewed: judging got sharper."}
      ], "default": 1},
     {"id": "shortcut", "since": "R0", "label": "red team", "title": "The model found a shortcut",
@@ -42,7 +42,7 @@
      "body": "At the {room} station, the model {cheat}. Patching takes 45 seconds of income; ignoring it adds fake progress.",
      "fill": {"room": "the chosen room's name, lowercase", "cheat": "the room's cheat line from rooms data"},
      "choices": [
-       {"label": "Patch it", "effects": [{"do": "spend", "incomeSec": 45, "orToast": "Not enough money to patch it."}, {"do": "labels", "room": "event", "add": 20}],
+       {"label": "Patch it", "effects": [{"do": "spend", "incomeSec": 45}, {"do": "labels", "room": "event", "add": 20}],
         "toast": "Patched."},
        {"label": "Ignore it", "effects": [{"do": "fake", "room": "event", "shareOfProgress": 0.08}]}
      ], "default": 1},
@@ -63,7 +63,7 @@
      "when": {"all": [{"on": "roomBuilt", "room": "cooling"}, {"on": "weather", "is": "heat", "gt": 0.3}]},
      "body": "The chillers are struggling in the heat: they are losing up to a third of their water. The racks will run hot until it breaks.",
      "choices": [
-       {"label": "Pay for a tanker", "effects": [{"do": "spend", "incomeSec": 40, "orToast": "Not enough to pay the tanker."}, {"do": "tanker", "sec": 600}],
+       {"label": "Pay for a tanker", "effects": [{"do": "spend", "incomeSec": 40}, {"do": "tanker", "sec": 600}],
         "toast": "The tanker is here. The racks stay cool."},
        {"label": "Ride it out", "effects": [],
         "toast": "The racks run hot until it cools down."}
@@ -80,10 +80,10 @@
      ], "default": 1},
     {"id": "leakedTests", "since": "R1", "act": 3, "label": "leak", "title": "Test set leaked",
      "when": {"on": "roomBuilt", "room": "evals"},
-     "room": "random",
+     "room": "unkept",
      "body": "The {room} test set is online. The model has almost certainly seen it.",
      "choices": [
-       {"label": "Refresh it", "effects": [{"do": "spend", "incomeSec": 60, "orToast": "Not enough to write new tests."}, {"do": "heldOut", "room": "event", "refresh": true}],
+       {"label": "Refresh it", "effects": [{"do": "spend", "price": "heldOut"}, {"do": "heldOut", "room": "event", "refresh": true}],
         "toast": "New held-out tests, never seen."},
        {"label": "Ignore it", "effects": [{"do": "heldOut", "room": "event", "leak": 1}]}
      ], "default": 1,
@@ -140,7 +140,7 @@
      "when": {"all": [{"on": "shortage", "res": "power"}, {"on": "generators", "gte": 3}]},
      "body": "More power from the grid is months away. The utility will move us up the queue, for a price.",
      "choices": [
-       {"label": "Pay to jump it", "effects": [{"do": "spend", "incomeSec": 120, "orToast": "Not enough to jump the queue."}, {"do": "gridBoost", "mw": 30}],
+       {"label": "Pay to jump it", "effects": [{"do": "spend", "incomeSec": 120}, {"do": "gridBoost", "mw": 30}],
         "toast": "Connected. 30 more MW from the grid."},
        {"label": "Build generators", "effects": [{"do": "discount", "buy": "generators", "mul": 0.5, "count": 2}],
         "toast": "The next two generators are half price."}
@@ -150,7 +150,7 @@
      "when": {"on": "era", "gte": 1},
      "body": "A closed nuclear plant could be restarted to power the lab alone. It takes years. The Machine says months.",
      "choices": [
-       {"label": "Restart it", "effects": [{"do": "spend", "incomeSec": 300, "orToast": "Not enough, even now."}, {"do": "gridBoost", "mw": 800, "afterSec": 1200}],
+       {"label": "Restart it", "effects": [{"do": "spend", "incomeSec": 300}, {"do": "gridBoost", "mw": 800, "afterSec": 1200}],
         "toast": "Restart under way. Power in twenty minutes."},
        {"label": "Not yet", "effects": []}
      ], "default": 1,

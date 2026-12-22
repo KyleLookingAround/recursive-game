@@ -198,7 +198,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 | `label` | the small lowercase kicker on the card (`anomaly`, `red team`) |
 | `title`, `body` | the card text; `body` may use `{room}`, `{cheat}`, `{line}` (see `fill`) |
 | `when` | trigger, checked when the event timer is due |
-| `room` | `random`: pick a built training room for `{room}` and for effects with `"room": "event"` |
+| `room` | `random`: pick a built training room for `{room}` and for effects with `"room": "event"`; `unkept`: one whose held-out set the evals office doesn't keep (with none, the event isn't offered) |
 | `act` / `era` | where the event belongs in the run |
 | `choices` | one or two: `label`, `effects` (applied in order), optional `toast` (may use `{amount}`) and `note` (a note id to add) |
 | `default` | index of the choice taken when the timer runs out |
@@ -208,7 +208,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 
 | Effect | Fields | Does |
 |---|---|---|
-| `spend` | `incomeSec`, `orToast` | pay N seconds of current income; if the lab can't, show `orToast` and skip the rest of the choice |
+| `spend` | `incomeSec`, or `price`: `heldOut` | pay N seconds of current income, or what the evals office pays for a fresh set. The button shows the price, fixed when the card opens; short of money it reads "needs $…" and can't be pressed |
 | `gain` | `incomeSec` | gain N seconds of current income |
 | `audit` | `voluntary` | run an audit now (voluntary audits cost a pause, no reputation) |
 | `auditRisk` | `add` | add to the chance of an audit at the next check |

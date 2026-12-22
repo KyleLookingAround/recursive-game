@@ -52,13 +52,15 @@ function release(e: PointerEvent,cancel: boolean){if(!drag.on||e.pointerId!==dra
   if(!cancel&&(Math.abs(drag.dx)>W*SWIPE.far||(Math.abs(v)>SWIPE.flick&&Math.abs(drag.dx)>24)))decide(drag.dx<0,drag.dx,drag.dy);else drag.back=1;}
 bc.addEventListener('pointerup',e=>release(e,false));bc.addEventListener('pointercancel',e=>release(e,true));
 document.addEventListener('keydown',e=>{if(!ui.open||!round||round.done||$('modal').classList.contains('show'))return;if(e.key==='ArrowLeft')decide(true);else if(e.key==='ArrowRight')decide(false);});
+/** The model's excuse for a caught cheat, never the same one twice running. */
+let said='';function excuse(id: string){const all=EXCUSES[id];return said=cpick(all.length>1?all.filter(x=>x!==said):all);}
 export function submit(){const r=round!;if(r.done)return;r.done=true;r.i=r.items.length;const its: GradeItem[]=[];let acc=0;
   r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hack:x.hack,hackAccepted:x.hack&&!call,catch:r.mode==='C'&&x.flag&&x.correct});});
   const all=its.every(i=>i.ok);s.streak=all?s.streak+1:0;const g=gradeRound(s,its);setDeskPile(Math.max(0,deskPile-its.length));
   its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
   let msg=all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
   if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';if(g.R)msg+=' · +'+fmt(g.R)+' grounding';
-  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6)msg+='<br><span style="color:var(--mu)">'+cpick(EXCUSES[caught.kind==='tamper'?'tamper':SID[caught.st]])+'</span>';}
+  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6)msg+='<br><span style="color:var(--mu)">'+excuse(caught.kind==='tamper'?'tamper':SID[caught.st])+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
   setTimeout(newRound,all?1200:2000);}
 /** Card geometry: the top card, raised, and the next one peeking below it, offset down and in. */
@@ -126,6 +128,8 @@ $('bhd').onclick=()=>{ui.open=!ui.open;renderBench();save();};
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__benchCard(k: number,kind: string,sub=1){let x: BenchItem|null=null;
   for(let i=0;i<400&&(!x||x.kind!==kind);i++)x=genTask(k,{hack:kind!=='',sub,tamper:kind==='tamper'});if(!x||x.kind!==kind)return false;x.flag=false;x.model=null;
   ui.open=true;round={mode:'A',items:[x],t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return true;},__benchDecide:decide,
+  /** Every excuse, by task (each must fit the results line). */
+  __excuses:()=>Object.values(EXCUSES).flat(),
   /** The room that runs a task ('maze', 'arith', 'sort'). */
   __taskK:(id: string)=>SID.indexOf(id),
   /** A round of cards from these rooms (honest runs), in order: to watch the rule line change between rooms. */

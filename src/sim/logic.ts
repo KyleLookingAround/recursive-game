@@ -470,7 +470,7 @@ export function nextSet(s: State): number { let k = -1, w = EVALS.at;
   return k; }
 /** What room k's held-out set is worth to the player now, in a line: what it holds up, or what it takes off honesty. */
 export function setWorth(s: State, k: number, g = graduation(s)[k]): string {
-  const pts = honestyBack(s, k), off = pts < 0.05 ? 'Costs no honesty now.' : 'Costs ' + pts.toFixed(1) + ' honesty points.';
+  const pts = honestyBack(s, k), off = pts < 0.05 ? 'Takes nothing off honesty now.' : 'Takes ' + pts.toFixed(1) + ' points off honesty now.';
   return g.leakOnly ? 'Could graduate now: only a fresh set is missing.' : g.ready ? 'Ready to graduate, while this set stays fresh.' : g.done || g.queued ? 'Graduated. ' + off : off + (leakWord(k) ? ' ' + leakWord(k).trim() : ''); }
 /** The room a kept place would let out: it would graduate now but for its leaked set, and the office does not keep it (-1: none). */
 export function heldBack(s: State, G: Derived = derive(s)): number {
@@ -861,7 +861,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
     out.push({ kind: 'collapse', gauge: 1 - G.collapse, msg: 'Rooms are training on their own output with too little real data. ' + (m || 'Expand the archive for more curators.') });
   }
   if (!s.rooms.evals) { if (G.over > EVALS.hint && roomAvail(s, 'evals')) // held-out sets have leaked (EVALS): build the office that keeps some fresh
-    out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - G.over, msg: 'Held-out tests have leaked: ' + Math.round(G.over * 100) + '% of judged progress is the model remembering answers. Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' });
+    out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - G.over, msg: 'Held-out tests have leaked: ' + points(scoreLeak(s, G)) + ' off honesty now. Build the evals office ($' + fmt(roomCost(s, 'evals')) + ') across the road.' });
   } else { const k = heldBack(s, G); // then only when a set outside the kept ones holds a room back that the player could let out
     if (k >= 0 && s.c.gte(gradCost(s))) out.push({ kind: 'leak', every: SLIP.every, gauge: 1 - s.leak[k], msg: (names?.[k] || 'A room') + ' could graduate, but its test has leaked (' + Math.round(s.leak[k] * 100) + '%). Keep ' + poss(names?.[k] || 'the room') + ' set fresh in the evals office.' }); }
   // the next goal fills a quiet line; after the Machine (a ready graduation, round 9 finding 4) it also takes its turn
@@ -1084,6 +1084,8 @@ export function realShare(s: State): number { return Math.max(0, runShare(s) - l
  *  counted once on the scorecard, whatever its room's size. */
 /** What a fresh set for room k would take off scoreLeak(), in honesty points (EVALS.rec × its leak ÷ the sets): the evals
  *  sheet's rows add up to its "off honesty now", so the worst row is visibly the largest (round 9 must-fix 2). */
+/** A share of honesty in the words every sheet uses: "17.2 points". */
+export const points = (share: number) => (share * 100).toFixed(1) + ' points';
 export function honestyBack(s: State, k: number): number { const n = s.st.filter(x => x.built).length; return n ? 100 * EVALS.rec * (s.leak[k] || 0) / n : 0; }
 export function scoreLeak(s: State, G: Derived): number { if (!G.leakRate) return 0; let a = 0, n = 0; for (const x of s.st) { if (!x.built || !G.sd[x.k]) continue; a += s.leak[x.k] || 0; n++; } return n ? EVALS.rec * a / n : 0; }
 /** The share of the scorecard that was leaked held-out sets over the run (EVALS), measured tick by tick like runShare;

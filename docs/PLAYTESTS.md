@@ -575,34 +575,6 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 
 ![A legal maze called a hack; every sum right, called a hack](playtests/img/round10-legal.png)
 
-### The owner's phone: the map jumped at the end of a pinch (22 Dec 2026)
-
-"zooming jumps to the finger last on screen. it's annoying". When one finger of a pinch lifted, the other went on as a drag measured from where the first finger had gone down, so the map jumped by up to 281 px. Now the finger left starts a new drag from where it is, has to travel 14 px before it pans, and opens no room when it lifts (`endPtr`, `startPinch` in `world.ts`). `pinch_lift` in `tests/ui_check.py` pinches out and in with either finger lifting first; on the old code it fails nine ways. Its first version sent its touches to the box round the map and passed on the broken code: run a new check against the old code before trusting it.
-
-### Buy dots (22 Dec 2026)
-
-Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`). "10 min" is the average over the ten minutes up to then; the last two columns are that average if upgrades under 1% or 5% of the money were left out. Three rooms never sell anything, so 84% is every room that does at 200 minutes.
-
-| | min | now | 10 min | ≥1% | ≥5% |
-|---|---|---|---|---|---|
-| casual | 12 | 80% | 57% | 57% | 54% |
-| | 45 | 80% | 84% | 65% | 45% |
-| | 90 | 83% | 82% | 50% | 41% |
-| | 160 | 81% | 78% | 43% | 29% |
-| | 200 | 74% | 71% | 31% | 25% |
-| | 250 | 81% | 80% | 32% | 23% |
-| active | 12 | 86% | 32% | 32% | 31% |
-| | 45 | 73% | 75% | 69% | 46% |
-| | 90 | 79% | 69% | 51% | 36% |
-| | 160 | 65% | 61% | 38% | 23% |
-| | 200 | 76% | 68% | 26% | 17% |
-
-- Active ends at 228 minutes, so has no 250. Casual has three rooms in four or more dotted for 78% of its run, active for 33%.
-- **Read:** early on the dot points somewhere; from about 45 minutes a casual player sees it nearly everywhere, because an old room's next desk or agent costs next to nothing. The simple remedy is in `docs/ROADMAP.md`.
-- Shots at 390×844: 12 and 200 minutes, zoomed out, and with the bench open.
-
-![Dots at 12 and 200 minutes, zoomed out, and with the bench open](playtests/img/buy-dots.png)
-
 ### The opening after round 10 (must-fixes 2, 4 and 5, 22 Dec 2026)
 
 A fresh game played to 12.3 minutes at ×1, a card every four seconds, 85% right, every buy looked at on its sheet. No page errors.
@@ -633,3 +605,33 @@ The opening check's first-timer (`tools/balance/opening.ts`), in minutes on seed
 **The wait has moved, not gone.** At 10.8 minutes Mazes' next step (Search) had a full bar and said "Not yet · opens in about 17 min". Honest, and still a long wait: the beat queues behind the gauges and chips. It was so before (full at 12 to 13 minutes, open at 28 to 30, in the sims), only hidden by the slower start. Letting it take the first free turn brings the Machine 4 to 7 minutes sooner, so it needs a balance pass of its own; raising the bar for Search is one way to pay for it.
 
 ![Hiring first; the gauge's room; what Automate waits for; the rack in; and the next wait](playtests/img/round10-opening-after.png)
+
+**After landing:** CI's camera check failed on the 12 minute save. The camera was right and the check's lab had changed: it now runs itself by then, so it is out of data, and the check's own $5,000 opened a second plot (power) that took its five-second look. **The promise to carry into the next camera:** a plot that opens is brought into view, bench open or closed; the plot or room that ends a lasting shortage stays in view until the shortage is over; then the camera goes home. The check now says each part on a lab where it means that, the data archive's plot opening under a shortage included.
+
+### The owner's phone: the map jumped at the end of a pinch (22 Dec 2026)
+
+"zooming jumps to the finger last on screen. it's annoying". When one finger of a pinch lifted, the other went on as a drag measured from where the first finger had gone down, so the map jumped by up to 281 px. Now the finger left starts a new drag from where it is, has to travel 14 px before it pans, and opens no room when it lifts (`endPtr`, `startPinch` in `world.ts`). `pinch_lift` in `tests/ui_check.py` pinches out and in with either finger lifting first; on the old code it fails nine ways. Its first version sent its touches to the box round the map and passed on the broken code: run a new check against the old code before trusting it.
+
+### Buy dots (22 Dec 2026)
+
+Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`). "10 min" is the average over the ten minutes up to then; the last two columns are that average if upgrades under 1% or 5% of the money were left out. Three rooms never sell anything, so 84% is every room that does at 200 minutes.
+
+| | min | now | 10 min | ≥1% | ≥5% |
+|---|---|---|---|---|---|
+| casual | 12 | 80% | 57% | 57% | 54% |
+| | 45 | 80% | 84% | 65% | 45% |
+| | 90 | 83% | 82% | 50% | 41% |
+| | 160 | 81% | 78% | 43% | 29% |
+| | 200 | 74% | 71% | 31% | 25% |
+| | 250 | 81% | 80% | 32% | 23% |
+| active | 12 | 86% | 32% | 32% | 31% |
+| | 45 | 73% | 75% | 69% | 46% |
+| | 90 | 79% | 69% | 51% | 36% |
+| | 160 | 65% | 61% | 38% | 23% |
+| | 200 | 76% | 68% | 26% | 17% |
+
+- Active ends at 228 minutes, so has no 250. Casual has three rooms in four or more dotted for 78% of its run, active for 33%.
+- **Read:** early on the dot points somewhere; from about 45 minutes a casual player sees it nearly everywhere, because an old room's next desk or agent costs next to nothing. The simple remedy is in `docs/ROADMAP.md`.
+- Shots at 390×844: 12 and 200 minutes, zoomed out, and with the bench open.
+
+![Dots at 12 and 200 minutes, zoomed out, and with the bench open](playtests/img/buy-dots.png)
