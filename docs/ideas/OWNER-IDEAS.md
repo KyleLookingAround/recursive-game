@@ -10,3 +10,9 @@ Ideas from the owner, recorded as they arrive, with where each one went. The fou
 4. **Researchers find other uses as AI assistants take their load.** Researchers are never simply idle or fired. As agents take over runs, researchers move to new jobs the player can see: grading, red-teaming, writing evals, interpretability, curating data, mentoring, and finally, watching. Their walks between rooms show the shift. → balance and content (roles), lab visuals (where they go).
 5. **A limited number of researchers you can hire.** A talent pool caps hiring. The cap rises slowly with milestones, reputation and honesty (fake progress hurts hiring), so people are scarce and where you put them matters. → balance and content.
 6. **A room's loop can come out of the room as a level of recursion.** When a room's own recursive loop matures, it can graduate: the thing it built for itself leaves the room and becomes a new level. For example, Mazes' maze-designer becomes its own small lab that trains the next model; Circuits' chip designs become a fab outside; GPU kernels' self-rewriting becomes part of the server halls. Tapping a graduated room can zoom into it and show a lab inside the room, drawn like the player's own, which is the depth layer of GROWTH.md arriving one room at a time rather than all at once. → balance and content (ROOM-LOOPS.md spec), lab visuals (the zoom), founder to weigh against the depth layer plan.
+
+## 22 Dec 2026
+
+7. **The campus.** "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical", then "more greenspace, places for staff to hang out". → being built (art), first on the board.
+8. **A small dot in the corner of each room with something to buy.** → live, in two strengths.
+9. **Robots and AI robots.** "idea: robots and ai robots". → the founder shapes it; likely Robot hand's home on the campus.
