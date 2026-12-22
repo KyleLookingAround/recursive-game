@@ -278,9 +278,11 @@ function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s
  *  bench) and the button that makes it. A short ladder read from the state: no rule of its own; a shortage's own
  *  advice comes first, in the hint's words, so the row and a hint never say two things (the hint waits meanwhile). */
 export interface Step { long: string; short: string; at: string; btn?: string; need?: number }
-let roomIn: (m: string)=>string | null=()=>null,goTo: (id: string)=>void=id=>{if(id==='office')openBench();else openRoom(id);};
-/** The map's side of a step's tap: the room a sentence names, and going there (world.ts sets both). */
-export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>void){roomIn=named;goTo=go;}
+/** The map's side of a step's tap: the room a sentence names, and going there. world.ts sets both, and may load before
+ *  this file has run (the two import each other), so they are kept on the function, which exists from the start. */
+type Ways={named?: (m: string)=>string | null;go?: (id: string)=>void};
+export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>void){const w=setStepWays as Ways;w.named=named;w.go=go;}
+const roomIn=(m: string)=>(setStepWays as Ways).named?.(m)??null,goTo=(id: string)=>{const g=(setStepWays as Ways).go;if(g)g(id);else if(id==='office')openBench();else openRoom(id);};
 export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),none=null as unknown as Station;
   const hire=(why: string): Step=>BUY.res.ok(s,x)?{long:'hire another researcher'+p(BUY.res.cost(s,x))+' ('+x.res+' of '+cap.res(x)+')',short:'hire',at:'s0',btn:'u_res@0'}
     :s.rv.ups['desks@0']&&BUY.desks.ok(s,x)?{long:'expand Mazes'+p(BUY.desks.cost(s,x))+': 2 more desks',short:'expand Mazes',at:'s0',btn:'u_desks@0'}:{long:why,short:'train Mazes',at:'s0'};
