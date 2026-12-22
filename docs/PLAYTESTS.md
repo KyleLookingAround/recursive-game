@@ -760,3 +760,17 @@ Found on the way:
 - A new toast showed for one frame where the last one had been, then jumped to its place. It is now unseen until it has its place.
 - The graduation row's words about a leaked set ran out of their box on Drawing at 330 minutes. They are shorter.
 - A third card only from rooms the player had settled in was tried, and dropped: Games and Code repair then showed too few of their cheats.
+
+### The interface, pass 1: the whole (22 Dec 2026)
+
+The owner asked for the interface to be lifted as the look is: the whole, then area by area, screen by screen, element by element. Pass 1 is the hierarchy and the scales (`docs/ART.md`, "The interface"). Judged from stills of the real page at 3, 45 and 240 minutes, today's beside the new one (`tools/uistills.py`), three rounds.
+
+- **Found.** The header took 217 px of 844: a name, two numbers with rates, two chips, six gauges with eleven figures, a five-step track with its labels, an empty row kept for the bank and two lines of note. At 3 minutes most of it was black. A hint sat on the top row of rooms. At 240 minutes Mazes' sheet opened on a paragraph and four number cards, with no button on its first screen.
+- **Changed.** Three rows, 106 px, then the note line: capability and money; the road as five marks and the step ahead (a tap lays it out), the bank's slot and the record chip; six gauges as a name over a bar, with a figure only for "judged". The map window grows from 627 px to about 690. A hint takes the note line's slot while it is up, so it covers no room. A sheet leads with what can be pressed; its figures and its description follow. One type scale (22, 15, 13, 11) and one spacing scale for everything outside the bench.
+- **Left the home view:** the lab's name and room count, the word "money", five gauges' figures (in the room each gauge opens; staff and the wage bill head a training room's sheet), and the "fake now" chip (cut 5: its number is on the record's sheet).
+- **Not bigger rooms.** The home view is as wide as the phone, so its scale is set by width (`fitScale`). The height won shows more of the column: at 240 minutes the whole training block, which used to end under the bottom bar.
+- **Found on the way:** opening the bench cleared both canvases for a frame (the resize observer); the fix was already on the bench rounds' branch and is taken from there.
+- **After the bench rounds landed:** the boost and its time left stand as two small lines after the big number, inside that number's line, so the row is the same with and without them. The record chip keeps the new rule (red only when earned) and its sheet carries "fake now". A note longer than two lines ends in an ellipsis; a tap on it opens the notes, where it is whole. The gauges' tap areas stop where a hint can lie, so the gauge row is 8 px taller than first drawn.
+- **Checks that moved with a control:** the edge-badge check pans the plot off the screen first (the taller map window showed it at once); the story-band check measures the note's own two-line box; the rate's clearance is measured against the money, its neighbour now, and with a boost up. A show behind the menu no longer counts as seen: the shorter header left a strip of dimmed map above the menu, where it did.
+
+![Home at 3, 45 and 240 minutes, before and after](playtests/img/ui-pass1-home.jpg)
