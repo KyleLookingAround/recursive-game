@@ -18,7 +18,7 @@ import { socketsOf } from './sockets.ts';
 import { drawSite } from './shell.ts';
 import { drawStill } from './still.ts';
 import { SHOWN, cause, held } from './supply.ts';
-import { DOOR, outline } from './theme.ts';
+import { DOOR, nameIn, outline } from './theme.ts';
 import { BAD, CR, DIM, MU, OR, OR2, cosmetic, s, sd } from './state.ts';
 import { TASKS, genTask } from './tasks/index.ts';
 import { SCREENS, addScreen } from './screens.ts';
@@ -44,7 +44,7 @@ export function wall(c: Ctx,id: string,lit: boolean){if(outside(id))drawStill(c,
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
-  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS,Y=r.y*TS,H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
+  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS+nameIn(v.id),Y=r.y*TS,H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
     c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);
     if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);
@@ -81,12 +81,12 @@ export function drawFittings(c: Ctx,id: string){const r=LAY[id],X=r.x*TS,Y=r.y*T
   else if(id==='office'){c.fillStyle=COL.wallFoot;c.fillRect(X+W-59,Y+4,42,18.5);c.fillStyle=COL.board;c.fillRect(X+W-58,Y+5,40,16);c.strokeStyle=COL.marker;c.lineWidth=.8;c.beginPath();c.moveTo(X+W-55,Y+15);c.quadraticCurveTo(X+W-48,Y+6,X+W-42,Y+14);c.moveTo(X+W-38,Y+10);c.lineTo(X+W-24,Y+10);c.moveTo(X+W-38,Y+14);c.lineTo(X+W-28,Y+14);c.stroke();c.strokeStyle=BAD;c.beginPath();c.arc(X+W-27,Y+16,3,0,7);c.stroke();
     desk(c,X+1.6*TS,Y+2.2*TS+8,true,true);}}
 export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number,fed: number){const x=s.st[k],d=sd(k)!,X=r.x*TS,Y=r.y*TS,W=r.w*TS;const m=mon[k];
-  const sx=X+8,sy=Y+6,sw=W-16,sh=TS*1.95;if(m.flash>0){const g=c.createRadialGradient(X+W/2,sy+sh,4,X+W/2,sy+sh+14,W*.55);g.addColorStop(0,alpha('or',.12));g.addColorStop(1,alpha('or',0));c.fillStyle=g;c.fillRect(X+1,sy+sh,W-2,r.h*TS-sh-8);} // the steady glow is in the still layer (setdress.ts)
+  const sx=X+8,sy=Y+6,sw=W-16,sh=r.h*TS-TS*2.05;if(m.flash>0){const g=c.createRadialGradient(X+W/2,sy+sh,4,X+W/2,sy+sh+14,W*.55);g.addColorStop(0,alpha('or',.12));g.addColorStop(1,alpha('or',0));c.fillStyle=g;c.fillRect(X+1,sy+sh,W-2,r.h*TS-sh-8);} // the steady glow is in the still layer (setdress.ts)
   c.fillStyle=COL.screen;rr(c,sx,sy,sw,sh,3);c.fill();c.strokeStyle=m.flash>0?OR:COL.rule;c.lineWidth=1.2;rr(c,sx,sy,sw,sh,3);c.stroke();
   if(m.x){c.save();c.beginPath();c.rect(sx+1,sy+1,sw-2,sh-2);c.clip();const sb=screenBox;sb.x=sx+3;sb.y=sy+3;sb.w=sw-6;sb.h=sh-6;SCREEN[k].draw(m.x,c,sb,m.t,m.t>=1&&m.x.hack,true);c.restore();
     if(m.t>=1&&m.x.hack){c.fillStyle=BAD;c.font='700 6.5px "JetBrains Mono",monospace';c.textAlign='right';c.fillText('HACK',sx+sw-3,sy+sh-3);c.textAlign='left';}}
   // automation lights + level
-  ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:COL.track;c.fillRect(X+W-30+i*9,Y+TS*2.25,7,5);});
+  ['W','S','L'].forEach((p,i)=>{const on=x.auto>i;c.fillStyle=on?OR:COL.track;c.fillRect(X+W-30+i*9,sy+sh+.5,7,5);});
   // skill bar under the screen
   c.fillStyle=COL.track;c.fillRect(sx,sy+sh+2,sw,2);c.fillStyle=OR;c.fillRect(sx,sy+sh+2,sw*d.skill,2);
   const sp=spotsOf(siteId(k));for(let i=0,n=Math.ceil(Math.min(sp.length,x.res)*fed);i<n;i++)deskLit(c,sp[i][0]*TS,sp[i][1]*TS,false);

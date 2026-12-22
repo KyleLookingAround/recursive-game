@@ -3,7 +3,7 @@
 // the crawlers run, faster the more they scrape (log scale), and a cable takes what they pull into the archive.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { DROP, LAB_Y1, LAY, TS } from './layout.ts';
+import { DROP, SHELL, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
@@ -19,7 +19,7 @@ export function stepCrawler(dt: number) {
 }
 export function drawCrawler(c: Ctx) {
   const n = dishes(); if (!n) return;
-  const ay = DROP ? (LAB_Y1 + 1) * TS : (LAY.data.y + LAY.data.h) * TS; // into the archive, or the lab's south wall once a row stands under it
+  const ay = SHELL.y1 * TS; // into the archive, or the lab's south wall once a row stands under it
   c.strokeStyle = alpha('data', 0.35); c.lineWidth = 1; c.beginPath();
   for (let i = 0; i < n; i++) { c.moveTo(DX[i] * TS, (DY - R) * TS); c.lineTo(DX[i] * TS, ay); } c.stroke(); // cables into the archive
   for (let i = 0; i < n; i++) {

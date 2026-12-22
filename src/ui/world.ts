@@ -7,7 +7,7 @@ import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, doorOf, outside, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAY, SEAM, SHELL, SPINE, TS, doorOf, growShell, outside, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
 import { NORTH, drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
@@ -21,7 +21,8 @@ import { drawDoorLamp, drawRoomShade } from './lights.ts';
 import { buildFx, drawBuildFx, drawNames, drawWallTags, drawFittings, drawRoom, fitKey, mon, setFrameDt, stars } from './rooms.ts';
 import { drawLamps, drawLawn, drawTree } from './grounds.ts';
 import { cause, held, stepSupply } from './supply.ts';
-import { LAB_BOX, buildingShadow, drawShell, drawSite } from './shell.ts';
+import { nameIn } from './theme.ts';
+import { buildingShadow, drawGroves, drawShell, drawSite, labBox } from './shell.ts';
 import { backCount, drawBackdrop, drawStill, inView, setStillView } from './still.ts';
 import { startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
@@ -40,13 +41,15 @@ export const TREES=[[-2.2,3],[-2.4,9],[-2,15.5],[-2.3,22],[-2.1,27.5],[20.4,2.5]
 /** A delivery truck on the road: it stops at the entrance for `stop` seconds, then announces `what`. */
 export interface Truck { x: number; v: number; stop: number; what: string; col: string; gen?: number; }
 type Hardware = { racks: number; gens: number; chillers: number; lic: number; gpu: number };
+/** The plots drawn as rooms or sites this frame. */
+const shownNow=new Set<string>();
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:SPINE[0],y:4.5,dir:1,leg:0},lastHW: Hardware | null=null;
 export function nightness(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}
 export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=nightness();
   drawLawn(c,WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200,n>.5);
   // road along the top, pavement, and the entrance path
   const ry=-3.6*TS;c.fillStyle=COL.road;c.fillRect(WORLD.x0-200,ry-TS*.7,WORLD.x1-WORLD.x0+400,TS*1.4);c.strokeStyle=COL.rule;c.lineWidth=1;c.setLineDash([8,8]);c.beginPath();c.moveTo(WORLD.x0-200,ry);c.lineTo(WORLD.x1+200,ry);c.stroke();c.setLineDash([]);
-  c.fillStyle=COL.kerb;c.fillRect(WORLD.x0-200,ry+TS*.7,WORLD.x1-WORLD.x0+400,4);c.fillRect(SPINE[0]*TS-6,ry+TS*.7,12,(-1-(-3.6+.7))*TS+2);
+  c.fillStyle=COL.kerb;c.fillRect(WORLD.x0-200,ry+TS*.7,WORLD.x1-WORLD.x0+400,4);c.fillRect(SPINE[0]*TS-6,ry+TS*.7,12,(SHELL.y0-(-3.6+.7))*TS+2);
   // sign by the door
   c.fillStyle=COL.card;c.fillRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.strokeStyle=COL.edge;c.strokeRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SPINE[0]*TS+14,-1.9*TS+8);
   // the campus south of the lab: data halls, the substation and the lines (under the trees)
@@ -54,6 +57,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
   // trees (they sway a little)
   TREES.forEach((t,i)=>inView(t.x*TS,t.y*TS,t.r*TS*2)&&drawTree(c,t.x*TS,t.y*TS,t.r*TS,i,Math.sin(now/1400+i)*1.2,n>.5));
+  drawGroves(c,id=>shownNow.has(id),i=>Math.sin(now/1400+i)*1.2,n>.5,inView);
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21+(i%2)*1.1)*TS-4,py=(1+((i/2)|0)*1.2)*TS;if(py>30*TS)break;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
@@ -85,7 +89,7 @@ export const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};export let camW=1,camH=1;
 export const WORLD={x0:-3*TS,y0:(NORTH.y0-.9)*TS,x1:21.5*TS,y1:CAMPUS_Y1*TS}; // up to the second building across the road
 export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
 // zoom by factor f keeping the world point under screen point (px,py) still
-export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,.55,4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
+export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,minScale(),4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
 export function snapCam(){cam.s=cam.ts;cam.x=cam.ux;cam.y=cam.uy;}
 export function bounds(V: Visible[]){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;V.forEach((v: Visible)=>{const r=LAY[v.id];x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h);});return[x0-1.2,y0-1,x1+1.2,y1+1.2];}
 /** People per room this frame (for the night lights); keys are reused, so nothing is allocated per frame. */
@@ -191,7 +195,9 @@ function measureFree(H: number){let note=0,top=0,bot: number;
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
   free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);}
 /** The lab's open columns, in tiles: the building's west wall to the east edge of the last open column. */
-function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>=SPINE[1]-1?[SPINE[0]-.55,SPINE[1]+.55]:[SPINE[0]-.55,x1+.3];}
+function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>SEAM+.01?[SPINE[0]-.55,SPINE[1]+.55]:[SPINE[0]-.55,SEAM+.6];}
+/** The farthest zoom out: the building as it stands still takes most of the window's width, so a small lab is never lost in its grounds. */
+function minScale(){return Math.max(.5,fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w)*.62);}
 /** The auto camera's scale: the open columns across the whole screen width (the map shows beside the window too). */
 export function fitScale(V: Visible[],W: number){const[a,b]=openSpan(V);return clamp((W+2*view.x)/((b-a)*TS),.55,2.3);}
 let keep: string | null=null;
@@ -199,7 +205,7 @@ let keep: string | null=null;
    growth 1, again only when the set of rooms changes). */
 let kmaxKey='',kmax=Infinity;
 function labelMax(V: Visible[]){const key=V.map(v=>v.id+(v.site?'*':'')).join()+document.fonts.status;if(key===kmaxKey)return kmax;kmaxKey=key;kmax=Infinity;
-  const c=lx;c.save();for(const v of V){const W=LAY[v.id].w*TS-8;c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
+  const c=lx;c.save();for(const v of V){const W=LAY[v.id].w*TS-8-nameIn(v.id);c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
     kmax=Math.min(kmax,W/c.measureText(v.site?'+ '+roomName(v.id):roomName(v.id).toLowerCase()).width);}c.restore();return kmax;}
 /* A label is drawn only in the free part of the window, where no overlay cuts it: not across the band of the note
    line's edge, nor the map bar's fade, nor the bench's edge (the auto camera keeps names
@@ -303,7 +309,7 @@ export const view={x:0,y:0,w:0,h:0};
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
-export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));const[,b1,,b3]=bounds(V); // V: the lab, which the auto camera fits; VA adds the second building across the road (drawn, tapped, badged)
+export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));growShell(V);shownNow.clear();for(const v of VA)shownNow.add(v.id);const[,b1,,b3]=bounds(V); // V: the lab, which the auto camera fits; VA adds the second building across the road (drawn, tapped, badged)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&!subOpen()&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>.9){focus=id;look[id]=LOOK;}
@@ -353,10 +359,10 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
   {const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d);}drawOutside(c,now,dt,G);
   // the building: floor, outer wall, corridors and empty plots waiting to be built
-  if(railSpy)shellAt=onCanvas(c,SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4); // for the no-train-inside check
-  const night=nightness(),dusk=Math.round(night*.66*40),B=LAB_BOX;buildingShadow(c,B.x,B.y,B.w,B.h);
+  if(railSpy){const B=labBox();shellAt=onCanvas(c,B.x,B.y,B.w,B.h);} // for the no-train-inside check
+  const night=nightness(),dusk=Math.round(night*.66*40),B=labBox();buildingShadow(c,B.x,B.y,B.w,B.h);
   {const soon=(v: Visible)=>siteWait(v.id)>0,ready=(v: Visible)=>v.site&&!soon(v)&&s.c.gte(siteCost(v.id));
-    drawBackdrop(c,{x:B.x-2,y:B.y-2,w:B.w+4,h:B.h+4},CW+'x'+CH+' '+dusk+V.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id))).join(),c=>{drawShell(c,id=>VA.some(v=>v.id===id));
+    drawBackdrop(c,{x:B.x-2,y:B.y-2,w:B.w+4,h:B.h+4},CW+'x'+CH+' '+SHELL.y0+','+SHELL.y1+','+SHELL.x1+' '+dusk+V.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id))).join(),c=>{drawShell(c,id=>VA.some(v=>v.id===id));
       if(dusk){c.fillStyle=alpha('void',dusk/40);c.fillRect(B.x,B.y,B.w,B.h);} // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
       for(const v of V)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);drawFittings(c,v.id);}});}
   // utility lines: power and water to the server room

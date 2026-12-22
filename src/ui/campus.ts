@@ -7,7 +7,7 @@ import { gradDone } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { DROP, LAB_Y1, LAY, SPINE, TS } from './layout.ts';
+import { DROP, LAY, SHELL, SPINE, TS } from './layout.ts';
 import type { Plot } from './layout.ts';
 import { FONT, alpha } from './paint.ts';
 import { MAX_RACKS, drawRackBody, drawRackLights, rackSt, tierOf } from './racks.ts';
@@ -68,8 +68,9 @@ function pad(c: Ctx, p: Plot) { // the concrete pad every plot has from the star
 export function drawCampus(c: Ctx, G: Derived, now: number) {
   const racks = shownRacks(), n = hallsOnline(racks), gen = rackSt.gen || 1;
   // pads for the plots
-  for (let i = 0; i < HALLS.length; i++) pad(c, HALLS[i]);
-  pad(c, SUB);
+  const next = racks >= MAX_RACKS / 2 ? n : -1; // the ground is lawn until the server room is half full, then a pad is laid for the next hall
+  for (let i = 0; i <= next && i < HALLS.length; i++) pad(c, HALLS[i]);
+  if (next >= 0) pad(c, SUB);
   for (let i = 0; i < n; i++) {
     const h = HALLS[i], X = h.x * TS, Y = h.y * TS, W = h.w * TS, H = h.h * TS, k = hallRacks(i, racks);
     c.fillStyle = alpha('void', LIGHT.shadow); c.fillRect(X + 1, Y + H + 3, W + 3, 5); c.fillStyle = COL.wallFoot; c.fillRect(X - 1, Y + H, W + 2, 5); // its front and its shadow, as the lab's (theme.ts)
@@ -112,7 +113,7 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   c.fillStyle = COL.gate; for (const py of PYLONS) { const px = LINE_X * TS; c.fillRect(px - 4, py * TS - 0.8, 8, 1.6); c.fillRect(px - 0.8, py * TS - 3, 1.6, 6); }
   // cooling water: down from the cooling plant along a header to each hall
   if (s.rooms.cooling) {
-    const hot = G.coolEff < 1, wy = (31 + DROP) * TS, wy0 = DROP ? (LAB_Y1 + 1) * TS : (LAY.cooling.y + LAY.cooling.h) * TS; // from the plant, or the lab's south wall once a row stands under it
+    const hot = G.coolEff < 1, wy = (31 + DROP) * TS, wy0 = SHELL.y1 * TS; // from the plant, or the lab's south wall once a row stands under it
     c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8;
     c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
     const cx = (LAY.cooling.x + LAY.cooling.w / 2) * TS;

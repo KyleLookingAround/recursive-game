@@ -115,5 +115,5 @@ const FLOOR: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number,
   concrete(c, X, Y, W, H, b) { c.fillStyle = b; for (let i = 0; i < 26; i++) { c.globalAlpha = .35; c.beginPath(); c.ellipse(X + hash(i + 90) * W, Y + hash(i + 190) * H, 5 + hash(i) * 13, 3 + hash(i + 40) * 8, hash(i) * 3, 0, 7); c.fill(); } c.globalAlpha = 1; c.fillStyle = alpha('void', .35); for (let x = 44; x < W; x += 44) c.fillRect(X + x, Y, .8, H); c.fillRect(X, Y + H / 2, W, .8); },
   slate(c, X, Y, W, H, b) { c.fillStyle = b; for (let j = 0; j * 16 < H; j++) for (let i = -1; i * 28 < W; i++) { c.globalAlpha = .25 + .75 * hash(i * 7 + j * 3 + 2); c.fillRect(X + i * 28 + (j % 2) * 14 + .6, Y + j * 16 + .6, 26.8, 14.8); } c.globalAlpha = 1; },
   rings(c, X, Y, W, H, b) { c.strokeStyle = b; c.globalAlpha = .45; for (let i = 1; i < 12; i++) { c.lineWidth = i % 2 ? 6 : 1; c.beginPath(); c.arc(X + W / 2, Y + H / 2, i * 11, 0, 7); c.stroke(); } c.globalAlpha = 1; },
-  lab(c, X, Y, W, H, b) { c.fillStyle = b; c.beginPath(); c.roundRect(X + 6, Y + 50, W - 12, H - 56, 3); c.fill(); },
+  lab(c, X, Y, W, H, b) { c.fillStyle = b; c.beginPath(); c.roundRect(X + 6, Y + H - 38, W - 12, 32, 3); c.fill(); },
 };

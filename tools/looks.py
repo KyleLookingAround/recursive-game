@@ -26,12 +26,16 @@ SKY = r"""(want) => { const g = __g(), s = g.s; s.t = Math.floor(s.t / 600) * 60
   for (let w = 1; w < 20000; w++) { s.wseed = w; if (g.derive(s).rain > 0.6) return w; } return 0; }"""  # a weather seed that rains now
 COMPUTE = "{const s=__g().s;s.racks=4;s.bots=2;document.getElementById('toast').style.visibility='hidden'}"  # a few racks for a lab of agents
 DATA = "{const s=__g().s;s.data=0;s.curators=0;s.licenses=0;s.crawlers=0;document.getElementById('toast').style.visibility='hidden'}"  # the archive is empty and little comes in
-NAMES = {'50-mild': 'a little short of compute', '50-compute': 'short of compute', '50-data': 'out of data', '50-compute-n': 'short of compute, night', '50-data-n': 'out of data, night', '50-night': 'nothing short, night', '200-data': 'out of data, 200 minutes'}
+NAMES = {'fresh-map': 'a new lab', '50-mild': 'a little short of compute', '50-compute': 'short of compute', '50-data': 'out of data', '50-compute-n': 'short of compute, night', '50-data-n': 'out of data, night', '50-night': 'nothing short, night', '200-data': 'out of data, 200 minutes'}
 def at(x, y, s):  # the player's camera on a tile, at a scale
     return "{const g=__g();g.cam.user=1;g.cam.ts=g.cam.s=%s;g.cam.ux=g.cam.x=%s*22-195/%s;g.cam.uy=g.cam.y=%s*22-250/%s;}" % (s, x, s, y, s)
 # name: (save minutes or None for a new game, clock, action before the steps)
 LOOKS = {
     'fresh-home':   (None, NOON, "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click()"),
+    'fresh-map':    (None, NOON, "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click();__g().s.rounds=3;closeBench"),
+    '10-home':      (10, NOON, "closeBench"),
+    '45-home':      (45, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),
+    '90-map':       (90, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),
     '12-home':      (12, NOON, None),
     '12-closed':    (12, NOON, "closeBench"),
     '50-closed':    (50, NOON, "closeBench"),

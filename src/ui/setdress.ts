@@ -57,9 +57,9 @@ const INLAY: Record<string, (c: Ctx, x: number, y: number, w: number, h: number)
 const PLAIN = (c: Ctx, x: number, y: number, w: number, h: number) => { for (let i = 0; i < 3; i++) c.rect(x + i * 7, y + i * 5, w - i * 14, h - i * 10); };
 
 const TRAIN = (c: Ctx, X: number, Y: number, W: number, H: number, task: string) => {
-  const y = Y + 52, h = H - 60; c.save(); c.beginPath(); c.rect(X + 7, y, W - 14, h); c.clip();
+  const y = Y + H - 36, h = 28; c.save(); c.beginPath(); c.rect(X + 7, y, W - 14, h); c.clip();
   c.beginPath(); (INLAY[task] || PLAIN)(c, X + 8, y + 1, W - 16, h - 2); c.strokeStyle = alpha('or2', .13); c.lineWidth = 1.4; c.stroke(); c.restore();
-  const sy = Y + 49, g = c.createRadialGradient(X + W / 2, sy, 4, X + W / 2, sy + 14, W * .55); g.addColorStop(0, alpha('or', .1)); g.addColorStop(1, alpha('or', 0)); c.fillStyle = g; c.fillRect(X + 1, sy, W - 2, H - 51); // the wall screen's light on the floor
+  const sy = Y + H - 39, g = c.createRadialGradient(X + W / 2, sy, 4, X + W / 2, sy + 14, W * .55); g.addColorStop(0, alpha('or', .1)); g.addColorStop(1, alpha('or', 0)); c.fillStyle = g; c.fillRect(X + 1, sy, W - 2, 37); // the wall screen's light on the floor
 };
 /** The still furniture of each room that is not a training room. (X, Y, W, H) its box in world px. */
 const DRESS: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number) => void> = {
@@ -82,11 +82,11 @@ const DRESS: Record<string, (c: Ctx, X: number, Y: number, W: number, H: number)
     plant(c, X + W - 9, Y + H - 7, 6, 8);
   },
   servers: (c, X, Y, W, H) => {
-    for (let i = 0; i < 3; i++) { const g = c.createLinearGradient(0, Y + 25 + i * 20, 0, Y + 31 + i * 20); g.addColorStop(0, alpha('water', .2)); g.addColorStop(1, alpha('water', 0)); c.fillStyle = g; c.fillRect(X + 9, Y + 25 + i * 20, W - 18, 6); } // cold aisles
+    for (let i = 0; i < 3; i++) { const g = c.createLinearGradient(0, Y + 28 + i * 26, 0, Y + 36 + i * 26); g.addColorStop(0, alpha('water', .2)); g.addColorStop(1, alpha('water', 0)); c.fillStyle = g; c.fillRect(X + 9, Y + 28 + i * 26, W - 18, 8); } // cold aisles
     c.fillStyle = alpha('steel', .5); c.fillRect(X + 4, Y + 4, W - 8, 1); c.fillStyle = alpha('steel', .25); for (let x = X + 6; x < X + W - 6; x += 5) c.fillRect(x, Y + 3, 1, 3); // the cable tray
   },
   power: (c, X, Y, W, H) => {
-    c.save(); c.beginPath(); c.rect(X + 6, Y + 62, W - 12, 3); c.clip(); c.fillStyle = alpha('gold', .35); for (let x = X; x < X + W; x += 8) { c.beginPath(); c.moveTo(x, Y + 65); c.lineTo(x + 4, Y + 65); c.lineTo(x + 7, Y + 62); c.lineTo(x + 3, Y + 62); c.fill(); } c.restore(); // the yellow line people stay behind
+    c.save(); c.beginPath(); c.rect(X + 6, Y + H - 26, W - 12, 3); c.clip(); c.fillStyle = alpha('gold', .35); for (let x = X; x < X + W; x += 8) { c.beginPath(); c.moveTo(x, Y + H - 23); c.lineTo(x + 4, Y + H - 23); c.lineTo(x + 7, Y + H - 26); c.lineTo(x + 3, Y + H - 26); c.fill(); } c.restore(); // the yellow line people stay behind
     c.fillStyle = alpha('or', .4); c.fillRect(X + 4, Y + 4.4, W - 8, 1.2);
   },
   cooling: (c, X, Y, W, H) => {

@@ -53,7 +53,7 @@ const glow = new Map<string, CanvasGradient>(); // one lamp gradient per room, m
 export function drawRoomShade(c: CanvasRenderingContext2D, id: string, level: number, night: number, omega: boolean): void {
   const r = LAY[id], X = r.x * TS, Y = r.y * TS, W = r.w * TS, H = r.h * TS;
   const dark = omega ? (1 - level) * 0.82 : night * (0.3 + (1 - level) * 0.36); // every room dims at night; lit ones less
-  if (dark > 0.01) { c.fillStyle = alpha('void', dark); c.beginPath(); outline(c, id); if (!omega && siteK(id) >= 0) c.rect(X + 8, Y + 6, W - 16, TS * 1.95); else if (!omega && id === 'evals') c.rect(X + 8, Y + 5, W - 16, 27); c.fill('evenodd'); } // a wall screen keeps its own light
+  if (dark > 0.01) { c.fillStyle = alpha('void', dark); c.beginPath(); outline(c, id); if (!omega && siteK(id) >= 0) c.rect(X + 8, Y + 6, W - 16, H - TS * 2.05); else if (!omega && id === 'evals') c.rect(X + 8, Y + 5, W - 16, 27); c.fill('evenodd'); } // a wall screen keeps its own light
   const warm = (omega ? 1 : night) * level;
   if (warm > 0.05) {
     let g = glow.get(id);

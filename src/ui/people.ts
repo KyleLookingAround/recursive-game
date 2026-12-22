@@ -90,11 +90,11 @@ export function syncPeople(){const want: [string, string, number][]=[];
 /* ---- researchers' jobs (roles(s)): each walks to where the job is, and only when it changes ---- */
 const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, number] | null>={
   grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*(r.w-1.6)/5,r.y+r.h-1.05];},
-  curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+2.2]:null,
-  interp:(k,j)=>s.rooms.servers?['servers',LAY.servers.x+.9+(j%5)*1.05,LAY.servers.y+3.45]:null,
+  curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+LAY.data.h-2.3]:null,
+  interp:(k,j)=>s.rooms.servers?['servers',LAY.servers.x+.9+(j%5)*1.05,LAY.servers.y+LAY.servers.h-.6]:null,
   evals:(k,j)=>{if(!s.rooms.evals)return null;const p=spotsOf('evals')[j%10];return['evals',p[0],p[1]];}, // across the road, in the evals office (evals.ts)
   watching:(k,j)=>s.rooms.hall?['hall',LAY.hall.x+1+(j%6)*.8,LAY.hall.y+LAY.hall.h-2.2]:null,
-  mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY[siteId(o)];return[siteId(o),r.x+.6+(j%3)*.55,r.y+2.4];}};
+  mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY[siteId(o)];return[siteId(o),r.x+.6+(j%3)*.55,r.y+r.h-1.6];}};
 const jobN: Record<string, number>={};
 function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
   for(const k in jobN)jobN[k]=0;
@@ -106,7 +106,7 @@ function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e
     else if(p.state!=='act')goHome(p);}}
 /** Small laptop in front of a researcher testing their own room (red-teaming or writing evals). */
 function laptop(c: Ctx,X: number,Y: number){c.fillStyle=COL.panel;c.fillRect(X-3.5,Y+1,7,1.2);c.fillStyle=COL.slate;c.fillRect(X-3,Y-2.6,6,3.6);}
-export function installJob(k: number){const room=siteId(k),r=LAY[room],tx=r.x+r.w-.7,ty=r.y+3.3;const e=s.rooms.servers?idle('eng'):null;
+export function installJob(k: number){const room=siteId(k),r=LAY[room],tx=r.x+r.w-.7,ty=r.y+r.h-.7;const e=s.rooms.servers?idle('eng'):null;
   if(e){const h=homeOf(e);go(e,'servers',h[0],h[1],'box',()=>go(e,room,tx,ty,'box',()=>act(e,2,'wrench',()=>{pop(tx,ty-.6,'+agent',OR2);mon[k].flash=Math.max(mon[k].flash,.6);goHome(e);})));}
   else if(s.rooms.servers){const a=rackPt(0);drones.push({x:a[0],y:a[1],tx,ty,carry:'box',then:()=>pop(tx,ty-.6,'+agent',OR2)});}}
 export const acc: Record<number, number>={};export let faultAcc=0,goldAcc=0,diskAcc=0,crawlAcc=0,starveAcc=0;
@@ -119,7 +119,7 @@ export function dispatch(dt: number,G: Derived){lastG=G;
     else if(x.auto>=1)owed[x.k]=Math.min(3,owed[x.k]+1);});  // the room's next run cart brings the verdict
   stepTraffic(dt,G);stepCampus(dt,G);if(takeDropped()){const r=LAY.grading;pop(Math.max(queueEnd(),r.x+1.2),r.y+r.h+.2,'unjudged',DIM);} // over the queue, but inside the building's west wall
   // data: curators carry drives from the archive to training rooms; crawlers fetch from outside
-  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room=siteId(x.k),r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+3.4,c=idle('cur');
+  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room=siteId(x.k),r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+r.h-.6,c=idle('cur');
       if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data',COL.data);goHome(c);}));}
       else if(s.licenses){const a=LAY.data;drones.push({x:a.x+3,y:a.y+1,tx,ty,carry:'disk',then:()=>pop(tx,ty-.7,'+data',COL.data)});}}
     if(s.crawlers){crawlAcc+=Math.min(.4,.05*s.crawlers)*dt;if(crawlAcc>=1){crawlAcc=0;const a=LAY.data;drones.push({x:SPINE[0],y:-.8,tx:a.x+2+CR()*2,ty:a.y+1.5,carry:'web',then:()=>pop(a.x+3,a.y+1,'+scraped',DIM)});}}}
@@ -142,7 +142,7 @@ setOnRun(cartVerdict);
 export function afterGrading(k: number,real: boolean,caught: boolean){
   const g=idle('grader');if(!g)return;
   if(caught&&CR()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
-  else if(real&&CR()<.25){const r=LAY[siteId(k)],tx=r.x+r.w/2,ty=r.y+3.4;go(g,siteId(k),tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
+  else if(real&&CR()<.25){const r=LAY[siteId(k)],tx=r.x+r.w/2,ty=r.y+r.h-.6;go(g,siteId(k),tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}
 /** How dishonest the lab's record looks to an auditor, 0..1: honesty under the honest line, or audits piling up. */
 export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share-realShare(s))/.2,(s.audits-1)/HONEST.audits)));}
 /** An audit: the Compute Registry's car drives up, two auditors walk in and go through the grading office's books

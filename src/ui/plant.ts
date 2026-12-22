@@ -6,7 +6,7 @@
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { DROP, LAB_Y1, TS } from './layout.ts';
+import { DROP, SHELL, TS } from './layout.ts';
 import type { Plot } from './layout.ts';
 import { alpha } from './paint.ts';
 import { CR, s } from './state.ts';
@@ -48,7 +48,7 @@ export function drawPlant(c: Ctx, G: Derived, now: number) {
   const hot = G.coolEff < 1, n = coolingTowers();
   // the supply pipe: out of the cooling plant, down the east side, along the yard to every tower
   c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8; c.setLineDash(DASH); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); c.moveTo(17.4 * TS, (DROP ? LAB_Y1 + 1 : 29.1) * TS); c.lineTo(17.4 * TS, (30.6 + DROP) * TS); c.lineTo(PIPE_X * TS, (30.6 + DROP) * TS); c.lineTo(PIPE_X * TS, (BASE_Y + 0.35) * TS); // out of the plant, or the lab's south wall once a row stands under it
+  c.beginPath(); c.moveTo(17.4 * TS, SHELL.y1 * TS); c.lineTo(17.4 * TS, (30.6 + DROP) * TS); c.lineTo(PIPE_X * TS, (30.6 + DROP) * TS); c.lineTo(PIPE_X * TS, (BASE_Y + 0.35) * TS); // out of the plant, or the lab's south wall once a row stands under it
   c.lineTo(WT_X * TS, (BASE_Y + 0.35) * TS); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   // the water tower: four legs, a tank cut away to show its level
   const wx = WT_X * TS, tw = 1.5 * TS, th = 1.25 * TS, top = (BASE_Y - 2.55) * TS, bot = top + th;

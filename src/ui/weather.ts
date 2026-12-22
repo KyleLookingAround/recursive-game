@@ -7,7 +7,7 @@
 import { WEATHER } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
-import { DROP, LAB_Y1, SPINE, TS } from './layout.ts';
+import { DROP, SHELL, TS } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 
 /* ---- rain: streaks in screen space, so the shower looks the same at any zoom ---- */
@@ -66,8 +66,8 @@ const onName = (x: number, y: number) => {
    that end in a splash ring as each drop lands, and none across a room name or plot title (`nameBoxes`). */
 export function drawRain(c: Ctx, G: Derived, dt: number, W: number, H: number, cam: { x: number; y: number; s: number }, view: { x: number; y: number }) {
   const n = rainDrops(sky ? G.rain || 0 : 0); drops = n; nSegs = 0; if (!n) return;
-  const fall = H * 1.6 * dt, bx0 = (SPINE[0] * TS - 10 - cam.x) * cam.s + view.x, bx1 = (SPINE[1] * TS + 10 - cam.x) * cam.s + view.x;
-  const by0 = (-TS - 2 - cam.y) * cam.s + view.y, by1 = ((LAB_Y1 + 1) * TS + 2 - cam.y) * cam.s + view.y;
+  const fall = H * 1.6 * dt, bx0 = (SHELL.x0 * TS - cam.x) * cam.s + view.x, bx1 = (SHELL.x1 * TS - cam.x) * cam.s + view.x;
+  const by0 = (SHELL.y0 * TS - cam.y) * cam.s + view.y, by1 = (SHELL.y1 * TS - cam.y) * cam.s + view.y;
   for (let i = 0; i < n; i++) { ry[i] += rv[i] * fall / H; rx[i] += rv[i] * fall * SLANT / W; if (ry[i] > 1) { ry[i] -= 1.05; rx[i] = hash(i * 13 + (now32++ & 1023)); } if (rx[i] > 1) rx[i] -= 1; }
   const roof = (x: number, y: number) => x > bx0 && x < bx1 && y > by0 && y < by1;
   for (let pass = 0; pass < 4; pass++) { // far streaks, near streaks outside; streaks, then splashes, on the roof

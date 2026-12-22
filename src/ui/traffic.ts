@@ -6,7 +6,7 @@ import { NS, clamp } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { CORRIDOR_YS, LAY, SPINE, TS, doorOf, siteId } from './layout.ts';
+import { CORRIDOR_YS, LAY, UNDER_HALL, SPINE, TS, doorOf, siteId } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
@@ -17,7 +17,7 @@ const HALL = LAY.hall;
 /** A horizontal run along corridor y from x1 to x2 is open: a real corridor, and not through the machine hall. */
 function open(y: number, x1: number, x2: number) {
   if (Math.abs(x1 - x2) < 1e-6) return true;
-  if (!CORRIDORS.includes(y)) return false;
+  if (!CORRIDORS.some(q => Math.abs(q - y) < 1e-3)) return false;
   return !(y > HALL.y && y < HALL.y + HALL.h && Math.min(x1, x2) < HALL.x + HALL.w && Math.max(x1, x2) > HALL.x);
 }
 function side(x: number) { return x < (SPINE[0] + SPINE[1]) / 2 ? SPINE[0] : SPINE[1]; }
@@ -32,7 +32,7 @@ function path(out: number[], ax: number, ay: number, bx: number, by: number) {
   const pref = side((ax + bx) / 2), alt = pref === SPINE[0] ? SPINE[1] : SPINE[0];
   for (const sx of [pref, alt]) if (open(ay, ax, sx) && open(by, sx, bx)) { out.push(sx, ay, sx, by, bx, by); return; }
   const sa = side(ax), sb = side(bx); // round by the bottom corridor, which nothing blocks
-  out.push(sa, ay, sa, 19.5, sb, 19.5, sb, by, bx, by);
+  out.push(sa, ay, sa, UNDER_HALL, sb, UNDER_HALL, sb, by, bx, by);
 }
 function routeRooms(from: string | null, to: string): Route {
   const pts: number[] = [], b = doorOf(to);

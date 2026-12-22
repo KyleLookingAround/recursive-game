@@ -24,9 +24,9 @@ export interface RackState {
 const RW = 11, RH = 16;
 export const MAX_RACKS = 24;
 
-/* Rack top-left corner in world px (eight across, centred in the room). */
+/* Rack top-left corner in world px (eight across, centred in the room, three rows deep). */
 export function rackX(i: number): number { return (LAY.servers.x + LAY.servers.w / 2) * TS - 58 + (i % 8) * 15; }
-export function rackY(i: number): number { return LAY.servers.y * TS + 8 + ((i / 8) | 0) * 20; }
+export function rackY(i: number): number { return LAY.servers.y * TS + 11 + ((i / 8) | 0) * 26; }
 
 /* The tier a generation draws as (1..6). */
 export function tierOf(gen: number): number { return gen < 1 ? 1 : gen > 6 ? 6 : gen | 0; }
