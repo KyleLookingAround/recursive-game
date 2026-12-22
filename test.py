@@ -48,6 +48,10 @@ REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
 # the stretch from the Machine to era 1 keeps its length when an act goes in before the Machine (founder review 2026-12-21-1720,
 # H1): for these profiles era 1 comes this many minutes after it on every seed (the founder's range, review of 21 Dec, 22:50)
 ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 40)
+# the reveal check's profiles; and the two rooms that must not arrive in one visit (room indices in content/rooms.json), with
+# the seconds between builds each profile must leave: a visit for casual, the plot's ten minutes for active
+REVEAL_PROFILES = ('casual', 'active')
+PAIR, PAIR_APART = (8, 7), {'casual': 600, 'active': 600}
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
 
@@ -61,7 +65,8 @@ def sim_jobs(profiles, seeds):
     for prof in profiles:  # the same-seed check: seed 1 once more, compared with the pacing run above
         jobs[('again', 1, prof)] = ['node', PACING, prof, '--seed', '1']
     for seed in (1, 2, 3):  # the opening reveals one thing at a time, and nothing new is never far away
-        jobs[('reveals', seed)] = ['node', SIM, 'casual', '--reveals', '--seed', str(seed)]
+        for prof in REVEAL_PROFILES:
+            jobs[('reveals', seed, prof)] = ['node', SIM, prof, '--reveals', '--seed', str(seed)]
     for seed in (1, 2, 3):  # a first-timer who is always there never waits long for something worth buying
         jobs[('opening', seed)] = ['node', 'tools/balance/opening.ts', '--seed', str(seed)]
     for g in GUARDS:  # exploit scenarios that are fixed stay guarded: each seed of each scenario on its own
@@ -230,11 +235,24 @@ def balance(workers=None):
                + ('ok' if not few else 'FAIL\n  ' + '\n  '.join(few)))
     ok &= not few
     for seed in (1, 2, 3):
-        rv = res[('reveals', seed)]
-        out.append(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
-        ok &= rv.returncode == 0
-        if rv.returncode:
-            out.append(rv.stdout)
+        for prof in REVEAL_PROFILES:
+            rv = res[('reveals', seed, prof)]
+            out.append(f'{prof:8} {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
+            ok &= rv.returncode == 0
+            if rv.returncode:
+                out.append(rv.stdout)
+    # Code repair and GPU kernels are two arrivals, not one (founder review of 21 Dec, 22:50, brief S): never in one visit
+    pair = []
+    for seed in seeds:
+        for prof, every in PAIR_APART.items():
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            at = json.loads(p.stdout)['table']['built']
+            if at[PAIR[1]] is None or at[PAIR[1]] - at[PAIR[0]] < every - 1:
+                pair.append(f'{prof} {seed}: {at[PAIR[0]] / 60:.1f} and {(at[PAIR[1]] or 0) / 60:.1f} min')
+    out.append('Code repair, then GPU kernels a visit or more later (casual, active): ' + ('ok' if not pair else 'FAIL ' + '; '.join(pair)))
+    ok &= not pair
     for seed in (1, 2, 3):
         op = res[('opening', seed)]
         out.append((op.stdout.strip() or op.stderr.strip()).splitlines()[-1])

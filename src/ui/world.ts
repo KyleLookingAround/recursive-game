@@ -7,7 +7,7 @@ import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, outside, roomName, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, outside, roomName, siteAvail, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
 import { NORTH, drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
@@ -302,7 +302,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&!subOpen()&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>.9){focus=id;look[id]=LOOK;}
   // a plot that opens is what the game points at next: bring it into the free part of the window
-  if(!seenSites){seenSites={};for(const v of V)if(v.site)seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
+  if(!seenSites){seenSites={};for(const v of V)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
   for(const k in look){look[k]-=dt;if(look[k]<=0||!VA.some(v=>v.id===k))delete look[k];} // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}

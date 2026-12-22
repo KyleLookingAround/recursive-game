@@ -6,7 +6,7 @@ import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { FONT, LABEL, alpha } from './paint.ts';
-import { LAY, TS, doorOf, roomName, siteCost, siteId, siteK, spotsOf } from './layout.ts';
+import { LAY, TS, doorOf, opensIn, roomName, siteCost, siteWait, siteId, siteK, spotsOf } from './layout.ts';
 import type { Plot, Visible } from './layout.ts';
 import { pop } from './people.ts';
 import { agentState, drawRobots } from './robots.ts';
@@ -92,8 +92,8 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=
 /** Seconds since the last frame, set by drawLab before the rooms draw. */
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
-  if(v.site){c.setLineDash([4,4]);c.strokeStyle=s.c.gte(siteCost(id))?OR:COL.rule;c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
-    const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=s.c.gte(siteCost(id))?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText('build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
+  if(v.site){const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));c.setLineDash([4,4]);c.strokeStyle=ready?OR:COL.rule;c.lineWidth=1.4;c.strokeRect(X+1,Y+1,W-2,H-2);c.setLineDash([]);
+    const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=ready?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText(soon?opensIn(id):'build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const k=siteK(id);wall(c,r,id,k>=0&&mon[k].flash>0);
   if(k>=0){drawTraining(c,r,k,now,G.computeRatio);return;}
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}

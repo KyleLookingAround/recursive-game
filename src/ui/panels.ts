@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, BUY, EVALS, nextHint, ordered, refreshCost, scoreLeak, worstLeak, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, ROOMS, TIERS, autoCost, AUTO_BEAT, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, OPEN_AFTER, BUY, EVALS, nextHint, ordered, refreshCost, scoreLeak, worstLeak, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, ROOMS, TIERS, autoCost, AUTO_BEAT, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canAuto, canBuild, canBuy, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import * as logic from '../sim/logic.ts';
@@ -11,7 +11,7 @@ const RULES=logic as unknown as { takeToast?: (s: unknown) => string | null; BEA
 const hinted: Record<string, boolean>={};
 import { renderBench } from './bench.ts';
 import { openSub } from './graduation.ts';
-import { isBuilt, roomName, siteCost, siteK } from './layout.ts';
+import { isBuilt, roomName, siteCost, siteK, opensIn, siteWait } from './layout.ts';
 import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast } from './modals.ts';
 import { note } from './notes.ts';
 import { deskPile, syncPeople } from './people.ts';
@@ -85,8 +85,10 @@ function updGrad(k: number,G: Derived){const b=$<HTMLButtonElement>('gBtn');if(!
   const cc=g.done?(k===GRAD_K.sublab?'<span class="go">›</span>':''):g.queued?'<small>ordered</small>paid':fr?'<small>fresh set</small>'+(ordered(s,k)?'on its way':'$'+fmt(refreshCost(s))):g.ready&&!g.can?'<small>needs</small>$'+fmt(g.cost):(g.later?'<small>after the last</small>':'')+'$'+fmt(g.cost);
   if($('gT').textContent!==tt)$('gT').textContent=tt;if($('gD').textContent!==dd)$('gD').textContent=dd;if($('gC').innerHTML!==cc)$('gC').innerHTML=cc;
   $('gD').classList.toggle('why',!g.done&&!g.ready);b.disabled=g.done?k!==0:!(g.can||frOk);b.classList.toggle('ok',g.can||frOk);b.classList.toggle('done',g.done);}
+/** Why a plot shows before it opens (`open.wait`): the builders are busy with the room before it. */
+function waitNote(k: number){const o=ROOM_DEFS[k].open;return o?.wait?' Its plot opens '+Math.round(o.wait/60)+' minutes after '+TK[OPEN_AFTER[k]].name+' is built, when the builders are free.':'';}
 export function openSite(id: string){sheet={type:'site',id};const st=siteK(id)>=0;const t=(st?TK[siteK(id)]:null) as TaskDef;
-  show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.':{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Staff work '+Math.round((MORALE-1)*100)+'% better, the researchers steering self-improving rooms included, and tired researchers recover '+TIRED.rest+'× as fast.',hall:'Space for the Machine: one model that does everything.',lounge:'Somewhere for domain experts, who supply grounding.',data:'Every training run eats data. Without a steady supply, training slows to a crawl.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.',evals:'An evals office in the empty building across the road: held-out tests the model has never seen, written fresh and checked by your graders.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
+  show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.'+waitNote(siteK(id)):{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Staff work '+Math.round((MORALE-1)*100)+'% better, the researchers steering self-improving rooms included, and tired researchers recover '+TIRED.rest+'× as fast.',hall:'Space for the Machine: one model that does everything.',lounge:'Somewhere for domain experts, who supply grounding.',data:'Every training run eats data. Without a steady supply, training slows to a crawl.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.',evals:'An evals office in the empty building across the road: held-out tests the model has never seen, written fresh and checked by your graders.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
 export function updSheet(G: Derived){if(!sheet)return;const setUp=(id: string,k?: number)=>{const key=keyOf(id,k),el=$<HTMLButtonElement>('u_'+key);if(!el)return;const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,d=(k!=null?G.sd[k]:null) as StationDerived;const nm=typeof u.name==='function'?u.name(s):u.name;const n=u.n?u.n(s,x):null,mx=u.max?u.max(s,x):null;
     $('ut_'+key).textContent=nm+(n!=null?' · '+n+(mx!=null?'/'+mx:''):'');$('ud_'+key).textContent=u.desc(s,x,d);const ok=canBuy(s,id,k),full=!u.ok(s,x),noRoom=u.room&&!u.room(s,x);const gFull=id==='agents'&&!!d&&!!(d as StationDerived & { gradingFull?: boolean }).gradingFull;el.classList.toggle('gfull',gFull);
     const short=!ok&&!full&&!noRoom; // the only reason left is money: say so beside the price (principle 4)
@@ -113,7 +115,7 @@ export function autoLabel(k: number){const x=s.st[k],A=AUTO[x.auto],c=autoCost(x
     :!s.rv[AUTO_BEAT[x.auto]]?'Not yet · opens soon':s.c.lt(c)?'Needs $'+fmt(c):'Automate · $'+fmt(c);}
 /** A plot's build button: "Build it" with the price only when a press takes it. */
 export function siteLabel(id: string){const cst=siteCost(id);
-  return isBuilt(id)?(buildFx[id]!=null?'Being built':'Built'):!siteOpen(s,id)?'Not yet · opens soon':s.c.lt(cst)?'Needs $'+fmt(cst):'Build it · $'+fmt(cst);}
+  return isBuilt(id)?(buildFx[id]!=null?'Being built':'Built'):siteWait(id)>0?'Not yet · '+opensIn(id):!siteOpen(s,id)?'Not yet · opens soon':s.c.lt(cst)?'Needs $'+fmt(cst):'Build it · $'+fmt(cst);}
 /** The evals office's sheet: the lab-wide numbers, and a fixed row per training room's held-out set (its leak, what it
    over-reports, the price of a fresh one, or the one being written). Rows never come or go while it is open. */
 function updEvals(G: Derived){const pct=(v: number)=>Math.round(v*100)+'%',ks=built(s).map(x=>x.k),worst=worstLeak(s,G);

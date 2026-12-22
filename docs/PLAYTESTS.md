@@ -462,3 +462,9 @@ Scripted at 390×844, bench open, from the 240 minute save, with the capability 
 - **Energy, water, data and compute hints** follow the same rule ("Add 29 generators ($11.1M) in the power room") and judging's spacing: a lasting shortage shows every 15 minutes, sooner only if it gets 15 points worse, or if it ended for two minutes and came back.
 
 ![The ending before; the Omega sheet, then the ending now](playtests/img/round9bfix-ending.png)
+
+### Brief S: GPU kernels' plot waits for the builders (22 Dec 2026)
+
+The 172 minute sim save (seed 1), two minutes after Code repair goes up, at 390×844. The plot reads "+ GPU kernels, opens in 8 min" in the grey of a plot that can't be bought, its button "Not yet · opens in 8 min", and turns orange with its price when the wait ends. Nothing moves when it does.
+
+![The plot waits, and its sheet says why](playtests/img/briefS-wait.png)

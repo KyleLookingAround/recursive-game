@@ -158,6 +158,13 @@ From `docs/playtests/round5-summary.md`:
 - **Pending, no source opened:** `fieldBoat` (the boat race, OpenAI 2016) stays drafted (`R2`): openai.com does not load from this network and its check is secondary. The same goes for any line on self-play (Silver et al. 2017, nature.com). Open them, then set `fieldBoat` to `R1`.
 - **Left:** researchers walking to the screen when an old copy is retired (`ACT4.md`, "Lab"). Casual's last three or four graduations still come in the final 15 minutes, when income runs away. The edge badge puts an affordable plot before a new graduation, so between the Machine and Abstraction's build a player who has panned away gets no "new" badge; `ui grad bdg` moved to a 250-minute save for that reason. The compute counter's scale is H4's.
 
+## Founder review of 21 Dec, 22:50: brief S, Code repair and GPU kernels apart
+
+- **Done:** the two rooms used to arrive in one visit and leave 173 to 184 empty. Drawing now opens Code repair alone, at half its price ($60B), and GPU kernels' plot opens ten minutes after Code repair is built (`open.wait`, `plotWait()`). The plot shows from the start of the wait, quiet and dashed, with "opens in 8 min"; its sheet says the builders are busy with Code repair. The camera's look goes there when it opens, not before.
+- **The reveal check** no longer counts a refreshed held-out set, and runs for active too: 15 minutes for active, two visits for casual (`REVEAL_RULES.visits`).
+- **Pacing:** the Machine stays put for casual and active; see `docs/BALANCE.md`.
+- **Left:** active still waits 16.5 minutes from GPU kernels to Drawing's loop, just before the check's window opens at 150.
+
 ## Round 9 must-fixes and ideas (`docs/playtests/round9-grind.md`)
 
 Must-fixes:
