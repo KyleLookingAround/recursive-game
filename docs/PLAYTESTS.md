@@ -606,6 +606,8 @@ The opening check's first-timer (`tools/balance/opening.ts`), in minutes on seed
 
 ![Hiring first; the gauge's room; what Automate waits for; the rack in; and the next wait](playtests/img/round10-opening-after.png)
 
+**After landing:** CI's camera check failed on the 12 minute save. The camera was right and the check's lab had changed: it now runs itself by then, so it is out of data, and the check's own $5,000 opened a second plot (power) that took its five-second look. **The promise to carry into the next camera:** a plot that opens is brought into view, bench open or closed; the plot or room that ends a lasting shortage stays in view until the shortage is over; then the camera goes home. The check now says each part on a lab where it means that, the data archive's plot opening under a shortage included.
+
 ### The owner's phone: the map jumped at the end of a pinch (22 Dec 2026)
 
 "zooming jumps to the finger last on screen. it's annoying". When one finger of a pinch lifted, the other went on as a drag measured from where the first finger had gone down, so the map jumped by up to 281 px. Now the finger left starts a new drag from where it is, has to travel 14 px before it pans, and opens no room when it lifts (`endPtr`, `startPinch` in `world.ts`). `pinch_lift` in `tests/ui_check.py` pinches out and in with either finger lifting first; on the old code it fails nine ways. Its first version sent its touches to the box round the map and passed on the broken code: run a new check against the old code before trusting it.

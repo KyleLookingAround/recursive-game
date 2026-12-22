@@ -741,12 +741,12 @@ async def early_return(browser, saves):
     """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
     welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
     out = []
-    p = await open_page(browser, None, saves[12], False)
+    p = await open_page(browser, None, saves[6], False)
     base = await p.ev(BOXES)
     await p.ctx.close()
-    p = await open_page(browser, None, saves[12], False, away=3 * 3600)
+    p = await open_page(browser, None, saves[6], False, away=3 * 3600)
     if await p.ev("()=>__g().s.st.some(x=>x.auto>0)"):
-        out.append('early return: the 12 minute save already automates, so it no longer tests an early return')
+        out.append('early return: the 6 minute save already automates, so it no longer tests an early return')
     got = await p.ev("""()=>{const t=document.getElementById('toast'),b=document.getElementById('bankBtn');
       return {toast:t.classList.contains('show')?t.textContent:'',chip:b&&getComputedStyle(b).visibility==='visible'?b.textContent:''}}""")
     if '3h' not in got['toast'] or 'banked' not in got['toast']:
