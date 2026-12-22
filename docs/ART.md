@@ -133,7 +133,7 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 
 Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus_views` and `outdoors` in `ui_check.py`.
 
-The data halls, the substation and the plant's yard stand on paving in the paths' stone, rounded into the lawn (`pad` in `campus.ts`).
+The plot kept for a data hall or the substation is mown lawn with a dashed edge. The halls, the substation and the plant's yard stand on paving in the paths' stone, rounded into the lawn (`pad` in `campus.ts`).
 
 After it, in order: the data halls in the same walls and floors, then the sheets' type and spacing.
 
