@@ -139,9 +139,9 @@ function ground(c: Ctx, x: number, y: number, w: number, h: number) { const k = 
   for (const [n, px, py] of Z.props) if (n === 'post') pool(c, px, py + .1, 2.6, NIGHT ? .0 : .07); c.restore(); }
 
 /* ---- the live maze, on the table's top: the walls stand up from it ---- */
-const N_ = AGE === 1 ? 7 : AGE === 2 ? 9 : 12; let M: Maze = makeMaze(N_), way: number[] = bfs(M, 0, N_ * N_ - 1), mt = 0;
+const N_ = AGE === 1 ? 7 : AGE === 2 ? 9 : 12; let M: Maze = null as unknown as Maze, way: number[] = [], mt = 0; // made when first drawn: a maze made as the page loads would take a draw from the game's own randomness, and change a new game's first card
 const TP = R.maze.props.find(p => p[0] === 'maze_table')!, TK_ = TP[3] || 1, TABLE = { w: 3.62 * TK_ };
-function drawMaze(c: Ctx, dt: number) { const r = R.maze, cs = TABLE.w * TS / N_, ox = (r.x + TP[1] - TABLE.w / 2) * TS, oy = (r.y + TP[2] - (.56 * .707 + .02) * TK_ - TABLE.w / 2) * TS; mt += dt * (AGE === 3 ? 1.6 : .8) / (way.length / 9); if (mt > 1.35) { mt = 0; M = makeMaze(N_); way = bfs(M, 0, N_ * N_ - 1); }
+function drawMaze(c: Ctx, dt: number) { if (!M) { M = makeMaze(N_); way = bfs(M, 0, N_ * N_ - 1); } const r = R.maze, cs = TABLE.w * TS / N_, ox = (r.x + TP[1] - TABLE.w / 2) * TS, oy = (r.y + TP[2] - (.56 * .707 + .02) * TK_ - TABLE.w / 2) * TS; mt += dt * (AGE === 3 ? 1.6 : .8) / (way.length / 9); if (mt > 1.35) { mt = 0; M = makeMaze(N_); way = bfs(M, 0, N_ * N_ - 1); }
   c.fillStyle = LOOK.maze[0]; c.fillRect(ox, oy, cs * N_, cs * N_); c.fillStyle = alpha('void', .16); for (let i = 0; i < N_ * N_; i++) if ((i + ((i / N_) | 0)) % 2) c.fillRect(ox + (i % N_) * cs, oy + ((i / N_) | 0) * cs, cs, cs); // plywood squares
   const P = (i: number): P => [ox + (i % N_ + .5) * cs, oy + (((i / N_) | 0) + .5) * cs], up = Math.min(1, mt) * (way.length - 1), end = P(N_ * N_ - 1); c.fillStyle = COL.or; c.fillRect(end[0] - cs * .3, end[1] - cs * .3, cs * .6, cs * .6);
   const h = Math.max(1.6, cs * .22), t = Math.max(1.1, cs * .15); // walls: shadow, front, top

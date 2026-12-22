@@ -18,9 +18,9 @@ import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
-import { drawStudy, studying } from '../study/study.ts';
 import { boostOf } from '../sim/rounds.ts';
 import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
+import { drawStudy, studying } from '../study/study.ts'; // last: the study must not change the order the game's own files start in
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
