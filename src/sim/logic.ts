@@ -951,6 +951,21 @@ export function machineCost(s: State) { const G = derive(s); return { mw: RES.ma
 export function canBuy(s: State, id: string, k?: number) { const u = BUY[id]; const x = (u.st ? s.st[k as number] : null) as Station; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c.gte(u.cost(s, x)); }
 export function buy(s: State, id: string, k?: number): boolean { if (!canBuy(s, id, k)) return false; const u = BUY[id], x = (u.st ? s.st[k as number] : null) as Station; s.c = s.c.sub(u.cost(s, x)); u.buy(s, x); return true; }
 export function costOf(s: State, id: string, k?: number): Decimal { const u = BUY[id]; return u.cost(s, (u.st ? s.st[k as number] : null) as Station); }
+/** Buying in tens (the owner, 22 Dec 2026): an item sells ten at a time once the purse holds BULK.times the price of its next
+ *  ten, and the first such press tops it up to a whole ten (7 owned: 3, then 10s). Each item decides for itself, and a press
+ *  never buys more than there is room for. Steps of the story go one at a time. */
+export const BULK = { ten: 10, times: 10, single: ['improve', 'tier', 'gpu'] };
+/** How many one press buys now (at least 1), and what they cost together. */
+export function bulk(s: State, id: string, k?: number): { n: number; cost: Decimal } {
+  const u = BUY[id], x0 = (u.st ? s.st[k as number] : null) as Station, one = { n: 1, cost: u.cost(s, x0) }, own = u.n ? u.n(s, x0) : null;
+  if (own == null || u.era || BULK.single.includes(id) || !canBuy(s, id, k) || s.c.lt(one.cost.mul(BULK.ten * BULK.times))) return one;
+  const want = BULK.ten - own % BULK.ten, t: State = { ...s, st: s.st.slice(), rlvl: { ...s.rlvl }, events: [] }, x = (u.st ? t.st[k as number] = { ...x0 } : null) as Station;
+  let ten = ZERO, n = 0, cost = ZERO, open: unknown = true;
+  for (let i = 0; i < BULK.ten; i++) { const c = u.cost(t, x); open = open && i < want && u.ok(t, x) && (!u.room || u.room(t, x)); ten = ten.add(c); if (open) { n++; cost = cost.add(c); } u.buy(t, x); }
+  return n > 1 && s.c.gte(ten.mul(BULK.times)) ? { n, cost } : one;
+}
+/** Buys up to `n` of an item, stopping at the first it can't; returns how many it bought. */
+export function buyMany(s: State, id: string, k: number | undefined, n: number): number { let i = 0; while (i < n && buy(s, id, k)) i++; return i; }
 
 export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k); }
 /** The next automation step is open at this station (revealed and progressed enough), whatever it costs. */

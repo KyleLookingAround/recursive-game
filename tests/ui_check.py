@@ -2580,6 +2580,29 @@ SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.
   return out; }"""
 
 
+async def buy_tens(browser, saves):
+    """The owner's ask of 22 Dec 2026: with ten times the price of the next ten in hand, a row buys in tens, and its first press
+    tops the item up to a whole ten. The row says how many and what they cost, a press buys just that, and nothing moves."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await no_toast(p)
+    row = "()=>{const b=document.getElementById('u_graders'),r=b.getBoundingClientRect();return {t:b.innerText.replace(/\\s+/g,' '),n:__g().s.graders,c:__g().s.c.toNumber(),box:[r.x,r.y,r.width,r.height].map(Math.round)}}"
+    fill = "([n,c])=>{const s=__g().s;s.graders=n;s.rlvl.grading=19;s.rv.graders=s.rv.ups.graders=true;s.c=new s.c.constructor(c)}"
+    await p.ev(fill, [47, 2e5]); await p.ev("()=>openRoom('grading')"); await p.step(16)  # one costs $105K, ten $2.7M
+    poor = await p.ev(row)
+    if 'at once' in poor['t']: out.append(f"buy tens: with $200K the row reads {poor['t']!r}")
+    await p.ev(fill, [47, 1e15]); await p.step(16)
+    a = await p.ev(row)
+    if '+3 at once' not in a['t']: out.append(f"buy tens: 47 graders and plenty of money, but the row reads {a['t']!r}")
+    out += ['buy tens: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+    x, y, w, h = a['box']
+    await p.page.touchscreen.tap(x + w / 2, y + h / 2); await p.step(16)
+    b = await p.ev(row)
+    if b['n'] != 50 or '+10 at once' not in b['t']: out.append(f"buy tens: a press on '+3' leaves {b['n']} graders and a row that reads {b['t']!r}")
+    if b['box'] != a['box'] or a['box'] != poor['box']: out.append(f"buy tens: the row moved ({poor['box']}, {a['box']}, {b['box']})")
+    return out
+
+
 async def buy_dots(browser, saves):
     """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
     other: full where something matters now, an outline where nothing does. On screen it is whole, about the same size at every zoom and clear of all map text and of the wall
@@ -2697,7 +2720,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
