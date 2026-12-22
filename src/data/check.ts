@@ -117,7 +117,7 @@ const whisper = obj<Whisper>({
   layer: req(lit('act1', 'act2', 'act3', 'act4', 'act5', 'machine', 'era1', 'era2', 'era3', 'era4', 'omega', 'universe', 'depth', 'any')),
   thread: req(str), place: req(str), also: opt(str),
   slot: opt(lit('excuse', 'task', 'slowestRoom', 'pairwise', 'author', 'machineHall', 'lessonNode')),
-  when: req(trigger), after: opt(str), minGap: opt(num), text: opt(str), draw: opt(str), lines: opt(arr(pair)),
+  when: req(trigger), until: opt(trigger), after: opt(str), minGap: opt(num), text: opt(str), draw: opt(str), lines: opt(arr(pair)),
   byUniverse: opt(rec(str)), name: opt(str), desc: opt(str), fill: opt(rec(str)), fallback: opt(str),
   detail: opt(str), plain: req(str), countsTowardRate: opt(bool), replaces: opt(str),
 });
@@ -265,6 +265,7 @@ export function crossCheck(c: Content): string[] {
     if ([w.text, w.draw, w.lines, w.byUniverse, w.name, w.detail].every(x => x === undefined)) out.push(`${at}: needs text, draw, lines, byUniverse, name or detail`);
     noteRef(at + ' replaces', w.replaces);
     triggerRefs(at, w.when);
+    if (w.until) triggerRefs(at + ' until', w.until);
   }
   for (const r of c.whispers.reserve) {
     if (r.thread !== null && !(r.thread in threads)) out.push(`whispers reserve ${r.id}: unknown thread ${r.thread}`);

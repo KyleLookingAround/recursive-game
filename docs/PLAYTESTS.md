@@ -506,4 +506,6 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 
   They read as ordinary notes among their neighbours. The gap, not the trigger, sets when `w.agents` comes: it is due before then and waits its hour. An idle player never grades a hundred runs, so gets two of the three.
 
+- **Found in the shots:** loading the 280 minute save with an empty log filed "Graded a hundred runs by hand today" on day 29, the Machine running. A line now has a last moment as well as a first (`until`), and that save is given none.
+
 ![The log at 12, 75, 175 and 280 minutes](playtests/img/briefW1-log.png)

@@ -160,6 +160,7 @@ Each entry in `whispers`:
 | `place` | one of `rules.places`; `also` for a second place |
 | `slot` | the reserved slot it uses (`excuse`, `task`, `slowestRoom`, `pairwise`, `author`, `machineHall`, `lessonNode`) |
 | `when` | trigger |
+| `until` | trigger: once it holds, the line's moment has passed, and a line not shown by then stays silent. Every log line in the game has one (tested), so an old save never files a stale line |
 | `after` | a whisper id that must have been shown first |
 | `minGap` | game minutes since the last whisper (default `rules.minGapDefault`) |
 | `text` | the line, or `draw` (a drawer id for pictures), or `lines` (credits rows), or `byUniverse` (a map from universe number to text) |
