@@ -39,8 +39,8 @@ export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.
 /* A row's words: the first sentence is what the buy does for you; the rest (how it compounds, the fine print) shows
    when the sheet's "details" is on, which stays as the player left it from sheet to sheet. */
 let details=false;const DT='<button class="dt hid" id="dtBtn">details</button>';
-function setDesc(el: HTMLElement,t: string){if(el.dataset.t===t)return;el.dataset.t=t;const m=/^(.*?[.!?])\s+(\S.*)$/.exec(t);el.textContent=m?m[1]:t;
-  if(m){const e=document.createElement('span');e.className='more';e.textContent=' '+m[2];el.append(e);}}
+function setDesc(el: HTMLElement,t: string){if(el.dataset.t===t)return;el.dataset.t=t;const m=/^(.*?[.!?])\s+(\S.*)$/.exec(t);const esc=(x: string)=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  if(m)el.innerHTML=esc(m[1])+'<span class="more"> '+esc(m[2])+'</span>';else el.textContent=t;}
 function updDetails(){const b=document.getElementById('dtBtn');$('sheet').classList.toggle('full',details);if(!b)return;b.textContent=details?'less':'details';b.classList.toggle('hid',!$('sheet').querySelector('.up .more'));}
 $('sheet').addEventListener('click',e=>{if((e.target as HTMLElement).closest('.dt')){details=!details;updDetails();}});
 export function upRow(key: string){return '<button class="up" data-u="'+key+'" id="u_'+key+'"><div class="l"><div class="t" id="ut_'+key+'"></div><div class="ds" id="ud_'+key+'"></div></div><div class="c" id="uc_'+key+'"></div></button>';}
