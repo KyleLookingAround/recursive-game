@@ -95,7 +95,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .zoom{position:absolute;left:8px;bottom:10px;display:flex;gap:0;z-index:2}
 .zoom button{position:relative;width:44px;height:28px;border-radius:0;border:1.5px solid var(--edge);background:rgba(23,25,29,.88);color:var(--mu);font-family:var(--mono);font-size:var(--f2);line-height:1;padding:0}
 .zoom button.on{color:var(--or2);border-color:var(--hotEdge)}
-.rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:var(--f3);padding:8px 12px;border-radius:var(--r1);border:1.5px solid var(--okEdge);background:var(--card);color:var(--mu);min-height:44px;min-width:124px}.rev:active{background:var(--card2)}
+.rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:var(--f3);padding:8px 12px;border-radius:var(--r1);border:1.5px solid var(--okEdge);background:var(--card);color:var(--mu);min-height:44px;min-width:128px}.rev:active{background:var(--card2)}
 /* a round is ready: the one lit control at the bottom */
 .rev.ready{border-color:var(--or);color:var(--tx)}
 .evc.show{display:flex}.evc .k{font-family:var(--mono);font-size:var(--f4);color:var(--or2)}.evc h4{margin:0;font-family:var(--disp);font-weight:700;font-size:var(--f2)}.evc p{margin:0;font-size:var(--f3);color:var(--soft)}
@@ -160,7 +160,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
    in the map bar beside the zoom pill, where no name, toast or hint goes, and rides above the bench with the pill. */
 .edge{position:absolute;z-index:2;left:148px;bottom:10px;height:28px;padding:0 10px;border-radius:8px;border:1.5px solid var(--or);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3);line-height:1;white-space:nowrap}
 /* a narrow phone: the badge stops short of the bench button */
-@media (max-width:379px){.rev{min-width:110px;padding:8px 6px}.edge{left:144px;padding:0 7px}}
+@media (max-width:379px){.rev{min-width:116px;padding:8px 6px}.edge{left:144px;padding:0 7px}}
 .edge:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}.edge b{display:inline-block;font-weight:600;margin-right:5px}.edge b.l{transform:scaleX(-1)}
 .subback{position:absolute;left:20px;top:0;z-index:3;height:30px;padding:0 12px;border-radius:8px;border:1.5px solid var(--hotEdge);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3)}.subback:before{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
 /* the road's sheet: a mark, a name and a line for each step */
