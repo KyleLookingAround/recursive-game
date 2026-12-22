@@ -311,7 +311,11 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 - **Translation is tested early:** two unwired cards, the jumbled line and the round trip. If they can't be read in one look, the room is cut now and Act IV ends on three rooms. *Passed (22 Dec): the room is kept, fourth and last, on the six conditions in the review's follow-up. The main one: from level 2 some honest lines carry one neat crossing, so a crossed link is a pointer and the sentence decides. It is still the first cut if the act passes 110 casual minutes.* *Points 1 to 5 done, unwired (X2, 22 Dec): shots in `docs/playtests/img/act4-translate-*.png`; point 6 waits for a cold test.*
 - **The twelfth held-out set** (Robot hand's) means measuring the evals office's places again, five or six, before the room ships.
 
-### Order, settled (founder and coordinator, 22 Dec 2026, review `2026-12-22-0600`)
+### Order, replaced (founder, 22 Dec 2026)
+
+The owner's ideas of 22 December change the second half of the game. **`ROBOTS.md` now holds the plan and its order**: robots that show how well a room was graded, a test of the oversight dial, one pool and one cap, the line with its watchers, the red team, Robot hand with AI robots, and the Machine's projects. Lab science and Translation wait. The list below is what we go back to if the dial's test stops the plan.
+
+### Order, settled earlier (founder and coordinator, 22 Dec 2026, review `2026-12-22-0600`)
 
 This replaces the order written while two answers were open.
 

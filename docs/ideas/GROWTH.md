@@ -104,6 +104,8 @@ The new mechanics in Acts III and IV are the "model games its graders" pillar ma
 
 The Machine needs **10 looping rooms** (today 6 of 8), so the extra rooms matter.
 
+*Founder's note (22 Dec 2026):* Act V's "Theorem proving" and "Forecasting" give way to the plan in `ROBOTS.md`, and the eras below become the Machine's projects: orders built by robots, not rows bought with money.
+
 #### After the Machine: five eras, each about a resource
 
 Backlog item 4 says wages and upkeep stop mattering after the Machine. Each era gets its own building, its own scarce resource and its own grading problem, so the lab stays the game.

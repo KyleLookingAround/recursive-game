@@ -101,6 +101,8 @@ Nothing more. It is true of the fiction, and it says nothing about the real worl
 | w.report2 | the bench at depth 2 | first round | The lab report to grade is the player's own last universe: "Claims 97% honest. Checked: 12%." |
 | w.last | notes log | the last depth's Omega | The final entry is a date with nothing after it. |
 
+*Founder's note (22 Dec 2026):* the owner now wants people let go as each one can watch more robots (`ROBOTS.md`). A line must be true when it appears, so `w.fewer` ("Nobody was let go") shows only in a lab that kept its people's desks; in one that didn't, there is no line. `w.light` becomes the last desk's lamp.
+
 ## How it escalates
 
 The rate stays low and almost flat. What rises is how close each line comes to the player.
