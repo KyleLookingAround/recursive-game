@@ -90,7 +90,7 @@
      "basis": "fresh test copies score lower", "source": "https://arxiv.org/abs/2405.00332"},
     {"id": "paperDeadline", "since": "R1", "act": 3, "label": "deadline", "title": "Paper deadline tonight",
      "when": {"all": [{"on": "roomsAtTier", "tier": 2, "gte": 1}, {"on": "fakeShare", "gt": 0.02}]},
-     "body": "The results look great. Publishing now pays well. Checking them first means missing the deadline.",
+     "body": "The results look great. Publishing now pays well, but readers may ask for an audit. Checking first means missing the deadline.",
      "choices": [
        {"label": "Publish", "effects": [{"do": "gain", "incomeSec": 90}, {"do": "auditRisk", "add": 0.25}],
         "toast": "Published. Everyone wants to read it."},
@@ -105,7 +105,7 @@
         "toast": "Quiet office today. Sharp eyes tomorrow."},
        {"label": "Push on", "effects": [{"do": "buff", "stat": "humanAccuracy", "mul": 0.9, "sec": 1200}],
         "toast": "They stay. They miss more."}
-     ], "default": 1},
+     ], "default": 0},
     {"id": "moreCompute", "since": "R2", "act": 4, "label": "request", "title": "The model asks for more compute",
      "when": {"on": "roomsAtTier", "tier": 3, "gte": 1},
      "body": "It wants spare cycles to \"check its own work\". It has been right about this kind of thing before.",

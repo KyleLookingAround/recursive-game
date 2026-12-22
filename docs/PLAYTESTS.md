@@ -649,6 +649,26 @@ Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`): brig
 - Keep: the cheats and their excuses, the red gauge that opens the room that mends it, and hacks paying more than real runs.
 - Method: hold the page's clock between looks (Playwright's `clock.pause_at`, in seconds), so a slow player still gets ×1.
 
+### After the first new player (22 Dec 2026)
+
+The five fixes of `docs/playtests/newplayer-1.md` and the judging hint, then the first 11.5 minutes again at ×1 with every card called by eye: 97 cards, 96 right (the miss was a maze looked at before it had finished drawing). No page errors. The clock was held while looking.
+
+| | New player | Now |
+|---|---|---|
+| The road to omega | 16:30 | 4:54, with the first automation |
+| Sorting's plot, first other card | 7:22 | 5:10, 5:35 |
+| Arithmetic | 8:23 | 9:15 |
+| Search's bar full, then bought | 7:30, not by 17:00 | 10:05, 10:10 |
+| Solid dots at 11:24 | 8 of 8 | 2 of the 2 in view, bench open; a third of the rooms on average in the sims |
+
+The opening check's first-timer, seeds 1 to 3: second room 5.5, 5.1, 4.8 min (was 7.4, 7.0, 6.6); Search 10.0, 8.6, 8.5 min (it was not reached in 15).
+
+**How it feels.** The hole is gone: from 4:50 to 7:30 each minute brings a plot, a gauge or a new card, and the road says what it is all for just as Mazes starts to run itself. Search filling and being bought in the same breath is the best moment after the first hire. What is left: 10 to 11.5 minutes is a save-up again (the $8K verifier, desks), and Arithmetic waits on money, so a careful player who buys everything meets it later than one who saves.
+
+**Found and fixed on the way:** the first dot of the game was an outline on the first hire, because $15 is small change beside $50, so the line about outlines came at 0:44. The first of a kind is now always solid.
+
+![The road and Sorting's plot at 5:20; Sorting at 6:00; Search bought at 10:10; 11:24](playtests/img/newplayer1-after.png)
+
 ### The campus (22 Dec 2026)
 
 The owner, on the early lab: "it needs the room shapes and sizes and stuff changing"; then "maybe more of a campus?" and "more greenspace, places for staff to hang out". Shots: `docs/playtests/img/look-m2-green.png`, `look-m2-whole.png`; the plans `campus-a-green.png` (chosen) and `campus-b-avenue.png`.
@@ -657,4 +677,3 @@ The owner, on the early lab: "it needs the room shapes and sizes and stuff chang
 - **A plot far down the campus** can't share a phone's window with a built room while the bench is open. The view stays on the lab and the edge badge leads there.
 - **Carts merging** from two paths closed up nose to tail. They now keep their gap in the road left to go.
 - **Rain** is counted on roofs and lawn together, since the home view shows both.
-

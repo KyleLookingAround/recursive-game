@@ -1,18 +1,20 @@
 // Lab events, from content/events.json: when each can happen, its card, its choices and what each choice does.
 // An event whose effects the game doesn't support yet is not offered (content for later releases stays dormant).
-import { audit, built, caughtCheat, clamp, derive, fmt, kept, ordered, passedCheat, refreshCost, sendSet } from '../sim/logic.ts';
+import { addBuff, audit, built, caughtCheat, clamp, derive, fmt, kept, ordered, passedCheat, refreshCost, riskAudit, sendSet } from '../sim/logic.ts';
+import type { Buff } from '../sim/logic.ts';
+import { playable } from '../sim/effects.ts';
 import { triggered } from '../sim/triggers.ts';
 import { Decimal } from '../sim/num.ts';
 import { EVENT_DEFS, EVENT_TIMING, REGULATOR } from '../data/content.ts';
 import type { Effect, LabEventDef } from '../data/types.ts';
 import { buzz, toast } from './modals.ts';
 import { contentEvent, note } from './notes.ts';
+import { reportErr } from './report.ts';
 import { $, R, pick, s } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { roomIndex } from '../data/rooms.ts';
-const SUPPORTED=new Set<Effect['do']>(['spend','gain','audit','pause','graders','labels','fake','progress','grounding','data','tanker','heldOut']);
-/** Events the game can run: every effect of every choice is supported. */
-export const EVENTS: LabEventDef[]=EVENT_DEFS.filter(e=>e.choices.every(c=>c.effects.every(f=>SUPPORTED.has(f.do))));
+/** Events the game can run: every effect of every choice is supported (effects.ts). */
+export const EVENTS: LabEventDef[]=EVENT_DEFS.filter(playable);
 export let evNext=EVENT_TIMING.firstAfter,evCur: { e: LabEventDef & { def: number }; t: number; pay: (Decimal | null)[] } | null=null; // pay: what each choice costs, fixed when the card opens, so it takes the price it shows
 /** The room the current event is about. */
 export let evK: number | null=null;
@@ -41,6 +43,8 @@ function apply(e: LabEventDef,effects: Effect[],pay: Decimal | null): string {le
     case 'spend':break; // paid above, at the price the card showed
     case 'gain':{const v=inc(f.incomeSec);s.c=s.c.add(v);amount=fmt(v);break;}
     case 'audit':audit(s,!!f.voluntary);break;
+    case 'auditRisk':riskAudit(s,f.add);break; // drawn a little later, by the rules
+    case 'buff':addBuff(s,f.stat as Buff['stat'],f.mul,f.sec,f.after);break; // the rules multiply the stat while it runs
     case 'pause':s.pause=Math.max(s.pause,f.sec);break;
     case 'graders':s.bots=(s.bots||0)+f.perRoom*built(s).length;break; // automated graders, per training room
     case 'labels':if(f.perRoom!=null)built(s).forEach(x=>{x.labels=Math.max(f.min??0,x.labels+f.perRoom!);});else{const x=f.room?room(f.room):null;if(x)x.labels=Math.max(f.min??0,x.labels+(f.add||0));}break;
@@ -50,7 +54,7 @@ function apply(e: LabEventDef,effects: Effect[],pay: Decimal | null): string {le
     case 'data':s.data=clamp((s.data||0)+G.dSupply*f.supplySec,0,G.dCap);break;
     case 'tanker':s.tanker=Math.max(s.tanker||0,f.sec);break; // water trucked in: the heatwave can't strain the chillers
     case 'heldOut':{const x=room(f.room);if(x){if(f.refresh){sendSet(s,x.k);s.refreshes=(s.refreshes||0)+1;}if(f.leak!=null)s.leak[x.k]=Math.max(s.leak[x.k]||0,f.leak);}break;} // a room's held-out set (EVALS): written fresh (a courier carries it over the road), or left read
-    default:break;}}
+    default:reportErr(new Error('event '+e.id+': no effect '+f.do));}} // effects.ts names one this doesn't do
   if(e.id==='shortcut'&&effects.some(f=>f.do==='spend'))caughtCheat(s); // patching the shortcut caught it
   return amount;}
 /** The player's choice, or the default once the time is up. A choice the lab can't pay for is refused and the card stays, so

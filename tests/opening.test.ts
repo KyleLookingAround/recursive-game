@@ -1,7 +1,7 @@
 // The first minutes (round 10): money comes with its first use, a hire; desks are never on sale before the people
 // who would sit at them; and the first rack opens automation.
 // Run: node --test tests/opening.test.ts
-// Covers: src/sim/logic.ts (BEATS, BUY.res, BUY.desks, autoOpen, beatIn)
+// Covers: src/sim/logic.ts (BEATS, BUY.res, BUY.desks, autoOpen, hudShown, shortages)
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
@@ -50,10 +50,27 @@ test('automation never opens without a rack, and opens with the first one once t
   s.st[0].T = D(20); assert.ok(!L.canAuto(s, 0), 'the bar is not full');
 });
 
-test('a button that waits for its beat knows about how long', () => {
-  const s = L.newState(0, 1); s.t = s.rv.last = 5000; s.rv.search = false; s.rooms.servers = 1; s.racks = 1; s.st[0].auto = 1; s.st[0].agents = 1; s.st[0].T = D(4000); s.firstAuto = 1000; s.rounds = 9;
-  const said = L.beatIn(s, 'search'); assert.ok(said > 0);
-  let t = 0; while (!s.rv.search && t < 3600) { L.advance(s, 1000); s.events.length = 0; t++; }
-  assert.ok(t >= said - 5 && t - said <= 2 * L.REVEAL_GAP, `said ${said} s, took ${t} s`); // a beat or a shortage that comes due meanwhile takes a turn
-  assert.strictEqual(L.beatIn(s, 'search'), 0);
+test('a full bar can always be pressed for its price: no automation step waits for a clock', () => {
+  const s = L.newState(0, 1); s.rooms.servers = 1; s.racks = 1; const x = s.st[0];
+  for (const a of [0, 1, 2]) { x.auto = a; x.T = D(L.AUTO[a].T); s.c = D(L.autoCost(x)); assert.ok(L.canAuto(s, 0), L.AUTO[a].job + ': full, paid for, and shut'); }
+});
+
+test('the second room comes with the first automation: a card that is not a maze by six minutes, and no hole after it (seeds 1 to 3)', () => {
+  for (const seed of SEEDS) {
+    const { bought } = opening(seed), first = bought.find(b => b[1] === 'build')?.[0] ?? Infinity;
+    assert.ok(first <= 355, `seed ${seed}: the second room at ${(first / 60).toFixed(2)} min`);
+    const times = [300, ...bought.map(b => b[0]).filter(t => t > 300 && t < 480), 480];
+    for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] <= 60, `seed ${seed}: nothing worth buying from ${(times[i - 1] / 60).toFixed(1)} to ${(times[i] / 60).toFixed(1)} min`);
+  }
+});
+
+test('the road to omega shows with the first automation, ahead of every gauge that waits its turn', () => {
+  const s = L.newState(0, 1); s.rooms.servers = 1; s.racks = 1; s.st[0].T = D(40); s.c = D(1e4); s.rv.last = s.t;
+  assert.ok(!L.hudShown(s).track); assert.ok(L.doAuto(s, 0)); assert.ok(L.hudShown(s).track);
+});
+
+test('judging that sinks at five minutes is said aloud (an impatient new player went from 44% to 32% unsaid)', () => {
+  const s = L.newState(0, 1); s.t = 303; s.rv.money = s.rv.graders = true; s.st[0].res = 4; s.st[0].lvl = 1; s.c = D(200);
+  const G = L.derive(s); assert.ok(L.judgedShare(G) < 0.45, 'the check needs a lab that judges little');
+  const h = L.shortages(s, G).find(h => h.kind === 'judge'); assert.ok(h && /Hire/.test(h.msg), h?.msg);
 });

@@ -84,7 +84,7 @@ What one dose is worth to a casual player just after the Machine:
 - **Every event pays or charges seconds of income** (30 to 90 today). That is worth nothing. Time has to be paid in lab speed.
 - **Mend all eight with one shape:** the tempting side runs the lab ×1.5 for 15 minutes and lets one room's set leak for good. Cheats passed work for casual only: an active player sees 4,000, so 30 more change nothing. The leak costs them 0.9. This is worked out from the table, not played.
 - **It can work, just.** The Machine's grader ask with that leak added comes out real with the manager (5.6 minutes against 0.5 points), but not with the sims' shopper (0.3 points). Active was not tried.
-- **Three of the eight can never appear:** the dataset, the deadline and the day off use effects the page skips. Build those effects or cut the events. The suspicious jump hardly ever comes to a careful player.
+- **Three of the eight can never appear:** the dataset, the deadline and the day off use effects the page skips. Build those effects or cut the events. The suspicious jump hardly ever comes to a careful player. (Since built: all eight can appear.)
 
 ## The red team
 
