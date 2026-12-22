@@ -1024,7 +1024,7 @@ async def campus_views(browser, saves):
     """The campus on a phone (owner and founder, 22 Dec 2026). Home: every room and plot in the home column is whole in
     the window with its name drawn whole, on a new lab and at 12, 50, 90 and 200 minutes, and nothing beside it is cut
     there. Fit from home shows the whole campus: every room on the screen, every building's name on a plate that covers no
-    building, other plate, place to sit, car park or sign, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home."""
+    building (but for a one-room building's on its own floor, where no ground is nearer it than its neighbours), other plate, place to sit, car park or sign, and names the room while only one is built there, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home."""
     out = []
     for name, save in [('new lab', None), ('12 min', saves[12]), ('50 min', saves[50]), ('90 min', saves[90]), ('200 min', saves[200])]:
         p = await open_page(browser, None, save, False)
@@ -1045,11 +1045,13 @@ async def campus_views(browser, saves):
         for v in rooms:
             r = await room_rect(p, v['id'])
             if not inside(r, [0, vis[1], 390, vis[3]], 3): out.append(f"whole campus ({name}): {v['id']} {[round(q) for q in r]} is off the screen")
-        signs, walls = await p.ev("()=>__signs()"), [await room_rect(p, v['id']) for v in rooms]
+        signs, walls, own = await p.ev("()=>__signs()"), [await room_rect(p, v['id']) for v in rooms], await p.ev("()=>visibleRooms().map(v=>__houses().some(b=>b.length===1&&b[0]===v.id)?__roomName(v.id).toLowerCase():'')")
         stands = await p.ev("()=>{const c=__g().cam,q=document.getElementById('lab').getBoundingClientRect();return __standing().map(([x,y,w,h])=>[(x-c.x)*c.s+q.left,(y-c.y)*c.s+q.top,w*c.s,h*c.s])}")
+        lone = await p.ev("()=>{const L=visibleRooms().filter(v=>!v.site).map(v=>v.id);return __houses().map(b=>b.filter(id=>L.includes(id))).filter(b=>b.length===1).map(b=>__roomName(b[0]).toLowerCase())}")
+        out += [f'whole campus ({name}): no plate says "{q}", the one room built in its building' for q in lone if q not in [a[0] for a in signs]]
         for i, a in enumerate(signs):
             if any(overlap(a[1:], b[1:]) for b in signs[i + 1:]): out.append(f'whole campus ({name}): the plate "{a[0]}" is under another')
-            if any(overlap(a[1:], w) for w in walls): out.append(f'whole campus ({name}): the plate "{a[0]}" covers a building')
+            if any(overlap(a[1:], w) and a[0] != own[i] for i, w in enumerate(walls)): out.append(f'whole campus ({name}): the plate "{a[0]}" covers a building')
             if any(overlap(a[1:], w) for w in stands): out.append(f'whole campus ({name}): the plate "{a[0]}" covers something on the ground')
         far = max(rooms, key=lambda v: abs(PLOTS[v['id']]['x'] - 8)); r = await room_rect(p, far['id'])
         small = 22 - min(r[2], r[3]) / 2  # a finger's edge: 44 px about the building's middle
@@ -1068,14 +1070,14 @@ async def outdoors(browser, saves):
     cap, in when it rains; a grading office that falls behind calls its graders back. At noon people have lunch out there,
     however many runs go unjudged (founder, 22 Dec 2026: from 45 minutes until the Machine nobody did)."""
     out = []
-    p = await open_page(browser, None, saves[90], False)
-    roles = "()=>__outdoors().out.map(o=>o.role+' '+o.why)"
     p = await open_page(browser, None, saves[50], False)  # the checks' clock starts at noon
     await p.ev(SKY, 'clear'); await p.step(6000)
     n, share = await p.ev("()=>[__outdoors().out.filter(o=>o.why==='lunch').length,__g().derive(__g().s).share]")
     if share > .9: out.append(f'outdoors: the 50 minute lab judges {share:.0%} of its runs (the check needs one that falls behind)')
     if n < 3: out.append(f'outdoors: {n} people at lunch on the lawn just after noon')
     await p.ctx.close()
+    p = await open_page(browser, None, saves[90], False)
+    roles = "()=>__outdoors().out.map(o=>o.role+' '+o.why)"
     await p.ev(SKY, 'clear'); await p.step(1500)
     if any(r == 'grader waiting' for r in await p.ev(roles)): out.append('outdoors: graders wait outside while runs go unjudged')
     await p.ev("()=>{__g().s.graders=15;__g().s.tier=6}"); await p.step(1800)
