@@ -2,6 +2,30 @@
 
 Where the game is going: the owner's decisions, the next round's plan, the backlog and the tooling still to build. The project is meant to run for months or years, so record decisions here with their date.
 
+## The board
+
+Kept by the coordinator: a brief goes on it the moment it is written, and it changes at every landing (`docs/PLAYBOOK.md`, "The workflow"). Two builders and one reader at most.
+
+**In order** (the owner wants an ordered list, with no days or estimates, 22 Dec 2026):
+
+1. The new look, milestone 1. *Being built (drawing); it lands first.*
+2. The owner's dots, "something to buy here". *Being built; lands after the look.*
+3. R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. *Being built.*
+4. **A campus** (room sizes and shapes, with T3's leaked pages). The owner, 22 Dec 2026, on the live early lab (`docs/playtests/img/owner-early-lab.png`, a small lab lost in a grid of identical empty boxes): "it needs the room shapes and sizes and stuff changing"; then, on the first pictures: "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical". A plan drawn in simple shapes goes to the owner and the founder before it is built. Same worker as the look.
+5. R10-B, round 10's must-fixes 3, 5 to 8. Same worker as R10-A.
+6. The memo test, tools and docs only, when a worker is free.
+7. One new player, 0 to 15 minutes, and its fixes.
+8. T2, the evals follow-ups.
+9. The red team (a pick, like the kept sets).
+10. Robot hand.
+11. A whole-game panel, and its must-fixes.
+12. Lab science.
+13. Translation (cards signed off).
+
+If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish 4 before anything after it.
+
+**Done today:** Games, the split pair, the kept sets, the notes log, round 10, cheats that always show.
+
 ## Working with the owner
 
 - They play on an **iPhone**, so design for 390×844 portrait and touch first.
