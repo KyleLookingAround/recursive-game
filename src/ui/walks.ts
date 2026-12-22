@@ -61,6 +61,6 @@ export function wayOut(from: string | null, x: number, y: number): P[] { let bes
 /** The outdoor paths in use when these rooms are up: from the gate and to the grading office. */
 export function pathsFor(ids: string[]): P[][] {
   const use = new Set<Edge>(); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); }
-  if (ids.some(id => BUILDINGS.find(b => b.id === 'block')!.rooms.includes(id))) for (const e of edges) if (e.a === 'green' && e.b === 'bw') use.add(e); // and the way round the green to the training block's west door
+  if (ids.some(id => BUILDINGS.find(b => b.id === 'block')!.rooms.includes(id))) for (const e of edges) if ((e.a === 'green' && e.b === 'bw') || (e.a === 'ne' && e.b === 'green')) use.add(e); // and the way round the green to the training block's west door
   return [...use].filter(e => e.out).map(e => e.pts);
 }
