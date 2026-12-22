@@ -328,6 +328,7 @@ function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*
    most of a small thing, or a third of the window's area for one too big for it (Sorting's conveyor, the chip fab with
    the bench open; Round 8 finding 2). */
 function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
+  if(sheet?.type==='menu')return false; // the menu, the record, the road: the player is reading, and the shorter header leaves a strip of dimmed map above them
   let bot=free.bottom;if($('modal').classList.contains('show'))bot=Math.min(bot,$('sheet').getBoundingClientRect().top-$('lab').getBoundingClientRect().top);
   const a=Math.max(0,Math.min(x1,W)-Math.max(x0,0))*Math.max(0,Math.min(y1,bot)-Math.max(y0,free.top));
   return a>0&&(a>=.7*(x1-x0)*(y1-y0)||a>=.3*W*(free.bottom-free.top));}
