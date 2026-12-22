@@ -5,7 +5,7 @@ import { BUY, canAuto, canBuy, cap, costOf, derive, graduation, shortages } from
 import type { Derived, State, Station } from './logic.ts';
 
 /** The upgrade rows of each facility's sheet, and of every training room's, in order. */
-export const ROOMUPS: Record<string, string[]> = { data: ['curators', 'license', 'crawler', 'dataRoom'], cooling: ['chillers', 'recyc', 'coolRoom'], grading: ['graders', 'tier', 'bots', 'gradingRoom'], servers: ['racks', 'engineers', 'gpu', 'serverRoom'], power: ['gens', 'powerRoom'], lounge: ['experts'], hall: ['improve', 'fabs', 'swarm', 'probes', 'shells', 'omega'] };
+export const ROOMUPS: Record<string, string[]> = { data: ['curators', 'license', 'crawler', 'dataRoom'], cooling: ['chillers', 'recyc', 'coolRoom'], grading: ['graders', 'tier', 'bots', 'gradingRoom'], servers: ['racks', 'engineers', 'gpu', 'serverRoom'], power: ['gens', 'powerRoom'], hall: ['improve', 'fabs', 'swarm', 'probes', 'shells', 'omega'] };
 export const STATION_UPS = ['res', 'agents', 'desks'];
 export function keyOf(id: string, k?: number) { return k == null ? id : id + '@' + k; }
 /** Which of these rows the sheet shows: revealed, open in this era, and not done with. */

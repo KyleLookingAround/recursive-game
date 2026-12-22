@@ -84,7 +84,7 @@
     {"id": "hall", "kind": "story", "since": "R0", "when": {"on": "roomBuilt", "room": "hall"},
      "text": "We cleared out the middle of the lab. Something bigger could be built here."},
     {"id": "lounge", "kind": "story", "since": "R0", "when": {"on": "roomBuilt", "room": "lounge"},
-     "text": "Experts arrived. They check the real world, not the benchmarks."},
+     "text": "A lounge. People go there to talk about anything but the model. It lasts about a minute."},
     {"id": "machine", "kind": "story", "since": "R0", "when": {"on": "machine"},
      "text": "We built the Machine. It does every task. It improves every room. It improves itself."},
     {"id": "era1", "kind": "story", "since": "R0", "when": {"on": "era", "gte": 1},

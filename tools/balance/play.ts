@@ -105,8 +105,8 @@ function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: 
   const bs = L.built(s), nb = bs.length, n = s.machine ? 3 : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [], G = L.derive(s);
   for (let i = 0; i < n; i++) { const x = { k: benchRoom(s, bs.map(y => y.k), L.rand(s)) }, hack = L.rand(s) < cheatShare(s, G, x.k);
     if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
-      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model, catch: false }); // confirm everything
-      else items.push({ k: x.k, ok: true, hack, hackAccepted: false, catch: model !== hack }); }
+      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model }); // confirm everything
+      else items.push({ k: x.k, ok: true, hack, hackAccepted: false }); }
     else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hack, hackAccepted: hack }); // tap "real" / submit with nothing flagged
     else items.push({ k: x.k, ok: true, hack, hackAccepted: false }); }
   s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
@@ -144,7 +144,7 @@ function cheapest(L: L, s: State, log: Log, never: string[]) {
     if (!best) break; const [, id, fn] = best as [Decimal, string, () => boolean]; if (!log(id, fn)) break;
   }
 }
-const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
+const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', curators: 'curator' };
 /** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
 export function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
   const W = (id: string, v: Num) => D(v).mul(wm[id] ?? 1);
@@ -170,7 +170,7 @@ export function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>
       dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
-      experts: s.machine ? 0.5 : 3, improve: s.machine && !L.machineCost(s).powerOk ? 4 : 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
+      improve: s.machine && !L.machineCost(s).powerOk ? 4 : 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
     for (const id in w) { const u = L.BUY[id], none = null as unknown as LT.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(id, u.cost(s, none).mul(w[id]), () => L.buy(s, id)); }
     if (!best) break; const [id, fn] = best as [string, () => boolean]; if (!log(id, fn)) break;
   }
@@ -180,7 +180,7 @@ export function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>
 function snapshot(s: State) { return JSON.stringify({ ...s, events: [], rv: null }); }
 function diffLog(before: string, s: State, spend: Result['spend'], _n: Map<string, number>) {
   const a = JSON.parse(before) as State, add = (id: string, n: number) => { if (n > 0) { const e = spend[id] || (spend[id] = { n: 0, spent: 0, dead: 0 }); e.n += n; } };
-  for (const id of ['graders', 'tier', 'bots', 'racks', 'engineers', 'gpu', 'gens', 'experts', 'curators', 'licenses', 'crawlers', 'chillers', 'recyc', 'machine', 'fabs', 'swarm', 'probes', 'shells', 'omega'] as const)
+  for (const id of ['graders', 'tier', 'bots', 'racks', 'engineers', 'gpu', 'gens', 'curators', 'licenses', 'crawlers', 'chillers', 'recyc', 'machine', 'fabs', 'swarm', 'probes', 'shells', 'omega'] as const)
     add(id, ((s as unknown as Record<string, number>)[id] || 0) - ((a as unknown as Record<string, number>)[id] || 0));
   s.st.forEach((x, k) => { add('res', x.res - a.st[k].res); add('agents', x.agents - a.st[k].agents); add('auto', x.auto - a.st[k].auto); add('desks', x.lvl - a.st[k].lvl); add('build', +x.built - +a.st[k].built); });
 }

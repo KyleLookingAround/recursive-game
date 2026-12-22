@@ -28,7 +28,7 @@ Four things carry it. **They are done beautifully or not at all:**
 3. **The town.** Where your people live. What the lab does to it, good and bad, in one picture.
 4. **Ines, and the last desk.**
 
-**Everything pays into the rooms that improve themselves,** or it isn't built. They are 84% of a casual lab's progress at 100 minutes and 99% at 130, and today nothing you do reaches them. No reward here is money, data, pressure or grounding.
+**Everything pays into the rooms that improve themselves,** or it isn't built. They are 84% of a casual lab's progress at 100 minutes and 99% at 130, and today nothing you do reaches them. No reward here is money, data or pressure.
 
 ## The bench, as a round
 
@@ -86,7 +86,7 @@ The owner: "there should be some kind of upgrade for each room going self improv
 | **Circuits** | keeps the lab supplied | the one supply |
 | **Mazes** | sends the carts, then walks the robots | nothing, but you can watch it get lost |
 
-*Given, with no choice:* GPU kernels (every loop a little faster), Drawing, Protein folding, Abstraction and Games keep today's gifts, so long as the gift reaches the loops. The wet lab's grounding doesn't, and needs a new one.
+*Given, with no choice:* GPU kernels (every loop a little faster), Drawing, Protein folding, Abstraction and Games keep today's gifts, so long as the gift reaches the loops. (The wet lab's was grounding, which didn't; since 22 Dec it judges every room 10% better, and judging does.)
 
 **The buildings stay.** The crane, the arena, the proof checker and the rest are what the Machine puts up when it takes a job. **Mazes' lab inside the lab stays as it is.**
 

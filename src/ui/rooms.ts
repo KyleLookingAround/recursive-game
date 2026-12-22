@@ -92,7 +92,7 @@ export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number,
   const sp=spotsOf(siteId(k));for(let i=0,n=Math.ceil(Math.min(sp.length,x.res)*fed);i<n;i++)deskLit(c,sp[i][0]*TS,sp[i][1]*TS,false);
   if(d.steer>0)steerLines(c,sp,Math.min(x.res,sp.length),d.steer/(STAFF_FX.steer*x.res),X+W/2,sy+sh+5,now);
   if(x.auto>=1)drawRobots(c,siteId(k),agentState(k,x.agents,ratio,fmt),now);}
-/** An armchair, its back to the wall, for an expert to sit in. */
+/** An armchair in the lounge, its back to the wall. */
 function armchair(c: Ctx,x: number,y: number){c.fillStyle=alpha('void',.4);c.fillRect(x-7,y+4,15,2);c.fillStyle=COL.cloth2;rr(c,x-7.5,y-7,15,12,3.5);c.fill();c.fillStyle=COL.cloth;rr(c,x-4.5,y-3,9,7,2);c.fill();}
 /** A room a shortage holds back (supply.ts): the light in its doorway turns red, as deep as what it loses. */
 function redDoor(c: Ctx,id: string,v: number){if(v<.02)return;const d=doorOf(id),top=LAY[id].door==='top',x=d.x*TS,y=(top?LAY[id].y:LAY[id].y+LAY[id].h)*TS,o=top?-1:1;

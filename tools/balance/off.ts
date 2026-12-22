@@ -27,12 +27,10 @@ export const OFF: Record<string, Patch[]> = {
   leakRecord: [[/rec: 0\.5, cost/, 'rec: 0, cost']], // sets leak and hold graduations, but the record ignores them
   labels: [[/D\.labelMult = 1 \+ 0\.15/, 'D.labelMult = 1 + 0']],
   tired: [[/work: 0\.6 \}/, 'work: 1 }']],
-  grounding: [[/if \(s\.R >= G\.rsiNeed\)/, 'if (1)']], // the Machine never runs short of grounding
-  noGrounding: [[/if \(s\.R >= G\.rsiNeed\)/, 'if (0)']], // and it never has any
   transfer: [[/G\.transfer = 1 \+ 0\.2 \*/, 'G.transfer = 1 + 0 *']],
   roomLoops: [[/const dl = G\.loops = s\.st\.map\(loopDepth\)/, 'const dl = (G.loops = s.st.map(loopDepth)).map(() => 0)'], [/const db = \(k: number\) => gr\(k\) \? LOOP\.max : dl\[k\]/, 'const db = (k: number) => dl[k]']],
   staffFx: [[/insight: 0\.02, clean: 0\.5, steer: 0\.03/, 'insight: 0, clean: 0, steer: 0']],
-  roles: [[/grading: 0\.5, redteam: 0\.02, redteamMax: 0\.2, evals: 0\.05, evalsMax: 0\.5, curating: 0\.5, interp: 0\.05, mentoring: 0\.05, mentoringMax: 0\.5, watching: 0\.02/, 'grading: 0, redteam: 0, redteamMax: 0.2, evals: 0, evalsMax: 0.5, curating: 0, interp: 0, mentoring: 0, mentoringMax: 0.5, watching: 0']],
+  roles: [[/grading: 0\.5, redteam: 0\.02, redteamMax: 0\.2, evals: 0\.05, evalsMax: 0\.5, curating: 0\.5, mentoring: 0\.05, mentoringMax: 0\.5/, 'grading: 0, redteam: 0, redteamMax: 0.2, evals: 0, evalsMax: 0.5, curating: 0, mentoring: 0, mentoringMax: 0.5']],
   break: [[/export const MORALE = 1\.25/, 'export const MORALE = 1']],
   weather: [[/WEATHER\.heatChill \* wx\.heat/, '0']],
   cleanStart: [[/G\.raw = Math\.max/, 'G.raw = 0 * Math.max']], // the free public data comes in sorted, as it did before the messy start
@@ -45,7 +43,7 @@ export const OFF: Record<string, Patch[]> = {
 /** What the player never does, or does without: the bench past the first 4 minutes, graduating, picking sets, routine buys after a minute. */
 const PLAYER = ['bench', 'grads', 'picks', 'supplies100', 'routine100', 'routine160'];
 /** Purchases this player never makes: 'cleanOnly' never scrapes, 'scrapeOnly' never pays for clean data or curators. Add '+messyBite' to try either on those rules. */
-const NEVER: Record<string, string[]> = { cleanOnly: ['crawler'], scrapeOnly: ['license', 'curators'], noExperts: ['experts'] };
+const NEVER: Record<string, string[]> = { cleanOnly: ['crawler'], scrapeOnly: ['license', 'curators'] };
 /** Which big buy this player wants first: its price counts for a tenth in the shopper's order ('order' is that shopper with no favourite). */
 const ORDER: Record<string, string[]> = { order: [], tierFirst: ['tier'], gpuFirst: ['gpu'], plotFirst: ['build'], autoFirst: ['auto'], staffFirst: ['res', 'desks', 'graders'] };
 

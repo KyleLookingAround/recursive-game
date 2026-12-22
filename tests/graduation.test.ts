@@ -59,7 +59,7 @@ test('what each graduation gives, and what it costs', () => {
   assert.ok(Gf.compute > 1.5 * base.compute && Gf.eDemand > base.eDemand, 'the fab: compute x2, and it draws power');
   assert.ok(Gf.sd[4]!.pressure < base.sd[4]!.pressure, 'Circuits stops adding loop pressure in the room');
   const crew = lab(); L.graduate(crew, 3); assert.ok(L.costOf(crew, 'serverRoom').lt(L.costOf(lab(), 'serverRoom')), 'the crew builds cheaper');
-  const wet = lab(); L.graduate(wet, 5); const Gw = L.derive(wet); assert.ok(Gw.groundRate > base.groundRate && Gw.wDemand > base.wDemand, 'the wet lab grounds and drinks');
+  const wet = lab(); L.graduate(wet, 5); const Gw = L.derive(wet); assert.ok(Gw.sd[0]!.S > base.sd[0]!.S && Gw.wDemand > base.wDemand, 'the wet lab checks every room\'s runs, and drinks');
   const proof = lab(); L.graduate(proof, 2); const Gp = L.derive(proof); assert.ok(Gp.sd[7]!.S > base.sd[7]!.S && Gp.sd[0]!.S === base.sd[0]!.S, 'the proof checker judges maths-like rooms');
   const pipe = lab(); L.graduate(pipe, 1); assert.ok(L.derive(pipe).sd[0]!.pressure > base.sd[0]!.pressure, 'the pipeline can be contaminated');
   const kern = lab(); L.graduate(kern, 7); assert.ok(L.derive(kern).demand < base.demand, 'every rack runs the new kernels');

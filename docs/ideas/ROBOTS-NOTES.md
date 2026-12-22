@@ -346,7 +346,7 @@ So a plus and minus for each room would be a chore: today it changes nothing, an
 
 ### One cap for everyone else
 
-- Graders, engineers, technicians, curators and experts share one number of places, the **crew**. It grows with buildings, milestones and an honest record, never with money.
+- Graders, engineers, technicians and curators share one number of places, the **crew**. It grows with buildings, milestones and an honest record, never with money.
 - For the first hour it is never lower than what players hire today, so the opening doesn't move. After that it flattens while the lab doesn't. A guess to test: about 50 at an hour (what an active player has today), 60 at the Machine, and no more. Today a casual lab has nearly 100 by then.
 - **At the cap the button says what to do instead:** "Everyone who would come is here. A robot could carry the runs." So it is a signpost, not a wall.
 - Gone: the desk expansions for graders, engineers and curators.

@@ -47,7 +47,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `benchCatch` | `gte`, `room`, `roundsGte` | cheats caught on the bench (in `room`, if given; after `roundsGte` rounds, if given) | caught in `submit()`, `s.rounds>6` |
 | `catchStreak` | `gte` | cheats caught in a row without a miss | |
 | `money` | `gte` | money (shipped as `s.c`) | `s.c>=40` |
-| `hired` | `staff`, `gte` | staff of a kind hired (`res`, `graders`, `engineers`, `curators`, `experts`) | buy `res`, `graders` |
+| `hired` | `staff`, `gte` | staff of a kind hired (`res`, `graders`, `engineers`, `curators`) | buy `res`, `graders` |
 | `roomBuilt` | `room` | a non-training room is built (`servers`, `power`, `break`, `data`, `cooling`, `hall`, `lounge`, `evals`, `redteam`, `interp`) | `e.type==='room'` |
 | `trainingRoomBuilt` | `room` | a training room is built (`maze`, `sort`, `arith`, `tower`, `circuit`, `fold`, `draw`, `kernel`, `code`, `arc`, `games`, `hand`, `translate`, `labsci`, `proof`, `forecast`) | `e.type==='build'` |
 | `trainingRooms` | `gte` | training rooms built | `built(s).length` |
@@ -94,7 +94,7 @@ Loaded by the game (`src/data/rooms.ts`) and checked when it loads. `rooms` list
 
 Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task` (the bench task, `src/ui/tasks/`), `screen` (the wall-screen drawer, `src/ui/screens.ts`; every task's id is one, and `tower` adds the history strip), `plot` (tiles on the floor), and optionally `hand` (runs a second by hand before anyone is hired: the first room's own researcher, who is always drawn there), `maths` (the proof checker judges it), `leak` (how fast its held-out set leaks, × `EVALS.rate`; default 1: a famous, much-copied test leaks faster, a private one slower, and the evals sheet says so), `grad`.
 
-`loop` is what the room's own loop (automation 3) does per depth (up to `LOOP.max`); a missing number is 0, a negative one lowers the thing. In the room itself: `self` (self-improvement), `press` (pressure; it moves to the graduated thing), `judge` (judging strength), `data` (data per run), `agent` (agent speed). Lab-wide: `learn` (progress per run in every room), `dataSave` up to `dataSaveMax` (less data for every room), `compute`, `agentCompute` (compute per agent), `mw` (power drawn, MW), `water` (share of water demand), `ground` (grounding per second). After graduation the loop counts at full depth.
+`loop` is what the room's own loop (automation 3) does per depth (up to `LOOP.max`); a missing number is 0, a negative one lowers the thing. In the room itself: `self` (self-improvement), `press` (pressure; it moves to the graduated thing), `judge` (judging strength), `data` (data per run), `agent` (agent speed). Lab-wide: `learn` (progress per run in every room), `dataSave` up to `dataSaveMax` (less data for every room), `compute`, `agentCompute` (compute per agent), `mw` (power drawn, MW), `water` (share of water demand). After graduation the loop counts at full depth.
 
 | Room | Its loop | The bench shows |
 |---|---|---|
@@ -103,7 +103,7 @@ Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task
 | Arithmetic | invents number systems: +3% judging strength (a made-up base is harder to fake), +3% data per run | sums in its own base |
 | Block towers | builds its own crane: +2% agent speed, +1 MW | the crane, maybe still holding the top block |
 | Circuits | designs the chips it runs on: +2% compute, +5% pressure (tuned to its own benchmark) | its chip and the truth table |
-| Protein folding | folds the lab's sensors: +0.02 grounding/s, +2% water demand (the wet lab) | the fold and the sensor slot |
+| Protein folding | folds the sensors that check it: +2% judging strength, +2% water demand (the wet lab) | the fold and the sensor slot |
 | Drawing | draws its own training images: −4% data per run, +5% pressure (drift to its own style) | its last image beside the new one |
 | GPU kernels | rewrites its kernels: −2% compute per agent, +4% pressure (a rare wrong kernel) | the kernel's time and output |
 | Code repair | writes its own tests: +2% agent speed, +5% pressure (a test that checks itself) | its own test list, one of which may compare the code with itself |

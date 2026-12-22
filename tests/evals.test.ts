@@ -213,7 +213,7 @@ test('from 140 min to Act III\'s end, and through Act IV to the Machine, the lea
 });
 
 test('the judging advice names a step that matters at the player\'s money, not the cheapest (brief N)', () => {
-  const s = lab(); s.rv.graders = true; s.rooms.servers = 1; s.racks = 40; s.engineers = 6; s.gens = 30; s.chillers = 30; s.tier = 2; s.graders = 2;
+  const s = lab(); s.rv.graders = true; s.rooms.servers = s.rooms.break = 1; s.racks = 40; s.engineers = 6; s.gens = 30; s.chillers = 30; s.tier = 2; s.graders = 2; // a break room, so half the freed researchers mentor and a grader still matters
   for (let k = 0; k < 7; k++) { s.st[k].agents = 40; s.st[k].T = D(1e12); s.st[k].P = D(1e12); }
   s.t = 1000; s.c = D(4e11);
   const G = L.derive(s), jf = L.judgedShare(G), h = L.shortages(s, G, []).find(x => x.kind === 'slip' || x.kind === 'judge');

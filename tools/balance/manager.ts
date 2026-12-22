@@ -9,11 +9,11 @@
 import * as L from '../../src/sim/logic.ts';
 import { D, Decimal } from '../../src/sim/num.ts';
 type State = L.State;
-const WAGE_OF: Record<string, string> = { res: 'res', graders: 'grader', engineers: 'eng', experts: 'expert', curators: 'curator' };
+const WAGE_OF: Record<string, string> = { res: 'res', graders: 'grader', engineers: 'eng', curators: 'curator' };
 const FIX: Record<string, string[]> = {
   judged: ['graders', 'gradingRoom', 'tier', 'bots'], compute: ['racks', 'engineers', 'serverRoom', 'gpu'], power: ['gens', 'powerRoom'],
   water: ['chillers', 'coolRoom', 'recyc'], data: ['curators', 'license', 'dataRoom'] };
-export const ROUTINE = ['res', 'agents', 'desks', ...Object.values(FIX).flat(), 'experts'];
+export const ROUTINE = ['res', 'agents', 'desks', ...Object.values(FIX).flat()];
 const x0 = null as unknown as L.Station;
 
 /** The gauges the manager reads, supply over need (1 or more: nothing short). */
@@ -38,7 +38,7 @@ function next(s: State, G: L.Derived, { spend = 0.1, want = {}, w = {}, never = 
     return b && L.costOf(s, b[0], b[1]).lte(budget) ? b : null; };
   const buy = (b: [string, number?]) => () => L.buy(s, b[0], b[1]);
   for (const [g] of Object.entries(gauges(s, G)).map(([g, v]) => [g, v / (want[g] ?? 1)] as const).filter(([, v]) => v < 1).sort((a, b) => a[1] - b[1])) { const b = cheapest(FIX[g].map(id => [id])); if (b) return buy(b); }
-  const rest: [string, number?][] = [['graders'], ['tier'], ['curators'], ['experts']]; // what still helps with its gauge full
+  const rest: [string, number?][] = [['graders'], ['tier'], ['curators']]; // what still helps with its gauge full
   s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k]!; rest.push(['res', k]); if (x.res >= L.cap.res(x)) rest.push(['desks', k]);
     if (!d.gradingFull && !d.agentsMoot) rest.push(['agents', k]); });
   const b = cheapest(rest); return b && buy(b);

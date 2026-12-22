@@ -57,10 +57,9 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     else if(e.type==='build'){note('build'+e.msg);mon[e.msg].flash=1.5;buildFx[siteId(e.msg)]=1;} // the round on the bench plays out; the next one has the new room's cards
     else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Install a rack there: AI agents run on it.');}
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3)hint(TK[e.msg.k].name+' now improves itself.');}
-    else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. From here, the grounding you earn on the bench and from experts is what keeps it honest.'],'Continue');newRound();}
+    else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');newRound();}
     else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
-    else if(e.type==='ending')ui.due=e.msg;
-    else if(e.type==='cycle'&&e.msg.rsi==='drift'&&CR()<.3)toast('The Machine\'s self-judging drifted. More grounding needed.',true);}
+    else if(e.type==='ending')ui.due=e.msg;}
   s.events.length=0;
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it

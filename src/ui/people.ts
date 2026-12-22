@@ -1,4 +1,4 @@
-// People and drones: who works where, why they walk (runs, results, flags, faults, data, grounding, coffee), and drawing them.
+// People and drones: who works where, why they walk (runs, results, flags, faults, data, coffee), and drawing them.
 import { HONEST, NS, ROOM_DEFS, built, cap, realShare, roles } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
@@ -32,8 +32,8 @@ export interface Pop { x: number; y: number; txt: string; col: string; t: number
 /** A broken rack (index i), and whether an engineer is on the way. */
 export interface Fault { i: number; taken: boolean; }
 export const SKIN=[COL.skin1,COL.skin2,COL.skin3,COL.skin4,COL.skin5],HAIR=[COL.hairDark,COL.walnut,COL.blond,COL.black,COL.auburn,COL.silver];
-export const SHIRT: Record<string, string>={you:COL.white,cur:COL.data,res:OR2,grader:COL.slate,eng:COL.steel,expert:COL.gold,auditor:COL.suit,courier:COL.slate};
-export const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',gold:'delivering grounding to the Machine',coffee:'on a coffee break',audit:'auditing the books'};
+export const SHIRT: Record<string, string>={you:COL.white,cur:COL.data,res:OR2,grader:COL.slate,eng:COL.steel,auditor:COL.suit,courier:COL.slate};
+export const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',coffee:'on a coffee break',audit:'auditing the books'};
 export let people: Person[]=[],drones: Drone[]=[],pops: Pop[]=[],faults: Fault[]=[],deskPile=0;
 export function setPeople(v: Person[]){people=v;}
 export function setDeskPile(n: number){deskPile=n;}
@@ -63,9 +63,9 @@ export function deskPt(): Pt {const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
 export function rackPt(i: number): Pt {return[(rackX(i)+5.5)/TS,(rackY(i)+20)/TS];}
 /** The hour on the player's clock (shifts and night follow it). */
 export function clockHour(){const d=new Date();return d.getHours()+d.getMinutes()/60;}
-const ROLES=['you','res','cur','grader','eng','expert'];
+const ROLES=['you','res','cur','grader','eng'];
 /** A stable id per desk, so the same desk keeps the same shift whatever else is built. */
-export function deskId(role: string,room: string,spot: number){const r=siteK(room)>=0?siteK(room):NS+['office','data','grading','servers','lounge'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
+export function deskId(role: string,room: string,spot: number){const r=siteK(room)>=0?siteK(room):NS+['office','data','grading','servers'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
 /** People at work right now (the car park shows one car each), and everyone on the books. */
 export let atWork=1,onBooks=1;let lastG: Derived | null=null;
 export function sendHome(p: Person){p.leaving=true;p.state='walk';p.carry=null;p.path=routeTo(p,null);p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
@@ -75,7 +75,6 @@ export function syncPeople(){const want: [string, string, number][]=[];
   if(s.rooms.data)for(let i=0;i<Math.min(s.curators||0,9);i++)want.push(['cur','data',i]);
   for(let i=0;i<Math.min(s.graders,15);i++)want.push(['grader','grading',i]);
   if(s.rooms.servers)for(let i=0;i<Math.min(s.engineers,6);i++)want.push(['eng','servers',i]);
-  if(s.rooms.lounge)for(let i=0;i<Math.min(s.experts,8);i++)want.push(['expert','lounge',i]);
   // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
   const hour=clockHour(),total=want.length;let inN=0;
   const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&p.role!=='courier'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.role==='courier'||p.leaving);
@@ -91,9 +90,7 @@ export function syncPeople(){const want: [string, string, number][]=[];
 const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, number] | null>={
   grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*(r.w-1.6)/5,r.y+r.h-1.05];},
   curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+2.2]:null,
-  interp:(k,j)=>s.rooms.servers?['servers',LAY.servers.x+.9+(j%5)*1.05,LAY.servers.y+3.45]:null,
   evals:(k,j)=>{if(!s.rooms.evals)return null;const p=spotsOf('evals')[j%10];return['evals',p[0],p[1]];}, // across the road, in the evals office (evals.ts)
-  watching:(k,j)=>s.rooms.hall?['hall',LAY.hall.x+1+(j%6)*.8,LAY.hall.y+LAY.hall.h-2.2]:null,
   mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY[siteId(o)];return[siteId(o),r.x+.6+(j%3)*.55,r.y+2.4];}};
 const jobN: Record<string, number>={};
 function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
@@ -109,7 +106,7 @@ function laptop(c: Ctx,X: number,Y: number){c.fillStyle=COL.panel;c.fillRect(X-3
 export function installJob(k: number){const room=siteId(k),r=LAY[room],tx=r.x+r.w-.7,ty=r.y+3.3;const e=s.rooms.servers?idle('eng'):null;
   if(e){const h=homeOf(e);go(e,'servers',h[0],h[1],'box',()=>go(e,room,tx,ty,'box',()=>act(e,2,'wrench',()=>{pop(tx,ty-.6,'+agent',OR2);mon[k].flash=Math.max(mon[k].flash,.6);goHome(e);})));}
   else if(s.rooms.servers){const a=rackPt(0);drones.push({x:a[0],y:a[1],tx,ty,carry:'box',then:()=>pop(tx,ty-.6,'+agent',OR2)});}}
-export const acc: Record<number, number>={};export let faultAcc=0,goldAcc=0,diskAcc=0,crawlAcc=0,starveAcc=0;
+export const acc: Record<number, number>={};export let faultAcc=0,diskAcc=0,crawlAcc=0,starveAcc=0;
 export function dispatch(dt: number,G: Derived){lastG=G;
   // runs travel from each training room to the grading office
   built(s).forEach(x=>{const d=G.sd[x.k];if(!d)return;const rate=(.6+.7*Math.log10(1+d.gen))/22;acc[x.k]=(acc[x.k]||0)+rate*dt;if(acc[x.k]<1)return;acc[x.k]=0;
@@ -127,12 +124,13 @@ export function dispatch(dt: number,G: Derived){lastG=G;
   // racks break down (more when they overheat); engineers walk over and fix them
   if(s.racks){faultAcc+=.012*Math.min(24,s.racks)*(1.3-G.engEff)*(1+2.5*(1-G.coolEff))*dt;if(faultAcc>=1&&faults.length<3){faultAcc=0;const i=CRI(Math.min(24,s.racks));if(!faults.some(f=>f.i===i))faults.push({i,taken:false});}}
   faults.forEach(f=>{if(f.taken)return;const e=idle('eng');if(!e)return;f.taken=true;const p=rackPt(f.i);go(e,'servers',p[0],p[1]+.2,null,()=>act(e,3,'wrench',()=>{faults=faults.filter(q=>q!==f);pop(p[0],p[1]-.8,'fixed',GOOD);goHome(e);}));});
-  // experts take grounding to the Machine
-  if(s.experts&&s.rooms.lounge){goldAcc+=Math.min(.25,.04*s.experts)*dt;if(goldAcc>=1){goldAcc=0;const e=idle('expert');const tgt=s.rooms.hall?'hall':'grading';const r=LAY[tgt];if(e){const tx=r.x+r.w/2,ty=r.y+(tgt==='hall'?r.h/2+1.2:2);go(e,tgt,tx+(CR()-.5),ty,'gold',()=>act(e,1.5,null,()=>{pop(tx,ty-.8,'+grounding',COL.gold);goHome(e);}));}}}
-  // tired people take a coffee break; after passed cheats (worn(), the rules' fatigue) researchers tire twenty times as fast and sit longer
+  // tired people take a coffee break, or sit down for longer in the lounge if it has a free chair; after passed cheats (worn(), the rules' fatigue) researchers tire twenty times as fast and sit longer
   const w=worn();
-  people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;const wr=w&&p.role==='res';p.energy-=dt/(110+((p.spot*37)%60))*(wr?20:1);if(p.energy>.15||!s.rooms.break)return;
-    const sp=spotsOf('break'),t=cpick(sp);go(p,'break',t[0]+(CR()-.5)*.4,t[1]+(CR()-.5)*.3,null,()=>act(p,(wr?20:8)+CR()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
+  people.forEach(p=>{if(p.role==='you'||p.role==='auditor'||p.state!=='work')return;const wr=w&&p.role==='res';p.energy-=dt/(110+((p.spot*37)%60))*(wr?20:1);if(p.energy>.15)return;
+    const chairs=s.rooms.lounge&&CR()<.6?spotsOf('lounge').filter(free):[],to=chairs.length?'lounge':'break';if(!s.rooms[to])return;
+    const t=cpick(chairs.length?chairs:spotsOf('break')),j=chairs.length?0:1;go(p,to,t[0]+(CR()-.5)*.4*j,t[1]+(CR()-.5)*.3*j,null,()=>act(p,(wr?20:j?8:22)+CR()*6,'coffee',()=>{p.energy=1;goHome(p);}));});}
+/** Nobody sits here or is on the way to it. */
+const free=(t: Pt)=>!people.some(q=>{const [x,y]=q.path.length?q.path[q.path.length-1]:[q.x,q.y];return Math.hypot(x-t[0],y-t[1])<.5;});
 /** Researchers are worn out (the rules' fatigue, after chasing passed cheats): they walk slower and rest in the break room. */
 export function worn(){return (s.tired||0)>0;}
 /** A run cart from room k reached the grading office: show its verdict, as a researcher's paper would. */
@@ -162,7 +160,6 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
   else if(kind==='flag'){c.fillStyle=BAD;c.fillRect(x,y,3.5,4.5);}
   else if(kind==='set'){c.fillStyle=OR2;c.fillRect(x-.4,y,4.6,4.8);c.fillStyle=COL.paper;c.fillRect(x+.4,y+1.2,3,.6);c.fillStyle=GOOD;c.fillRect(x+3,y+.4,1,1);} // a fresh held-out set, sealed (evals.ts)
   else if(kind==='box'){c.fillStyle=COL.brown;c.fillRect(x-.5,y,5,4.5);c.fillStyle=OR;c.fillRect(x+.5,y+1.5,1,1);c.fillRect(x+2.5,y+1.5,1,1);}
-  else if(kind==='gold'){c.fillStyle=COL.gold;c.beginPath();c.moveTo(x+2,y);c.lineTo(x+4,y+2.5);c.lineTo(x+2,y+5);c.lineTo(x,y+2.5);c.fill();}
   else if(kind==='disk'){c.fillStyle=COL.diskBody;c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle=COL.data;c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
   else if(kind==='web'){c.strokeStyle=COL.mu;c.lineWidth=.6;c.beginPath();c.arc(x+2,y+2.5,2,0,7);c.moveTo(x,y+2.5);c.lineTo(x+4,y+2.5);c.moveTo(x+2,y+.5);c.lineTo(x+2,y+4.5);c.stroke();}
   else if(kind==='audit'){c.fillStyle=COL.folder;c.fillRect(x-.5,y+.5,5,4);c.strokeStyle=COL.mu;c.lineWidth=.6;c.strokeRect(x-.5,y+.5,5,4);}}
@@ -174,7 +171,7 @@ export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9
   else{c.fillStyle=COL.walnut;c.fillRect(x-2.2,y-2.6,4.4,5.4);c.fillStyle=COL.paper;c.fillRect(x-1.6,y-1.8,3.2,4.2);c.fillStyle=COL.mu;c.fillRect(x-1,y-.8,2,.5);c.fillRect(x-1,y+.6,2,.5);}}
 /** A small drawn z in a bubble over a tired researcher (the rules' fatigue): drawn with lines, not text, so it never crowds the room labels. */
 let marks=0;
-{const W=window as unknown as Record<string, unknown>;if(W.__test)W.__tiredMarks=()=>{const n=marks;marks=0;return n;};} // tests: tired marks drawn since the last call
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__tiredMarks=()=>{const n=marks;marks=0;return n;};W.__resting=(id: string)=>people.filter(p=>p.cur===id&&p.icon==='coffee').length;}} // tests: tired marks drawn since the last call, and who is on a break in a room
 function tiredMark(c: Ctx,X: number,Y: number){marks++;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,Y-5,10,9,3);c.fill();c.strokeStyle=OR2;c.lineWidth=1.1;c.beginPath();c.moveTo(X-2.2,Y-2.4);c.lineTo(X+2.2,Y-2.4);c.lineTo(X-2.2,Y+1.9);c.lineTo(X+2.2,Y+1.9);c.stroke();}
 export function drawPerson(c: Ctx,p: Person){const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(X,Y+4,4,1.6,0,0,7);c.fill();

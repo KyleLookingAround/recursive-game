@@ -25,7 +25,7 @@ test('every floor stands out from the corridor, and people stand out from every 
   for (const f of floors) {
     assert.ok(lum(f) > lum('corridor') * 1.1, f + ' is as dark as the corridor');
     assert.ok(lum(f) < .035, f + ' is too bright for a dark lab');
-    for (const shirt of ['or2', 'slate', 'steel', 'data', 'gold']) assert.ok(contrast(shirt, f) >= 3, `${shirt} on ${f}: ${contrast(shirt, f).toFixed(2)}`);
+    for (const shirt of ['or2', 'slate', 'steel', 'data']) assert.ok(contrast(shirt, f) >= 3, `${shirt} on ${f}: ${contrast(shirt, f).toFixed(2)}`);
   }
 });
 

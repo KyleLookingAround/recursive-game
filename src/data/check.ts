@@ -70,7 +70,7 @@ const gte = opt(num); // a trigger with no comparison is true once the thing has
 const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   start: {}, roundsGraded: { gte }, benchRounds: { gte }, handGraded: { gte },
   benchCatch: { gte, room: opt(training), roundsGte: opt(int) }, catchStreak: { gte }, money: { gte },
-  hired: { staff: req(lit('res', 'graders', 'engineers', 'curators', 'experts')), gte },
+  hired: { staff: req(lit('res', 'graders', 'engineers', 'curators')), gte },
   roomBuilt: { room: req(other) }, trainingRoomBuilt: { room: req(training) }, trainingRooms: { gte },
   roomsAtTier: { tier: req(lit(1, 2, 3)), gte }, roomLevel: { room: req(room), gte }, roomLoop: { room: req(training), gte }, roomGraduated: { room: opt(training) },
   buildingOpened: { building: req(str) }, act: { gte }, audits: { gte }, fakeShare: { gt: opt(num) }, tired: {}, honesty: { gte: opt(num) }, passRate: { gt: opt(num) },
@@ -188,7 +188,7 @@ const plot = obj<Plot>({ x: req(num), y: req(num), w: req(num), h: req(num), doo
 const loopN = opt(num);
 const roomLoop = obj<RoomLoop>({
   self: loopN, press: loopN, judge: loopN, data: loopN, agent: loopN, learn: loopN, dataSave: loopN, dataSaveMax: loopN,
-  compute: loopN, agentCompute: loopN, mw: loopN, water: loopN, ground: loopN,
+  compute: loopN, agentCompute: loopN, mw: loopN, water: loopN,
 });
 const roomGrad = obj<RoomGrad>({
   kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),

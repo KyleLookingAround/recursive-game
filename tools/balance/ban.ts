@@ -5,7 +5,7 @@
 import { load } from './variant.ts';
 import { play } from './play.ts';
 const ARGS = process.argv.slice(2).filter(a => a !== '--strict'), STRICT = process.argv.includes('--strict');
-const IDS = ARGS.length ? ARGS : ['res', 'desks', 'room:break', 'room:lounge', 'experts', 'curators', 'dataRoom', 'recyc', 'crawler', 'license', 'gpu', 'bots', 'fabs', 'swarm', 'probes', 'shells', 'omega', 'improve'];
+const IDS = ARGS.length ? ARGS : ['res', 'desks', 'room:break', 'room:lounge', 'curators', 'dataRoom', 'recyc', 'crawler', 'license', 'gpu', 'bots', 'fabs', 'swarm', 'probes', 'shells', 'omega', 'improve'];
 const { L, S } = await load();
 const prof = { active: { shop: { every: 30, policy: 'tuned' as const }, bench: { policy: 'acc' as const, acc: 0.8, window: 1e9 } },
   casual: { shop: { every: 600, policy: 'tuned' as const }, bench: { policy: 'acc' as const, acc: 0.7, window: 60 } } };

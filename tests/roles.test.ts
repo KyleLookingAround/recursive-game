@@ -16,10 +16,9 @@ test('automation frees researchers into every open role', () => {
   const s = lab(); for (const k of [0, 1, 2]) s.st[k].auto = 3;
   const c = L.roleCount(s);
   assert.ok(c.runs <= 3, 'a looping room keeps about one in ten on hand runs');
-  for (const r of ['grading', 'redteam', 'evals', 'curating', 'interp', 'mentoring'] as const) assert.ok(c[r] > 0, r + ' gets people');
-  assert.strictEqual(c.watching, 0, 'watching opens with the Machine');
+  for (const r of ['grading', 'redteam', 'evals', 'curating', 'mentoring'] as const) assert.ok(c[r] > 0, r + ' gets people');
   s.rooms.evals = 0; assert.strictEqual(L.roleCount(s).evals, 0, 'writing evals is the evals division\'s work: it opens with the evals office');
-  s.machine = 1; assert.strictEqual(L.roleCount(s).runs, 0); assert.ok(L.roleCount(s).watching > 0);
+  s.machine = 1; assert.strictEqual(L.roleCount(s).runs, 0, 'the Machine frees everyone');
 });
 
 test('the roles change the numbers', () => {
@@ -28,5 +27,4 @@ test('the roles change the numbers', () => {
   for (const x of base.st) x.res = 0; const B = L.derive(base);
   assert.ok(G.J > B.J, 'grading adds judged runs'); assert.ok(G.leakRate < B.leakRate, 'eval writers slow the leak');
   assert.ok(G.sd[0]!.pressure < B.sd[0]!.pressure, 'red-teaming lowers pressure'); assert.ok(G.curTB > B.curTB, 'curating adds data');
-  assert.ok(G.groundRate > B.groundRate, 'interpretability earns grounding');
 });

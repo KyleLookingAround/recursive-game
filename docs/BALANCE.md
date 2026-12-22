@@ -22,15 +22,15 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | idle | 2 | 300 | 346 | honest |
 | idle | 3 | 300 | 346 | honest |
 | casual | 1 | 220 | 280 | honest |
-| casual | 2 | 230 | 295 | honest |
+| casual | 2 | 230 | 291 | honest |
 | casual | 3 | 230 | 289 | honest |
-| active | 1 | 171 | 226 | honest |
+| active | 1 | 170 | 226 | honest |
 | active | 2 | 171 | 226 | honest |
-| active | 3 | 170 | 225 | honest |
-| cheater | 1 | 210 | 270 | fooled |
-| cheater | 2 | 205 | 264 | fooled |
-| cheater | 3 | 205 | 266 | fooled |
-| careless | 1 | 186 | 245 | fooled |
+| active | 3 | 171 | 225 | honest |
+| cheater | 1 | 210 | 271 | fooled |
+| cheater | 2 | 205 | 266 | fooled |
+| cheater | 3 | 205 | 265 | fooled |
+| careless | 1 | 187 | 245 | fooled |
 | careless | 2 | 185 | 244 | fooled |
 | careless | 3 | 185 | 243 | fooled |
 <!-- pacing: end -->
@@ -55,15 +55,15 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | casual | 1 | 20.0 | 10.0 | 190.0 | 210.0 | 220.0 |
 | casual | 2 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
 | casual | 3 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
-| active | 1 | 8.0 | 5.0 | 153.0 | 160.0 | 170.5 |
-| active | 2 | 7.5 | 4.5 | 153.0 | 160.0 | 170.5 |
-| active | 3 | 7.5 | 4.5 | 152.5 | 160.0 | 170.0 |
+| active | 1 | 8.0 | 5.0 | 153.0 | 160.0 | 170.0 |
+| active | 2 | 7.5 | 4.5 | 153.0 | 161.0 | 170.5 |
+| active | 3 | 7.5 | 4.5 | 152.5 | 160.0 | 170.5 |
 | cheater | 1 | 10.0 | 5.0 | 190.0 | 205.0 | 210.0 |
 | cheater | 2 | 10.0 | 5.0 | 185.0 | 200.0 | 205.0 |
 | cheater | 3 | 10.0 | 5.0 | 185.0 | 200.0 | 205.0 |
-| careless | 1 | 9.0 | 5.0 | 167.0 | 177.0 | 186.0 |
-| careless | 2 | 9.0 | 5.0 | 167.0 | 176.0 | 185.0 |
-| careless | 3 | 8.0 | 5.0 | 166.0 | 176.0 | 185.0 |
+| careless | 1 | 9.0 | 5.0 | 168.0 | 177.0 | 187.0 |
+| careless | 2 | 9.0 | 5.0 | 167.0 | 177.0 | 185.0 |
+| careless | 3 | 8.0 | 5.0 | 167.0 | 176.0 | 185.0 |
 <!-- acts: end -->
 
 ## Profiles
@@ -186,3 +186,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - A full bar can be pressed (fix 1): the `search` and `loop` beats are gone. Search's bar is full at about 8 min for active and stood shut until 23 to 26; now it is bought as soon as it is full. That alone brought active's Machine 4 minutes sooner, so the pace is paid for later: the Loop step needs 500K in its room (was 300K). Against the game before the new player's fixes, active's Machine moves 0 to +1 min and its ending by none, careless 0 and -1 to 0. The profiles that shop by visit come one visit later: casual 220 → 230 on every seed (ending 279 → 289), idle 280 → 300 (333 → 346), cheater 210 → 215. No smaller step kept casual's first era 28 minutes after its Machine (400K gave 22, 450K 24 to 27). Outcomes unchanged.
 - The cards show the lab, and the lab starts messy (`docs/ideas/AUDIT.md`, change 1): the free data comes in unsorted until three curators sort it, and the bench's share of cheats follows each room's pressure, 25% to 65%, where it was 45% flat. A new lab counts 47% of its runs as real (was 61%), and what the unsorted data spoils is thrown away, not claimed, so it slows the opening and leaves the record alone. Act I and II end up to a minute later for active and careless, and casual seed 1 builds its third room a visit later (20 min, was 10), then its Machine a visit sooner (220, was 230). Every other Machine moves by 2 minutes at most, and endings by -9 to +5. The mess weighs 0.7 on pressure (`SORT.bite`; a crawler's was 0.8). At 0.8 the casual player's honest ending came within 0.1 point of the line; at 0.7 the mean over seeds 1 to 8 is 86.5%, against 86.6% before.
 - The Crunch button is gone, with its limit on the record and its tiredness (`docs/founder/CUTS.md`, 1). Idle, casual and careless keep every number; active moves by at most a minute, because later beats come one turn sooner. The cheater can't press it any more, so it cheats the way that is left: a minute on the bench each visit, passing every card. It ends fooled by its record (50 to 51% honest, 18 to 29 audits; it was 81%, fooled by counting presses): Machine 215 → 205 to 210, ending 256 to 258 → 264 to 270 (measured on the messy start). Scenario 07 went with the button, and `11-blind-at-90` holds that care beats blind passing without it.
+- Domain experts and grounding are gone (`docs/founder/CUTS.md`, 2): the Machine builds itself graders 10% stronger every 20 seconds, as it did whenever it had grounding, which was always. With them went two of the researchers' seven jobs, whose only pay was grounding, so the other five have more hands. Protein folding's gifts were grounding too: its loop now judges its own runs 2% better a depth, and its wet lab every room's 10% better (`GRAD.wetJudge`). With those gifts or without them, Machines move by a minute at most and endings by two, but casual seed 2's (295 → 291).

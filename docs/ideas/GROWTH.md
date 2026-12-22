@@ -51,7 +51,7 @@ flowchart TB
     A1["Act I<br/>Garage<br/>bench, graders"] --> A2["Act II<br/>Startup<br/>compute, agents, data, power"]
     A2 --> A3["Act III<br/>Scale-up<br/>water, search, evals division"]
     A3 --> A4["Act IV<br/>Frontier lab<br/>self-improvement, collapse,<br/>interpretability, regulator"]
-    A4 --> A5["Act V<br/>The Machine project<br/>experts, grounding"]
+    A4 --> A5["Act V<br/>The Machine project"]
     A5 --> M(("The Machine"))
     M --> E1["Era 1 Superintelligence<br/>compute: fabs"]
     E1 --> E2["Era 2 Dyson swarm<br/>energy"]
@@ -89,7 +89,7 @@ Each act reveals one or two mechanics and two to four training rooms. An act end
 | II Startup | first room automated and data archive running | compute and agents; power; data (public, curators, crawlers, licences) | Block towers, GPU kernels, Circuits | server room, power room, data archive |
 | III Scale-up | first room on Search, and the Abstraction room solved to level 2 | water and cooling; Search; audits; **evals division** (held-out test sets that leak if not refreshed) | Drawing, Protein folding, Code repair, Abstraction (ARC) | cooling plant, evals office, **second building** across the road |
 | IV Frontier lab | three rooms on Loop | Loop (self-improvement); model collapse; **red team**; **interpretability**; **compute threshold and regulator** | Games, Robot hand, Translation, Lab science | red-team room, interpretability lab |
-| V Machine project | the Machine is built | domain experts and grounding; the Machine hall | Theorem proving, Forecasting (the last two of 16) | expert lounge, Machine hall |
+| V Machine project | the Machine is built | the Machine hall | Theorem proving, Forecasting (the last two of 16) | Machine hall |
 
 Founder's note (21 Dec 2026, review `2026-12-21-1615`): Act III's end in the table, "Abstraction solved to level 2", no longer fits, because Abstraction now opens with the Machine. Act III ends where the Machine's need stands today, **seven rooms looping**. Act IV's rooms go in at that seam, and the Machine's need rises with them. Acts I to III each get a guarded row in `docs/BALANCE.md` first, so inserting Act IV can be shown not to move them. Act IV's two non-training rooms (red-team room, interpretability lab) are proposed for the second building's two empty plots, beside the evals office.
 

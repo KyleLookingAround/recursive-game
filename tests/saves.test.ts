@@ -30,7 +30,7 @@ for (const f of files) {
     for (let i = 0; i < 120; i++) { L.tick(s, 0.5); s.events.length = 0; }
     assert.ok(s.t > t0, 'the clock advances');
     const G = L.derive(s);
-    for (const k of ['c', 'data', 'R', 'hacked'] as const) finite(s[k], k);
+    for (const k of ['c', 'data', 'hacked'] as const) finite(s[k], k);
     for (const k of ['income', 'compute', 'realRate', 'share', 'dSupply', 'dNeed'] as const) finite(G[k], k);
     s.st.forEach(x => { finite(x.T, 'T'); finite(x.P, 'P'); });
     assert.deepStrictEqual(nonFinite(s), [], 'every number in the state and in derive() is finite'); // v12-600m-keepgoing: 335 min past the ending

@@ -21,7 +21,7 @@ export const OTHER_ROOMS = ['servers', 'power', 'break', 'data', 'cooling', 'hal
 export type TrainingRoom = typeof TRAINING_ROOMS[number];
 export type OtherRoom = typeof OTHER_ROOMS[number];
 export type RoomId = TrainingRoom | OtherRoom;
-export type Staff = 'res' | 'graders' | 'engineers' | 'curators' | 'experts';
+export type Staff = 'res' | 'graders' | 'engineers' | 'curators';
 export type FlopsMark = 'alexnet' | 'gpt3' | 'frontier' | 'beyond';
 export type EndingKind = 'honest' | 'mostly' | 'fooled';
 
@@ -334,7 +334,6 @@ export interface RoomLoop {
   agentCompute?: number; // compute each agent uses, +share per depth
   mw?: number; // power draw, MW per depth
   water?: number; // the lab's water demand, +share per depth
-  ground?: number; // grounding, per second per depth
 }
 /** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
 export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles' | 'arena';

@@ -100,7 +100,7 @@ TAPS = r"""(ids) => {
 }"""
 
 BOXES = r"""() => { const o = {};
-  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#chipR', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
+  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
   for (const s of sel) document.querySelectorAll(s).forEach((e, i) => { if (e.closest('.hid') || !e.getClientRects().length) return;
     const r = e.getBoundingClientRect(); o[s + ':' + i] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); });
   return o; }"""
@@ -1335,11 +1335,11 @@ async def bench_result(browser, saves):
       b.innerHTML=keep;return out}""")
     out += [f'bench result: the excuse {x!r} is cut' for x in cut]
     await p.ctx.close()
-    # the capability rate clears the chips at its widest, with all three up
+    # the capability rate clears the chips at its widest, with both up
     p = await open_page(browser, None, saves[330], False)
     gap = await p.ev("""()=>{const e=document.getElementById('tRate');e.textContent='+9.99e999/s';const r=document.createRange();r.selectNodeContents(e);const c=[...document.querySelectorAll('.chips .chip:not(.hid)')];
       return [c.length,c[0].getBoundingClientRect().left-r.getBoundingClientRect().right,...c.map(x=>x.scrollWidth-x.clientWidth)]}""")
-    if gap[0] != 3 or gap[1] < 4 or max(gap[2:]) > 0: out.append(f'HUD: the rate at e999 is {gap[1]:.0f} px from the first of {gap[0]} chips (4 at least), chip overflow {gap[2:]}')
+    if gap[0] != 2 or gap[1] < 4 or max(gap[2:]) > 0: out.append(f'HUD: the rate at e999 is {gap[1]:.0f} px from the first of {gap[0]} chips (4 at least), chip overflow {gap[2:]}')
     await p.ctx.close()
     print('ui bench res ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1620,7 +1620,7 @@ async def gauge_taps(browser, saves):
     """Round 10, must-fix 5: the red "judged" gauge did nothing when tapped, and the open bench hid the office that fixes it.
     A tap on each gauge opens its room (or the room's plot), bench open or closed, in every state of the lab, and moves
     nothing. Tap areas are 44 px, but for the staff gauge once the record chips sit over it (its row is 17 px and the
-    water gauge's area starts below), and the compute gauge's under the grounding chip."""
+    water gauge's area starts below)."""
     out, sizes = [], []
     ROOM = {'rJ': 'grading', 'rC': 'servers', 'rD': 'data', 'rE': 'power', 'rW': 'cooling'}
     for m, away in ((6, 0), (18, 0), (90, 3600), (250, 3600)):
@@ -1628,13 +1628,13 @@ async def gauge_taps(browser, saves):
             p = await open_page(browser, None, saves[m], bench, away=away)
             where = f'gauges: {m} min (bench {"open" if bench else "closed"})'
             await p.ev("()=>{__g().ui.bank.bank=28000}"); await p.step(20)
-            chips, ground = await p.ev("()=>['chipFake','chipR'].map(i=>!document.getElementById(i).classList.contains('hid'))")
+            chips = await p.ev("()=>!document.getElementById('chipFake').classList.contains('hid')")
             shown = await p.ev("()=>[...document.querySelectorAll('.rc:not(.off)')].map(e=>{const r=e.getBoundingClientRect();return [e.id,r.x+r.width/2,r.y+r.height/2]})")
             if not shown: out.append(f'{where}: no gauge shows')
             base = await p.ev(BOXES)
             for gid, x, y in shown:
                 side = await p.ev(SQUARE, f'.gt[data-g="{gid}"]') if await p.ev("(g)=>!!document.querySelector(`.gt[data-g=\"${g}\"]`)", gid) else 0
-                need = 17 if (gid == 'rS' and chips) or (gid == 'rC' and ground) else 44
+                need = 17 if gid == 'rS' and chips else 44
                 if side < need: out.append(f'{where}: {gid} answers a {side} px square, needs {need}')
                 sizes.append(side)
                 await p.page.touchscreen.tap(x, y); await p.step(6)
@@ -2651,6 +2651,19 @@ async def new_lab(browser, saves):
     return out
 
 
+async def lounge(browser, saves):
+    """The lounge is a place people go (founder's cuts, 22 Dec 2026: it stayed when the domain experts went): on the 200
+    minute lab, within four minutes somebody sits there with a coffee, and never more people than it has chairs."""
+    out, most = [], 0
+    p = await open_page(browser, None, saves[200], False)
+    if not await p.ev("()=>!!__g().s.rooms.lounge"): out.append('lounge: the 200 min save has no lounge (the check needs one)')
+    for _ in range(48): await p.step(300); most = max(most, await p.ev("()=>__resting('lounge')"))
+    if not 1 <= most <= 8: out.append(f'lounge: in four minutes at most {most} people sat in its 8 chairs')
+    await p.ctx.close()
+    print(f'ui lounge    {most} at once ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def load_over(browser, saves):
     """A save loaded over another kept the old racks' GPU generation until the next GPU buy (founder, 22 Dec 2026): the
     racks show the loaded lab's at once, newer or older, with no refit."""
@@ -2783,7 +2796,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
