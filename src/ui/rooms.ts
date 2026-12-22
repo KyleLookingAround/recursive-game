@@ -98,8 +98,8 @@ function armchair(c: Ctx,x: number,y: number){c.fillStyle=alpha('void',.4);c.fil
 function redDoor(c: Ctx,id: string,v: number){if(v<.02)return;const d=doorOf(id),top=LAY[id].door==='top',x=d.x*TS,y=(top?LAY[id].y:LAY[id].y+LAY[id].h)*TS,o=top?-1:1;
   c.fillStyle=alpha('bad',.25+.4*v);c.beginPath();c.moveTo(x-DOOR,y);c.lineTo(x+DOOR,y);c.lineTo(x+DOOR*1.7,y+o*12);c.lineTo(x-DOOR*1.7,y+o*12);c.fill();c.fillStyle=BAD;c.globalAlpha=Math.min(1,v*4);c.fillRect(x-DOOR,y-1.5,2*DOOR,3);c.globalAlpha=1;}
 /** The room a shortage comes from: red walls and a red floor, deeper the more is short; plain to see at the smallest shown (supply.ts, SHOWN). */
-function redRoom(c: Ctx,id: string,v=0){if(v<.02)return;v=Math.min(1,v/SHOWN)*(.3+.7*v);c.fillStyle=alpha('bad',.26*v);c.beginPath();outline(c,id);c.fill();
-  c.globalAlpha=v;c.strokeStyle=BAD;c.lineWidth=2.5+1.5*v;c.beginPath();outline(c,id,true);c.stroke();c.globalAlpha=1;}
+function redRoom(c: Ctx,id: string,v=0){if(v<.02)return;v=Math.min(1,v/SHOWN)*Math.min(1,.2+1.1*v);c.fillStyle=alpha('bad',.3*v);c.beginPath();outline(c,id);c.fill();
+  c.globalAlpha=v;c.strokeStyle=BAD;c.lineWidth=2+2.5*v;c.beginPath();outline(c,id,true);c.stroke();c.globalAlpha=1;}
 /** A coffee mug from the break room (its morale), beside a researcher's desk. */
 function mug(c: Ctx,x: number,y: number){c.fillStyle=COL.paper;c.fillRect(x-1.5,y-3,3,3);c.strokeStyle=COL.paper;c.lineWidth=.6;c.beginPath();c.arc(x+2,y-1.5,1,-1.6,1.6);c.stroke();}
 /** Researchers steering a self-improving room's loop (STAFF_FX.steer): a thin line from each occupied desk up to the wall
