@@ -269,6 +269,12 @@ Founder's call: refreshing is a matter of how often more than which (casual make
 - **Sources:** the time limit is The AI Scientist (Sakana AI), as `fieldTimer` in `content/notes.json`, checked 20 Dec and not reopened. Simonsohn 2013 (too clean), Simmons, Nelson and Simonsohn 2011 (dropping runs) and Kerr 1998 (HARKing, the loop) are **pending**: sakana.ai, doi.org and journals.sagepub.com do not load from this network. Yesterday's chart is `fiction`, kin to reused figures in papers.
 - **Left for H3:** the wall screen (`draw(..., wall)` draws the chart alone; no `addScreen`), excuses, the `fieldTimer` trigger, opening the pending sources, and the founder's look at the shots.
 
+## Founder review of 22 Dec, 04:10: brief X, can Translation be read?
+
+- **Done:** `src/ui/tasks/translate.ts`, unwired, with only the jumbled line (tier 2) and the round trip through nothing (loop) and their honest twins; the card harness shoots them (`python3 tools/playtest/cards.py translate`, also with `&style=plain`, the links off, to compare). Guard: `tests/translate.test.ts` (draws on the card at every level; honest links never cross, a jumbled line moves its first word and crosses two or more, only one line is jumbled; the round trip scores 1.00; sources pending, invented parts flagged).
+- **Verdict:** the round trip reads in one look; the jumble reads in one look from level 2 and is weak at level 0 (three words). Details and caveats in `docs/PLAYTESTS.md`. The founder decides from `docs/playtests/img/act4-translate-*.png`.
+- **Not built:** tiers 0 and 1, the wall screen, the rest of the room. Sources pending (aclanthology.org not opened from this network).
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

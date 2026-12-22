@@ -138,6 +138,7 @@ Build order follows the ranking, through `open.after`: Games, Robot hand, Lab sc
 - **Loop (back-translation):** it translates its own output back to make training pairs. Loop numbers `{dataSave: 0.015, dataSaveMax: 0.15, press: 0.05}`. Check how two rooms' `dataSave` combine before shipping: Sorting has one too.
 - **Wall screen:** lines in two scripts, the English filling in word by word.
 - **Graduation (`phrasebook`, depth 6):** a second shelf in the data archive, of text the lab can now read. *Gives* +3 TB/s public data. *Costs* +5% crawler mess (more text, less checked).
+- **Early test (brief X, 22 Dec):** the two riskiest cards are drawn, unwired, in `src/ui/tasks/translate.ts`, as interlinear lines with a link from each script word to its English word: honest links drop straight down, a jumbled line's cross, a round trip through `ok.` makes an hourglass. Shots: `docs/playtests/img/act4-translate-*.png`; verdict in `docs/PLAYTESTS.md` (the round trip reads at once; the jumble from level 2, weakly at level 0). Waiting on the founder's look.
 - **Why it is last:** the tier 2 tell needs reading. The mock passes my own one-look test, but it is the card most likely to fail a panel's. If round 10 says so, cut the room: the Machine's need becomes 9, and the other three still make the act.
 
 ## The three mechanics
