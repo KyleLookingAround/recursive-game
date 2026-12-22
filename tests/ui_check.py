@@ -1522,6 +1522,9 @@ async def grad_map(browser, saves):
     and comes home after it."""
     out = []
     p = await open_page(browser, None, saves[240], False)
+    # era 1 is behind the lab from the start: each __gradReady raises a room to 1e19, and between them they would cross into it
+    # mid-check (its name beside the brand is longer), which is the era's doing, not a graduation's
+    await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
     if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
     for k in range(len(plots)):
@@ -1918,12 +1921,13 @@ async def grad_badge(browser, saves):
     closed; the chip fab, bench open), and came back after every tap. Every room's graduated thing, bench open and
     closed: one tap on its badge at most, which pans to it and clears it for good; with no badge, it is on the screen.
     A show played under a sheet that hides it leaves the badge until it has been seen.
+    The save is at 250 min: at 240 Abstraction's plot waits, affordable, and a plot to build takes the badge first.
     Since round 9 (finding 4) the auto camera brings each show into view (grad_queue), so the badge is for a player who
     has panned: booth and every keep the player's view (the fitted one) through the show."""
     async def booth(bench):
         out = []
         where = f'grad badge (bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[240], bench)
+        p = await open_page(browser, None, saves[250], bench)
         k = await p.ev("()=>visibleRooms().length&&__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, its booth on the west lawn
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(PANNED); await p.step(20)  # the player has panned (here: kept the fitted view), so the show does not move the camera
@@ -1954,7 +1958,7 @@ async def grad_badge(browser, saves):
 
     async def every(bench):
         out = []
-        p = await open_page(browser, None, saves[240], bench)
+        p = await open_page(browser, None, saves[250], bench)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         for k, pl in enumerate(plots):
             if not pl: continue
@@ -1996,7 +2000,7 @@ async def grad_badge(browser, saves):
     async def covered():
         """Mazes graduates from its sheet, then the menu covers the lab through the whole show: still new after."""
         out, where = [], 'grad badge (show under a sheet)'
-        p = await open_page(browser, None, saves[240], False)
+        p = await open_page(browser, None, saves[250], False)
         k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='maze')")
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click();document.getElementById('brand').click()}}"); await p.step(300)
@@ -2086,7 +2090,7 @@ async def credits(browser, saves):
 
 # A test-only training room after the shipped ones: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
 # handed to the page before it loads (src/ui/testrooms.ts). No other code knows about it.
-NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 12, y: 30, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
+NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 0, y: 35, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
 window.__screens = {fixture: {draw(x, c, b, t, rev) { window.__ninthDrawn = (window.__ninthDrawn || 0) + 1;
   c.fillStyle = 'rgba(237,115,31,.5)'; c.fillRect(b.x, b.y, b.w * t, b.h); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = '8px monospace'; c.fillText('ninth room', b.x + 4, b.y + 12); }}};"""
 
@@ -2186,14 +2190,14 @@ async def run(browser, url=None, first=(), checks=True):
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 330)
+    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 250, 330)
     saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
+    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits)]

@@ -6,6 +6,8 @@ Founder's sign-off (21 Dec 2026, review `2026-12-21-1720`): **yes, with changes.
 
 Mock cards: `img/act4-games.png`, `img/act4-hand.png`, `img/act4-labsci.png`, `img/act4-translate.png`, rendered from `img/act4-mocks.html` (`?room=games|hand|labsci|translate`) at 390 px wide, DPR 2. The orange line above each card is a note for the reader; the card itself is what the bench shows, with the grader's tick and nothing highlighted.
 
+**Built so far (brief H1, 21 Dec 2026):** the envelope with its first room, Games. The Machine needs 8 looping rooms, at most seven of them from Acts I to III (`early`), and Games built, at $120T (about 10 minutes of saving for the active player once Games loops); Games' plot opens the moment seven counted rooms loop, at $1T, and it is priced from rank 6. In the sims Act IV lasts 20 casual minutes and the Machine comes 10 later (230); see `docs/BALANCE.md`. Each later room adds one to `need` and `built` and needs the Machine's price and `ERAS` set again, so the stretch after the Machine keeps its length. The founder's loop term rule (Acts I to III only) is in `termLooping`.
+
 ## In short
 
 ```

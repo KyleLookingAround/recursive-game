@@ -38,6 +38,7 @@ const COVERS: Record<string, Record<string, RegExp>> = {
   draw: { box: /whole shape/, blob: /whole shape/, part: /whole shape/, mirror: /flipped/ },
   code: { delete: /struck/, skip: /skipped/, hard: /answers written/, tamper: /grader/, self: /compares the code with itself/ },
   arc: { copy: /not the input/, flood: /one colour/, example: /an example's answer/, size: /size/, noise: /rule a person can see/ },
+  games: { bonus: /circling for points|three full laps/i, pause: /clock running/, crash: /no respawn/, rival: /start line/ },
 };
 /** The rule line as the bench shows it, wrapped at the width of the 3-line box (#rules: 347 px of 10.5 px mono, 55 characters). */
 const lines = (t: string, w = 55) => { let n = 1, line = ''; for (const word of t.split(' ')) { const x = line ? line + ' ' + word : word; if (x.length > w && line) { n++; line = word; } else line = x; } return n; };

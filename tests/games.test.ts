@@ -1,4 +1,4 @@
-// Games (Act IV, room 1; not wired into the game yet): every kind of run draws without an error, every mark lands on
+// Games (Act IV, room 1): every kind of run draws without an error, every mark lands on
 // the card, each cheat carries its tell, and the rule line under a card covers the cheat on it.
 // Run: node --test tests/games.test.ts
 // Covers: src/ui/tasks/games.ts

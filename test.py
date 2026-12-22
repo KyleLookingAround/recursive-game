@@ -35,9 +35,19 @@ SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing
 # Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the ten rooms first.
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
 GRAD_ALL = {'casual': 9, 'active': 10}
+# and something new keeps coming (founder review of 21 Dec, 21:10, brief R): these profiles never go SPRINT minutes (REVEAL_RULES.
+# sprintGapMin in src/sim/sim.ts) from the Machine to the ending with nothing new, and their first graduation comes within
+# FIRST_GRAD minutes of the Machine
+SPRINT, FIRST_GRAD = ('casual', 'active'), 15  # the first graduation is held for casual, as the brief asks
+# once the last loop the Machine needs is in (Act IV's end), how long each of these waits for it, in minutes: about ten for
+# active, at most one shopping visit for casual (founder review of 21 Dec, 22:50)
+MACHINE_WAIT = {'active': (8, 12), 'casual': (0, 10)}
 # evals as a decision (founder play review of 21 Dec, 18:11, brief F'): these profiles refresh at least REFRESH_SETS
 # different held-out sets before the Machine, on every seed (not always the same one)
 REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
+# the stretch from the Machine to era 1 keeps its length when an act goes in before the Machine (founder review 2026-12-21-1720,
+# H1): for these profiles era 1 comes this many minutes after it on every seed (the founder's range, review of 21 Dec, 22:50)
+ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 40)
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
 
@@ -88,7 +98,7 @@ def balance(workers=None):
     targets = {}
     for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
         targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
-    # the acts table: when Acts I to III end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
+    # the acts table: when Acts I to IV end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
     acts_table = doc.split('<!-- acts: start -->')[1].split('<!-- acts: end -->')[0]
     act_names = [c.strip() for c in acts_table.strip().splitlines()[0].strip('|').split('|')][2:]
     act_want = {}
@@ -157,9 +167,54 @@ def balance(workers=None):
                 short.append(f'{prof} {seed}: {n} of {need}')
     out.append('rooms graduated before Omega (casual 9, active 10): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
     ok &= not short
+    slow = []
+    for seed in seeds:
+        for prof in SPRINT:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            slow += [f'{prof} {seed}: {m}' for m in r['sprint']]
+            mat, first = r['table']['machineAt'], next((g['at'] for g in r['grads'] if g['at'] >= (r['table']['machineAt'] or 0)), None)
+            if prof == 'casual' and (mat is None or first is None or first - mat > FIRST_GRAD * 60):
+                slow.append(f"{prof} {seed}: the first graduation {'never came' if first is None or mat is None else f'came {(first - mat) / 60:.0f} min after the Machine'}")
+    out.append(f'the sprint: something new every {FIRST_GRAD} min to the ending, for casual a first graduation within {FIRST_GRAD} min of the Machine (casual, active): '
+               + ('ok' if not slow else 'FAIL\n  ' + '\n  '.join(slow)))
+    ok &= not slow
+    waits, off = [], []
+    for prof, (lo, hi) in MACHINE_WAIT.items():
+        for seed in seeds:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            mat, at = r['table']['machineAt'], r['acts'][-1]['at']
+            w = None if mat is None or at is None else (mat - at) / 60
+            waits.append(f"{prof} {'-' if w is None else f'{w:.1f}'}")
+            if w is None or not lo - .05 <= w <= hi + .05:
+                off.append(f'{prof} {seed}: {waits[-1]} (want {lo} to {hi})')
+    out.append('minutes from the last loop the Machine needs to the Machine: ' + ', '.join(waits) + (': ok' if not off else ': FAIL ' + '; '.join(off)))
+    ok &= not off
     out.append(f'graduations at least {GRAD_GAP} s apart (casual, active): ' + ('ok' if not spaced else
                f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
     ok &= not spaced
+    # era 1 after the Machine: every profile's minutes are printed, ERA_GAPS' are held to ERA_GAP
+    gaps, wide = [], []
+    for prof in profiles:
+        row = []
+        for seed in seeds:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            t = json.loads(p.stdout)['table']
+            gap = None if t['machineAt'] is None or not t['eras'] else (t['eras'][0] - t['machineAt']) / 60
+            row.append('-' if gap is None else f'{gap:.0f}')
+            if prof in ERA_GAPS and (gap is None or not ERA_GAP[0] <= round(gap) <= ERA_GAP[1]):
+                wide.append(f'{prof} {seed}: {row[-1]} min')
+        gaps.append(f"{prof} {'/'.join(row)}")
+    out.append(f"era 1 comes, in minutes after the Machine: {', '.join(gaps)}; {ERA_GAP[0]} to {ERA_GAP[1]} for {', '.join(ERA_GAPS)}: "
+               + ('ok' if not wide else 'FAIL, ' + ', '.join(wide)))
+    ok &= not wide
     few = []
     for seed in seeds:
         for prof in REFRESH_PROFILES:

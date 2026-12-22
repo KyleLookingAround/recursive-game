@@ -51,6 +51,8 @@ export interface State {
   /** Bench cards seen from each training room, by room index (gradeRound counts them): from Act III on, a room's cheat tier
    *  follows them (src/ui/tasks/index.ts, tierOf). Absent in older saves: none seen. */
   seen?: number[];
+  /** The same, counted from when the room began to improve itself: its loop's own cheat waits for its first ones (cards.ts). */
+  seenLoop?: number[];
   hon: number; honT: number; honLeak?: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
   flops: number; // cumulative training compute, in operations (FLOP): the `flops` and `regulatorLine` triggers read it
 }
@@ -119,8 +121,8 @@ export const AUTO = [
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
   { job: 'Loop', T: 3e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
-/** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing). */
-export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built;
+/** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing; MACHINE_EARLY: the most looping rooms of Acts I to III it counts). */
+export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built, MACHINE_EARLY = MACHINE.early;
 export const BOT_J = 0.6, BOT_GPU = 1.15; // automated graders judge ×1.15 per GPU generation
 /**
  * The cumulative training-compute counter (s.flops): every second the lab's compute (derive().compute) adds `perCompute`
@@ -135,9 +137,12 @@ export const FLOP = { perCompute: 1e19, marks: { alexnet: 4.7e17, gpt3: 3.14e23,
  *  (`line`, content/events.json). The sim prints the minute each is passed; the triggers read the same numbers. */
 export const COMPUTE_MARKS = (): [string, number][] =>
   ([...Object.entries(FLOP.marks), ['line', REGULATOR.line]] as [string, number][]).sort((a, b) => a[1] - b[1]);
+/** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
+ *  times further on, so they start at 5e19, not 1e18: era 1 still comes as long after the Machine as it did before
+ *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 1e18 }, { name: 'Dyson swarm', T: 1e21 },
-  { name: 'Interstellar', T: 1e24 }, { name: 'Matrioshka brain', T: 1e27 }, { name: 'Omega', T: 1e30 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 5e19 }, { name: 'Dyson swarm', T: 5e22 },
+  { name: 'Interstellar', T: 5e25 }, { name: 'Matrioshka brain', T: 5e28 }, { name: 'Omega', T: 5e31 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {
@@ -201,6 +206,9 @@ export const OPEN_AFTER = ROOM_DEFS.map((r, k) => r.open?.after ? ROOM_DEFS.find
  *  seven of the first eight rooms looping). */
 export const FOR_MACHINE = ROOM_DEFS.map(r => r.open?.counts !== false);
 
+/** The looping rooms that open Act IV (the first `open.loops` in content/rooms.json). */
+export const SEAM_LOOPS = ROOM_DEFS.find(r => r.open?.loops)?.open?.loops ?? 0;
+
 export function newStation(k: number): Station { return { k, id: ROOM_DEFS[k].id, T: big(1), P: big(1), auto: 0, agents: 0, res: 0, lvl: 0, labels: 0, built: k === 0 }; }
 /** The save format's version. Bump it when the save's shape changes, with fresh fixtures in tests/saves/ (and, while old
  *  saves may break, OLDEST_SAVE: see upgrade()). */
@@ -255,21 +263,33 @@ export const built = (s: State) => s.st.filter(x => x.built);
 export const totT = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.T) : a, ZERO);
 export const totP = (s: State) => s.st.reduce((a, x) => x.built ? a.add(x.P) : a, ZERO);
 export const looping = (s: State) => s.st.filter(x => x.built && x.auto >= 3).length;
-/** The looping rooms the Machine counts (MACHINE_NEED): every looping room but those whose `open.counts` is false. */
-export const machineLooping = (s: State) => s.st.filter(x => x.built && x.auto >= 3 && FOR_MACHINE[x.k]).length;
 /** The last act whose looping rooms raise every room's self-improvement (`1 + 0.15·looping` in derive()): rooms of later
  *  acts bring theirs through their own loops (founder review 2026-12-21-1720, change 2). */
 export const TERM_ACT = 3;
 /** The looping rooms the self-improvement term counts: those of Acts I to III (TERM_ACT). */
 export const termLooping = (s: State) => s.st.filter(x => x.built && x.auto >= 3 && ACT[x.k] <= TERM_ACT).length;
+/** The looping rooms the Machine counts (MACHINE_NEED): every room of a later act, and up to MACHINE_EARLY of Acts I to III
+ *  (not those whose `open.counts` is false). Past that an eighth early loop is no stand-in for a frontier room's: the
+ *  player meets each later act's loop, and its cheat, before the Machine takes over the judging. */
+export function machineLooping(s: State): number { let early = 0, late = 0;
+  for (const x of s.st) if (x.built && x.auto >= 3 && FOR_MACHINE[x.k]) { if (ACT[x.k] > TERM_ACT) late++; else early++; }
+  return Math.min(MACHINE_EARLY, early) + late; }
 /** The rooms after Act III that stand (the Machine needs MACHINE_BUILT of them). */
 export const lateBuilt = (s: State) => s.st.filter(x => x.built && ACT[x.k] > TERM_ACT).length;
+/** The rooms after Act III still to be built before the Machine can be (none once MACHINE_BUILT of them stand), in build order. */
+export const machineToBuild = (s: State): number[] => { const n = MACHINE_BUILT - lateBuilt(s);
+  return n > 0 ? s.st.filter(x => !x.built && ACT[x.k] > TERM_ACT && !ROOM_DEFS[x.k].open?.machine).map(x => x.k).slice(0, n) : []; };
+/** The frontier room whose loop the Machine still waits for, once Acts I to III have given all the loops it counts from
+ *  them (-1 if none stands without a loop, or the need is met). */
+export function machineToLoop(s: State): number {
+  if (machineLooping(s) >= MACHINE_NEED || s.st.filter(x => x.built && x.auto >= 3 && FOR_MACHINE[x.k] && ACT[x.k] <= TERM_ACT).length < MACHINE_EARLY) return -1;
+  return s.st.findIndex(x => x.built && x.auto < 3 && ACT[x.k] > TERM_ACT); }
 /** Whether the lab has the rooms the Machine needs: MACHINE_NEED looping rooms it counts and MACHINE_BUILT rooms after Act III built. */
 export const machineRooms = (s: State) => machineLooping(s) >= MACHINE_NEED && lateBuilt(s) >= MACHINE_BUILT;
 /** Whether training room k's plot is open: not built, the room that opens it built (OPEN_AFTER), Sorting's beat
- *  released, and the Machine built for a room that waits for it. */
+ *  released, the Machine built for a room that waits for it, and enough counted loops for a room that opens an act (`open.loops`). */
 export function plotOpen(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[OPEN_AFTER[k]].built)
-  && (k !== 1 || !!s.rv.build1) && (!ROOM_DEFS[k].open?.machine || s.machine > 0); }
+  && (k !== 1 || !!s.rv.build1) && (!ROOM_DEFS[k].open?.machine || s.machine > 0) && machineLooping(s) >= (ROOM_DEFS[k].open?.loops || 0); }
 /** The open training-room plots, cheapest first. */
 export const openPlots = (s: State) => s.st.map((x, k) => k).filter(k => plotOpen(s, k)).sort((a, b) => BUILD(a) - BUILD(b) || a - b);
 export const researchers = (s: State) => s.st.reduce((a, x) => a + x.res, 0);
@@ -348,17 +368,21 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  *   GPU kernels -> the server halls run its kernels: every agent uses less compute; a wrong kernel now misleads every room
  *   Code repair -> a CI service: every room's runs are tested before grading (stronger judging everywhere), but a test that checks itself now adds pressure everywhere
  *   Abstraction -> a puzzle set for the whole lab: every room learns more per judged run (what transfers), but a puzzle only it can solve now adds pressure everywhere
+ *   Games -> an arena: old copies of every room's model race the new one, so every self-improving room improves faster; self-play finds the holes in every test, so pressure rises everywhere
  */
-export const GRAD = { honesty: 0.85, calm: 600, cost: 1e10, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
+export const GRAD = { honesty: 0.85, calm: 600, cost: 2e14, costG: 15, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
-  puzLearn: 0.1, puzPress: 0.05, gap: 90, early: 30, minDepth: 4 };
+  puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 90, early: 30, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
-export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
+export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
 export const gradDone = (s: State, kind: GradKind) => { const k = GRAD_K[kind]; return k >= 0 && !!(s.grad && s.grad[k]); };
 /** The construction crew's discount (Block towers graduated). */
 export const crew = (s: State) => gradDone(s, 'crew') ? 1 - GRAD.crew : 1;
-export const gradCost = (k: number) => GRAD.cost * Math.pow(GRAD.costG, k);
+/** What the next graduation costs, whichever room it is: GRAD.cost, ×GRAD.costG for each one done or ordered so far. The
+ *  price climbs with the lab's income through the sprint, so graduations come one after another from the Machine to the
+ *  ending instead of all at once when the first room is ready (founder review of 21 Dec, 21:10, brief R). */
+export const gradCost = (s: State) => GRAD.cost * Math.pow(GRAD.costG, (s.grad || []).filter(g => g).length + (s.gradQ || []).length);
 /** The loop depth room k graduates at: LOOP.max, one less for every GRAD.early minutes into the run it was built, down to
  *  GRAD.minDepth (founder review of 21 Dec, 20:00, call 1: every room graduates before Omega, so a late room needs less),
  *  and never more than its own `grad.depth` (round 7, finding 7). Without a lab (s), the room's own cap. */
@@ -369,7 +393,7 @@ export const gradWait = (s: State) => s.gradAt == null ? 0 : Math.max(0, GRAD.ga
 /** Each training room's graduation: done, open to the player now (can), and if not, why not. */
 export function graduation(s: State, G = derive(s)): { k: number; done: boolean; ready: boolean; can: boolean; why: string; cost: number; what: string; where: string; gives: string; queued: boolean; later: boolean; leak: boolean }[] {
   const q = s.gradQ || [], before = !s.machine && ((s.grad || []).some(g => g) || q.length > 0), wait = gradWait(s);
-  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), queued = q.includes(k), d = G.sd[k], cost = gradCost(k), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad, lk = s.leak[k] || 0;
+  return s.st.map((x, k) => { const done = !!(s.grad && s.grad[k]), queued = q.includes(k), d = G.sd[k], cost = gradCost(s), calm = s.t - (s.calmAt || 0), info = ROOM_DEFS[k].grad, lk = s.leak[k] || 0;
     const leak = !done && !queued && lk >= EVALS.warn;
     const why = done ? 'graduated' : queued ? 'it leaves once the lab has settled in the ones before it (' + Math.ceil(wait + GRAD.gap * q.indexOf(k)) + ' s)'
       : !info ? 'nothing in this room can leave it yet' : !x.built || x.auto < 3 ? 'the room does not improve itself yet'
@@ -382,7 +406,7 @@ export function graduation(s: State, G = derive(s)): { k: number; done: boolean;
     return { k, done, ready: !why, can: !why && s.c.gte(cost), why, cost, what: info ? info.what : '', where: info ? info.where : '', gives: info ? info.gives : '', queued, later: !why && (wait > 0 || q.length > 0), leak }; }); }
 export function canGraduate(s: State, k: number): boolean { const g = graduation(s)[k]; return !!g && g.can; }
 /** The player graduates room k: what its loop built leaves the room (an event for the map). */
-export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(k));
+export function graduate(s: State, k: number): boolean { if (!canGraduate(s, k)) return false; s.c = s.c.sub(gradCost(s));
   if (gradWait(s) > 0 || (s.gradQ || []).length) (s.gradQ || (s.gradQ = [])).push(k); else leave(s, k); return true; }
 /** Room k's loop leaves its room (paid for when ordered). */
 function leave(s: State, k: number) { if (!s.grad) s.grad = Array.from({ length: NS }, () => 0); s.grad[k] = 1; s.gradAt = s.t; if (k === GRAD_K.sublab) s.subT = s.st[k].T.mul(GRAD.subSeed); ev(s, 'graduate', k); }
@@ -512,7 +536,8 @@ export function derive(s: State): Derived {
   G.demand = G.demandAgents * lab('agentCompute') * (gradDone(s, 'kernels') ? 1 - GRAD.kernRacks : 1); G.computeRatio = G.demand > 0 ? Math.min(1, G.agentCompute / G.demand) : 1; // the GPU kernels loop: faster kernels, less compute per agent
   // stations
   const learn = lab('learn') * (gradDone(s, 'puzzles') ? 1 + GRAD.puzLearn : 1), proof = gradDone(s, 'proof'); // the loops that transfer, and Abstraction's puzzle set
-  G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1) * (gradDone(s, 'ci') ? 1 + GRAD.ciPress : 1) * (gradDone(s, 'puzzles') ? 1 + GRAD.puzPress : 1);
+  G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1) * (gradDone(s, 'ci') ? 1 + GRAD.ciPress : 1) * (gradDone(s, 'puzzles') ? 1 + GRAD.puzPress : 1) * (gradDone(s, 'arena') ? 1 + GRAD.arenaPress : 1);
+  const arena = gradDone(s, 'arena') ? 1 + GRAD.arenaSelf : 1; // Games' arena: every looping room races its old copies
   const ci = gradDone(s, 'ci') ? 1 + GRAD.ciJudge : 1; // Code repair's CI tests every room's runs
   const dataNeed = (k: number) => lf(RD[k].loop.data, db(k)); // a room's data per run, from its loop
   const pre = s.st.map(x => {
@@ -537,7 +562,7 @@ export function derive(s: State): Derived {
     D.level = Math.floor(lt / 2);
     D.skill = clamp(0.12 + 0.85 * (lt / 2 - D.level), 0.04, 0.99);
     D.steer = x.auto >= 3 ? STAFF_FX.steer * x.res * G.morale * G.fatigue : 0; // researchers at their desks steer the room's loop
-    D.selfRate = x.auto >= 3 ? 0.00105 * (1 + 0.15 * termLooping(s)) * (s.machine ? 1 + 0.5 * M : 1) * Math.pow(1.3, PR) * lf(RD[x.k].loop.self, db(x.k)) * (1 + D.steer) : 0; // probes: copies of the lab improving in parallel
+    D.selfRate = x.auto >= 3 ? 0.00105 * (1 + 0.15 * termLooping(s)) * (s.machine ? 1 + 0.5 * M : 1) * Math.pow(1.3, PR) * lf(RD[x.k].loop.self, db(x.k)) * arena * (1 + D.steer) : 0; // probes: copies of the lab improving in parallel
     D.synth = s.machine ? 1 : x.auto >= 3 ? 0.85 : 0; // self-improving rooms make their own (synthetic) data
     return D;
   });
@@ -587,7 +612,7 @@ export function derive(s: State): Derived {
   G.crunchGain = CRUNCH.real * G.crunchBurst; // real progress during a crunch, against none: below 1 it loses ground
   G.looping = machineLooping(s); // the looping rooms the Machine counts
   G.nextBuild = openPlots(s)[0] ?? -1; // the cheapest open training-room plot
-  G.machineReady = !s.machine && s.rooms.hall && machineRooms(s) && s.c.gte(MACHINE_COST);
+  G.machineReady = !s.machine && s.rooms.hall && machineRooms(s) && !!s.rv.machine && s.c.gte(MACHINE_COST); // and its beat said so: the frontier room's loop is met before the Machine takes over
   return G;
 }
 
@@ -631,6 +656,9 @@ export const BEATS: Beat[] = [
   { id: 'evals', when: s => built(s).length >= 7 || !!s.rooms.evals, // the held-out sets start leaking (EVALS), and the second building's plot opens
     hint: 'The model has read some of the tests your graders use: held-out sets leak, so judged progress over-reports. A plot opened across the road for an evals office.' },
   { id: 'ground', when: s => s.machine > 0 || s.experts > 0 },
+  // the seam between Act III and Act IV (docs/ideas/ACT4.md): the lab has what used to be enough, and it is not
+  { id: 'frontier', when: s => !s.machine && s.st.some(x => ACT[x.k] > TERM_ACT && (x.built || plotOpen(s, x.k))),
+    get hint() { return SEAM_LOOPS + ' rooms improve themselves now, and the Machine needs ' + MACHINE_NEED + '. A plot opened at the lab\'s frontier, for a room that learns to play games.'; } },
   // the Machine can be built: said once, even while shortage hints hold the note line (round 7, finding 3)
   { id: 'machine', when: s => !s.machine && !!s.rooms.hall && machineRooms(s),
     get hint() { return 'The Machine can be built: ' + MACHINE_NEED + ' rooms improve themselves. Build it in the Machine hall, $' + fmt(MACHINE_COST) + '.'; } },
@@ -815,6 +843,8 @@ export function worstLeak(s: State, G: Derived = derive(s)): number {
     if (v > w + 1e-9 || (v > w - 1e-9 && d.realRate.gt(r))) { w = v; k = x.k; r = d.realRate; } }
   return k;
 }
+/** A frontier room's next automation counts as small change under this share of the Machine's price. */
+export const SMALL_STEP = 0.1;
 /** What to save for next, once the lab has a few rooms (round 6, finding 8: from 45 min nothing named a goal, and a
  *  spend-as-you-go player never saved for the next training room), in the order of the main path: the Machine once
  *  enough rooms loop (round 7, finding 3: a new plot used to come first, at 2.7 times the price), the next training
@@ -825,6 +855,12 @@ export function nextGoal(s: State, names?: string[], G?: Derived): string | null
   const have = (c: number) => s.c.gte(c) ? ': you can afford it now.' : '. Save for it';
   const grad = () => { const g = graduation(s, G).find(x => x.ready); return g ? 'Next goal: graduate ' + (names?.[g.k] || 'a room') + ', $' + fmt(g.cost) + have(g.cost) + (s.c.gte(g.cost) ? '' : ': ' + g.gives + '.') : null; };
   if (s.machine) return grad(); // after the Machine a ready room is the only goal left to name (round 9, finding 4: Mazes sat ready 17 minutes)
+  // a frontier room's next step is on the way to the Machine and small change beside it, so it comes first
+  const late = s.st.find(x => ACT[x.k] > TERM_ACT && autoOpen(s, x) && autoCost(x) < MACHINE_COST * SMALL_STEP);
+  if (late) { const c = autoCost(late); return 'Next goal: automate the ' + AUTO[late.auto].job.toLowerCase() + ' in ' + (names?.[late.k] || 'the newest room') + ', $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': the Machine needs ' + MACHINE_NEED + ' rooms that improve themselves.'); }
+  const wait = machineToLoop(s); // the frontier room is short of progress for its next step, and only its loop is missing
+  if (wait >= 0 && s.st[wait].T.lt(AUTO[s.st[wait].auto].T)) return 'Next goal: more progress in ' + (names?.[wait] || 'the newest room') + ' (' + fmt(s.st[wait].T) + ' of ' + fmt(AUTO[s.st[wait].auto].T) + '): the Machine waits for it to improve itself.'
+    + (s.st[wait].auto >= 1 ? ' Deploy AI agents there.' : ' Hire researchers there.');
   if (s.rooms.hall && machineRooms(s)) return 'Next goal: build the Machine in its hall, $' + fmt(MACHINE_COST) + have(MACHINE_COST) + (s.c.gte(MACHINE_COST) ? '' : ': it improves every room, and itself.');
   const k = openPlots(s)[0] ?? -1;
   if (k > 0) { const c = buildCost(s, k); return 'Next goal: build ' + (names?.[k] || 'the next training room') + ' on its plot, $' + fmt(c) + have(c) + (s.c.gte(c) ? '' : ': a new room teaches new skills, and the model finds new ways to cheat.'); }
@@ -926,7 +962,7 @@ export function gradeRound(s: State, items: GradeItem[]) {
   const mult = 1 + 0.1 * Math.min(s.streak, 10), st = s.stats;
   const seen = s.seen || (s.seen = []);
   items.forEach(it => {
-    seen[it.k] = (seen[it.k] || 0) + 1;
+    seen[it.k] = (seen[it.k] || 0) + 1; if (s.st[it.k]?.auto >= 3) (s.seenLoop || (s.seenLoop = []))[it.k] = (s.seenLoop?.[it.k] || 0) + 1;
     const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
     const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = it.hack ? PAY.catch : PAY.pass;
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }

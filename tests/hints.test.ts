@@ -24,10 +24,12 @@ test('from 20 to 66 min there is always a hint, judging slips aloud, and the nex
 });
 test('once enough rooms loop, the next goal is the Machine, ahead of a new plot, and a beat says it can be built', () => {
   const s = L.newState(0, 1);
-  for (let t = 0; t < 400 * 60 && !(s.rooms.hall && L.machineLooping(s) >= L.MACHINE_NEED); t++) { if (t % 4 === 0 && t < 240) benchRound(s, 0.8); if (t % 60 === 0) shop(s); L.advance(s, 1000); s.events.length = 0; }
-  assert.ok(s.rooms.hall && L.machineLooping(s) >= L.MACHINE_NEED && !s.machine, 'never reached the Machine');
-  const g = L.nextGoal(s, NAMES); assert.ok(g && /^Next goal: build the Machine in its hall, \$3\.00T/.test(g), String(g));
+  for (let t = 0; t < 400 * 60 && !(s.rooms.hall && L.machineRooms(s)); t++) { if (t % 4 === 0 && t < 240) benchRound(s, 0.8); if (t % 60 === 0) shop(s); L.advance(s, 1000); s.events.length = 0; }
+  assert.ok(s.rooms.hall && L.machineRooms(s) && !s.machine, 'never reached the Machine');
+  const price = '$' + L.fmt(L.MACHINE_COST), games = s.st[L.ROOM_DEFS.findIndex(r => r.id === 'games')];
+  games.auto = 3; // with Games' own next step taken (it comes first: tests/act4.test.ts)
+  const g = L.nextGoal(s, NAMES); assert.ok(g && g.startsWith('Next goal: build the Machine in its hall, ' + price), String(g));
   for (let t = 0; t < 600 && !s.rv.machine; t++) L.advance(s, 1000);
   assert.ok(s.rv.machine, 'the Machine beat never fired');
-  const b = L.BEATS.find(x => x.id === 'machine')!; assert.ok(/Machine can be built.*\$3\.00T/.test(b.hint!), b.hint);
+  const b = L.BEATS.find(x => x.id === 'machine')!; assert.ok(/Machine can be built/.test(b.hint!) && b.hint!.includes(price), b.hint);
 });

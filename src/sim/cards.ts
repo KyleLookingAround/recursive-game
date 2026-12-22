@@ -14,8 +14,10 @@ export const HACK = 0.45;
 export const SEEN_ACT = 3;
 /** tier: the cards seen at which tiers 1 and 2 start; within: every tier's cheats have come up by this many cards (the
  *  founder's "about 15"); fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
- *  shown fewer than `fresh` cards (an even draw is 1). */
-export const CARDS = { tier: [3, 6], within: 15, fresh: 25, weight: 6 };
+ *  shown fewer than `fresh` cards (an even draw is 1); loop: and again for its first `loop` cards once it improves itself,
+ *  so its loop's own cheat comes up before the Machine too; own: the first cards of a looping Games room are all its own
+ *  kind of run (self-play), honest or not (games.ts). */
+export const CARDS = { tier: [3, 6], within: 15, fresh: 25, weight: 6, loop: 15, own: 6 };
 /** Whether room k's cheats follow the cards seen in it. */
 export const bySeen = (k: number) => roomAct(k) >= SEEN_ACT;
 /** The cards the bench has shown from room k. */
@@ -25,8 +27,11 @@ export function seenTier(s: State, k: number): number {
   if (!bySeen(k)) return 0; const n = seenIn(s, k);
   return n >= CARDS.tier[1]! ? 2 : n >= CARDS.tier[0]! ? 1 : 0;
 }
-/** Room k's weight in the bench's draw: CARDS.weight while a room of Act III or later is in its first CARDS.fresh cards, else 1. */
-export const benchWeight = (s: State, k: number) => bySeen(k) && seenIn(s, k) < CARDS.fresh ? CARDS.weight : 1;
+/** The cards the bench has shown from room k since it began to improve itself. */
+export const seenLooping = (s: State, k: number) => s.seenLoop?.[k] || 0;
+/** Room k's weight in the bench's draw: CARDS.weight while a room of Act III or later is in its first CARDS.fresh cards, or
+ *  in its first CARDS.loop once it improves itself, else 1. */
+export const benchWeight = (s: State, k: number) => bySeen(k) && (seenIn(s, k) < CARDS.fresh || ((s.st[k]?.auto ?? 0) >= 3 && seenLooping(s, k) < CARDS.loop)) ? CARDS.weight : 1;
 /** The room a bench card comes from, out of rooms ks, for one random number r in [0, 1). With every weight 1 it is
  *  ks[floor(r * ks.length)], the even draw the bench always made. */
 export function benchRoom(s: State, ks: number[], r: number): number {

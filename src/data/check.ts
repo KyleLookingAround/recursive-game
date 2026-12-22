@@ -191,16 +191,16 @@ const roomLoop = obj<RoomLoop>({
   compute: loopN, agentCompute: loopN, mw: loopN, water: loopN, ground: loopN,
 });
 const roomGrad = obj<RoomGrad>({
-  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles')),
+  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
-const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), counts: opt(bool) });
+const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
   task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), leak: opt(num), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
   rank: opt(num), act: opt(int),
 });
-const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int) });
+const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int), early: req(int) });
 const facility = obj<FacilityPlot>({ id: req(str), plot: req(plot) });
 const roomsFile = obj<RoomsFile>({ file: req(str), version: req(int), comment: opt(str), machine: req(machineDef), rooms: req(arr(trainingRoom)), facilities: req(arr(facility)) });
 
@@ -324,6 +324,8 @@ export function roomRules(rooms: TrainingRoomDef[], named: boolean, facilities: 
     if (r.grad) { if (kinds.has(r.grad.kind)) out.push(`${at}: graduation kind ${r.grad.kind} is used twice`); kinds.add(r.grad.kind); }
     if (r.open?.after !== undefined && !rooms.slice(0, i).some(q => q.id === r.open!.after)) out.push(`${at}: open.after must name an earlier room`);
     if (r.open?.cost !== undefined && !(r.open.cost > 0)) out.push(`${at}: open.cost must be above 0`);
+    if (r.open?.loops !== undefined) { const can = rooms.slice(0, i).filter(q => q.open?.counts !== false && !q.open?.machine).length;
+      if (!(r.open.loops >= 1 && r.open.loops <= can)) out.push(`${at}: open.loops must be 1 to ${can} (the rooms before it that count and can loop before the Machine)`); }
     if (r.loop.dataSave !== undefined && r.loop.dataSaveMax === undefined) out.push(`${at}: dataSave needs dataSaveMax`);
     if (r.rank !== undefined && !(r.rank >= 0 && Number.isFinite(r.rank))) out.push(`${at}: rank must be a number, 0 or more`);
     if (r.act !== undefined && !(r.act >= 1 && r.act <= ACTS)) out.push(`${at}: act must be 1 to ${ACTS}`);
@@ -347,7 +349,9 @@ export const derivedAct = (k: number) => k < 3 ? 1 : k < 6 ? 2 : 3;
  *  it, `built` no more than the rooms after Act III, and a price above 0. */
 export function machineRules(m: MachineDef, rooms: TrainingRoomDef[]): string[] {
   const out: string[] = [], act = (r: TrainingRoomDef, k: number) => r.act ?? derivedAct(k);
-  const can = rooms.filter(r => r.open?.counts !== false && !r.open?.machine).length, late = rooms.filter((r, k) => act(r, k) > 3).length;
+  const counts = (r: TrainingRoomDef) => r.open?.counts !== false && !r.open?.machine, old = rooms.filter((r, k) => counts(r) && act(r, k) <= 3).length;
+  const can = Math.min(m.early, old) + rooms.filter((r, k) => counts(r) && act(r, k) > 3).length, late = rooms.filter((r, k) => act(r, k) > 3).length;
+  if (!(m.early >= 1 && m.early <= old)) out.push(`rooms machine: early must be 1 to ${old} (the rooms of Acts I to III that count)`);
   if (!(m.need >= 1 && m.need <= can)) out.push(`rooms machine: need must be 1 to ${can} (the rooms that count and can loop before the Machine)`);
   if (!(m.built >= 0 && m.built <= late)) out.push(`rooms machine: built must be 0 to ${late} (the rooms after Act III)`);
   if (!(m.cost > 0 && Number.isFinite(m.cost))) out.push('rooms machine: cost must be above 0');

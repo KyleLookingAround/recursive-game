@@ -187,11 +187,12 @@ test('the leak hint writes every room\'s possessive properly: "GPU kernels\' hel
   }
 });
 
-test('from 140 min to the Machine the leak hint gets its turn and no hint repeats itself (round 9 finding 1, brief N)', () => {
+test('from 140 min to Act III\'s end, and through Act IV to the Machine, the leak hint gets its turn and no hint repeats itself (round 9 finding 1, brief N)', () => {
   // the state.ts player to 140 min, then on to the Machine without ever opening the evals office (no refresh); the note
   // line shows what nextHint picks each second, as the page does
-  const s = L.newState(0, 1), names = ['Mazes', 'Sorting', 'Arithmetic', 'Block towers', 'Circuits', 'Protein folding', 'Drawing', 'GPU kernels', 'Code repair', 'Abstraction'];
-  const at: Record<string, number> = {}, times: Record<string, number> = {}, wait = L.HINT_WAIT.times * L.SLIP.every;
+  const s = L.newState(0, 1), names = ['Mazes', 'Sorting', 'Arithmetic', 'Block towers', 'Circuits', 'Protein folding', 'Drawing', 'GPU kernels', 'Code repair', 'Abstraction', 'Games'];
+  // each act's stretch is counted on its own: the limit of four was set for 140 min to the seventh loop, where the Machine stood then
+  const at: Record<string, number> = {}, acts: Record<string, number>[] = [{}, {}], wait = L.HINT_WAIT.times * L.SLIP.every;
   let bl = 0, last = -1, over = 0, slipping = 0, worstGap = 0;
   for (let t = 0; t < 300 * 60 && !s.machine; t++) {
     if (t < 240 || bl > 0) { if (t % 4 === 0) benchRound(s, 0.8); bl--; }
@@ -199,20 +200,20 @@ test('from 140 min to the Machine the leak hint gets its turn and no hint repeat
     L.advance(s, 1000); s.events.length = 0;
     if (t < 140 * 60) continue;
     const G = L.derive(s), list = L.shortages(s, G, names), h = L.nextHint(list, at, s.t);
-    if (h) { const key = h.msg.replace(/[\d.,$]+[A-Za-z]*/g, '#'); times[key] = (times[key] || 0) + 1; } // the same line, whatever its numbers
+    if (h) { const key = h.msg.replace(/[\d.,$]+[A-Za-z]*/g, '#'), times = acts[L.machineLooping(s) >= L.SEAM_LOOPS ? 1 : 0]!; times[key] = (times[key] || 0) + 1; } // the same line, whatever its numbers
     if (list.some(x => x.kind === 'slip' || x.kind === 'judge')) slipping++;
     if (h?.kind === 'leak') last = s.t;
     if (list.some(x => x.kind === 'leak')) { over++; if (last < 0) last = s.t - wait; worstGap = Math.max(worstGap, s.t - last); }
     else last = -1;
   }
-  const leak = Object.entries(times).filter(([m]) => /^Held-out/.test(m)).reduce((a, [, n]) => a + n, 0);
+  const leak = Object.entries(acts[0]!).filter(([m]) => /^Held-out/.test(m)).reduce((a, [, n]) => a + n, 0);
   assert.ok(s.rooms.evals, 'the office was built');
   assert.strictEqual(s.refreshes, 0, 'and never used');
   assert.ok(over > 600, 'over-reporting passed EVALS.hint for a while (' + over + ' s)');
   assert.ok(slipping > 60, 'with judging slipping meanwhile (' + slipping + ' s)');
   assert.ok(leak >= 2, 'the leak hint showed ' + leak + ' times');
   assert.ok(worstGap <= wait + 2, 'at worst ' + worstGap + ' s apart while it held');
-  for (const [m, n] of Object.entries(times)) assert.ok(n <= 4, n + ' times: ' + m);
+  for (const times of acts) for (const [m, n] of Object.entries(times)) assert.ok(n <= 4, n + ' times: ' + m);
 });
 
 test('the judging advice names a step that matters at the player\'s money, not the cheapest (brief N)', () => {

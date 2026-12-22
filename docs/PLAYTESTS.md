@@ -422,6 +422,21 @@ Scripted shots at 390×844 on the 190 and 240 minute saves (seed 1), bench open.
 ![A graduation with the bench open: before, during, after](playtests/img/round9fix-grad.png)
 ![An evals row with "worst" on one line](playtests/img/round9fix-evals-row.png)
 
+### Act IV opens: Games in the lab (brief H1, 21 Dec 2026)
+
+Sim saves at 205 and 222 minutes (seed 1), shot at 390×844 on the virtual clock, no page errors. Looked at: the plot opening at the seam with its hint, the hall waiting for Games to be built, then to loop, the Games sheet, the wall screen before and after its loop, the honest card and each cheat on the real bench, the graduation row, its show with the bench open and closed, and the arena.
+
+- Holds: the plot opens in the seventh row's free place inside the home view; nothing moves when it does. Every cheat reads in one look on the bench as on the signed-off harness shots. The hall says which room is missing.
+- Fixed in the pass: the graduation row's text ran under its fixed height ("every room." cut); it is shorter now.
+- The arena stands east of the fitted view; the auto camera goes to it for its show, bench open and closed, then home.
+
+![The seam: Games' plot opens](playtests/img/h1-seam-plot.png)
+![The hall waits for Games to loop](playtests/img/h1-hall-loop-games.png)
+![Games racing an old copy of itself](playtests/img/h1-games-room.png)
+![The parked rival on the bench](playtests/img/h1-bench-rival.png)
+![The arena](playtests/img/h1-arena.png)
+![The arena's show, bench closed and open](playtests/img/h1-arena-show.png)
+
 ### Round 9b: does Act III close? (21 Dec 2026)
 
 A short re-check of `669fa2f` (`docs/playtests/round9b.md`): two live runs from 140 minutes to the ending at ×5 and ×20 (one never refreshes, one does), graduations from the 245 minute save, and sims. No page errors. **Act III closes with fixes.**

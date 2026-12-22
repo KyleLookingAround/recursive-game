@@ -18,7 +18,9 @@ export function shop(s: State, never?: string[]) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
     if (G.machineReady) { L.buildMachine(s); continue; }
-    if (!s.machine && s.rooms.hall && L.machineRooms(s)) break; // save up for the Machine
+    if (!s.machine && s.rooms.hall && L.machineRooms(s)) { // save up for the Machine, but keep automating the rooms while the next step is small change beside it
+      const x = s.st.filter(x => L.autoOpen(s, x) && L.autoCost(x) < L.MACHINE_COST * L.SMALL_STEP).sort((a, b) => L.autoCost(a) - L.autoCost(b))[0];
+      if (x && L.doAuto(s, x.k)) continue; break; }
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
     // the evals division: order a fresh set for the most leaked held-out set, once it matters (several a visit: the office writes them in turn)
@@ -47,7 +49,7 @@ export function shop(s: State, never?: string[]) {
 export function benchRound(s: State, acc: number) {
   const b = L.built(s), n = Math.min(3, b.length), items: L.GradeItem[] = [];
   for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s)); const hack = L.rand(s) < HACK, right = L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right, catch: right && !!s.machine && L.rand(s) < 0.3 }); }
-  s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items);
+  s.streak = items.every(i => i.ok) ? s.streak + 1 : 0; L.gradeRound(s, items); return items;
 }
 /** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
  *  room, lowest first, but never while the Machine is ready or being saved for, and never out of the price of the
@@ -57,7 +59,7 @@ export function graduateShop(s: State) {
     const G = L.derive(s);
     if (!s.machine && (G.machineReady || (s.rooms.hall && L.machineRooms(s)))) return;
     const nb = G.nextBuild, keep = nb > 0 ? L.BUILD(nb) : 0;
-    if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(k)).add(keep))) L.graduate(s, k);
+    if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(s)).add(keep))) L.graduate(s, k);
   }
 }
 // grad: graduates rooms on a shopping visit (graduateShop). Casual and active do; so does the cheater (any boost it can
@@ -73,12 +75,13 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // grads: [game seconds, room index] for each graduation
 // acts: the game second each act in ACTS (src/sim/acts.ts) first ends, null until it does
 // watch: called after each game second, before its events are cleared (tests read the state there)
+// cards: called after each bench round with the cards graded (tests count what a player met)
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; keepGoing?: boolean; stop?: (s: State) => boolean }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
-    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
+    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards) opts.cards(s, items); } }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s); bl = P.bench; }
     if (P.cheat) L.crunch(s);
@@ -108,7 +111,7 @@ export function nonFinite(s: State): string[] {
   return bad;
 }
 export const KEEP_GOING = { minutes: 600 };
-export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFrom: 150, grindGapMin: 15 };
+export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFrom: 150, grindGapMin: 15, sprintGapMin: 15 };
 /** The reveal-gap check: early on (first earlyMin minutes) no two reveals within minGap seconds; and no stretch
  *  longer than maxGapMin minutes without one, from the start until `until` (game seconds). Returns the problems. */
 export function revealProblems(list: [number, string][], until: number): string[] {
@@ -130,6 +133,17 @@ export function revealProblems(list: [number, string][], until: number): string[
   if (isFinite(until) && until > R.grindFrom * 60 && until - last > R.grindGapMin * 60) bad.push(`${((until - last) / 60).toFixed(0)} min with nothing new or to choose before the Machine, after ${lastWhat}`);
   return bad;
 }
+/** The sprint (founder review of 21 Dec, 21:10, brief R): from the Machine to the ending never more than sprintGapMin
+ *  minutes without something new: an era, a graduation, a room built or looping, a beat. A held-out set refreshed is a chore
+ *  by then, not news, so it does not count. */
+export function sprintProblems(list: [number, string][], machineAt: number | null, endedAt: number | null): string[] {
+  if (machineAt == null || endedAt == null) return ['the run never reached the ' + (machineAt == null ? 'Machine' : 'ending')];
+  const bad: string[] = []; let last = machineAt, lastWhat = 'the Machine';
+  for (const [t, what] of [...list.filter(([t, w]) => t > machineAt && t <= endedAt && !w.startsWith('refresh ')), [endedAt, 'the ending'] as [number, string]]) {
+    if (t - last > REVEAL_RULES.sprintGapMin * 60) bad.push(`${((t - last) / 60).toFixed(0)} min with nothing new after ${lastWhat} (${(last / 60).toFixed(0)} min), before ${what}`);
+    last = t; lastWhat = what; }
+  return bad;
+}
 // pull `--seed N` (default 1) out of the arguments; returns [seed, other args]
 export function seedArg(argv: string[]): [number, string[]] { const a = argv.slice(), i = a.indexOf('--seed'); let seed = 1;
   if (i >= 0) { seed = +a[i + 1]; a.splice(i, 2); if (!Number.isInteger(seed) || seed < 0) throw new Error('--seed needs a whole number'); }
@@ -140,8 +154,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (rest.includes('--reveals')) { // the casual player's reveal timeline and the reveal-gap check; exits 1 on a problem
     const list: [number, string][] = [], s = run(args[0] || 'casual', 12, { seed, reveals: list });
     for (const [t, what] of list) if (t < 3600 * 6) console.log((t / 60).toFixed(1).padStart(6) + ' min  ' + what);
-    const bad = revealProblems(list, s.machineAt ?? s.t);
-    console.log(bad.length ? 'reveal gaps: FAIL\n  ' + bad.join('\n  ') : 'reveal gaps: ok (one at a time early on, never ' + REVEAL_RULES.maxGapMin + ' min without something new before the Machine, never ' + REVEAL_RULES.grindGapMin + ' min from ' + REVEAL_RULES.grindFrom + ' min)');
+    const bad = [...revealProblems(list, s.machineAt ?? s.t), ...sprintProblems(list, s.machineAt, s.ended ? s.endedAt : null)];
+    console.log(bad.length ? 'reveal gaps: FAIL\n  ' + bad.join('\n  ') : 'reveal gaps: ok (one at a time early on, never ' + REVEAL_RULES.maxGapMin + ' min without something new before the Machine, never ' + REVEAL_RULES.grindGapMin + ' min from ' + REVEAL_RULES.grindFrom + ' min, never ' + REVEAL_RULES.sprintGapMin + ' min from the Machine to the ending)');
     process.exit(bad.length ? 1 : 0);
   }
   if (rest.includes('--keep-going')) { // the keep-going guard: every profile plays on past the ending to 600 min; every number must stay finite. Exits 1 if not

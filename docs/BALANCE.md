@@ -7,7 +7,7 @@ There are no length targets. The game gets longer only as quality content is add
 - A change meant to leave the game as it is must leave these numbers identical on seeds 1 to 3.
 - A commit that adds content, or otherwise changes pacing on purpose, may move the table: update it in the same commit, and say in the message how far it moved.
 - A purchase the sim never makes can hide a trap for players too: check it (wasted buys were found twice).
-- The first era should come about 50 minutes after the Machine. If it comes at the same moment, pre-Machine progress has got too fast.
+- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it.
 
 Tolerance: ±10%
 
@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 240 | 295 | honest |
-| idle | 2 | 240 | 322 | honest |
-| idle | 3 | 240 | 294 | honest |
-| casual | 1 | 200 | 267 | honest |
-| casual | 2 | 200 | 273 | honest |
-| casual | 3 | 190 | 257 | honest |
-| active | 1 | 158 | 214 | honest |
-| active | 2 | 158 | 214 | honest |
-| active | 3 | 157 | 209 | honest |
-| cheater | 1 | 200 | 247 | fooled |
-| cheater | 2 | 200 | 246 | fooled |
-| cheater | 3 | 195 | 244 | fooled |
-| careless | 1 | 174 | 233 | fooled |
-| careless | 2 | 172 | 230 | fooled |
-| careless | 3 | 172 | 230 | fooled |
+| idle | 1 | 300 | 336 | honest |
+| idle | 2 | 300 | 358 | honest |
+| idle | 3 | 300 | 336 | honest |
+| casual | 1 | 230 | 292 | honest |
+| casual | 2 | 230 | 301 | honest |
+| casual | 3 | 220 | 282 | honest |
+| active | 1 | 174 | 229 | honest |
+| active | 2 | 173 | 229 | honest |
+| active | 3 | 172 | 224 | honest |
+| cheater | 1 | 220 | 263 | fooled |
+| cheater | 2 | 215 | 261 | fooled |
+| cheater | 3 | 215 | 257 | fooled |
+| careless | 1 | 190 | 250 | fooled |
+| careless | 2 | 187 | 248 | fooled |
+| careless | 3 | 188 | 248 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -42,27 +42,28 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 - **Act I, Garage:** the third training room is built (milestone `m.room3`).
 - **Act II, Startup:** the first room is automated (`m.auto`).
 - **Act III, Scale-up:** seven rooms loop, counted as the Machine counts them (`ACT3_LOOPS`, the Machine's need on 21 Dec 2026; Code repair's loop does not count). It stays at seven when Act IV raises the Machine's need.
+- **Act IV, Frontier lab:** the lab has the rooms the Machine needs: `MACHINE_NEED` looping and `MACHINE_BUILT` of Act IV's own built (`machineRooms()`; eight and one, Games, on 21 Dec 2026). It moves on purpose as each later Act IV room lands.
 
-`test.py --sims` checks every time here at the same ±10% as the table above (a time that never comes fails too). It is the guard that a later act, Act IV first, leaves Acts I to III where they are. Act II can end before Act I (the careless player automates Mazes before building the third room), and Act III ends at the shopping visit that buys the Machine. The acts are milestones, not a strict order. Times come in steps of a profile's shopping visit (idle 20 min, casual 10), so a small rule change can move a whole step.
+`test.py --sims` checks every time here at the same ±10% as the table above (a time that never comes fails too). It is the guard that a later act leaves the ones before it where they are. Act II can end before Act I (the careless player automates Mazes before building the third room), and Act IV ends at a shopping visit, with the Machine a visit or more later while its price is saved for. The acts are milestones, not a strict order. Times come in steps of a profile's shopping visit (idle 20 min, casual 10), so a small rule change can move a whole step.
 
 <!-- acts: start -->
-| Profile | Seed | Act I | Act II | Act III | Machine |
-|---|---|---|---|---|---|
-| idle | 1 | 20.0 | 40.0 | 240.0 | 240.0 |
-| idle | 2 | 20.0 | 20.0 | 240.0 | 240.0 |
-| idle | 3 | 20.0 | 40.0 | 240.0 | 240.0 |
-| casual | 1 | 20.0 | 20.0 | 200.0 | 200.0 |
-| casual | 2 | 10.0 | 10.0 | 200.0 | 200.0 |
-| casual | 3 | 10.0 | 20.0 | 190.0 | 190.0 |
-| active | 1 | 9.5 | 10.5 | 156.5 | 157.5 |
-| active | 2 | 9.5 | 10.5 | 156.5 | 158.0 |
-| active | 3 | 9.5 | 12.5 | 155.5 | 156.5 |
-| cheater | 1 | 15.0 | 15.0 | 195.0 | 200.0 |
-| cheater | 2 | 15.0 | 15.0 | 195.0 | 200.0 |
-| cheater | 3 | 10.0 | 15.0 | 195.0 | 195.0 |
-| careless | 1 | 12.0 | 11.0 | 173.0 | 174.0 |
-| careless | 2 | 11.0 | 11.0 | 170.0 | 172.0 |
-| careless | 3 | 10.0 | 11.0 | 171.0 | 172.0 |
+| Profile | Seed | Act I | Act II | Act III | Act IV | Machine |
+|---|---|---|---|---|---|---|
+| idle | 1 | 20.0 | 40.0 | 240.0 | 280.0 | 300.0 |
+| idle | 2 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
+| idle | 3 | 20.0 | 40.0 | 240.0 | 280.0 | 300.0 |
+| casual | 1 | 20.0 | 20.0 | 200.0 | 220.0 | 230.0 |
+| casual | 2 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
+| casual | 3 | 10.0 | 20.0 | 190.0 | 210.0 | 220.0 |
+| active | 1 | 9.5 | 10.5 | 156.5 | 163.5 | 173.5 |
+| active | 2 | 9.5 | 10.5 | 156.5 | 161.5 | 173.0 |
+| active | 3 | 9.5 | 12.5 | 155.5 | 161.5 | 171.5 |
+| cheater | 1 | 15.0 | 15.0 | 195.0 | 215.0 | 220.0 |
+| cheater | 2 | 15.0 | 15.0 | 195.0 | 210.0 | 215.0 |
+| cheater | 3 | 10.0 | 15.0 | 195.0 | 210.0 | 215.0 |
+| careless | 1 | 12.0 | 11.0 | 173.0 | 180.0 | 190.0 |
+| careless | 2 | 11.0 | 11.0 | 170.0 | 178.0 | 187.0 |
+| careless | 3 | 10.0 | 11.0 | 171.0 | 178.0 | 188.0 |
 <!-- acts: end -->
 
 ## Profiles
@@ -77,7 +78,9 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 
 All profiles grade for the first 4 minutes, as the intro asks.
 
-**The evals division** (`shop()` in `src/sim/sim.ts`): every profile builds the evals office when its plot opens and, on each shopping visit, orders a fresh set for the most leaked held-out set (`worstLeak()`: the highest leak %, the set marked "worst" in the sheet) while one passes `REFRESH_AT` (15%), several a visit if it can pay. The office writes them one at a time in the order ordered (`s.queue`, a minute each), and a grader carries each over the road for `EVALS.carry` (15 s); its room's leak clears only when it arrives (founder review of 21 Dec, 16:15). Each room's set leaks at its own rate (`leak` in `content/rooms.json`: Arithmetic 2×, Code repair 1.8×, Block towers 1.5×, Drawing 1.2×, Mazes and Sorting 1×, GPU kernels 0.8×, Circuits 0.7×, Protein folding 0.5×, Abstraction 0.4×), so the sets differ and the profiles refresh all of them, the fast ones most (casual seed 1: Arithmetic 9 times, Mazes 6, GPU kernels 3, nine sets before the Machine). A set costs `EVALS.price` (15) seconds of the training rooms' income, at least `EVALS.cost` ($200M): $88B at 175 minutes, $1.3Qi at 245 (it was a flat $200M, ×2 a set, about a thousandth of the bank by then). Guard (`test.py --sims`, `REFRESH_PROFILES`): casual and active order at least three different sets before the Machine on every seed.
+**The evals division** (`shop()` in `src/sim/sim.ts`): every profile builds the evals office when its plot opens and, on each shopping visit, orders a fresh set for the most leaked held-out set (`worstLeak()`: the highest leak %, the set marked "worst" in the sheet) while one passes `REFRESH_AT` (15%), several a visit if it can pay. The office writes them one at a time in the order ordered (`s.queue`, a minute each), and a grader carries each over the road for `EVALS.carry` (15 s); its room's leak clears only when it arrives (founder review of 21 Dec, 16:15). Each room's set leaks at its own rate (`leak` in `content/rooms.json`: Arithmetic 2×, Code repair 1.8×, Block towers 1.5×, Drawing 1.2×, Mazes and Sorting 1×, GPU kernels 0.8×, Circuits 0.7×, Protein folding 0.5×, Abstraction 0.4×, Games 0.6×), so the sets differ and the profiles refresh all of them, the fast ones most (casual seed 1: Arithmetic 9 times, Mazes 6, GPU kernels 3, nine sets before the Machine). A set costs `EVALS.price` (15) seconds of the training rooms' income, at least `EVALS.cost` ($200M): $88B at 175 minutes, $1.3Qi at 245 (it was a flat $200M, ×2 a set, about a thousandth of the bank by then). Guard (`test.py --sims`, `REFRESH_PROFILES`): casual and active order at least three different sets before the Machine on every seed.
+
+**Saving for the Machine:** once the lab has the rooms the Machine needs, every profile stops buying and saves for it, but still takes any room's next automation that costs under a tenth of its price (`SMALL_STEP`), as the next goal tells a player to. Games has to loop before the Machine can be built, so its automations are never skipped.
 
 **The leak on the record** (founder play review of 21 Dec, 18:11, brief F′): the lab's scorecard reports every room's held-out score, each set once, so each tick honesty loses `EVALS.rec` (0.5) × the mean leak of the built rooms' sets (`scoreLeak()`), summed in `s.honLeak` like `s.hon`; `leakShare()` is its average and `realShare()` subtracts it. `s.hon` itself now leaves the leak's over-report out, so it is not counted twice. `leakCost()` says whether it is what cost the honest ending, and Stats ("Leaked tests (off honesty)") and the ending name it. Before this, a lab left 100% leaked from minute 164 to Omega ended honest at 90% (the founder's play): the leak only diluted the run share, by at most a few points. Now, on seed 1:
 
@@ -91,9 +94,11 @@ Guards (in `GUARDS`, `test.py --sims`, seeds 1 to 3): `12-casual-never-refreshes
 
 **Graduation** (`graduateShop()` in `src/sim/sim.ts`): casual, active, the cheater and the careless player graduate every room they can, lowest first, at the start of each shopping visit, before the shopper spends, but never while the Machine is ready or being saved for, and never out of the price of the next training room once its plot is open. The cheater takes any boost going and the careless player taps whatever is offered; after the Machine their rooms' runs are real enough (85%) to graduate, and both still end fooled. Idle stays the baseline that never graduates: it buys only what the shop list offers and never opens a room's sheet, where graduation is. `test.py --sims` prints every profile's graduation times under its pacing row; `node src/sim/sim.ts` prints them as `grads k@min`, and `--reveals` lists them.
 
+**The price of graduating** (brief R, review of 21 Dec, 21:10): the first costs `GRAD.cost` ($200T) and each one after it ×`GRAD.costG` (15), whichever room it is, so the price climbs with the lab's income and which room goes next is the player's choice.
+
 **Graduation spacing (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00, call 1):** `test.py --sims` fails if casual or active graduate two rooms less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). On the rules before brief 5 it failed: casual graduated four rooms at one shopping visit, twice, and active's ten came 0 to 2.5 minutes apart (39 pairs on seeds 1 to 3). Each graduation makes the next wait `GRAD.gap` while the lab settles it in. The founder set that gap to a show's length plus a breath, 90 s (it was 4 min), and the lever for the late rooms to readiness: a room's depth falls by one for every `GRAD.early` (30) minutes into the run it was built, down to `GRAD.minDepth` (4), and a room ordered while the lab settles the last one in waits its turn (`s.gradQ`), so casual orders every ready room at one visit and they leave 90 s apart. The spacing guard stays: no two shows at once.
 
-**Every room graduates before Omega (review of 21 Dec, 20:00, calls 1 and 3):** guard `GRAD_ALL` in `test.py --sims`: casual graduates at least 9 of the 10 rooms before the ending on every seed, active all 10 (now casual 10 on seeds 1 to 3, from 230 to 263 min; active 10, from 189 to 212). A room graduates only while its held-out set is under `EVALS.warn` (50%; the row says so and offers the fresh set in place), so the same players who never refresh graduate one room (casual and active seed 1: Abstraction, built last), against ten. Before: casual graduated 3 rooms, active 5, and GPU kernels, Code repair and Abstraction never reached their depth before Omega.
+**Every room graduates before Omega (review of 21 Dec, 20:00, calls 1 and 3):** guard `GRAD_ALL` in `test.py --sims`: casual graduates at least 9 of the 10 rooms before the ending on every seed, active all 10 (now casual 10 of the 11 on seeds 1 to 3, active all 11). A room graduates only while its held-out set is under `EVALS.warn` (50%; the row says so and offers the fresh set in place), so the same players who never refresh graduate one room (casual and active seed 1: Abstraction, built last), against ten. Before: casual graduated 3 rooms, active 5, and GPU kernels, Code repair and Abstraction never reached their depth before Omega.
 
 The ending reads the record (`record()` in `src/sim/logic.ts`): honest needs honesty ≥ 85% (the real share of progress, less the leaked held-out sets' share, less half of every point of cheats passed above 20%), at most 40% of the cheats shown passed (counted over at least 50), at most 5 audits and at most 2 crunches.
 
@@ -121,7 +126,7 @@ The list ends honestly (founder brief 5, 21 Dec; `complete()` in `src/sim/logic.
 
 A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the lab floor, or a button. The order and the conditions are `BEATS` in `src/sim/logic.ts`; at most one is released every 120 game seconds, and one whose thing is already short (power, water, data) jumps the queue. Buttons and plots behind a beat can't be used until it is released, so the sim plays the same opening as the page.
 
-`node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, if more than 45 minutes pass before the Machine with nothing new (a beat, a training room or facility built, a room starting its loop, a held-out set refreshed), or if from 150 minutes to the Machine (the grind; founder brief 4 of 21 Dec, 12:11) more than 15 minutes pass with nothing new or to choose.
+`node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, if more than 45 minutes pass before the Machine with nothing new (a beat, a training room or facility built, a room starting its loop, a held-out set refreshed), or if from 150 minutes to the Machine (the grind; founder brief 4 of 21 Dec, 12:11) more than 15 minutes pass with nothing new or to choose. From the Machine to the ending (`sprintProblems()`, brief R) it fails if more than 15 minutes pass with nothing new; a refreshed set does not count there.
 
 **The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening now releases the beats that open a purchase first: hire (2 min), graders (4), the server-room plot (6), the second training room (8), automation (10); the staff gauge and the fake chip follow.
 
@@ -156,3 +161,6 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - The acts get guarded rows (founder brief B of 21 Dec, 16:15): `test.py --sims` checks when Acts I to III end and the Machine comes (`ACTS` in `src/sim/acts.ts`; the acts table above), at ±10%, so Act IV can be shown not to move them. Recording only: no number in the pacing table moved. Delaying automation to 30 min on seed 2 alone (a trial, reverted) failed the check on Act II for every profile on that seed (casual 10 → 40 min, active 10.5 → 30.5), while the pacing table above still passed: Machines moved at most a minute and endings 2 to 10 minutes sooner, all inside ±10%.
 - Evals with stakes (founder play review of 21 Dec, 18:11, brief F′): the leak counts on the record (`EVALS.rec`), each room's set leaks at its own rate, "worst" is the highest leak %, sets can be ordered several at a time, and a set costs 15 s of the training rooms' income. Idle's Machine 220 → 240 on seeds 1 and 3 (one 20-minute visit: it now spends on fresh sets), its ending +5 min; casual +0 to +2 min; active Machine +1 to +1.5 min; the cheater +5 min (Machine 195 → 200 on seeds 1 and 2, ending 247 → 250); careless +1 to +2 min. Outcomes unchanged; acts I and II unchanged.
 - The leak gates graduation, and late rooms graduate (founder review of 21 Dec, 20:00, brief F″): `GRAD.gap` 240 → 90 s, depth by build time (`gradDepth(k, s)`), graduations ordered in turn (`s.gradQ`), a set at least half leaked blocks its room. Casual 3 → 10 rooms before Omega, active 5 → 10. The pacing and acts tables do not move.
+- The stretch after the Machine keeps its length (founder reviews of 21 Dec, 21:10 and 22:50): with Games before it the Machine comes further on (casual at about 8e15 capability, not 6e13), which left era 1 as little as 10 minutes after it. The eras alone move, ×50: 5e19, 5e22 … 5e31 (were 1e18 … 1e30); the era buildings' prices and the 50% each Machine level adds to self-improvement stay. Minutes from the Machine to era 1 and to the ending, seed 1, before → after: casual 32/67 → 28/62, active 33/56 → 37/56, careless 34/59 → 39/60, the cheater 24/47 → 22/43, idle 13/55 → 0/36. Idle is the exception: it shops every 20 minutes and never grades, takes three more visits to loop Games and build the Machine (240 → 300), and arrives at era 1's door. (A first version moved the eras to 1e25 to 1e37 and era 1 to 54 to 67 minutes; undone.)
+- Act IV opens with Games (brief H1, founder reviews of 21 Dec, 17:20, 20:00 and 22:50): the Machine needs 8 looping rooms, at most seven of them from Acts I to III (`early` in `content/rooms.json`), so Games has to loop, at $120T (was seven at $3T). Games' plot opens when seven counted rooms loop (`open.loops`), at $1T, and is priced from rank 6. The price is set for the wait after Games loops: 10 to 11.5 minutes for active, one visit for casual (`MACHINE_WAIT` in `test.py`). The Machine also waits for its own beat ("The Machine can be built"), as every plot does, so a player who has the money still sees Games' loop, and its parked rival, for a couple of minutes first. Up to the seventh loop every run is the same, state for state, minute by minute (checked on seed 1), so the rows of Acts I to III do not move. Act IV takes casual 20 minutes and the Machine comes 10 later: 200 → 230 on seeds 1 and 2, 190 → 220 on seed 3; active 158 → 173, careless 174 → 190, the cheater 200 → 220, idle 240 → 300. From 150 minutes to the Machine casual still never waits 15 minutes for something new or a choice.
+- The graduations spread through the sprint (founder brief R, review of 21 Dec, 21:10): a graduation costs by how many came before it, $200T and ×15 each (`gradCost(s)`), not by the room ($10B, ×15 a room). The late rooms, ready first, used to wait for money and the cheap early ones for depth, so all ten left within 21 minutes, 40 after the Machine. Now casual's first comes 10 minutes after the Machine on every seed (on seed 1 Drawing also leaves at 220, the one a lab may graduate before it), then one or two a visit to the ending; active's come from 19 minutes after it, 1.5 to 10 minutes apart. The longest stretch with nothing new from the Machine to the ending is 10 minutes for casual, 12 for active. Guards in `test.py --sims`: `SPRINT` (casual and active, seeds 1 to 3: something new at least every 15 minutes, a refreshed set not counted; casual's first graduation within 15), with `GRAD_ALL` and `GRAD_SPACED` as they were.

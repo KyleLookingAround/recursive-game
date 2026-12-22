@@ -156,7 +156,7 @@ function tuned(L: L, s: State, log: Log, wm: Record<string, number>, never: stri
     const G = L.derive(s); let best: [string, () => boolean] | null = null, bv: Decimal | null = null;
     const consider = (id: string, n: Num, fn: () => boolean) => { if (never.includes(id)) return; const v = W(id, n); if ((!bv || v.lt(bv)) && isFiniteNum(v)) { bv = v; best = [id, fn]; } };
     if (G.machineReady) { log('machine', () => L.buildMachine(s)); continue; }
-    if (!s.machine && s.rooms.hall && G.looping >= L.MACHINE_NEED) break;
+    if (!s.machine && s.rooms.hall && L.machineRooms(s)) break;
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider('room:' + id, L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
     // the evals division, as the sim's shopper: order a fresh set for the most leaked one while it passes REFRESH_AT (never: ['refresh'] skips it)
