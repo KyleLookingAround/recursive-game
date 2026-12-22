@@ -7,7 +7,7 @@ import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, outside, roomName, siteAvail, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, doorOf, outside, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
 import { NORTH, drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
@@ -19,7 +19,11 @@ import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDots } from './dots.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
-import { buildFx, drawBuildFx, drawNames, drawWallTags, drawRoom, mon, setFrameDt, stars } from './rooms.ts';
+import { buildFx, drawBuildFx, drawNames, drawWallTags, drawFittings, drawRoom, fitKey, mon, setFrameDt, stars } from './rooms.ts';
+import { drawLamps, drawLawn, drawTree } from './grounds.ts';
+import { cause, held, stepSupply } from './supply.ts';
+import { LAB_BOX, buildingShadow, drawShell, drawSite } from './shell.ts';
+import { backCount, drawBackdrop, drawStill, inView, setStillView } from './still.ts';
 import { startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
@@ -40,7 +44,7 @@ type Hardware = { racks: number; gens: number; chillers: number; lic: number; gp
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:SPINE[0],y:4.5,dir:1,leg:0},lastHW: Hardware | null=null;
 export function nightness(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}
 export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=nightness();
-  c.fillStyle=n>.5?COL.grassNight:COL.grass;c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);
+  drawLawn(c,WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200,n>.5);
   // road along the top, pavement, and the entrance path
   const ry=-3.6*TS;c.fillStyle=COL.road;c.fillRect(WORLD.x0-200,ry-TS*.7,WORLD.x1-WORLD.x0+400,TS*1.4);c.strokeStyle=COL.rule;c.lineWidth=1;c.setLineDash([8,8]);c.beginPath();c.moveTo(WORLD.x0-200,ry);c.lineTo(WORLD.x1+200,ry);c.stroke();c.setLineDash([]);
   c.fillStyle=COL.kerb;c.fillRect(WORLD.x0-200,ry+TS*.7,WORLD.x1-WORLD.x0+400,4);c.fillRect(SPINE[0]*TS-6,ry+TS*.7,12,(-1-(-3.6+.7))*TS+2);
@@ -50,7 +54,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   drawNorth(c); // the second building, across the road (evals.ts)
   drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
   // trees (they sway a little)
-  TREES.forEach((t,i)=>{const x=t.x*TS,y=t.y*TS,r=t.r*TS,sw=Math.sin(now/1400+i)*1.2;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+3,y+4,r,r*.6,0,0,7);c.fill();c.fillStyle=n>.5?COL.treeNight:COL.tree;c.beginPath();c.arc(x+sw,y,r,0,7);c.fill();c.fillStyle=n>.5?COL.leafNight:COL.leaf;c.beginPath();c.arc(x+sw-r*.25,y-r*.25,r*.55,0,7);c.fill();});
+  TREES.forEach((t,i)=>inView(t.x*TS,t.y*TS,t.r*TS*2)&&drawTree(c,t.x*TS,t.y*TS,t.r*TS,i,Math.sin(now/1400+i)*1.2,n>.5));
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21+(i%2)*1.1)*TS-4,py=(1+((i/2)|0)*1.2)*TS;if(py>30*TS)break;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
@@ -64,7 +68,8 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   // rain wets the lawns and fills the puddles; a heatwave shimmers (weather.ts)
   showSky(!!s.rv.water);stepWet(G,dt);drawWet(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);drawHeat(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);
   // night falls outside the building
-  if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);}}
+  if(n>0){c.fillStyle='rgba(5,8,20,'+(n*.45)+')';c.fillRect(WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200);}
+  drawLamps(c,n);}
 export const park=new CarPark();let parkReady=false;
 /** A save was loaded in place: the hardware and halls already there are the loaded lab's, not deliveries (no trucks, no hall toasts), as after a reload. */
 export function quietWorld(){lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);}
@@ -300,7 +305,7 @@ const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));const[,b1,,b3]=bounds(V); // V: the lab, which the auto camera fits; VA adds the second building across the road (drawn, tapped, badged)
-  const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);measureFree(H);stepGrad(dt);
+  const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&!subOpen()&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>.9){focus=id;look[id]=LOOK;}
   // a plot that opens is what the game points at next: bring it into the free part of the window
@@ -347,18 +352,18 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
-  drawOutside(c,now,dt,G);
+  {const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d);}drawOutside(c,now,dt,G);
   // the building: floor, outer wall, corridors and empty plots waiting to be built
   if(railSpy)shellAt=onCanvas(c,SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4); // for the no-train-inside check
-  c.fillStyle=COL.shell;c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);c.strokeStyle=COL.shellEdge;c.lineWidth=2;c.strokeRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);
-  c.fillStyle=COL.corridor;CORRIDOR_YS.forEach(y=>{c.fillRect(SPINE[0]*TS-8,(y-.5)*TS,(SPINE[1]-SPINE[0])*TS+16,TS);});c.fillRect(SPINE[0]*TS-8,-TS,16,(LAB_Y1+1)*TS);c.fillRect(SPINE[1]*TS-8,-TS,16,(LAB_Y1+1)*TS);
-  c.setLineDash([2,4]);c.strokeStyle=COL.corridorDash;c.lineWidth=1;for(const id in LAY){if(VA.some(v=>v.id===id))continue;const r=LAY[id];c.strokeRect(r.x*TS+3,r.y*TS+3,r.w*TS-6,r.h*TS-6);}c.setLineDash([]);
+  const night=nightness(),dusk=Math.round(night*.66*40),B=LAB_BOX;buildingShadow(c,B.x,B.y,B.w,B.h);
+  {const soon=(v: Visible)=>siteWait(v.id)>0,ready=(v: Visible)=>v.site&&!soon(v)&&s.c.gte(siteCost(v.id));
+    drawBackdrop(c,{x:B.x-2,y:B.y-2,w:B.w+4,h:B.h+4},CW+'x'+CH+' '+dusk+V.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id))).join(),c=>{drawShell(c,id=>VA.some(v=>v.id===id));
+      if(dusk){c.fillStyle=alpha('void',dusk/40);c.fillRect(B.x,B.y,B.w,B.h);} // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
+      for(const v of V)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);drawFittings(c,v.id);}});}
   // utility lines: power and water to the server room
-  if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();c.moveTo(6*TS-2,1*TS);c.lineTo(6*TS+6,1*TS);c.stroke();c.setLineDash([]);}
-    if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4;c.moveTo(15*TS,25*TS);c.lineTo(15*TS,24.5*TS);c.lineTo(px,24.5*TS);c.lineTo(px,4.5*TS);c.lineTo(9*TS,4.5*TS);c.lineTo(9*TS,4*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}
+  if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();{const jx=sv.x*TS;c.moveTo(jx-5,1*TS);c.lineTo(jx+5,1*TS);}c.stroke();c.setLineDash([]);}
+    if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4,a=doorOf('cooling'),b=doorOf('servers');c.moveTo(a.x*TS,LAY.cooling.y*TS);c.lineTo(a.x*TS,a.yCor*TS);c.lineTo(px,a.yCor*TS);c.lineTo(px,b.yCor*TS);c.lineTo(b.x*TS,b.yCor*TS);c.lineTo(b.x*TS,(sv.y+sv.h)*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has graduated
-  // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
-  const night=nightness();if(night>0){c.fillStyle=alpha('void',night*.66);c.fillRect(SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4);}
   VA.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
   if(night>0){for(const id in occ)occ[id]=0;for(const p of people)if(p.cur&&p.state!=='walk'&&p.role!=='auditor')occ[p.cur]=(occ[p.cur]||0)+1;
     for(const v of VA){if(v.site)continue;const id=v.id,k=siteK(id);
@@ -388,15 +393,20 @@ export function tapAt(cx: number,cy: number){const now=performance.now();if(now-
   const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+/** Measures a pinch from where the first two fingers are now, so it starts, or goes on, with no step. */
+function startPinch(){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 lc.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,lpos(e));try{lc.setPointerCapture(e.pointerId);}catch(_){}
   if(ptrs.size===1){drag={x:e.clientX,y:e.clientY,moved:false,multi:false,last:lpos(e)};}
-  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};if(drag)drag.multi=true;}});
+  else if(ptrs.size===2){startPinch();if(drag)drag.multi=true;}});
 lc.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=lpos(e);ptrs.set(e.pointerId,p);
   if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     zoomAt(d/Math.max(1,pinch.d),m[0],m[1]);cam.ux-=(m[0]-pinch.m[0])/cam.ts;cam.uy-=(m[1]-pinch.m[1])/cam.ts;clampCam();snapCam();pinch={d,m};return;}
   if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>14)drag.moved=true;
   if(drag.moved&&!subOpen()){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}cam.ux-=(p[0]-drag.last[0])/cam.ts;cam.uy-=(p[1]-drag.last[1])/cam.ts;clampCam();snapCam();}drag.last=p;});
-export function endPtr(e: PointerEvent,cancel?: boolean){const was=ptrs.size;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+export function endPtr(e: PointerEvent,cancel?: boolean){const was=ptrs.size;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;else startPinch();
+  // One finger of a pinch lifted: the other starts a new drag from where it is now, and has to travel before it pans.
+  // It used to pan by everything it had moved during the pinch, so the map jumped to it (the owner, 22 Dec 2026).
+  if(was>1&&ptrs.size===1&&drag){const p=[...ptrs.values()][0],r=$('lab').getBoundingClientRect();drag={x:p[0]+r.left,y:p[1]+r.top,moved:false,multi:true,last:p};}
   if(was===1&&drag&&!drag.moved&&!drag.multi)tapAt(drag.x,drag.y);if(ptrs.size===0)drag=null;}
 lc.addEventListener('pointerup',e=>endPtr(e));lc.addEventListener('pointercancel',e=>endPtr(e,true));
 lc.addEventListener('click',e=>{if(!drag)tapAt(e.clientX,e.clientY);});
@@ -409,4 +419,4 @@ const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);
 function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms());W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.__pin=()=>pin;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms());W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

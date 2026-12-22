@@ -13,7 +13,7 @@ Read it once at the start of a session. Then come back to "The plan for Recursiv
 5. **Measure balance, don't guess.** The sim on fixed seeds, against a table of targets, before and after any change to the numbers.
 6. **Small steps, always green.** One change per commit. `main` is always playable. Never skip, disable or loosen a test to get green: fix the cause.
 7. **Each lesson leaves a guard.** A bug that reached the player gets the check that would have caught it. A job done by hand three times becomes a tool.
-8. **Ask the owner only real decisions.** Money, publishing, new dependencies, repo settings, anything outward-facing. For everything else, pick the sensible default and say what you picked.
+8. **Ask the owner only what is theirs.** Money, licences, new dependencies, repo settings, publishing anywhere new, reversing something they decided. The founder and the coordinator decide the rest (`docs/founder/CHARTER.md`) and say what they picked.
 
 ## Principles in detail
 
@@ -112,18 +112,35 @@ How browser checks stay reliable:
 This is how Window Seat runs. Recursive needs only part of it: see the plan.
 
 - **Owner:** decides, and answers open questions. Approves new dependencies, publishing, repo settings, spending and deletions.
-- **Coordinator:** one long-running session. It keeps the order of work and carries the owner's preferences into each stream's brief. It sweeps on a schedule (Window Seat: every 2 hours), merges green branches, and handles a red `main`. It also tells the owner only what matters. Its runbook lives in `docs/COORDINATOR.md`, so another session can take the job over.
+- **Coordinator:** one long-running session. It keeps the order of work and carries the owner's preferences into each stream's brief. It keeps the board, lands green branches one at a time, and handles a red `main`. It also tells the owner only what matters. Its runbook lives in `docs/COORDINATOR.md`, so another session can take the job over.
 - **Streams:** one session per area, each on branch `stream/<name>`. Each owns the paths listed for it in `docs/OWNERS.md` and never edits another stream's files. Each writes status, findings and suggestions in `docs/streams/<name>.md`, and reports with the CI verdict for its commit.
 - **Review:** one stream plays and judges. It holds the golden screens and the playtest log, and rates the game against the pillars.
 - **Ideas:** the only stream that edits the roadmap. It folds every stream's suggestions in.
-- **Founder:** holds the direction and the method (`docs/founder/`). It reviews the important things on a regular rhythm, changes `docs/founder/DIRECTION.md`, this playbook and `docs/ideas/`, and sends everything else to the coordinator as briefs. It never edits code or owner decisions.
+- **Founder:** holds the direction and the method (`docs/founder/`). It reviews when a panel, a large piece or a question of direction calls for it, changes `docs/founder/DIRECTION.md`, this playbook and `docs/ideas/`, and sends everything else to the coordinator as briefs. It never edits code or owner decisions.
 - **Flow:** a stream pushes its branch, and CI runs. If the branch is green and merges cleanly, the coordinator (or a Land workflow) merges it onto `main`, and CI runs again on `main`. If `main` goes red, the change that caused it is reverted at once and its stream fixes it on its branch.
-- **Limits:** about four streams at once. Beyond that, branches drift apart faster than they can be merged.
+- **Limits:** two workers changing the game at once, plus one that changes nothing in it ("The workflow", below). It was about four; six at once overloaded the machine and collided in the core files.
 - **Worktrees live outside the main checkout.** A worktree nested inside another checkout picks up that checkout's `package.json` and `node_modules`. On 20 Dec 2026 the main checkout gained `"type": "module"` mid-port, and every nested worktree's Node tests broke with `require is not defined`. Create worktrees beside the repo (for example `../recursive-<stream>`), or run the checks from a clean copy (`git archive HEAD | tar -x -C <dir>`).
 - **Branch from the current tip.** A stream starts from the coordinator's latest green branch, and rebases on it before asking to merge, so it never works against notes or guards that have since moved.
 - **A rule the player can feel lands with its drawing.** A rules change that moves a number the player sees (a gauge, a price, a rate) reaches `main` together with what shows its cause in the lab, or switched off until then. A rule the player has to choose (a new button) may wait in the sim, unreachable, until its screen exists. Seen 21 Dec 2026: weather was merged changing the water supply, with no rain drawn.
 - **Schema before content.** When content is written as data in parallel with code, agree the data shape first (a short typed file or schema both sides use), so neither side builds against a guess.
 - **Shared files are the enemy.** One 79 KB `ui.html` edited by three streams means conflicts every day. Split files along ownership lines before going parallel.
+
+## The workflow (founder and coordinator, 22 Dec 2026)
+
+What two days of running taught, as rules.
+
+1. **Two builders and one reader.** At most two workers change game code, and never in the same core file (`logic.ts`, `panels.ts`, `world.ts`). A third may run beside them only if it leaves the game alone: a panel, a measurement, unwired cards. The three areas are rules and balance; screen and bench; the map's drawing.
+2. **One landing at a time.** Merge, CI, publish, look at the live page, then the next. Say "live" only after opening the page and seeing the new build.
+3. **Finished work doesn't wait.** It lands next, or is put away on purpose with a line on the board saying why. (The look waited nine hours and drifted.)
+4. **A brief goes on the board the moment it is written.** (J sat in a review for hours and nobody owned it.)
+5. **Every number in a brief is measured on the current build** and says so: the commit, the command, the seeds. A number copied from a plan is an estimate and is called one. (Two briefs carried a wrong one.)
+6. **Guards judge the result the player sees,** never a flag that says it is fine. (Flawless runs were marked as hacks while every check passed.)
+7. **Two or three features, then a panel, then its must-fixes, then features again.** A full panel plays the whole game with three players. Between panels, a change to the first hour gets one player on that stretch.
+8. **Every landing is a place to stop.** Usage can run out, so nothing half-done sits on the release branch, and the order of work puts what the player feels first.
+9. **The owner's requests go to the front,** and are built as they asked. If measuring shows a snag, ship what they asked in its best form and tell them the snag.
+10. **The owner hears:** what is live, what changed for the player, and a question only if it is theirs.
+
+**The board** is the first section of `docs/ROADMAP.md`: Now, Next, Later, Waiting (and for what). Twelve lines at most, kept by the coordinator at every brief and every landing.
 
 ## The plan for Recursive
 

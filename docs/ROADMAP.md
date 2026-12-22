@@ -2,6 +2,30 @@
 
 Where the game is going: the owner's decisions, the next round's plan, the backlog and the tooling still to build. The project is meant to run for months or years, so record decisions here with their date.
 
+## The board
+
+Kept by the coordinator: a brief goes on it the moment it is written, and it changes at every landing (`docs/PLAYBOOK.md`, "The workflow"). Two builders and one reader at most.
+
+**In order** (the owner wants an ordered list, with no days or estimates, 22 Dec 2026):
+
+1. The new look, milestone 1. *Being built (drawing); it lands first.*
+2. The owner's dots, "something to buy here". *Being built; lands after the look.*
+3. R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. *Being built.*
+4. **A campus** (room sizes and shapes, with T3's leaked pages). The owner, 22 Dec 2026, on the live early lab (`docs/playtests/img/owner-early-lab.png`, a small lab lost in a grid of identical empty boxes): "it needs the room shapes and sizes and stuff changing"; then, on the first pictures: "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical". Two plans were drawn in simple shapes (22 Dec 2026): A, a green with the Machine hall in the middle, chosen; B, an avenue. The owner on them: "more greenspace, places for staff to hang out". Same worker as the look.
+5. R10-B, round 10's must-fixes 3, 5 to 8. Same worker as R10-A.
+6. The memo test, tools and docs only, when a worker is free.
+7. One new player, 0 to 15 minutes, and its fixes.
+8. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
+9. The red team (a pick, like the kept sets).
+10. Robot hand.
+11. A whole-game panel, and its must-fixes.
+12. Lab science.
+13. Translation (cards signed off).
+
+If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish 4 before anything after it.
+
+**Done today:** Games, the split pair, the kept sets, the notes log, round 10, cheats that always show.
+
 ## Working with the owner
 
 - They play on an **iPhone**, so design for 390×844 portrait and touch first.
@@ -246,6 +270,12 @@ Ideas and founder's calls:
 - **Done:** a ball resting on the table (tier 1, and tier 0's and the sim cheat's real camera) draws as contact: the table's lit top edge bends under it, the ball flattens, and a contact shadow spreads round it; a held ball casts a small faint shadow on the straight edge below. The tier 1 reveal rings the contact. Re-shot with `tools/playtest/cards.py` at levels 0, 2 and 4.
 - **Left:** the founder's sign-off at H3's gate.
 
+## The new look (owner, 21 Dec 2026; `docs/ART.md`)
+
+- Milestone 1, light, walls, floors, furniture, grounds, and shortages shown at their cause: done, with the founder's four fixes (review `2026-12-21-2250`) and the frame bar. Waiting for the owner's look at `docs/playtests/img/look-m1-phone.png`.
+- Milestone 2, room sizes and shapes: planned in `ART.md`. After Games and the chips (J).
+- Then: data halls and yard in the same materials; the sheets' type and spacing.
+
 ## Round 9b must-fixes (`docs/playtests/round9b.md`)
 
 Must-fixes, before Act III is called closed:
@@ -296,6 +326,11 @@ The small should-fixes are listed in the report.
 - **The first quiet lines (done):** `w.hand100`, `w.agents` and `w.leak`, word for word from `content/whispers.json`, filed among the other notes by `dueQuiet()` (`src/sim/whispers.ts`), at least 60 game minutes apart. Each has an `until`: the first is filed only before a room improves itself, the others only before the Machine, so an older save is never given a line whose moment has passed. They show in the log only: not on the note line, not in a toast, with nothing to mark them.
 - **Guards:** `notes_log` in `tests/ui_check.py`: order, text size, a real swipe, the close button's tap area and place, a note arriving while it is open, a reload, saves with no log or a bad one; and the quiet lines come one at a time, look like every other note and show nowhere else. `tests/whispers.test.ts`: later releases' lines stay off, once per save, never two in 45 game minutes (casual and active, seeds 1 to 3, and over a new universe), and nothing in the lab changes.
 - **Left:** the bench, Stats and credits lines of the first release wait for their slots. The founder has read the lines in place and signed them off.
+
+## Founder review of 22 Dec, 04:10: X2, Translation's cards finished
+
+- **Done (unwired):** points 1 to 5 in `src/ui/tasks/translate.ts`: honest lines cross once from level 2 (`CROSS`), four to six words a line, a white `ok.`, each line's English close under its own script, and the easy cheats (`script`, tier 0; `twice`, tier 1) in a `CHEAT_MIX` with the jumble at tier 2. Shots in `docs/playtests/img/act4-translate-*.png`. `tests/translate.test.ts` and `tests/faults.test.ts` judge a line by its English against the sentence it means.
+- **Left:** point 6 (a cold test: 8 of the first 10 right) and opening the sources; dealing an honest card first (the bench, once wired); the wall screen.
 
 ## Owner's request of 22 Dec 2026: a dot on rooms with something to buy
 

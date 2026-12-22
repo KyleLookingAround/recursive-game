@@ -283,8 +283,9 @@ async def scene(browser, url, name, save):
     return problems
 
 
-# plots from LAY in src/ui/layout.ts (tiles of 22 world px)
-PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's0': {'x': 6, 'y': 5, 'w': 6, 'h': 4}, 'grading': {'x': 0, 'y': 10, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
+# every plot, from the floor plan the page loads (content/rooms.json; tiles of 22 world px)
+_floor = json.load(open(os.path.join(HERE, 'content', 'rooms.json')))
+PLOTS = {**{f['id']: f['plot'] for f in _floor['facilities']}, **{f's{k}': r['plot'] for k, r in enumerate(_floor['rooms'])}}
 ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect();
   const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
   return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
@@ -944,6 +945,27 @@ async def frame_time(browser, saves):
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
 
 
+async def standing_picture(browser, saves):
+    """The building's still parts are one cached picture (src/ui/still.ts): it is copied, not drawn afresh, every
+    frame, at rest and while the player pans or pinches, and it is made again at once when something bought changes it (never a stale lab)."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await p.step(600)  # past any look
+    a = await p.ev("()=>{const a=__back();__step(300,1000/60);const b=__back();return [b.copied-a.copied,b.made-a.made]}")
+    if a[0] < 290 or a[1] > 3: out.append(f'standing picture: at rest {a[0]} of 300 frames copied it and it was made {a[1]} times')
+    for what, js, most in (('a pan', 'c.ux=c.x=x+20*Math.sin(i/47);c.uy=c.y=y+150*Math.sin(i/60)', 5), ('a pinch', 'c.ts=c.s=z*(1+.4*Math.sin(i/60))', 5)):
+        n = await p.ev("()=>{const c=__g().cam,x=c.x,y=c.y,z=c.s,a=__back().drawn;c.user=1;for(let i=0;i<240;i++){" + js + ";__step(1,1000/60)}return __back().drawn-a}")
+        if n > most: out.append(f'standing picture: {what} drew the building afresh {n} times in 240 frames')
+        await p.ev("()=>{__g().cam.user=0}"); await p.step(400)
+    for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
+                     ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
+        n = await p.ev("()=>{const s=__g().s,a=__back().made;" + js + ";__step(4,1000/60);return __back().made-a}")
+        if n < 1: out.append(f'standing picture: {what} did not remake it, so the lab shows the old one')
+    await p.ctx.close()
+    print('ui standing  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def fullscreen(browser, saves):
     """The map fills the screen, and a touch in the lab's clear window reaches the map, not an overlay."""
     out = []
@@ -986,6 +1008,49 @@ async def trains(browser, saves):
     if not (await p.ev("()=>__trains()"))['commuter']: out.append(f'trains: {n} staff starting work did not bring a commuter train')
     await p.ctx.close()
     print('ui trains    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def pinch_lift(browser, saves):
+    """The owner, 22 Dec 2026: "zooming jumps to the finger last on screen". A real two-finger pinch, out and in, either
+    finger lifted first: the map does not move as the first finger lifts, nor for the wobble of the one left; that
+    finger then pans one for one, with no step, and lifting it opens no room. Three fingers down to two: no step."""
+    out = []
+    fire = ("(l)=>{const c=document.getElementById('lc'),r=c.getBoundingClientRect();for(const [t,id,x,y] of l)"
+            "c.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:id,pointerType:'touch',isPrimary:id===1,bubbles:true,cancelable:true,clientX:r.left+x,clientY:r.top+y}))}")
+    view = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"
+    for m in (12, 200):
+        for spread in (1.6, 0.7):
+            for first in (1, 2):
+                p = await open_page(browser, None, saves[m], False)
+                where = f'pinch ({m} min, {"out" if spread > 1 else "in"}, finger {first} lifts first)'
+                was0 = await p.ev(view); cy = (await p.ev("()=>document.getElementById('lab').getBoundingClientRect().height")) / 2
+                at = {1: [130, cy - 60], 2: [260, cy + 60]}
+                await p.ev(fire, [['down', i, *at[i]] for i in (1, 2)])
+                for k in range(1, 13):  # both fingers slide 5 px a step to the right as they part or close
+                    f = 1 + (spread - 1) * k / 12
+                    pos = {i: [195 + 5 * k + (at[i][0] - 195) * f, cy + (at[i][1] - cy) * f] for i in (1, 2)}
+                    await p.ev(fire, [['move', i, *pos[i]] for i in (1, 2)]); await p.step(1)
+                await p.step(20); start, was = was0, await p.ev(view)
+                if (was[2] / start[2] - 1) * (spread - 1) < 0.02: out.append(f'{where}: the pinch did not zoom ({start[2]:.2f} to {was[2]:.2f}), so this proves nothing')
+                rest = 3 - first
+                await p.ev(fire, [['up', first, *pos[first]]]); x, y = pos[rest]
+                for dx, dy in ((2, 1), (4, -2), (3, 3)): await p.ev(fire, [['move', rest, x + dx, y + dy]])
+                await p.step(20); now = await p.ev(view)
+                gap = math.hypot(now[0] - was[0], now[1] - was[1]) * now[2]
+                if gap > 0.5 or abs(now[2] - was[2]) > 1e-6: out.append(f'{where}: the map moved {gap:.0f} px as the first finger lifted')
+                await p.ev(fire, [['move', rest, x + 3, y + 3 - d] for d in range(4, 41, 4)]); await p.step(20)
+                then = await p.ev(view); pan = abs(then[1] - now[1]) * now[2]
+                if pan > 41: out.append(f'{where}: a 40 px drag by the finger left moved the map {pan:.0f} px')
+                await p.ev(fire, [['up', rest, x + 3, y - 37]]); await p.step(10)
+                if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'{where}: lifting the last finger opened a sheet')
+                await p.ctx.close()
+    p = await open_page(browser, None, saves[200], False)
+    await p.ev(fire, [['down', 1, 120, 200], ['down', 2, 260, 330], ['down', 3, 330, 180], ['move', 2, 270, 340]]); await p.step(20)
+    was = await p.ev(view); await p.ev(fire, [['up', 1, 120, 200], ['move', 2, 271, 340]]); await p.step(20); now = await p.ev(view)
+    if math.hypot(now[0] - was[0], now[1] - was[1]) * now[2] > 4 or abs(now[2] / was[2] - 1) > 0.02: out.append(f'pinch: three fingers down to two stepped the map {was} -> {now}')
+    await p.ctx.close()
+    print('ui pinch     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -2385,9 +2450,9 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

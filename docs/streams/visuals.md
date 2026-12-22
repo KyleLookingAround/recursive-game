@@ -823,6 +823,22 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
   says a hint again from the state when it comes up, or drops it; shortages pass their kind (`shortMsg`). Pop-up
   words are moved in from the screen's edge (`popX` in `people.ts`). Shots: `docs/playtests/img/brief[IKL]-*.png`.
 
+### The new look, milestone 1 (21 Dec 2026)
+
+`docs/ART.md` is the direction: a cutaway at night. New modules, so the shared files change little:
+
+- `theme.ts`: `LIGHT`, each room's floor (`lookOf`), and `outline`, the one path every floor, wall, shade and building site is drawn through.
+- `still.ts`: a still layer per room at the map's own scale, and `drawBackdrop`, the building as one opaque picture while the camera rests. One layer a room, copied every frame, cost +20 to 35%; the one picture costs nothing measurable. Read the mean as well as the median: painting is paid in a few late frames.
+- `setdress.ts`: the furniture and the training rooms' floor inlays (`INLAY`, by task; a room without one gets a plain frame).
+- `shell.ts`: the building, corridors, bare plots and plots for sale.
+- `grounds.ts`: the lawn, trees and street lamps.
+
+- `supply.ts`: which room a shortage comes from and which rooms it holds back, from `derive()`; `rooms.ts` draws them red (`redRoom`, `redDoor`).
+
+Wall screens stay lit at night. Desks keep clear of the robots' corner. The second building has the lab's walls and floor. Guards: `tests/art.test.ts` (contrast of text, floors and shirts; no page text under 9.5 px), `tests/supply.test.ts` (cause and cost of a shortage), `ui standing` in `ui_check.py` (the picture is reused at rest and made again when something is bought), `tools/frames.py` (not in the build: run it on a change of looks).
+
+Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after the graduation camera and the chips; then the data halls and the yard in the same materials; then the sheets' type and spacing.
+
 ## Round 9b's fixes (21 Dec 2026)
 
 - **Sheets** (`show()` in `panels.ts`): a sheet keeps its height only when the same room, training room or plot is drawn again in place. Any other sheet that takes an open one's place is new: its own height, from its top.

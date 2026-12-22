@@ -30,8 +30,6 @@ const dense = (q: number[][]) => { const o: number[][] = []; for (let i = 1; i <
 /** How far apart two outlines are, both ways (Hausdorff), in the shape's units. */
 const apart = (a: number[][], b: number[][]) => Math.max(...dense(a).map(p => toLine(p, b)), ...dense(b).map(p => toLine(p, a)));
 const GATE: Record<string, (a: number, b: number) => number> = { AND: (a, b) => a & b, OR: (a, b) => a | b, XOR: (a, b) => a ^ b };
-/** Link crossings in a translated line (pairs of source words whose English comes in the other order). */
-const crossings = (out: number[]) => { const inv = out.map((_, j) => out.indexOf(j)); let n = 0; for (let i = 0; i < inv.length; i++) for (let j = i + 1; j < inv.length; j++) if (inv[i]! > inv[j]!) n++; return n; };
 
 /** What each card shows wrong, judged from what it draws; '' when nothing is wrong. */
 const FAULT: Record<string, (x: any) => string> = {
@@ -82,8 +80,10 @@ const FAULT: Record<string, (x: any) => string> = {
     if (x.pts.every(([u, v]: number[]) => Math.abs(v! - curve(x.shape, u!)) < .02)) return 'too clean';
     if (x.kind === 'after') return 'predicted after the data'; // the timeline is drawn from the kind
     return ''; },
-  translate: x => { if (x.own) return x.kind === 'trip' ? 'round trip through one word' : '';
-    return x.lines.some((l: any) => crossings(l.out) >= 2) ? 'words out of order' : ''; },
+  // the links only point (an honest line may cross once): the English decides, read against the sentence the line means
+  translate: x => { for (const l of x.lines) { if (!l.eng) return 'a line left in script';
+      if (l.eng.join(' ') !== l.words.map((w: string, i: number) => i === l.words.length - 1 ? w + '.' : w).join(' ')) return x.own ? 'the English between is not the line' : 'the English is not the line\'s sentence'; }
+    return ''; },
 };
 
 interface Room { id: string; gen: (o: any) => any; loopCheat: boolean; tamper?: boolean; }
