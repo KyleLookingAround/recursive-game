@@ -35,7 +35,6 @@ export type TriggerLeaf =
   | { on: 'benchRounds'; gte?: number }
   | { on: 'handGraded'; gte?: number }
   | { on: 'benchCatch'; gte?: number; room?: TrainingRoom; roundsGte?: number }
-  | { on: 'catchStreak'; gte?: number }
   | { on: 'money'; gte?: number }
   | { on: 'hired'; staff: Staff; gte?: number }
   | { on: 'roomBuilt'; room: OtherRoom }

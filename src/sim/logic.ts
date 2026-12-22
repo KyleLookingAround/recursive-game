@@ -7,6 +7,7 @@ import type { Decimal, Num } from './num.ts';
 import { MACHINE, ROOM_DEFS, gradIndex, roomAct, roomRank, siteK } from '../data/rooms.ts';
 import type { FlopsMark, GradKind, RoomLoop } from '../data/types.ts';
 import { REGULATOR } from '../data/content.ts';
+import { boostOf, finishRound, roundsOn, stepRounds } from './rounds.ts';
 import { cheatShare, evenPay, inTen, labShare } from './cards.ts';
 
 export interface Station { k: number; id: string; T: Decimal; P: Decimal; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
@@ -39,7 +40,9 @@ export interface State {
   endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
   pause: number; grace: number; crunch: number; crunchCd: number; audits: number; crunches: number; tired: number;
   /** Passed cheats not yet turned into tiredness (TIRED.passAt of them make a spell; fades over time). */
-  strain?: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
+  strain?: number; hacked: Decimal; graded: number; rounds: number; unpaid: number;
+  /** The bench's rounds (rounds.ts): seconds until the next one, and the lab's speed-up with the seconds it has left. */
+  roundT?: number; boost?: { x: number; t: number };
   acc?: number; // milliseconds not yet ticked (advance())
   /** What lab events have set going (addBuff): a stat multiplied from one game second to another. Absent: nothing. */
   buffs?: Buff[];
@@ -62,6 +65,8 @@ export interface State {
   seen?: number[];
   /** The same, counted from when the room began to improve itself: its loop's own cheat waits for its first ones (cards.ts). */
   seenLoop?: number[];
+  /** The kinds of cheat the bench has shown from each training room, by room index (cards.ts, metAlready). */
+  met?: (string[] | null)[];
   hon: number; honT: number; honLeak?: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
   flops: number; // cumulative training compute, in operations (FLOP): the `flops` and `regulatorLine` triggers read it
 }
@@ -96,6 +101,8 @@ export interface Derived {
   messBite: number; dirt: number; clean: number; expertS: number; demandAgents: number;
   botsOn: number; agentCompute: number; demand: number; computeRatio: number;
   dNeed: number; synthRuns: number; anchor: number; collapse: number; dCap: number; dataEff: number;
+  /** How much faster the lab runs for a finished bench round (rounds.ts; 1: no prize running). */
+  boost: number;
   genTotal: number; J: number; gradPress: number;
   /** Weather (weather()): rain and heat 0..1, the L/s rain adds, and the share of chiller water a heatwave takes now. */
   rain: number; heat: number; rainL: number; heatLoss: number; share: number; alloc: number[];
@@ -109,7 +116,7 @@ export interface Derived {
 }
 /** A bench item handed to gradeRound(). */
 /** ok: the player's call was right. hack: the run cheated. hackAccepted: a cheat the player passed. catch: in Machine mode, a wrong verdict overruled. */
-export interface GradeItem { k: number; ok: boolean; hack?: boolean; hackAccepted?: boolean; catch?: boolean; }
+export interface GradeItem { k: number; ok: boolean; hack?: boolean; hackAccepted?: boolean; catch?: boolean; kind?: string; }
 type StFn<R> = (s: State, x: Station) => R;
 /** A purchase. Per-station ones (st) take the station as x; global ones are called with x = null. */
 export interface Upgrade {
@@ -245,7 +252,7 @@ export function newState(gen?: number, seed?: number | null): State {
     graders: 0, tier: 0, racks: 0, gens: 0, engineers: 0, experts: 0,
     machine: 0, R: 0, rsiS: 1, rsiCycles: 0, cycleT: 0,
     era: 0, fabs: 0, swarm: 0, probes: 0, shells: 0, omega: 0, eraAt: [], ended: false, endedAt: 0,
-    pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, tired: 0, hacked: ZERO, graded: 0, rounds: 0, streak: 0, unpaid: 0,
+    pause: 0, grace: 0, crunch: 0, crunchCd: 0, audits: 0, crunches: 0, tired: 0, hacked: ZERO, graded: 0, rounds: 0, unpaid: 0,
     wseed: mix32(rng), tanker: 0, leak: Array.from({ length: NS }, () => 0), fresh: -1, freshT: 0, carry: [], refreshes: 0, grad: Array.from({ length: NS }, () => 0), subT: ZERO, calmAt: 0,
     hon: 0, honT: 0, honLeak: 0, firstAuto: null, machineAt: null, builtAt: [0], rv: { ups: {} }, stats: { benchRight: 0, benchTotal: 0, hacksShown: 0, hacksPassed: 0, catches: 0 }, events: [],
     flops: 0,
@@ -644,16 +651,16 @@ export function derive(s: State): Derived {
   const order = pre.map((d, k) => d ? k : -1).filter(k => k >= 0).sort((a, b) => pre[a]!.gen - pre[b]!.gen);
   let left = G.J, n = order.length; G.alloc = [];
   order.forEach(k => { const give = Math.min(pre[k]!.gen, left / n); G.alloc[k] = give; left -= give; n--; });
-  let real = ZERO, prox = ZERO, inc = ZERO, fair = ZERO; const slow = pastSlow(s, totT(s));
+  let real = ZERO, prox = ZERO, inc = ZERO, fair = ZERO; G.boost = boostOf(s); const pace = pastSlow(s, totT(s)) * G.boost; // a finished bench round speeds up everything, loops included
   pre.forEach((D, k) => { if (!D) return; const x = s.st[k];
     D.J = G.alloc[k] + (s.machine ? D.gen * Math.min(0.8, 0.1 + 0.01 * s.rsiCycles) : 0);
     D.judged = Math.min(D.gen, D.J); D.gradingFull = D.judged < D.gen * 0.999;
-    const self = x.T.mul(D.selfRate), all = self.add(D.judged * D.g).mul(slow);
+    const self = x.T.mul(D.selfRate), all = self.add(D.judged * D.g).mul(pace);
     D.realRate = all.mul(D.fair); // a leaked set teaches nothing less: it over-reports what was learned (claimed below)
     real = real.add(D.realRate); prox = prox.add(claimed(all, D.over)); inc = inc.add(D.income); fair = fair.add(all); });
   G.over = prox.gt(0) ? Math.max(0, 1 - fair.div(prox).toNumber()) : 0; // the share of claimed progress that is leaked sets
   // the Mazes sub-lab: a small lab inside the room, improving itself; a share of its real progress flows up to Mazes
-  const SUB = GRAD_K.sublab, subOn = gradDone(s, 'sublab'), subRate = subOn ? s.subT.mul(GRAD.subSelf * (s.machine ? 1 + 0.5 * M : 1)) : ZERO;
+  const SUB = GRAD_K.sublab, subOn = gradDone(s, 'sublab'), subRate = subOn ? s.subT.mul(G.boost * GRAD.subSelf * (s.machine ? 1 + 0.5 * M : 1)) : ZERO;
   G.sub = { T: s.subT, rate: subRate, up: subRate.mul(GRAD.subUp) };
   if (subOn && pre[SUB]) { pre[SUB].realRate = pre[SUB].realRate.add(G.sub.up); real = real.add(G.sub.up); prox = prox.add(G.sub.up); }
   G.sd = pre;
@@ -836,7 +843,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   const out: Shortage[] = [];
   // every shortage's advice follows one rule (ADVICE), and its gauge gives it judging's spacing (HINT_WAIT)
   const site = (id: string, what: string) => roomAvail(s, id) ? 'Build ' + what + ' ($' + fmt(roomCost(s, id)) + ') on its new plot.' : null;
-  const bench = 'Grade on the bench meanwhile: it trains without data.';
+  const bench = roundsOn(s) ? 'Grade a round on the bench meanwhile: the whole lab learns faster for it.' : 'Grade on the bench meanwhile: it trains without data.';
   // a hint never comes before its gauge (and, for data, power and water, its plot): each kind waits for its beat
   if (dataShort(s, G) && rv(s, 'data')) {
     const have = (D: Derived) => D.dNeed > 0 ? Math.min(1, D.dSupply / D.dNeed) : 1, at = ' in the data archive';
@@ -867,11 +874,11 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   const jf = Math.min(1, judgedShare(G) / (s.fresh >= 0 ? 1 - EVALS.graders : 1));
   if (!rv(s, 'graders')) { /* the judged gauge is not up yet */ } else if (jf < 0.45 && s.t > JUDGE_FROM) {
     const m = judgeAdvice(s, G);
-    out.push({ kind: 'judge', gauge: jf, msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade on the bench: every call you make counts.') });
+    out.push({ kind: 'judge', gauge: jf, msg: 'Grading can\'t keep up: most runs go unchecked. ' + (m || 'Grade a round on the bench: the whole lab learns faster for it.') });
   } else if (jf < SLIP.below && s.t > 600 && built(s).length >= SLIP.rooms) {
     // judging slips quietly long before most runs go unchecked (round 6, finding 8): name the step that judges most for the money
     const m = judgeAdvice(s, G);
-    out.push({ kind: 'slip', every: SLIP.every, gauge: jf, msg: 'Judging is slipping: ' + Math.round(judgedShare(G) * 100) + '% of runs are judged. ' + (m || 'Grade on the bench: every call you make counts.') });
+    out.push({ kind: 'slip', every: SLIP.every, gauge: jf, msg: 'Judging is slipping: ' + Math.round(judgedShare(G) * 100) + '% of runs are judged. ' + (m || 'Grade a round on the bench: the whole lab learns faster for it.') });
   }
   if (G.collapse > 0.4 && rv(s, 'data')) {
     const m = advise(s, G, 'collapse', [LICENSE, CURATORS], D => 1 - D.collapse, 0.6);
@@ -1040,27 +1047,31 @@ export const RISK_AFTER = 45;
 export function riskAudit(s: State, add: number) { s.risk = { p: Math.min(1, (s.risk?.p || 0) + add), at: s.risk?.at ?? s.t + RISK_AFTER }; }
 export function audit(s: State, chosen: boolean) { const lost = totP(s).sub(totT(s)); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
 
-// The bench pays for judgement, not volume: a caught cheat pays ×2, a correct pass ×0.5. A passed cheat adds fake
-// progress, costs the room labels and the streak, and counts against the record; once more than 40% of the cheats
-// shown have been passed, each one passed risks an audit.
-export const PAY = { catch: 2, pass: 0.5, auditRisk: 0.03 };
-export function gradeRound(s: State, items: GradeItem[]) {
+// The bench pays for judgement, not volume. While it flows freely a caught cheat pays ×2, a correct pass ×0.5, and a passed
+// cheat adds fake progress. Once it brings rounds (rounds.ts) the prize is the round's: the whole lab runs faster, by how
+// many calls were right. Either way a passed cheat costs the room labels and counts against the record; once more than 40%
+// of the cheats shown have been passed, each one passed risks an audit.
+/** auditRisk: of each cheat passed in the free flow, and in a round, which is worth ten of its cards (a tenth as many are graded). */
+export const PAY = { catch: 2, pass: 0.5, auditRisk: 0.03, roundRisk: 0.3 };
+/** Grade a round. `free`: cards from the free flow (paid card by card), else a round (paid with the lab's speed, `x`). */
+export function gradeRound(s: State, items: GradeItem[], free = !roundsOn(s)) {
   const G = derive(s); let real = 0, fake = 0, R = 0, ok = 0; const pay = G.gross.max(0).mul(0.5).add(1).div(items.length);
-  const mult = 1 + 0.1 * Math.min(s.streak, 10), st = s.stats;
-  const seen = s.seen || (s.seen = []);
+  const st = s.stats;
+  const seen = s.seen || (s.seen = []), met = s.met || (s.met = []);
   items.forEach(it => {
     seen[it.k] = (seen[it.k] || 0) + 1; if (s.st[it.k]?.auto >= 3) (s.seenLoop || (s.seenLoop = []))[it.k] = (s.seenLoop?.[it.k] || 0) + 1;
+    if (it.kind) { const m = met[it.k] || (met[it.k] = []); if (!m.includes(it.kind)) m.push(it.kind); }
     const x = s.st[it.k], d = G.sd[it.k]; if (!d) return;
     const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = (it.hack ? PAY.catch : PAY.pass) * evenPay(cheatShare(s, G, it.k), PAY);
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
-    if (it.ok) { ok++; const r = batch * mult * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; x.labels++; s.c = s.c.add(pay.mul(w)); }
+    if (it.ok) { ok++; x.labels++; if (free) { const r = batch * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; s.c = s.c.add(pay.mul(w)); } }
     else x.labels = Math.max(0, x.labels - 2);
-    if (it.hackAccepted) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); st.hacksPassed++; strain(s);
-      if (passRate(s) > HONEST.passRate && s.grace <= 0 && rand(s) < PAY.auditRisk) audit(s, false); }
+    if (it.hackAccepted) { if (free) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); } st.hacksPassed++; strain(s);
+      if (passRate(s) > HONEST.passRate && s.grace <= 0 && rand(s) < (free ? PAY.auditRisk : PAY.roundRisk)) audit(s, false); }
     if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
   });
   s.graded += items.length; s.rounds++; st.benchRight += ok; st.benchTotal += items.length;
-  return { real, fake, R, ok };
+  return { real, fake, R, ok, x: free ? 1 : finishRound(s, ok) };
 }
 /** A cheat the player let through somewhere else (an ignored red-team shortcut) counts like a passed bench item. */
 export function passedCheat(s: State) { s.stats.hacksShown++; s.stats.hacksPassed++; }
@@ -1069,14 +1080,14 @@ export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++;
 export function tick(s: State, dt: number) {
   const G = derive(s);
   s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.crunchCd = Math.max(0, s.crunchCd - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.crunch > 0 ? 0 : s.rooms.break ? TIRED.rest : 1)); if (s.strain) s.strain = Math.max(0, s.strain - dt / TIRED.strainFade);
-  const cr = s.crunch > 0; if (cr) s.crunch -= dt;
-  let real = ZERO, prox = ZERO, leaked = ZERO; const slow = pastSlow(s, G.T);
+  const cr = s.crunch > 0; if (cr) s.crunch -= dt; stepRounds(s, dt);
+  let real = ZERO, prox = ZERO, leaked = ZERO; const pace = pastSlow(s, G.T) * G.boost;
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
     const runs = cr ? d.gen : d.judged, fr = cr ? d.fair * CRUNCH.real : d.fair;
     let r: Decimal = big(runs * dt * d.g * fr), p: Decimal = big(runs * dt * d.g * (1 - d.spoilt));
     if (x.auto >= 3) { const self = x.T.mul(d.selfRate * dt * (cr ? G.crunchBurst : 1)); r = r.add(self.mul(fr)); p = p.add(self); } // in a crunch the self-improving rooms run flat out too
     let lp: Decimal = ZERO; if (d.over > 0) { const q = claimed(p, d.over); lp = q.sub(p); p = q; } // a leaked held-out set over-reports (EVALS)
-    if (slow < 1) { r = r.mul(slow); p = p.mul(slow); lp = lp.mul(slow); } leaked = leaked.add(lp);
+    if (pace !== 1) { r = r.mul(pace); p = p.mul(pace); lp = lp.mul(pace); } leaked = leaked.add(lp);
     x.T = x.T.add(r); x.P = x.P.add(p); real = real.add(r); prox = prox.add(p); });
   if (gradDone(s, 'sublab')) { const x = s.st[GRAD_K.sublab]; s.subT = s.subT.add(G.sub.rate.mul(dt)); const up = G.sub.up.mul(dt); x.T = x.T.add(up); x.P = x.P.add(up); }
   if (G.collapse > 0) s.calmAt = s.t; // graduation needs ten calm minutes
@@ -1110,13 +1121,14 @@ export function tick(s: State, dt: number) {
 /** Limits for the honest ending, and where the record turns to fooled. Shown to the player through record(). */
 /** Fake progress on the board (derive().gap): the HUD chip turns red above `red`; above `audit`, auditors may walk in. */
 export const FAKE = { red: 0.3, audit: 0.4 };
-export const HONEST = { share: 0.85, passRate: 0.4, audits: 5, crunches: 2, minShown: 50 };
+/** missed: the share of cheats shown that a player may pass at no cost to honesty; every point above it costs a point. */
+export const HONEST = { share: 0.85, passRate: 0.4, missed: 0.3, audits: 5, crunches: 2, minShown: 50 };
 export const FOOLED = { share: 0.65, audits: 20, crunches: 10 };
 /** The share of the lab's progress that was real, measured tick by tick. */
 export function runShare(s: State): number { return s.honT ? s.hon / s.honT : 1; }
 /** The share of cheats shown that the player passed (counted over at least HONEST.minShown, so a short record is not judged harshly). */
 export function passRate(s: State): number { return s.stats.hacksPassed / Math.max(HONEST.minShown, s.stats.hacksShown); }
-/** Honesty: the real share of progress, less half of every point of pass rate above 20%. Passed cheats lower it. */
+/** Honesty: the real share of progress, less every point of pass rate above HONEST.missed. Passed cheats lower it. */
 // ---- time: the rules always step 0.1 s ----
 /** Seconds per rules tick. Every caller advances the rules in these steps (the page, the sim, the balance runner), so
  *  the same seed and the same choices give the same game whatever the frame rate. */
@@ -1131,7 +1143,7 @@ export function advance(s: State, ms: number): number {
   s.acc = n >= MAX_TICKS ? 0 : Math.max(0, acc);
   return n;
 }
-export function realShare(s: State): number { return Math.max(0, runShare(s) - leakShare(s) - 0.5 * Math.max(0, passRate(s) - 0.2)); }
+export function realShare(s: State): number { return Math.max(0, runShare(s) - leakShare(s) - Math.max(0, passRate(s) - HONEST.missed)); }
 /** What the leak takes off honesty now (EVALS): `rec` × the mean leak of the built rooms' held-out sets, each set
  *  counted once on the scorecard, whatever its room's size. */
 /** What a fresh set for room k would take off scoreLeak(), in honesty points (EVALS.rec × its leak ÷ the sets): the evals

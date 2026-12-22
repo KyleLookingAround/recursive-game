@@ -10,15 +10,16 @@ type Beat = { id: string; hint?: string; note?: string };
 type Hud = { money: boolean; track: boolean; resbar: boolean; fake: boolean; crunch: boolean; ground: boolean; gauges: Record<string, boolean> };
 const RULES=logic as unknown as { takeToast?: (s: unknown) => string | null; BEATS?: Beat[]; hudShown?: (s: unknown) => Hud; shortages?: (s: unknown, G: Derived, names?: string[]) => { kind: string; msg: string; every?: number }[] };
 const hinted: Record<string, boolean>={};
-import { openBench, renderBench } from './bench.ts';
+import { openBench, renderBench, round } from './bench.ts';
 import { openSub } from './graduation.ts';
 import { isBuilt, roomName, siteCost, siteId, siteK, opensIn, siteWait } from './layout.ts';
 import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast } from './modals.ts';
 import { note } from './notes.ts';
 import { faintDot } from './dots.ts';
-import { deskPile, syncPeople } from './people.ts';
+import { syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
 import { $, s, ui } from './state.ts';
+import { clock, roundIn, roundReady, roundsOn, times } from '../sim/rounds.ts';
 import { TK } from './tasks/index.ts';
 import type { TaskDef } from './tasks/util.ts';
 /* ============ sheets ============ */
@@ -261,7 +262,7 @@ export function updTrack(G: Derived){const reached=[true,s.firstAuto!=null,G.loo
   $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
-  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
+  $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost);else delete $('T').dataset.x;$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake,crunch:!!s.rv.crunch,ground:!!s.rv.ground};
   vis($('compBox'),H.money);vis($('chipFake'),H.fake);vis($('chipH'),H.fake);vis($('chipR'),H.ground);vis($('crunch'),H.crunch);
   vis($('capL'),!H.ground); // with three chips there is room for the rate only
@@ -270,8 +271,9 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   updGauges(G);
   $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
   const cb=$<HTMLButtonElement>('crunch');cb.disabled=!G.crunchReady;const rec=G.crunchLeft<=0&&s.crunch<=0;cb.textContent=s.crunch>0?'Crunching… '+Math.ceil(s.crunch)+'s':s.crunchCd>0?'Crunch in '+Math.ceil(s.crunchCd)+'s':rec?'Crunch · record':'Crunch';cb.classList.toggle('rec',rec); // past the honest limit the label says so, before the next press (R4.1)
-  const rv=$('revBtn');vis(rv,!ui.open&&s.rounds>=3);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
-  $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'audit the Machine: +grounding':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
+  const rv=$('revBtn');vis(rv,!ui.open&&s.rounds>=3);const on=roundsOn(s),ready=roundReady(s),r=round;rv.classList.toggle('ready',ready);rv.textContent=!on?'grading bench':ready?'round ready':'round in '+clock(roundIn(s));
+  $('bhint').textContent=!on||r?.free?'real or hack?':r?.wait?'between rounds':r?.practice?'practice · '+(ready?'a round is ready':'next round in '+clock(roundIn(s))):s.machine?'audit the Machine: +grounding':'a round: right calls speed the lab';
+  if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>20){s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster until the next.');}
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, calm, past the wait after the last one, able to pay) and read its row's state.

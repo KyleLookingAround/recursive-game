@@ -69,7 +69,7 @@ const training = lit(...TRAINING_ROOMS), other = lit(...OTHER_ROOMS), room = eit
 const gte = opt(num); // a trigger with no comparison is true once the thing has happened
 const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   start: {}, roundsGraded: { gte }, benchRounds: { gte }, handGraded: { gte },
-  benchCatch: { gte, room: opt(training), roundsGte: opt(int) }, catchStreak: { gte }, money: { gte },
+  benchCatch: { gte, room: opt(training), roundsGte: opt(int) }, money: { gte },
   hired: { staff: req(lit('res', 'graders', 'engineers', 'curators', 'experts')), gte },
   roomBuilt: { room: req(other) }, trainingRoomBuilt: { room: req(training) }, trainingRooms: { gte },
   roomsAtTier: { tier: req(lit(1, 2, 3)), gte }, roomLevel: { room: req(room), gte }, roomLoop: { room: req(training), gte }, roomGraduated: { room: opt(training) },

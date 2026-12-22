@@ -45,7 +45,6 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `benchRounds` | `gte` | bench rounds at the current depth | |
 | `handGraded` | `gte` | runs graded by hand, all time | `s.graded` |
 | `benchCatch` | `gte`, `room`, `roundsGte` | cheats caught on the bench (in `room`, if given; after `roundsGte` rounds, if given) | caught in `submit()`, `s.rounds>6` |
-| `catchStreak` | `gte` | cheats caught in a row without a miss | |
 | `money` | `gte` | money (shipped as `s.c`) | `s.c>=40` |
 | `hired` | `staff`, `gte` | staff of a kind hired (`res`, `graders`, `engineers`, `curators`, `experts`) | buy `res`, `graders` |
 | `roomBuilt` | `room` | a non-training room is built (`servers`, `power`, `break`, `data`, `cooling`, `hall`, `lounge`, `evals`, `redteam`, `interp`) | `e.type==='room'` |

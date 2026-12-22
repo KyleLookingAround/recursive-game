@@ -63,11 +63,15 @@ export const evenPay = (share: number, pay: { catch: number; pass: number }) => 
 /** The first act whose rooms draw cheats by cards seen. */
 export const SEEN_ACT = 3;
 /** tier: the cards seen at which tiers 1 and 2 start; within: every tier's cheats have come up by this many cards (the
- *  founder's "about 15"); fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
+ *  founder's "about 15"); deal: see metAlready(); fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
  *  shown fewer than `fresh` cards (an even draw is 1); loop: and again for its first `loop` cards once it improves itself,
  *  so its loop's own cheat comes up before the Machine too; own: the first cards of a looping Games room are all its own
  *  kind of run (self-play), honest or not (games.ts). */
-export const CARDS = { tier: [3, 6], within: 15, fresh: 25, weight: 6, loop: 15, own: 6 };
+export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12 };
+/** Whether a cheat of room k is one to deal again: the player has met it, and the room is still in its first cards (or its
+ *  first ones since it improves itself). The bench deals up to CARDS.deal times for one not met yet: it shows a tenth of
+ *  the cards it did before it brought rounds (rounds.ts), so each new cheat has to come by plan, not by luck. */
+export const metAlready = (s: State, k: number, kind: string) => benchWeight(s, k) > 1 && !!s.met?.[k]?.includes(kind);
 /** Whether room k's cheats follow the cards seen in it. */
 export const bySeen = (k: number) => roomAct(k) >= SEEN_ACT;
 /** The cards the bench has shown from room k. */

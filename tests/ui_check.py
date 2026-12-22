@@ -98,13 +98,13 @@ TAPS = r"""(ids) => {
 }"""
 
 BOXES = r"""() => { const o = {};
-  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#chipR', '#crunch', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
+  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#chipR', '#crunch', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#bclose', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
   for (const s of sel) document.querySelectorAll(s).forEach((e, i) => { if (e.closest('.hid') || !e.getClientRects().length) return;
     const r = e.getBoundingClientRect(); o[s + ':' + i] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); });
   return o; }"""
 
 HEADER = r"""() => { const b = document.getElementById('bench'); if (b.classList.contains('hid')) return null;
-  const t = document.querySelector('.bt').getBoundingClientRect(), s = document.getElementById('streak').getBoundingClientRect();
+  const t = document.querySelector('.bt').getBoundingClientRect(), s = document.getElementById('bclose').getBoundingClientRect();
   return s.left - t.right; }"""
 
 HUD = ['.top', '#resbar', '#track', '#log', '.lab', '#bench']  # .lab holds Crunch and the bank
