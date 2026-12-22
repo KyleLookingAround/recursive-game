@@ -38,8 +38,9 @@ const frame = () => new Promise(r => raf(r));
 const work = { pics: 0, px: 0, shapes: 0, made: 0, madePx: 0 }; let undo = [];
 function count(on) { for (const u of undo) u(); undo = []; if (!on) return; const P = CanvasRenderingContext2D.prototype, C = HTMLCanvasElement.prototype;
   const wrap = (o, n, f) => { const d = Object.getOwnPropertyDescriptor(o, n); Object.defineProperty(o, n, f(d)); undo.push(() => Object.defineProperty(o, n, d)); };
-  wrap(P, 'drawImage', d => ({ ...d, value: function (...a) { const m = this.getTransform(), k = Math.abs(m.a * m.d - m.b * m.c), el = a[0], w = a.length > 5 ? a[7] : a.length > 3 ? a[3] : el.width || el.naturalWidth || 0, h = a.length > 5 ? a[8] : a.length > 3 ? a[4] : el.height || el.naturalHeight || 0;
-    work.pics++; work.px += Math.min(Math.abs(w * h) * k, this.canvas.width * this.canvas.height); return d.value.apply(this, a); } }));
+  wrap(P, 'drawImage', d => ({ ...d, value: function (...a) { const m = this.getTransform(), el = a[0], far = a.length > 5, x = far ? a[5] : a[1], y = far ? a[6] : a[2], w = far ? a[7] : a.length > 3 ? a[3] : el.width || el.naturalWidth || 0, h = far ? a[8] : a.length > 3 ? a[4] : el.height || el.naturalHeight || 0;
+    const X = [m.e + x * m.a, m.e + (x + w) * m.a], Y = [m.f + y * m.d, m.f + (y + h) * m.d], on = (v, most) => Math.max(0, Math.min(most, Math.max(...v)) - Math.max(0, Math.min(...v))); // the part that lands on the canvas: the rest is never painted
+    work.pics++; work.px += on(X, this.canvas.width) * on(Y, this.canvas.height); return d.value.apply(this, a); } }));
   for (const n of ['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'clearRect']) wrap(P, n, d => ({ ...d, value: function (...a) { work.shapes++; return d.value.apply(this, a); } }));
   wrap(C, 'width', d => ({ ...d, set(v) { work.made++; work.madePx += v * this.height; d.set.call(this, v); } })); }
 
@@ -90,7 +91,7 @@ def make(out, mins):
 
 
 async def run(out, shot):
-    sys.path[:0] = [os.path.join(HERE, 'tests')]; import golden
+    sys.path[:0] = [os.path.join(HERE, 'tools'), os.path.join(HERE, 'tests')]; import golden
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
