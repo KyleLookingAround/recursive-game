@@ -1,6 +1,6 @@
 # The whisper
 
-Status: proposal from the Ideas stream, 20 Dec 2026, from the owner's direction. Nothing here is built.
+Status: proposal from the Ideas stream, 20 Dec 2026, from the owner's direction (approved 20 Dec). In the game so far: the first release's notes-log lines (`w.hand100`, `w.agents`, `w.leak`; `src/sim/whispers.ts`). Every other place waits for its slot.
 
 ## Thesis
 

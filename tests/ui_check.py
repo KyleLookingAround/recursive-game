@@ -1880,7 +1880,8 @@ NOTES_LOG = r"""() => { const sh = document.getElementById('sheet'), x = documen
 async def notes_log(browser, saves):
     """The notes log (founder review 2026-12-22-0410, brief W1): opened from the menu, every note so far, newest first
     under its lab day, text of 15 px or more, header and close button in view while it scrolls to its last note; a note that
-    arrives while it is open moves nothing; it is the same after a reload; a save with no log, or a bad one, opens cleanly."""
+    arrives while it is open moves nothing; it is the same after a reload; a save with no log, or a bad one, opens cleanly.
+    Its quiet lines come one at a time, look like every other note and show nowhere else."""
     out = []
     text = {n['id']: n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']}
     kept = [k for k in text if k.startswith(('build', 'loop')) or k in ('start', 'firstHack', 'money', 'hire', 'grader', 'servers')][:24]
@@ -1939,6 +1940,28 @@ async def notes_log(browser, saves):
         g = await open_log(p)
         if not g['notes'] or any(not t or 'undefined' in t for t in g['notes']): out.append(f"notes log: a save with {what} reads {g['notes'][:3]}")
         await p.ctx.close()
+    # the quiet lines (docs/ideas/WHISPER.md): filed in the log like any other note, and nowhere else on the page
+    quiet = [w['text'] for w in json.load(open(os.path.join(HERE, 'content', 'whispers.json')))['whispers'] if w['place'] == 'log']
+    o = json.loads(saves[90]); o['s']['graded'] = max(o['s']['graded'], 100)
+    p = await open_page(browser, None, json.dumps(o), False)
+    seen = "()=>({line:document.getElementById('log').textContent,toast:document.getElementById('toast').textContent,page:document.getElementById('app').innerText,filed:__g().ui.notes.filter(n=>n.k.startsWith('w.')).length})"
+    r = await p.ev(seen)
+    if r['filed'] != 1: out.append(f"quiet: {r['filed']} lines filed when the save opened, not one")
+    for i in range(3):
+        if i: await p.ev("()=>{const s=__g().s;s.t+=3600;s.leak.fill(1);for(const x of s.st)if(x.built)x.auto=Math.max(1,x.auto)}")  # an hour on, everything due
+        boxes = None
+        for _ in range(8):
+            await p.step(12); r = await p.ev(seen)
+            for q in quiet:  # typed out a letter at a time, so its first words count too
+                if any(q[:16] in r[k] for k in ('line', 'toast', 'page')): out.append(f'quiet: "{q[:30]}" shows outside the log')
+            now = {k: v for k, v in (await p.ev(BOXES)).items() if not k.startswith('#sheet')}
+            if boxes: out += [f'quiet: {m}' for m in diff(boxes, now)]
+            boxes = now
+        g = await open_log(p)
+        if len([n for n in g['notes'] if n in quiet]) != i + 1: out.append(f"quiet: {[n[:20] for n in g['notes'] if n in quiet]} in the log after {i} more hours")
+        if len(g['looks']) != 1: out.append(f"quiet: the log's notes do not all look the same: {g['looks']}")
+        await p.ev("()=>closeSheet()")
+    await p.ctx.close()
     print('ui notes log ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 

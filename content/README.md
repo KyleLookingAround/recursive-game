@@ -169,6 +169,8 @@ Each entry in `whispers`:
 | `countsTowardRate` | `false` for whispers outside the hourly rate (credits rows, the intro's drift) |
 | `replaces` | a note id this whisper stands in for |
 
+**In the game:** only `log` lines, through `src/sim/whispers.ts`: `dueQuiet()` gives the line to file, if any, and the page adds it to the notes log (the save's `ui.notes`) and shows it nowhere else. A due line waits until its gap has passed; of two due at once the first in the file goes first. It draws nothing from the seed. The gap counts game minutes, so fast-forward shortens it on the clock. A log line that needs `fill` cannot ship yet: the tests refuse it. `node tools/balance/quiet.ts [profile] [--seed N]` prints the minute each one comes.
+
 `reserve` holds threads not yet spent: `id`, `earliest` release, `thread`, `place`, `draft`, and `held` (why it waits) or `basis`. Move an entry into `whispers` (same id) when a release spends it, and record the release in `since`.
 
 ## milestones.json
