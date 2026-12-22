@@ -174,7 +174,8 @@ export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9
 let marks=0;
 {const W=window as unknown as Record<string, unknown>;if(W.__test)W.__tiredMarks=()=>{const n=marks;marks=0;return n;};} // tests: tired marks drawn since the last call
 function tiredMark(c: Ctx,X: number,Y: number){marks++;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,Y-5,10,9,3);c.fill();c.strokeStyle=OR2;c.lineWidth=1.1;c.beginPath();c.moveTo(X-2.2,Y-2.4);c.lineTo(X+2.2,Y-2.4);c.lineTo(X-2.2,Y+1.9);c.lineTo(X+2.2,Y+1.9);c.stroke();}
-export function drawPerson(c: Ctx,p: Person){const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
+export let spriteFolk: ((c: Ctx,p: Person)=>void)|null=null;export function setSpriteFolk(f: typeof spriteFolk){spriteFolk=f;} // look study: people from the atlas in the real game, to time them
+export function drawPerson(c: Ctx,p: Person){if(spriteFolk)return spriteFolk(c,p);const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(X,Y+4,4,1.6,0,0,7);c.fill();
   c.fillStyle=SHIRT[p.role];rr(c,X-3.3,Y-3+b,6.6,6.5,2.5);c.fill();
   c.fillStyle=p.skin;c.beginPath();c.arc(X,Y-5.2+b,2.7,0,7);c.fill();
