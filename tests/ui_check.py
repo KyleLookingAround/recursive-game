@@ -1728,6 +1728,12 @@ async def evals_office(browser, saves):
     keep = await p.ev("()=>__g().s.keep")
     if k not in keep or o in keep or await p.ev("()=>__g().s.picks||0") != picks0 + 1: out.append(f'evals office: room {k} did not take room {o}\'s place ({keep})')
     if await p.ev("()=>__g().s.fresh") != k: out.append(f'evals office: the set just given a place is not written next ({await p.ev("()=>__g().s.fresh")}, want {k})')
+    # a kept set that is still leaked does not call itself fresh, and scrolled to the last row the asking line covers what is under it
+    q = await p.ev("()=>{const s=__g().s,q=s.keep.find(x=>x!==s.fresh);s.leak[q]=.9;return q}"); await p.step(20)
+    if 'fresh' in await p.ev(f"()=>document.getElementById('kc_{q}').textContent"): out.append('evals office: a kept set 90% leaked says it is fresh')
+    if not await p.ev("()=>{const b=document.getElementById('sheet'),q=b.scrollTop;b.scrollTop=9999;const r=document.getElementById('eS').getBoundingClientRect(),v=b.getBoundingClientRect();"
+                      "const ok=[18,r.width/2,r.width-18].every(x=>[2,r.height-2].every(y=>document.elementFromPoint(r.left+x,r.top+y)?.id==='eS'))&&r.top<=v.top+2;b.scrollTop=q;return ok}"):
+        out.append('evals office: rows show above or through the line that asks which set leaves')
     # the longest room names fit the line that asks
     for q in range(first and len(first) - 1): await tap(q, f'room {q} was picked'); await tap(q, f'room {q} was let go')
     await p.ev("()=>closeSheet()")
@@ -1811,6 +1817,10 @@ async def evals_office(browser, saves):
         if await p.ev("()=>__edge()") == 'evals': out.append('evals office: the leak badge came back after it was followed')
         await p.ev(f"()=>{{const s=__g().s;s.grad[{b}]=0;__gradReady({b});s.leak[{b}]=0.9}}"); await p.step(120)
         if await p.ev("()=>__edge()") != 'evals': out.append('evals office: no leak badge when a second room was held back')
+    # a leaked room whose loop isn't deep enough yet offers no place on its graduation row: the leak is not what blocks it
+    await p.ev(f"()=>{{const s=__g().s,x=s.st[{b}];window.__T=[x.T,x.P];x.T=x.T.mul(0).add(1e9);x.P=x.T;s.leak[{b}]=0.9;openRoom('s{b}')}}"); await p.step(20)
+    if 'keep it' in await p.ev("()=>document.getElementById('gBtn').textContent") or not await p.ev("()=>document.getElementById('gBtn').disabled"): out.append('evals office: a room not ready to graduate offers a place in the office on its graduation row')
+    await p.ev(f"()=>{{const x=__g().s.st[{b}];[x.T,x.P]=window.__T;closeSheet()}}")
     # the graduation row of a held-back room opens the office with that room picked
     await p.ev(f"()=>openRoom('s{a}')"); await p.step(20); await p.ev("()=>document.getElementById('gBtn').click()"); await p.step(20)
     if (await p.ev("()=>__sheetOf()") or {}).get('id') != 'evals' or 'Which one leaves?' not in await p.ev("()=>document.getElementById('eS')?.textContent||''"): out.append('evals office: the graduation row of a leaked room does not open the office with its set picked')

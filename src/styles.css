@@ -110,7 +110,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"
    coming or going never wraps it; the text and the price share the line below, whose height is fixed */
 /* the line above the rows: one line whatever it says; it asks in orange while a set is picked */
-.keepLine{height:24px;line-height:24px;overflow:hidden;white-space:nowrap;position:sticky;top:0;z-index:1;margin-top:8px;background:var(--card)}.keepLine.ask{color:var(--or2)}.evs .up.pick{border-color:var(--or);background:var(--card2)}
+.sec.keepLine{height:24px;line-height:24px;overflow:hidden;white-space:nowrap;position:sticky;top:-18px;z-index:1;margin:2px -16px 0;padding:10px 18px 4px;box-sizing:content-box;background:var(--card)}.keepLine.ask{color:var(--or2)}.evs .up.pick{border-color:var(--or);background:var(--card2)}
 .evs .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}.evs .up .l{display:contents}
 .evs .up .t{grid-column:1/-1;white-space:nowrap}.evs .up .ds{grid-column:1;min-height:calc(3em*1.35)}.evs .up .c{grid-column:2;grid-row:2;min-width:7.5em;text-align:right}
 .up .c{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:10.5px}

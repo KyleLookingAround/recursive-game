@@ -79,8 +79,9 @@ export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[
 export function gradRow(){return '<div class="sec">Graduation</div><button class="up grad" id="gBtn"><div class="l"><div class="t" id="gT"></div><div class="ds" id="gD"></div></div><div class="c" id="gC"></div></button>';}
 function updGrad(k: number,G: Derived){const b=$<HTMLButtonElement>('gBtn');if(!b)return;const g=graduation(s,G)[k];if(!g)return;
   const tt=g.done?'Graduated: '+g.what:g.queued?'Graduating next: '+g.what:'Graduate: '+g.what,cap=(x: string)=>x.charAt(0).toUpperCase()+x.slice(1)+'.',dd=g.done?(k===GRAD_K.sublab?'A small lab now runs inside this room, on the left of its screen. Tap to look inside.':'Now '+g.where+'.'):cap(g.ready?g.gives:g.why);
-  // a leaked set blocks it (founder review of 21 Dec, 20:00, call 3): the row leads to the office, with this set picked
-  const fr=g.leak&&!!s.rooms.evals,frOk=fr&&!kept(s,k)&&!ordered(s,k);
+  // when a leaked set is all that blocks it (founder review of 21 Dec, 20:00, call 3; brief T), the row leads to the office with
+  // this set picked. A room whose loop isn't deep enough yet offers nothing: a place given now would be given for nothing
+  const fr=g.leakOnly&&!!s.rooms.evals,frOk=fr&&!kept(s,k)&&!ordered(s,k);
   // graduated, the row is a note, not a buy row (round 8): no frame, no price column; Mazes' opens its sub-lab (›)
   const cc=g.done?(k===GRAD_K.sublab?'<span class="go">›</span>':''):g.queued?'<small>ordered</small>paid':fr?'<small>fresh set</small>'+(frOk?'keep it ›':'on its way'):g.ready&&!g.can?'<small>needs</small>$'+fmt(g.cost):(g.later?'<small>after the last</small>':'')+'$'+fmt(g.cost);
   if($('gT').textContent!==tt)$('gT').textContent=tt;if($('gD').textContent!==dd)$('gD').textContent=dd;if($('gC').innerHTML!==cc)$('gC').innerHTML=cc;
@@ -135,13 +136,13 @@ function updEvals(G: Derived){const pct=(v: number)=>Math.round(v*100)+'%',ks=bu
   for(const k of ks){const el=$<HTMLButtonElement>('kp_'+k);if(!el)continue;const lk=s.leak[k]||0,kp=kept(s,k),cw=(s.carry||[]).find(c=>c.k===k),wr=s.fresh===k,swap=picking>=0&&k!==picking&&kept(s,picking)!==kp;
     const tt=TK[k].name+' · '+pct(lk)+' leaked',dd=wr?'Being written and checked, then a grader carries it over.':cw?'On its way over the road: clears when it arrives.':setWorth(s,k,gr[k]);
     const cc=k===picking?(kp?'<small>leaves</small>tap to stop':'<small>goes in</small>tap to stop'):swap?(kp?'<small>kept</small>take out':'<small>leaking</small>put in')
-      :wr?'<small>writing</small>'+Math.ceil(s.freshT)+' s':cw?'<small>on its way</small>'+Math.ceil(cw.t)+' s':kp?(lk>EVALS.at&&s.c.lt(pr)?'<small class="why">needs</small>$'+fmt(pr):'<small>fresh</small>kept ✓'):'<small>not kept</small>keep it';
+      :wr?'<small>writing</small>'+Math.ceil(s.freshT)+' s':cw?'<small>on its way</small>'+Math.ceil(cw.t)+' s':kp?(lk>EVALS.at&&s.c.lt(pr)?'<small class="why">needs</small>$'+fmt(pr):(lk>EVALS.at?'<small>its turn next</small>kept ✓':'<small>fresh</small>kept ✓')):'<small>not kept</small>keep it';
     if($('kt_'+k).textContent!==tt)$('kt_'+k).textContent=tt;if($('kd_'+k).textContent!==dd)$('kd_'+k).textContent=dd;if($('kc_'+k).innerHTML!==cc)$('kc_'+k).innerHTML=cc;
     el.classList.toggle('ok',picking<0?kp:swap);el.classList.toggle('pick',k===picking);}}
 $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;const id=b.id;
   if(b.dataset.keep){tapSet(+b.dataset.keep);return;}
   if(b.dataset.u){const [uid,ks]=b.dataset.u.split('@'),k=ks!=null?+ks:undefined;if(buy(s,uid,k)){buzz(10);if(uid==='res')note('hire');if(uid==='graders')note('grader');syncPeople();sheet!.type==='st'?updSheet(derive(s)):openRoom(sheet!.id!);}return;}
-  if(id==='gBtn'&&sheet&&sheet.type==='st'){const k=sheet.k!;if(s.grad&&s.grad[k]){if(k===GRAD_K.sublab){closeSheet();openSub();}}else if(graduation(s)[k]?.leak){if(s.rooms.evals&&!kept(s,k)&&!ordered(s,k)){buzz(10);openKeep(k);}}else if(graduate(s,k)){buzz([30,40,60]);closeSheet();}return;}
+  if(id==='gBtn'&&sheet&&sheet.type==='st'){const k=sheet.k!;if(s.grad&&s.grad[k]){if(k===GRAD_K.sublab){closeSheet();openSub();}}else if(graduation(s)[k]?.leakOnly){if(s.rooms.evals&&!kept(s,k)&&!ordered(s,k)){buzz(10);openKeep(k);}}else if(graduate(s,k)){buzz([30,40,60]);closeSheet();}return;}
   if(id==='aBtn'&&sheet&&sheet.type==='st'){if(doAuto(s,sheet.k!)){buzz([20,30,40]);mon[sheet.k!].flash=1.5;openStation(sheet.k!);}}
   else if(id==='siteBtn'&&sheet&&sheet.type==='site'){const r=sheet.id!;const ok=siteK(r)>=0?build(s,siteK(r)):buildRoom(s,r);if(ok){buzz([20,30,40]);closeSheet();}}
   else if(id==='mBtn'){if(buildMachine(s)){buzz([30,40,60]);closeSheet();}}
