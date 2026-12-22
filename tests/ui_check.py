@@ -2567,8 +2567,8 @@ DOTS = r"""() => { const g = __g(), c = g.cam, lab = document.getElementById('la
     return { id: o.id, bright: o.bright, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
       rgb: at(0), edge: at(-o.r * c.s + .65) }; }) }; }"""
 SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.contains('done') && /keep it/.test(b.textContent);  // a leaked set's way to the evals office buys nothing
-  for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);
-    if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn,#gBtn')].some(b => !b.disabled && !b.classList.contains('done') && !free(b))) out.push(v.id); closeSheet(); }
+  for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);  // a row that says it adds nothing earns no dot
+    if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn,#gBtn')].some(b => !b.disabled && !/adds nothing|changes almost nothing/.test(b.textContent) && !b.classList.contains('done') && !free(b))) out.push(v.id); closeSheet(); }
   return out; }"""
 
 

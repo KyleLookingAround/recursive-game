@@ -15,6 +15,7 @@ import { openSub } from './graduation.ts';
 import { isBuilt, roomName, siteCost, siteId, siteK, opensIn, siteWait } from './layout.ts';
 import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast } from './modals.ts';
 import { note } from './notes.ts';
+import { faintDot } from './dots.ts';
 import { deskPile, syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
 import { $, s, ui } from './state.ts';
@@ -184,6 +185,8 @@ export function updReveals(G: Derived){
   // each automation step is said once, when a room can first take it: its bar is full and the button can be pressed for its price
   AUTO_SEEN.forEach((key,a)=>{if(s.rv[key])return;const x=built(s).find(x=>x.auto===a&&autoOpen(s,x));if(!x&&!built(s).some(x=>x.auto>a))return;
     s.rv[key]=true;if(!rvQuiet&&x&&!built(s).some(x=>x.auto>a))hint(AUTO_SAY[a](TK[x.k].name));});
+  // the dots' two strengths, once, when the first outline shows (a new player never worked it out)
+  if(!s.rv.dotSeen&&faintDot()){s.rv.dotSeen=true;if(!rvQuiet)hint('A solid dot: something worth buying in that room. An outline: only small change.');}
   built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
   rvQuiet=false;}
 export function vis(el: HTMLElement,on: boolean){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}

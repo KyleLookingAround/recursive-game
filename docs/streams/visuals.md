@@ -812,7 +812,7 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
 
 - **Disabled buttons say why** (principle 4). `autoLabel` and `siteLabel` (`panels.ts`) give the price only when a
   press takes it; otherwise the reason in the button's own words: "Needs …", "Not yet · opens soon" (a beat the
-  pacing holds, `AUTO_BEAT`/`ROOM_BEAT`), "Being built" while `buildFx` runs, then "Built". Upgrade and refresh rows
+  pacing holds, `ROOM_BEAT`), "Being built" while `buildFx` runs, then "Built". Upgrade and refresh rows
   short of money carry a `<small class="why">needs</small>` above the price, in the cell that was there.
 - **The reveal** (`bench.ts`): the stamp and the truth plate share the card's header strip (`HEAD`), beside each
   other on the side that stays on screen as the card settles; the header words fade out as the stamp fades in. The

@@ -35,6 +35,8 @@ export function stepDots(st: State, ids: string[], now: number, ask: () => (id: 
     else if (now - next.get(id)!.at >= DOT_HOLD) { on.set(id, want); next.delete(id); }
   }
 }
+/** Whether any room shows the outline (panels.ts says once what it means). */
+export const faintDot = (): boolean => [...on.values()].includes('some');
 export const dotOf = (id: string): Sells => on.get(id) || '';
 
 /** The point of room `id` its dot is centred on, in the lab's px: on the wall at its top right corner, the quietest one
