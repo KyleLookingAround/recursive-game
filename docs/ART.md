@@ -111,7 +111,8 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 | Training block | Arithmetic, Block towers, Circuits, Protein folding, Drawing, GPU kernels |
 | West wing | Code repair, Abstraction; ground kept for the red team and interpretability |
 | Games wing | Games; ground kept for Translation and Lab science |
-| Robot factory | ground kept: wide, by the freight line, on one path with Robot hand |
+| Robot factory | ground kept: wide, by the freight line, on one path with Robot hand; a goods yard between it and the railway |
+| Hedge maze, glasshouse | ground kept: over the west path from the training block; west of the cooling plant (`GROUNDS` has to reach further west when it is built) |
 | Their own function | power, cooling, library (data), lounge, evals (over the road) |
 
 **Rules.**

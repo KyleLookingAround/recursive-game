@@ -40,7 +40,7 @@ const HOME = Object.fromEntries([...(read('src/ui/layout.ts').match(/HOME=\{([^}
 test('nothing is ever built on the lawn beside the Machine hall', () => {
   const lawn = { x: 10.4, y: 11.9, w: 10.6, h: 8.6 }; // the green: in the home view, with the table, the pond and the cart on it
   assert.ok(lawn.x >= HOME.x0 && lawn.x + lawn.w <= HOME.x1 && lawn.y >= HOME.y0 && lawn.y + lawn.h <= HOME.y1, 'the lawn is in the home view');
-  for (const { id, p } of PLOTS) assert.ok(p.x + p.w <= lawn.x || p.x >= lawn.x + lawn.w || p.y + p.h <= lawn.y || p.y >= lawn.y + lawn.h, id + ' stands on the lawn');
+  for (const { id, p } of [...PLOTS, ...Object.entries(RESERVED).map(([id, p]) => ({ id, p }))]) assert.ok(p.x + p.w <= lawn.x || p.x >= lawn.x + lawn.w || p.y + p.h <= lawn.y || p.y >= lawn.y + lawn.h, id + ' stands on the lawn');
 });
 test('a room is wholly in the home view, walls and all, or wholly out of it', () => {
   let home = 0; for (const { id, p } of PLOTS) { const m = .55, over = p.x < HOME.x1 && p.x + p.w > HOME.x0 && p.y < HOME.y1 && p.y + p.h > HOME.y0; if (!over) continue; home++;
