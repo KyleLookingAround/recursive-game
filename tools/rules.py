@@ -11,10 +11,12 @@
    *.html). Add a token to the block and use var(--name) in CSS or COL.name in code.
 5. No CommonJS (`require(`, `module.exports`) in any .js or .ts file: package.json says "type": "module", so Node
    would fail on it. Use import/export (or name a file .cjs if it truly must be CommonJS).
+6. No merge left half done: no conflict markers in any text file of the game, its tests, tools, content or docs.
+   (22 Dec 2026: one was committed in docs/ideas/, where no other check reads.)
 
 Usage:  python3 tools/rules.py
 
-Covers: src/**, and every .js and .ts file in the repo (rule 5)
+Covers: src/**, every .js and .ts file in the repo (rule 5), and every text file named in TEXT (rule 6)
 """
 import glob, os, re, sys
 
@@ -130,12 +132,30 @@ def check_modules():
                 problems.append(f'{path}:{ln}: CommonJS; the repo is ES modules, so use import/export')
 
 
+TEXT = files('*.md', '*.py', '*.json', 'src/**/*.*', 'content/**/*.*', 'docs/**/*.md', 'docs/**/*.html', 'docs/**/*.json', 'tests/*.*', 'tests/saves/*', 'tools/**/*.*', '.github/**/*.yml')
+MARK = re.compile(r'^(<{7} |>{7} |\|{7} )', re.M)  # a lone ======= can be a heading's underline, so it isn't counted
+
+
+def check_merges():
+    for path in TEXT:
+        full = os.path.join(HERE, path)
+        if not os.path.isfile(full):
+            continue
+        try:
+            text = open(full, encoding='utf-8').read()
+        except UnicodeDecodeError:
+            continue  # an image or another binary
+        for m in MARK.finditer(text):
+            problems.append(f"{path}:{text.count(chr(10), 0, m.start()) + 1}: a merge conflict marker; finish the merge")
+
+
 def main():
     check_dom()
     check_imports()
     check_random()
     check_colours()
     check_modules()
+    check_merges()
     if problems:
         print('rules: FAIL')
         for p in problems:
