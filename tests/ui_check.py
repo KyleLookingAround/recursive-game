@@ -489,17 +489,20 @@ async def camera(browser, saves):
         problems += await lab_in_view(p, f'{where}, after the look')
         await p.ctx.close()
     # the same plot when it opens because the lab has run out of data (the quicker opening's 12 minute lab), bench open: the
-    # camera brings it into view and keeps it there while the shortage lasts; once the archive is built it goes home
+    # camera shows it once, goes home, and while the shortage lasts a tap on its gauge brings it into view (the archive
+    # stands across the campus: a view that is always a bit off is worse than one tap); once it is built the camera goes home
     p = await open_page(browser, None, calm(saves[12]), True)
-    await p.ev("()=>{const s=__g().s;s.data=0;s.c=s.c.mul(0).add(5000)}"); await p.step(240)
+    await p.ev("()=>{const s=__g().s;s.data=0;s.c=s.c.mul(0).add(5000)}"); await p.step(200)
     if not await p.ev("()=>visibleRooms().some(v=>v.id==='data'&&v.site)"): problems.append('out of data: the archive\'s plot did not open (the check needs it)')
-    for sec in (4, 12, 24):
-        room, vis = await p.ev(ROOMRECT, PLOTS['data']), await p.ev(VISIBLE)
-        look = await p.ev("()=>__look()")
-        if look in (None, 'data') and not inside(room, vis):
-            problems.append(f'out of data, {sec} s on: the archive plot {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}')
-        elif look not in (None, 'data') and sec == 24: problems.append(f'out of data: the camera is still on {look} after 24 s')
-        await p.step(60 * (8 if sec == 4 else 12))
+    shown = False
+    for _ in range(20):
+        await p.step(60); shown = shown or await whole_in_view(p, 'data')
+    if not shown: problems.append('out of data: the archive\'s plot was never shown')
+    if await p.ev("()=>__look()"): problems.append(f'out of data: the camera is still on {await p.ev("()=>__look()")} after 24 s')
+    problems += await lab_in_view(p, 'out of data, after the look')
+    x, y = await p.ev("()=>{const r=document.getElementById('rD').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+    await p.page.touchscreen.tap(x, y); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(120)
+    if not await whole_in_view(p, 'data'): problems.append('out of data: a tap on the data gauge does not bring the archive\'s plot into view')
     await p.ev("()=>{const s=__g().s;s.data=1e5;s.licenses=5;openSite('data');document.getElementById('siteBtn').click()}"); await p.step(900)
     problems += await lab_in_view(p, 'after the archive is built')
     await p.ctx.close()
@@ -2134,6 +2137,7 @@ async def evals_office(browser, saves):
     await p.ctx.close()
     # before it is built: the plot across the road gets the badge, and a tap shows it
     o = json.loads(saves[160]); o['s']['rooms'].pop('evals', None); o['s']['c'] = '5e10'
+    o['s']['st'][8]['built'] = True; o['s']['st'][8]['auto'] = 3  # Code repair stands: its plot, off the home view on the campus and newer, would have the badge first
     p = await open_page(browser, None, json.dumps(o), False)
     await p.step(300)
     e = await p.ev(EDGE)

@@ -13,7 +13,7 @@ import { drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
 import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
-import { hint, isHint, openRoom, openSite, sheet, shortNow } from './panels.ts';
+import { hint, isHint, openRoom, openSite, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
 import { atWork, onBooks, drawExtras, drawPerson, people, pop } from './people.ts';
 import { CarPark } from './carpark.ts';
@@ -165,7 +165,7 @@ let tapId: string | null=null;
 const toastEl=$('toast');
 toastEl.addEventListener('click',()=>{const id=tapId;if(!id)return;const v=visibleRooms().find(v=>v.id===id);if(!v)return;
   lookNow(id,LOOK*2);focus=id;fitY=null;dropToast();buzz(8);
-  try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(id):openRoom(id);}catch(err){reportErr(err);}});
+  try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(id):openRoom(id);}catch(err){reportErr(err);closeSheet();}});
 /** The home band's top (world px, in [hi, lo]) for a window `ch` world px tall: the highest top that shows the most
    of the lab whole, so it hangs from the top row of its busiest band. Your office and the training rooms count
    double: they are where the player works. With `need` (the rooms a lasting shortage and the frontier are about),
@@ -457,7 +457,7 @@ export function tapAt(cx: number,cy: number){const now=performance.now();if(now-
   {const r=$('lab').getBoundingClientRect();if(subAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,8/cam.s)){lastTap=now;openSub();buzz(8);return;}}
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
   const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
-  try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
+  try{if(v.id==='office'&&!v.site){ui.open=true;renderBench();}else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);closeSheet();toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 /** Measures a pinch from where the first two fingers are now, so it starts, or goes on, with no step. */
 function startPinch(){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
