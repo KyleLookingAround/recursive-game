@@ -68,3 +68,12 @@ test('judging that sinks at five minutes is said aloud (an impatient new player 
   const G = L.derive(s); assert.ok(L.judgedShare(G) < 0.45, 'the check needs a lab that judges little');
   const h = L.shortages(s, G).find(h => h.kind === 'judge'); assert.ok(h && /Hire/.test(h.msg), h?.msg);
 });
+
+test('the second room comes with the first automation: a card that is not a maze by six minutes, and no hole after it (seeds 1 to 3)', () => {
+  for (const seed of SEEDS) {
+    const { bought } = opening(seed), first = bought.find(b => b[1] === 'build')?.[0] ?? Infinity;
+    assert.ok(first <= 355, `seed ${seed}: the second room at ${(first / 60).toFixed(2)} min`);
+    const times = [300, ...bought.map(b => b[0]).filter(t => t > 300 && t < 480), 480];
+    for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] <= 60, `seed ${seed}: nothing worth buying from ${(times[i - 1] / 60).toFixed(1)} to ${(times[i] / 60).toFixed(1)} min`);
+  }
+});

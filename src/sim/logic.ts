@@ -201,7 +201,7 @@ export const RANK = ROOM_DEFS.map((r, k) => roomRank(k));
 /** Each training room's act: its `act`, or the one its place gives it (rooms.ts, roomAct). */
 export const ACT = ROOM_DEFS.map((r, k) => roomAct(k));
 // the cost curve by place (tools/balance/variant.ts patches these lines); a room's place is its RANK
-const csAt = (k: number) => Math.pow(15, k), valAt = (k: number) => Math.pow(5, k), buildAt = (k: number) => k === 0 ? 0 : k === 1 ? 300 : 50 * Math.pow(40, k - 1);
+const csAt = (k: number) => Math.pow(15, k), valAt = (k: number) => Math.pow(5, k), buildAt = (k: number) => k === 0 ? 0 : k === 1 ? 200 : 50 * Math.pow(40, k - 1);
 export const CS = (k: number) => csAt(RANK[k]);
 export const VAL = (k: number) => valAt(RANK[k]);
 /** A training room's price: ×40 a room, or its own `open.cost` (content/rooms.json) when it opens out of turn. */
@@ -666,10 +666,14 @@ export function derive(s: State): Derived {
 /** `urgent`: jumps the queue. `short`: the shortage this beat's gauge and plot answer; while it holds, the beat is
  *  released at once, without waiting out REVEAL_GAP (founder brief O, 21 Dec 20:00: a data-starved player had no data
  *  gauge at 15.6 min, because the power plot had taken the two-minute slot). Marked `rv['short:' + id]`. */
-export interface Beat { id: string; when: (s: State, G: Derived) => boolean; urgent?: (s: State, G: Derived) => boolean; short?: (s: State, G: Derived) => boolean; hint?: string; note?: string; }
+export interface Beat { id: string; own?: (s: State) => boolean; when: (s: State, G: Derived) => boolean; urgent?: (s: State, G: Derived) => boolean; short?: (s: State, G: Derived) => boolean; hint?: string; note?: string; }
 /** The shortages a beat answers (the same conditions shortages() names them by). */
 export const dataShort = (s: State, G: Derived) => G.dataEff < 1 || (G.dNeed > G.dSupply && (s.data || 0) < (G.dNeed - G.dSupply) * 60);
 export const REVEAL_GAP = 120;
+/** `own`: the player's own step opens it, so it comes then, not in its turn: a few seconds after Mazes first runs itself, the
+ *  second training room's plot (a new player met only mazes, about 70 of them, until 7:22). Marked `rv['own:' + id]`; the
+ *  next beat waits its gap from there. */
+export const OWN_AFTER = 20;
 const rv = (s: State, id: string) => !!s.rv[id];
 const autoAt = (s: State, n: number) => s.st.some(x => x.built && (x.auto > n || (x.auto === n && x.T.gte(AUTO[n].T))));
 export const BEATS: Beat[] = [
@@ -677,7 +681,7 @@ export const BEATS: Beat[] = [
   { id: 'money', when: s => s.rounds >= 2 || s.c.gte(40), hint: 'Real progress earns money. Tap the Mazes room to hire a researcher.', note: 'money' },
   { id: 'graders', when: (s, G) => s.graders > 0 || (rv(s, 'money') && G.genTotal > G.J), hint: 'More runs than anyone can check. Hire a grader in the grading office.' }, // and the judged gauge
   { id: 'servers', when: s => s.st[0].T.gte(15) || !!s.rooms.servers, hint: 'A plot for a server room opened. Racks let AI agents train for you.' },
-  { id: 'build1', when: s => s.c.gte(BUILD(1) * 0.3) || researchers(s) >= 3 || s.st[1].built, hint: 'A plot for a second training room opened: Sorting.' },
+  { id: 'build1', own: s => s.firstAuto != null && s.t - s.firstAuto >= OWN_AFTER, when: s => s.c.gte(BUILD(1) * 0.3) || researchers(s) >= 3 || s.st[1].built, hint: 'A plot for a second training room opened: Sorting.' },
   { id: 'res', when: s => staff(s) >= 1 || !!s.rooms.servers }, // the staff gauge
   { id: 'compute', when: s => s.firstAuto != null || (s.bots || 0) > 0 }, // agents use it at once // the compute gauge
   { id: 'fake', when: (s, G) => rv(s, 'money') && G.gap > 0.03 && G.P.gt(5), hint: 'Some cheats fooled your graders. That\'s fake progress.' },
@@ -713,6 +717,7 @@ export function revealStep(s: State, G: Derived) {
   const last = typeof s.rv.last === 'number' && s.rv.last <= s.t ? s.rv.last : -Infinity; // a new universe restarts the clock
   // a shortage opens its gauge and plot now: the player cannot act on what they cannot see
   for (const b of BEATS) if (!s.rv[b.id] && b.short && b.short(s, G)) { s.rv[b.id] = true; s.rv['short:' + b.id] = true; s.rv.last = s.t; ev(s, 'reveal', b.id); return; }
+  for (const b of BEATS) if (!s.rv[b.id] && b.own && b.own(s)) { s.rv[b.id] = true; s.rv['own:' + b.id] = true; s.rv.last = s.t; ev(s, 'reveal', b.id); return; }
   if (s.t - last < REVEAL_GAP - 1e-6) return; // tolerance for the 0.1 s ticks' rounding
   let next: Beat | null = null;
   for (const b of BEATS) { if (s.rv[b.id] || !b.when(s, G)) continue; if (b.urgent && b.urgent(s, G)) { next = b; break; } if (!next) next = b; }

@@ -24,15 +24,15 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | casual | 1 | 220 | 279 | honest |
 | casual | 2 | 220 | 279 | honest |
 | casual | 3 | 220 | 279 | honest |
-| active | 1 | 170 | 225 | honest |
-| active | 2 | 171 | 226 | honest |
-| active | 3 | 169 | 225 | honest |
+| active | 1 | 169 | 224 | honest |
+| active | 2 | 169 | 224 | honest |
+| active | 3 | 169 | 224 | honest |
 | cheater | 1 | 210 | 256 | fooled |
-| cheater | 2 | 210 | 253 | fooled |
+| cheater | 2 | 205 | 252 | fooled |
 | cheater | 3 | 210 | 252 | fooled |
-| careless | 1 | 186 | 244 | fooled |
-| careless | 2 | 183 | 241 | fooled |
-| careless | 3 | 185 | 243 | fooled |
+| careless | 1 | 185 | 243 | fooled |
+| careless | 2 | 182 | 241 | fooled |
+| careless | 3 | 184 | 242 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -52,18 +52,18 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | idle | 1 | 20.0 | 20.0 | 220.0 | 260.0 | 280.0 |
 | idle | 2 | 20.0 | 20.0 | 220.0 | 260.0 | 280.0 |
 | idle | 3 | 20.0 | 20.0 | 220.0 | 260.0 | 280.0 |
-| casual | 1 | 20.0 | 10.0 | 190.0 | 210.0 | 220.0 |
+| casual | 1 | 10.0 | 10.0 | 190.0 | 210.0 | 220.0 |
 | casual | 2 | 10.0 | 10.0 | 190.0 | 210.0 | 220.0 |
 | casual | 3 | 10.0 | 10.0 | 190.0 | 210.0 | 220.0 |
-| active | 1 | 8.5 | 4.5 | 152.5 | 158.0 | 169.5 |
-| active | 2 | 8.5 | 4.5 | 153.5 | 159.0 | 170.5 |
-| active | 3 | 7.5 | 4.5 | 152.0 | 157.5 | 169.0 |
+| active | 1 | 7.5 | 4.5 | 151.5 | 157.0 | 168.5 |
+| active | 2 | 7.5 | 4.5 | 152.0 | 158.0 | 169.0 |
+| active | 3 | 7.0 | 4.5 | 151.5 | 157.5 | 168.5 |
 | cheater | 1 | 10.0 | 5.0 | 190.0 | 205.0 | 210.0 |
-| cheater | 2 | 10.0 | 5.0 | 190.0 | 205.0 | 210.0 |
+| cheater | 2 | 10.0 | 5.0 | 185.0 | 200.0 | 205.0 |
 | cheater | 3 | 10.0 | 5.0 | 190.0 | 205.0 | 210.0 |
-| careless | 1 | 9.0 | 5.0 | 168.0 | 175.0 | 186.0 |
-| careless | 2 | 8.0 | 5.0 | 165.0 | 172.0 | 183.0 |
-| careless | 3 | 8.0 | 5.0 | 167.0 | 173.0 | 185.0 |
+| careless | 1 | 9.0 | 5.0 | 167.0 | 175.0 | 185.0 |
+| careless | 2 | 8.0 | 5.0 | 164.0 | 171.0 | 182.0 |
+| careless | 3 | 8.0 | 5.0 | 166.0 | 172.0 | 184.0 |
 <!-- acts: end -->
 
 ## Profiles
@@ -140,7 +140,7 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 
 `node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, if more than 45 minutes pass before the Machine with nothing new (a beat, a training room or facility built, a room starting its loop), or if from 150 minutes to the Machine (the grind; founder brief 4 of 21 Dec, 12:11) more than 15 minutes pass with nothing new, or two shopping visits for a profile that shops less often (casual: 20). A held-out set refreshed no longer counts: fifty of them hid an empty stretch (founder review of 21 Dec, 22:50). `test.py --sims` runs it for casual and active. From the Machine to the ending (`sprintProblems()`, brief R) it fails if more than 15 minutes pass with nothing new; a refreshed set does not count there.
 
-**The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening releases the beats that open a purchase first: money with the first hire (in the first minute), graders (2 min), the server-room plot (4), the second training room (7); the staff gauge and the fake chip follow. Automation has no beat: the first rack opens it (at about 4.5 min), and only its later steps (Search, Loop) wait their turn. While a step waits, its button says about how long (`beatIn()`).
+**The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening releases the beats that open a purchase first: money with the first hire (in the first minute), graders (2 min), the server-room plot (4), the second training room (20 s after the first automation, at about 5; its plot is opened by the player's own step, `own`, so it neither waits for a turn nor counts against the two-minute spacing); the staff gauge and the fake chip follow. Automation has no beat: the first rack opens it (at about 4.5 min), and only its later steps (Search, Loop) wait their turn. While a step waits, its button says about how long (`beatIn()`).
 
 `node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
 
@@ -183,3 +183,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - The first rack opens automation (round 10, must-fix 2): the `auto` beat is gone. It queued behind the grader's and the second room's, so a full bar said "Not yet · opens soon" for 4.0, 9.6 and 6.0 minutes on seeds 1 to 3 (first rack to first automation, `opening.ts`); now 0.1, 0.1 and 0.0. Act II ends at 4.5 min for active (was 8.5) and 5 for the careless player (was 9); Acts I and III move by a minute or two. With the commit before it (hire first), against the game round 10 played: Machines -1 to -4 min, or a visit sooner for those who shop by visit (casual 230 → 220 on seeds 1 and 2, idle seed 2 300 → 280, cheater seeds 1 and 2 215 → 210); active's ending 225, 226 and 225 (was 228, 229 and 223), careless -3 to -4, casual 279 on every seed (was 289, 296 and 279), cheater -2 to -7, idle 333 on every seed (was 328, 356 and 328). Two things moved with it. The sims' shopper bought desks in a room only until it was automated, so an early automation left four researchers in Mazes, where it always had six or more, and active waited 12.5 minutes for the Machine: it now gives the first room its two expansions (`FIRST_DESKS`) whenever automation comes. And the eras start at 8e19 (were 7e19), so era 1 still comes 28 to 40 minutes after the Machine for casual, active and careless. Outcomes unchanged.
 - Known, left: the Search step's bar is full at about 8 min for active and its beat comes at 23 to 26 (was 12 to 13, then 28 to 30). Giving it the first free turn opens it at 9.4 min, but brings the Machine 4 to 7 minutes sooner for active and careless.
 - The road to omega shows with the first automation (`docs/playtests/newplayer-1.md`, fix 3): it is no beat any more, so every later one comes a turn sooner. Machines and endings move by at most a minute for active and careless, and stay on their visit for the rest (the cheater's endings -4 to +2).
+- The second room comes with the first automation (fix 2): Sorting's plot opens 20 s after Mazes first runs itself (`OWN_AFTER`) and costs $200 (was $300). The opening check's first-timer builds it at 5.5, 5.1 and 4.8 min (was 7.4, 7.0 and 6.6), and between 5 and 8 min never waits 60 s for something worth buying (`tests/opening.test.ts`). Machines -1 to -2 min for active and careless, the rest on their visit but for one (cheater seed 2 210 → 205).
