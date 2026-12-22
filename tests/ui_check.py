@@ -1933,12 +1933,20 @@ async def event_price(browser, saves):
     if left['up']: out.append('event: the card never timed out')
     if f1[0] <= f0[0] or f1[1] <= f0[1]: out.append(f'event: left unanswered with no money for the patch, the fake progress never landed ({f0} -> {f1})')
     # every card's buttons hold their words, whichever is short
-    for eid in await p.ev("()=>__events()"):
-        for money in (10, 1e12):
+    # every event of the release the page is at is offered, and every choice of it can be pressed (an effect the page can't do logs an error)
+    rel, evs = re.search(r"RELEASE: Release = '(R\d)'", open(os.path.join(HERE, 'src', 'data', 'content.ts')).read())[1], json.load(open(os.path.join(HERE, 'content', 'events.json')))['events']
+    ship, got = [e for e in evs if e['since'] <= rel and not e.get('retired')], await p.ev("()=>__events()")
+    if [e['id'] for e in ship] != got: out.append(f"event: the page never offers {sorted({e['id'] for e in ship} - set(got))}")
+    await p.ev("()=>{const s=__g().s;s.rooms.evals=1;s.keep=[0]}")
+    for e in ship:
+        for money, btn in [(10, 'button:not(:disabled)')] + [(1e12, b) for b in ('#evA', '#evB')[:len(e['choices'])]]:
             await p.step(60); await p.ev(set_c, money)
-            if not await p.ev("(e)=>__event(e,true)", eid): out.append(f'event: {eid} would not open'); continue
-            await p.step(16); out += [f'event {eid}: {m}' for m in await p.ev(CLIP, ['#evc'])]
-            await p.ev("()=>document.querySelector('#evc button:not(:disabled)').click()")
+            if not await p.ev("(e)=>__event(e,true)", e['id']): out.append(f"event: {e['id']} would not open"); continue
+            await p.step(16); out += [f"event {e['id']}: {m}" for m in await p.ev(CLIP, ['#evc'])]
+            await p.ev("(b)=>document.querySelector('#evc '+b).click()", btn)
+            if await p.ev("()=>document.getElementById('evc').classList.contains('show')"): out.append(f"event: {e['id']}: {btn} did not answer the card")
+    b = await p.ev("()=>{const s=__g().s;return [(s.buffs||[]).map(b=>b.stat+' '+b.mul).sort().join(),s.risk?s.risk.p:s.audits?'audited':null]}")
+    if b[0] != 'humanAccuracy 0.9,humanJudging 0.5,humanJudging 1.2,pressure 1.15' or not b[1]: out.append(f'event: the dataset, the day off and the deadline left {b} running')
     await p.ctx.close()
     print('ui event     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
