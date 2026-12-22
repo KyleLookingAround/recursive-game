@@ -725,3 +725,38 @@ Once the archive stood, unsorted free data counted as fake progress, and the cas
 - **Two event cards that asked nothing are gone** (4): the spare GPUs and the expert council, one button each. Every card now has two answers, and the content checker refuses one that hasn't. The other eight keep their order; pacing can't move, as the sims meet no cards.
 - **Domain experts and grounding are gone** (2): the chip, the hire, the Machine sheet's three tiles, the bench's extra pay after the Machine, the couriers with gold, and the two jobs that only paid grounding (reading the model, watching the Machine). The header keeps the word "capability" after the Machine, and the compute gauge its full tap area. The lounge stays, and staff on a break now sit in its armchairs, which fill at times on the 200 minute lab, where only experts sat before (`lounge` in `tests/ui_check.py`). Protein folding had to be given something in its place: better judging.
 - **Model collapse is gone** (3): two tiles in the data archive, a hint, two notes, a record nobody could earn yet, and the ten calm minutes before a graduation. It had never happened: every test save, to 600 minutes, still had "last collapsed" at zero. Drawing's studio is now a plain gift: every room needs 30% less real data. The field note on the Nature study stays, since it is true.
+
+### The bench as an event (22 Dec 2026)
+
+Once the first room runs itself, the bench brings a round of three cards every 2 minutes, then every minute, then every 30 s, by verifier step. Finishing one makes the whole lab learn faster until the next.
+
+What three right calls were worth, and are now (casual, seed 1):
+
+| Minute | Before, in seconds of the lab's own work | Now | The rate, before and during |
+|---|---|---|---|
+| 30 | 1.6 | 30 | 214/s, 321/s |
+| 60 | 0.2 | 31 | 1.14K/s, 1.70K/s |
+| 100 | 0.0 | 15 | 145K/s, 218K/s |
+| 130 | 0.0 | 15 | 6.83M/s, 10.2M/s |
+
+**Played by hand,** minutes 20 to 25, calling each card from a still: 8 of 9 right in three rounds, and one practice card. The miss was a maze called in a hurry, and it felt fair: ×1.33 where ×1.5 was on offer.
+
+**Found and fixed.** The line "It learns to cheat from your messy data" stays for three rounds. In the free flow that was 12 seconds; now it was six minutes, so past the first room it stays for one. The red, pulsing "review 9 flagged" on the bench's button is gone: with rounds minutes apart it would have pulsed for good. The button says "round ready" or "round in 1:12", in one size.
+
+**Fewer cards.** A casual player sees about 220 cards in a game, where it was about 1,300. So a new late room's cards now come almost at once (`CARDS.weight` 100, was 6) until it has shown ten, and the cheats not met yet come first (`metAlready()`). Even so it is thinner: before the Machine a casual player meets two to four of Games' four cheats, where it met them all, and Code repair's four usually once, not twice. The two checks that counted cards now ask for that.
+
+**Weak.** Money doesn't rise with the boost, only learning. At 30 s a round, a player who grades every one has hardly time to look at the lab.
+
+![A round waiting, three right, the wait, and the bench closed, at 100 minutes](playtests/img/bench-rounds.png)
+
+**After the founder's review** (`docs/founder/reviews/2026-12-22-1500.md`: "the round itself is right", with four fixes). The prize outlasts the wait: 40 seconds of ×1.5 a right call, up to 5 minutes, counted down beside the big number (the table above is from before; a round of three right is now 120 seconds of it, whatever the wait). The record is red only when it is earned, and says why. Event cards and rounds take turns. A round takes at most two cards from one room.
+
+Found on the way:
+
+- Opening or closing the bench painted one black frame over the map: the canvas was resized to the size it already had, which clears it. It now resizes only when its size changes.
+- "lab ×1.5" could not be read on the campus: small orange words over lit floors. It now stands on a dark tag, over your office or whatever is in view.
+- GPU kernels printed its own answer: only cheating kernels were faster than a certain speed. The two ranges overlap now, so the fault has to be seen.
+- Once Games looped, its first cards could only show one of its four cheats, the loop's own. With fewer cards, a player never met the crash before the Machine. A cheat already met now gives way to the others.
+- A new toast showed for one frame where the last one had been, then jumped to its place. It is now unseen until it has its place.
+- The graduation row's words about a leaked set ran out of their box on Drawing at 330 minutes. They are shorter.
+- A third card only from rooms the player had settled in was tried, and dropped: Games and Code repair then showed too few of their cheats.

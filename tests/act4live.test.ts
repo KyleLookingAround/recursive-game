@@ -18,16 +18,18 @@ function met(seed: number) {
   const end = run('casual', 4.5, { seed, cards: (s, items) => { if (s.machine) return;
     for (const it of items) { if (it.k !== K) continue; cards++; if (s.st[K].auto >= 3) looping++;
       const own = { ...s, rng: rng = L.mix32(rng + cards) }; setS(own); // the card's draws come from a seed of their own, so the run is the sim's
-      const x = genTask(K, { hack: !!it.hack, sub: tierOf(K) }); n[x.kind || 'honest'] = (n[x.kind || 'honest'] || 0) + 1; } } });
+      const x = genTask(K, { hack: !!it.hack, sub: tierOf(K) }); n[x.kind || 'honest'] = (n[x.kind || 'honest'] || 0) + 1;
+      if (x.kind) { const m = (s.met ||= []); (m[K] ||= []).push(x.kind); } } } }); // as the page's rounds do (gradeRound)
   assert.ok(end.machineAt, 'the run reaches the Machine'); return { cards, looping, n };
 }
 
 const all: Record<string, number> = {};
 for (const seed of [1, 2, 3]) test('casual, seed ' + seed + ': enough Games cards before the Machine to meet every cheat', () => {
   const m = met(seed); for (const k in m.n) all[k] = (all[k] || 0) + m.n[k];
-  assert.ok(m.cards >= 20, m.cards + ' Games cards before the Machine'); // the cheats follow the cards seen: about 15 bring them all
-  assert.ok(m.looping >= 5, m.looping + ' of them once it races itself');
-  assert.ok(m.n.rival >= 1, 'its loop\'s cheat (the parked rival) never came: ' + JSON.stringify(m.n));
+  // the bench brings a tenth of the cards it did before its rounds, and at most two of a round's three from one room: what counts is that its cheats come unmet first (metAlready), two or more of the four in one run, all four over three
+  const kinds = Object.keys(m.n).filter(k => k !== 'honest');
+  assert.ok(kinds.length >= 2, 'of its four cheats: ' + JSON.stringify(m.n) + ' in ' + m.cards + ' cards');
+  assert.ok(m.cards >= 6 && m.looping >= 2, m.cards + ' Games cards, ' + m.looping + ' of them once it races itself');
 });
 test('every Games cheat reaches a casual player before the Machine', () => {
   for (const k of ['bonus', 'pause', 'crash', 'rival']) assert.ok(all[k] >= 2, k + ': ' + JSON.stringify(all));

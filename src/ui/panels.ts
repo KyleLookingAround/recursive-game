@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, OPEN_AFTER, BUY, EVALS, nextHint, ordered, kept, places, refreshCost, scoreLeak, leakShare, points, setWorth, swapKept, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, OPEN_AFTER, BUY, EVALS, nextHint, ordered, kept, places, refreshCost, scoreLeak, leakShare, points, setWorth, swapKept, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, HONEST, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import { ROOMUPS, STATION_UPS, keyOf, look, offers, shownUps as rowsShown } from '../sim/offers.ts';
@@ -10,15 +10,16 @@ type Beat = { id: string; hint?: string; note?: string };
 type Hud = { money: boolean; track: boolean; resbar: boolean; fake: boolean; gauges: Record<string, boolean> };
 const RULES=logic as unknown as { takeToast?: (s: unknown) => string | null; BEATS?: Beat[]; hudShown?: (s: unknown) => Hud; shortages?: (s: unknown, G: Derived, names?: string[]) => { kind: string; msg: string; every?: number }[] };
 const hinted: Record<string, boolean>={};
-import { openBench, renderBench } from './bench.ts';
+import { openBench, renderBench, round } from './bench.ts';
 import { openSub } from './graduation.ts';
 import { isBuilt, roomName, siteCost, siteId, siteK, opensIn, siteWait } from './layout.ts';
 import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast } from './modals.ts';
 import { note } from './notes.ts';
 import { faintDot } from './dots.ts';
-import { deskPile, syncPeople } from './people.ts';
+import { syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
 import { $, s, ui } from './state.ts';
+import { ROUND, boostLeft, clock, roundIn, roundReady, roundsOn, times } from '../sim/rounds.ts';
 import { TK } from './tasks/index.ts';
 import type { TaskDef } from './tasks/util.ts';
 /* ============ sheets ============ */
@@ -203,10 +204,12 @@ const FAKE_RED=FAKE.red,FAKE_AUDIT=FAKE.audit;
 export function leakRows(r: ReturnType<typeof record>){const now=scoreLeak(s,derive(s));return r.leak>=.005||now>=.005?'<tr><td>Leaked tests, off honesty now</td><td>'+points(now)+'</td></tr><tr><td>Leaked tests, off honesty, whole run</td><td'+(r.leakCost?' style="color:var(--bad)"':'')+'>'+points(r.leak)+'</td></tr>'
   +(r.leakCost?'<tr><td colspan="2" class="lk">'+(s.ended?'Leaked tests are what cost the honest ending.':'Leaked tests are what keep this run from the honest ending. The evals office keeps a few sets fresh: pick the ones that cost the most.')+'</td></tr>':''):'';}
 export function showChip(which: 'fake' | 'rec'){setSheet({type:'menu'});const G=derive(s),r=record(s),row=(l: string,v: string,lim: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+' <span style="color:var(--dim)">'+lim+'</span></td></tr>';
+  // why it stands under the line, in plain words: what cheats passed cost, and which way what the lab makes now pulls it
+  const w=recordWhy(s,G),red=w==='passed'||w==='falling',down=realNow(s,G)-scoreLeak(s,G)<runShare(s)-leakShare(s),said=[r.passRate>HONEST.missed?'Cheats you passed cost '+Math.round((r.passRate-HONEST.missed)*100)+' points.':'',!w?'':(w==='climbing'?'It started messy. ':'')+pct(realNow(s,G))+' of what it makes now is real, so this is '+(down&&w!=='climbing'?'falling: get more of its runs judged.':'climbing.')].filter(Boolean).join(' '),why=said?'<p class="why'+(red?' red':'')+'">'+said+'</p>':'';
   const both='<p class="done">They need not add to 100: fake now is this moment, the record is every moment since your rooms began running themselves.</p>';
   if(which==='fake')show('<button class="x" id="xBtn">✕</button><div class="k">fake now</div><h2>'+pct(G.gap)+' of the lab\'s claimed progress is fake</h2><p>Right now, that share of what your rooms claim came from cheats your graders passed. The capability number counts only the real part, and fake progress earns nothing. The share shrinks as judged real work grows. It turns red above '+pct(FAKE_RED)+'. Above '+pct(FAKE_AUDIT)+', auditors may walk in, wipe it off and pause the lab.</p><p>Hire graders and catch cheats on the bench to keep it down.</p>'+both);
-  else show('<button class="x" id="xBtn">✕</button><div class="k">your record</div><h2>Your lab has been '+pct(r.honesty)+' real</h2><p>'+(s.firstAuto==null?'Counting starts once a room runs itself. Until then only the cheats you pass on the bench count against it.':'The real share of the lab\'s progress since your rooms began running themselves, less a cut for leaked tests and for the cheats you passed on the bench.')+' The ending reads it, and so do researchers: under '+pct(r.honestyMin)+' it turns red and fewer of them want to work here.</p><table class="stats">'
-    +row('Real',pct(r.honesty),'need '+pct(r.honestyMin)+'+',r.honesty<r.honestyMin)+row('Cheats passed',pct(r.passRate),'max '+pct(r.passRateMax),r.passRate>r.passRateMax)+leakRows(r)+row('Audits',r.audits+'','max '+r.auditsMax,r.audits>r.auditsMax)+'</table>'+both);}
+  else show('<button class="x" id="xBtn">✕</button><div class="k">your record</div><h2>Your lab has been '+pct(r.honesty)+' real</h2><p>'+(s.firstAuto==null?'Counting starts once a room runs itself. Until then only the cheats you pass on the bench count against it.':'The real share of the lab\'s progress since your rooms began running themselves, less a cut for leaked tests and for the cheats you passed on the bench.')+' The ending reads it, and so do researchers: under '+pct(r.honestyMin)+' fewer of them want to work here.</p>'+why+'<table class="stats">'
+    +row('Real',pct(r.honesty),'need '+pct(r.honestyMin)+'+',red)+row('Cheats passed',pct(r.passRate),'max '+pct(r.passRateMax),r.passRate>r.passRateMax)+leakRows(r)+row('Audits',r.audits+'','max '+r.auditsMax,r.audits>r.auditsMax)+'</table>'+both);}
 $('chipFake').onclick=()=>showChip('fake');$('chipH').onclick=()=>showChip('rec');
 export const pct=(x: number)=>Math.round(x*100)+'%';
 export const lastLv: Record<number, number>={};
@@ -258,15 +261,17 @@ export function updTrack(G: Derived){const reached=[true,s.firstAuto!=null,G.loo
   $('track').innerHTML='<div class="fill" style="width:calc('+(cur/4*100)+'% - '+(cur/4*48)+'px)"></div>'+TRACK.map((n,i)=>'<div class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i></i><span>'+(i<=cur+1||i===4?n:'?')+'</span></div>').join('');}
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
-  $('T').textContent=fmt(G.T);$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
+  $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake};
   vis($('compBox'),H.money);vis($('chipFake'),H.fake);vis($('chipH'),H.fake);
-  $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>FAKE_RED);{const r=record(s);$('hon').textContent=pct(r.honesty);$('chipH').classList.toggle('bad',r.honesty<r.honestyMin);}
+  $('fake').textContent=pct(G.gap);$('chipFake').classList.toggle('bad',G.gap>FAKE_RED);{const r=record(s),w=recordWhy(s,G);$('hon').textContent=(w==='climbing'?'↑':'')+pct(r.honesty);$('chipH').classList.toggle('bad',w==='passed'||w==='falling');}
   unghost($('track'),H.track);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
   $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
-  const rv=$('revBtn');vis(rv,!ui.open);rv.classList.toggle('hot',deskPile>0);rv.textContent=deskPile?'review '+deskPile+' flagged':'grading bench';
-  $('bhint').textContent=deskPile?deskPile+' flagged':s.machine?'check the Machine\'s calls':s.firstAuto!=null?'optional · sharpens judging':'real or hack?';
+  const rv=$('revBtn');vis(rv,!ui.open);const on=roundsOn(s),ready=roundReady(s),r=round;rv.classList.toggle('ready',ready);rv.textContent=!on?'grading bench':ready?'round ready':'round in '+clock(roundIn(s));
+  $('bhint').textContent=!on||r?.free?'real or hack?':r?.wait?'between rounds':r?.practice?'practice · '+(ready?'a round is ready':'next round in '+clock(roundIn(s))):s.machine?'check the Machine\'s calls':'a round: right calls speed the lab';
+  if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>90&&!hintBusy&&!hints.length){ // the button says it already: every other hint goes first
+    s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds.');}
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, past the wait after the last one, able to pay) and read its row's state.

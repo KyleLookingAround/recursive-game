@@ -31,9 +31,9 @@
   },
   "whispers": [
     {"id": "w.hand100", "since": "R1", "layer": "act1", "thread": "bottleneck", "place": "log",
-     "when": {"on": "handGraded", "gte": 100},
+     "when": {"on": "handGraded", "gte": 60},
      "until": {"on": "roomsAtTier", "tier": 3, "gte": 1},
-     "text": "Graded a hundred runs by hand today. The model made them in under a minute.",
+     "text": "Graded sixty runs by hand today. The model made them in under a minute.",
      "plain": "A tired director's note about manual grading."},
     {"id": "w.echo", "since": "R1", "layer": "act1", "thread": "author", "place": "bench",
      "slot": "excuse",

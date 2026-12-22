@@ -283,8 +283,9 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   const bot=Math.min(free.bottom,card-lab.top-8);
   const cover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   if(slotFade>0){slotFade-=dt;if(slotFade>0)return;t.style.opacity='';t.classList.remove('gone');slotFor='';} // faded out: place it afresh, then let it fade in
-  else if(on&&slotFor===t.textContent){if(cover!==slotCover){t.style.opacity='0';t.classList.add('gone');slotFade=.35;}return;}
+  else if(on&&slotFor===t.textContent&&t.style.opacity!=='0'){if(cover!==slotCover){t.style.opacity='0';t.classList.add('gone');slotFade=.35;}return;}
   if(!on){slotFor='';return;}
+  t.style.opacity='';
   let low=true;const cs=cam.user?cam.ts:fitScale(hold?hold.V:V.filter(v=>!outside(v.id)),W),cy=cam.user?cam.uy:cam.uy+free.top/cam.s-free.top/cs; // where the camera is going
   const th=t.offsetHeight+8,a0=free.top+8-4,b1=bot+4; // the two slots, in CSS px from the window's top, with a little margin
   const on2=(r: Box,y0: number,y1: number)=>{const p=(r.y*TS-cy)*cs,q=((r.y+r.h)*TS-cy)*cs;return Math.max(0,Math.min(q,y1)-Math.max(p,y0));};
@@ -300,6 +301,11 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   if(sh){t.style.top='auto';t.style.bottom=(innerHeight-sh+8)+'px';}
   else if(low){t.style.top=(lab.top+free.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+bot)+2)+'px';}}
 /** A toast shows at the bottom of the window, where an event card would come up under it: the card waits until it has gone. */
+/** Where words for the whole lab can be read now (tiles): over the first of these rooms with its middle in the open window,
+ *  clear of the toast and the overlays; with none in view, the middle of what is open. */
+export function wordSpot(ids: string[]): [number, number]{const L=$('lab').getBoundingClientRect(),q=toastEl.classList.contains('show')?toastEl.getBoundingClientRect():null,top=free.top+16,bot=free.bottom-8,t0=q?q.top-L.top-6:0,t1=q?q.bottom-L.top+18:0;
+  for(const id of ids){if(!shownNow.has(id))continue;const r=LAY[id],x=((r.x+r.w/2)*TS-cam.x)*cam.s,y=((r.y+r.h/2)*TS-cam.y)*cam.s;if(x>30&&x<view.w-30&&y>top&&y<bot&&!(q&&y>t0&&y<t1))return[r.x+r.w/2,r.y+r.h/2];}
+  const y=q&&t1<bot?(Math.max(top,t1)+bot)/2:(top+bot)/2;return[(cam.x+view.w/2/cam.s)/TS,(cam.y+y/cam.s)/TS];}
 export function toastLow(){return slot==='low'&&toastEl.classList.contains('show');}
 /* The edge badge (Round 7 finding 1): a plot the player can afford that is off the screen shows a small arrow in the
    map bar beside the zoom pill, pointing toward it; a tap brings it into view (a look from the auto camera, a pan from

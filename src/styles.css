@@ -20,6 +20,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .brand:before{content:"";position:absolute;left:-10px;right:-10px;top:-12px;bottom:-24px}
 .brand .mi{display:inline-block;width:11px;height:9px;border-top:1.5px solid var(--or2);border-bottom:1.5px solid var(--or2);position:relative}.brand .mi:after{content:"";position:absolute;left:0;right:0;top:2.25px;border-top:1.5px solid var(--or2)}
 .cap{font-family:var(--mono);font-weight:700;font-size:30px;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+/* a finished bench round's boost, on the number it lifts (panels.ts) */
+.cap[data-x]:after{content:attr(data-x);display:inline-block;height:28px;margin:-6px 0 -6px 9px;font-size:12.5px;line-height:14px;white-space:pre;letter-spacing:0;color:var(--or2);vertical-align:-3px}
 .sub{font-family:var(--mono);font-size:11px;color:var(--mu);margin-top:2px;white-space:nowrap}.sub b{color:var(--or2);font-weight:500}.sub b.neg{color:var(--bad)}
 .rt{text-align:right}
 .comp{font-family:var(--mono);font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
@@ -69,8 +71,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .labhint{position:absolute;z-index:2;left:148px;bottom:10px;width:84px;font-family:var(--mono);font-size:10.5px;line-height:13px;color:var(--dim);pointer-events:none}
 .bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));z-index:50;background:var(--card);border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:fadein .25s ease-out}
 .bhd{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:6px 12px;text-align:left;height:44px}
-.bt{font-family:var(--disp);font-weight:600;font-size:15px;line-height:17px;white-space:nowrap;display:flex;flex-direction:column}.bt small{font-family:var(--mono);font-weight:400;font-size:11px;line-height:14px;color:var(--mu)}
-.bs{flex:none;width:140px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
+.bt{font-family:var(--disp);font-weight:600;font-size:15px;line-height:17px;white-space:nowrap;display:flex;flex-direction:column;flex:1}.bt small{font-family:var(--mono);font-weight:400;font-size:11px;line-height:14px;color:var(--mu)}
+.bs{flex:none;text-align:right;font-family:var(--mono);font-size:11px;color:var(--or2);white-space:nowrap}
 .bbody{padding:0 10px 10px}
 .bq{font-size:12.5px;color:var(--soft);height:34px;line-height:17px;overflow:hidden}
 .bnews{color:var(--or2);white-space:nowrap}
@@ -86,9 +88,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .zoom{position:absolute;left:8px;bottom:10px;display:flex;gap:0;z-index:2}
 .zoom button{position:relative;width:44px;height:28px;border-radius:0;border:1.5px solid var(--edge);background:rgba(23,25,29,.88);color:var(--mu);font-family:var(--mono);font-size:16px;line-height:1;padding:0}
 .zoom button.on{color:var(--or2);border-color:var(--hotEdge)}
-.rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:12px;padding:8px 12px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);color:var(--mu);min-height:44px}
-.rev.hot{border-color:var(--bad);color:var(--badText);animation:glow2 1.4s ease-in-out infinite}
-@keyframes glow2{50%{box-shadow:0 0 14px rgba(229,83,75,.45)}}
+.rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:12px;padding:8px 12px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);color:var(--mu);min-height:44px;min-width:124px}
+.rev.ready{border-color:var(--or);color:var(--tx)}
 .evc.show{display:flex}.evc .k{font-family:var(--mono);font-size:11px;color:var(--or2)}.evc h4{margin:0;font-family:var(--disp);font-weight:700;font-size:16px}.evc p{margin:0;font-size:13px;color:var(--soft)}
 .evc .tb{height:3px;background:var(--track);border-radius:2px;overflow:hidden;margin-top:auto}.evc .tb i{display:block;height:100%;background:var(--or)}
 .modal{position:fixed;inset:0;background:rgba(4,4,5,.78);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:10px}
@@ -97,6 +98,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .sheet .k{font-family:var(--mono);font-size:11px;color:var(--or2)}
 .sheet h2{font-family:var(--disp);font-weight:700;margin:2px 0 8px;font-size:23px;line-height:1.15}
 .sheet p{color:var(--soft);line-height:1.55;font-size:14.5px;margin:8px 0}
+.sheet p.why{color:var(--tx)}.sheet p.why.red{color:var(--bad)}
 .sheet p.done{color:var(--dim);font-size:12.5px}
 #endFoot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom));padding-bottom:calc(16px + env(safe-area-inset-bottom));background:var(--card)}
 .sheet .src{font-size:11.5px;color:var(--dim);margin-top:10px}
@@ -143,5 +145,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* the edge badge: an affordable plot (or something new) off the screen; a tap brings it into view (world.ts). It sits
    in the map bar beside the zoom pill, where no name, toast or hint goes, and rides above the bench with the pill. */
 .edge{position:absolute;z-index:2;left:148px;bottom:10px;height:28px;padding:0 10px;border-radius:8px;border:1.5px solid var(--or);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:12px;line-height:1;white-space:nowrap}
+/* a narrow phone: the badge stops short of the bench button */
+@media (max-width:379px){.rev{min-width:110px;padding:8px 6px}.edge{left:144px;padding:0 7px}}
 .edge:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}.edge b{display:inline-block;font-weight:600;margin-right:5px}.edge b.l{transform:scaleX(-1)}
 .subback{position:absolute;left:20px;top:0;z-index:3;height:30px;padding:0 12px;border-radius:8px;border:1.5px solid var(--hotEdge);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:12px}.subback:before{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
