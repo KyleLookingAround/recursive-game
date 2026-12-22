@@ -2,7 +2,7 @@
 
 **The question:** when the lab no longer needs somebody, does the player care who it is? The answer decides whether the second half has its one decision (`docs/ideas/ROBOTS.md`, "Do they stay?") or is a story you watch.
 
-**What to use:** `tools/proto/stay.html`, one file, no network. Open it on a phone, held upright, or at 390×844. It takes about four minutes. There is no sound.
+**What to use:** `tools/proto/stay.html`, one file, no network. Open it on a phone, held upright, or at 390×844. It takes four to five minutes at a reader's pace. There is no sound.
 
 ## Running a newcomer through it
 
