@@ -838,3 +838,12 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
 Wall screens stay lit at night. Desks keep clear of the robots' corner. The second building has the lab's walls and floor. Guards: `tests/art.test.ts` (contrast of text, floors and shirts; no page text under 9.5 px), `tests/supply.test.ts` (cause and cost of a shortage), `ui standing` in `ui_check.py` (the picture is reused at rest and made again when something is bought), `tools/frames.py` (not in the build: run it on a change of looks).
 
 Next, in order: milestone 2 (room sizes and shapes, planned in `ART.md`), after the graduation camera and the chips; then the data halls and the yard in the same materials; then the sheets' type and spacing.
+
+## Round 9b's fixes (21 Dec 2026)
+
+- **Sheets** (`show()` in `panels.ts`): a sheet keeps its height only when the same room, training room or plot is drawn again in place. Any other sheet that takes an open one's place is new: its own height, from its top.
+- **The ending** waits for the Omega sheet to close (`ui.due`, kept in the save, so closing the page there doesn't lose it). Omega is what the player has worked toward for hours, so the arrival gets its own beat and the verdict follows; dropping the sheet would open the last era unannounced. Its buttons are a sticky footer (`#endFoot`), and toasts, hints and event cards wait while it is up (`endingUp()`).
+- **The edge badge** (`world.ts`): from the game's camera, a tap is a timed look (`look[id]` for a plot or the office, `showLook` for a graduated thing) that goes home; a graduation show takes it over. A player who has panned still gets a pan of their own camera, which stays theirs until Fit.
+- **What a hint names** (`ADVICE`, `advise()` in `src/sim/logic.ts`): it tries each purchase on a copy of the state, sizes it to a tenth of the money (no more than ends the shortage or starts another), and names one only if that moves the hint's gauge by a point (or by a twentieth of where it stands). Every shortage uses it, and has a `gauge`, so `nextHint()` spaces them all like judging (`HINT_WAIT`).
+- **The leak on the record** is drawn by `leakRows()` (`panels.ts`) on both Stats and the record chip's sheet, so the words stay the same.
+- **Possessives of names** go through `poss()` (`src/sim/logic.ts`).

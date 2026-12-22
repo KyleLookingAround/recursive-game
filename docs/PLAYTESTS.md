@@ -337,6 +337,13 @@ Founder brief P (review `2026-12-21-2000`). Sims and `tests/tiers.test.ts`; no g
 - After: 25, 31 and 26 cards (a room's first 25 come to the bench six times as often), tier 1 from the 3rd card and tier 2 from the 6th. Expected before the Machine, per seed: deleted 3.1 to 3.5, skipped 2.6 to 3.1, hard-coded 3.1 to 4.1, grader edited 2.5 to 3.2. In seeded deals of that many cards all four come up 79 to 89% of the time; twice each 36 to 58%.
 - Pacing: casual, active and careless on seeds 1 to 3 are identical to `docs/BALANCE.md` (Machine, ending, outcome, every act end). The bench's card share barely moves the rooms' progress at that point.
 
+### Lab science cards, unwired (21 Dec 2026)
+
+Brief H0e. Shot with `tools/playtest/cards.py` at 390 px (seeded), honest and each cheat at levels 0, 2 and 4, plain and revealed, and the loop page at depth 2; each shot looked at. Every tell is found in one look: the time bar running past a lone tick under a struck-out `600` (tier 0); dots threaded exactly on the curve (tier 1); hollow dots off the curve and hollow run dots (tier 2); a print taped on askew with an older stamp (rare); on its own questions, the data dot before the prediction diamond on the timeline (loop), where an honest run has the diamond first. Fixed in the pass: the loop tag ran into the grader's chip (now `question · d2`), the reveal's words sat on the timeline's labels, the tilted print reached the card's header, and a dot pushed off the chart was clamped back near the curve (it now goes to the other side, as far off).
+
+![Lab science, level 4, revealed](playtests/img/act4-labsci-l4-rev.png)
+![Lab science, its own questions at level 4, revealed](playtests/img/act4-labsci-l4-loop-rev.png)
+
 ### Round 9: the grind, minutes 140 to 210, and the first 20 minutes (21 Dec 2026)
 
 A pass on `bfc5e15` (`docs/playtests/round9-grind.md`): a min-maxer and a careful player each played the 140, 160 and 185 minute saves live for 25 to 27 minutes (to 165 to 212), plus a fast-forward run from 140 to the ending (228), every graduation show from a 240-minute save frame by frame, the evals sheet and courier, the sims with refreshing switched off, and a fresh game played for 20 real minutes. Real touch at 390×844, no errors, no layout moved on any swipe. **Pass, with four must-fixes.**
@@ -426,3 +433,29 @@ Frame time against the old build (`tools/frames.py`, 7 alternating pairs of 1200
 ![Close up, 90 minutes](playtests/img/look-m1-close.png)
 ![Night, 200 minutes](playtests/img/look-m1-night.png)
 ![The street and the lawn](playtests/img/look-m1-campus.png)
+
+### Round 9b: does Act III close? (21 Dec 2026)
+
+A short re-check of `669fa2f` (`docs/playtests/round9b.md`): two live runs from 140 minutes to the ending at ×5 and ×20 (one never refreshes, one does), graduations from the 245 minute save, and sims. No page errors. **Act III closes with fixes.**
+
+- Holds: never refreshing misses the honest ending (live 83% against 89%; sims 12 of 12 against none). The leak hint shows from 152 to 154, before the Machine, and its tap opens the evals office. Code repair's four cheats all came before the Machine (30 and 24 cards). With the automatic camera all seven graduation shows measured are in view, and the ready room is named. New rooms take half the bench for a while without shutting out the others.
+- Must-fix: the ending opens 201 px tall, so the line saying why the run wasn't honest and both buttons are below the fold (all three endings seen).
+- Must-fix: tapping the edge badge stops the automatic camera until Fit, so the graduation shows after it mostly play off the screen.
+- Should fix: "Hire a grader ($3.96K)" with about $1T in hand; a sheet opens at the last one's scroll; the record sheet doesn't list the leak; energy hints repeat every 2 minutes.
+
+![The ending as it opens](playtests/img/round9b-ending.png)
+![Shows on screen, and off it after a badge tap](playtests/img/round9b-grad.png)
+
+### Round 9b's fixes (21 Dec 2026)
+
+Scripted at 390×844, bench open, from the 240 minute save, with the capability set just past Omega so the rules fire the last era and the ending themselves.
+
+- **The ending** opens at its own height with the honesty line, the leak line and both buttons on screen, for all three endings; on a 568 px tall phone the text scrolls and the buttons stay. The Omega sheet waits for its Continue first. Before: 201 px tall, with a toast above it.
+- **The edge badge** no longer takes the camera: a tap on "leak" shows the evals office for 10 s, and the two graduations after it (one during the look) are both in view, bench open and closed.
+- **Sheets** open at their title; a purchase keeps its sheet's scroll and height.
+- **The record chip's sheet** lists "Leaked tests (off honesty)" with the line Stats has.
+- **Words:** the leak hint says "GPU kernels' held-out set", for every room name ending in s.
+- **Judging advice** says how many to buy ("Deploy 25 automated graders ($91.7T)" on the 190 minute save given $1Qa) and names a purchase only if a tenth of the money moves the judged share by a point; when none does (that save's own $11.9T) it says to grade on the bench.
+- **Energy, water, data and compute hints** follow the same rule ("Add 29 generators ($11.1M) in the power room") and judging's spacing: a lasting shortage shows every 15 minutes, sooner only if it gets 15 points worse, or if it ended for two minutes and came back.
+
+![The ending before; the Omega sheet, then the ending now](playtests/img/round9bfix-ending.png)

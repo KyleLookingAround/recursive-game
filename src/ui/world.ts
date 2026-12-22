@@ -110,7 +110,7 @@ export let autoY=0,focus: string | null=null;
 /* A graduation show is news the player should see (round 9, finding 4: four of five built off the screen): when one
    starts, the auto camera brings its plot into the free window, across the lab, down to the campus or out to a lawn,
    for the show and a second after it, then goes home. A player who has panned keeps their view; the edge badge
-   ("new") leads them there after. Paging with Fit ends, as when the bench opens. */
+   ("new") leads them there after. (From the auto camera, a tap on that badge is the same look, for LOOK*2 seconds.) Paging with Fit ends, as when the bench opens. */
 let showK=-1,showWas=-1,showLook=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
@@ -293,7 +293,10 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
 edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
   if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0;if(id==='evals')evalsAck=leakedSets(); // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
-    if(!cam.user){cam.user=1;cam.ts=cam.s;} // outside the lab: the player's camera pans there (Fit comes back)
+    // from the auto camera it is a timed look that goes home by itself, as the leak toast's tap is: it used to make the
+    // camera the player's until Fit, and every graduation show after it played off the screen (round 9b, must-fix 2)
+    if(!cam.user){fitY=null;fitNext=false;if(id[0]==='g'){showK=+id.slice(1);showLook=LOOK*2;}else{showLook=0;look[id]=LOOK*2;}return;}
+    // outside the lab, a player who has panned: their camera pans there, and stays theirs
     cam.ux=(r.x+r.w/2)*TS-camW/2/cam.ts;cam.uy=(r.y+r.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();return;}
   if(!cam.user){fitY=null;fitNext=false;look[id]=LOOK*2;}focus=id;});
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
