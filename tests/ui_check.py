@@ -40,7 +40,7 @@
 15. Buy dots (owner, 22 Dec 2026): a dot in the same corner of every room whose sheet has a button that buys now, and of
    no other; whole, clear of text and screens at any zoom; it moves nothing, and a tap on it opens the room.
 16. A new lab: starting over or beginning a new universe with the bench closed opens it, a closed bench always has its
-   button.
+   button; and a save loaded over another shows its own GPU generation on the racks.
 17. The opening (round 10): nothing says a room can automate before it can, and a tap on each gauge opens its room.
 
 test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
@@ -2625,6 +2625,21 @@ async def new_lab(browser, saves):
     return out
 
 
+async def load_over(browser, saves):
+    """A save loaded over another kept the old racks' GPU generation until the next GPU buy (founder, 22 Dec 2026): the
+    racks show the loaded lab's at once, newer or older, with no refit."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    later = json.loads(saves[90]); later['s']['gpu'] = later['s'].get('gpu', 0) + 3
+    for gpu, code in ((later['s']['gpu'], json.dumps(later)), (later['s']['gpu'] - 3, saves[90])):
+        why = await p.ev("c=>importSave(c)", code); await p.step(30)
+        got = await p.ev("()=>({gen:__g().racks.gen,refit:__g().racks.refit})")
+        if why or got != {'gen': gpu + 1, 'refit': 1}: out.append(f'load over: a save with GPU generation {gpu + 1} loaded over another shows racks of {got} {why or ""}')
+    await p.ctx.close()
+    print('ui load over ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def buy_dots(browser, saves):
     """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
     other: full where something matters now, an outline where nothing does. On screen it is whole, about the same size at every zoom and clear of all map text and of the wall
@@ -2742,7 +2757,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
