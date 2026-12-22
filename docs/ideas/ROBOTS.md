@@ -1,124 +1,156 @@
 # Hands: the plan
 
-The second half of the game. Decided by the founder on 22 Dec 2026, after the owner said **"I like it all, I'll leave it to the founder"**. Nothing here is built. The working notes, with every idea, table and quote so far, are in `ROBOTS-NOTES.md`. Where the two differ, this page wins.
+The second half of the game. Decided by the founder on 22 Dec 2026, rewritten the same day after the systems audit (`AUDIT.md`) and the owner's words on the bench, the Machine and a town. Nothing here is built. Older ideas, tables and quotes are in `ROBOTS-NOTES.md`; what leaves today's game is in `docs/founder/CUTS.md`. Where they differ, this page wins.
 
 ## The heart
 
-> You taught it. You checked it, or you didn't. Now it has hands, and you decide how closely anyone watches.
+> You taught it. You checked it, or you didn't. Now it asks to do the job itself.
 
 ```
 you grade a room
       ↓
-its robots do real work,
-as well as you graded them
+the room improves itself
       ↓
-you choose how far to trust
-what nobody can see
+it sits one sealed exam
       ↓
-fewer people are needed
+you hand its job over,
+or keep doing it
       ↓
-one desk is left. yours
+you can only watch so many
+      ↓
+the town, and one last desk
 ```
 
-**Robots** do tasks your rooms taught them, as well as you graded those rooms. **AI robots** come later, when Robot hand improves itself: your agents with bodies, who take whole jobs.
+Four things carry it. **They are done beautifully or not at all:**
 
-Four things carry the heart. **They are done beautifully or not at all:**
+1. **Handing over.** Each room that improves itself can take one job off you, as well as you graded it.
+2. **The hedge maze.** The first job you can walk up to and look at: carts, then robots, go as well as you graded Mazes, and a miss leaves a hole.
+3. **The town.** Where your people live. What the lab does to it, good and bad, in one picture.
+4. **Ines, and the last desk.**
 
-1. **The hedge maze.** Robots walk as well as you graded Mazes, and a miss leaves a hole you can go and look at.
-2. **The dial.** How many robots each person watches. *Safe* is earned. It rests there, and you may push past it for the order you are on.
-3. **Orders that go out by train.** Robots build something, somewhere, that has a name. Later it doesn't.
-4. **One person you know, and the last desk.**
+**Everything pays into the rooms that improve themselves,** or it isn't built. They are 84% of a casual lab's progress at 100 minutes and 99% at 130, and today nothing you do reaches them. No reward here is money, data, pressure or grounding.
 
-Everything else waits its turn or goes.
+## The bench, as a round
 
-## The five missing things
+The owner: "the grading bench mini game should offer a bigger reward or multiplier whenever completed, but only be offered initially every 2 minutes, then later ever 1 and 30s and then automated 5m 2m, 1m, 30s based on the level of a related sim".
 
-**1. A rival: yes, on probation.** You never meet them. A train that isn't yours goes by, full, without stopping. Now and then a line in the notes: "The other lab has finished theirs. We are still checking ours."
-- It touches one number at most: **a few orders are wanted by both.** Get yours out first, and the lab runs faster for a while. Be late, and theirs goes instead. You lose what you might have had, never what you have, and nothing moves while you are away.
-- It gets that number only if the dial needs it. The test runs with and without. If the dial is a real choice alone, the rival stays a passing train.
+- **Three cards, as today.** Long enough to care, short enough to never skip.
+- **The prize: the whole lab runs faster until about the next round,** self-improving rooms included. Three right is half as fast again, two right a third, one right a sixth. It never stacks.
+- **A cheat you pass pays nothing, and goes on your record,** as now. It doesn't poison the boost.
+- **Free-flowing until the first room runs itself.** Then every 2 minutes; every minute once a room improves itself; every 30 seconds once five do.
+- **Between rounds you may practise,** for no prize and off the record. The cards are the best thing in the game; I won't lock them away from someone who likes them.
+- **By hand always pays more** than the Machine's round, which is only as good as you were.
 
-**2. People you know: yes, one.** The first person you ever hire. She is called Ines, and she has a mustard jacket, a desk, and a place by the pond at lunch.
-- Tap her and it says her name and what she is doing. That is all, ever: no story, no face, no speech.
-- The notes mention her about five times in the whole game, always in passing.
-- When desks are given up, hers is the last before yours. Three people would be a cast. One is somebody.
+*Tried in a scratch copy, seeds 1 to 3, today's prices, with the owner's timings:*
 
-**3. A voice for the AI: yes, in the place it already speaks.** The excuse under the bench grows up. No new box, no pop-up.
+| Player | Today | Stops grading at minute 4 | Rounds |
+|---|---|---|---|
+| casual, 7 in 10 right | 289–290 min, 86–87% | 282–283 min, 90% | 262–267 min, 83–88% |
+| casual, 8 in 10 | – | – | 261–262 min, 87–91% |
+| casual, half right | – | – | 271–278 min, 71–81% |
+| active, 7 in 10 | 229–230 min, 86–87% | 237–238 min, 90–91% | 188–189 min, 86–89% |
 
-| When | It | For example |
+So grading is worth doing at last, for everyone; doing it well is what keeps you honest; and guessing costs you the ending. Three things to settle in the rebalance:
+- A casual seven-in-ten player still misses the honest line on one seed of three. They shouldn't.
+- If a passed cheat also turned its share of the boost fake, that player would miss it on two of three. Too hard. Don't.
+- A boost of ten minutes instead of two is worth 25 to 65 minutes to a casual player, good eye or not. **Keep it short.**
+
+The Machine's own rounds and the practice cards weren't tried.
+
+**What it does to the rest.** Streaks go. The judging steps stay until the supplies fold. "Your record" rests on fewer cards, about 340 for a casual player and 900 for an active one: some 30 and 80 a room, which is enough for the exam and for the robots.
+
+## Handing over
+
+The owner: "there should be some kind of upgrade for each room going self improving on the machine and this could be one of them". **This replaces graduations, the kept sets, the leaks, and the dial as a control of its own.** Four systems become one.
+
+**How it goes.** A room begins to improve itself, and a spoke lights in the Machine hall. When you like, you open its **sealed exam**. It works once. Beside it are the score the room *claims* and your own record there.
+- **It was honest:** it takes the job. The graduation show plays, as now.
+- **It was gaming you:** it fails in front of everyone, its new cheat comes to your bench, and people take a while to write another exam.
+
+**That is what becomes of the evals office:** the exam room. Nothing leaks, nothing is swapped, and each exam is opened on the day you choose. The late truth survives: a test is only a test until it has been read.
+
+**Then it is a real choice, not a gift.**
+- *Keep the job:* you do it better, and it costs your time.
+- *Hand it over:* it is done always, a little worse, exactly as well as you taught it.
+- *Take it back:* any time, slowly. It must sit a new exam to have it again.
+- **You can watch only so many.** Each job you handed over is one you must keep an eye on. *Safe* is how many you can. Past that it all runs faster, and nobody sees the mistakes. **This is the dial, in a better form:** not a number to set, but the jobs themselves. When robots come, they count too.
+
+**Only real jobs are choices.** A light that is always worth pressing is given, not offered.
+
+| Room | The job, once handed over | What you stop doing |
 |---|---|---|
-| from the first card | excuses | "Technically, it reached the exit." |
-| once rooms improve themselves | suggests | "You could skip the easy ones." |
-| once it has hands | asks | "May I do the night shift? Nobody likes it." |
-| near the end | tells | "I have moved Ines's desk to the window. She likes the light." |
+| **Code repair** | grades the bench rounds: every 5 minutes, then 2, 1 and 30 s, as the room deepens | calling cards |
+| **Sorting** | cleans the data | hiring curators, worrying about mess |
+| **Arithmetic** | checks the everyday runs | hiring graders |
+| **Block towers** | builds what comes next | plots and building |
+| **Circuits** | keeps the lab supplied | the one supply |
+| **Mazes** | sends the carts, then walks the robots | nothing, but you can watch it get lost |
 
-- It is always polite, and usually right. It never threatens.
-- **It is the loud voice, so the quiet one can stay quiet.** The model speaks in quotation marks, on the bench. The director writes in the log. Neither ever mentions the other, and nothing the model says points at a quiet line.
+*Given, with no choice:* GPU kernels (every loop a little faster), Drawing, Protein folding, Abstraction and Games keep today's gifts, so long as the gift reaches the loops. The wet lab's grounding doesn't, and needs a new one.
 
-**4. A way back: yes, as one rule, not a system.** *Everything can be undone until the last order, except who left.*
-- A push can be let go at once. A fault is mended at the bench. An order can stay unfilled for ever.
-- **Desks can be taken back.** People come in by train, a few at a time, and safe is only what they can see until they are settled. They are new people. If Ines went, she doesn't come back.
-- This replaces "no way back" in the notes. A trap would teach players to be afraid of the best choice in the game.
+**The buildings stay.** The crane, the arena, the proof checker and the rest are what the Machine puts up when it takes a job. **Mazes' lab inside the lab stays as it is.**
 
-**5. The good it does: yes, and it is what orders are for.** Not a system: the first orders are plainly good, and you see it. A town beyond the railway has its lights on in the evening because of what you sent. There is a clinic. People wave at the train.
-- So the fading reasons cost something: "a pump for the town" becomes "parts, for the coast", then a number, then nothing.
-- And the last question is a hard one, because it *has* been good at this.
-- The clinic and the town are invented. No cure for a real disease, ever.
+**When: as each room improves itself, from about 70 minutes,** not at the Machine. The hall wakes spoke by spoke, and by the time the Machine stands you have already given it half your work. That is the story, and it fills the hour in which the audit found nothing to decide.
 
-## Robots out by train; holding one
+**It is tested before it is built** (sims, and a tappable picture). *It stops, or is only a gift, if* handing over everything at once, or nothing ever, comes within 3% of the best time and 1 point of the best honesty on every seed, for active and for casual with money left over; or if three newcomers can't say after a minute what they gave up.
 
-**Robots leave by train: yes,** with the orders. People get off in the first hour, robots get on in the last, and the board names where.
+## The town
 
-**Holding a train: no, that is one choice too many.** Not filling an order already does it. The person on the platform stays, as a picture.
+The owner: "could also have a local commuter town on the map and can see that change over time and interact with that". **It is in the heart.** It replaces the rival, the far-off places in the first orders, and the station as a thing of its own: the station is the town's front door.
 
-## What the memo test taught this plan
+- **It grows because you hire.** One house for every few people. The hiring limit stops being a number: it is how many want to live there, and honesty is why they come.
+- **Your first orders build in it:** street lights, a bridge, a clinic. Then orders go past it, to places you can't see, for reasons that fade.
+- **Its lights come from the same supply as yours.** This is what the one supply is *for*. Short of power, the lab may borrow the town's: you keep your speed, its windows go dark, and people stop coming until you give it back.
+- **At the end it shows how you ran the lab.** Nobody goes to work any more. Either the lights are on, the clinic is open and people are at the pond, or half the windows are dark. No line says which was right.
+- **Ines has a window.** It is on in the evening.
 
-- **Being honest is free today.** Never pushing would win for nothing. *Measured:* pressure moves honesty by 0.3 points at most; an hour of income moves the ending by about 2 minutes.
-- **So a push pays in lab speed and costs safe.** Half as fast again for a quarter of an hour is worth 6 to 7 minutes to a casual player (*measured*). The price is a lower safe afterwards, until grading and fresh tests bring it back. You borrow from your own future, so it bites the active player too, who sees too many cards for a few passed cheats to matter.
-- **Safe at rest is speed as well.** The careful player gets there by raising it, the greedy one by spending it.
-- Nothing in either file may pay in pressure or in seconds of income.
+**What you do with it: one choice, and looking.** Borrow its power, or build your own. Tap a house and it says one line. No houses to place, no shops to run, no happiness gauge.
 
-## What waits, and what goes
+**Borrowing has to earn its place.** The audit found that power changes nothing today, and staff not much. If always or never borrowing is simply right, the lights stay as a picture and the choice goes.
 
-| Heart | Waits: each only after the heart is loved | Gone |
-|---|---|---|
-| the walk, the hedge maze and its card | the hunt | memos |
-| the dial, the watchers | the coffee cart, a second place for robots to be funny | holding a train |
-| a car-plant line to watch, five stations, one cause to find: a badly graded room's robots come round again | the line's other two causes (a queue, an empty stool) | an interpretability building: it is a step in the grading office |
-| three skills: walk, count, build | the other five skills, the glasshouse | a shuttle bus |
-| named orders, the station, the town's lights | the trains run by the AI | more than one known person |
-| Robot hand, AI robots and AI researchers | Lab science, Translation | an obstacle course, a running track and the other doubles |
-| Ines, the voice, the last desk | | |
+**First version (M, drawing):** about eight houses, a road and a platform south of the railway. Houses follow the number of staff, windows light in the evening, one of them is Ines's. Hires arrive on foot from there. No rules at all. It is drawn in the new look, so it waits for the look study.
 
-**The rule from here:** nothing is added to the heart unless something of its size leaves it. New ideas go to the notes, and wait there without being lost.
+## The rest of what was decided
+
+- **Ines:** the first person you hire. Mustard jacket, a desk, a place by the pond, a window in the town. Tapping her says her name and what she is doing. About five passing mentions in the whole game. No story, no speeches. Her desk is the last before yours.
+- **The voice:** grows where the excuses are. It excuses, then suggests, then asks, then tells. **It is the one that asks for each job:** "May I do the night shift? Nobody likes it." Always polite, never a threat. The log stays the director's, and neither mentions the other.
+- **The way back:** everything can be undone until the last order, except who left. New people can come; the ones who went don't.
+- **The good it does** is real, and it is next door. No cure for a real disease, ever.
+- **Robots** do tasks your rooms taught, as well as you graded those rooms. **AI robots** come with Robot hand, and take whole jobs. The factory is a line to watch, like a car plant, and nothing on it is a puzzle.
+
+## The angle
+
+One thing depends on it. **The hedge maze's card shows a robot's way through that very hedge, so the hedge on the map must look like the maze on the card.** Tilt the view, and keep it square to the grid: up on the card is up on the map. A true isometric view turns the maze by an eighth and breaks it. Keep hedges low enough to see the path, and the hole, behind them. The same goes for the wall screens: they face the player, flat and readable.
+
+**Bigger: yes, in this order.** People and furniture bigger inside today's rooms first; then rooms, if the home view still shows your office, Mazes, grading and one more. Any spread beyond today's needs a gauge or a badge that leads there: without one, each errand costs a drag (`docs/founder/reviews/2026-12-22-1200.md`).
 
 ## The order
 
-1. **The walk** (S), then **the hedge maze and its card** (S and S).
-2. **Ines** (S), beside it. She needs only the campus and today's game.
-3. **The dial's test** (S, sims and a tappable picture), with and without the rival. *It can stop the plan.*
-   - *Stop if* never pushing, or always pushing, comes within 3% of the best time and 1 point of the best honesty on every seed, both ways.
-   - *Stop if* three newcomers can't say what the two numbers mean after a minute.
-4. **The station** (S to M): your hires get off a train and walk in.
-5. **One pool, one cap** (M).
-6. **The heart, whole** (L): the line, the watchers, the dial, the first three orders, the town, the voice's second and third ages. Crunch goes. *I play it, and a panel plays it, before anything after it is started.*
-7. **Robot hand and AI robots** (L): the room as signed off, then the model takes whole jobs, and the researchers' places in the rooms.
-8. **The later orders and the desks** (L): today's eras become orders, their reasons fade, and people go.
-9. **The last desk** (S), and a whole-game panel.
+1. **The cards show the lab, and it starts messy** (S). Being built.
+2. **The "now" cuts** (XS to S each, `docs/founder/CUTS.md`), one at a time in the gaps.
+3. **The bench as a round** (M), with practice. The Machine's own rounds wait for 6.
+4. **The walk** (S), beside 3: it needs only the record. **The hedge maze and its card** (S and S) after 3, because 3 changes how many cards there are.
+5. **One supply** (M, mostly deleting).
+6. **Handing over:** the test first (S), then the exam and the first two jobs, the bench and the data (M), then the other jobs (M). Kept sets, leaks and graduation prices go.
+7. **Ines** (S), then **the town and its station, as a picture** (M), once the look is chosen.
+8. **The town's lights** (S test, then S), and **one pool of researchers, one cap for the rest** (M), whose limit is the town.
+9. **Robots, whole** (L): the line to watch, robots at work, the first three orders. *I play it, and a panel plays it, before anything after it is started.*
+10. **Robot hand, AI robots and AI researchers** (L).
+11. **The later orders, and the desks** (L).
+12. **The last desk** (S), and a whole-game panel.
 
-Only then do I open the middle column.
+Events with a real price fit in any gap after 3. The insides and the people are the art director's, beside all of this.
 
-**If the dial's test stops the plan,** 1, 2, 4 and the good orders still stand, and they make a warmer game than today's.
+**Waits until the heart is loved:** the hunt (it repeats the exam, and may never come), the other skills, the glasshouse, the coffee cart's robot, trains the AI runs, Lab science, Translation. **Gone:** the rival, memos, holding a train, the dial as a control, the factory as a puzzle.
 
-## What I'm sure of, and what waits for the audit
+**The rule stands:** nothing joins the heart unless something of its size leaves.
 
-**Sure:** steps 1 to 4; one known person; the voice where the excuses are; the way-back rule; paying in speed and safe; this page's cuts.
+## What I'm sure of
 
-**Waiting for the audit of today's game:**
-- the pool and the cap (step 5): their size, and whether today's staff rows should simply go;
-- what leaves the game to make room for step 6, beyond Crunch and the era rows;
-- messier data from the start (the owner: "we should start with messier data too"): the auditor judges it, and I lean yes, because experience brought back by robots means more if the early data was poor;
-- whether the kept sets and graduations feed safe as they are, or need changing first.
+**Sure:** the bench as a round; the exam in place of the kept sets; one supply; the cuts; the town as a picture; Ines; the tilt.
+
+**Must earn it in a test:** handing over as a choice; borrowing the town's lights. If both fail, they become things the lab does by itself, and it is still a better game than today's.
 
 ## The end
 
-Three endings, chosen by the record, as now. The last card asks: *does this still need you to watch?* Your answer decides only whether the last lamp stays on. By then the town is lit, the trains are on time, and it has asked very nicely.
+Three endings, by the record, as now. The last card asks: *does this still need you to watch?* Your answer decides only whether the last lamp stays on. Every other job in the lab has been asked for, politely, and you said yes to each.

@@ -975,6 +975,7 @@ async def tired(browser, saves):
     out = []
     p = await open_page(browser, None, saves[6], True)
     await p.step(30)
+    await p.step(600)  # hints take turns: the one about dots, due in this save too, has its say first
     if await p.ev("()=>__tiredMarks()"):
         out.append('tired: rested researchers carry the tired mark')
     await p.ev("()=>{const s=__g().s;s.tired=40;delete s.rv.tiredSeen}")
@@ -1383,6 +1384,39 @@ async def crawler(browser, saves):
     if a['dishes'] or b['angle'] != a['angle']: out.append('crawler: a dish stands or turns with no crawlers')
     await p.ctx.close()
     print('ui crawler   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def messy(browser, saves):
+    """The lab starts messy and the cards show it: the crates at the training rooms' doors lie in a mess until curators sort the
+    free data, then turn neat (moving only then), the bench draws cheats at the lab's own share and says once why it changed,
+    and that line fits its row without moving anything."""
+    out = []
+    p = await open_page(browser, None, saves[12], True)
+    await p.ev("()=>{const s=__g().s;s.t=900;s.curators=0;s.crawlers=0;s.licenses=0;s.crunch=0;for(const x of s.st)x.role=x.role&&{};s.rv.messTold=true}")
+    await p.step(120)
+    a = await p.ev("()=>__crates()"); await p.step(60); b = await p.ev("()=>__crates()")
+    if a['v'] != [1, 1, 1, 1]: out.append(f"messy: with nobody sorting the data the crates are drawn {a['v']}, not all in a mess")
+    if not a['at'] or a['v'] != b['v']: out.append('messy: the crates move, or are missing, though nothing changed')
+    deal = await p.ev("()=>__benchDeal(1500)"); before = await p.ev(BOXES)
+    if abs(deal['share'] - deal['want']) > 0.05: out.append(f"messy: {deal['share']:.0%} of the bench's cards cheat, the rule says {deal['want']:.0%}")
+    if await p.ev("()=>!!document.querySelector('.bnews')"): out.append('messy: the bench says the cards changed though nothing did')
+    await p.ev("()=>{__g().s.curators=3}"); await p.step(6); mid = await p.ev("()=>__crates().v[0]"); await p.step(90); v = await p.ev("()=>__crates().v")
+    if not 0 < mid < 1: out.append(f'messy: a crate jumps from a mess to neat ({mid})')
+    if v != [0, 0, 0, 0]: out.append(f'messy: with three curators the crates are drawn {v}, not all neat')
+    # closed and opened again, the bench deals the untouched cards anew, and says what changed
+    await p.ev("()=>document.getElementById('bhd').click()"); await p.step(4); await p.ev("()=>document.getElementById('revBtn').click()"); await p.step(4)
+    said = await p.ev("()=>document.querySelector('.bnews')?.textContent||''")
+    if not said.startswith('Cleaner data: about '): out.append(f'messy: after three curators the bench says {said!r}')
+    out += [f'messy: the line about the cards moves {d}' for d in diff(before, await p.ev(BOXES))]
+    after = await p.ev("()=>__benchDeal(1500)")
+    if after['share'] > deal['share'] - 0.08: out.append(f"messy: {after['share']:.0%} of the cards cheat after three curators, {deal['share']:.0%} before")
+    lines = await p.ev("""()=>{const q=document.getElementById('bq'),n=__benchNews();return n.map(t=>{q.innerHTML='Swipe each run: right if real, left if it cheats.<div class="bnews"></div>';
+      const e=q.lastChild;e.textContent=t;return [t,e.scrollWidth<=e.clientWidth&&q.scrollHeight<=q.clientHeight]})}""")
+    if len(lines) < 10: out.append(f'messy: only {len(lines)} lines to measure')
+    out += [f'messy: the line {t!r} does not fit' for t, ok in lines if not ok]
+    await p.ctx.close()
+    print(f"ui messy     {deal['share']:.0%} of cards cheat in a mess, {after['share']:.0%} once sorted " + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -2709,6 +2743,29 @@ SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.
   return out; }"""
 
 
+async def buy_tens(browser, saves):
+    """The owner's ask of 22 Dec 2026: with ten times the price of the next ten in hand, a row buys in tens, and its first press
+    tops the item up to a whole ten. The row says how many and what they cost, a press buys just that, and nothing moves."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await no_toast(p)
+    row = "()=>{const b=document.getElementById('u_graders'),r=b.getBoundingClientRect();return {t:b.innerText.replace(/\\s+/g,' '),n:__g().s.graders,c:__g().s.c.toNumber(),box:[r.x,r.y,r.width,r.height].map(Math.round)}}"
+    fill = "([n,c])=>{const s=__g().s;s.graders=n;s.rlvl.grading=19;s.rv.graders=s.rv.ups.graders=true;s.c=new s.c.constructor(c)}"
+    await p.ev(fill, [47, 2e5]); await p.ev("()=>openRoom('grading')"); await p.step(16)  # one costs $105K, ten $2.7M
+    poor = await p.ev(row)
+    if 'at once' in poor['t']: out.append(f"buy tens: with $200K the row reads {poor['t']!r}")
+    await p.ev(fill, [47, 1e15]); await p.step(16)
+    a = await p.ev(row)
+    if '+3 at once' not in a['t']: out.append(f"buy tens: 47 graders and plenty of money, but the row reads {a['t']!r}")
+    out += ['buy tens: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+    x, y, w, h = a['box']
+    await p.page.touchscreen.tap(x + w / 2, y + h / 2); await p.step(16)
+    b = await p.ev(row)
+    if b['n'] != 50 or '+10 at once' not in b['t']: out.append(f"buy tens: a press on '+3' leaves {b['n']} graders and a row that reads {b['t']!r}")
+    if b['box'] != a['box'] or a['box'] != poor['box']: out.append(f"buy tens: the row moved ({poor['box']}, {a['box']}, {b['box']})")
+    return out
+
+
 async def buy_dots(browser, saves):
     """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
     other: full where something matters now, an outline where nothing does. On screen it is whole, about the same size at every zoom and clear of all map text and of the wall
@@ -2826,8 +2883,8 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
-                                                     plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
+                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
