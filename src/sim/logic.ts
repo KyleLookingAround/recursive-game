@@ -162,12 +162,12 @@ export const COMPUTE_MARKS = (): [string, number][] =>
 /** Eras 1, 2 and 3 wait at least these many seconds after the Machine, however far along the lab is: they are big moments and
  *  never come together (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
 export const ERA_HOLD = [600, 1200, 1440];
-/** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room makes the Machine come about 100
- *  times further on, so they start at 8e19, not 1e18: era 1 still comes as long after the Machine as it did before
+/** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room and the bench's rounds bring the lab
+ *  further on by the Machine, so they start at 8e22 (1e18, then 8e19): era 1 still comes as long after the Machine as it did
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e19 }, { name: 'Dyson swarm', T: 8e22 },
-  { name: 'Interstellar', T: 8e25 }, { name: 'Matrioshka brain', T: 8e28 }, { name: 'Omega', T: 8e31 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e22 }, { name: 'Dyson swarm', T: 8e25 },
+  { name: 'Interstellar', T: 8e28 }, { name: 'Matrioshka brain', T: 8e31 }, { name: 'Omega', T: 8e34 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {

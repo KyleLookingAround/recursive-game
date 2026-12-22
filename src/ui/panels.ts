@@ -270,7 +270,8 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   $('eraName').textContent=s.machine?ERAS[s.era].name.toLowerCase():(built(s).length+' training room'+(built(s).length>1?'s':''));
   const rv=$('revBtn');vis(rv,!ui.open);const on=roundsOn(s),ready=roundReady(s),r=round;rv.classList.toggle('ready',ready);rv.textContent=!on?'grading bench':ready?'round ready':'round in '+clock(roundIn(s));
   $('bhint').textContent=!on||r?.free?'real or hack?':r?.wait?'between rounds':r?.practice?'practice · '+(ready?'a round is ready':'next round in '+clock(roundIn(s))):s.machine?'audit the Machine: +grounding':'a round: right calls speed the lab';
-  if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>20){s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster until the next.');}
+  if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>90&&!hintBusy&&!hints.length){ // the button says it already: every other hint goes first
+    s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster until the next.');}
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, calm, past the wait after the last one, able to pay) and read its row's state.

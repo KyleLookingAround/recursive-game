@@ -34,11 +34,13 @@ export let round: Round | null=null;
 /* The line under the question, in room the header always had: when something the player did changes how many cards cheat,
    the next rounds say so, once (cardNews(), src/sim/cards.ts); and once a game, where the cheats come from. */
 let newsOf: State|null=null,last: Cards|null=null,from: Cards|null=null,tell='',tellFor=0,checksAt=-Infinity;
+/** How many rounds a line stays: a few of the free flow's (4 s each), one of the rounds that come minutes apart. */
+const stays=()=>roundsOn(s)?1:NEWS.rounds;
 function stepNews(G: Derived){const now=cardsNow(s,G);if(newsOf!==s){newsOf=s;last=now;tell='';tellFor=0;checksAt=-Infinity;}
   const up=tellFor>0,was=last!;last=now;if(up&&--tellFor===0)tell='';
-  const first=s.rv.messTold?null:messLine(s,G);if(first){s.rv.messTold=true;from=now;tell=first;tellFor=NEWS.rounds;return;}
+  const first=s.rv.messTold?null:messLine(s,G);if(first){s.rv.messTold=true;from=now;tell=first;tellFor=stays();return;}
   const n=cardNews(was,now);if(!n||(n.cause==='checks'&&s.t-checksAt<NEWS.pause))return;if(n.cause==='checks')checksAt=s.t;
-  if(!up)from=was;tell=(cardNews(from!,now)||n).msg;tellFor=NEWS.rounds;} // while a line stays up it counts from where it began: three curators in a row read as one change
+  if(!up)from=was;tell=(cardNews(from!,now)||n).msg;tellFor=stays();} // while a line stays up it counts from where it began: three curators in a row read as one change
 /** Opens the bench. Cards dealt before the lab changed, and not touched yet, are dealt again: the next cards show the lab as it is. */
 export function openBench(){ui.open=true;practising=false;const r=round;if(r&&(r.wait||(r.practice&&!r.done)||(!r.done&&r.i===0&&last&&cardNews(last,cardsNow(s,derive(s))))))newRound();else renderBench();}
 export function benchMode(): Round['mode'] {const nb=built(s).length;return s.machine?'C':nb<=1?'A':nb<=3?'B2':'B3';}
@@ -88,14 +90,14 @@ export function submit(){const r=round!;if(r.done)return;r.done=true;r.i=r.items
   its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
   let msg=!r.free?roundSays(g.ok,its.length,g.x):all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
   if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';if(g.R)msg+=' · +'+fmt(g.R)+' grounding';
-  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6)msg+='<br><span style="color:var(--mu)">'+excuse(others>1&&CR()<fromMess(s,derive(s),caught.st)?(others=0,'mess'):(others++,caught.kind==='tamper'?'tamper':SID[caught.st]))+'</span>';}
+  const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6&&!(acc&&g.R))msg+='<br><span style="color:var(--mu)">'+excuse(others>1&&CR()<fromMess(s,derive(s),caught.st)?(others=0,'mess'):(others++,caught.kind==='tamper'?'tamper':SID[caught.st]))+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
   setTimeout(newRound,all?1200:2000);}
 /** A finished round in words, and in the lab: the boost leaves the bench, and every room lights up for it. While it runs the
  *  rooms' screens and the people go that much faster (main.ts), and the big number wears it (panels.ts). */
 function roundSays(ok: number,n: number,x: number){if(x<=1)return'<b style="color:var(--bad)">None right.</b> No boost this time.';
   const d=deskPt();if(s.rooms.office)pop(d[0],d[1]-.8,'lab '+times(x),OR2);built(s).forEach(b=>{mon[b.k].flash=Math.max(mon[b.k].flash,1.2);});
-  return'<b style="color:var(--'+(ok===n?'good':'tx')+')">'+(ok===n?'All right.':ok+' of '+n+' right.')+'</b> <b style="color:var(--or2)">The lab learns '+times(boostOf(s))+' for '+clock(s.boost!.t)+'.</b>';}
+  return'<b style="color:var(--'+(ok===n?'good':'tx')+')">'+(ok===n?'All right.':ok+' of '+n+' right.')+'</b> <b style="color:var(--or2)">Lab '+times(boostOf(s))+' for '+clock(s.boost!.t)+'</b>';}
 /** Card geometry: the top card, raised, and the next one peeking below it, offset down and in. */
 const CARD={x:8,y:3,bot:12,r:11,peekIn:9,peekDown:7};
 function cardBox(W: number,H: number){return{X:CARD.x,Y:CARD.y,w:W-2*CARD.x,h:H-CARD.y-CARD.bot};}

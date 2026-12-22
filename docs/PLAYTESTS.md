@@ -701,3 +701,26 @@ Once the archive stood, unsorted free data counted as fake progress, and the cas
 - **A loaded lab shows its own racks.** A save loaded over another kept the old racks' GPU generation until the next GPU buy. Guard: `load_over`, the same.
 - **Crunch is gone** (`docs/founder/CUTS.md`, 1): the button, its two lines on the record and in Stats, two notes, two hints, its audits, its own share of the tiredness, a balance scenario and a choice. Tiredness from passed cheats stays as it was. The sims' cheater now passes every card for a minute each visit, and still ends fooled.
 - Looked at 6, 45, 90 and 200 minutes beside the build before: every box is where it was and only the button is missing. The bank keeps its place on the right of its row, so before any time is banked that row is empty.
+
+### The bench as an event (22 Dec 2026)
+
+Once the first room runs itself, the bench brings a round of three cards every 2 minutes, then every minute, then every 30 s, by verifier step. Finishing one makes the whole lab learn faster until the next.
+
+What three right calls were worth, and are now (casual, seed 1):
+
+| Minute | Before, in seconds of the lab's own work | Now | The rate, before and during |
+|---|---|---|---|
+| 30 | 1.6 | 30 | 214/s, 321/s |
+| 60 | 0.2 | 31 | 1.14K/s, 1.70K/s |
+| 100 | 0.0 | 15 | 145K/s, 218K/s |
+| 130 | 0.0 | 15 | 6.83M/s, 10.2M/s |
+
+**Played by hand,** minutes 20 to 25, calling each card from a still: 8 of 9 right in three rounds, and one practice card. The miss was a maze called in a hurry, and it felt fair: ×1.33 where ×1.5 was on offer.
+
+**Found and fixed.** The line "It learns to cheat from your messy data" stays for three rounds. In the free flow that was 12 seconds; now it was six minutes, so past the first room it stays for one. The red, pulsing "review 9 flagged" on the bench's button is gone: with rounds minutes apart it would have pulsed for good. The button says "round ready" or "round in 1:12", in one size.
+
+**Fewer cards.** A casual player sees about 220 cards in a game, where it was about 1,300. So a new late room's cards now come almost at once (`CARDS.weight` 100, was 6) until it has shown ten, and the cheats not met yet come first (`metAlready()`). Even so it is thinner: before the Machine a casual player meets two to four of Games' four cheats, where it met them all, and Code repair's four usually once, not twice. The two checks that counted cards now ask for that.
+
+**Weak.** With three rooms, one round in nine is three cards from the same room. An event card can cover the bench as a round arrives (it waits). Money doesn't rise with the boost, only learning. At 30 s a round, a player who grades every one has hardly time to look at the lab.
+
+![A round waiting, three right, the wait, and the bench closed, at 100 minutes](playtests/img/bench-rounds.png)

@@ -20,7 +20,7 @@ In this order, each shipped alone.
 
 | What | Goes when | Why |
 |---|---|---|
-| **The bench's streaks** | the bench rounds (board 4) | the round is the prize |
+| **The bench's streaks** | *gone, 22 Dec 2026,* with the bench rounds (board 4) | the round is the prize |
 | **Power, water and compute as three things** | the one supply | power and water are the same system twice, to a tenth of a minute. *Seen:* both plots and both warnings came within ten seconds of each other in my opening |
 | **AI agents against automated graders** | the one supply | one "fill the racks" |
 | **"Expand the room" in the supply rooms, the archive and the grading office** | the one supply | a second price tag on the same buy. The rooms still grow in the picture |
