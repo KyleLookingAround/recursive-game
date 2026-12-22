@@ -92,10 +92,31 @@ def run_all(jobs, workers):
         return {k: futs[k].result() for k in jobs}  # in the order of jobs, whatever order they finished in
 
 
-def balance(workers=None):
+def guard_report(res):
+    """The exploit guards and the buys that must earn their place, from run_all()'s results: (ok, report lines)."""
+    out, ok = [], True
+    guarded = True
+    for gd in (res[k] for k in res if k[0] == 'guard'):
+        out += [line for line in gd.stdout.splitlines() if line.startswith(('guarded', 'EXPLOIT'))]
+        if gd.returncode and not any(line.startswith('EXPLOIT') for line in gd.stdout.splitlines()):
+            out.append(gd.stdout + gd.stderr)
+        guarded &= gd.returncode == 0
+    out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
+    ok &= guarded
+    bn = res[('ban',)]  # every buy earns its place (founder brief 4)
+    out.append((bn.stdout.strip() or bn.stderr.strip()).splitlines()[-1])
+    ok &= bn.returncode == 0
+    return ok, out
+
+
+GUARD_KINDS = ('guard', 'ban')  # CI's second sims job runs these; its first runs every other kind (sim_jobs)
+
+
+def balance(workers=None, share=None):
     """Sims on seeds 1-3 against the current pacing in docs/BALANCE.md (a guard against accidental change), plus a same-seed check,
     the reveal gaps, the opening, the exploit guards and keep going. Every sim runs as its own process, all at once; the report
-    reads in the same order as when they ran one after another. Returns (ok, report lines)."""
+    reads in the same order as when they ran one after another. `share`: 'guards' runs only GUARD_KINDS, 'pacing' everything
+    else; together they are the whole. Returns (ok, report lines)."""
     import re
     doc = open(os.path.join(HERE, 'docs', 'BALANCE.md')).read()
     tol = float(re.search(r'Tolerance: ±(\d+(?:\.\d+)?)%', doc).group(1)) / 100
@@ -112,7 +133,10 @@ def balance(workers=None):
         act_want[(cells[0], int(cells[1]))] = [None if c == '-' else float(c) for c in cells[2:]]
     seeds = sorted({k[1] for k in targets})
     profiles = sh('node', PACING, '--profiles').split()
-    res = run_all(sim_jobs(profiles, seeds), workers or os.cpu_count() or 2)
+    jobs = {k: v for k, v in sim_jobs(profiles, seeds).items() if share is None or (k[0] in GUARD_KINDS) == (share == 'guards')}
+    res = run_all(jobs, workers or os.cpu_count() or 2)
+    if share == 'guards':
+        return guard_report(res)
     out, ok = [], True
     out.append('pacing vs docs/BALANCE.md (update it in the same commit if the change is meant to move pacing)')
     out.append('profile  seed  machine          ending           outcome')
@@ -257,17 +281,10 @@ def balance(workers=None):
         op = res[('opening', seed)]
         out.append((op.stdout.strip() or op.stderr.strip()).splitlines()[-1])
         ok &= op.returncode == 0
-    guarded = True
-    for gd in (res[k] for k in res if k[0] == 'guard'):
-        out += [line for line in gd.stdout.splitlines() if line.startswith(('guarded', 'EXPLOIT'))]
-        if gd.returncode and not any(line.startswith('EXPLOIT') for line in gd.stdout.splitlines()):
-            out.append(gd.stdout + gd.stderr)
-        guarded &= gd.returncode == 0
-    out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
-    ok &= guarded
-    bn = res[('ban',)]  # every buy earns its place (founder brief 4)
-    out.append((bn.stdout.strip() or bn.stderr.strip()).splitlines()[-1])
-    ok &= bn.returncode == 0
+    if share is None:
+        fine, lines = guard_report(res)
+        out += lines
+        ok &= fine
     for seed in (1, 2, 3):
         for prof in profiles:
             kg = res[('keep', seed, prof)]
@@ -769,8 +786,13 @@ def balance_only():
 
 
 def sims_only():
-    """test.py --sims-only (CI's sims job): only what --sims adds, with no build and no browser."""
-    ok, report = balance()
+    """test.py --sims-only (CI's sims jobs): only what --sims adds, with no build and no browser. --sims-only pacing and
+    --sims-only guards run a share each; plain --sims-only runs both."""
+    i = sys.argv.index('--sims-only') + 1
+    share = sys.argv[i] if i < len(sys.argv) and not sys.argv[i].startswith('--') else None
+    if share not in (None, 'pacing', 'guards'):
+        sys.exit('--sims-only takes pacing or guards, or nothing for both')
+    ok, report = balance(share=share)
     print('\n'.join(report))
     print('SIMS OK' if ok else 'SIMS FAILURES')
     sys.exit(0 if ok else 1)
