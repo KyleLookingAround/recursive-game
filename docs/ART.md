@@ -56,6 +56,10 @@ The new look (branch `look-3d`, `?study&near` in the page) is held to this. It r
 
 **Marks on the map** are drawn from the game's state over the picture, in screen pixels, so they stay sharp at any zoom: a room's name hangs on the edge of its front wall, below the floor, where it covers no furniture (the hall's lies on its own floor), with an orange bar once the room improves itself; the level and the screen's words sit on the wall screen's top corners; the buy dot sits at the top-right corner of the back wall; your office keeps an orange ring round the desk, with "grading bench" under it.
 
+**What moves has a reason.** Nothing on the map moves as an abstract dot or square: what moves is a person, a robot or a vehicle doing something. Data reaches a room as crates with a teal band on a hand cart, pushed from the archive's door down the paths to the room's door and pushed back empty: by a curator until some room has robots, by a robot after; one cart a room, never nose to tail, slower as data runs short and none when it is out (`deliveries` in `study.ts`).
+
+**What stands still is drawn once.** Walls, furniture and trees are set into the ground's pictures (`still.ts`). A frame copies those pictures and then draws only what is alive: screens, lights, people, carts; and, clipped to each person, whatever stands in front of them. A new thing that stands still must go into the picture, never into the frame: that is why the look costs less than today's (`docs/PLAYTESTS.md`, "The 3D look").
+
 **Small first.** A sprite is judged at the home zoom, 17.4 px a tile, before it is judged close up.
 
 ## Palette by role
