@@ -120,8 +120,6 @@ function event(L: L, s: State, ch: NonNullable<Strategy['events']>): number {
       else { s.bots = (s.bots || 0) + 2 * b.length; b.forEach(x => { x.labels = Math.max(0, x.labels - 10); }); } } }, // "accept": two free automated graders per room (content/events.json), weaker labels
     { k: 'redteam', ok: b.length >= 1 && s.firstAuto != null, go: () => { const x = b[Math.floor(L.rand(s) * b.length)];
       if (ch.redTeam === 'patch') { const c = Decimal.max(5, G.gross).mul(45); if (s.c.gte(c)) { s.c = s.c.sub(c); x.labels += 20; L.caughtCheat(s); } } else { const f = x.T.mul(0.08); x.P = x.P.add(f); s.hacked = s.hacked.add(f); L.passedCheat(s); } } },
-    { k: 'gpus', ok: s.firstAuto != null, go: () => { s.c = s.c.add(Decimal.max(5, G.gross).mul(60)); } },
-    { k: 'council', ok: L.looping(s) >= 3, go: () => { s.R += 5 + s.experts; } },
   ].filter(e => e.ok);
   if (!all.length) return 60;
   all[Math.floor(L.rand(s) * all.length)].go();

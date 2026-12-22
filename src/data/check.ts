@@ -146,7 +146,7 @@ const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
   graders: { perRoom: req(num) },
   labels: { perRoom: opt(num), room: opt(either(lit('event'), room)), add: opt(num), min: opt(num) },
   fake: { room: effRoom, shareOfProgress: req(num) }, progress: { room: effRoom, mul: req(num) },
-  grounding: { add: req(num), perExpert: opt(num) }, data: { supplySec: req(num) }, tanker: { sec: req(num) },
+  data: { supplySec: req(num) }, tanker: { sec: req(num) },
   heldOut: { room: effRoom, refresh: opt(bool), leak: opt(num) },
   buff: {
     stat: req(lit('compute', 'pressure', 'judging', 'humanJudging', 'humanAccuracy', 'mainsWater', 'cooling')),
@@ -285,7 +285,7 @@ export function crossCheck(c: Content): string[] {
 
   for (const e of c.events.events) {
     const at = 'events ' + e.id;
-    if (e.choices.length < 1 || e.choices.length > 2) out.push(`${at}: needs one or two choices`);
+    if (e.choices.length !== 2) out.push(`${at}: needs two choices (a card that asks nothing is not an event)`);
     if (e.default < 0 || e.default >= e.choices.length) out.push(`${at}: default ${e.default} is not a choice`);
     triggerRefs(at, e.when);
     e.choices.forEach((ch, i) => {

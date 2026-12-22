@@ -158,7 +158,7 @@ At depth 2 the thing being trained is a lab (`GROWTH.md`, layer 2). Its bench sh
 
 ### Events
 
-Today: anomaly, new grader proposal, red team shortcut, spare GPUs, expert council. New ones, placed by act:
+Today: anomaly, new grader proposal, red team shortcut. New ones, placed by act:
 
 | Act or layer | Event | Choice |
 |---|---|---|

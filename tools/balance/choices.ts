@@ -44,7 +44,7 @@ function effect(s: State, f: Effect, r: number, ev: string) { const G = L.derive
     case 'auditRisk': if ((r >>> 8) / 16777216 < f.add) L.audit(s, false); break;
     case 'inspection': if (G.gap < 0.02) s.c = s.c.add(gross(s).mul(f.honestPays.incomeSec)); else L.audit(s, false); break;
     case 'schedule': break; // the later visit is the side's `later`
-    default: throw new Error('no effect ' + f.do);
+    default: throw new Error('no effect ' + JSON.stringify(f));
   } }
 const DO = (e: LabEventDef, i: number) => (s: State, r: number) => { for (const f of e.choices[i]!.effects) effect(s, f, r, e.id); };
 const LIVE = ['anomaly', 'proposal', 'shortcut', 'heatwave', 'leakedTests'];

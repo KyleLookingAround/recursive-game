@@ -1967,7 +1967,7 @@ async def event_price(browser, saves):
     if [e['id'] for e in ship] != got: out.append(f"event: the page never offers {sorted({e['id'] for e in ship} - set(got))}")
     await p.ev("()=>{const s=__g().s;s.rooms.evals=1;s.keep=[0]}")
     for e in ship:
-        for money, btn in [(10, 'button:not(:disabled)')] + [(1e12, b) for b in ('#evA', '#evB')[:len(e['choices'])]]:
+        for money, btn in [(10, 'button:not(:disabled)')] + [(1e12, b) for b in ('#evA', '#evB')]:
             await p.step(60); await p.ev(set_c, money)
             if not await p.ev("(e)=>__event(e,true)", e['id']): out.append(f"event: {e['id']} would not open"); continue
             await p.step(16); out += [f"event {e['id']}: {m}" for m in await p.ev(CLIP, ['#evc'])]
@@ -2000,11 +2000,11 @@ async def toast_slots(browser, saves):
         where = f'toasts (bench {"open" if bench else "closed"})'
         p = await open_page(browser, None, saves[240], bench); seen = set()
         await p.step(600)
-        if not await p.ev("()=>__event('spareGpus',true)"): out.append(f'{where}: the card would not open')
+        if not await p.ev("()=>__event('anomaly',true)"): out.append(f'{where}: the card would not open')
         ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl]
         for k in ks[:4]:  # a graduation's toast and show, north, south and on the lawns
             if await p.ev("(k)=>{const s=__g().s;if(s.grad[k])return false;s.grad[k]=1;s.events.push({type:'graduate',msg:k});return true}", k): await watch(p, f'{where}, room {k} graduates', 420, seen)
-            if not (await p.ev(at))['card']: await p.ev("()=>__event('spareGpus',true)")
+            if not (await p.ev(at))['card']: await p.ev("()=>__event('anomaly',true)")
         if not any('graduated' in t for t in seen): out.append(f'{where}: no graduation toast showed ({sorted(seen)})')
         await p.ev("()=>{__hint('Test hint: the cooling plant.');}"); await p.step(30)
         await p.ev("()=>{__g().s.c=__g().s.c.mul(0).add(1e30);openRoom('break')}"); await watch(p, f'{where}, a sheet opens', 120, seen)

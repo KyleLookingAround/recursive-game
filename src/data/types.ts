@@ -223,7 +223,6 @@ export type Effect =
   | { do: 'labels'; perRoom?: number; room?: EffectRoom; add?: number; min?: number }
   | { do: 'fake'; room: EffectRoom; shareOfProgress: number }
   | { do: 'progress'; room: EffectRoom; mul: number }
-  | { do: 'grounding'; add: number; perExpert?: number }
   | { do: 'data'; supplySec: number }
   | { do: 'tanker'; sec: number }
   | { do: 'heldOut'; room: EffectRoom; refresh?: boolean; leak?: number }
@@ -237,7 +236,7 @@ export type EffectName = Effect['do'];
 export interface Choice {
   label: string;
   effects: Effect[]; // applied in order
-  toast?: string; // may use {amount}
+  toast?: string;
   note?: string; // a note id to add
 }
 
@@ -250,7 +249,7 @@ export interface LabEventDef extends Item {
   act?: number;
   era?: number;
   fill?: Record<string, string>;
-  choices: Choice[]; // one or two
+  choices: Choice[]; // two: a card that asks nothing is not an event
   default: number; // the choice taken when the timer runs out
   basis?: string;
   source?: string;

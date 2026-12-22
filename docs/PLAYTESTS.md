@@ -695,9 +695,10 @@ Once the archive stood, unsorted free data counted as fake progress, and the cas
 
 ![The messy start at 5:06, and the first curator at 12:12](playtests/img/messy-start.png)
 
-### The cuts: two old bugs, then Crunch (22 Dec 2026)
+### The cuts (22 Dec 2026)
 
 - **A new lab begins with the bench open.** Starting over, or beginning a new universe, with the bench closed gave a lab with no bench and no button for it until three cards were graded. A closed bench now always has its button. Guard: `new_lab` in `tests/ui_check.py`, which fails on the build before.
 - **A loaded lab shows its own racks.** A save loaded over another kept the old racks' GPU generation until the next GPU buy. Guard: `load_over`, the same.
 - **Crunch is gone** (`docs/founder/CUTS.md`, 1): the button, its two lines on the record and in Stats, two notes, two hints, its audits, its own share of the tiredness, a balance scenario and a choice. Tiredness from passed cheats stays as it was. The sims' cheater now passes every card for a minute each visit, and still ends fooled.
 - Looked at 6, 45, 90 and 200 minutes beside the build before: every box is where it was and only the button is missing. The bank keeps its place on the right of its row, so before any time is banked that row is empty.
+- **Two event cards that asked nothing are gone** (4): the spare GPUs and the expert council, one button each. Every card now has two answers, and the content checker refuses one that hasn't. The other eight keep their order; pacing can't move, as the sims meet no cards.

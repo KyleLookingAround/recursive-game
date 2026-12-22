@@ -199,7 +199,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 | `when` | trigger, checked when the event timer is due |
 | `room` | `random`: pick a built training room for `{room}` and for effects with `"room": "event"`; `unkept`: one whose held-out set the evals office doesn't keep (with none, the event isn't offered) |
 | `act` / `era` | where the event belongs in the run |
-| `choices` | one or two: `label`, `effects` (applied in order), optional `toast` (may use `{amount}`) and `note` (a note id to add) |
+| `choices` | two, as a card that asks nothing is not an event: `label`, `effects` (applied in order), optional `toast` and `note` (a note id to add) |
 | `default` | index of the choice taken when the timer runs out |
 | `basis`, `source` | the real-world background, if any |
 
@@ -219,7 +219,6 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 | `labels` | `perRoom` or `room`, `add`, `min` | change judge labels (judging sharpness) |
 | `fake` | `room`, `shareOfProgress` | add fake progress equal to a share of the room's progress |
 | `progress` | `room`, `mul` | multiply the room's real progress |
-| `grounding` | `add`, `perExpert` | add grounding, plus some per expert |
 | `data` | `supplySec` | add N seconds of current data supply to the stockpile |
 | `heldOut` | `room`, `refresh` or `leak` | refresh a room's held-out test set (a courier carries it over the road; its leak clears when it arrives), or leak it further |
 | `buff` | `stat`, `mul`, `sec`, `after` | multiply a stat for `sec` seconds (0 = rest of the run), starting `after` seconds from now. Stats: `compute`, `pressure`, `judging`, `humanJudging`, `humanAccuracy`, `mainsWater`, `cooling`; the rules have `pressure`, `humanJudging` (what the human graders judge) and `humanAccuracy` (judging strength) so far (`BUFFS`). The same buff again starts over, it never stacks |
