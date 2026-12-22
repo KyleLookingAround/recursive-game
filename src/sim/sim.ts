@@ -155,11 +155,11 @@ export function revealProblems(all: [number, string][], until: number, every = 0
 }
 /** The sprint (founder review of 21 Dec, 21:10, brief R): from the Machine to the ending never more than sprintGapMin
  *  minutes without something new: an era, a graduation, a room built or looping, a beat. A held-out set refreshed is a chore
- *  by then, not news, so it does not count. */
+ *  by then, and a change to the kept sets the player's own doing: neither is news, so neither counts. */
 export function sprintProblems(list: [number, string][], machineAt: number | null, endedAt: number | null): string[] {
   if (machineAt == null || endedAt == null) return ['the run never reached the ' + (machineAt == null ? 'Machine' : 'ending')];
   const bad: string[] = []; let last = machineAt, lastWhat = 'the Machine';
-  for (const [t, what] of [...list.filter(([t, w]) => t > machineAt && t <= endedAt && !w.startsWith('refresh ')), [endedAt, 'the ending'] as [number, string]]) {
+  for (const [t, what] of [...list.filter(([t, w]) => t > machineAt && t <= endedAt && !/^(refresh|pick) /.test(w)), [endedAt, 'the ending'] as [number, string]]) {
     if (t - last > REVEAL_RULES.sprintGapMin * 60) bad.push(`${((t - last) / 60).toFixed(0)} min with nothing new after ${lastWhat} (${(last / 60).toFixed(0)} min), before ${what}`);
     last = t; lastWhat = what; }
   return bad;

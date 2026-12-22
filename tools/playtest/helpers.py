@@ -137,6 +137,9 @@ async def shop(priority=False):
             for b in sorted([b for b in await pg.evaluate(SHEET_BTNS) if b['id'] in RANK and not b['t'].startswith('Graduated')], key=lambda b: RANK[b['id']]):
                 if b['on']:
                     if await _buy(rid, b): bought.append(f"{rid}: {b['t']}")
+                    # a leaked set held the graduation back: the row led to the evals office with the room picked, which asks who leaves
+                    # its place. A graduated room if there is one, else the first
+                    await pg.evaluate("()=>{const q=[...document.querySelectorAll('.keepLine.ask')].length&&[...document.querySelectorAll('.evs .up.ok')];if(q&&q.length)(q.find(b=>b.textContent.includes('Graduated'))||q[0]).click()}")
                     break  # the sheet may have closed or changed: one priority press per room per visit
                 if b['id']=='aBtn' and 'more progress' in b['t']:  # the next automation waits on progress, not money: AI agents make it
                     for _ in range(15):

@@ -78,6 +78,8 @@ def sim_jobs(profiles, seeds):
         spec = json.load(open(os.path.join(HERE, path)))
         for seed in spec.get('seeds') or [spec.get('seed', 1)]:
             jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
+    for seed in (1, 2, 3):  # which sets the evals office keeps fresh is a choice worth making (brief T): two casual runs a seed
+        jobs[('guard', 'keeps', seed)] = ['node', 'tools/balance/keeps.ts', '--seed', str(seed)]
     # every buy earns its place (founder brief 4): going without desks or the break room must put the ending 1% or more later
     jobs[('ban',)] = ['node', 'tools/balance/ban.ts', '--strict', 'desks', 'room:break']
     for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite
@@ -175,6 +177,7 @@ def balance(workers=None, share=None):
                            + ('  ok' if not bad_acts else '  FAIL ' + ', '.join(bad_acts)))
             # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
             out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
+            out.append(f"               kept sets: {len(r['picks'])} changes, {len(r['refreshes'])} sets written")
             # the minute the compute counter passes each mark (brief H0b: Act IV tunes the Registry's line from these)
             out.append('               compute marks: ' + (', '.join(f"{c['mark']} {c['at'] / 60:.1f}" for c in r.get('marks', [])) or 'none'))
     # one show at a time (founder brief 5 of 21 Dec, 12:11): casual and active never graduate two rooms within GRAD_GAP s
