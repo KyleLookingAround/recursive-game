@@ -520,3 +520,27 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 - For the next panel: the wall-crossing test (`__mazeTell`) only looked at a cheat's drawn walls, so a cheat with none passed. Check that a cheat *has* a fault, not only that its fault is drawn. The scripted shopper bought agents while "Grading full" was showing; skip that row when judging the economy from a scripted run.
 
 ![A legal maze called a hack; every sum right, called a hack](playtests/img/round10-legal.png)
+
+### Buy dots (22 Dec 2026)
+
+Share of all built rooms with a dot, seed 1 (`node tools/balance/dots.ts`). "10 min" is the average over the ten minutes up to then; the last two columns are that average if upgrades under 1% or 5% of the money were left out. Three rooms never sell anything, so 84% is every room that does at 200 minutes.
+
+| | min | now | 10 min | ≥1% | ≥5% |
+|---|---|---|---|---|---|
+| casual | 12 | 80% | 57% | 57% | 54% |
+| | 45 | 80% | 84% | 65% | 45% |
+| | 90 | 83% | 82% | 50% | 41% |
+| | 160 | 81% | 78% | 43% | 29% |
+| | 200 | 74% | 71% | 31% | 25% |
+| | 250 | 81% | 80% | 32% | 23% |
+| active | 12 | 86% | 32% | 32% | 31% |
+| | 45 | 73% | 75% | 69% | 46% |
+| | 90 | 79% | 69% | 51% | 36% |
+| | 160 | 65% | 61% | 38% | 23% |
+| | 200 | 76% | 68% | 26% | 17% |
+
+- Active ends at 228 minutes, so has no 250. Casual has three rooms in four or more dotted for 78% of its run, active for 33%.
+- **Read:** early on the dot points somewhere; from about 45 minutes a casual player sees it nearly everywhere, because an old room's next desk or agent costs next to nothing. The simple remedy is in `docs/ROADMAP.md`.
+- Shots at 390×844: 12 and 200 minutes, zoomed out, and with the bench open.
+
+![Dots at 12 and 200 minutes, zoomed out, and with the bench open](playtests/img/buy-dots.png)

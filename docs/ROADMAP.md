@@ -297,6 +297,14 @@ The small should-fixes are listed in the report.
 - **Guards:** `notes_log` in `tests/ui_check.py`: order, text size, a real swipe, the close button's tap area and place, a note arriving while it is open, a reload, saves with no log or a bad one; and the quiet lines come one at a time, look like every other note and show nowhere else. `tests/whispers.test.ts`: later releases' lines stay off, once per save, never two in 45 game minutes (casual and active, seeds 1 to 3, and over a new universe), and nothing in the lab changes.
 - **Left:** the bench, Stats and credits lines of the first release wait for their slots. The founder has read the lines in place and signed them off.
 
+## Owner's request of 22 Dec 2026: a dot on rooms with something to buy
+
+"There should be a small dot in the corner of each room if there's something available to purchase in that room."
+
+- **Done:** `src/ui/dots.ts` and `src/sim/offers.ts` (see `docs/streams/visuals.md`, Buy dots). It counts anything a press buys now: an upgrade, a hire, automation, a graduation, the Machine. Picking the evals office's sets is free and plots have their own label, so neither counts.
+- **Measured** (`node tools/balance/dots.ts`): a casual player has about 80% of the built rooms dotted from 45 minutes on, nearly every room that sells anything. Table in `docs/PLAYTESTS.md`.
+- **Proposed, not built (the owner's call):** leave out upgrades priced under 1% of the money. Automation, graduations and the Machine would always count. That lights about a third of the rooms from 200 minutes on. The cost: a dot would no longer mean "anything at all", so a room with only cheap buys has none.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.
