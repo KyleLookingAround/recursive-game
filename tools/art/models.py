@@ -8,12 +8,41 @@ from pose import TURN, figure
 MATS = {}
 def rgb(h):
     v = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; return [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in v]
-def mat(h, rough=.75, glow=0, metal=0):
-    k = (h, rough, glow, metal)
+WOODS = ('#8a5f3e', '#6d4930', '#a67a52', '#5a4030', '#6b4a34', '#7a5a44')
+def mat(h, rough=.75, glow=0, metal=0, kind=None):
+    """One material for each colour, never one flat tone: it is mottled a little darker and lighter, each solid takes a shade of its own, edges are
+    rounded in the shading, and corners where two faces meet are darker, as dust and shadow make them. `kind`: wood (a grain along the longest side),
+    leaf and skin (light passes through), cloth (soft and matt), plain (none of it: glass, lit things)."""
+    kind = kind or ('plain' if glow or rough < .35 else 'wood' if h in WOODS else None); k = (h, rough, glow, metal, kind)
     if k in MATS: return MATS[k]
-    m = bpy.data.materials.new(str(k)); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*rgb(h), 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
-    if glow: b.inputs['Emission Color'].default_value = (*rgb(h), 1); b.inputs['Emission Strength'].default_value = glow
+    m = bpy.data.materials.new(str(k)); m.use_nodes = True; T = m.node_tree; N = T.nodes; b = N['Principled BSDF']; L = T.links.new; col = (*rgb(h), 1)
+    b.inputs['Base Color'].default_value = col; b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    if glow: b.inputs['Emission Color'].default_value = col; b.inputs['Emission Strength'].default_value = glow
+    if kind != 'plain':
+        tc = N.new('ShaderNodeTexCoord'); info = N.new('ShaderNodeObjectInfo'); geo = N.new('ShaderNodeNewGeometry')
+        def math_(op, a, b_=None, c=None):
+            n = N.new('ShaderNodeMath'); n.operation = op
+            for i, v in enumerate((a, b_, c)):
+                if v is None: continue
+                if isinstance(v, (int, float)): n.inputs[i].default_value = v
+                else: L(v, n.inputs[i])
+            return n.outputs[0]
+        n1 = N.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 30 if kind == 'cloth' else 4; n1.inputs['Detail'].default_value = 5; n1.inputs['Roughness'].default_value = .65; L(tc.outputs['Object'], n1.inputs['Vector'])
+        if kind == 'wood':  # grain: noise stretched along the solid's length
+            mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.7, 30, 30); L(tc.outputs['Object'], mp.inputs['Vector']); L(mp.outputs[0], n1.inputs['Vector']); n1.inputs['Scale'].default_value = 2.5
+        amp = .7 if kind == 'wood' else .36
+        tone = math_('MULTIPLY_ADD', n1.outputs['Fac'], amp, 1 - amp * .55)                 # the mottle or the grain
+        own = math_('MULTIPLY_ADD', info.outputs['Random'], .22, .89)                        # each solid a shade of its own
+        ao = N.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .3; ao.samples = 8
+        dirt = math_('MULTIPLY_ADD', math_('POWER', ao.outputs['AO'], 1.6), .62, .38)        # corners gather shade
+        bv = N.new('ShaderNodeBevel'); bv.inputs['Radius'].default_value = .02; bv.samples = 6; L(bv.outputs[0], b.inputs['Normal'])
+        dot = N.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; L(bv.outputs[0], dot.inputs[0]); L(geo.outputs['True Normal'], dot.inputs[1])
+        worn = math_('MULTIPLY_ADD', math_('SUBTRACT', 1, dot.outputs['Value']), 2.2, 1)     # edges are rubbed paler
+        v = math_('MULTIPLY', math_('MULTIPLY', tone, own), math_('MULTIPLY', dirt, worn))
+        out = N.new('ShaderNodeVectorMath'); out.operation = 'SCALE'; out.inputs[0].default_value = col[:3]; L(v, out.inputs['Scale']); L(out.outputs[0], b.inputs['Base Color'])
+        L(math_('MULTIPLY_ADD', n1.outputs['Fac'], .3, rough - .2), b.inputs['Roughness'])
+        if kind in ('leaf', 'skin'): b.inputs['Subsurface Weight'].default_value = .5 if kind == 'leaf' else .3; b.inputs['Subsurface Radius'].default_value = (.12, .1, .05); b.inputs['Subsurface Scale'].default_value = .2
+        if kind == 'cloth': b.inputs['Sheen Weight'].default_value = .5; b.inputs['Roughness'].default_value = .95
     MATS[k] = m; return m
 
 class Kit:
@@ -54,7 +83,7 @@ def desk(k, w=1.5, d=.72):
     k.box(0, 0, .5, w, d, .06, W1, .025); k.box(-w / 2 + .2, 0, .16, .3, d - .1, .33, W2, .02)
 def screen(k, x, y, z, w=.62, back=False):
     k.box(x, y, z, .24, .16, .02, DARK, .01); k.box(x, y, z, .05, .04, .16, DARK, .01); k.box(x, y, z + .1, w, .05, .4, DARK, .02)
-    if not back: k.box(x, y - .03, z + .13, w - .06, .012, .34, mat('#16202b', .3), 0)
+    if not back: k.box(x, y - .03, z + .13, w - .06, .012, .34, mat('#9fc3e6', .3, 1.5), 0); [k.box(x - .1 + i * .04, y - .04, z + .2 + i * .07, .3 - i * .05, .01, .03, mat('#16202b', .3), 0) for i in range(3)]
 def desk_n(k): desk(k); screen(k, .1, .16, .56); k.box(.1, -.14, .56, .44, .15, .02, '#4a5058', .008); k.cyl(.55, -.1, .56, .045, .09, '#c9743a'); k.box(-.45, -.05, .56, .22, .3, .012, '#d9dade', 0, .2)
 def desk_s(k): desk(k); screen(k, .1, -.12, .56, back=True); k.box(-.45, .02, .56, .22, .3, .012, '#d9dade', 0, -.15)
 def chair(k, back=1):
@@ -92,7 +121,7 @@ def maze_table(k, w=4.0, d=3.95):
     for y in (-1, 1): k.box(0, y * (d / 2 - .1), .54, w - .04, .16, .07, W3, .025)
     for x in (-1, 1): k.box(x * (w / 2 - .1), 0, .54, .16, d - .04, .068, W3, .025)
 def board(k, w=2.2):
-    k.box(0, 0, .55, w, .06, .85, '#8b9099', .02); k.box(0, -.03, .6, w - .1, .03, .75, mat('#dfe2e6', .4), .005); k.box(0, -.08, .54, w - .3, .1, .03, '#8b9099', .01)
+    k.box(0, 0, .55, w, .06, .85, '#8b9099', .02); k.box(0, -.03, .6, w - .1, .03, .75, mat('#b4b8be', .4), .005); k.box(0, -.08, .54, w - .3, .1, .03, '#8b9099', .01)
     for x, c in ((-.3, '#c9483f'), (-.1, '#3a6fb0')): k.box(x, -.09, .57, .12, .03, .025, c, .005)
     r = random.Random(3); x0 = -w / 2 + .25; P = [(x0, .8)]
     for i in range(7): x, z = P[-1]; P.append((x + r.choice((.16, .16, 0)), min(1.25, max(.68, z + r.choice((.14, -.14))))))
@@ -102,7 +131,7 @@ def plant(k, s=1.0, seed=1):
     r = random.Random(seed); k.cyl(0, 0, 0, .15 * s, .26 * s, '#a7674a', .2 * s); k.cyl(0, 0, .24 * s, .175 * s, .02, '#3a2a20')
     for i in range(16):
         a, e, l = r.random() * 6.283, r.uniform(.5, 1.35), r.uniform(.35, .6) * s; tip = (math.cos(a) * math.cos(e) * l, math.sin(a) * math.cos(e) * l, .26 * s + math.sin(e) * l)
-        o = k.ball(tip[0] * .72, tip[1] * .72, .26 * s + (tip[2] - .26 * s) * .75, .13 * s, r.choice(['#3f7347', '#4f8a55', '#2f5c3a']), (.55, 1.25, .28)); o.rotation_euler = (e * .8, 0, a - 1.57)
+        o = k.ball(tip[0] * .72, tip[1] * .72, .26 * s + (tip[2] - .26 * s) * .75, .13 * s, mat(r.choice(['#3f7347', '#4f8a55', '#2f5c3a', '#5f9a5c']), kind='leaf'), (.55, 1.25, .28)); o.rotation_euler = (e * .8, 0, a - 1.57)
 def lamp(k): k.cyl(0, 0, 0, .16, .04, DARK); k.cyl(0, 0, .04, .02, 1.2, DARK); k.cyl(0, 0, 1.14, .2, .24, mat('#f2b45e', .7, .75), .13)
 def crate(k): k.box(0, 0, 0, .7, .55, .42, W3, .015); [k.box(0, -.275, .06 + i * .13, .72, .02, .09, W1, .005) for i in range(3)]; [k.box(x, -.29, 0, .07, .03, .42, W2, .005) for x in (-.31, .31)]; k.box(0, 0, .42, .72, .57, .03, W1, .01)
 def easel(k):
@@ -111,7 +140,7 @@ def easel(k):
 def blocks(k, n=5):
     r = random.Random(2)
     for i in range(n): k.box(r.uniform(-.06, .06), 0, i * .24, .62, .34, .235, ['#d98a4e', '#c9743a', '#e2a36e'][i % 3], .02, r.uniform(-.08, .08))
-def sofa(k): k.box(0, 0, .06, 1.9, .75, .26, '#6d4f66', .06); k.box(0, .3, .2, 1.9, .2, .5, '#5c4257', .07); [k.box(x, -.02, .2, .2, .72, .34, '#5c4257', .06) for x in (-.88, .88)]; [k.box(x, -.06, .3, .72, .56, .12, '#7d5c75', .05) for x in (-.38, .38)]
+def sofa(k): c = lambda h: mat(h, .95, kind='cloth'); k.box(0, 0, .06, 1.9, .75, .26, c('#6d4f66'), .06); k.box(0, .3, .2, 1.9, .2, .5, c('#5c4257'), .07); [k.box(x, -.02, .2, .2, .72, .34, c('#5c4257'), .06) for x in (-.88, .88)]; [k.box(x, -.06, .3, .72, .56, .12, c('#7d5c75'), .05) for x in (-.38, .38)]; k.box(.5, -.05, .42, .34, .3, .1, c('#c9743a'), .05, .3)
 def counter(k): k.box(0, 0, 0, 2.6, .6, .6, '#5b626c', .02); k.box(0, 0, .6, 2.7, .68, .05, W3, .015); k.box(-.8, .05, .65, .42, .36, .42, DARK, .03); k.box(-.8, -.14, .8, .3, .04, .12, mat('#ed731f', .5, .6), .01); [k.cyl(-.2 + i * .16, -.08, .65, .05, .1, c) for i, c in enumerate(('#dfe2e6', '#c9743a', '#7fa7c9'))]; k.box(.8, .05, .65, .5, .3, .28, '#aeb4bc', .03)
 def round_table(k): k.cyl(0, 0, 0, .3, .04, DARK, .22); k.cyl(0, 0, .04, .05, .44, DARK); k.cyl(0, 0, .48, .52, .05, W3); k.cyl(.15, .1, .53, .05, .1, '#dfe2e6'); k.cyl(-.2, -.05, .53, .05, .1, '#c9743a')
 
@@ -132,16 +161,17 @@ def tray(k, w=3.0):
     for i, (c, y) in enumerate((('#5aa9d6', -.07), ('#c9743a', 0), ('#5aa9d6', .06))): k.rod((-w / 2, y, 2.03), (w / 2, y, 2.03), .03, c)
 
 # ---- the grounds ----
+LEAF = ['#2f5a38', '#274c30', '#3a6a40', '#447847', '#55873f']
 def tree(k, seed=1, r=1.0):
     """A trunk and a crown of leaf clumps; the crown is flattened north to south, or the tilted view would draw it as an egg."""
     q = random.Random(seed); k.cyl(0, 0, 0, .13 * r, .9 * r, '#5a4030', .09 * r); k.ball(0, 0, 1.3 * r, .62 * r, '#28492f', (1, .72, .8))
     lobes = [(q.random() * 6.283, q.uniform(-.1, 1.2), q.uniform(.3, .5)) for _ in range(6)]
     for a, e, d in lobes:
         c = (math.cos(a) * math.cos(e) * d * r, math.sin(a) * math.cos(e) * d * .72 * r, 1.32 * r + math.sin(e) * d * .8 * r)
-        for i in range(20): b, h = q.random() * 6.283, q.uniform(-.6, 1.5); R = .34 * r; k.ball(c[0] + math.cos(b) * math.cos(h) * R, c[1] + math.sin(b) * math.cos(h) * R * .72, c[2] + math.sin(h) * R * .85, q.uniform(.1, .17) * r, q.choice(['#35603c', '#2d5435', '#427247', '#4b7f4e']), (1, .8, .7))
+        for i in range(20): b, h = q.random() * 6.283, q.uniform(-.6, 1.5); R = .34 * r; k.ball(c[0] + math.cos(b) * math.cos(h) * R, c[1] + math.sin(b) * math.cos(h) * R * .72, c[2] + math.sin(h) * R * .85, q.uniform(.1, .17) * r, mat(q.choice(LEAF), kind='leaf'), (1, .8, .7))
 def bush(k, seed=3):
     q = random.Random(seed); k.ball(0, 0, .15, .36, '#28492f', (1.1, .7, .8))
-    for _ in range(46): a, u = q.random() * 6.283, q.uniform(.2, 1.05); k.ball(math.cos(a) * .4 * u, math.sin(a) * .26 * u, .16 + .3 * (1 - u * u), q.uniform(.1, .16), q.choice(['#35603c', '#427247', '#2d5435']), (1, .8, .75))
+    for _ in range(46): a, u = q.random() * 6.283, q.uniform(.2, 1.05); k.ball(math.cos(a) * .4 * u, math.sin(a) * .26 * u, .16 + .3 * (1 - u * u), q.uniform(.1, .16), mat(q.choice(LEAF), kind='leaf'), (1, .8, .75))
 def picnic(k):
     for y in (-.62, .62): k.box(0, y, .28, 1.9, .3, .05, W3, .015)
     for y in (-.24, 0, .24): k.box(0, y, .52, 1.9, .22, .05, W1, .012)
@@ -205,9 +235,49 @@ def arm(k, i, n=8):
 def generator(k): k.box(0, 0, 0, 1.9, 1, .16, '#4a4f58', .02); k.box(0, 0, .16, 1.7, .8, .8, '#8b93a0', .06); k.cyl(-.45, 0, .96, .28, .1, '#4a4f58'); k.box(.4, 0, .96, .5, .4, .14, '#c9652c', .03); [k.box(x, -.41, .3, .05, .02, .5, '#5b6570', 0) for x in (-.6, -.5, -.4, -.3, -.2, -.1)]; k.box(.45, -.41, .5, .4, .02, .25, mat('#ed731f', .5, .8), .01)
 def chiller(k): k.box(0, 0, 0, 1.8, 1, .95, '#a9b9c6', .05); [(k.cyl(x, 0, .95, .34, .07, '#5b6570'), k.cyl(x, 0, 1.0, .1, .05, '#c9ccd2')) for x in (-.43, .43)]; k.box(0, -.51, .2, 1.5, .02, .4, '#66788a', .01); k.rod((.9, .2, .3), (1.05, .2, .3), .09, '#5aa9d6')
 def machine(k):
-    """The Machine: a ring of eight pillars round a core that glows."""
-    k.cyl(0, 0, 0, 2.6, .14, '#4a4752', n=8); k.cyl(0, 0, .14, 2.2, .1, '#5d5a66', n=8); k.cyl(0, 0, .24, .75, .5, '#3a3841', .6); k.ball(0, 0, 1.15, .52, mat('#ed731f', .5, 1.1), (1, .75, 1)); k.cyl(0, 0, .74, .62, .06, STEEL)
-    for i in range(8): a = i / 8 * 6.283 + .39; x, y = 1.85 * math.cos(a), 1.85 * math.sin(a); k.box(x, y, .24, .42, .42, .8, '#77737f', .05); k.box(x, y, 1.04, .3, .3, .06, mat('#ed731f', .5, 1.3 if i < 6 else 0), .02); k.rod((x, y, .3), (x * .4, y * .4, .3), .045, '#c9652c' if i < 6 else STEEL)
+    """The Machine: a stepped dais, a core of stacked rings with fire between them under a caged lamp, and eight pylons round it, each joined to
+    the core by a conduit along the floor. The page lights a pylon and its conduit when a room joins (MACHINE in study.ts holds where they stand)."""
+    D1, D2, D3, IRON, BRASS = '#2a2830', '#35323c', '#423e4b', '#222127', '#b98a4a'; fire = lambda g=2.2: mat('#ff6a14', .5, g)
+    k.cyl(0, 0, 0, 3.3, .1, D1, n=8, rot=(0, 0, .3927)); k.cyl(0, 0, .1, 2.95, .1, D2, n=8, rot=(0, 0, .3927)); k.cyl(0, 0, .2, 1.45, .12, D3, n=48)
+    k.cyl(0, 0, .2, 2.5, .012, mat('#6b6676', .4, 0, .6), n=64); k.cyl(0, 0, .205, 2.38, .012, D2, n=64)  # an inlaid ring
+    z = .32
+    for i, (r, h) in enumerate(((.95, .22), (.8, .2), (.66, .2), (.54, .18))):
+        k.cyl(0, 0, z, r, h, IRON if i % 2 == 0 else '#3d3b46', n=48); z += h; k.cyl(0, 0, z, r - .09, .07, fire(1.1 + i * .25), n=48); z += .07
+        for j in range(8): a = j / 8 * 6.283 + .3927; k.box((r + .01) * math.cos(a), (r + .01) * math.sin(a), z - h - .07, .09, .09, h, BRASS, .01, a)
+    k.cyl(0, 0, z, .46, .08, BRASS, n=48); k.ball(0, 0, z + .42, .4, fire(1.7), (1, .72, .85))
+    for j in range(4): a = j / 4 * 6.283 + .785; x, y = .45 * math.cos(a), .45 * math.sin(a); k.rod((x, y, z + .06), (x * .93, y * .93, z + .6), .028, IRON); k.rod((x * .93, y * .93, z + .6), (0, 0, z + 1.0), .028, IRON)
+    k.ball(0, 0, z + 1.02, .07, BRASS)
+    for i in range(8):
+        a = i / 8 * 6.283 + .3927; c, n = math.cos(a), math.sin(a); x, y = 2.45 * c, 2.45 * n
+        k.box(x, y, .2, .62, .62, .1, D3, .02, a); k.box(x, y, .3, .46, .46, .78, '#3d3a46', .05, a); k.box(x, y, 1.08, .52, .52, .07, IRON, .02, a); k.box(x, y, 1.15, .3, .3, .05, mat('#3a2a22', .4), .01, a)
+        k.box(x - .24 * c, y - .24 * n, .52, .04, .2, .34, mat('#2a1c14', .4), .005, a)  # its slot, dark until the page lights it
+        m = ((1.0 * c + x) / 2, (1.0 * n + y) / 2); L = 2.45 - .23 - 1.0
+        k.box(m[0] - .12 * c, m[1] - .12 * n, .2, L, .2, .07, IRON, .02, a); k.box(m[0] - .12 * c, m[1] - .12 * n, .27, L - .1, .07, .02, mat('#2a1c14', .4), .004, a)
+        for t in (.3, .7): k.box(1.0 * c + (x - 1.0 * c) * t - .12 * c, 1.0 * n + (y - 1.0 * n) * t - .12 * n, .2, .1, .3, .1, BRASS, .015, a)
+def pigeon(k, w=3.0):
+    """The graders' pigeonholes: what the room is for. Papers in most of them; a few stick out."""
+    r = random.Random(11); h = 1.4; d = .34; k.box(0, .15, 0, w, .04, h, W2, .01); n = 8
+    for i in range(n + 1): k.box(-w / 2 + i * w / n, 0, 0, .04, d, h, W1, .008)
+    for j in range(5): k.box(0, 0, j * (h - .04) / 4, w + .04, d + .02, .04, W1, .008)
+    for i in range(n):
+        for j in range(4):
+            u = r.random()
+            if u < .8: k.box(-w / 2 + (i + .5) * w / n, -.03 - (.05 if u < .2 else 0), j * (h - .04) / 4 + .04, w / n - .09, .28, r.uniform(.03, .2), r.choice(['#e4e1d8', '#d9d4c6', '#cfd6dc', '#e9dcc0']), .006)
+            if u < .12: k.box(-w / 2 + (i + .5) * w / n, -.17, j * (h - .04) / 4 + .2, .1, .02, .06, '#c9652c', .004)
+def papers(k):
+    """A trolley of runs waiting to be judged."""
+    r = random.Random(4)
+    for x in (-.3, .3):
+        for y in (-.2, .2): k.rod((x, y, .07), (x, y, .5), .02, STEEL); k.ball(x, y, .05, .05, DARK)
+    k.box(0, 0, .14, .76, .52, .04, STEEL, .01); k.box(0, 0, .48, .8, .56, .04, STEEL, .01)
+    for x, n_ in ((-.2, 7), (.18, 4)):
+        for i in range(n_): k.box(x + r.uniform(-.02, .02), r.uniform(-.02, .02), .52 + i * .035, .3, .4, .03, r.choice(['#e4e1d8', '#d9d4c6', '#e9dcc0']), .004, r.uniform(-.12, .12))
+    k.box(0, 0, .18, .5, .36, .14, '#a67a52', .01)
+def fridge(k): k.box(0, 0, 0, .8, .7, 1.7, '#c3c9d0', .04); k.box(0, -.355, .62, .76, .01, .02, '#7d8794', 0); [k.box(-.3, -.37, z, .03, .03, h, '#5b6570', .01) for z, h in ((.75, .5), (.2, .3))]; k.box(.1, -.36, 1.25, .2, .01, .26, '#e9dcc0', .003, 0); k.box(-.05, -.36, 1.0, .14, .01, .14, '#c9652c', .003)
+def bin_(k): k.cyl(0, 0, 0, .14, .34, '#3d434d', .18); k.ball(.03, 0, .34, .09, '#e4e1d8', (1, 1, .6)); k.ball(-.05, .04, .36, .07, '#d9d4c6', (1, 1, .7))
+def rug(k, w=3.2, d=2.2, c='#7a3f2a', c2='#b9763f'):
+    k.box(0, 0, 0, w, d, .025, mat(c, .95, kind='cloth'), .01); k.box(0, 0, .02, w - .3, d - .3, .01, mat(c2, .95, kind='cloth'), 0); k.box(0, 0, .025, w - .45, d - .45, .01, mat(c, .95, kind='cloth'), 0)
+def cabinet(k): k.box(0, 0, 0, .9, .5, 1.1, '#5b626c', .02); [k.box(0, -.255, .08 + i * .34, .8, .02, .28, '#6d7580', .01) or k.box(0, -.275, .2 + i * .34, .2, .02, .03, '#c9ccd2', .004) for i in range(3)]; k.box(.1, 0, 1.1, .3, .24, .06, '#e4e1d8', .005, .2); k.cyl(-.25, .02, 1.1, .08, .16, '#a7674a', .1); k.ball(-.25, .02, 1.36, .13, mat('#4f8a55', kind='leaf'), (1, 1, .9))
 
 # ---- the town over the railway: older, warmer, with pitched roofs; nothing the lab has ----
 PLASTER = ['#d9c3a0', '#c9a184', '#cdb99c', '#b98f78']; TILE = ['#a5523a', '#8c4433', '#b5674a', '#7a4a3c']; GLASS = ('#ffd890', .5, 1.1)

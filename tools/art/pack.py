@@ -7,6 +7,8 @@ the folk from the mask when it loads, so a new jacket costs nothing to download.
 import glob, json, os, sys
 from PIL import Image
 
+GLOW = ('machine', 'house', 'shop', 'school', 'clinic', 'tower')  # lit from inside: kept as rendered
+
 def shelf(items, width):
     """Rows of pictures, tallest first."""
     x = y = h = 0; at = {}
@@ -15,7 +17,8 @@ def shelf(items, width):
         at[n] = (x, y); x += im.width + 1; h = max(h, im.height + 1)
     return at, y + h
 
-def pack(src, dst, scale=1.0, quality=80, px=64):
+def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.8, .76, .7)):
+    """`gain`: furniture is set down darker and warmer than it was rendered, so that people and lit things stand out from it."""
     meta = json.load(open(os.path.join(src, 'meta.json'))); out = {'px': px * scale, 'at': {}}; total = 0; os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
     for sheet, folk in (('props', False), ('folk', True)):
         items, marks = [], {}
@@ -24,6 +27,7 @@ def pack(src, dst, scale=1.0, quality=80, px=64):
             im = Image.open(os.path.join(src, n + '.png')).convert('RGBA'); mk = Image.open(os.path.join(src, 'm' + n + '.png')).convert('RGBA') if folk else None
             # shadows: deep blacks with little cover fade out, so a shadow is a soft pool and its square edge never shows
             a = im.getchannel('A').point(lambda v: 0 if v < 10 else v); im.putalpha(a)
+            if not folk and not n.startswith(GLOW): r, g, b, a = im.split(); im = Image.merge('RGBA', (r.point(lambda v: v * gain[0]), g.point(lambda v: v * gain[1]), b.point(lambda v: v * gain[2]), a))
             if scale != 1: size = (round(im.width * scale), round(im.height * scale)); im = im.resize(size, Image.LANCZOS); mk = mk and mk.resize(size, Image.LANCZOS)
             b = im.getchannel('A').point(lambda v: 255 if v > 7 else 0).getbbox(); items.append((n, im.crop(b)))
             if folk:  # the mask covers what is solid; where it doesn't, the picture is shadow
