@@ -2,6 +2,25 @@
 
 Where the game is going: the owner's decisions, the next round's plan, the backlog and the tooling still to build. The project is meant to run for months or years, so record decisions here with their date.
 
+## The board
+
+Kept by the coordinator: a brief goes on it the moment it is written, and it changes at every landing (`docs/PLAYBOOK.md`, "The workflow"). Two builders and one reader at most.
+
+**Now**
+- The new look, milestone 1: being brought up to date with everything since (drawing). It lands first.
+- The owner's dots, "something to buy here" (22 Dec 2026): lands after the look.
+- R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. The same worker goes on to R10-B, round 10's must-fixes 3, 5 to 8.
+
+**Next**
+- The memo test, tools and docs only: starts when a worker is free.
+- One new player, 0 to 15 minutes, once R10-A is live.
+- T2, the evals follow-ups, only if this week's usage allows.
+
+**After Saturday 26 December** (the usage limit resets at 14:00 UTC)
+- Room sizes with T3, the red team (a pick, like the kept sets), Robot hand, a whole-game panel, Lab science, Translation (cards signed off).
+
+**Done today:** Games, the split pair, the kept sets, the notes log, round 10, cheats that always show.
+
 ## Working with the owner
 
 - They play on an **iPhone**, so design for 390×844 portrait and touch first.
