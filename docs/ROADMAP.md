@@ -12,12 +12,13 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 - R10-A, the opening: automation promised early, desks before researchers, gauges that do nothing. The same worker goes on to R10-B, round 10's must-fixes 3, 5 to 8.
 
 **Next**
+- **Room sizes and shapes** (the look's milestone 2, with T3's leaked pages): straight after the look, today. The owner asked on 22 Dec 2026 with a shot of the early lab, `docs/playtests/img/owner-early-lab.png`: a small lab lost in a big grid of identical empty boxes. Same worker as the look.
 - The memo test, tools and docs only: starts when a worker is free.
 - One new player, 0 to 15 minutes, once R10-A is live.
 - T2, the evals follow-ups, only if this week's usage allows.
 
 **After Saturday 26 December** (the usage limit resets at 14:00 UTC)
-- Room sizes with T3, the red team (a pick, like the kept sets), Robot hand, a whole-game panel, Lab science, Translation (cards signed off).
+- The red team (a pick, like the kept sets), Robot hand, a whole-game panel, Lab science, Translation (cards signed off).
 
 **Done today:** Games, the split pair, the kept sets, the notes log, round 10, cheats that always show.
 
