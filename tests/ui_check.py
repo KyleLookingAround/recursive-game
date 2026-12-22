@@ -1823,7 +1823,7 @@ async def next_step(browser, saves):
         n = a['n']
         if not n: out.append(f'next step: nothing named before the first room runs itself (after {seen[-3:]})'); break
         if a['label'] != ('next: ' + n['long'] if a['wide'] else '→ ' + n['short']): out.append(f"next step: the row reads {a['label']!r} for the step {n}")
-        if a['toast'] and a['toast'] in a['short']: out.append(f"next step: a shortage hint speaks over the row ({a['toast']!r} beside {a['label']!r})")
+        if n.get('kind') and any(k == n['kind'] and m == a['toast'] for k, m in a['short']): out.append(f"next step: a shortage's hint speaks while the row carries its advice ({a['toast']!r} beside {a['label']!r})")
         if not seen or seen[-1] != n['long']: seen.append(n['long'])
         if len(seen) == 1:  # the words take a 44 px tap of their own, beside the marks
             hit = await p.ev("()=>{const t=document.querySelector('#track .tl'),d=document.querySelector('#track .dots'),r=t.getBoundingClientRect(),q=d.getBoundingClientRect(),at=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#track')};return [at(r.left+50,r.top-18)&&at(r.left+50,r.bottom+1)&&at(r.right-4,r.top+4),q.width,at(q.right-6,q.top-16)&&at(q.right-6,q.bottom+5)]}")
@@ -1860,6 +1860,39 @@ async def next_step(browser, saves):
     if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
     await p.ctx.close()
     print(f'ui next step {len(seen)} steps ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def hint_waits(browser, saves):
+    """A hint does not sit over a sheet that is being read (the interface's pass 2 leftover): with the menu or another
+    room's sheet open it waits, and shows once the sheet closes; a hint about the open room's sheet shows at once."""
+    out = []
+    up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&+getComputedStyle(t).opacity>.02?t.textContent:''}"
+    p = await open_page(browser, None, saves[90], False)
+    await p.step(600)  # the load's own hints have had their turn
+    for _ in range(20):
+        if not await p.ev(up): break
+        await p.step(120)
+    for what, opener in (('the menu', "document.getElementById('brand').click()"), ("another room's sheet", "openRoom('break')")):
+        await p.ev("()=>{" + opener + ";__hint('Test hint: act in the cooling plant.')}")
+        for _ in range(6):
+            await p.step(30)
+            if 'Test hint' in await p.ev(up): out.append(f'hint waits: a hint shows over {what}'); break
+        await p.ev("()=>closeSheet()")
+        for _ in range(12):
+            await p.step(30)
+            if 'Test hint' in await p.ev(up): break
+        else: out.append(f'hint waits: the hint that waited behind {what} never showed once it closed')
+        for _ in range(20):
+            if not await p.ev(up): break
+            await p.step(60)
+    await p.ev("()=>{openRoom('grading');__hint('Test hint: hire a grader in the grading office.')}")
+    for _ in range(12):
+        await p.step(30)
+        if 'Test hint' in await p.ev(up): break
+    else: out.append("hint waits: a hint about the open room's own sheet did not show")
+    await p.ctx.close()
+    print('ui hint waits ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -3183,7 +3216,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

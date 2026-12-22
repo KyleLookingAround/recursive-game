@@ -176,7 +176,10 @@ const hintLive=new Map<string,()=>string|null>();
 export let hintUp='';
 /** The last few hints toasted (one may wait behind a held toast while the next is pumped). */
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
-export function pump(){if(hintBusy||!hints.length)return;if(endingUp()){hintBusy=true;setTimeout(()=>{hintBusy=false;pump();},1000);return;}let m=hints.shift()!;const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+/** Whether a hint would interrupt the open sheet: it is about another room, or the sheet is one for reading (the menu, the record, the road, the notes). */
+function reading(m: string){if(!sheet)return false;const id=sheet.type==='st'?siteId(sheet.k!):sheet.id;return !id||sheet.type==='menu'||roomIn(m)!==id;}
+export function pump(){if(hintBusy||!hints.length)return;if(endingUp()){hintBusy=true;setTimeout(()=>{hintBusy=false;pump();},1000);return;}if(sheet&&reading(hints[0])){hintBusy=true;setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes
+  let m=hints.shift()!;const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
 /** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
  *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
 export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[k];for(const k in lastLv)delete lastLv[k];for(const k in shortAt)delete shortAt[k];hints.length=0;hintLive.clear();}
@@ -261,7 +264,7 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const h=s.firstAuto==null?null:nextHint(all,shortAt,s.t); // before the first room runs itself the road's row says a shortage's advice, and the hint waits
+  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=s.firstAuto==null?earlyStep(G):null,h0=nextHint(all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
     if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
@@ -277,7 +280,7 @@ function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s
 /** The step ahead in plain words, before the first room runs itself: a buy, where it is made (a room, a plot, the
  *  bench) and the button that makes it. A short ladder read from the state: no rule of its own; a shortage's own
  *  advice comes first, in the hint's words, so the row and a hint never say two things (the hint waits meanwhile). */
-export interface Step { long: string; short: string; at: string; btn?: string; need?: number }
+export interface Step { long: string; short: string; at: string; btn?: string; need?: number; kind?: string }
 /** The map's side of a step's tap: the room a sentence names, and going there. world.ts sets both, and may load before
  *  this file has run (the two import each other), so they are kept on the function, which exists from the start. */
 type Ways={named?: (m: string)=>string | null;go?: (id: string)=>void};
@@ -287,7 +290,7 @@ export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<ty
   const hire=(why: string): Step=>BUY.res.ok(s,x)?{long:'hire another researcher'+p(BUY.res.cost(s,x))+' ('+x.res+' of '+cap.res(x)+')',short:'hire',at:'s0',btn:'u_res@0'}
     :s.rv.ups['desks@0']&&BUY.desks.ok(s,x)?{long:'expand Mazes'+p(BUY.desks.cost(s,x))+': 2 more desks',short:'expand Mazes',at:'s0',btn:'u_desks@0'}:{long:why,short:'train Mazes',at:'s0'};
   const sh=RULES.shortages?RULES.shortages(s,G,TK.map(t=>t.name)).find(e=>e.kind!=='goal'):null;
-  if(sh){const a=sh.msg.replace(/^.*?[.:] (?=[A-Z])/,'').replace(/\.$/,''),id=roomIn(sh.msg);if(id)return {long:a[0].toLowerCase()+a.slice(1),short:'see '+roomName(id).toLowerCase(),at:id};}
+  if(sh){const a=sh.msg.replace(/^.*?[.:] (?=[A-Z])/,'').replace(/\.$/,''),id=roomIn(sh.msg);if(id)return {long:a[0].toLowerCase()+a.slice(1),short:'see '+roomName(id).toLowerCase(),at:id,kind:sh.kind};}
   if(!s.rv.money)return {long:'call the cards on the bench',short:'the bench',at:'office',btn:'bReal'};
   if(!x.res)return {long:'hire a researcher'+p(BUY.res.cost(s,x)),short:'hire',at:'s0',btn:'u_res@0'};
   if(s.rv.graders&&!s.graders)return {long:'hire a grader'+p(BUY.graders.cost(s,none)),short:'a grader',at:'grading',btn:'u_graders'};
@@ -326,7 +329,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, past the wait after the last one, able to pay) and read its row's state.
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__next=()=>stepNow;W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>e.msg):[];}if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__next=()=>stepNow;W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;s.gradQ=[];s.leak[k]=0;if(s.c.lt(gradCost(s)*2))s.c=D(gradCost(s)*2);return graduation(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});
