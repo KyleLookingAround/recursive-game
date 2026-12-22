@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, OPEN_AFTER, BUY, EVALS, nextHint, ordered, kept, places, refreshCost, scoreLeak, setWorth, swapKept, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, ROOMS, TIERS, autoCost, AUTO_BEAT, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canBuild, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, OPEN_AFTER, BUY, EVALS, nextHint, ordered, kept, places, refreshCost, scoreLeak, setWorth, swapKept, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, ROOMS, TIERS, autoCost, AUTO_BEAT, autoReady, autoOpen, beatIn, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buy, canBuild, canRoom, cap, clamp, crunch, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, record, roles, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import { ROOMUPS, STATION_UPS, keyOf, look, offers, shownUps as rowsShown } from '../sim/offers.ts';
@@ -105,15 +105,17 @@ export function updSheet(G: Derived){if(!sheet)return;const can=new Set(sheet.ty
     if($('dS')){$('dS').textContent=fmt(s.data)+' TB';$('dIO').textContent=fmt(G.dSupply)+' / '+fmt(G.dNeed);$('dM').textContent=pct(G.mess);const syn=G.sd.reduce((a,d)=>a+(d?d.gen*d.synth:0),0),all=G.sd.reduce((a,d)=>a+(d?d.gen:0),0);$('dY').textContent=all?pct(syn/all):'0%';$('dA').textContent=pct(Math.max(0,G.anchor));$('dC').textContent=s.machine?'grounded by the Machine':pct(G.collapse);$('dC').style.color=G.collapse>.3?'var(--bad)':'';}
     if($('eO'))updEvals(G);
     if($('wIO')){$('wIO').textContent=fmt(G.wDemand)+' / '+fmt(G.wSupply)+' L/s';$('wC').textContent=pct(G.coolEff);}
-    if($('mBtn')){const todo=machineToBuild(s).map(k=>TK[k].name),tl=machineToLoop(s);$('mP').style.width=(machineRooms(s)?100:Math.min(90,G.looping/MACHINE_NEED*100))+'%';$('mT').textContent=G.looping+' / '+MACHINE_NEED+' self-improving rooms'+(todo.length?' · build '+todo[0]:tl>=0?' · loop '+TK[tl].name:'');$<HTMLButtonElement>('mBtn').disabled=!can.has('mBtn');$('mBtn').textContent=todo.length&&G.looping>=MACHINE_EARLY?'Needs '+todo[0]+' built':tl>=0?'Needs '+TK[tl].name+' to improve itself':G.looping<MACHINE_NEED?'Needs more self-improving rooms':s.c.lt(MACHINE_COST)?'Needs $'+fmt(MACHINE_COST):!s.rv.machine?'Not yet · opens soon':'Build the Machine';}
+    if($('mBtn')){const todo=machineToBuild(s).map(k=>TK[k].name),tl=machineToLoop(s);$('mP').style.width=(machineRooms(s)?100:Math.min(90,G.looping/MACHINE_NEED*100))+'%';$('mT').textContent=G.looping+' / '+MACHINE_NEED+' self-improving rooms'+(todo.length?' · build '+todo[0]:tl>=0?' · loop '+TK[tl].name:'');$<HTMLButtonElement>('mBtn').disabled=!can.has('mBtn');$('mBtn').textContent=todo.length&&G.looping>=MACHINE_EARLY?'Needs '+todo[0]+' built':tl>=0?'Needs '+TK[tl].name+' to improve itself':G.looping<MACHINE_NEED?'Needs more self-improving rooms':s.c.lt(MACHINE_COST)?'Needs $'+fmt(MACHINE_COST):!s.rv.machine?notYet('machine'):'Build the Machine';}
     if($('mRS')){$('mRS').textContent='×'+(s.rsiS<10?s.rsiS.toFixed(1):fmt(Math.round(s.rsiS)));$('mRN').textContent=fmt(s.R);$('mRC').textContent=fmt(G.rsiNeed);const gin=G.groundRate*G.cycleEvery;$('mRI').textContent=fmt(gin);$('mRI').style.color=s.R<G.rsiNeed&&gin<G.rsiNeed?'var(--bad)':'';
       $('mRT').textContent=s.R>=G.rsiNeed?'Each grounded cycle makes its graders 10% stronger. Grounding comes from domain experts, researchers reading the model, and audits on the bench.':'Out of grounding: each cycle its graders drift. Hire domain experts in the expert lounge, or audit the Machine on the bench.';}}
   if(sheet.type==='site'){const id=sheet.id!,b=$<HTMLButtonElement>('siteBtn'),cst=siteCost(id),ok=siteK(id)>=0?canBuild(s,siteK(id)):canRoom(s,id);b.disabled=!ok;b.textContent=siteLabel(id);}}
+/** A button that waits for its beat says about how long: nothing says "soon" for minutes (round 10, must-fix 2). */
+function notYet(beat: string){const t=beatIn(s,beat);return 'Not yet · opens in about '+(t>90?Math.round(t/60)+' min':Math.max(5,Math.ceil(t/5)*5)+' s');}
 /** The automate button's label: the price only when a press takes it; otherwise why not, in its own words (principle 4).
-   A step held back by the one-new-thing-at-a-time pacing (REVEAL_GAP) says "not yet". */
+   A step held back by the one-new-thing-at-a-time pacing (REVEAL_GAP) says about how long (notYet). */
 export function autoLabel(k: number){const x=s.st[k],A=AUTO[x.auto],c=autoCost(x);
-  return x.auto===0&&!s.rooms.servers?'Needs a server room first':x.auto===0&&!s.rv.auto&&s.racks<1?'Needs a rack in the server room':x.T.lt(A.T)?'Needs more progress here'
-    :!s.rv[AUTO_BEAT[x.auto]]?'Not yet · opens soon':s.c.lt(c)?'Needs $'+fmt(c):'Automate · $'+fmt(c);}
+  return x.auto===0&&!s.rooms.servers?'Needs a server room first':x.auto===0&&s.racks<1?'Needs a rack in the server room':x.T.lt(A.T)?'Needs more progress here'
+    :!autoReady(s,x)?notYet(AUTO_BEAT[x.auto]!):s.c.lt(c)?'Needs $'+fmt(c):'Automate · $'+fmt(c);}
 /** A plot's build button: "Build it" with the price only when a press takes it. */
 export function siteLabel(id: string){const cst=siteCost(id);
   return isBuilt(id)?(buildFx[id]!=null?'Being built':'Built'):siteWait(id)>0?'Not yet · '+opensIn(id):!siteOpen(s,id)?'Not yet · opens soon':s.c.lt(cst)?'Needs $'+fmt(cst):'Build it · $'+fmt(cst);}
@@ -169,8 +171,7 @@ export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{
-  reveal('money',s.rounds>=2||s.c.gte(40),'Real progress earns money.','money');
-  reveal('tapRoom',s.c.gte(12),'Tap the Mazes room to hire a researcher.');
+  reveal('money',s.rounds>=2||s.c.gte(40),'Real progress earns money. Tap the Mazes room to hire a researcher.','money');
   reveal('res',staff(s)>=1||s.rooms.servers,null);
   reveal('fake',G.gap>.03&&G.P.gt(5),'Some cheats fooled your graders. That\'s fake progress.');
   reveal('crunch',s.firstAuto!=null&&s.t-s.firstAuto>300,'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.');
@@ -180,6 +181,10 @@ export function updReveals(G: Derived){
   if(s.rv.fake&&!s.rv.chipsSeen){s.rv.chipsSeen=true;if(!rvQuiet)hint('Fake now: how much of the lab\'s claimed progress is fake right now. Record: how real the lab has been so far. Tap either.');}
   // the first time the researchers are tired, say why and how to spot them (Round 5b finding 4; the mark is drawn in people.ts)
   if(G.tired&&!s.rv.tiredSeen){s.rv.tiredSeen=true;if(!rvQuiet)hint((s.crunches?'The crunch':'Chasing passed cheats')+' tired the team. Researchers marked z work at '+Math.round(TIRED.work*100)+'% until they rest'+(s.rooms.break?'; the break room helps.':'.'));}
+  // automation is said once, when a room can take it: the first rack is in and the bar is full (round 10, must-fix 2: the server
+  // room's own toast promised it 4 to 10 minutes early)
+  if(!s.rv.autoSeen&&(s.firstAuto!=null||built(s).some(x=>x.auto===0&&autoOpen(s,x)))){s.rv.autoSeen=true;const x=built(s).find(x=>x.auto===0&&autoOpen(s,x));
+    if(!rvQuiet&&s.firstAuto==null&&x)hint(TK[x.k].name+' can run itself now. Open '+TK[x.k].name+' to put AI agents to work.');}
   built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
   rvQuiet=false;}
 export function vis(el: HTMLElement,on: boolean){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}
@@ -205,8 +210,19 @@ $('crunch').onclick=()=>{if(crunch(s)){toast('Crunch: 30 seconds of skipped judg
 export const pct=(x: number)=>Math.round(x*100)+'%';
 export const lastLv: Record<number, number>={};
 export function levelUps(G: Derived){built(s).forEach(x=>{const L=G.sd[x.k]!.level;if(lastLv[x.k]!=null&&L>lastLv[x.k]){mon[x.k].flash=2;mon[x.k].x=null;if(!rvQuiet&&L<=4)hint(TK[x.k].name+' reached level '+(L+1)+': harder problems.');}lastLv[x.k]=L;});}
+const gts: Record<string, HTMLElement>={};document.querySelectorAll<HTMLElement>('.gt').forEach(b=>{gts[b.dataset.g!]=b;});
+/** A gauge's tap area: gone while the gauge is off, so its neighbour in the column answers there. */
+const tapOf=(id: string)=>gts[id];
 // resource gauges: value, fill (0..1), warning
-export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+export function gauge(id: string,on: boolean,val: string,fill: number,warn: boolean,label?: string){const el=$(id);if(label!=null){const sp=el.querySelector('span')!;if(sp.textContent!==label)sp.textContent=label;}el.classList.toggle('off',!on);tapOf(id).classList.toggle('hid',!on);if(!on)return;el.classList.toggle('warn',!!warn);el.querySelector('b')!.textContent=val;el.querySelector('u')!.style.width=Math.round(clamp(fill,0,1)*100)+'%';}
+/** The room that fixes what gauge `id` shows: the room itself, or its plot while it isn't built. Staff: a training room with a
+ *  free desk, the cheapest to hire in (its row says how many the talent pool has left), or the newest one. */
+export function gaugeRoom(id: string): string {
+  const at=(room: string)=>s.rooms[room]||siteOpen(s,room)?room:'servers';
+  if(id==='rJ')return 'grading';if(id==='rD')return at('data');if(id==='rE')return at('power');if(id==='rW')return at('cooling');if(id==='rC')return 'servers';
+  const st=built(s),free=st.filter(x=>x.res<cap.res(x));return siteId((free[0]||st[st.length-1]).k);}
+$('resbar').addEventListener('click',e=>{const id=(e.target as HTMLElement).dataset.g;if(!id||$(id).classList.contains('off'))return;
+  const r=gaugeRoom(id);if(siteK(r)<0&&!s.rooms[r]){if(siteOpen(s,r))openSite(r);else return;}else openRoom(r);buzz(8);});
 export const shortAt: Record<string, number>={};
 /** The kind of the shortage holding the lab back most right now, if any (the camera keeps its room in view: world.ts). */
 export let shortNow: string | null=null;

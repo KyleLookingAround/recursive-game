@@ -58,9 +58,9 @@ test('a line whose moment has passed stays silent: the hand-grading one once a r
   assert.deepStrictEqual(due(built), ['w.hand100'], 'the Machine alone; in play a room improves itself long before it');
   assert.deepStrictEqual(due(late()), []);
 });
-test('a late save with an empty log is given none of them: 280 minutes, and past the ending', () => {
-  const s = run('casual', 12, { seed: 1, stop: s => s.t >= 280 * 60 });
-  assert.ok(s.t >= 280 * 60 && s.machine && !s.ended && s.graded >= 100, 'the save this is about: the Machine running, a hundred runs graded');
+test('a late save with an empty log is given none of them: 270 minutes, and past the ending', () => {
+  const s = run('casual', 12, { seed: 1, stop: s => s.t >= 270 * 60 });
+  assert.ok(s.t >= 270 * 60 && s.machine && !s.ended && s.graded >= 100, 'the save this is about: the Machine running, a hundred runs graded');
   assert.ok(QUIET.some(w => triggered(w.when, s, L.derive(s))), 'their triggers still hold: only the moment has passed');
   assert.deepStrictEqual(fileAll(s), []);
   const o = JSON.parse(readFileSync(fileURLToPath(new URL('./saves/v16-265m-ended.json', import.meta.url)), 'utf8')) as { s: L.State };

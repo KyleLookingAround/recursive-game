@@ -39,12 +39,13 @@
    opens, closes or a note arrives.
 15. Buy dots (owner, 22 Dec 2026): a dot in the same corner of every room whose sheet has a button that buys now, and of
    no other; whole, clear of text and screens at any zoom; it moves nothing, and a tap on it opens the room.
+16. The opening (round 10): nothing says a room can automate before it can, and a tap on each gauge opens its room.
 
 test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
 last, on its own. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
-import asyncio, json, math, os, subprocess, sys
+import asyncio, json, math, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -716,12 +717,12 @@ async def early_return(browser, saves):
     """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
     welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
     out = []
-    p = await open_page(browser, None, saves[12], False)
+    p = await open_page(browser, None, saves[6], False)
     base = await p.ev(BOXES)
     await p.ctx.close()
-    p = await open_page(browser, None, saves[12], False, away=3 * 3600)
+    p = await open_page(browser, None, saves[6], False, away=3 * 3600)
     if await p.ev("()=>__g().s.st.some(x=>x.auto>0)"):
-        out.append('early return: the 12 minute save already automates, so it no longer tests an early return')
+        out.append('early return: the 6 minute save already automates, so it no longer tests an early return')
     got = await p.ev("""()=>{const t=document.getElementById('toast'),b=document.getElementById('bankBtn');
       return {toast:t.classList.contains('show')?t.textContent:'',chip:b&&getComputedStyle(b).visibility==='visible'?b.textContent:''}}""")
     if '3h' not in got['toast'] or 'banked' not in got['toast']:
@@ -1493,16 +1494,16 @@ async def why_disabled(browser, saves):
     the bar full and money in hand, a plot not yet open, and a plot being built. Each says why, in the same box."""
     out = []
     p = await open_page(browser, None, None, False)
-    # minute 7: a server room and a rack, the Mazes bar full, money for it, but the 'auto' beat not yet released
-    hold = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rooms.servers=1;s.racks=Math.max(1,s.racks);s.st[0].T=N(40);s.c=N(1e4);s.rv.auto=false;s.rv.build1=false;s.rv.last=s.t}"
+    # the second step (Search): its bar full, money for it, but the 'search' beat not yet released
+    hold = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rooms.servers=1;s.racks=Math.max(1,s.racks);s.st[0].auto=1;s.st[0].agents=1;s.firstAuto=s.t;s.st[0].T=N(4000);s.c=N(1e4);s.rv.search=false;s.rv.build1=false;s.rv.last=s.t}"
     await p.ev(hold); await p.step(2); await p.ev(hold)
     await p.ev("()=>openRoom('s0')"); await p.step(4)
     a = await p.ev("()=>{const b=document.getElementById('aBtn');return b&&{t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
     if not a: out.append('why: the Mazes sheet has no automate button')
     else:
-        if not a['dis'] or not a['t'].startswith('Not yet'): out.append(f"why: Automate held by the pacing reads {a['t']!r} (disabled {a['dis']})")
+        if not a['dis'] or not re.match(r'Not yet · opens in about \d+ (s|min)$', a['t']): out.append(f"why: Automate held by the pacing reads {a['t']!r} (disabled {a['dis']})")
         out += [f'why: Mazes: {m}' for m in await p.ev(WHY)]
-        await p.ev("()=>{const s=__g().s;s.rv.auto=true}"); await p.step(30)
+        await p.ev("()=>{const s=__g().s;s.rv.search=true}"); await p.step(30)
         b = await p.ev("()=>{const b=document.getElementById('aBtn');return {t:b.textContent,dis:b.disabled,box:[...Object.values(b.getBoundingClientRect().toJSON())].map(Math.round)}}")
         if b['dis'] or not b['t'].startswith('Automate'): out.append(f"why: released, Automate reads {b['t']!r} (disabled {b['dis']})")
         if b['box'] != a['box']: out.append(f"why: the automate button moved when its reason changed ({a['box']} -> {b['box']})")
@@ -1520,6 +1521,79 @@ async def why_disabled(browser, saves):
     out += [f'why: plot: {m}' for m in await p.ev(WHY)]
     await p.ctx.close()
     print('ui why       ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+# The side of the largest square (CSS px) in which every tap reaches the element: a tap area need not be a plain box.
+SQUARE = r"""(sel) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(), W = Math.floor(r.width), H = Math.floor(r.height); let best = 0, up = new Array(W + 1).fill(0);
+  for (let y = 0; y < H; y++) { const row = new Array(W + 1).fill(0);
+    for (let x = 0; x < W; x++) { const e = document.elementFromPoint(r.left + x + .5, r.top + y + .5);
+      if (e === el) { row[x + 1] = 1 + Math.min(row[x], up[x], up[x + 1]); best = Math.max(best, row[x + 1]); } }
+    up = row; }
+  return best; }"""
+
+
+async def gauge_taps(browser, saves):
+    """Round 10, must-fix 5: the red "judged" gauge did nothing when tapped, and the open bench hid the office that fixes it.
+    A tap on each gauge opens its room (or the room's plot), bench open or closed, in every state of the lab, and moves
+    nothing. Tap areas are 44 px, but for the staff gauge once the record chips sit over it (its row is 17 px and the
+    water gauge's area starts below), and the compute gauge's under the grounding chip."""
+    out, sizes = [], []
+    ROOM = {'rJ': 'grading', 'rC': 'servers', 'rD': 'data', 'rE': 'power', 'rW': 'cooling'}
+    for m, away in ((6, 0), (18, 0), (90, 3600), (250, 3600)):
+        for bench in (True, False):
+            p = await open_page(browser, None, saves[m], bench, away=away)
+            where = f'gauges: {m} min (bench {"open" if bench else "closed"})'
+            await p.ev("()=>{const s=__g().s;s.rv.crunch=true}"); await p.step(20)
+            chips, ground = await p.ev("()=>['chipFake','chipR'].map(i=>!document.getElementById(i).classList.contains('hid'))")
+            shown = await p.ev("()=>[...document.querySelectorAll('.rc:not(.off)')].map(e=>{const r=e.getBoundingClientRect();return [e.id,r.x+r.width/2,r.y+r.height/2]})")
+            if not shown: out.append(f'{where}: no gauge shows')
+            base = await p.ev(BOXES)
+            for gid, x, y in shown:
+                side = await p.ev(SQUARE, f'.gt[data-g="{gid}"]') if await p.ev("(g)=>!!document.querySelector(`.gt[data-g=\"${g}\"]`)", gid) else 0
+                need = 17 if (gid == 'rS' and chips) or (gid == 'rC' and ground) else 44
+                if side < need: out.append(f'{where}: {gid} answers a {side} px square, needs {need}')
+                sizes.append(side)
+                await p.page.touchscreen.tap(x, y); await p.step(6)
+                got = await p.ev("()=>document.getElementById('modal').classList.contains('show')?__sheetOf():null")
+                ids = [got.get('id'), f"s{got['k']}" if got.get('k') is not None else None] if got else []
+                want = [ROOM[gid]] if gid in ROOM else [f's{k}' for k in range(20)]
+                if not got: out.append(f'{where}: a tap on {gid} opens nothing')
+                elif not any(i in want for i in ids): out.append(f'{where}: a tap on {gid} opens {got}, not {want[0]}')
+                out += [f'{where}: a tap on {gid} moved {d}' for d in diff(base, {k: v for k, v in (await p.ev(BOXES)).items() if 'sheet' not in k})]
+                await p.ev("()=>closeSheet()"); await p.step(25)
+            await p.ctx.close()
+    print(f'ui gauges    {len(sizes)} taps, areas {min(sizes, default=0)} to {max(sizes, default=0)} px ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def opening_words(browser, saves):
+    """Round 10, must-fix 2: "Rooms can now automate their work" came with the server room, 4 to 10 minutes before they
+    could. From the server room to the first rack, no toast says a room can run itself, and the button says what it waits
+    for; with the rack in, the button lights up at once and the toast that says so leads to Mazes."""
+    out = []
+    p = await open_page(browser, None, None, False)
+    set_up = "()=>{const s=__g().s,N=v=>new s.c.constructor(v);s.rounds=9;s.rv.money=s.rv.servers=true;s.rv.last=s.t;s.st[0].T=N(400);s.st[0].P=N(400);s.c=N(2000)}"
+    button = "()=>{const b=document.getElementById('aBtn');return b&&[b.textContent,b.disabled,...Object.values(b.getBoundingClientRect().toJSON()).map(Math.round)]}"
+    said = set()
+    async def listen(n):  # every toast shown over n frames
+        for _ in range(n // 20):
+            await p.step(20); said.add(await p.ev("()=>{const t=document.getElementById('toast');return t.classList.contains('show')?t.textContent:''}"))
+    await p.ev(set_up); await listen(400)
+    await p.ev("()=>openSite('servers')"); await p.step(4); await p.ev("()=>document.getElementById('siteBtn').click()"); await listen(1200)
+    early = [t for t in said if re.search(r'automate|itself', t)]
+    if early: out.append(f'opening: with no rack in, a toast says {early[0]!r}')
+    if not any('rack' in t for t in said): out.append(f'opening: no toast says what the server room is for ({sorted(said)})')
+    await p.ev("()=>openRoom('s0')"); await p.step(4); a = await p.ev(button)
+    if not a or not a[1] or a[0] != 'Needs a rack in the server room': out.append(f'opening: with no rack in, Automate reads {a}')
+    said.clear(); await p.ev("()=>{closeSheet();openRoom('servers')}"); await p.step(20)
+    await p.ev("()=>document.getElementById('u_racks').click()"); await p.ev("()=>closeSheet()"); await listen(600)
+    if not any(re.search('Mazes can run itself now', t) for t in said): out.append(f'opening: the first rack went in and no toast says automation opened ({sorted(said)})')
+    await p.ev("()=>openRoom('s0')"); await p.step(4); b = await p.ev(button)
+    if not b or b[1] or not b[0].startswith('Automate · $'): out.append(f'opening: with the first rack in, Automate reads {b}')
+    elif a and b[2:] != a[2:]: out.append(f'opening: the automate button moved when it lit up ({a[2:]} -> {b[2:]})')
+    await p.ctx.close()
+    print('ui opening   ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -2457,7 +2531,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
