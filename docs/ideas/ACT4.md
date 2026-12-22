@@ -301,3 +301,10 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 - **The largest gap is measured without refreshes.** A routine refresh is not "new or a choice"; retargeting the red team is, and so is changing which sets the evals office keeps fresh.
 - **Rooms that share the evals office:** each new room adds a set, not a place to keep one. Four kept of eleven is a tighter choice than four of ten; the sims decide whether the act brings a fifth place.
 - **Lab science's cards** can be drawn now, unwired, as Games' and Robot hand's were, with the timeline shape for its loop cheat. *Done (H0e): `src/ui/tasks/labsci.ts`, shots in `docs/playtests/img/act4-labsci-*.png`. The time limit's source is checked; Simonsohn 2013, Simmons et al. 2011 and Kerr 1998 are pending (blocked from this network); yesterday's chart is `fiction`.*
+
+### Order while two answers are open (founder, 22 Dec 2026, review `2026-12-22-0410`)
+
+- **The red team waits for the memo answer; Robot hand waits for the look.** Robot hand needs a new map row, a wall screen and a graduation, all of it drawing.
+- **Robot hand may come before the red team** if the look is answered first. The Machine then needs nine looping rooms, Games and Robot hand both among them, with the same wait of about 10 minutes. The evals office's choice of sets carries the act until the red team arrives.
+- **Translation is tested early:** two unwired cards, the jumbled line and the round trip. If they can't be read in one look, the room is cut now and Act IV ends on three rooms.
+- **The twelfth held-out set** (Robot hand's) means measuring the evals office's places again, five or six, before the room ships.
