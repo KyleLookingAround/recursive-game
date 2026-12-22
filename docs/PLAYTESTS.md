@@ -509,3 +509,13 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 - **Found in the shots:** loading the 280 minute save with an empty log filed "Graded a hundred runs by hand today" on day 29, the Machine running. A line now has a last moment as well as a first (`until`), and that save is given none.
 
 ![The log at 12, 75, 175 and 280 minutes](playtests/img/briefW1-log.png)
+
+### Round 10: the whole game, played by three players (22 Dec 2026)
+
+`docs/playtests/round10.md`, on `fdfb480`'s game code at 390×844: a first-timer from a new game to 46 minutes at ×1 (the first 15 with every card judged by eye and every buy tapped), a phone checker from 45 to 166 in six visits with 20 minutes banked before each, and a finisher from 150 to the ending at ×5. No page errors. **All three would carry on; the opening is not excellent yet.**
+
+- Holds: the return line and the bank, the kept sets as a choice, Games and its parked rival, eleven graduations at ×5, era 1 31 minutes after the Machine, the ending, and the Crunch and bank row.
+- Must-fix, worst first: some hacks are flawless runs (4.8% of the first maze cheats, 2.5% of the first arithmetic ones); "Rooms can now automate" shows four minutes early; an event offers a choice you can't pay for and loses it when pressed; desks are sold before researchers; the red gauges do nothing when tapped and the bench hides the office that fixes them; the evals office's numbers disagree with the record's and the event's; a graduation's toast covers an event's button; two lines don't fit.
+- For the next panel: the wall-crossing test (`__mazeTell`) only looked at a cheat's drawn walls, so a cheat with none passed. Check that a cheat *has* a fault, not only that its fault is drawn. The scripted shopper bought agents while "Grading full" was showing; skip that row when judging the economy from a scripted run.
+
+![A legal maze called a hack; every sum right, called a hack](playtests/img/round10-legal.png)
