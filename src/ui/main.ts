@@ -39,14 +39,14 @@ function bankShown(){return ui.bank.bank>=.5&&(ui.bank.bank>=BANK_SHOW||(speed>1
 /** What a bank is worth: "about 9m at ×20". */
 function bankWorth(sec: number){const top=SPEEDS[SPEEDS.length-1];return 'about '+bankText(sec/(top-1))+' at ×'+top;}
 let bankEl: HTMLButtonElement | null=null;
-/** The bank in the HUD: its button lives in #bankSlot, in a row of its own above the lab (never on the lab's picture, brief J). */
+/** The bank in the HUD: its button lives in #bankSlot, at the end of the road's row (never on the lab's picture, brief J). */
 function updBank(){
   if(!bankEl){bankEl=document.createElement('button');bankEl.id='bankBtn';bankEl.setAttribute('aria-label','Banked time: tap to change the fast-forward speed');
     $('bankSlot').appendChild(bankEl);
     bankEl.onclick=()=>{if(bankLocked()){toast('Banked time unlocks when a room runs itself: '+bankWorth(ui.bank.bank)+'.');return;}if(ui.bank.bank<.5){toast('The bank fills while the lab is closed.');return;}speed=SPEEDS[(SPEEDS.indexOf(speed as typeof SPEEDS[number])+1)%SPEEDS.length];updBank();};}
   const shown=bankShown();bankEl.style.visibility=shown?'visible':'hidden';if(!shown)return;
   if(ui.bank.bank<.5||bankLocked())speed=1;const live=liveSpeed();
-  bankEl.textContent=bankLocked()?'bank '+bankText(ui.bank.bank)+' · locked':ui.bank.bank<.5?'bank · empty':'bank '+bankText(ui.bank.bank)+' · ×'+speed+(live!==speed?' (×1)':'');bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
+  bankEl.textContent=bankLocked()?'bank '+bankText(ui.bank.bank):ui.bank.bank<.5?'bank empty':'×'+speed+(live!==speed?' (×1)':' · '+bankText(ui.bank.bank));bankEl.classList.toggle('lock',bankLocked());bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
 /** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
 function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000,true);return add;} // held: hints wait behind it
 

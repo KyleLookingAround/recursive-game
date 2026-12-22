@@ -2,7 +2,7 @@
 // feeds them, and the lines between them and the lab (power, cooling water, fibre). The plots are there from the
 // start, drawn empty, so nothing moves when a hall comes online; the auto camera fits the lab, and the player pans
 // down to the campus. Everything moving here comes from a rate: power dashes with the power supply, water with the
-// cooling, fibre pulses with the compute in use. Fixed pools, no per-frame allocation.
+// cooling. No per-frame allocation.
 import { gradDone } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
@@ -42,21 +42,7 @@ const FIBRE_X = 21.6; // the fibre trench on the east side
 const PYLONS: number[] = []; for (let y = 41 + DROP; y > 3; y -= 6) PYLONS.push(y); PYLONS.push(LAY.power.y + 1.2); // every 6 tiles up the lawn from the substation
 const LABELS = ['data hall 1', 'data hall 2', 'data hall 3'];
 
-/* ---- fibre pulses: up the trench toward the lab, as often as the compute in use says ---- */
-const MAXF = 14, fy = new Float32Array(MAXF).fill(-1);
-let fAcc = 0;
-const F_TOP = LAY.servers.y + 2, F_BOT = 34.5 + DROP;
-
-/** Advance the fibre pulses. compute in use 0..1 sets their rate; none before the first hall. */
-export function stepCampus(dt: number, G: Derived) {
-  const n = hallsOnline(s.racks || 0);
-  if (n > 0) {
-    const used = Math.min(1, Math.max(0, G.computeRatio || 0));
-    fAcc += used * 1.6 * n * dt;
-    if (fAcc >= 1) { fAcc -= 1; for (let i = 0; i < MAXF; i++) if (fy[i] < 0) { fy[i] = F_BOT; break; } }
-  } else fAcc = 0;
-  for (let i = 0; i < MAXF; i++) if (fy[i] >= 0) { fy[i] -= 6 * dt; if (fy[i] < F_TOP) fy[i] = -1; }
-}
+const F_TOP = LAY.servers.y + 2; // where the fibre goes into the lab
 
 /** The paved ground a hall or a yard stands on: the paths' stone, kerbed and rounded into the lawn, its slabs just showing. */
 export function pad(c: Ctx, p: Plot) {
@@ -129,9 +115,8 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
     for (let i = 0; i < n; i++) { const hx = (HALLS[i].x + HALLS[i].w / 2) * TS - 14; c.moveTo(hx, wy); c.lineTo(hx, HALLS[i].y * TS); }
     c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   }
-  // fibre: up the east trench into the lab; a pulse for the compute the training rooms are using
+  // fibre: up the east trench into the lab, lying still (the owner, 22 Dec 2026: no squares sliding about)
   const fx = FIBRE_X * TS;
   c.strokeStyle = alpha('data', 0.3); c.lineWidth = 1;
   c.beginPath(); c.moveTo((HALLS[n - 1].x + HALLS[n - 1].w) * TS, (35 + DROP) * TS); c.lineTo(fx, (35 + DROP) * TS); c.lineTo(fx, F_TOP * TS); c.lineTo((LAY.servers.x + LAY.servers.w) * TS, F_TOP * TS); c.stroke();
-  c.fillStyle = COL.data; for (let i = 0; i < MAXF; i++) if (fy[i] >= 0) c.fillRect(fx - 1.5, fy[i] * TS - 1.5, 3, 3);
 }

@@ -36,7 +36,7 @@ const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
-import { drawFibre, fibreState, stepFibre } from './fibre.ts';
+import { drawFibre, fibreState } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainsMidway, trainsOut } from './trains.ts';
@@ -62,7 +62,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   c.fillStyle=COL.card;c.fillRect(SIGN.x,SIGN.y,SIGN.w,SIGN.h);c.strokeStyle=COL.edge;c.strokeRect(SIGN.x,SIGN.y,SIGN.w,SIGN.h);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SIGN.x+4,SIGN.y+8);
   // the campus south of the lab: data halls, the substation and the lines (under the trees)
   drawNorth(c); // the second building, across the road (evals.ts)
-  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
+  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(21.8+(i%2)*1.1)*TS,py=(23.6+((i/2)|0)*1.2)*TS;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
@@ -216,8 +216,10 @@ function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home
 export const free={top:0,bottom:0,note:0,bar:0};
 function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid')&&el.style.visibility!=='hidden'&&getComputedStyle(el).display!=='none';}
 let barAt=-1;
+/** The note line's two lines, in CSS px (styles.css, .log span). */
+const NOTE_LINE=30;
 function measureFree(H: number){let note=0,top=0,bot: number;
-  const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+log.offsetHeight;
+  const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+$('logT').offsetTop+NOTE_LINE;
   if(benchCover)bot=zoomEl.offsetTop-benchCover; // the zoom pill rides above the bench
   else{bot=zoomEl.offsetTop;for(const id of ['revBtn']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
@@ -284,10 +286,10 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   const cover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   if(slotFade>0){slotFade-=dt;if(slotFade>0)return;t.style.opacity='';t.classList.remove('gone');slotFor='';} // faded out: place it afresh, then let it fade in
   else if(on&&slotFor===t.textContent&&t.style.opacity!=='0'){if(cover!==slotCover){t.style.opacity='0';t.classList.add('gone');slotFade=.35;}return;}
-  if(!on){slotFor='';return;}
+  if(!on){slotFor='';$('log').classList.remove('under');t.classList.remove('slot');return;}
   t.style.opacity='';
   let low=true;const cs=cam.user?cam.ts:fitScale(hold?hold.V:V.filter(v=>!outside(v.id)),W),cy=cam.user?cam.uy:cam.uy+free.top/cam.s-free.top/cs; // where the camera is going
-  const th=t.offsetHeight+8,a0=free.top+8-4,b1=bot+4; // the two slots, in CSS px from the window's top, with a little margin
+  const th=t.offsetHeight+8,a0=free.top+8-4-NOTE_LINE-6,b1=bot+4; // the two slots, in CSS px from the window's top, with a little margin
   const on2=(r: Box,y0: number,y1: number)=>{const p=(r.y*TS-cy)*cs,q=((r.y+r.h)*TS-cy)*cs;return Math.max(0,Math.min(q,y1)-Math.max(p,y0));};
   const under=(id: string,y0: number,y1: number)=>LAY[id]?on2(LAY[id],y0,y1):0;
   const ids: string[]=[],tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
@@ -298,8 +300,10 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   else low=up<=dn;
   slot=sh?'sheet':low?'top':'low';slotFor=t.textContent||'';slotCover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
+  const inNote=!sh&&low;t.classList.toggle('slot',inNote);$('log').classList.toggle('under',inNote); // the top slot is the note line's own: the note waits under the toast
+  if(inNote){t.style.left=lab.left+'px';t.style.width=W+'px';}
   if(sh){t.style.top='auto';t.style.bottom=(innerHeight-sh+8)+'px';}
-  else if(low){t.style.top=(lab.top+free.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+bot)+2)+'px';}}
+  else if(low){t.style.top=(lab.top+$('log').offsetTop)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+bot)+2)+'px';}}
 /** A toast shows at the bottom of the window, where an event card would come up under it: the card waits until it has gone. */
 /** Where words for the whole lab can be read now (tiles): over the first of these rooms with its middle in the open window,
  *  clear of the toast and the overlays; with none in view, the middle of what is open. */
@@ -325,6 +329,7 @@ function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*
    most of a small thing, or a third of the window's area for one too big for it (Sorting's conveyor, the chip fab with
    the bench open; Round 8 finding 2). */
 function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
+  if(sheet?.type==='menu')return false; // the menu, the record, the road: the player is reading, and the shorter header leaves a strip of dimmed map above them
   let bot=free.bottom;if($('modal').classList.contains('show'))bot=Math.min(bot,$('sheet').getBoundingClientRect().top-$('lab').getBoundingClientRect().top);
   const a=Math.max(0,Math.min(x1,W)-Math.max(x0,0))*Math.max(0,Math.min(y1,bot)-Math.max(y0,free.top));
   return a>0&&(a>=.7*(x1-x0)*(y1-y0)||a>=.3*W*(free.bottom-free.top));}

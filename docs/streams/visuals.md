@@ -35,7 +35,7 @@ that do not follow `G.heat` and `G.heatLoss`, or a tanker truck without `s.tanke
 
 ### MAP "Now" (20 Dec 2026)
 
-- Data packets (`src/ui/traffic.ts`): teal squares from the data archive's door (from the entrance before the archive
+- *Removed 22 Dec 2026, with the pulses on both cables (the owner: "the squares moving about can be deleted", "or find a better way to show them"). Nothing moves as an abstract dot: the new look shows data as crates on carts.* Data packets (`src/ui/traffic.ts`): teal squares from the data archive's door (from the entrance before the archive
   exists) to each training room, one stream per room sized by its runs, scaled by `dataEff`, so they thin out and stop
   in a drought before the gauge goes red.
 - Run carts: from rooms with agents to the grading office, sized by the room's agent runs. A cart that reaches a full

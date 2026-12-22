@@ -81,7 +81,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | the grading bench: `newRound` (a round, the wait, or a practice card), `renderBench`, `submit`, `drawBench` |
 | `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
-| `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge` (each gauge's tap area, `.gt`, opens `gaugeRoom()`), `updTrack` |
+| `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `upRow` (what can be pressed first, then the figures, then what the room is for); reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge` (each gauge's tap area, `.gt`, opens `gaugeRoom()`), `updTrack` and `showRoad` (the road), `showChip` (the record). The layout is in `docs/ART.md`, "The interface" |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
 | `report.ts` | `reportErr`: every catch around game code logs through it (once per message, `console.error`), so the browser checks fail |
 | `testrooms.ts` | test hook, imported first by `src/main.ts`: under `window.__test`, extra rooms (`window.__rooms`) and wall-screen drawers (`window.__screens`) join before the rules load |
