@@ -18,6 +18,7 @@ import { s } from '../ui/state.ts';
 import { derive } from '../sim/logic.ts';
 import { look, sells } from '../sim/offers.ts';
 import { socketsOf } from '../ui/sockets.ts';
+import { ROBOT_SHOWN, setOwnRobots } from '../ui/robots.ts';
 import { setBake, setCrowd } from '../ui/world.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
@@ -267,7 +268,7 @@ if (Q.has('folk') || Q.has('all')) { const seen = new WeakMap<Person, Seen>(), w
    chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
    most the new look could cost. */
 interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean }
-if (Q.has('all')) { const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
+if (Q.has('all')) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
   // what stands still: baked into its building's picture, and drawn again over the people only while someone is behind it
   const stand = (id: string) => { const r = LAY[id], k = siteK(id), B: Bit[] = [], add = (n: string, x: number, y: number) => B.push({ n, x, y, p: null, f: false }); if (k >= 0 || id === 'grading' || id === 'data' || id === 'evals') for (const [x, y] of spotsOf(id)) { add('desk_n', x, y - .3); add('chair_n', x, y); }
     if (id === 'servers') for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); } return B.sort((a, b) => a.y - b.y); };
@@ -277,6 +278,6 @@ if (Q.has('all')) { const G: [string, number, number][] = []; for (let i = 0; i 
   const R_: Record<string, number[]> = {}, hides = (b: Bit, L: Person[]) => { const r = R_[b.n] ||= reach(b.n); for (const p of L) if (p.y < b.y && p.y > b.y - r[1] - .2 && p.x > b.x - r[0] - .4 && p.x < b.x + r[2] + .4) return true; return false; };
   setCrowd((c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);
     for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y);
-      if (k >= 0) for (let i = 0; i < Math.min(6, s.st[k].agents); i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 2.4 + (i % 3) * .8, r.y + r.h - 1.2 + ((i / 3) | 0) * .7); }
+      if (k >= 0 && s.st[k].auto >= 1) for (let i = 0; i < Math.min(ROBOT_SHOWN, s.st[k].agents); i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 3 + (i % 4) * .75, r.y + r.h - 1.2 + ((i / 4) | 0) * .7); } // as many as today shows, and where today's stand
     for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y); done(c); }); }
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });

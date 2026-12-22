@@ -34,8 +34,11 @@ export function drawRobotDesk(c: CanvasRenderingContext2D, x: number, y: number,
   if (on) { const k = ((t / 160 + i * 1.7) | 0) % 2; c.fillStyle = COL.metalLight; c.fillRect(x - 1.5 + k * 2, y - 5, 1, 1.4); }
 }
 
+let own = true; /** Look study: the study draws the robots itself, from the atlas, so each is drawn once. */
+export function setOwnRobots(v: boolean): void { own = v; }
 /* All of a training room's robots (per frame). */
 export function drawRobots(c: CanvasRenderingContext2D, id: string, st: AgentState, t: number): void {
+  if (!own) return;
   const n = Math.min(ROBOT_SHOWN, st.agents);
   const lit = st.agents ? Math.round(n * st.working / st.agents) : 0; // the desks shown stand for all of them: half without compute or data, half dark
   for (let i = 0; i < n; i++) drawRobotDesk(c, robotSpotX(id, i), robotSpotY(id, i), i < lit, i, t);
