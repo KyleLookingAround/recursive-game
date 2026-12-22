@@ -97,11 +97,11 @@ What is on the page around the map, and why (the interface's four passes, 22 Dec
 
 | Part | What it is |
 |---|---|
-| Row 1 | menu, capability with its rate, money with its income. Nothing else |
-| Row 2, the road | five marks and one name: the step ahead, or the era once the Machine stands. A tap lays the road out. Then the bank's slot and the record chip |
+| Row 1 | menu, capability with its rate, money with its income. A bench round's boost and its time left stand as two small lines after the big number, in that number's own line, so nothing moves when they come and go |
+| Row 2, the road | five marks and one name: the step ahead, or the era once the Machine stands. A tap lays the road out. Then the bank's slot and the record chip: red and "!" only when the record is falling or too many cheats were passed, an up arrow when it is climbing; its sheet says why and carries "fake now" |
 | Row 3, the gauges | a name over a bar. Only "judged" shows a figure, because the player steers by it. A short gauge is red and says "!" (so it reads without colour); a tap opens the room that mends it, where its figures are. The staff gauge's figures and the wage bill are the first line of a training room's sheet |
 | The note line | two lines under the gauges, bright while new, then dim. A hint takes this slot while it is up and the note comes back after it, so a hint never covers a room |
-| The bottom | zoom and fit on the left, the edge badge, and the bench button, the one outlined control |
+| The bottom | zoom and fit on the left, the edge badge, and the bench button, lit orange when a round is ready and showing the time to the next one otherwise |
 | A sheet | title, then what can be pressed (the automate block, the rows), then the room's figures, then what the room is for |
 
 **Components.** One of each: button (filled orange for the one thing a sheet is for, outlined for the rest, grey outline when quiet), chip, gauge, row (title, what it does, price; when it can't be pressed the price column says why), card (bench, event), sheet, toast. Orange is the only loud colour: it marks what is yours to press or what is moving. A gauge's bar is grey unless it is the judged one.

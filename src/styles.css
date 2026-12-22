@@ -61,7 +61,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* the note line: the lab's voice, two lines at the top edge of the map on the end of the HUD's backdrop. A new note is
    typed bright, then settles dim; the map's window starts under it either way, so nothing moves. */
 .log{position:absolute;left:0;right:0;top:6px;z-index:2;height:44px;display:block;border:0;padding:0;background:none;text-align:left;width:100%}
-.log span{display:block;height:32px;padding-top:2px;overflow:hidden;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);transition:color 1.2s;
+/* two lines; a longer note ends in an ellipsis and is whole in the notes, a tap away */
+.log span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;height:32px;padding-top:2px;overflow:hidden;font-family:var(--mono);font-size:var(--f4);line-height:13px;color:var(--dim);transition:color 1.2s;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 93%,transparent) calc(100% - 4px),transparent)}
 .log.new span{color:var(--soft)}
 /* The map fills the screen; the HUD and the lab's controls float over it. #lab is the clear window the camera fits. */

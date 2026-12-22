@@ -1627,11 +1627,14 @@ async def bench_result(browser, saves):
       b.innerHTML=keep;return out}""")
     out += [f'bench result: the excuse {x!r} is cut' for x in cut]
     await p.ctx.close()
-    # the capability rate clears the chips at its widest, with both up
+    # the capability rate at its widest, and the big number with a boost beside it, clear what is next on their row (the
+    # money, since the chips moved down a row) and stay inside their own boxes
     p = await open_page(browser, None, saves[330], False)
-    gap = await p.ev("""()=>{const e=document.getElementById('tRate');e.textContent='+9.99e999/s';const r=document.createRange();r.selectNodeContents(e);const c=[...document.querySelectorAll('.chips .chip:not(.hid)')];
-      return [c.length,c[0].getBoundingClientRect().left-r.getBoundingClientRect().right,...c.map(x=>x.scrollWidth-x.clientWidth)]}""")
-    if gap[0] != 2 or gap[1] < 4 or max(gap[2:]) > 0: out.append(f'HUD: the rate at e999 is {gap[1]:.0f} px from the first of {gap[0]} chips (4 at least), chip overflow {gap[2:]}')
+    gap = await p.ev("""()=>{const m=document.getElementById('compBox').getBoundingClientRect().left,out=[];
+      for(const [id,txt] of [['tRate','+9.99e999/s'],['T','999.99Qi']]){const e=document.getElementById(id);e.textContent=txt;if(id==='T')e.dataset.x='×1.5\\n5:00';
+        const r=document.createRange();r.selectNodeContents(e.parentElement.classList.contains('sub')?e.parentElement:e);out.push(m-Math.max(r.getBoundingClientRect().right,e.getBoundingClientRect().left+e.scrollWidth),e.scrollWidth-e.clientWidth);}
+      return out}""")
+    if gap[0] < 4 or gap[2] < 4 or gap[1] > 0 or gap[3] > 0: out.append(f'HUD: the rate at e999 is {gap[0]:.0f} px and the boosted number {gap[2]:.0f} px from the money (4 at least), overflow {gap[1]}, {gap[3]}')
     await p.ctx.close()
     print('ui bench res ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1790,12 +1793,14 @@ async def grad_row(browser, saves):
     return out
 
 
-# The story band (#log): every note, with the typing cursor, stays inside its fixed box at 390 px, above the fade at
-# its foot, so a three-line note never runs onto the lab (founder's play, 21 Dec 18:11).
-BAND = r"""(texts) => { const l = document.getElementById('log'), old = l.textContent, out = [], lb = l.getBoundingClientRect(), fade = 4;
-  for (const t of texts) for (const tt of [t, t + '▍']) { l.textContent = tt; const r = document.createRange(); r.selectNodeContents(l);
-    const rs = [...r.getClientRects()].filter(x => x.width > 0), lines = new Set(rs.map(x => Math.round(x.top))).size, bot = Math.max(...rs.map(x => x.bottom));
-    if (lines > 3 || bot > lb.bottom - fade + 0.5 || l.scrollHeight > l.clientHeight) out.push(lines + ' lines, foot ' + Math.round(lb.bottom - bot) + ' px from the band\'s edge: "' + t.slice(0, 50) + '"'); }
+# The story band (#logT): every note, with the typing cursor, stays inside its fixed two-line box at 390 px, so a long
+# note never runs onto the lab (founder's play, 21 Dec 18:11): no line shows cut in half, at most three are laid out, and
+# one that is longer than the box ends in an ellipsis (it is whole in the notes, a tap away: notes_log).
+BAND = r"""(texts) => { const l = document.getElementById('logT'), old = l.textContent, out = [], cs = getComputedStyle(l), lh = parseFloat(cs.lineHeight);
+  for (const t of texts) for (const tt of [t, t + '▍']) { l.textContent = tt; const lb = l.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(l);
+    const rs = [...r.getClientRects()].filter(x => x.width > 0), tops = [...new Set(rs.map(x => Math.round(x.top)))], lines = tops.length, shown = rs.filter(x => x.top < lb.bottom - 1), bot = Math.max(...shown.map(x => x.bottom));
+    const room = Math.floor((lb.bottom - Math.min(...tops) + 1) / lh), cut = lines > room && !(cs.overflow === 'hidden' && cs.webkitLineClamp === String(room));
+    if (lines > 3 || bot > lb.bottom + 0.5 || cut || lb.bottom > document.getElementById('log').getBoundingClientRect().bottom + 0.5) out.push(lines + ' lines in room for ' + room + ', foot ' + Math.round(lb.bottom - bot) + ' px from the band\'s edge: "' + t.slice(0, 50) + '"'); }
   l.textContent = old; return [...new Set(out)]; }"""
 # "you have $X" in a toast: X against the money on the HUD (both read with the game's own suffixes)
 TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent, m = t.match(/you have \$([0-9.]+)([A-Za-z]*)/); if (!m) return null;
