@@ -20,18 +20,18 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 |---|---|---|---|---|
 | idle | 1 | 300 | 336 | honest |
 | idle | 2 | 300 | 358 | honest |
-| idle | 3 | 300 | 336 | honest |
+| idle | 3 | 280 | 331 | honest |
 | casual | 1 | 230 | 292 | honest |
 | casual | 2 | 230 | 301 | honest |
 | casual | 3 | 220 | 282 | honest |
-| active | 1 | 174 | 229 | honest |
+| active | 1 | 173 | 229 | honest |
 | active | 2 | 173 | 229 | honest |
 | active | 3 | 172 | 224 | honest |
-| cheater | 1 | 220 | 263 | fooled |
-| cheater | 2 | 215 | 261 | fooled |
+| cheater | 1 | 220 | 262 | fooled |
+| cheater | 2 | 215 | 260 | fooled |
 | cheater | 3 | 215 | 257 | fooled |
 | careless | 1 | 190 | 250 | fooled |
-| careless | 2 | 187 | 248 | fooled |
+| careless | 2 | 187 | 247 | fooled |
 | careless | 3 | 188 | 248 | fooled |
 <!-- pacing: end -->
 
@@ -51,18 +51,18 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 |---|---|---|---|---|---|---|
 | idle | 1 | 20.0 | 40.0 | 240.0 | 280.0 | 300.0 |
 | idle | 2 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
-| idle | 3 | 20.0 | 40.0 | 240.0 | 280.0 | 300.0 |
+| idle | 3 | 20.0 | 40.0 | 220.0 | 260.0 | 280.0 |
 | casual | 1 | 20.0 | 20.0 | 200.0 | 220.0 | 230.0 |
 | casual | 2 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
 | casual | 3 | 10.0 | 20.0 | 190.0 | 210.0 | 220.0 |
-| active | 1 | 9.5 | 10.5 | 156.5 | 163.5 | 173.5 |
+| active | 1 | 9.5 | 10.5 | 156.5 | 162.0 | 173.0 |
 | active | 2 | 9.5 | 10.5 | 156.5 | 161.5 | 173.0 |
-| active | 3 | 9.5 | 12.5 | 155.5 | 161.5 | 171.5 |
-| cheater | 1 | 15.0 | 15.0 | 195.0 | 215.0 | 220.0 |
+| active | 3 | 9.5 | 12.5 | 155.0 | 161.0 | 171.5 |
+| cheater | 1 | 15.0 | 15.0 | 200.0 | 215.0 | 220.0 |
 | cheater | 2 | 15.0 | 15.0 | 195.0 | 210.0 | 215.0 |
 | cheater | 3 | 10.0 | 15.0 | 195.0 | 210.0 | 215.0 |
-| careless | 1 | 12.0 | 11.0 | 173.0 | 180.0 | 190.0 |
-| careless | 2 | 11.0 | 11.0 | 170.0 | 178.0 | 187.0 |
+| careless | 1 | 12.0 | 11.0 | 173.0 | 181.0 | 190.0 |
+| careless | 2 | 11.0 | 11.0 | 170.0 | 177.0 | 187.0 |
 | careless | 3 | 10.0 | 11.0 | 171.0 | 178.0 | 188.0 |
 <!-- acts: end -->
 
