@@ -1571,6 +1571,23 @@ SQUARE = r"""(sel) => { const el = document.querySelector(sel), r = el.getBoundi
   return best; }"""
 
 
+async def compute_gauge(browser, saves):
+    """The new player's fix 5: compute was red at 23/32 while the server room said 32 with 35 asking (the gauge left out the
+    automated graders). The gauge and the sheet say the same two numbers, and red always means the first is the larger."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    for agents, bots in ((23, 12), (20, 12), (23, 5), (30, 40)):
+        got = await p.ev("""([a,b])=>{const s=__g().s;s.racks=8;s.engineers=9;s.gpu=0;s.gens=9;s.chillers=9;for(const x of s.st)x.agents=0;s.st[0].agents=a;s.bots=b;s.rooms.servers=1}""", [agents, bots])
+        await p.step(20); await p.ev("()=>openRoom('servers')"); await p.step(14)
+        g, sheet, warn, G = await p.ev("()=>{const f=i=>document.getElementById(i).textContent,g=document.getElementById('rC'),G=derive(__g().s);return [g.querySelector('b').textContent,f('cD')+'/'+f('cC'),g.classList.contains('warn'),[G.demand+__g().s.bots,G.compute]]}")
+        if g != sheet: out.append(f'compute: the gauge says {g}, the server room {sheet}')
+        if warn != (G[0] > G[1]) and g.split('/')[0] != g.split('/')[1]: out.append(f'compute: {g} is {"red" if warn else "not red"} ({G})')
+        await p.ev("()=>closeSheet()"); await p.step(4)
+    await p.ctx.close()
+    print('ui compute   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def gauge_taps(browser, saves):
     """Round 10, must-fix 5: the red "judged" gauge did nothing when tapped, and the open bench hid the office that fixes it.
     A tap on each gauge opens its room (or the room's plot), bench open or closed, in every state of the lab, and moves
@@ -2674,7 +2691,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
