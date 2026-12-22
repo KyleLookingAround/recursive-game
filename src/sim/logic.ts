@@ -40,6 +40,10 @@ export interface State {
   /** Passed cheats not yet turned into tiredness (TIRED.passAt of them make a spell; fades over time). */
   strain?: number; hacked: Decimal; graded: number; rounds: number; streak: number; unpaid: number;
   acc?: number; // milliseconds not yet ticked (advance())
+  /** What lab events have set going (addBuff): a stat multiplied from one game second to another. Absent: nothing. */
+  buffs?: Buff[];
+  /** An audit an event has made likelier (riskAudit): its chance, and the game second it is drawn. Absent: none. */
+  risk?: { p: number; at: number };
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   /** The evals division (EVALS): each training room's held-out set, the share of it that has leaked into training (0..1);
    *  the room whose fresh set is being written (-1 for none), the seconds it has left, the sets on their way over the road
@@ -591,9 +595,9 @@ export function derive(s: State): Derived {
     D.g = (x.auto >= 2 ? 3 : 1) * (x.auto >= 3 ? Math.pow(1 + Tc, 0.12) : 1) * G.transfer * G.mMult * G.genMult * learn
       * (1 + STAFF_FX.insight * x.res * G.morale * G.fatigue) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
-    D.S = TIERS[s.tier].s * D.labelMult * G.expertS * (s.machine ? 8 * s.rsiS : 1) * lf(RD[x.k].loop.judge, db(x.k))
+    D.S = TIERS[s.tier].s * D.labelMult * buffed(s, 'humanAccuracy') * G.expertS * (s.machine ? 8 * s.rsiS : 1) * lf(RD[x.k].loop.judge, db(x.k))
       * (proof && RD[x.k].maths ? 1 + GRAD.proofS : 1) * ci; // the proof checker, and the CI
-    D.pressure = (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
+    D.pressure = buffed(s, 'pressure') * (1 + 0.8 * G.mess) * (1 - G.clean) * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
       * lf(RD[x.k].loop.press, dp(x.k))
       * G.gradPress; // the Sorting pipeline and the GPU kernels racks can be contaminated, lab-wide
     D.over = leakOn ? EVALS.over * (s.leak[x.k] || 0) : 0; // a leaked held-out set: judged "real" includes remembered answers
@@ -618,7 +622,7 @@ export function derive(s: State): Derived {
   if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
   // the grading office is shared by every station
   G.genTotal = pre.reduce((a, d) => a + (d ? d.gen : 0), 0);
-  G.J = (0.7 + (s.graders * 0.8 + F.grading * RC.grading) * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, SH);
+  G.J = (0.7 + (s.graders * 0.8 * buffed(s, 'humanJudging') + F.grading * RC.grading) * G.morale * G.payEff + G.botsOn * BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) * Math.pow(1.7, s.tier) * Math.pow(2, SH);
   if (s.fresh >= 0) G.J *= 1 - EVALS.graders; // graders checking a fresh held-out set (EVALS)
   G.share = G.genTotal > 0 ? Math.min(1, G.J / G.genTotal) : 1;
   // the grading office serves the smallest queues first, so new stations are never starved
@@ -986,6 +990,20 @@ export const tiredLeft = (s: State) => s.tired > 0 ? s.tired / (s.rooms.break ? 
 export function crunch(s: State): boolean { if (!derive(s).crunchReady) return false; s.crunch = CRUNCH.sec; s.crunchCd = CRUNCH.cd; s.crunches++; s.tired = Math.min(TIRED.max, s.tired + CRUNCH.sec + TIRED.crunch);
   if (s.crunches > HONEST.crunches && s.grace <= 0 && rand(s) < CRUNCH.auditRisk) audit(s, false); // past the honest limit, auditors may walk in mid-crunch
   return true; }
+// ---- what a lab event leaves running (content/events.json: `buff`, `auditRisk`) ----
+/** The stats an event can multiply for a while: how hard the model cheats, how much the human graders judge, and how sharp judging is. */
+export const BUFFS = ['pressure', 'humanJudging', 'humanAccuracy'] as const;
+export interface Buff { stat: typeof BUFFS[number]; mul: number; from: number; to: number; }
+/** What events do to a stat now (1: nothing). */
+export function buffed(s: State, stat: Buff['stat']): number { let m = 1; if (s.buffs) for (const b of s.buffs) if (b.stat === stat && s.t >= b.from && s.t < b.to) m *= b.mul; return m; }
+/** Multiply a stat for `sec` seconds, `after` seconds from now. The same event again starts it over: it never stacks on itself. */
+export function addBuff(s: State, stat: Buff['stat'], mul: number, sec: number, after = 0) {
+  s.buffs = (s.buffs || []).filter(b => b.to > s.t && !(b.stat === stat && b.mul === mul)); s.buffs.push({ stat, mul, from: s.t + after, to: s.t + after + sec }); }
+/** Seconds until the auditors decide whether an event's extra risk brings them: long enough to read what was chosen, short
+ *  enough to know why they came. */
+export const RISK_AFTER = 45;
+/** One draw, RISK_AFTER seconds from now, of an audit with this much more chance. After an audit it waits for the calm to end. */
+export function riskAudit(s: State, add: number) { s.risk = { p: Math.min(1, (s.risk?.p || 0) + add), at: s.risk?.at ?? s.t + RISK_AFTER }; }
 export function audit(s: State, chosen: boolean) { const lost = totP(s).sub(totT(s)); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
 
 // The bench pays for judgement, not volume: a caught cheat pays ×2, a correct pass ×0.5. A passed cheat adds fake
@@ -1045,6 +1063,7 @@ export function tick(s: State, dt: number) {
     s.honLeak = (s.honLeak || 0) + scoreLeak(s, G) * dt; } // the scorecard's leak counts against the record (EVALS)
   const T = totT(s), P = totP(s), gap = P.gt(0) ? P.sub(T).div(P).toNumber() : 0;
   if (P.gt(60) && s.grace <= 0 && gap > FAKE.audit && rand(s) < (gap - FAKE.audit) * 0.4 * dt) audit(s, false);
+  if (s.risk && s.t >= s.risk.at && s.grace <= 0) { const p = s.risk.p; delete s.risk; if (rand(s) < p) audit(s, false); } // an event's extra risk (riskAudit)
   if (s.machine) { s.cycleT += dt; if (s.cycleT >= G.cycleEvery) { s.cycleT = 0; const r: { rsi?: 'grounded' | 'drift' | 'lucky' } = {};
       if (s.R >= G.rsiNeed) { s.R -= G.rsiNeed; s.rsiS = Math.min(60 * Math.pow(4, s.era), s.rsiS * 1.1); r.rsi = 'grounded'; }
       else if (rand(s) < 0.5) { s.rsiS = Math.max(0.2, s.rsiS * 0.9); r.rsi = 'drift'; } else { s.rsiS *= 1.03; r.rsi = 'lucky'; }
