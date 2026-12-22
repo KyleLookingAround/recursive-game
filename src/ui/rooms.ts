@@ -117,9 +117,8 @@ let liveOf: ((c: Ctx,id: string,now: number,G: Derived)=>boolean)|null=null;expo
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
   if(v.site){const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));
     const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=ready?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText(soon?opensIn(id):'build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
-  if(liveOf&&liveOf(c,id,now,G))return; // the 3D look draws what is alive in a room itself
-  const k=siteK(id);wall(c,id,k>=0&&mon[k].flash>0);
-  redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}
+  const mine=liveOf?liveOf(c,id,now,G):false,k=siteK(id);if(!mine)wall(c,id,k>=0&&mon[k].flash>0); // the 3D look draws what is alive in a room itself; what is wrong in it is still said in red
+  redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);if(!mine)drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}if(mine)return;
   if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);if(rackSt.refit<1||!rackSt.racks)drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){for(let i=0,n=gens();i<n;i++){const [gx,gy]=genAt(r,i);c.save();c.translate(gx,gy-1);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*6.4,Math.sin(b*2.09)*6.4);}c.stroke();c.restore();}
     const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}

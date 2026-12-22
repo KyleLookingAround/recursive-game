@@ -51,7 +51,7 @@ function works(c: Ctx) { // the Machine hall's site: its plan pegged out with st
 }
 /** The next training room's ground, pegged out before its plot opens. */
 function pegged(c: Ctx, id: string) { const r = LAY[id], cx = (r.x + r.w / 2) * TS, cy = (r.y + r.h / 2) * TS; pegs(c, id); pallet(c, cx - 26, cy + 2, 3); pallet(c, cx - 7, cy + 5, 2); block(c, cx + 14, cy - 3, 20, 7, 3, 'wallCap', 'wallFace'); }
-function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS;
+function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS; if (GROUND3.place && GROUND3.place(c, p.id, p.x, p.y)) return;
   if (p.id === 'table') { bench(c, x - 15, y - 11, 30); block(c, x - 16, y - 1, 32, 8, 4, 'deskTop', 'deskEdge'); bench(c, x - 15, y + 12, 30); }
   else if (p.id === 'pond') { const e = (rx: number, ry: number, col: string, dx = 0, dy = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x + dx, y + dy, rx, ry, -.12, 0, 7); c.fill(); };
     e(54, 30, alpha('steel', .4)); e(49, 25.5, COL.solar, 0, 1); e(26, 9, alpha('water', .2), -10, -6); for (const [dx, dy] of [[20, 7], [27, 2], [-26, 9], [-20, 13]]) e(3.6, 2.2, COL.leafLight, dx, dy); bench(c, x - 20, y + 32, 24); }
@@ -75,7 +75,7 @@ function forest(): Tree[] {
   return out.sort((a, b) => a.y - b.y);
 }
 /** The 3D look paints the paths and the trees itself, where the game's rules put them. */
-export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null } = { paths: null, tree: null };
+export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null; place: ((c: Ctx, id: string, x: number, y: number) => boolean) | null } = { paths: null, tree: null, place: null };
 /** Everything the grounds' picture depends on besides the camera. */
 export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null);
 /** The grounds, whole: lawn, paths, places, groundworks and trees. `ids`: the plots shown as rooms or for sale. */

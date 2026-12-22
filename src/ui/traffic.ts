@@ -177,11 +177,13 @@ export function drawTraffic(c: Ctx) {
       const off = dx > .5 && P.x < ENTRY.x && Math.abs(P.y - ENTRY.yCor) < .3 ? LANE_C * (1 - 2 * clamp((P.x + 2.5) / 1.5, 0, 1)) : LANE_C; // coming in from the west it crosses over before the office's hallway, where the south side is for the carts that wait
       x = P.x - N.y * off; y = P.y + N.x * off;
     }
-    cart(c, x * TS, y * TS, q);
+    if (CART3.draw) CART3.draw(c, x, y, dx, dy); else cart(c, x * TS, y * TS, q);
     if (spy.length < MAXC) spy.push([x * TS - 3.5 * CART_U, y * TS - 3.4 * CART_U, 7 * CART_U, 6.2 * CART_U, dx, dy]);
   }
 }
 const CART_U = 1.35; // reads at the phone's 0.76 to 0.85 scale
+/** The 3D look draws the paper carts itself (tiles, and the way each is heading). */
+export const CART3: { draw: ((c: Ctx, x: number, y: number, dx: number, dy: number) => void) | null } = { draw: null };
 function cart(c: Ctx, x: number, y: number, waiting: boolean) {
   const u = CART_U;
   c.fillStyle = alpha('void', 0.5); c.fillRect(x - 3.6 * u, y + 1.6 * u, 7.2 * u, 1.2 * u);

@@ -14,6 +14,7 @@ import near from './near.json' with { type: 'json' };
 import { SCREEN, mon, setRoomLive } from '../ui/rooms.ts';
 import { PAD } from '../ui/shell.ts';
 import { GROUND3 } from '../ui/gardens.ts';
+import { CART3 } from '../ui/traffic.ts';
 import { ROOM_DEFS } from '../sim/logic.ts';
 import { sd } from '../ui/state.ts';
 import { LAY, isBuilt, siteK, spotsOf } from '../ui/layout.ts';
@@ -359,10 +360,15 @@ function roomFor(id: string): Room { const p = LAY[id], k = siteK(id), sid = k >
   made3[id] = { key, r }; return r; }
 if (GAME) { PAD.top = 1.3; after.push(forgetStills);
   GROUND3.paths = (c, P) => { const k = c.getTransform().a; paving((col, wd, dash, blur = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) c.setLineDash(dash.map(v => v * TS)); c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); }, .72); };
+  GROUND3.place = (c, id, x, y) => { if (!ready || id === 'court' || id === 'steps') return false; into(c, () => { if (id === 'table') pic(c, 'picnic', x, y + .6, false, .8); else if (id === 'pond') { pic(c, 'pond', x, y + 1.5, false, .92); pic(c, 'bench', x - .5, y + 2.2, false, .8); } else if (id === 'cart') pic(c, 'cart', x, y + .6, false, .8); }); return id === 'table' || id === 'pond' || id === 'cart'; };
+  CART3.draw = (c, x, y, dx, dy) => { if (ready) into(c, () => pic(c, 'handcart_' + (Math.abs(dx) > Math.abs(dy) ? 'E' : dy < 0 ? 'N' : 'S'), x, y + .25, dx < -.5, .7)); };
   GROUND3.tree = (c, x, y, r, seed) => { if (ready) into(c, () => pic(c, r < .55 ? (seed % 2 ? 'bush' : 'bush2') : 'tree' + (1 + seed % 4), x, y + r * .6, false, r < .55 ? 1 : r < .75 ? 1.1 : 1.4)); };
   setRoomPaint((c, id) => { const r = roomFor(id); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); });
   let last = 0; setRoomLive((c, id, now) => { const r = roomFor(id), k = siteK(id), dt = id === 'maze' ? Math.min(.1, (now - last) / 1000) : 0; if (id === 'maze') last = now; begin(c);
     if (r.scr && k >= 0 && mon[k]) { const d = sd(k), w = r.scr[1] * r.w / NR.find(q => q.id === r.id)!.w, x = r.x + (r.w - w) / 2, y = r.y + 1.15; standScreen(c, k, x, y, w); /* the level, on the screen's title bar */
-      if (d) { const X = x * TS - 2.5, Y = (y - SH) * TS - .5; c.fillStyle = LOOK.stand[1]; c.fillRect(X, Y - 8.5, w * TS + 5, 8.5); c.fillStyle = LOOK.stand[0]; c.fillRect(X, Y - 8.5, w * TS + 5, .8); c.font = '600 6px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.or2; c.fillText('lv' + (d.level + 1), X + 3, Y - 2.2); } }
+      if (d) { const X = x * TS - 2.5, Y = (y - SH) * TS - .5; c.fillStyle = LOOK.stand[1]; c.fillRect(X, Y - 8.5, w * TS + 5, 8.5); c.fillStyle = LOOK.stand[0]; c.fillRect(X, Y - 8.5, w * TS + 5, .8); c.font = '600 6px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.or2; c.fillText('lv' + (d.level + 1), X + 3, Y - 2.2);
+        const W_ = w * TS + 5, m = mon[k], st = s.st[k]; for (let i = 0; i < 3; i++) { c.fillStyle = st.auto > i ? COL.or : COL.track; c.fillRect(X + W_ - 23 + i * 7, Y - 6.2, 5, 4); } /* automation's three lights, and the skill bar along the screen's foot */
+        c.fillStyle = COL.track; c.fillRect(X + 2.5, y * TS + 1, w * TS, 2); c.fillStyle = COL.or; c.fillRect(X + 2.5, y * TS + 1, w * TS * d.skill, 2);
+        if (m.flash > 0) { c.strokeStyle = COL.or; c.lineWidth = 1.2; c.strokeRect(X + 2.5, (y - SH) * TS, w * TS, SH * TS); } if (m.x && m.t >= 1 && m.x.hack) { c.fillStyle = COL.bad; c.font = '700 6.5px "JetBrains Mono",monospace'; c.textAlign = 'right'; c.fillText('HACK', X + W_ - 5, y * TS - 3); c.textAlign = 'left'; } } }
     for (const [n, x, y, kk] of r.props) { if (n === 'maze_table') drawMaze(c, dt, r, [n, x, y, kk] as Prop); else if (n === 'rack') leds(c, r.x + x, r.y + y, now); else if (n === 'lamp') bulb(c, r.x + x, r.y + y - .9 * (kk || 1), .55); else if (n === 'machine') { conduits(c, r.x + x, r.y + y, kk || 1, now); coreLight(c, r.x + x, r.y + y, kk || 1); } }
     return true; }); }
