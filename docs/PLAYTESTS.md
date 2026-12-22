@@ -441,6 +441,51 @@ Scripted shots at 390×844 on the 190 and 240 minute saves (seed 1), bench open.
 ![A graduation with the bench open: before, during, after](playtests/img/round9fix-grad.png)
 ![An evals row with "worst" on one line](playtests/img/round9fix-evals-row.png)
 
+### The new look, milestone 1: light, walls, floors and furniture (21 Dec 2026)
+
+Shot with `tools/looks.py` (new): 21 fixed looks from seeded saves at 390×844, the same moment in both builds. The direction and its rules are in `docs/ART.md`.
+
+What was wrong with the old look, in order of harm:
+
+- **Flat.** Every floor was within a shade of the corridor's near-black, and every wall one grey line. Built rooms, bare plots and corridors ran together.
+- **All alike.** Take the names off and the training rooms differed only by their wall screens; your office was a bare brown box.
+- **Hollow.** At 12 minutes two thirds of the map was dashed boxes on black.
+- **Hard to read.** Price lines at 2.9 to 1 contrast; the hall's "the machine · 6/7" crossed by its own spokes.
+- **A mess on the campus.** The cooling water ran diagonally across the yard and the towers: a comment had swallowed the pipe's corner.
+
+Glance test (3 seconds, home view), my own reading; the panel should repeat it:
+
+| Save | Busy | Starved | Walking |
+|---|---|---|---|
+| 12 | Mazes: its floor is full of people | none | nobody at that moment |
+| 90 | the grading office, carts parked at its door | none | run carts in three corridors |
+| 200 | the grading office again | none | carts on the west side |
+
+The founder's still review (`2026-12-21-2250`) asked for four fixes, all in: the hall's missing rooms are bright empty sockets again; desk screens are pale blue, not orange under the orange bar; the orange tick stands only by rooms that improve themselves; and a shortage shows. The first try dimmed every automated room at once, which said "something is short" and looked like night. Now the room it comes from turns red and the rooms it costs get a red doorway. On the 200 minute save out of data, that is the archive, Drawing, GPU kernels and Code repair, not the six rooms that carry themselves.
+
+The founder's second look (22 Dec) asked for two more, both in: the hall's sockets are bright only for the rooms that would bring the Machine nearer (at 6/7 on the 200 minute save, two to choose from), and a shortage's red follows its size and holds at least 5 seconds.
+
+Frame time against the old look (`tools/frames.py`, 7 alternating pairs, load 14 falling to 3), the baseline for room sizes:
+
+| Save, camera | Median | Mean | 95th |
+|---|---|---|---|
+| 90, at rest | 1.50 to 1.50 ms | 6.73 to 7.30 ms (+9%) | 65.7 to 79.8 ms (+21%) |
+| 240, at rest | 3.00 to 2.90 ms | 10.09 to 9.83 ms | 57.1 to 61.5 ms (+8%) |
+| 200, panning | 2.70 to 2.60 ms | 10.84 to 10.83 ms | 74.0 to 81.5 ms (+10%) |
+| 200, zooming | 2.60 to 2.60 ms | 10.86 to 10.43 ms | 95.7 to 105.2 ms (+10%) |
+
+Before the building became one picture, panning cost 12% more on the mean and zooming 47%.
+
+![Before above after, 200 minutes](playtests/img/look-m1-phone.png)
+![12, 90 and 200 minutes](playtests/img/look-m1.png)
+![Short of compute, and out of data](playtests/img/look-m1-short.png)
+![The same at night, beside a lab with nothing short](playtests/img/look-m1-short-night.png)
+![The hall's sockets: before, and now](playtests/img/look-m1-sockets.png)
+![A mild shortage and a severe one](playtests/img/look-m1-red.png)
+![Close up, 90 minutes](playtests/img/look-m1-close.png)
+![Night, 200 minutes](playtests/img/look-m1-night.png)
+![The street and the lawn](playtests/img/look-m1-campus.png)
+
 ### Act IV opens: Games in the lab (brief H1, 21 Dec 2026)
 
 Sim saves at 205 and 222 minutes (seed 1), shot at 390×844 on the virtual clock, no page errors. Looked at: the plot opening at the seam with its hint, the hall waiting for Games to be built, then to loop, the Games sheet, the wall screen before and after its loop, the honest card and each cheat on the real bench, the graduation row, its show with the bench open and closed, and the arena.

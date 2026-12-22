@@ -270,6 +270,12 @@ Ideas and founder's calls:
 - **Done:** a ball resting on the table (tier 1, and tier 0's and the sim cheat's real camera) draws as contact: the table's lit top edge bends under it, the ball flattens, and a contact shadow spreads round it; a held ball casts a small faint shadow on the straight edge below. The tier 1 reveal rings the contact. Re-shot with `tools/playtest/cards.py` at levels 0, 2 and 4.
 - **Left:** the founder's sign-off at H3's gate.
 
+## The new look (owner, 21 Dec 2026; `docs/ART.md`)
+
+- Milestone 1, light, walls, floors, furniture, grounds, and shortages shown at their cause: done, with the founder's four fixes (review `2026-12-21-2250`) and the frame bar. Waiting for the owner's look at `docs/playtests/img/look-m1-phone.png`.
+- Milestone 2, room sizes and shapes: planned in `ART.md`. After Games and the chips (J).
+- Then: data halls and yard in the same materials; the sheets' type and spacing.
+
 ## Round 9b must-fixes (`docs/playtests/round9b.md`)
 
 Must-fixes, before Act III is called closed:

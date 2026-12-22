@@ -281,8 +281,9 @@ async def scene(browser, url, name, save):
     return problems
 
 
-# plots from LAY in src/ui/layout.ts (tiles of 22 world px)
-PLOTS = {'servers': {'x': 6, 'y': 0, 'w': 6, 'h': 4}, 's0': {'x': 6, 'y': 5, 'w': 6, 'h': 4}, 'grading': {'x': 0, 'y': 10, 'w': 6, 'h': 4}, 's5': {'x': 0, 'y': 20, 'w': 6, 'h': 4}, 'data': {'x': 0, 'y': 25, 'w': 6, 'h': 4}}
+# every plot, from the floor plan the page loads (content/rooms.json; tiles of 22 world px)
+_floor = json.load(open(os.path.join(HERE, 'content', 'rooms.json')))
+PLOTS = {**{f['id']: f['plot'] for f in _floor['facilities']}, **{f's{k}': r['plot'] for k, r in enumerate(_floor['rooms'])}}
 ROOMRECT = r"""(L) => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect();
   const x = (L.x * 22 - c.x) * c.s + lab.left, y = (L.y * 22 - c.y) * c.s + lab.top;
   return [x, y, L.w * 22 * c.s, L.h * 22 * c.s]; }"""
@@ -940,6 +941,27 @@ async def frame_time(browser, saves):
     ok = med <= FRAME_BUDGET_MS
     print(f'ui frames    median {med:.2f} ms, 95th {p95:.2f} ms (budget {FRAME_BUDGET_MS:.0f} ms median) ' + ('ok' if ok else 'FAIL'))
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
+
+
+async def standing_picture(browser, saves):
+    """The building's still parts are one cached picture (src/ui/still.ts): it is copied, not drawn afresh, every
+    frame, at rest and while the player pans or pinches, and it is made again at once when something bought changes it (never a stale lab)."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await p.step(600)  # past any look
+    a = await p.ev("()=>{const a=__back();__step(300,1000/60);const b=__back();return [b.copied-a.copied,b.made-a.made]}")
+    if a[0] < 290 or a[1] > 3: out.append(f'standing picture: at rest {a[0]} of 300 frames copied it and it was made {a[1]} times')
+    for what, js, most in (('a pan', 'c.ux=c.x=x+20*Math.sin(i/47);c.uy=c.y=y+150*Math.sin(i/60)', 5), ('a pinch', 'c.ts=c.s=z*(1+.4*Math.sin(i/60))', 5)):
+        n = await p.ev("()=>{const c=__g().cam,x=c.x,y=c.y,z=c.s,a=__back().drawn;c.user=1;for(let i=0;i<240;i++){" + js + ";__step(1,1000/60)}return __back().drawn-a}")
+        if n > most: out.append(f'standing picture: {what} drew the building afresh {n} times in 240 frames')
+        await p.ev("()=>{__g().cam.user=0}"); await p.step(400)
+    for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
+                     ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
+        n = await p.ev("()=>{const s=__g().s,a=__back().made;" + js + ";__step(4,1000/60);return __back().made-a}")
+        if n < 1: out.append(f'standing picture: {what} did not remake it, so the lab shows the old one')
+    await p.ctx.close()
+    print('ui standing  ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
 
 
 async def fullscreen(browser, saves):
@@ -2355,7 +2377,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
