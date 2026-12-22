@@ -17,6 +17,7 @@ import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
+import { drawStudy, studying } from '../study/study.ts';
 import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
@@ -70,7 +71,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{built(s).forEach(x=>stepMon(x.k,dt));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height Crunch's row took (brief J)
-  const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
+  const G=derive(s);lastG=G;try{if(studying)drawStudy(now,dt);else drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});
