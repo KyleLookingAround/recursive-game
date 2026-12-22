@@ -32,10 +32,12 @@ export function drawShell(c: Ctx, shown: (id: string) => boolean) {
   for (const id in LAY) { if (shown(id) || outside(id)) continue; const r = LAY[id]; slab(c, r.x * TS, r.y * TS, r.w * TS, r.h * TS, gap => outline(c, id, gap)); }
   const ex = SPINE[0] * TS; c.fillStyle = COL.corridor; c.fillRect(ex - 7, Y0 - 2, 14, 5); c.fillStyle = alpha('lamp', .16); c.fillRect(ex - 7, Y0 - 2, 14, 8); // the front door, open and lit
 }
-/** A plot that can be built: its outline in chalk over a faint blueprint. */
-export function drawSite(c: Ctx, id: string, ready: boolean) {
+/** A plot that can be built: its outline in chalk over a faint blueprint, orange once you can pay. `soon`: a plot that
+   opens later, its drawing in grey, with nothing to buy yet. */
+export function drawSite(c: Ctx, id: string, ready: boolean, soon = false) {
+  const ink = soon ? 'steel' : 'or';
   const r = LAY[id], x = r.x * TS, y = r.y * TS, w = r.w * TS, h = r.h * TS;
-  c.save(); c.beginPath(); outline(c, id); c.clip(); c.fillStyle = COL.foundation; c.fillRect(x, y, w, h); c.fillStyle = alpha('or', ready ? .07 : .03); c.fillRect(x, y, w, h);
-  c.strokeStyle = alpha('or', ready ? .1 : .05); c.lineWidth = .6; c.beginPath(); for (let i = 11; i < w; i += 11) { c.moveTo(x + i, y); c.lineTo(x + i, y + h); } for (let j = 11; j < h; j += 11) { c.moveTo(x, y + j); c.lineTo(x + w, y + j); } c.stroke(); c.restore();
+  c.save(); c.beginPath(); outline(c, id); c.clip(); c.fillStyle = COL.foundation; c.fillRect(x, y, w, h); c.fillStyle = alpha(ink, ready ? .07 : .03); c.fillRect(x, y, w, h);
+  c.strokeStyle = alpha(ink, ready ? .1 : soon ? .08 : .05); c.lineWidth = .6; c.beginPath(); for (let i = 11; i < w; i += 11) { c.moveTo(x + i, y); c.lineTo(x + i, y + h); } for (let j = 11; j < h; j += 11) { c.moveTo(x, y + j); c.lineTo(x + w, y + j); } c.stroke(); c.restore();
   c.setLineDash([5, 4]); c.strokeStyle = ready ? COL.or : COL.rule; c.lineWidth = 1.4; c.beginPath(); outline(c, id, true); c.stroke(); c.setLineDash([]);
 }

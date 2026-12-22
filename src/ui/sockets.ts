@@ -10,9 +10,14 @@ export function canCount(s: State, k: number): boolean {
   const t = { ...s, st: s.st.map((x, i) => i === k ? { ...x, built: true, auto: 3 } : x) };
   return machineLooping(t) > machineLooping(s);
 }
-let key = '', now: boolean[] = [];
-/** canCount for every room, worked out again only when a room's automation or the Machine changes. */
-export function countable(s: State): boolean[] {
+/** Whether the Machine cannot do without room k: every other room looping would still not be enough. */
+export function mustLoop(s: State, k: number): boolean {
+  return canCount(s, k) && !machineRooms({ ...s, st: s.st.map((x, i) => i === k ? x : { ...x, built: true, auto: 3 }) });
+}
+let key = '', now: number[] = [];
+/** Every room's socket: 0 can't bring the Machine nearer now, 1 would, 2 would and must. Worked out again only when a
+    room's automation or the Machine changes. */
+export function socketsOf(s: State): number[] {
   let q = s.machine + ':'; for (const x of s.st) q += x.built ? x.auto : '-';
-  if (q !== key) { key = q; now = s.st.map((_, k) => canCount(s, k)); } return now;
+  if (q !== key) { key = q; now = s.st.map((_, k) => mustLoop(s, k) ? 2 : canCount(s, k) ? 1 : 0); } return now;
 }

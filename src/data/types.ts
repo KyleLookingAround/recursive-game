@@ -144,6 +144,7 @@ export interface Whisper extends Item {
   also?: string; // a second place
   slot?: WhisperSlot;
   when: Trigger;
+  until?: Trigger; // once this holds the line's moment has passed: if not shown yet, it stays silent in this lab
   after?: string; // a whisper that must have been shown first
   minGap?: number;
   text?: string;
@@ -338,7 +339,7 @@ export interface RoomLoop {
   ground?: number; // grounding, per second per depth
 }
 /** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
-export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles';
+export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles' | 'arena';
 export interface RoomGrad {
   kind: GradKind;
   what: string; // what leaves the room
@@ -349,9 +350,11 @@ export interface RoomGrad {
 }
 /** When a training room's plot opens and what it costs, if not the default (the room before it built, BUILD(k)). */
 export interface RoomOpen {
-  after?: string; // the earlier room whose build opens this plot (default: the one before it in the list)
+  after?: string; // the room whose build opens this plot (default: the one before it in the list)
+  wait?: number; // seconds after that build before it opens: until then the plot shows, and says how long
   cost?: number; // its price (default BUILD(k), ×40 a room): a room opened early is priced for when it opens
   machine?: boolean; // the plot also waits for the Machine
+  loops?: number; // the plot also waits until this many of the rooms the Machine counts improve themselves (an act's seam)
   counts?: boolean; // false: its loop doesn't count toward the rooms the Machine needs (MACHINE_NEED)
 }
 /** A training room. Its place in the list is its place in the build order (and its costs grow with it), unless `open` says otherwise. */
@@ -368,8 +371,9 @@ export interface TrainingRoomDef extends Item {
   rank?: number; // its place on the cost curve (BUILD, CS, VAL) in place of its index; none: its index
   act?: number; // the act it belongs to, 1 to 5; none: derived from its place (rooms.ts, derivedAct)
 }
-/** What the Machine needs: `need` looping rooms that count, `built` rooms of an act after Act III standing, and `cost`. */
-export interface MachineDef { need: number; cost: number; built: number }
+/** What the Machine needs: `need` looping rooms that count, at most `early` of them from Acts I to III (so a later act's
+ *  rooms have to loop too), `built` rooms of an act after Act III standing, and `cost`. */
+export interface MachineDef { need: number; cost: number; built: number; early: number }
 /** A plot for a room that isn't a training room (the office, the grading office, the server room and the like). */
 export interface FacilityPlot { id: string; plot: Plot }
 export interface RoomsFile {

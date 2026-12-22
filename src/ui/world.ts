@@ -1,13 +1,13 @@
 // The world outside (road, trees, solar field, trucks, night), the robot vacuum, the camera, and drawing the whole lab scene.
 // Also the lab canvas's touch input: pan, pinch, wheel and forgiving taps.
-import { EVALS, canAuto, canBuild, clamp } from '../sim/logic.ts';
+import { canAuto, canBuild, clamp, graduation, kept, ordered } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { renderBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, doorOf, outside, roomName, siteCost, siteId, siteK, visibleRooms } from './layout.ts';
+import { CORRIDOR_YS, DROP, LAB_Y1, LAY, SPINE, TS, doorOf, outside, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
 import { NORTH, drawNorth } from './evals.ts';
 import type { Visible } from './layout.ts';
 import { buzz, dropToast, toast } from './modals.ts';
@@ -51,7 +51,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=ni
   c.fillStyle=COL.card;c.fillRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.strokeStyle=COL.edge;c.strokeRect(SPINE[0]*TS+10,-1.9*TS,64,11);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SPINE[0]*TS+14,-1.9*TS+8);
   // the campus south of the lab: data halls, the substation and the lines (under the trees)
   drawNorth(c); // the second building, across the road (evals.ts)
-  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now); // what graduated rooms built, on their plots (graduation.ts)
+  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);stepFibre(dt,G);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
   // trees (they sway a little)
   TREES.forEach((t,i)=>inView(t.x*TS,t.y*TS,t.r*TS*2)&&drawTree(c,t.x*TS,t.y*TS,t.r*TS,i,Math.sin(now/1400+i)*1.2,n>.5));
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
@@ -273,13 +273,14 @@ function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: s
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&!onScreen(r,W))id=v.id;continue;}if(r.y>y&&!onScreen(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
-  // last, the evals office while held-out sets are past EVALS.warn (round 9, finding 1: once built it sat outside every
-  // view with nothing pointing at it); a tap pans there and quiets it until another set crosses the line
-  const n=leakedSets();if(n<evalsAck)evalsAck=n;
+  // last, the evals office while a leaked set it doesn't keep holds a graduation back (brief T; round 9, finding 1: once
+  // built it sat outside every view with nothing pointing at it); a tap looks there and quiets it until another room is held
+  const n=heldSets();if(n<evalsAck)evalsAck=n;
   if(!id&&n>evalsAck&&V.some(v=>v.id==='evals'&&!v.site)&&!onScreen(LAY.evals,W))id='evals';
   return id;}
-/** Built training rooms whose held-out set is past EVALS.warn. */
-function leakedSets(){let n=0;if(s.rooms.evals)for(const x of s.st)if(x.built&&(s.leak[x.k]||0)>=EVALS.warn)n++;return n;}
+/** Rooms that would graduate now but for a leaked set the office doesn't keep (graduation(), read twice a second). */
+let heldN=0,heldAt=0;
+function heldSets(){const now=performance.now();if(!s.rooms.evals)return 0;if(now-heldAt>500||now<heldAt){heldAt=now;heldN=graduation(s).filter(g=>g.leakOnly&&!kept(s,g.k)&&!ordered(s,g.k)).length;}return heldN;}
 let evalsAck=0;
 function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W,dt);
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
@@ -290,7 +291,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zo
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
 edgeEl.addEventListener('click',()=>{const id=edgeId;if(!id)return;edgeKey='';buzz(8);
-  if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0;if(id==='evals')evalsAck=leakedSets(); // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
+  if(id[0]==='g'||outside(id)){const r=edgeBox(id);if(id[0]==='g')freshGrad[+id.slice(1)]=0;if(id==='evals')evalsAck=heldSets(); // the tap pans to it: that is seeing it, however big it is (a plot across the road too: the auto camera fits the lab)
     // from the auto camera it is a timed look that goes home by itself, as the leak toast's tap is: it used to make the
     // camera the player's until Fit, and every graduation show after it played off the screen (round 9b, must-fix 2)
     if(!cam.user){fitY=null;fitNext=false;if(id[0]==='g'){showK=+id.slice(1);showLook=LOOK*2;}else{showLook=0;look[id]=LOOK*2;}return;}
@@ -307,7 +308,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&!subOpen()&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>.9){focus=id;look[id]=LOOK;}
   // a plot that opens is what the game points at next: bring it into the free part of the window
-  if(!seenSites){seenSites={};for(const v of V)if(v.site)seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
+  if(!seenSites){seenSites={};for(const v of V)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of V)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;focus=v.id;look[v.id]=LOOK;}
   for(const k in look){look[k]-=dt;if(look[k]<=0||!VA.some(v=>v.id===k))delete look[k];} // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;pin=stepPin(dt,V);const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}
@@ -354,10 +355,10 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // the building: floor, outer wall, corridors and empty plots waiting to be built
   if(railSpy)shellAt=onCanvas(c,SPINE[0]*TS-10,-TS-2,(SPINE[1]-SPINE[0])*TS+20,(LAB_Y1+2)*TS+4); // for the no-train-inside check
   const night=nightness(),dusk=Math.round(night*.66*40),B=LAB_BOX;buildingShadow(c,B.x,B.y,B.w,B.h);
-  {const ready=(v: Visible)=>v.site&&s.c.gte(siteCost(v.id));
-    drawBackdrop(c,{x:B.x-2,y:B.y-2,w:B.w+4,h:B.h+4},CW+'x'+CH+' '+dusk+V.map(v=>v.id+(v.site?ready(v)?'+':'-':':'+fitKey(v.id))).join(),c=>{drawShell(c,id=>VA.some(v=>v.id===id));
+  {const soon=(v: Visible)=>siteWait(v.id)>0,ready=(v: Visible)=>v.site&&!soon(v)&&s.c.gte(siteCost(v.id));
+    drawBackdrop(c,{x:B.x-2,y:B.y-2,w:B.w+4,h:B.h+4},CW+'x'+CH+' '+dusk+V.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id))).join(),c=>{drawShell(c,id=>VA.some(v=>v.id===id));
       if(dusk){c.fillStyle=alpha('void',dusk/40);c.fillRect(B.x,B.y,B.w,B.h);} // night inside: corridors and empty rooms dim; rooms with people, or running by themselves, stay lit
-      for(const v of V)if(v.site)drawSite(c,v.id,ready(v));else{drawStill(c,v.id);drawFittings(c,v.id);}});}
+      for(const v of V)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);drawFittings(c,v.id);}});}
   // utility lines: power and water to the server room
   if(s.rooms.servers){const sv=LAY.servers;if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.5)';c.lineWidth=1.5;c.setLineDash([3,3]);c.lineDashOffset=-now/60;c.beginPath();{const jx=sv.x*TS;c.moveTo(jx-5,1*TS);c.lineTo(jx+5,1*TS);}c.stroke();c.setLineDash([]);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.55)';c.lineWidth=1.8;c.setLineDash([4,3]);c.lineDashOffset=now/50;c.beginPath();const px=SPINE[1]*TS+4,a=doorOf('cooling'),b=doorOf('servers');c.moveTo(a.x*TS,LAY.cooling.y*TS);c.lineTo(a.x*TS,a.yCor*TS);c.lineTo(px,a.yCor*TS);c.lineTo(px,b.yCor*TS);c.lineTo(b.x*TS,b.yCor*TS);c.lineTo(b.x*TS,(sv.y+sv.h)*TS);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}}

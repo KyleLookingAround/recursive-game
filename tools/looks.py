@@ -11,11 +11,11 @@ Usage:  python3 tools/looks.py shoot before            every look into tests/out
         python3 tools/looks.py stack before after out.png 200-map   before above after at a phone's width
 
 Seeded saves on golden.py's virtual clock, so the same look is the same moment in both builds. A save is made once
-per rules version (tests/out/looks/saves/); delete that folder after a change to the rules or the save version.
+per version of the rules and content (tests/out/looks/saves-*/).
 
 Covers: src/** (how the game looks)
 """
-import asyncio, json, os, sys
+import asyncio, glob, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from golden import CHROME, CLOCK, FONTS, NIGHT, NOON, HERE, ms, page_file, sh, watch_errors
 
@@ -58,14 +58,22 @@ LOOKS = {
     '200-night':    (200, NIGHT, "closeBench"),
     '200-hot':      (200, NOON, "closeBench;" + at(4, -1, 1.1) + "__g().s.recyc=0;__g().s.chillers=1"),  # overheating
     '200-rain':     (200, NOON, "closeBench;" + at(4, -1, 1.1) + "(" + SKY + ")('rain')"),
+    '175-wait':     (175, NOON, "closeBench"),  # GPU kernels' plot, not open yet
+    '225-games':    (225, NOON, "closeBench"),
+    '225-seven':    (225, NOON, "closeBench;" + at(12, 26, 1.5)),
+    '225-evals':    (225, NOON, "closeBench;" + at(3.4, -6, 2.2)),
+    '225-evals-n':  (225, NIGHT, "closeBench;" + at(3.4, -6, 2.2)),
+    '240-arena':    (240, NOON, "closeBench;__g().s.grad[10]=1;" + at(20, 30, 1.7)),
     '240-low':      (240, NOON, "closeBench;" + at(9, 26, .86)),
 }
 
 def saves(mins):
-    d = os.path.join(OUT, 'saves'); os.makedirs(d, exist_ok=True); out = {}
+    rules = hashlib.sha1(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(os.path.join(HERE, 'src/sim/*.ts')) + glob.glob(os.path.join(HERE, 'src/data/*.ts')) + glob.glob(os.path.join(HERE, 'content/*.json'))))).hexdigest()[:10]
+    d = os.path.join(OUT, 'saves-' + rules); os.makedirs(d, exist_ok=True); out = {}
     for m in sorted(mins):
         f = os.path.join(d, f'{m}.json')
-        if not os.path.exists(f): open(f, 'w').write(sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip())
+        if not os.path.exists(f): 
+            open(f + str(os.getpid()), 'w').write(sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip()); os.replace(f + str(os.getpid()), f)  # whole or not at all: two runs may share it
         out[m] = open(f).read()
     return out
 

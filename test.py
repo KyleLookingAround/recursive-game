@@ -14,8 +14,9 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
                                     they run at once, alongside the browser checks, and report before the goldens)
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
-        python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half:
-                                         CI runs the two side by side, and without --part both run)
+        python3 test.py --part node     (only the rules check and the Node tests, with no browser)
+        python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half, and
+                                         ui-1 and ui-2 split that in two: CI runs smoke, ui-1 and ui-2 side by side)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -32,12 +33,30 @@ SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing
 # the sprint shows one graduation at a time (founder brief 5 of 21 Dec, 12:11): these profiles never graduate two rooms
 # within GRAD_GAP game seconds of each other, on any seed. The founder's review of 21 Dec, 20:00 (call 1) set the gap to a
 # show's length plus a breath, GRAD.gap = 90 s; 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
-# Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the ten rooms first.
+# Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the eleven rooms first.
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
-GRAD_ALL = {'casual': 9, 'active': 10}
+GRAD_ALL = {'casual': 11, 'active': 11}
+# and the last show has GRAD_LAST seconds clear before Omega, so none is lost under the ending (founder review of 22 Dec, 01:30)
+GRAD_LAST = 300
+# the Machine and era 1 never share a visit: at least this many minutes apart, every profile (same review; ERA_HOLD in logic.ts)
+ERA_FIRST = 10
+# and something new keeps coming (founder review of 21 Dec, 21:10, brief R): these profiles never go SPRINT minutes (REVEAL_RULES.
+# sprintGapMin in src/sim/sim.ts) from the Machine to the ending with nothing new, and their first graduation comes within
+# FIRST_GRAD minutes of the Machine
+SPRINT, FIRST_GRAD = ('casual', 'active'), 15  # the first graduation is held for casual, as the brief asks
+# once the last loop the Machine needs is in (Act IV's end), how long each of these waits for it, in minutes: about ten for
+# active, at most one shopping visit for casual (founder review of 21 Dec, 22:50)
+MACHINE_WAIT = {'active': (8, 12), 'casual': (0, 10)}
 # evals as a decision (founder play review of 21 Dec, 18:11, brief F'): these profiles refresh at least REFRESH_SETS
 # different held-out sets before the Machine, on every seed (not always the same one)
 REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
+# the stretch from the Machine to era 1 keeps its length when an act goes in before the Machine (founder review 2026-12-21-1720,
+# H1): for these profiles era 1 comes this many minutes after it on every seed (the founder's range, review of 21 Dec, 22:50)
+ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 40)
+# the reveal check's profiles; and the two rooms that must not arrive in one visit (room indices in content/rooms.json), with
+# the seconds between builds each profile must leave: a visit for casual, the plot's ten minutes for active
+REVEAL_PROFILES = ('casual', 'active')
+PAIR, PAIR_APART = (8, 7), {'casual': 600, 'active': 600}
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '07-free-crunches', '08-speedrun', '11-crunch-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
 
@@ -51,7 +70,8 @@ def sim_jobs(profiles, seeds):
     for prof in profiles:  # the same-seed check: seed 1 once more, compared with the pacing run above
         jobs[('again', 1, prof)] = ['node', PACING, prof, '--seed', '1']
     for seed in (1, 2, 3):  # the opening reveals one thing at a time, and nothing new is never far away
-        jobs[('reveals', seed)] = ['node', SIM, 'casual', '--reveals', '--seed', str(seed)]
+        for prof in REVEAL_PROFILES:
+            jobs[('reveals', seed, prof)] = ['node', SIM, prof, '--reveals', '--seed', str(seed)]
     for seed in (1, 2, 3):  # a first-timer who is always there never waits long for something worth buying
         jobs[('opening', seed)] = ['node', 'tools/balance/opening.ts', '--seed', str(seed)]
     for g in GUARDS:  # exploit scenarios that are fixed stay guarded: each seed of each scenario on its own
@@ -59,6 +79,8 @@ def sim_jobs(profiles, seeds):
         spec = json.load(open(os.path.join(HERE, path)))
         for seed in spec.get('seeds') or [spec.get('seed', 1)]:
             jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
+    for seed in (1, 2, 3):  # which sets the evals office keeps fresh is a choice worth making (brief T): two casual runs a seed
+        jobs[('guard', 'keeps', seed)] = ['node', 'tools/balance/keeps.ts', '--seed', str(seed)]
     # every buy earns its place (founder brief 4): going without desks or the break room must put the ending 1% or more later
     jobs[('ban',)] = ['node', 'tools/balance/ban.ts', '--strict', 'desks', 'room:break']
     for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite
@@ -77,10 +99,31 @@ def run_all(jobs, workers):
         return {k: futs[k].result() for k in jobs}  # in the order of jobs, whatever order they finished in
 
 
-def balance(workers=None):
+def guard_report(res):
+    """The exploit guards and the buys that must earn their place, from run_all()'s results: (ok, report lines)."""
+    out, ok = [], True
+    guarded = True
+    for gd in (res[k] for k in res if k[0] == 'guard'):
+        out += [line for line in gd.stdout.splitlines() if line.startswith(('guarded', 'EXPLOIT'))]
+        if gd.returncode and not any(line.startswith('EXPLOIT') for line in gd.stdout.splitlines()):
+            out.append(gd.stdout + gd.stderr)
+        guarded &= gd.returncode == 0
+    out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
+    ok &= guarded
+    bn = res[('ban',)]  # every buy earns its place (founder brief 4)
+    out.append((bn.stdout.strip() or bn.stderr.strip()).splitlines()[-1])
+    ok &= bn.returncode == 0
+    return ok, out
+
+
+GUARD_KINDS = ('guard', 'ban')  # CI's second sims job runs these; its first runs every other kind (sim_jobs)
+
+
+def balance(workers=None, share=None):
     """Sims on seeds 1-3 against the current pacing in docs/BALANCE.md (a guard against accidental change), plus a same-seed check,
     the reveal gaps, the opening, the exploit guards and keep going. Every sim runs as its own process, all at once; the report
-    reads in the same order as when they ran one after another. Returns (ok, report lines)."""
+    reads in the same order as when they ran one after another. `share`: 'guards' runs only GUARD_KINDS, 'pacing' everything
+    else; together they are the whole. Returns (ok, report lines)."""
     import re
     doc = open(os.path.join(HERE, 'docs', 'BALANCE.md')).read()
     tol = float(re.search(r'Tolerance: ±(\d+(?:\.\d+)?)%', doc).group(1)) / 100
@@ -88,7 +131,7 @@ def balance(workers=None):
     targets = {}
     for row in re.findall(r'^\| *(\w+) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(\w+) *\|$', table, re.M):
         targets[(row[0], int(row[1]))] = (int(row[2]), int(row[3]), row[4])
-    # the acts table: when Acts I to III end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
+    # the acts table: when Acts I to IV end and the Machine comes (ACTS in src/sim/acts.ts), minutes to one decimal
     acts_table = doc.split('<!-- acts: start -->')[1].split('<!-- acts: end -->')[0]
     act_names = [c.strip() for c in acts_table.strip().splitlines()[0].strip('|').split('|')][2:]
     act_want = {}
@@ -97,7 +140,10 @@ def balance(workers=None):
         act_want[(cells[0], int(cells[1]))] = [None if c == '-' else float(c) for c in cells[2:]]
     seeds = sorted({k[1] for k in targets})
     profiles = sh('node', PACING, '--profiles').split()
-    res = run_all(sim_jobs(profiles, seeds), workers or os.cpu_count() or 2)
+    jobs = {k: v for k, v in sim_jobs(profiles, seeds).items() if share is None or (k[0] in GUARD_KINDS) == (share == 'guards')}
+    res = run_all(jobs, workers or os.cpu_count() or 2)
+    if share == 'guards':
+        return guard_report(res)
     out, ok = [], True
     out.append('pacing vs docs/BALANCE.md (update it in the same commit if the change is meant to move pacing)')
     out.append('profile  seed  machine          ending           outcome')
@@ -132,6 +178,7 @@ def balance(workers=None):
                            + ('  ok' if not bad_acts else '  FAIL ' + ', '.join(bad_acts)))
             # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
             out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
+            out.append(f"               kept sets: {len(r['picks'])} changes, {len(r['refreshes'])} sets written")
             # the minute the compute counter passes each mark (brief H0b: Act IV tunes the Registry's line from these)
             out.append('               compute marks: ' + (', '.join(f"{c['mark']} {c['at'] / 60:.1f}" for c in r.get('marks', [])) or 'none'))
     # one show at a time (founder brief 5 of 21 Dec, 12:11): casual and active never graduate two rooms within GRAD_GAP s
@@ -155,11 +202,60 @@ def balance(workers=None):
             n = len([g for g in r['grads'] if end is not None and g['at'] <= end])
             if n < need:
                 short.append(f'{prof} {seed}: {n} of {need}')
-    out.append('rooms graduated before Omega (casual 9, active 10): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
+            if r['grads'] and end is not None and end - r['grads'][-1]['at'] < GRAD_LAST:
+                short.append(f"{prof} {seed}: {r['grads'][-1]['room']} {(end - r['grads'][-1]['at']) / 60:.1f} min before Omega")
+    out.append('all eleven rooms graduated, the last at least 5 min before Omega (casual, active): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
     ok &= not short
+    slow = []
+    for seed in seeds:
+        for prof in SPRINT:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            slow += [f'{prof} {seed}: {m}' for m in r['sprint']]
+            mat, first = r['table']['machineAt'], next((g['at'] for g in r['grads'] if g['at'] >= (r['table']['machineAt'] or 0)), None)
+            if prof == 'casual' and (mat is None or first is None or first - mat > FIRST_GRAD * 60):
+                slow.append(f"{prof} {seed}: the first graduation {'never came' if first is None or mat is None else f'came {(first - mat) / 60:.0f} min after the Machine'}")
+    out.append(f'the sprint: something new every {FIRST_GRAD} min to the ending, for casual a first graduation within {FIRST_GRAD} min of the Machine (casual, active): '
+               + ('ok' if not slow else 'FAIL\n  ' + '\n  '.join(slow)))
+    ok &= not slow
+    waits, off = [], []
+    for prof, (lo, hi) in MACHINE_WAIT.items():
+        for seed in seeds:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            r = json.loads(p.stdout)
+            mat, at = r['table']['machineAt'], r['acts'][-1]['at']
+            w = None if mat is None or at is None else (mat - at) / 60
+            waits.append(f"{prof} {'-' if w is None else f'{w:.1f}'}")
+            if w is None or not lo - .05 <= w <= hi + .05:
+                off.append(f'{prof} {seed}: {waits[-1]} (want {lo} to {hi})')
+    out.append('minutes from the last loop the Machine needs to the Machine: ' + ', '.join(waits) + (': ok' if not off else ': FAIL ' + '; '.join(off)))
+    ok &= not off
     out.append(f'graduations at least {GRAD_GAP} s apart (casual, active): ' + ('ok' if not spaced else
                f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
     ok &= not spaced
+    # era 1 after the Machine: every profile's minutes are printed, ERA_GAPS' are held to ERA_GAP
+    gaps, wide = [], []
+    for prof in profiles:
+        row = []
+        for seed in seeds:
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            t = json.loads(p.stdout)['table']
+            gap = None if t['machineAt'] is None or not t['eras'] else (t['eras'][0] - t['machineAt']) / 60
+            row.append('-' if gap is None else f'{gap:.0f}')
+            if prof in ERA_GAPS and (gap is None or not ERA_GAP[0] <= round(gap) <= ERA_GAP[1]):
+                wide.append(f'{prof} {seed}: {row[-1]} min')
+            elif gap is not None and gap < ERA_FIRST - .05:
+                wide.append(f'{prof} {seed}: {row[-1]} min, under {ERA_FIRST}')
+        gaps.append(f"{prof} {'/'.join(row)}")
+    out.append(f"era 1 comes, in minutes after the Machine: {', '.join(gaps)}; {ERA_GAP[0]} to {ERA_GAP[1]} for {', '.join(ERA_GAPS)}, at least {ERA_FIRST} for all: "
+               + ('ok' if not wide else 'FAIL, ' + ', '.join(wide)))
+    ok &= not wide
     few = []
     for seed in seeds:
         for prof in REFRESH_PROFILES:
@@ -175,26 +271,32 @@ def balance(workers=None):
                + ('ok' if not few else 'FAIL\n  ' + '\n  '.join(few)))
     ok &= not few
     for seed in (1, 2, 3):
-        rv = res[('reveals', seed)]
-        out.append(f'casual   {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
-        ok &= rv.returncode == 0
-        if rv.returncode:
-            out.append(rv.stdout)
+        for prof in REVEAL_PROFILES:
+            rv = res[('reveals', seed, prof)]
+            out.append(f'{prof:8} {seed:4}  ' + rv.stdout.strip().splitlines()[-1] if rv.stdout.strip() else rv.stderr)
+            ok &= rv.returncode == 0
+            if rv.returncode:
+                out.append(rv.stdout)
+    # Code repair and GPU kernels are two arrivals, not one (founder review of 21 Dec, 22:50, brief S): never in one visit
+    pair = []
+    for seed in seeds:
+        for prof, every in PAIR_APART.items():
+            p = res[('pacing', seed, prof)]
+            if p.returncode:
+                continue  # already reported above
+            at = json.loads(p.stdout)['table']['built']
+            if at[PAIR[1]] is None or at[PAIR[1]] - at[PAIR[0]] < every - 1:
+                pair.append(f'{prof} {seed}: {at[PAIR[0]] / 60:.1f} and {(at[PAIR[1]] or 0) / 60:.1f} min')
+    out.append('Code repair, then GPU kernels a visit or more later (casual, active): ' + ('ok' if not pair else 'FAIL ' + '; '.join(pair)))
+    ok &= not pair
     for seed in (1, 2, 3):
         op = res[('opening', seed)]
         out.append((op.stdout.strip() or op.stderr.strip()).splitlines()[-1])
         ok &= op.returncode == 0
-    guarded = True
-    for gd in (res[k] for k in res if k[0] == 'guard'):
-        out += [line for line in gd.stdout.splitlines() if line.startswith(('guarded', 'EXPLOIT'))]
-        if gd.returncode and not any(line.startswith('EXPLOIT') for line in gd.stdout.splitlines()):
-            out.append(gd.stdout + gd.stderr)
-        guarded &= gd.returncode == 0
-    out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
-    ok &= guarded
-    bn = res[('ban',)]  # every buy earns its place (founder brief 4)
-    out.append((bn.stdout.strip() or bn.stderr.strip()).splitlines()[-1])
-    ok &= bn.returncode == 0
+    if share is None:
+        fine, lines = guard_report(res)
+        out += lines
+        ok &= fine
     for seed in (1, 2, 3):
         for prof in profiles:
             kg = res[('keep', seed, prof)]
@@ -696,20 +798,26 @@ def balance_only():
 
 
 def sims_only():
-    """test.py --sims-only (CI's sims job): only what --sims adds, with no build and no browser."""
-    ok, report = balance()
+    """test.py --sims-only (CI's sims jobs): only what --sims adds, with no build and no browser. --sims-only pacing and
+    --sims-only guards run a share each; plain --sims-only runs both."""
+    i = sys.argv.index('--sims-only') + 1
+    share = sys.argv[i] if i < len(sys.argv) and not sys.argv[i].startswith('--') else None
+    if share not in (None, 'pacing', 'guards'):
+        sys.exit('--sims-only takes pacing or guards, or nothing for both')
+    ok, report = balance(share=share)
     print('\n'.join(report))
     print('SIMS OK' if ok else 'SIMS FAILURES')
     sys.exit(0 if ok else 1)
 
 
 def part():
-    """--part smoke | ui: one half of the browser work, so CI's two browser jobs share it. Without it, both."""
+    """--part node | smoke | ui | ui-1 | ui-2: a share of the work, so CI's jobs split it. node is the Node tests alone. ui-1 and ui-2 deal out
+    tests/ui_check.py's list between them, one check each in turn; ui is both. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1
-    if i >= len(sys.argv) or sys.argv[i] not in ('smoke', 'ui'):
-        sys.exit('--part takes smoke or ui')
+    if i >= len(sys.argv) or sys.argv[i] not in ('node', 'smoke', 'ui', 'ui-1', 'ui-2'):
+        sys.exit('--part takes node, smoke, ui, ui-1 or ui-2')
     return sys.argv[i]
 
 
@@ -719,7 +827,8 @@ async def main():
         balance_only()
     if '--sims-only' in sys.argv:  # CI's sims job installs no browser, so the import waits until after this
         sims_only()
-    from playwright.async_api import async_playwright
+    if only != 'node':
+        from playwright.async_api import async_playwright
     rules = subprocess.run(['python3', 'tools/rules.py'], cwd=HERE, text=True, capture_output=True)
     print(rules.stdout.strip())
     if rules.returncode:
@@ -731,7 +840,8 @@ async def main():
         worker = threading.Thread(target=lambda: sims.update(result=balance()), daemon=True)
         worker.start()
     import glob
-    if only != 'ui':  # the smoke half runs them
+    ui = (only or '').startswith('ui')
+    if only in (None, 'node'):  # CI gives them a job of their own: tests/faults.test.ts alone deals half a million cards
         unit = subprocess.run(['node', '--test'] + sorted(glob.glob(os.path.join(HERE, 'tests', '*.test.ts'))),
                               cwd=HERE, text=True, capture_output=True)
         if unit.returncode:
@@ -739,6 +849,9 @@ async def main():
             print('node tests: FAIL')
             sys.exit(1)
         print('node tests: ok (fixture saves load and round-trip as save codes, content matches its types)')
+        if only == 'node':
+            print('ALL OK')
+            sys.exit(0)
     typed = subprocess.run(['npm', 'run', '--silent', 'check'], cwd=HERE, text=True, capture_output=True)
     if typed.returncode:
         print(typed.stdout + typed.stderr)
@@ -778,7 +891,8 @@ async def main():
         smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        ok &= await ui_check.run(browser, first=[] if only == 'ui' else smoke, checks=only != 'smoke')
+        ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only != 'smoke',
+                                 share={'ui-1': 0, 'ui-2': 1}.get(only))
         await browser.close()
     if sims is not None:
         worker.join()

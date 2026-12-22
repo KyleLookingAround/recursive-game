@@ -1,11 +1,16 @@
-# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in four jobs that run
+# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in seven jobs that run
 # at once. Faster by parallel work, never by checking less (docs/PLAYBOOK.md): every push runs the whole set, and
 # each job has a time budget a little over its usual time, so a slow creep fails instead of going unnoticed.
-#   browser: strict type check, rules, build, then test.py without the sims and goldens, as two jobs since 21 Dec 2026
-#            (one took 9m20s of its 10): smoke (node tests, icons, the phone-size smoke tests, save codes, banked time,
-#            offline, the playtest helpers) and ui (tests/ui_check.py). Together they are the whole of --no-golden.
+#   browser: strict type check, rules, build, then test.py without the sims and goldens, as three jobs since 22 Dec 2026
+#            (they had grown to 9m37s of their 10 minutes): smoke (icons, the phone-size smoke tests, save codes, banked time,
+#            offline, the playtest helpers) and ui-1 and ui-2 (tests/ui_check.py, its checks dealt
+#            out in turn). Together they are the whole of --no-golden.
+#   node:    the rules check and tests/*.test.ts, on their own since 22 Dec 2026 (tests/faults.test.ts deals half a
+#            million bench cards to prove every cheat shows a fault).
 #   sims:    test.py --sims-only: pacing on seeds 1 to 3 against docs/BALANCE.md, the same-seed check, reveal gaps,
-#            the opening, the exploit guards and keep going, every sim its own process, all at once.
+#            the opening, the exploit guards and keep going, every sim its own process, all at once. Two jobs since
+#            22 Dec 2026 (78 sims had outgrown one job's 8 minutes): guards (the exploit guards and the buys that must
+#            earn their place) and pacing (the rest).
 #   golden:  the golden screens, report-only (see below).
 # Golden screens render with the exact Chrome for Testing build that made the references (tools/chrome-version,
 # fetched by tools/chrome.sh) and the repo's own font configuration (tools/golden-fonts/), which limits the
@@ -24,9 +29,9 @@ jobs:
   browser:
     name: browser, ${{ matrix.part }}
     strategy:
-      fail-fast: false  # each half reports, whatever the other finds
+      fail-fast: false  # each part reports, whatever the others find
       matrix:
-        part: [smoke, ui]
+        part: [smoke, ui-1, ui-2]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -37,11 +42,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Cache the font packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/recursive-fonts
+          key: fonts-ubuntu-24.04-${{ hashFiles('tools/ci-fonts.sh') }}
       - name: Install Python packages and the six font packages the pages are drawn with
         run: |
           pip install playwright==1.66.1 pillow
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation
+          tools/ci-fonts.sh
       - name: Cache the pinned Chrome
         uses: actions/cache@v4
         with:
@@ -69,8 +78,29 @@ jobs:
           path: tests/out/
           if-no-files-found: warn
 
+  node:
+    name: node tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Node packages
+        run: npm ci
+      - name: Rules and Node tests
+        run: python3 test.py --part node
+
   sims:
-    name: sims
+    name: sims, ${{ matrix.share }}
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [pacing, guards]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -84,7 +114,7 @@ jobs:
       - name: Install Node packages
         run: npm ci
       - name: Sims (seeds 1 to 3, same seed, reveals, opening, exploit guards, keep going)
-        run: python3 test.py --sims-only
+        run: python3 test.py --sims-only ${{ matrix.share }}
 
   golden:
     name: golden screens
@@ -98,11 +128,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Cache the font packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/recursive-fonts
+          key: fonts-ubuntu-24.04-${{ hashFiles('tools/ci-fonts.sh') }}
       - name: Install Python packages and the six font packages the golden screens read
         run: |
           pip install playwright==1.66.1 pillow
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation
+          tools/ci-fonts.sh
       - name: Cache the pinned Chrome
         uses: actions/cache@v4
         with:

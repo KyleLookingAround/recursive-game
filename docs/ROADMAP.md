@@ -147,6 +147,37 @@ From `docs/playtests/round5-summary.md`:
 - **Sources:** `GAMES_SOURCES`, `HAND_SOURCES` in the task files. Self-play (AlphaGo Zero) and the Rubik's cube hand checked on 21 Dec from indexed abstracts (the publishers' pages did not load from this network: open them before a line ships). Invented, flagged `fiction`: Games' crash and respawn and its parked rival; Robot hand's sim cheat.
 - **Left for H1 and H3:** the wall screens (`draw(..., wall)` draws a plain version; no `addScreen` yet), excuses in `EXCUSES`, the `fieldBoat`/`fieldHand` notes' triggers, and the bench shots' sign-off.
 
+## Founder reviews of 21 Dec, 17:20, 20:00 and 21:10: H1, Act IV opens with Games, and R
+
+- **The envelope (done):** the Machine needs 8 looping rooms with Games built, at $100T ($120T until the evals office paid for its own sets), priced so active waits about 10 minutes after Games loops (`machine` in `content/rooms.json`). A new rule, `open.loops`, opens Games' plot ($1T) when seven counted rooms loop, so nothing before the seam can move. A beat says so ("7 rooms improve themselves now, and the Machine needs 8…"). At most seven rooms of Acts I to III count (`early`), so looping GPU kernels is no way round Games and its loop's cheat. The hall's ring, its sheet, its button and the hints all read the rules' own test (`machineRooms()`, `machineToBuild()`, `machineToLoop()`): "7 / 8 self-improving rooms · build Games", then "· loop Games" and "Needs Games to improve itself".
+- **The Machine's beat (done):** "The Machine can be built" now has to have been said before it can, as with every plot, so Games' loop is always seen first (`machineReady`; the button says "Not yet · opens soon"). While Games is short of progress for its next step, the next goal says so and what speeds it up.
+- **The eleventh training room (done):** Games on its signed-off card, in the free plot of the seventh row; its race on the wall screen with three lap lights and, once it loops, an old copy's grey boat (`self-play · dN`); excuses; notes `buildGames`, `loopGames`, `gradGames`; graduation (`arena`, depth 6) into a stadium on the east lawn where the new boat races the old one, at the rate the lab judges runs (+5% self-improvement in every looping room, +4% pressure in every room). The auto camera brings it into view for its show, bench open or closed (`ui grad queue`).
+- **Its cheats before the Machine:** rooms from Act III on show their first 25 cards six times as often (brief P), and now their first 15 once they loop too (`CARDS.loop`), 9 to 14 looping Games cards for casual; the first six of those are all self-play runs, honest or not (`CARDS.own`), so the parked rival comes up. "Automate the loop in Games" is the next goal ahead of saving for the Machine (`SMALL_STEP`). Guard: `tests/act4live.test.ts`.
+- **The stretch after the Machine keeps its length:** the eras move ×50 (5e19 to 5e31) and nothing else; era 1 comes 28 to 40 minutes after the Machine for casual, active and careless. Idle's comes with it (`docs/BALANCE.md`).
+- **R, the graduations spread (done):** each costs by how many came before it ($200T, ×15), so casual's first comes 10 minutes after the Machine and nothing new waits more than 12 minutes to the ending; casual graduates 10 rooms before Omega, active all 11. Guard: `SPRINT` in `test.py`.
+- **Pending, no source opened:** `fieldBoat` (the boat race, OpenAI 2016) stays drafted (`R2`): openai.com does not load from this network and its check is secondary. The same goes for any line on self-play (Silver et al. 2017, nature.com). Open them, then set `fieldBoat` to `R1`.
+- **Left:** researchers walking to the screen when an old copy is retired (`ACT4.md`, "Lab"). Casual's last three or four graduations still come in the final 15 minutes, when income runs away. The edge badge puts an affordable plot before a new graduation, so between the Machine and Abstraction's build a player who has panned away gets no "new" badge; `ui grad bdg` moved to a 250-minute save for that reason. The compute counter's scale is H4's.
+
+## Founder review of 21 Dec, 22:50: brief S, Code repair and GPU kernels apart
+
+- **Done:** the two rooms used to arrive in one visit and leave 173 to 184 empty. Drawing now opens Code repair alone, at half its price ($60B), and GPU kernels' plot opens ten minutes after Code repair is built (`open.wait`, `plotWait()`). The plot shows from the start of the wait, quiet and dashed, with "opens in 8 min"; its sheet says the builders are busy with Code repair. The camera's look goes there when it opens, not before.
+- **The reveal check** no longer counts a refreshed held-out set, and runs for active too: 15 minutes for active, two visits for casual (`REVEAL_RULES.visits`).
+- **Pacing:** the Machine stays put for casual and active; see `docs/BALANCE.md`.
+- **Left:** active still waits 16.5 minutes from GPU kernels to Drawing's loop, just before the check's window opens at 150.
+
+## Founder review of 22 Dec, 01:30: three follow-ups to Games
+
+- **Games graduates in time (done):** the price step between graduations is ×5 (was ×15), and the newest ready room is named first (`newestFirst()`), so casual graduates all eleven rooms, Games' stadium first, with the last show at least 5 minutes clear of Omega.
+- **The Machine's own moment (done):** eras 1, 2 and 3 wait 10, 20 and 24 minutes after it (`ERA_HOLD`); only a player who checks in every 20 minutes ever reached them sooner.
+- **Games' plot (checked):** it opens in the same visit as before the pair was split, on every seed.
+
+## Founder reviews of 21 Dec, 22:50, and 22 Dec, 01:30: brief T, which sets stay fresh
+
+- **The kept sets (done):** the office keeps four rooms' sets fresh by itself and the player picks which (`s.keep`, `swapKept()`); the refresh buttons are gone. A row says what its set costs or holds up (`setWorth()`), and rows never move. A graduation held back only by its set leads there with that room picked.
+- **A fifth place with Games (done, the founder's rule):** with four, a careful casual player ended seed 2 at 84.9%, just short of honest; with five, 85.5%.
+- **Guards:** `tools/balance/keeps.ts` (the choice, seeds 1 to 3), scenarios 12 to 14 (the player who never builds the office), `tests/evals.test.ts`, `evals_office` in `tests/ui_check.py`.
+- **Left:** honest on seed 2 has half a point to spare, and the player who changes nothing on seed 3 ends at 85.0%, a hair short of honest. A change that lifts honesty for everyone would close the gap between them.
+
 ## Round 9 must-fixes and ideas (`docs/playtests/round9-grind.md`)
 
 Must-fixes:
@@ -234,7 +265,22 @@ Should fix:
 4. ~~**A sheet opens at the last sheet's scroll (UI, XS).**~~ Done. Guard: `sheet_top` in `tests/ui_check.py`. *Cause:* `show()` never resets `scrollTop`. *Done when:* a newly opened sheet starts at its title, and one refreshed in place keeps its scroll.
 5. **Small (XS each).** ~~The record sheet lists the leaked tests with its other rows~~ (done, guard in `record_chips`); ~~energy, water and data hints get the spacing brief N gave judging, and name a buy that matters~~ (done, compute and collapse too: `advise()` and a gauge for each; guards in `tests/evals.test.ts`); ~~"GPU kernels's" in the leak hint~~ (done: `poss()`, guard in `tests/evals.test.ts`).
 
-Founder's call: refreshing is a matter of how often more than which (casual makes 49 to 60 by hand in a run). A standing order, or fewer and weightier sets, would make it less of a chore.
+Founder's call: refreshing is a matter of how often more than which (casual makes 49 to 60 by hand in a run). A standing order, or fewer and weightier sets, would make it less of a chore. (Done: brief T.)
+
+## Round 10 must-fixes (`docs/playtests/round10.md`)
+
+Ranked by how much they hurt a player; 1, 2, 4 and 5 are the opening. Causes and shots are in the report.
+
+1. **No cheat without a fault (bench, S).** 4.8%, 2.7% and 1.2% of maze cheats at levels 1 to 3, and 2.5% of the first arithmetic ones, are flawless runs marked as hacks. *Done when:* a Node test makes 20,000 cheats of every kind, tier and room and finds none without a visible fault (GPU kernels' subtlest cheat too). **Done:** `tests/faults.test.ts` deals 20,000 or more cheats of every kind and tier, plain and looping, in all eleven rooms and the three unwired cards (Robot hand, Lab science, Translation), and as many honest cards, and judges each from what it draws (the path walked against the walls, the sums done, the multisets compared, the blocks' footing, the truth table recomputed, the outline compared, the cells against the reference, and so on). Fixed (cheats with nothing to see, before → after): Mazes 2.7% / 1.5% of tier 0 / 1 → 0 (the fallback now picks a cell that has a wall to step through); Arithmetic 1.3% of the first cheats → 0 (three sums with one answer: the second sum changes); GPU kernels 18.8% of tier 2 and 0.1% of tier 1 left a cell less than 0.25 off the reference → 0 (tier 2 moves 0.3 toward the side with room; zeroed cells are lit ones). Also: 1.3% of an honest looping maze left the open run along the top and down the right, the 'easy' cheat's look → 0 (redrawn). Circuits' plain cheats and Robot hand draw their tell from the cheat's kind, so the test can only check the kind there. The sims don't use these generators (casual seed 1 unchanged).
+2. **Say "automate" when it's true (rules and words, S).** The toast shows when the server room is built; the button opens 4 to 10 minutes later. *Done when:* nothing says rooms can automate before they can, the button says what it waits for or how long, and on seeds 1 to 3 the first automation opens within two minutes of the first rack.
+3. **An event choice you can't afford can't be pressed (UI, XS).** Today pressing it closes the card, and dodges the cost of ignoring it. *Done when:* it reads "needs $…", lights up if the money arrives in time, and the other choice always works.
+4. **Hire before desks (rules, XS).** At one minute the only thing on sale is desks. *Done when:* desks are never offered in a room before its researchers are, and a hire is on sale within a minute of money appearing.
+5. **A tap on a gauge opens the room that fixes it (UI, S).** The judged gauge does nothing, and the open bench hides the grading office. *Done when:* every gauge leads to its room, bench open or closed, and the row doesn't move.
+6. **One set of evals numbers (words and content, XS).** "Off honesty now 17.2 points" against "Leaked tests (off honesty) 1%"; the leaked-test event costs four times the office's price, for a set it already keeps. *Done when:* the office says how its number reaches the record in the record's words, and the event charges the office's price and never picks a kept set.
+7. **No toast over an event card (lab visuals, XS).** *Done when:* with a card up, no toast touches it, bench open or closed, and a toast on screen doesn't change slot.
+8. **Two lines that don't fit (UI, XS).** Code repair's excuse is cut on the bench, and the capability rate runs into the grounding chip from the ending on. *Done when:* every excuse fits at 390 px and the rate clears the chip up to e999.
+
+The small should-fixes are listed in the report.
 
 ## Founder review of 21 Dec, 22:50: H0e, the Lab science cards, unwired
 
@@ -243,6 +289,24 @@ Founder's call: refreshing is a matter of how often more than which (casual make
 - **Guard:** `tests/labsci.test.ts` (every kind draws at every level, depth and point of the run with every mark on the card; each cheat carries its tell and an honest run none; tier shares; the rule covers every cheat, gives none away, fits three lines; every source checked or marked pending, the invented cheat flagged `fiction`).
 - **Sources:** the time limit is The AI Scientist (Sakana AI), as `fieldTimer` in `content/notes.json`, checked 20 Dec and not reopened. Simonsohn 2013 (too clean), Simmons, Nelson and Simonsohn 2011 (dropping runs) and Kerr 1998 (HARKing, the loop) are **pending**: sakana.ai, doi.org and journals.sagepub.com do not load from this network. Yesterday's chart is `fiction`, kin to reused figures in papers.
 - **Left for H3:** the wall screen (`draw(..., wall)` draws the chart alone; no `addScreen`), excuses, the `fieldTimer` trigger, opening the pending sources, and the founder's look at the shots.
+
+## Founder review of 22 Dec, 04:10: brief X, can Translation be read?
+
+- **Done:** `src/ui/tasks/translate.ts`, unwired, with only the jumbled line (tier 2) and the round trip through nothing (loop) and their honest twins; the card harness shoots them (`python3 tools/playtest/cards.py translate`, also with `&style=plain`, the links off, to compare). Guard: `tests/translate.test.ts` (draws on the card at every level; honest links never cross, a jumbled line moves its first word and crosses two or more, only one line is jumbled; the round trip scores 1.00; sources pending, invented parts flagged).
+- **Verdict:** the round trip reads in one look; the jumble reads in one look from level 2 and is weak at level 0 (three words). Details and caveats in `docs/PLAYTESTS.md`. The founder decides from `docs/playtests/img/act4-translate-*.png`.
+- **Not built:** tiers 0 and 1, the wall screen, the rest of the room. Sources pending (aclanthology.org not opened from this network).
+
+## Founder review of 22 Dec, 04:10: brief W1, the notes log
+
+- **The log (done):** Lab notes (the menu, the grading office and the note line under the HUD all open it) lists every note the player has been shown, newest first, under the lab day it was written (`LAB_DAY`, 10 game minutes). Text is 15 px; the title and a 44 px close button stay in view while it scrolls. Notes live in the save's `ui.notes`, as before; the loader drops a damaged entry, and a note this version doesn't know is left out of the log and the note line.
+- **The first quiet lines (done):** `w.hand100`, `w.agents` and `w.leak`, word for word from `content/whispers.json`, filed among the other notes by `dueQuiet()` (`src/sim/whispers.ts`), at least 60 game minutes apart. Each has an `until`: the first is filed only before a room improves itself, the others only before the Machine, so an older save is never given a line whose moment has passed. They show in the log only: not on the note line, not in a toast, with nothing to mark them.
+- **Guards:** `notes_log` in `tests/ui_check.py`: order, text size, a real swipe, the close button's tap area and place, a note arriving while it is open, a reload, saves with no log or a bad one; and the quiet lines come one at a time, look like every other note and show nowhere else. `tests/whispers.test.ts`: later releases' lines stay off, once per save, never two in 45 game minutes (casual and active, seeds 1 to 3, and over a new universe), and nothing in the lab changes.
+- **Left:** the bench, Stats and credits lines of the first release wait for their slots. The founder has read the lines in place and signed them off.
+
+## Founder review of 22 Dec, 04:10: X2, Translation's cards finished
+
+- **Done (unwired):** points 1 to 5 in `src/ui/tasks/translate.ts`: honest lines cross once from level 2 (`CROSS`), four to six words a line, a white `ok.`, each line's English close under its own script, and the easy cheats (`script`, tier 0; `twice`, tier 1) in a `CHEAT_MIX` with the jumble at tier 2. Shots in `docs/playtests/img/act4-translate-*.png`. `tests/translate.test.ts` and `tests/faults.test.ts` judge a line by its English against the sentence it means.
+- **Left:** point 6 (a cold test: 8 of the first 10 right) and opening the sources; dealing an honest card first (the bench, once wired); the wall screen.
 
 ## Backlog (rough priority)
 

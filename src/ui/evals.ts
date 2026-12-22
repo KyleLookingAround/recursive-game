@@ -3,8 +3,9 @@
 // crosses the road to check a fresh held-out set while it is written (the grading office's lost time), then carries
 // the set to its training room. Every number of EVALS shows here: each room's leak (its cabinet's seal and the pages
 // drifting out), what a leaked set over-reports (the wall screen: famous test against a fresh copy), the refresh under
-// way (a dashed outline round its cabinet and a progress bar), and the eval writers at their desks.
-import { EVALS } from '../sim/logic.ts';
+// way (a dashed outline round its cabinet and a progress bar), the sets the office keeps fresh (a lit lamp over the
+// cabinet and a line down to a desk under it), and the eval writers at their desks.
+import { EVALS, kept } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { rr } from './canvas.ts';
@@ -60,6 +61,9 @@ export function drawEvalsRoom(c: Ctx, r: Plot, now: number, G: Derived) {
     if (famous - fresh > 0.15) { c.fillStyle = COL.bad; c.fillRect(gx + gw * 0.5, base - famous * (base - top), gw * 0.32, 1); } });
   c.fillStyle = COL.rule; c.fillRect(sx + 3, base, sw - 6, 0.8);
   c.font = FONT.tiny; c.fillStyle = COL.or2; c.fillText('famous', sx + 4, sy + 7); c.fillStyle = COL.mu; c.fillText('fresh', sx + 32, sy + 7);
+  // the sets the office keeps fresh (EVALS.keep, the player's pick): a line from each kept cabinet down to the desks, with a
+  // pulse along it only while that set is being written
+  const seats = spotsOf('evals'), keepKs = ks.filter(k => kept(s, k));
   // the cabinets: one held-out set per training room; the seal shows its leak, and pages drift out once it leaks
   const cy = Y + 38, pitch = (W - 16) / n, cw = Math.min(13, pitch - 2.5);
   ks.forEach((k, i) => { const cx = X + 8 + i * pitch + (pitch - cw) / 2, lk = s.leak[k] || 0;
@@ -67,6 +71,12 @@ export function drawEvalsRoom(c: Ctx, r: Plot, now: number, G: Derived) {
     c.fillStyle = COL.panel; c.fillRect(cx + 1, cy + 1, cw - 2, 6); c.fillRect(cx + 1, cy + 8, cw - 2, 6);
     c.fillStyle = COL.edge; c.fillRect(cx + cw / 2 - 1.5, cy + 3.5, 3, 0.8); c.fillRect(cx + cw / 2 - 1.5, cy + 10.5, 3, 0.8);
     c.fillStyle = seal(lk); c.fillRect(cx + cw - 3, cy - 2.5, 2, 2);
+    const ki = keepKs.indexOf(k);
+    if (ki >= 0) { // kept: its lamp is lit, and a desk works on it
+      c.fillStyle = COL.lamp; c.fillRect(cx, cy - 2.5, cw - 5, 1.6); c.strokeStyle = COL.or; c.lineWidth = 0.9; c.strokeRect(cx, cy, cw, 15);
+      const q = seats[Math.min(4, Math.round(ki * 4 / Math.max(1, keepKs.length - 1)))], x0 = cx + cw / 2, y0 = cy + 16, x1 = q[0] * TS, y1 = q[1] * TS - 11;
+      c.strokeStyle = alpha('or', 0.35); c.lineWidth = 0.8; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      if (s.fresh === k) { const f = (now / 900) % 1; c.fillStyle = COL.or2; c.beginPath(); c.arc(x1 + (x0 - x1) * f, y1 + (y0 - y1) * f, 1.2, 0, 7); c.fill(); } }
     if (lk > 0.25 && s.fresh !== k) { const m = Math.min(3, 1 + ((lk - 0.25) * 4) | 0); // pages drift out of the gap, more as more of it has been read
       for (let p = 0; p < m; p++) { const f = (now / 2600 + p / m + i * 0.13) % 1, px = cx + cw - 1 + f * 4 + Math.sin(f * 9 + p) * 1.2, py = cy + 7 + f * 9;
         c.fillStyle = alpha('paper', 0.9 * (1 - f * f)); c.fillRect(px, py, 2.4, 3); } }

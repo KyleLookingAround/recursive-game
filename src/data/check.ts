@@ -117,7 +117,7 @@ const whisper = obj<Whisper>({
   layer: req(lit('act1', 'act2', 'act3', 'act4', 'act5', 'machine', 'era1', 'era2', 'era3', 'era4', 'omega', 'universe', 'depth', 'any')),
   thread: req(str), place: req(str), also: opt(str),
   slot: opt(lit('excuse', 'task', 'slowestRoom', 'pairwise', 'author', 'machineHall', 'lessonNode')),
-  when: req(trigger), after: opt(str), minGap: opt(num), text: opt(str), draw: opt(str), lines: opt(arr(pair)),
+  when: req(trigger), until: opt(trigger), after: opt(str), minGap: opt(num), text: opt(str), draw: opt(str), lines: opt(arr(pair)),
   byUniverse: opt(rec(str)), name: opt(str), desc: opt(str), fill: opt(rec(str)), fallback: opt(str),
   detail: opt(str), plain: req(str), countsTowardRate: opt(bool), replaces: opt(str),
 });
@@ -191,16 +191,16 @@ const roomLoop = obj<RoomLoop>({
   compute: loopN, agentCompute: loopN, mw: loopN, water: loopN, ground: loopN,
 });
 const roomGrad = obj<RoomGrad>({
-  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles')),
+  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
-const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), counts: opt(bool) });
+const roomOpen = obj<RoomOpen>({ after: opt(str), wait: opt(num), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
   task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), leak: opt(num), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
   rank: opt(num), act: opt(int),
 });
-const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int) });
+const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int), early: req(int) });
 const facility = obj<FacilityPlot>({ id: req(str), plot: req(plot) });
 const roomsFile = obj<RoomsFile>({ file: req(str), version: req(int), comment: opt(str), machine: req(machineDef), rooms: req(arr(trainingRoom)), facilities: req(arr(facility)) });
 
@@ -265,6 +265,7 @@ export function crossCheck(c: Content): string[] {
     if ([w.text, w.draw, w.lines, w.byUniverse, w.name, w.detail].every(x => x === undefined)) out.push(`${at}: needs text, draw, lines, byUniverse, name or detail`);
     noteRef(at + ' replaces', w.replaces);
     triggerRefs(at, w.when);
+    if (w.until) triggerRefs(at + ' until', w.until);
   }
   for (const r of c.whispers.reserve) {
     if (r.thread !== null && !(r.thread in threads)) out.push(`whispers reserve ${r.id}: unknown thread ${r.thread}`);
@@ -322,8 +323,14 @@ export function roomRules(rooms: TrainingRoomDef[], named: boolean, facilities: 
     if (!/^[a-z]+$/.test(r.id)) out.push(`${at}: id must be short lowercase`);
     if (named && !(TRAINING_ROOMS as readonly string[]).includes(r.id)) out.push(`${at}: not one of TRAINING_ROOMS in src/data/types.ts`);
     if (r.grad) { if (kinds.has(r.grad.kind)) out.push(`${at}: graduation kind ${r.grad.kind} is used twice`); kinds.add(r.grad.kind); }
-    if (r.open?.after !== undefined && !rooms.slice(0, i).some(q => q.id === r.open!.after)) out.push(`${at}: open.after must name an earlier room`);
+    if (r.open?.after !== undefined) { // it may name a later room in the list, but the chain must end at the first room
+      let q: TrainingRoomDef | undefined = r, n = 0;
+      while (q && q !== rooms[0] && n++ <= rooms.length) { const j: number = rooms.indexOf(q); q = q.open?.after !== undefined ? rooms.find(x => x.id === q!.open!.after) : rooms[j - 1]; }
+      if (q !== rooms[0]) out.push(`${at}: open.after must name another room, and lead back to the first one`); }
+    if (r.open?.wait !== undefined && !(r.open.wait > 0)) out.push(`${at}: open.wait must be above 0`);
     if (r.open?.cost !== undefined && !(r.open.cost > 0)) out.push(`${at}: open.cost must be above 0`);
+    if (r.open?.loops !== undefined) { const can = rooms.slice(0, i).filter(q => q.open?.counts !== false && !q.open?.machine).length;
+      if (!(r.open.loops >= 1 && r.open.loops <= can)) out.push(`${at}: open.loops must be 1 to ${can} (the rooms before it that count and can loop before the Machine)`); }
     if (r.loop.dataSave !== undefined && r.loop.dataSaveMax === undefined) out.push(`${at}: dataSave needs dataSaveMax`);
     if (r.rank !== undefined && !(r.rank >= 0 && Number.isFinite(r.rank))) out.push(`${at}: rank must be a number, 0 or more`);
     if (r.act !== undefined && !(r.act >= 1 && r.act <= ACTS)) out.push(`${at}: act must be 1 to ${ACTS}`);
@@ -347,7 +354,9 @@ export const derivedAct = (k: number) => k < 3 ? 1 : k < 6 ? 2 : 3;
  *  it, `built` no more than the rooms after Act III, and a price above 0. */
 export function machineRules(m: MachineDef, rooms: TrainingRoomDef[]): string[] {
   const out: string[] = [], act = (r: TrainingRoomDef, k: number) => r.act ?? derivedAct(k);
-  const can = rooms.filter(r => r.open?.counts !== false && !r.open?.machine).length, late = rooms.filter((r, k) => act(r, k) > 3).length;
+  const counts = (r: TrainingRoomDef) => r.open?.counts !== false && !r.open?.machine, old = rooms.filter((r, k) => counts(r) && act(r, k) <= 3).length;
+  const can = Math.min(m.early, old) + rooms.filter((r, k) => counts(r) && act(r, k) > 3).length, late = rooms.filter((r, k) => act(r, k) > 3).length;
+  if (!(m.early >= 1 && m.early <= old)) out.push(`rooms machine: early must be 1 to ${old} (the rooms of Acts I to III that count)`);
   if (!(m.need >= 1 && m.need <= can)) out.push(`rooms machine: need must be 1 to ${can} (the rooms that count and can loop before the Machine)`);
   if (!(m.built >= 0 && m.built <= late)) out.push(`rooms machine: built must be 0 to ${late} (the rooms after Act III)`);
   if (!(m.cost > 0 && Number.isFinite(m.cost))) out.push('rooms machine: cost must be above 0');

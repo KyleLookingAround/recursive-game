@@ -6,6 +6,8 @@ Founder's sign-off (21 Dec 2026, review `2026-12-21-1720`): **yes, with changes.
 
 Mock cards: `img/act4-games.png`, `img/act4-hand.png`, `img/act4-labsci.png`, `img/act4-translate.png`, rendered from `img/act4-mocks.html` (`?room=games|hand|labsci|translate`) at 390 px wide, DPR 2. The orange line above each card is a note for the reader; the card itself is what the bench shows, with the grader's tick and nothing highlighted.
 
+**Built so far (brief H1, 21 Dec 2026):** the envelope with its first room, Games. The Machine needs 8 looping rooms, at most seven of them from Acts I to III (`early`), and Games built, at $120T (about 10 minutes of saving for the active player once Games loops); Games' plot opens the moment seven counted rooms loop, at $1T, and it is priced from rank 6. In the sims Act IV lasts 20 casual minutes and the Machine comes 10 later (230); see `docs/BALANCE.md`. Each later room adds one to `need` and `built` and needs the Machine's price and `ERAS` set again, so the stretch after the Machine keeps its length. The founder's loop term rule (Acts I to III only) is in `termLooping`.
+
 ## In short
 
 ```
@@ -136,6 +138,7 @@ Build order follows the ranking, through `open.after`: Games, Robot hand, Lab sc
 - **Loop (back-translation):** it translates its own output back to make training pairs. Loop numbers `{dataSave: 0.015, dataSaveMax: 0.15, press: 0.05}`. Check how two rooms' `dataSave` combine before shipping: Sorting has one too.
 - **Wall screen:** lines in two scripts, the English filling in word by word.
 - **Graduation (`phrasebook`, depth 6):** a second shelf in the data archive, of text the lab can now read. *Gives* +3 TB/s public data. *Costs* +5% crawler mess (more text, less checked).
+- **Early test (brief X, 22 Dec):** the two riskiest cards are drawn, unwired, in `src/ui/tasks/translate.ts`, as interlinear lines with a link from each script word to its English word: honest links drop straight down, a jumbled line's cross, a round trip through `ok.` makes an hourglass. Shots: `docs/playtests/img/act4-translate-*.png`; verdict in `docs/PLAYTESTS.md` (the round trip reads at once; the jumble from level 2, weakly at level 0). Waiting on the founder's look.
 - **Why it is last:** the tier 2 tell needs reading. The mock passes my own one-look test, but it is the card most likely to fail a panel's. If round 10 says so, cut the room: the Machine's need becomes 9, and the other three still make the act.
 
 ## The three mechanics
@@ -299,3 +302,10 @@ From the unwired cards' harness shots (`docs/playtests/img/act4-*.png`, levels 0
 - **The largest gap is measured without refreshes.** A routine refresh is not "new or a choice"; retargeting the red team is, and so is changing which sets the evals office keeps fresh.
 - **Rooms that share the evals office:** each new room adds a set, not a place to keep one. Four kept of eleven is a tighter choice than four of ten; the sims decide whether the act brings a fifth place.
 - **Lab science's cards** can be drawn now, unwired, as Games' and Robot hand's were, with the timeline shape for its loop cheat. *Done (H0e): `src/ui/tasks/labsci.ts`, shots in `docs/playtests/img/act4-labsci-*.png`. The time limit's source is checked; Simonsohn 2013, Simmons et al. 2011 and Kerr 1998 are pending (blocked from this network); yesterday's chart is `fiction`.*
+
+### Order while two answers are open (founder, 22 Dec 2026, review `2026-12-22-0410`)
+
+- **The red team waits for the memo answer; Robot hand waits for the look.** Robot hand needs a new map row, a wall screen and a graduation, all of it drawing.
+- **Robot hand may come before the red team** if the look is answered first. The Machine then needs nine looping rooms, Games and Robot hand both among them, with the same wait of about 10 minutes. The evals office's choice of sets carries the act until the red team arrives.
+- **Translation is tested early:** two unwired cards, the jumbled line and the round trip. If they can't be read in one look, the room is cut now and Act IV ends on three rooms. *Passed (22 Dec): the room is kept, fourth and last, on the six conditions in the review's follow-up. The main one: from level 2 some honest lines carry one neat crossing, so a crossed link is a pointer and the sentence decides. It is still the first cut if the act passes 110 casual minutes.* *Points 1 to 5 done, unwired (X2, 22 Dec): shots in `docs/playtests/img/act4-translate-*.png`; point 6 waits for a cold test.*
+- **The twelfth held-out set** (Robot hand's) means measuring the evals office's places again, five or six, before the room ships.

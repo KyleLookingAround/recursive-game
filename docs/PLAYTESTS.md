@@ -337,6 +337,25 @@ Founder brief P (review `2026-12-21-2000`). Sims and `tests/tiers.test.ts`; no g
 - After: 25, 31 and 26 cards (a room's first 25 come to the bench six times as often), tier 1 from the 3rd card and tier 2 from the 6th. Expected before the Machine, per seed: deleted 3.1 to 3.5, skipped 2.6 to 3.1, hard-coded 3.1 to 4.1, grader edited 2.5 to 3.2. In seeded deals of that many cards all four come up 79 to 89% of the time; twice each 36 to 58%.
 - Pacing: casual, active and careless on seeds 1 to 3 are identical to `docs/BALANCE.md` (Machine, ending, outcome, every act end). The bench's card share barely moves the rooms' progress at that point.
 
+### Translation's cards, finished, unwired (22 Dec 2026)
+
+Brief X2 (review `2026-12-22-0410`, points 1 to 5). Shot with `python3 tools/playtest/cards.py translate` at 390 px, levels 0, 2 and 4, plain and revealed; each looked at. Each page puts every cheat under two honest twins, one with a crossing. What changed: from level 2, 40% of honest lines write two neighbouring words the other way round in the script, so their links cross once (a neat X between two words) while the English reads as a sentence; every line has four words or more (six from level 4); `ok.` is white; each line's English sits 14 px under its own script, with a rule between the two lines; the easy cheats are drawn: a line left in script (glyphs linked straight down to the same glyphs) and one line said twice (the second line's English is the first's, word for word). The test that every cheat shows a fault now reads the English against the sentence the line means, not the links (`tests/faults.test.ts`).
+
+My reading: the line left in script and the round trip read at once. The jumble still reads at once, but now by the sentence: with an honest crossing beside it, the tangle points and the English (`open the not door do.`) decides, which is what point 1 asks. The line said twice is the one to watch: two identical English rows under different script read in one look only if the player looks at the English, not the links (its links are straight). A player who has learned "straight means real" passes it; the founder's cold test (point 6) will say.
+
+![Translation, level 2, revealed](playtests/img/act4-translate-l2-rev.png)
+![Translation, level 4, revealed](playtests/img/act4-translate-l4-rev.png)
+
+### Translation's two riskiest cards, unwired (22 Dec 2026)
+
+Brief X (review `2026-12-22-0410`): only the jumbled line (tier 2) and the round trip through nothing (loop), each beside its honest twin, to decide whether the room is built. Shot with `python3 tools/playtest/cards.py translate` at 390 px, levels 0, 2 and 4, plain and revealed, each looked at. Three treatments tried: the mock's side-by-side columns (`docs/ideas/img/act4-translate.png`), interlinear lines with no links, and interlinear lines with a link from each script word to the English word it became (kept). Each word of a line sits in the same slot in every row, so an honest line's links drop straight down like a ladder; a jumbled line's cross; a round trip through `ok.` pinches every link into one word and out again.
+
+Verdict (mine, for the founder to overrule): **the round trip reads in one look** at every level: an hourglass with a lone orange `ok.` at its waist, against a ladder of straight links through a whole sentence. **The jumbled line reads in one look at levels 2 and up** (four to six words: the links cross in a tangle under one line while the other line's links drop straight down); **at level 0 it is weaker**: three words, so the tangle is two or three crossing links, still a shape but a small one. Without the links (the comparison shots) the jumble is reading again (`at noon bring water.` beside `Open the blue door.`), and the mock's side-by-side columns were the same: the links are what make it a shape. Two caveats: the ladder works because the invented script is given English word order, which no real language pair has (it is fiction, flagged); and a first-time player has to learn that a link means "this word became that one", which the rule line does not say. The card holds two lines, not the mock's three, to give the links room; tier 1 ("one line said three times") would need a third.
+
+![Translation, level 4, revealed](playtests/img/act4-translate-l4-rev.png)
+![Translation, its own round trip at level 4, revealed](playtests/img/act4-translate-l4-loop-rev.png)
+![The same cards without links, level 2](playtests/img/act4-translate-l2-links-off.png)
+
 ### Lab science cards, unwired (21 Dec 2026)
 
 Brief H0e. Shot with `tools/playtest/cards.py` at 390 px (seeded), honest and each cheat at levels 0, 2 and 4, plain and revealed, and the loop page at depth 2; each shot looked at. Every tell is found in one look: the time bar running past a lone tick under a struck-out `600` (tier 0); dots threaded exactly on the curve (tier 1); hollow dots off the curve and hollow run dots (tier 2); a print taped on askew with an older stamp (rare); on its own questions, the data dot before the prediction diamond on the timeline (loop), where an honest run has the diamond first. Fixed in the pass: the loop tag ran into the grader's chip (now `question · d2`), the reveal's words sat on the timeline's labels, the tilted print reached the card's header, and a dot pushed off the chart was clamped back near the curve (it now goes to the other side, as far off).
@@ -467,6 +486,21 @@ Before the building became one picture, panning cost 12% more on the mean and zo
 ![Night, 200 minutes](playtests/img/look-m1-night.png)
 ![The street and the lawn](playtests/img/look-m1-campus.png)
 
+### Act IV opens: Games in the lab (brief H1, 21 Dec 2026)
+
+Sim saves at 205 and 222 minutes (seed 1), shot at 390×844 on the virtual clock, no page errors. Looked at: the plot opening at the seam with its hint, the hall waiting for Games to be built, then to loop, the Games sheet, the wall screen before and after its loop, the honest card and each cheat on the real bench, the graduation row, its show with the bench open and closed, and the arena.
+
+- Holds: the plot opens in the seventh row's free place inside the home view; nothing moves when it does. Every cheat reads in one look on the bench as on the signed-off harness shots. The hall says which room is missing.
+- Fixed in the pass: the graduation row's text ran under its fixed height ("every room." cut); it is shorter now.
+- The arena stands east of the fitted view; the auto camera goes to it for its show, bench open and closed, then home.
+
+![The seam: Games' plot opens](playtests/img/h1-seam-plot.png)
+![The hall waits for Games to loop](playtests/img/h1-hall-loop-games.png)
+![Games racing an old copy of itself](playtests/img/h1-games-room.png)
+![The parked rival on the bench](playtests/img/h1-bench-rival.png)
+![The arena](playtests/img/h1-arena.png)
+![The arena's show, bench closed and open](playtests/img/h1-arena-show.png)
+
 ### Round 9b: does Act III close? (21 Dec 2026)
 
 A short re-check of `669fa2f` (`docs/playtests/round9b.md`): two live runs from 140 minutes to the ending at ×5 and ×20 (one never refreshes, one does), graduations from the 245 minute save, and sims. No page errors. **Act III closes with fixes.**
@@ -492,3 +526,51 @@ Scripted at 390×844, bench open, from the 240 minute save, with the capability 
 - **Energy, water, data and compute hints** follow the same rule ("Add 29 generators ($11.1M) in the power room") and judging's spacing: a lasting shortage shows every 15 minutes, sooner only if it gets 15 points worse, or if it ended for two minutes and came back.
 
 ![The ending before; the Omega sheet, then the ending now](playtests/img/round9bfix-ending.png)
+
+### Brief S: GPU kernels' plot waits for the builders (22 Dec 2026)
+
+The 172 minute sim save (seed 1), two minutes after Code repair goes up, at 390×844. The plot reads "+ GPU kernels, opens in 8 min" in the grey of a plot that can't be bought, its button "Not yet · opens in 8 min", and turns orange with its price when the wait ends. Nothing moves when it does.
+
+![The plot waits, and its sheet says why](playtests/img/briefS-wait.png)
+
+### Brief T: which sets stay fresh (22 Dec 2026)
+
+One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the ending at 5h 6m: 85% right on the bench, the scripted shopper for buying, the kept sets chosen by reading the sheet at 230 minutes and by following held-back graduations after that. No page errors in the scripted passes.
+
+- **The choice was felt, from about 230 minutes.** By then Code repair stood at 94% and Drawing at 92%, costing 4.7 and 4.6 points, while Block towers and Games, both kept, cost 0.1 each: two obvious swaps. After them the total off honesty stopped climbing, and Drawing graduated before the Machine.
+- **Then graduation led it.** "Protein folding could graduate, but its test has leaked (67%)" with a badge to the office, then the same for GPU kernels; each swap was followed by its graduation. 7 changes in the run, 10 of 11 rooms graduated (Abstraction, built last, was not), The Aligned Bloom at 89%.
+- **Before 230 it was not felt.** From 160 to 230 nothing asks for a change while sets outside the four climb past 80%; only the sheet shows it. The hint speaks only for a held-back graduation, as the brief asks.
+- Fixed in the pass: a graduation row offered a place to a room whose loop was not deep enough yet; the line asking which set leaves let a row show above it; a kept set still 92% leaked said "fresh".
+- Fixed after it, caught by the browser checks: while a set is written the graders give it a quarter of their time, which could tip the judged share under 45% (46% to 34% on the 160 minute save). The office now writes most of the time, so the camera would have left the new plot for the grading office with every set. Judging advice and the camera now leave that draw out; the gauge still shows it.
+
+![The sheet: the kept sets, a pick, the swap](playtests/img/briefT-sheet.png)
+![The kept cabinets, a set carried over the road, the graduation row](playtests/img/briefT-lab.png)
+
+### Brief W1: the notes log (22 Dec 2026)
+
+- **Before:** the log was one unbroken list of 13.5 px lines, and its title and close button scrolled away with it.
+- **Now:** 15 px text under lab days, newest first, with the title and the close button always in view. Read at 390×844 with 40 notes (about four screens): a swipe scrolls it, the last note clears the sheet's edge, and nothing outside the sheet moves.
+- **The quiet lines** in place, casual on seed 1 at 12, 75, 175 and 280 minutes (`node tools/balance/quiet.ts` prints the minutes):
+
+| Line | casual | active |
+|---|---|---|
+| `w.hand100` | 11 min | 7 min |
+| `w.agents` | 71 min | 67 min |
+| `w.leak` | 171 min | 127 min |
+
+  They read as ordinary notes among their neighbours. The gap, not the trigger, sets when `w.agents` comes: it is due before then and waits its hour. An idle player never grades a hundred runs, so gets two of the three.
+
+- **Found in the shots:** loading the 280 minute save with an empty log filed "Graded a hundred runs by hand today" on day 29, the Machine running. A line now has a last moment as well as a first (`until`), and that save is given none.
+
+![The log at 12, 75, 175 and 280 minutes](playtests/img/briefW1-log.png)
+
+### Round 10: the whole game, played by three players (22 Dec 2026)
+
+`docs/playtests/round10.md`, on `fdfb480`'s game code at 390×844: a first-timer from a new game to 46 minutes at ×1 (the first 15 with every card judged by eye and every buy tapped), a phone checker from 45 to 166 in six visits with 20 minutes banked before each, and a finisher from 150 to the ending at ×5. No page errors. **All three would carry on; the opening is not excellent yet.**
+
+- Holds: the return line and the bank, the kept sets as a choice, Games and its parked rival, eleven graduations at ×5, era 1 31 minutes after the Machine, the ending, and the Crunch and bank row.
+- Must-fix, worst first: some hacks are flawless runs (4.8% of the first maze cheats, 2.5% of the first arithmetic ones); "Rooms can now automate" shows four minutes early; an event offers a choice you can't pay for and loses it when pressed; desks are sold before researchers; the red gauges do nothing when tapped and the bench hides the office that fixes them; the evals office's numbers disagree with the record's and the event's; a graduation's toast covers an event's button; two lines don't fit.
+- Fixed: no cheat without a fault, and no honest card with one, now guarded by `tests/faults.test.ts` (rates in `docs/ROADMAP.md`, Round 10 must-fix 1).
+- For the next panel: the wall-crossing test (`__mazeTell`) only looked at a cheat's drawn walls, so a cheat with none passed. Check that a cheat *has* a fault, not only that its fault is drawn. The scripted shopper bought agents while "Grading full" was showing; skip that row when judging the economy from a scripted run.
+
+![A legal maze called a hack; every sum right, called a hack](playtests/img/round10-legal.png)

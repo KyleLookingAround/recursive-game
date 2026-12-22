@@ -109,6 +109,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* the evals office's held-out sets: every row the same size whatever its state (nothing moves on a refresh) */
 /* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"
    coming or going never wraps it; the text and the price share the line below, whose height is fixed */
+/* the line above the rows: one line whatever it says; it asks in orange while a set is picked */
+.sec.keepLine{height:24px;line-height:24px;overflow:hidden;white-space:nowrap;position:sticky;top:-18px;z-index:1;margin:2px -16px 0;padding:10px 18px 4px;box-sizing:content-box;background:var(--card)}.keepLine.ask{color:var(--or2)}.evs .up.pick{border-color:var(--or);background:var(--card2)}
 .evs .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}.evs .up .l{display:contents}
 .evs .up .t{grid-column:1/-1;white-space:nowrap}.evs .up .ds{grid-column:1;min-height:calc(3em*1.35)}.evs .up .c{grid-column:2;grid-row:2;min-width:7.5em;text-align:right}
 .up .c{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--or2);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:10.5px}
@@ -121,7 +123,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .btn.q{border-color:var(--edge);color:var(--mu)}
 .stats{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.stats td{padding:6px 0;border-bottom:1px solid var(--line)}.stats td:last-child{text-align:right;font-family:var(--mono)}
 .stats td.lk{text-align:left;font-family:inherit;font-size:12px;color:var(--bad);line-height:1.35}
-.notes{font-size:13.5px;color:var(--soft);line-height:1.5}.notes div{padding:8px 0;border-bottom:1px solid var(--line)}.notes span{color:var(--dim);font-size:11.5px;margin-right:6px;font-family:var(--mono)}
+/* the notes log: its header stays at the top of the sheet while the notes scroll under it */
+.nhd{position:sticky;top:-18px;z-index:1;margin:-18px -16px 0;padding:18px 16px 4px;background:var(--card);border-bottom:1px solid var(--line)}.nhd .x{min-height:44px}
+.notes{padding-bottom:8px}.sheet .notes h3{font-family:var(--mono);font-weight:500;font-size:12px;color:var(--mu);margin:18px 0 0}.sheet .notes p{font-size:15px;line-height:1.55;margin:12px 0 0}
 .pips{display:flex;gap:6px;margin-top:8px}.pip{flex:1;text-align:center;font-family:var(--mono);font-size:11px;padding:6px 0;border-radius:7px;border:1.5px solid var(--edge);color:var(--dim)}.pip.on{border-color:var(--or);color:var(--or2)}
 .toast{position:fixed;left:20px;bottom:20px;width:300px;background:var(--card);border:1.5px solid var(--or);font-family:var(--mono);font-size:11.5px;line-height:15px;padding:6px 10px;border-radius:9px;z-index:120;opacity:0;transition:opacity .35s;pointer-events:none}
 .toast.show{opacity:1}.toast.bad{border-color:var(--bad)}

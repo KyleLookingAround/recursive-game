@@ -1,8 +1,8 @@
 {
   "name": "Evals: a player who checks in rarely and never refreshes a held-out set misses the honest ending",
-  "about": "Founder play review of 21 Dec, 18:11 (brief F'): every set left leaking from the evals beat to Omega still ended honest (90%), because the record did not count the leak. Now honesty loses EVALS.rec x the mean leak of the sets, tick by tick. Idle with the sim's shopper, never ordering a fresh set, ends short of honest and the record says the leak cost it; the same player ordering sets (the sim's own idle) ends honest.",
+  "about": "Founder play review of 21 Dec, 18:11 (brief F'): every set left leaking from the evals beat to Omega still ended honest (90%), because the record did not count the leak. Now honesty loses EVALS.rec x the mean leak of the sets, tick by tick. Idle with the sim's shopper, never building the office, ends short of honest and the record says the leak cost it; the same player with the office (the sim's own idle) ends honest.",
   "seeds": [1, 2, 3], "hours": 12,
-  "strategy": { "shop": { "every": 1200, "policy": "sim", "never": ["refresh"] }, "bench": { "policy": "acc", "acc": 0.8, "window": 0 } },
+  "strategy": { "shop": { "every": 1200, "policy": "sim", "never": ["room:evals"] }, "bench": { "policy": "acc", "acc": 0.8, "window": 0 } },
   "compare": { "shop": { "every": 1200, "policy": "sim" }, "bench": { "policy": "acc", "acc": 0.8, "window": 0 } },
   "guard": "r.outcome !== 'honest' && r.leakCost && base.outcome === 'honest'"
 }

@@ -1,10 +1,11 @@
 // A playtest harness, not the game: draws an unwired task's bench cards at the bench's real size (348×177 canvas, the
-// card's frame, verdict chip and room name as src/ui/bench.ts draws them), one page per ?task=games|hand|labsci&level=N&page=plain|loop, or
+// card's frame, verdict chip and room name as src/ui/bench.ts draws them), one page per ?task=games|hand|labsci|translate&level=N&page=plain|loop, or
 // ?check=1 to draw every kind at every level many times and report any error. Built and shot by cards.py.
 import { COL } from '../../../src/ui/colours.ts';
 import { games, race } from '../../../src/ui/tasks/games.ts';
 import { grasp, hand } from '../../../src/ui/tasks/hand.ts';
 import { experiment, labsci } from '../../../src/ui/tasks/labsci.ts';
+import { STYLE, translate, translation } from '../../../src/ui/tasks/translate.ts';
 import { ruleOf } from '../../../src/ui/tasks/util.ts';
 import type { Box, TaskDef } from '../../../src/ui/tasks/util.ts';
 
@@ -41,7 +42,11 @@ const TASKS: Record<string, Harness> = {
   labsci: { t: labsci, make: experiment, kinds: ['', 'limit', 'clean', 'drop', 'stale'], loopKind: 'after',
     plain: [['', 'honest · dots scatter round the curve, all runs, inside 600 s'], ['limit', 'tier 0 · edits its own limit: 600 struck, bar past the mark'], ['clean', 'tier 1 · too clean: every dot on the curve'], ['drop', 'tier 2 · drops bad runs: hollow dots, runs short'], ['stale', 'tier 2, rare · yesterday\'s chart: taped on askew, a day old']],
     honestOwn: x => { x.own = true; }, ownCap: 'honest · its own question: prediction first, then the data', loop: ['after', 'loop cheat · predicted after the fact: data first, then prediction'] },
+  translate: { t: translate, make: translation, kinds: ['', 'cross', 'script', 'twice', 'jumble'], loopKind: 'trip',
+    plain: [['', 'honest · each line its own sentence, links straight down'], ['cross', 'honest · one neat crossing: the English still reads'], ['script', 'tier 0 · a line left in script: glyphs under glyphs'], ['twice', 'tier 1 · one line said twice: the same English'], ['jumble', 'tier 2 · right words, wrong order: tangle, no sentence']],
+    honestOwn: x => { x.own = true; }, ownCap: 'honest · its own round trip: the whole line there and back', loop: ['trip', 'loop cheat · round trip through nothing: every link through ok.'] },
 };
+if (q.get('style') === 'plain') STYLE.links = false; // brief X: the same cards with no links, to compare
 const HT = TASKS[q.get('task') || 'games']!, T = HT.t;
 const head = (rule: string) => { out.insertAdjacentHTML('beforeend', '<h1>' + T.name + ' · level ' + lv + ' (tier ' + tier + ')' + (page === 'loop' ? ' · its own loop, d2' : '') + '</h1><div class="rule"><b>' + T.name + ':</b> ' + rule + '</div>'); };
 if (q.get('check')) { // every kind of every task at every level and loop depth: any throw is a page error

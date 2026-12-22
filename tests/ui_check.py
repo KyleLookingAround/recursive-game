@@ -35,6 +35,8 @@
 13. Chips in slots (founder brief J): Crunch and the bank chip sit in their own row above the map window and never
    overlap a room, a plot, a graduated building, the road or the evals building, at any camera, Fit page or bench
    state, during a graduation show, nor meet the toast or the lab's controls; their states move no box.
+14. The notes log (brief W1): readable, scrolls under a header that stays, the same after a reload; nothing moves when it
+   opens, closes or a note arrives.
 
 test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
@@ -1544,6 +1546,9 @@ async def grad_map(browser, saves):
     and comes home after it."""
     out = []
     p = await open_page(browser, None, saves[240], False)
+    # era 1 is behind the lab from the start: each __gradReady raises a room to 1e19, and between them they would cross into it
+    # mid-check (its name beside the brand is longer), which is the era's doing, not a graduation's
+    await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
     if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
     for k in range(len(plots)):
@@ -1629,8 +1634,10 @@ async def grad_queue(browser, saves):
         o = json.loads(saves[240]); s = o['s']; s['rooms']['evals'] = 1; s['rv']['evals'] = True; s['c'] = '1'  # poor: no plot to build takes the badge
         s['leak'] = [0.1 if x['built'] else 0 for x in s['st']]
         p = await open_page(browser, None, json.dumps(o), bench)
-        await no_toast(p); home = await p.ev(CAM)
-        await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0);s.leak[s.st.findIndex(x=>x.built)]=0.9}"); await p.step(120)
+        await no_toast(p)
+        # a room that could graduate but for its leaked set, which the office doesn't keep: that is what brings the badge (brief T)
+        await p.ev("()=>{const s=__g().s,k=s.st.findIndex(x=>x.id==='arith');s.keep=s.st.map(x=>x.k).filter(x=>x!==k).slice(0,4);__gradReady(k);for(const x of s.st)x.built=true;s.c=s.c.mul(0);s.leak[k]=0.9}"); await p.step(300)  # every plot built: the money that a ready room brings opens none to take the badge
+        home = await p.ev(CAM)  # where this lab's camera rests before the tap: emptying the purse moves its frontier, and so its home
         e = await p.ev(EDGE)
         if not e or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
             await p.ctx.close(); return [f'{where}: no "leak" badge to tap ({await p.ev("()=>__edge()")})']
@@ -1711,8 +1718,8 @@ async def grad_event(browser, saves):
 
 async def evals_office(browser, saves):
     """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
-    it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a refresh pressed
-    in its sheet moves no row of the sheet; a grader checks the set in the office, a person carries it over the road,
+    it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a change to the sets
+    it keeps (tap one, tap the one that leaves) moves no row of the sheet; a grader checks the set in the office, a person carries it over the road,
     and the room's leak is gone once it arrives. Before the office is built its plot across the road gets the edge
     badge, and a tap on the badge shows the plot whole."""
     out = []
@@ -1722,31 +1729,40 @@ async def evals_office(browser, saves):
     lab = await room_rect(p, 'evals')
     if inside(lab, await p.ev(VISIBLE), 0) and await p.ev("()=>!__g().cam.user"):
         out.append('evals office: the home view pulls the camera across the road to the evals office')
-    for _ in range(30):  # start with the office idle: a set the save is writing, or has ordered, is written first
-        if await p.ev("()=>__g().s.fresh<0&&!(__g().s.queue||[]).length"): break
+    # the player picks which sets stay fresh (brief T): a tap on a leaked set asks which one leaves, a tap on that one swaps
+    # them, a second tap on the first calls it off; no row, nor the line above them, moves or changes size at any step
+    k, o = await p.ev("()=>{const s=__g().s;s.leak=s.leak.map((v,i)=>s.st[i].built?0.1:0);s.c=s.c.mul(0).add(1e18);const k=s.st.findIndex(x=>x.built&&!s.keep.includes(x.k));s.leak[k]=.9;return [k,s.keep[0]]}")
+    for _ in range(10):  # start with the office idle: a set the save is writing is finished first
+        if await p.ev("()=>__g().s.fresh<0&&!(__g().s.carry||[]).length"): break
         await p.step(600)
     await p.ev("()=>openRoom('evals')"); await p.step(20)
-    rows = "()=>[...document.querySelectorAll('#sheet .up')].map(b=>{const r=b.getBoundingClientRect();return [r.top,r.height]})"
-    before = await p.ev(rows)
-    k = await p.ev("()=>{const b=[...document.querySelectorAll('#sheet button.up')].find(b=>!b.disabled&&b.dataset.u.startsWith('refresh'));if(!b)return null;b.click();return +b.dataset.u.split('@')[1]}")
-    if k is None: out.append('evals office: no refresh to press in its sheet')
-    else:
-        await p.step(20)
-        after = await p.ev(rows)
-        if [[round(a) for a in r] for r in before] != [[round(a) for a in r] for r in after]: out.append(f'evals office: the sheet rows moved on a refresh ({before} -> {after})')
-        await p.ev("()=>closeSheet()")
-        if await p.ev("()=>__g().s.fresh") != k: out.append(f'evals office: the refresh did not start for room {k}')
-        # a second set ordered while the first is written waits its turn, and its row says so without moving (brief F')
-        await p.ev("()=>openRoom('evals')"); await p.step(20)
-        k2 = await p.ev("()=>{const b=[...document.querySelectorAll('#sheet button.up')].find(b=>!b.disabled&&b.dataset.u.startsWith('refresh'));if(!b)return null;b.click();return +b.dataset.u.split('@')[1]}")
-        await p.step(20)
-        if k2 is None: out.append('evals office: no second set could be ordered while one is written')
-        else:
-            if await p.ev("()=>__g().s.queue") != [k2]: out.append(f'evals office: the second set ordered is not queued ({await p.ev("()=>__g().s.queue")})')
-            if 'ordered' not in await p.ev(f"()=>document.getElementById('uc_refresh@{k2}')?.textContent||''"): out.append('evals office: an ordered set\'s row does not say "ordered"')
-            if [[round(a) for a in r] for r in before] != [[round(a) for a in r] for r in await p.ev(rows)]: out.append('evals office: the sheet rows moved when a second set was ordered')
-        await p.ev("()=>closeSheet()")
-        out += await carried(p, k, 'evals office')
+    rows = ("()=>[...document.querySelectorAll('#sheet .keepLine,#sheet .evs .up')].map(b=>{const r=b.getBoundingClientRect(),t=b.querySelector('.t')||b,q=t.getBoundingClientRect();"
+            "return [Math.round(r.top),Math.round(r.height),t.textContent,(b.classList.contains('up')&&q.height>1.5*parseFloat(getComputedStyle(t).lineHeight))||t.scrollWidth>t.clientWidth+1]})")
+    line, cell = "()=>document.getElementById('eS').textContent", "k=>document.getElementById('kc_'+k).textContent"
+    first = await p.ev(rows); picks0 = await p.ev("()=>__g().s.picks||0")
+    async def tap(q, what):
+        await p.ev(f"()=>document.getElementById('kp_{q}').click()"); await p.step(20)
+        now = await p.ev(rows)
+        if [r[:2] for r in now] != [r[:2] for r in first]: out.append(f'evals office: the sheet rows moved when {what} ({[r[:2] for r in first]} -> {[r[:2] for r in now]})')
+        out.extend(f'evals office: "{r[2]}" does not fit on one line at 390 px ({what})' for r in now if r[3])
+    await tap(k, 'a set was picked')
+    if 'Which one leaves?' not in await p.ev(line) or 'goes in' not in await p.ev(f"()=>({cell})({k})"): out.append(f'evals office: a tap on a leaked set does not ask which one leaves ({await p.ev(line)})')
+    await tap(k, 'the pick was called off')
+    if 'Which' in await p.ev(line) or await p.ev("()=>__g().s.picks||0") != picks0: out.append('evals office: a second tap does not call the pick off')
+    await tap(k, 'a set was picked again'); await tap(o, 'the one that leaves was tapped')
+    keep = await p.ev("()=>__g().s.keep")
+    if k not in keep or o in keep or await p.ev("()=>__g().s.picks||0") != picks0 + 1: out.append(f'evals office: room {k} did not take room {o}\'s place ({keep})')
+    if await p.ev("()=>__g().s.fresh") != k: out.append(f'evals office: the set just given a place is not written next ({await p.ev("()=>__g().s.fresh")}, want {k})')
+    # a kept set that is still leaked does not call itself fresh, and scrolled to the last row the asking line covers what is under it
+    q = await p.ev("()=>{const s=__g().s,q=s.keep.find(x=>x!==s.fresh);s.leak[q]=.9;return q}"); await p.step(20)
+    if 'fresh' in await p.ev(f"()=>document.getElementById('kc_{q}').textContent"): out.append('evals office: a kept set 90% leaked says it is fresh')
+    if not await p.ev("()=>{const b=document.getElementById('sheet'),q=b.scrollTop;b.scrollTop=9999;const r=document.getElementById('eS').getBoundingClientRect(),v=b.getBoundingClientRect();"
+                      "const ok=[18,r.width/2,r.width-18].every(x=>[2,r.height-2].every(y=>document.elementFromPoint(r.left+x,r.top+y)?.id==='eS'))&&r.top<=v.top+2;b.scrollTop=q;return ok}"):
+        out.append('evals office: rows show above or through the line that asks which set leaves')
+    # the longest room names fit the line that asks
+    for q in range(first and len(first) - 1): await tap(q, f'room {q} was picked'); await tap(q, f'room {q} was let go')
+    await p.ev("()=>closeSheet()")
+    out += await carried(p, k, 'evals office')
     # an event's refresh (the heldOut effect) goes through the same courier: nothing clears until the set arrives
     s0 = await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e15);s.rv.events=true;return 1}")
     if not await p.ev("()=>__event('leakedTests')"): out.append('evals office: the leaked-tests event would not open')
@@ -1786,28 +1802,10 @@ async def evals_office(browser, saves):
         await p.step(600)
         if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the look')
     await p.ctx.close()
-    # round 9, finding 3: the worst row's tag never wraps its title, so refreshing it (the tag goes) moves no row. The
-    # longest-named room with a set is the worst; every row keeps its top and height, and every title is one line
-    p = await open_page(browser, None, saves[190], False)
-    k = await p.ev("()=>{const s=__g().s,b=s.st.filter(x=>x.built);const x=b.reduce((a,x)=>__roomName('s'+x.k).length>__roomName('s'+a.k).length?x:a);"
-                   "s.leak=s.leak.map((v,i)=>s.st[i].built?0.01:0);s.leak[x.k]=1;s.c=s.c.mul(0).add(1e15);return x.k}")
-    await p.ev("()=>openRoom('evals')"); await p.step(20)
-    rows = ("()=>[...document.querySelectorAll('#sheet .evs .up')].map(b=>{const r=b.getBoundingClientRect(),t=b.querySelector('.t'),q=t.getBoundingClientRect();"
-            "return [Math.round(r.top),Math.round(r.height),t.textContent,q.height>1.5*parseFloat(getComputedStyle(t).lineHeight)||t.scrollWidth>t.clientWidth+1,b.textContent.includes('worst')]})")  # the tag stands over the price (brief F')
-    before = await p.ev(rows)
-    if not any(r[4] for r in before): out.append(f'evals office: no row tagged worst for the check ({[r[2] for r in before]})')
-    if not await p.ev(f"()=>{{const b=document.getElementById('u_refresh@{k}');if(!b||b.disabled)return false;b.click();return true}}"):
-        out.append(f'evals office: the worst row (room {k}) has no refresh to press')
-    await p.step(20)
-    after = await p.ev(rows)
-    out += [f'evals office: the title "{r[2]}" does not fit on one line at 390 px' for r in before + after if r[3]]
-    if [r[:2] for r in before] != [r[:2] for r in after]:
-        out.append(f'evals office: refreshing the worst row moved the rows (top, height) {[r[:2] for r in before]} -> {[r[:2] for r in after]}')
-    await p.ctx.close()
     # round 9, finding 1: the leak hint leads to the office. Its toast leaves the auto camera in the lab (MAP rule 3),
     # but a tap on it opens the office's sheet with the office in view across the road, and it stays in view after
     p = await open_page(browser, None, saves[190], True)
-    await p.ev("()=>__hint(\"Held-out tests have leaked: 12% of judged progress is the model remembering answers. Refresh Mazes' held-out set in the evals office ($3.20B).\")")
+    await p.ev("()=>__hint(\"GPU kernels could graduate, but its test has leaked (62%). Keep GPU kernels' set fresh in the evals office.\")")
     for _ in range(40):
         await p.step(15)
         if await p.ev("()=>__tapId()") == 'evals': break
@@ -1823,15 +1821,18 @@ async def evals_office(browser, saves):
         await p.ev("()=>closeSheet()"); await p.step(30)
         if not await whole_in_view(p, 'evals'): out.append('evals office: the office is not in view when its sheet closes after the hint')
     await p.ctx.close()
-    # and the edge badge leads there while a set is past EVALS.warn: "leak", a tap shows the office for a look, the camera comes home and
-    # the badge rests until another set crosses the line
-    o = json.loads(saves[190]); o['s']['c'] = '1'
-    p = await open_page(browser, None, json.dumps(o), False)
-    await p.ev("()=>{const s=__g().s;s.leak=s.leak.map((v,i)=>s.st[i].built?0.1:0);const k=s.st.findIndex(x=>x.built);s.leak[k]=0.9;return k}")
-    await p.step(120)
+    # and the edge badge leads there while a leaked set the office doesn't keep holds a graduation back (brief T): "leak". A
+    # leaked set alone brings none; a tap shows the office for a look, the camera comes home and the badge rests until another
+    # room is held back
+    p = await open_page(browser, None, saves[330], False)
+    held = ("()=>{const s=__g().s;s.grad=s.st.map(()=>1);s.gradQ=[];s.carry=[];s.fresh=-1;s.leak=s.leak.map(()=>0.1);const q=s.st.filter(x=>x.built&&x.auto>=3).slice(0,2).map(x=>x.k);"
+            "s.keep=s.st.map(x=>x.k).filter(x=>!q.includes(x)).slice(0,5);s.leak[q[0]]=0.9;return q}")
+    a, b = await p.ev(held); await p.step(120)
+    if await p.ev("()=>__edge()") == 'evals': out.append('evals office: the leak badge shows though the leaked set holds nothing back')
+    await p.ev(f"()=>{{const s=__g().s;s.grad[{a}]=0;__gradReady({a});s.leak[{a}]=0.9}}"); await p.step(120)
     e = await p.ev(EDGE)
     if not e or await p.ev("()=>__edge()") != 'evals' or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
-        out.append(f'evals office: no "leak" edge badge to the office with a set past EVALS.warn ({await p.ev("()=>__edge()")})')
+        out.append(f'evals office: no "leak" edge badge to the office with a graduation held back ({await p.ev("()=>__edge()")})')
     else:
         await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(120)
         if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the leak badge did not show the office')
@@ -1839,8 +1840,15 @@ async def evals_office(browser, saves):
         await p.step(660); await no_toast(p)  # the look (10 s) is over
         if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the leak badge\'s look')
         if await p.ev("()=>__edge()") == 'evals': out.append('evals office: the leak badge came back after it was followed')
-        await p.ev("()=>{const s=__g().s;const k=s.st.findLastIndex(x=>x.built);s.leak[k]=0.9}"); await p.step(120)
-        if await p.ev("()=>__edge()") != 'evals': out.append('evals office: no leak badge when a second set crossed EVALS.warn')
+        await p.ev(f"()=>{{const s=__g().s;s.grad[{b}]=0;__gradReady({b});s.leak[{b}]=0.9}}"); await p.step(120)
+        if await p.ev("()=>__edge()") != 'evals': out.append('evals office: no leak badge when a second room was held back')
+    # a leaked room whose loop isn't deep enough yet offers no place on its graduation row: the leak is not what blocks it
+    await p.ev(f"()=>{{const s=__g().s,x=s.st[{b}];window.__T=[x.T,x.P];x.T=x.T.mul(0).add(1e9);x.P=x.T;s.leak[{b}]=0.9;openRoom('s{b}')}}"); await p.step(20)
+    if 'keep it' in await p.ev("()=>document.getElementById('gBtn').textContent") or not await p.ev("()=>document.getElementById('gBtn').disabled"): out.append('evals office: a room not ready to graduate offers a place in the office on its graduation row')
+    await p.ev(f"()=>{{const x=__g().s.st[{b}];[x.T,x.P]=window.__T;closeSheet()}}")
+    # the graduation row of a held-back room opens the office with that room picked
+    await p.ev(f"()=>openRoom('s{a}')"); await p.step(20); await p.ev("()=>document.getElementById('gBtn').click()"); await p.step(20)
+    if (await p.ev("()=>__sheetOf()") or {}).get('id') != 'evals' or 'Which one leaves?' not in await p.ev("()=>document.getElementById('eS')?.textContent||''"): out.append('evals office: the graduation row of a leaked room does not open the office with its set picked')
     await p.ctx.close()
     print('ui evals office ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1879,6 +1887,110 @@ async def sheet_top(browser, saves):
     elif b[:2] != a[:2]: out.append(f'sheet top: a purchase moved its sheet (scroll, height) {a[:2]} -> {b[:2]}')
     await p.ctx.close()
     print('ui sheet top ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+NOTES_LOG = r"""() => { const sh = document.getElementById('sheet'), x = document.getElementById('xBtn').getBoundingClientRect(), s = sh.getBoundingClientRect();
+  return { top: sh.scrollTop, max: sh.scrollHeight - sh.clientHeight, wide: sh.scrollWidth - sh.clientWidth, sheet: [s.x, s.y, s.width, s.height].map(Math.round).join(), x: [x.x, x.y].map(Math.round).join(),
+    days: [...sh.querySelectorAll('.notes h3')].map(e => +e.textContent.replace('day ', '')), notes: [...sh.querySelectorAll('.notes p')].map(e => e.textContent),
+    looks: [...new Set([...sh.querySelectorAll('.notes p')].map(e => { const c = getComputedStyle(e); return [c.fontSize, c.lineHeight, c.color, c.fontStyle, c.fontWeight, c.fontFamily, c.opacity, c.backgroundColor, e.attributes.length, e.childElementCount].join('|'); }))],
+    size: Math.min(...[...sh.querySelectorAll('.notes p')].map(e => parseFloat(getComputedStyle(e).fontSize))), lead: Math.min(...[...sh.querySelectorAll('.notes p')].map(e => { const c = getComputedStyle(e); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); })),
+    day: Math.min(...[...sh.querySelectorAll('.notes h3')].map(e => parseFloat(getComputedStyle(e).fontSize))),
+    last: (() => { const p = [...sh.querySelectorAll('.notes p')].pop(); return p ? p.getBoundingClientRect().bottom - s.bottom : 0; })() }; }"""
+
+
+async def notes_log(browser, saves):
+    """The notes log (founder review 2026-12-22-0410, brief W1): opened from the menu, every note so far, newest first
+    under its lab day, text of 15 px or more, header and close button in view while it scrolls to its last note; a note that
+    arrives while it is open moves nothing; it is the same after a reload; a save with no log, or a bad one, opens cleanly.
+    Its quiet lines come one at a time, look like every other note and show nowhere else."""
+    out = []
+    text = {n['id']: n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']}
+    kept = [k for k in text if k.startswith(('build', 'loop')) or k in ('start', 'firstHack', 'money', 'hire', 'grader', 'servers')][:24]
+    kept.sort(key=lambda k: k != 'start')
+    save = json.loads(saves[200])
+    save['ui']['notes'] = [{'k': k, 't': i * 400} for i, k in enumerate(kept)]
+
+    async def open_log(p):
+        await p.ev("()=>{closeSheet();document.getElementById('brand').click()}"); await p.step(5)
+        out.extend('notes log: ' + m for m in await p.ev(TAPS, ['notesBtn']))
+        await p.ev("()=>document.getElementById('notesBtn').click()"); await p.step(5)
+        out.extend('notes log: ' + m for m in await p.ev(TAPS, ['xBtn']))
+        return await p.ev(NOTES_LOG)
+
+    p = await open_page(browser, None, json.dumps(save), False)
+    before = await p.ev(BOXES)
+    g = await open_log(p)
+    if g['notes'][-len(kept):] != [text[k] for k in reversed(kept)]: out.append(f"notes log: not every note, newest first ({g['notes'][-len(kept):][:3]}...)")
+    if g['days'] != sorted(set(g['days']), reverse=True) or g['days'][-1] != 1: out.append(f"notes log: days read {g['days']}")
+    if g['size'] < 15 or g['lead'] < 1.45 or g['day'] < 12: out.append(f"notes log: text {g['size']} px at {g['lead']:.2f}, days {g['day']} px")
+    if g['wide'] > 0: out.append(f"notes log: scrolls sideways by {g['wide']} px")
+    if g['max'] < 300: out.append(f"notes log: too short to test scrolling ({g['max']} px)")
+    out += ['notes log: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+    # a real swipe scrolls it, the header and the close button stay, and the end of the log can be reached
+    cdp = await p.ctx.new_cdp_session(p.page)
+    for i in range(16):
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [{'x': 195, 'y': 700 - i * 20}]})
+        await p.page.wait_for_timeout(16)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    await p.page.wait_for_timeout(300)
+    d = await p.ev(NOTES_LOG)
+    if d['top'] < 100: out.append(f"notes log: a swipe scrolled it {d['top']} px")
+    await p.ev("()=>{document.getElementById('sheet').scrollTop=1e6}")
+    e = await p.ev(NOTES_LOG)
+    if e['x'] != g['x'] or d['x'] != g['x']: out.append(f"notes log: the close button moved while it scrolled ({g['x']} -> {e['x']})")
+    if e['last'] > 0: out.append(f"notes log: its last note ends {e['last']:.0f} px below the sheet")
+    out += ['notes log, at its end: ' + m for m in await p.ev(TAPS, ['xBtn'])]
+    # a new note while it is open
+    n = await p.ev("()=>{const u=__g().ui,n=u.notes.length;__g().s.audits=Math.max(1,__g().s.audits);u.notes=u.notes.filter(x=>x.k!=='audit');return u.notes.length}"); await p.step(90)
+    if await p.ev("()=>__g().ui.notes.length") <= n: out.append('notes log: no note arrived while it was open (the check needs one)')
+    f = await p.ev(NOTES_LOG)
+    if (f['top'], f['sheet'], f['x'], f['notes']) != (e['top'], e['sheet'], e['x'], e['notes']): out.append('notes log: a note that arrived moved it')
+    await p.ev("()=>document.getElementById('xBtn').click()"); await p.step(400)  # past the next save (every 5 s)
+    if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('notes log: the close button did not close it')
+    out += [f'notes log: {m}' for m in diff({k: v for k, v in before.items() if not k.startswith('#sheet')}, {k: v for k, v in (await p.ev(BOXES)).items() if not k.startswith('#sheet')})]
+    shown = (await open_log(p))['notes']
+    kept_save = await p.ev("()=>localStorage.getItem('recursive-v5')")
+    await p.ctx.close()
+    p = await open_page(browser, None, kept_save, False)
+    if (await open_log(p))['notes'][-len(shown):] != shown: out.append('notes log: not the same after a reload')
+    await p.ctx.close()
+    for what, notes in (('no log', None), ('a bad log', [None, {'k': 'gone', 't': 60}, {'k': 'hire'}, {'k': 'money', 't': 120}])):
+        o = json.loads(saves[90]); o['ui'].pop('notes')
+        if notes: o['ui']['notes'] = notes
+        p = await open_page(browser, None, json.dumps(o), False)
+        g = await open_log(p)
+        if not g['notes'] or any(not t or 'undefined' in t for t in g['notes']): out.append(f"notes log: a save with {what} reads {g['notes'][:3]}")
+        await p.ctx.close()
+    # the quiet lines (docs/ideas/WHISPER.md): filed in the log like any other note, and nowhere else on the page
+    quiet = [w['text'] for w in json.load(open(os.path.join(HERE, 'content', 'whispers.json')))['whispers'] if w['place'] == 'log']
+    o = json.loads(saves[90]); o['s']['graded'] = max(o['s']['graded'], 100)
+    for x in o['s']['st']: x['auto'] = min(x['auto'], 2)  # before a room improves itself: the first line's moment
+    p = await open_page(browser, None, json.dumps(o), False)
+    seen = "()=>({line:document.getElementById('log').textContent,toast:document.getElementById('toast').textContent,page:document.getElementById('app').innerText,filed:__g().ui.notes.filter(n=>n.k.startsWith('w.')).length})"
+    r = await p.ev(seen)
+    if r['filed'] != 1: out.append(f"quiet: {r['filed']} lines filed when the save opened, not one")
+    for i in range(3):
+        if i: await p.ev("()=>{const s=__g().s;s.t+=3600;s.leak.fill(1);for(const x of s.st)if(x.built)x.auto=Math.max(1,x.auto)}")  # an hour on, everything due
+        boxes = None
+        for _ in range(8):
+            await p.step(12); r = await p.ev(seen)
+            for q in quiet:  # typed out a letter at a time, so its first words count too
+                if any(q[:16] in r[k] for k in ('line', 'toast', 'page')): out.append(f'quiet: "{q[:30]}" shows outside the log')
+            now = {k: v for k, v in (await p.ev(BOXES)).items() if not k.startswith('#sheet')}
+            if boxes: out += [f'quiet: {m}' for m in diff(boxes, now)]
+            boxes = now
+        g = await open_log(p)
+        if len([n for n in g['notes'] if n in quiet]) != i + 1: out.append(f"quiet: {[n[:20] for n in g['notes'] if n in quiet]} in the log after {i} more hours")
+        if len(g['looks']) != 1: out.append(f"quiet: the log's notes do not all look the same: {g['looks']}")
+        await p.ev("()=>closeSheet()")
+    await p.ctx.close()
+    p = await open_page(browser, None, saves[250], False)  # the Machine stands: their moment has passed, so none is filed late
+    if not await p.ev("()=>__g().s.machine>0&&__g().s.graded>=100"): out.append('quiet: the 250 minute save has no Machine or too few runs graded (the check needs both)')
+    late = [n for n in (await open_log(p))['notes'] if n in quiet]
+    if late: out.append(f'quiet: a late save was given {late}')
+    await p.ctx.close()
+    print('ui notes log ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -1940,12 +2052,13 @@ async def grad_badge(browser, saves):
     closed; the chip fab, bench open), and came back after every tap. Every room's graduated thing, bench open and
     closed: one tap on its badge at most, which pans to it and clears it for good; with no badge, it is on the screen.
     A show played under a sheet that hides it leaves the badge until it has been seen.
+    The save is at 250 min: at 240 Abstraction's plot waits, affordable, and a plot to build takes the badge first.
     Since round 9 (finding 4) the auto camera brings each show into view (grad_queue), so the badge is for a player who
     has panned: booth and every keep the player's view (the fitted one) through the show."""
     async def booth(bench):
         out = []
         where = f'grad badge (bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[240], bench)
+        p = await open_page(browser, None, saves[250], bench)
         k = await p.ev("()=>visibleRooms().length&&__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, its booth on the west lawn
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(PANNED); await p.step(20)  # the player has panned (here: kept the fitted view), so the show does not move the camera
@@ -1976,7 +2089,9 @@ async def grad_badge(browser, saves):
 
     async def every(bench):
         out = []
-        p = await open_page(browser, None, saves[240], bench)
+        p = await open_page(browser, None, saves[250], bench)
+        # era 1 is behind the lab from the start, as in grad_map: its sheet must not come up in the middle of a badge's tap
+        await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         for k, pl in enumerate(plots):
             if not pl: continue
@@ -2018,7 +2133,7 @@ async def grad_badge(browser, saves):
     async def covered():
         """Mazes graduates from its sheet, then the menu covers the lab through the whole show: still new after."""
         out, where = [], 'grad badge (show under a sheet)'
-        p = await open_page(browser, None, saves[240], False)
+        p = await open_page(browser, None, saves[250], False)
         k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='maze')")
         await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click();document.getElementById('brand').click()}}"); await p.step(300)
@@ -2108,7 +2223,7 @@ async def credits(browser, saves):
 
 # A test-only training room after the shipped ones: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
 # handed to the page before it loads (src/ui/testrooms.ts). No other code knows about it.
-NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 12, y: 30, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
+NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 0, y: 35, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
 window.__screens = {fixture: {draw(x, c, b, t, rev) { window.__ninthDrawn = (window.__ninthDrawn || 0) + 1;
   c.fillStyle = 'rgba(237,115,31,.5)'; c.fillRect(b.x, b.y, b.w * t, b.h); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = '8px monospace'; c.fillText('ninth room', b.x + 4, b.y + 12); }}};"""
 
@@ -2202,23 +2317,26 @@ async def at_once(checks, jobs=None):
         sys.stdout = out.real
 
 
-async def run(browser, url=None, first=(), checks=True):
+async def run(browser, url=None, first=(), checks=True, share=None):
     """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
-    listed order. `checks`: False runs only `first` (test.py --part smoke). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
+    listed order. `checks`: False runs only `first` (test.py --part smoke).
+    `share`: 0 or 1 runs every other check, starting with the first or the second (test.py --part ui-1, ui-2). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 330)
+    mins = (6, 12, 18, 50, 90, 160, 190, 200, 240, 250, 330)
     saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240)]]
+    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
+    if share is not None:
+        todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
@@ -2230,7 +2348,7 @@ async def run(browser, url=None, first=(), checks=True):
         else:
             problems += got
     sys.stdout.flush()
-    if checks:
+    if checks and share in (None, 0):
         problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:

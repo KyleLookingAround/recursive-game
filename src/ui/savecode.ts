@@ -59,7 +59,7 @@ export function loadSave(o: unknown): Decoded {
     tick(trial, 1);
     if (!Number.isFinite(trial.t) || !isFiniteNum(trial.c)) throw new Error('does not play');
     const ui: SaveUi = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
-    return { ok: true, save: { s, ui: { open: ui.open !== false, notes: Array.isArray(ui.notes) ? ui.notes : [], bank: ui.bank, ...(ui.due === 'honest' || ui.due === 'mostly' || ui.due === 'fooled' ? { due: ui.due } : {}) } } };
+    return { ok: true, save: { s, ui: { open: ui.open !== false, notes: Array.isArray(ui.notes) ? ui.notes.filter(n => n && typeof n.k === 'string' && Number.isFinite(n.t)) : [], bank: ui.bank, ...(ui.due === 'honest' || ui.due === 'mostly' || ui.due === 'fooled' ? { due: ui.due } : {}) } } };
   } catch (err) {
     return { ok: false, why: 'That save is damaged and can\'t be loaded.', err };
   }

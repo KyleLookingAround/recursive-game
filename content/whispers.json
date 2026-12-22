@@ -32,6 +32,7 @@
   "whispers": [
     {"id": "w.hand100", "since": "R1", "layer": "act1", "thread": "bottleneck", "place": "log",
      "when": {"on": "handGraded", "gte": 100},
+     "until": {"on": "roomsAtTier", "tier": 3, "gte": 1},
      "text": "Graded a hundred runs by hand today. The model made them in under a minute.",
      "plain": "A tired director's note about manual grading."},
     {"id": "w.echo", "since": "R1", "layer": "act1", "thread": "author", "place": "bench",
@@ -41,6 +42,7 @@
      "plain": "One more excuse in the maze pool. It is word for word the director's own early note. Nothing points it out."},
     {"id": "w.agents", "since": "R1", "layer": "act2", "thread": "handover", "place": "log",
      "when": {"on": "roomsAtTier", "tier": 1, "gte": 2},
+     "until": {"on": "machine"},
      "text": "The agents do the work now. I check it. That seems to be the job.",
      "plain": "A note on the second automated room."},
     {"id": "w.small", "since": "R1", "layer": "act3", "thread": "polish", "place": "bench",
@@ -55,6 +57,7 @@
      "plain": "A Stats row in its reserved slot. It is simply true: the office judges fewer runs a second than any room makes."},
     {"id": "w.leak", "since": "R1", "layer": "act3", "thread": "polish", "place": "log",
      "when": {"on": "heldOutLeak", "gte": 1},
+     "until": {"on": "machine"},
      "text": "The tests leaked into training. Nobody leaked them. They were read, like everything else.",
      "plain": "A note explaining contamination."},
     {"id": "w.inside", "since": "R2", "layer": "act4", "thread": "polish", "place": "log",

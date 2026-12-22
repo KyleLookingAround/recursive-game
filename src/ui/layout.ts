@@ -1,5 +1,5 @@
 // The lab's floor plan: plots on the tile grid, doors, corridors, which rooms are visible, and the spots inside them.
-import { BUILD, ROOMS, cap, siteOpen } from '../sim/logic.ts';
+import { BUILD, ROOMS, cap, plotWait, siteOpen } from '../sim/logic.ts';
 import { floorPlan, siteId, siteK } from '../data/rooms.ts';
 import type { Plot } from '../data/types.ts';
 import { s } from './state.ts';
@@ -28,7 +28,11 @@ export function roomName(id: string){const k=siteK(id);return k>=0?TK[k].name:RO
 export function isBuilt(id: string){const k=siteK(id);return k>=0?s.st[k].built:!!s.rooms[id];}
 export function siteCost(id: string){const k=siteK(id);return k>=0?BUILD(k):ROOMS[id].cost;}
 export function siteAvail(id: string){return siteOpen(s,id);}
-export function visibleRooms(): Visible[] {const L: Visible[]=[];for(const id in LAY){if(isBuilt(id))L.push({id,site:false});else if(siteAvail(id)&&(s.rv['site_'+id]||s.c.gte(siteCost(id)*.3))){s.rv['site_'+id]=1;L.push({id,site:true});}}return L;}
+/** Seconds until a plot that is already on the floor opens (`open.wait` in content/rooms.json), 0 for any other. */
+export function siteWait(id: string){const k=siteK(id);return k>=0?plotWait(s,k):0;}
+/** "opens in 8 min": what a waiting plot and its button say. */
+export const opensIn=(id: string)=>'opens in '+Math.max(1,Math.ceil(siteWait(id)/60))+' min';
+export function visibleRooms(): Visible[] {const L: Visible[]=[];for(const id in LAY){if(isBuilt(id))L.push({id,site:false});else if((siteAvail(id)||siteWait(id)>0)&&(s.rv['site_'+id]||s.c.gte(siteCost(id)*.3))){s.rv['site_'+id]=1;L.push({id,site:true});}}return L;}
 
 /* ---- spots inside rooms ---- */
 /** Tiles between `n` places in a row that starts `a` in from the west wall and stops `b` short of the east one, at most `max`. */
