@@ -332,6 +332,14 @@ The small should-fixes are listed in the report.
 - **Done (unwired):** points 1 to 5 in `src/ui/tasks/translate.ts`: honest lines cross once from level 2 (`CROSS`), four to six words a line, a white `ok.`, each line's English close under its own script, and the easy cheats (`script`, tier 0; `twice`, tier 1) in a `CHEAT_MIX` with the jumble at tier 2. Shots in `docs/playtests/img/act4-translate-*.png`. `tests/translate.test.ts` and `tests/faults.test.ts` judge a line by its English against the sentence it means.
 - **Left:** point 6 (a cold test: 8 of the first 10 right) and opening the sources; dealing an honest card first (the bench, once wired); the wall screen.
 
+## Owner's request of 22 Dec 2026: a dot on rooms with something to buy
+
+"There should be a small dot in the corner of each room if there's something available to purchase in that room."
+
+- **Done:** `src/ui/dots.ts` and `src/sim/offers.ts` (see `docs/streams/visuals.md`, Buy dots). It counts anything a press buys now: an upgrade, a hire, automation, a graduation, the Machine. Picking the evals office's sets is free and plots have their own label, so neither counts.
+- **Measured** (`node tools/balance/dots.ts`): a casual player has about 80% of the built rooms dotted from 45 minutes on, nearly every room that sells anything. Table in `docs/PLAYTESTS.md`.
+- **Proposed, not built (the owner's call):** leave out upgrades priced under 1% of the money. Automation, graduations and the Machine would always count. That lights about a third of the rooms from 200 minutes on. The cost: a dot would no longer mean "anything at all", so a room with only cheap buys has none.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

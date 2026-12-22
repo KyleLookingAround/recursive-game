@@ -31,6 +31,7 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 |---|---|
 | `src/sim/logic.ts` | All game rules. Strict TypeScript with no DOM: the `State` interface, `newState`/`upgrade`, `derive()` (every rate, typed `Derived`), buying, `tick()` and endings. Node runs it directly (type stripping), so it stays erasable TypeScript (no enums or namespaces). The UI imports it as a module. |
 | `src/sim/cards.ts` | Which room a bench card comes from and, from Act III on, the tier its cards seen give it (founder review 2026-12-21-2000, brief P): `benchRoom()` (the bench and the sims draw with it), `seenTier()`, `CARDS`, `HACK`. Pure, no DOM. |
+| `src/sim/offers.ts` | What a room's sheet sells right now: `offers(s, id, G)` names the buttons a press would buy with (upgrades, hires, automation, a graduation, the Machine), `anyOffer()` asks whether there is one. The sheets enable their buy buttons from it and the map's dots show where it has anything, so a new kind of purchase in a sheet goes here. Also `ROOMUPS`, `STATION_UPS`, `keyOf` and `shownUps` (which rows a sheet shows). Pure, no DOM. |
 | `src/sim/whispers.ts` | The notes log's quiet lines (`content/whispers.json`): `dueQuiet()` says which one is due; none is once its moment has passed (`until`). It changes no state and draws nothing from the seed. |
 | `src/sim/num.ts` | Big numbers: the one door to `break_infinity.js`. `D()` makes a Decimal, `revive()` reads one from a save, `isFiniteNum()`, `toNum()`, comparisons. |
 | `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one self-contained page, `dist/index.html` (`npm run build`). |
@@ -70,11 +71,12 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `theme.ts`, `still.ts`, `setdress.ts`, `shell.ts`, `grounds.ts` | the look (`docs/ART.md`): light, floors and room outlines; the cached still layer of each room; its furniture; the building and bare plots; lawn, trees and lamps |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |
 | `evals.ts` | the second building across the road (`NORTH`), the evals office's drawing (a kept set's cabinet has a lit lamp and a line to a desk, with a pulse while it is written), the grader who checks a fresh set and carries it over (`stepEvals`), walked along their route by the rules' carry clock (`s.carry`), so they reach the room's door as its leak clears |
+| `dots.ts` | the buy dots: `drawDots`, one call from `drawLab` after the names; `stepDots` asks `anyOffer()` for every room four times a second and holds a change for 0.6 s; `spot(id)` is the one place that says where a room's dot goes |
 | `graduation.ts` | graduated things on the map: `GPLOT` (a plot per graduation kind), the show, each kind's drawer, the Mazes sub-lab zoom |
 | `world.ts` | `drawOutside` (road, trees, solar, trucks, night), `hwCheck`, `stepVacuum`/`drawVacuum`, `nightness`; camera `cam`, `WORLD`, `zoomAt`, `clampCam`, `drawLab`; pointers `roomAt`/`tapAt` |
 | `bench.ts` | grading bench rounds: `newRound`, `renderBench`, `submit`, `drawBench` |
 | `events.ts` | random lab events: `EVENTS`, `maybeEvent`, `endEvent` |
-| `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `ROOMUPS`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
+| `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `upRow`; reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge`, `updTrack` |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
 | `report.ts` | `reportErr`: every catch around game code logs through it (once per message, `console.error`), so the browser checks fail |
 | `testrooms.ts` | test hook, imported first by `src/main.ts`: under `window.__test`, extra rooms (`window.__rooms`) and wall-screen drawers (`window.__screens`) join before the rules load |

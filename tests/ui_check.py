@@ -37,6 +37,8 @@
    state, during a graduation show, nor meet the toast or the lab's controls; their states move no box.
 14. The notes log (brief W1): readable, scrolls under a header that stays, the same after a reload; nothing moves when it
    opens, closes or a note arrives.
+15. Buy dots (owner, 22 Dec 2026): a dot in the same corner of every room whose sheet has a button that buys now, and of
+   no other; whole, clear of text and screens at any zoom; it moves nothing, and a tap on it opens the room.
 
 test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
@@ -2324,6 +2326,79 @@ async def traffic(browser, saves):
     return out
 
 
+DOTS = r"""() => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect(), cv = document.getElementById('lc');
+  __ctext.length = 0; __crec = true; __step(1, 1000/60); __crec = false; const d = __dots(), px = cv.getContext('2d');
+  return { on: d.on, z: c.s, cam: [c.x, c.y, c.s].map(v => +v.toFixed(3)), drawn: d.drawn.map(o => { const L = __lay[o.id], x = (o.x - c.x) * c.s, y = (o.y - c.y) * c.s, q = cv.getBoundingClientRect();
+    return { id: o.id, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
+      rgb: [...px.getImageData(Math.round((x + lab.left - q.left) * 2), Math.round((y + lab.top - q.top) * 2), 1, 1).data].slice(0, 3) }; }) }; }"""
+SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.contains('done') && /keep it/.test(b.textContent);  // a leaked set's way to the evals office buys nothing
+  for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);
+    if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn,#gBtn')].some(b => !b.disabled && !b.classList.contains('done') && !free(b))) out.push(v.id); closeSheet(); }
+  return out; }"""
+
+
+async def buy_dots(browser, saves):
+    """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
+    other. On screen it is whole, orange, about the same size at every zoom and clear of all map text and of the wall
+    screens; it comes and goes without moving the page or the camera, and a tap on it opens its room."""
+    out = []
+    for m in (12, 90, 200, 240):
+        p = await open_page(browser, None, saves[m], False)
+        await no_toast(p)
+        sells = await p.ev(SELLS)
+        for zoom in ('home', 'out', 'in'):
+            if zoom != 'home':
+                await p.ev("(z)=>{for(let i=0;i<(z==='out'?4:7);i++)document.getElementById(z==='out'?'zOut':'zIn').click()}", zoom)
+                await p.step(90)
+            d, at = await p.ev(DOTS), f'buy dots ({m} min, {zoom})'
+            if sorted(d['on']) != sorted(sells):
+                out.append(f'{at}: dots on {sorted(d["on"])}, but the sheets that sell are {sorted(sells)}')
+            if zoom != 'in' and len(d['drawn']) < min(3, len(sells)):
+                out.append(f'{at}: only {len(d["drawn"])} of {len(sells)} dots are drawn')
+            texts = [t for t in await p.ev("()=>__ctext") if t['c'] == 'lc' and POP_FONT not in t['font']]
+            for o in d['drawn']:
+                R, who = o['r'] + o['ring'], f'{at}: the dot of {o["id"]}'
+                if not 3.2 <= o['r'] <= 9:
+                    out.append(f'{who} is {o["r"]:.1f} px in radius')
+                if abs(o['right'] - 2.7 * d['z']) > .5 or not -7 <= o['down'] <= 8.5:
+                    out.append(f'{who} is not on its top right corner ({o["right"]:.1f} in, {o["down"]:.1f} down)')
+                if o['x'] + R < 0 or o['x'] - R > 390:
+                    continue
+                if not (o['rgb'][0] > 200 and 80 < o['rgb'][1] < 150 and o['rgb'][2] < 80):
+                    out.append(f'{who} is not drawn over the map: {o["rgb"]}')
+                box = [o['x'] - R, o['y'] - R, 2 * R, 2 * R]
+                near = lambda b: math.hypot(max(b[0] - o['x'], 0, o['x'] - b[0] - b[2]), max(b[1] - o['y'], 0, o['y'] - b[1] - b[3]))
+                for t in texts:
+                    b = [v / 2 for v in t['b']]
+                    if near([b[0], b[1], b[2] - b[0], b[3] - b[1]]) < R - .25:
+                        out.append(f'{who} is on the text "{t["t"][:24]}"')
+                if o['screen'] and near(o['screen']) < R - 1:
+                    out.append(f'{who} is on its wall screen')
+                out += clear_of(box, [v for v in await p.ev(OVERLAYS) if v[0] in ('HUD', 'zoom pill', 'bench button')], who)
+        # it comes and goes, and nothing else moves
+        await p.ev("()=>{for(let i=0;i<10;i++)document.getElementById('zOut').click()}")  # the player's camera, so no hint moves it
+        await p.step(120)
+        a, boxes = await p.ev(DOTS), await p.ev(BOXES)
+        await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(0);s.pause=60}")  # broke, and an audit holds the income
+        await p.step(75)
+        b = await p.ev(DOTS)
+        if not a['drawn'] or b['drawn']:
+            out.append(f'buy dots ({m} min): {len(a["drawn"])} dots, and {len(b["drawn"])} with no money')
+        if a['cam'] != b['cam']:
+            out.append(f'buy dots ({m} min): the camera moved as the dots went: {a["cam"]} -> {b["cam"]}')
+        out += [f'buy dots ({m} min): {x}' for x in diff(boxes, await p.ev(BOXES))]
+        # a tap on the dot is a tap on the room
+        o = [d for d in a['drawn'] if 20 < d['x'] < 370][-1]
+        await p.page.touchscreen.tap(o['x'], o['y'])
+        await p.step(4)
+        got = await p.ev("()=>__sheetOf()")
+        if not got or (got['id'] or f's{got["k"]}') != o['id']:
+            out.append(f'buy dots ({m} min): a tap on the dot of {o["id"]} opened {got}')
+        await p.ctx.close()
+    print('ui buy dots  ' + ('ok (12, 90, 200 and 240 min; home, out, in)' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 class _TaskOut:
     """Stands in for sys.stdout while the checks run at once: each check's lines go to its own buffer (the task's
     context), so run() prints them in the listed order, exactly as when the checks ran one after another."""
@@ -2375,7 +2450,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, buy_dots, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
                                                      grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
