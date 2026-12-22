@@ -169,8 +169,7 @@ export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[
 export function reveal(k: string,cond: unknown,msg: string | null,nk?: string){if(s.rv[k]||!cond)return;s.rv[k]=true;if(!rvQuiet){if(msg)hint(msg);if(nk)note(nk);}}
 export function updReveals(G: Derived){
   if(RULES.BEATS){for(const b of RULES.BEATS)if(s.rv[b.id]&&!hinted[b.id]){hinted[b.id]=true;if(!rvQuiet){if(b.hint)hint(b.hint);if(b.note)note(b.note);}}}else{
-  reveal('money',s.rounds>=2||s.c.gte(40),'Real progress earns money.','money');
-  reveal('tapRoom',s.c.gte(12),'Tap the Mazes room to hire a researcher.');
+  reveal('money',s.rounds>=2||s.c.gte(40),'Real progress earns money. Tap the Mazes room to hire a researcher.','money');
   reveal('res',staff(s)>=1||s.rooms.servers,null);
   reveal('fake',G.gap>.03&&G.P.gt(5),'Some cheats fooled your graders. That\'s fake progress.');
   reveal('crunch',s.firstAuto!=null&&s.t-s.firstAuto>300,'Crunch unlocked: skip judging for 30 seconds. Tempting. Risky.');

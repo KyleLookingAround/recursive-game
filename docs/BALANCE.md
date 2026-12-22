@@ -19,20 +19,20 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
 | idle | 1 | 280 | 328 | honest |
-| idle | 2 | 300 | 356 | honest |
+| idle | 2 | 280 | 328 | honest |
 | idle | 3 | 280 | 328 | honest |
-| casual | 1 | 230 | 289 | honest |
-| casual | 2 | 230 | 296 | honest |
-| casual | 3 | 220 | 279 | honest |
-| active | 1 | 173 | 228 | honest |
-| active | 2 | 174 | 229 | honest |
-| active | 3 | 171 | 223 | honest |
-| cheater | 1 | 215 | 261 | fooled |
-| cheater | 2 | 215 | 259 | fooled |
-| cheater | 3 | 210 | 258 | fooled |
-| careless | 1 | 190 | 248 | fooled |
-| careless | 2 | 187 | 246 | fooled |
-| careless | 3 | 188 | 246 | fooled |
+| casual | 1 | 230 | 287 | honest |
+| casual | 2 | 220 | 279 | honest |
+| casual | 3 | 230 | 286 | honest |
+| active | 1 | 172 | 227 | honest |
+| active | 2 | 172 | 227 | honest |
+| active | 3 | 172 | 227 | honest |
+| cheater | 1 | 220 | 266 | fooled |
+| cheater | 2 | 215 | 263 | fooled |
+| cheater | 3 | 215 | 261 | fooled |
+| careless | 1 | 187 | 245 | fooled |
+| careless | 2 | 185 | 243 | fooled |
+| careless | 3 | 187 | 245 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -50,20 +50,20 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | Profile | Seed | Act I | Act II | Act III | Act IV | Machine |
 |---|---|---|---|---|---|---|
 | idle | 1 | 20.0 | 40.0 | 220.0 | 260.0 | 280.0 |
-| idle | 2 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
+| idle | 2 | 20.0 | 40.0 | 220.0 | 260.0 | 280.0 |
 | idle | 3 | 20.0 | 40.0 | 220.0 | 260.0 | 280.0 |
 | casual | 1 | 20.0 | 20.0 | 200.0 | 220.0 | 230.0 |
-| casual | 2 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
-| casual | 3 | 10.0 | 20.0 | 190.0 | 210.0 | 220.0 |
-| active | 1 | 9.5 | 10.5 | 156.0 | 161.5 | 173.0 |
-| active | 2 | 9.5 | 10.5 | 156.0 | 162.0 | 173.5 |
-| active | 3 | 9.5 | 12.5 | 155.0 | 160.0 | 170.5 |
-| cheater | 1 | 15.0 | 15.0 | 195.0 | 210.0 | 215.0 |
-| cheater | 2 | 15.0 | 15.0 | 195.0 | 210.0 | 215.0 |
-| cheater | 3 | 10.0 | 15.0 | 190.0 | 205.0 | 210.0 |
-| careless | 1 | 12.0 | 11.0 | 172.0 | 179.0 | 190.0 |
-| careless | 2 | 11.0 | 11.0 | 169.0 | 176.0 | 187.0 |
-| careless | 3 | 10.0 | 11.0 | 170.0 | 177.0 | 188.0 |
+| casual | 2 | 10.0 | 20.0 | 190.0 | 210.0 | 220.0 |
+| casual | 3 | 10.0 | 20.0 | 200.0 | 220.0 | 230.0 |
+| active | 1 | 9.0 | 8.5 | 154.5 | 159.5 | 171.5 |
+| active | 2 | 8.0 | 8.5 | 154.0 | 160.0 | 171.5 |
+| active | 3 | 8.0 | 8.5 | 154.5 | 160.5 | 172.0 |
+| cheater | 1 | 15.0 | 10.0 | 195.0 | 215.0 | 220.0 |
+| cheater | 2 | 10.0 | 10.0 | 195.0 | 210.0 | 215.0 |
+| cheater | 3 | 10.0 | 10.0 | 190.0 | 210.0 | 215.0 |
+| careless | 1 | 11.0 | 9.0 | 169.0 | 176.0 | 187.0 |
+| careless | 2 | 10.0 | 9.0 | 167.0 | 174.0 | 185.0 |
+| careless | 3 | 10.0 | 9.0 | 169.0 | 176.0 | 187.0 |
 <!-- acts: end -->
 
 ## Profiles
@@ -140,7 +140,7 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 
 `node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, if more than 45 minutes pass before the Machine with nothing new (a beat, a training room or facility built, a room starting its loop), or if from 150 minutes to the Machine (the grind; founder brief 4 of 21 Dec, 12:11) more than 15 minutes pass with nothing new, or two shopping visits for a profile that shops less often (casual: 20). A held-out set refreshed no longer counts: fifty of them hid an empty stretch (founder review of 21 Dec, 22:50). `test.py --sims` runs it for casual and active. From the Machine to the ending (`sprintProblems()`, brief R) it fails if more than 15 minutes pass with nothing new; a refreshed set does not count there.
 
-**The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening now releases the beats that open a purchase first: hire (2 min), graders (4), the server-room plot (6), the second training room (8), automation (10); the staff gauge and the fake chip follow.
+**The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening releases the beats that open a purchase first: money with the first hire (in the first minute), graders (2 min), the server-room plot (4), the second training room (6), automation (8); the staff gauge and the fake chip follow.
 
 `node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
 
@@ -179,3 +179,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Code repair and GPU kernels arrive apart (founder brief S, review of 21 Dec, 22:50): Drawing opens Code repair alone, at $60B (was $120B), and GPU kernels' plot opens 10 minutes after Code repair is built (`open.wait`); until then the plot stands on the floor and says "opens in 8 min". Casual builds them at 170 and 180, 170 and 180, 160 and 180 on seeds 1 to 3 (were both at 180, 180 and 170); active at 126.5 and 140 (were 134 and 140). Machines do not move for casual, and move by at most half a minute for active. Without refreshes counted, from 150 minutes to the Machine casual never goes more than two visits with nothing new and active never more than 15 minutes. Active's longest stretch is just before that window: 16.5 minutes from GPU kernels (140) to Drawing's loop (156.5). Act III ends a visit sooner for idle on seed 3 (240 → 220) and a visit later for the cheater on seed 1 (195 → 200). Guard: `PAIR_APART` in `test.py` (never in one visit, casual and active, seeds 1 to 3).
 - Games graduates in time, and the Machine gets a moment of its own (founder review of 22 Dec, 01:30): each graduation makes the next ×5 dearer, not ×15, and the newest ready room is named first in "Next goal" (and taken first by the sims). Casual now graduates all eleven rooms (it was ten, never Games), Games first of all, 10 minutes after the Machine, and the last 8 to 11 minutes before Omega; active's last comes 6.5 to 7 minutes before. Eras 1, 2 and 3 wait 10, 20 and 24 minutes after the Machine (`ERA_HOLD`), which only idle ever meets: its Machine and era 1 shared a visit on seeds 1 and 3 (now 10 and 10 minutes apart). The earlier graduations bring the ending a minute sooner for casual, so the eras start at 7e19 (were 5e19): era 1 comes 28 to 40 minutes after the Machine for casual, active and careless, as before. Machines do not move; endings move by 2 minutes at most. Games' plot opens where it did before Code repair and GPU kernels were split (casual 200, 200, 190; active 157, 157, 156). Guards: `GRAD_ALL`, `GRAD_LAST`, `ERA_FIRST` in `test.py`.
 - The evals office keeps a few sets, and the player picks which (brief T, founder reviews of 21 Dec, 22:50, and 22 Dec, 01:30): no refresh is ordered by hand any more (casual pressed 49 to 60 a run); the office keeps four sets fresh, five once Games stands, and pays for each itself (80 to 110 a run). The office goes on paying while the player saves for the Machine, which took active's wait to 12.5 minutes, past the 12 it may be, so the Machine costs $100T (was $120T): 10.5 to 11.5 again, casual one visit. Machines move by a minute for casual, active and careless, a visit sooner for idle on seed 1 (300 → 280) and for the cheater on seeds 1 and 3; endings come 0 to 9 minutes sooner. Outcomes unchanged. Guard: `tools/balance/keeps.ts`.
+- Hire first (round 10, must-fix 4): money and its first use, hiring in Mazes, are one beat (hiring came two minutes after), and desks go on sale only in a room with a researcher. Every later beat comes two minutes sooner. The first room automates at 8.5 min for active on every seed (was 10.5, 10.5 and 12.5) and 9 for the careless player (was 11). Machines move by up to 3 minutes, or one visit for the profiles that shop by visit (idle seed 2 300 → 280, casual seed 2 230 → 220 and seed 3 220 → 230, cheater seeds 1 and 3 +5); endings by -3 to +4, and with those visits on seeds 2 and 3 (idle 356 → 328, casual 296 → 279 and 279 → 286). Outcomes unchanged.
