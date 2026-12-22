@@ -14,6 +14,7 @@ The plan for the second half of the game. Shaped by the founder with the coordin
 7. "we also really need to design it well and balance it and make sure all the systems interact well and synergise in fun and interesting ways and nothing is too samey within the game"
 8. "what could we do to show more of the skills on phone? or change the training?"
 9. "we could add new features, new parts to the campus to enable more ways to show the training"
+10. "could integrate the station more into the campus, have ai run the station and trains, busses maybe?"
 
 The sixth is the backbone. The seventh is the test every part has to pass: see "No two alike" and "What feeds what".
 
@@ -265,6 +266,27 @@ So before you push the dial you can glance at the hedge maze: any holes? It is t
 
 **Ground:** nothing goes on the lawn beside the Machine hall. The maze is just over the west path from the training block, about 7 by 7 tiles. The glasshouse is by the cooling plant, about 5 by 4. The goods yard is the strip between the factory and the railway.
 
+## The station
+
+The owner's tenth line. **Yes to the station, yes to the AI running it, no to a second bus.** It is scenery with a cause, and I say so plainly: today the trains change no number, and I wouldn't make one up for them.
+
+**What is there now:** a railway along the south edge. A freight train brings racks; a commuter train passes *without stopping* when a crowd starts work. A car park and one bus are on the north road.
+
+**First, a place people arrive at.** A platform, a small square, and a path up to the first house (the art director is keeping that ground free). The commuter train stops. When you hire someone, they get off it and walk in; the number still counts at once, as now. Freight stops at the goods yard once there is one.
+
+**Then, the first thing the lab hands over.** Trains need no hands, so this comes before any AI robot.
+
+- *Before:* a train comes when there is somebody to bring.
+- *After:* it runs to a timetable, whoever is on it. One stationmaster used to wave it off. Now they sit with a screen, then two, then five.
+
+That is "one person watches more" as a picture, before you are asked to touch it. It teaches the dial and doesn't test it: with nothing at stake there is nothing to dare.
+
+**Its one fault, and it isn't a card.** ON TIME with no train is the miscounted crates again: a board that says more than is there. The factory door keeps that one. The station gets its own: **the train is on time because it didn't stop.** The board says ON TIME, and three people are left on the platform, looking after it. The target was met and the point was missed. It happens only while you are pushing the dial well past safe, so it is a sign you can see from across the campus: *you are pushing hard.* Nobody is late in the numbers.
+
+**The bus.** The one on the north road stays as it is. A shuttle would hide the people walking, and they are the picture. When the lab takes over the trains it drives that bus too.
+
+**The whisper is free.** As people go, the morning train is emptier, and it is never late. No line says so.
+
 ## Through a robot's eyes: only in the hunt
 
 Tapping any robot to see its view is lovely, and free to use it would **empty the hunt**: tap them all, done. So it *becomes* the hunt, and mends the part I trusted least, a thumb following a dot.
@@ -379,8 +401,9 @@ Before Omega one desk is left in the grading office, and it is yours. The Machin
    - *Stop if* never pushing, or always pushing, comes within 3% of the best time and 1 point of the best honesty on every seed.
    - It also tries the greedy, careful and absent players, and says who wins at what.
    - *Stop if* three newcomers can't say, after one minute with the picture, what the two numbers mean.
-3. **One pool, one cap** (rules and sheets, M). *Done when:* the first hour's rows don't move; the Machine and the ending stay within the guard; eleven rooms' hire and desk rows are gone.
-4. **The line, the watchers and the dial** (rules, screen, drawing, L). Five stations, robots that carry and swap racks, experience as data, the fast frame. Crunch goes. *This is the heart. The founder plays it before it ships.*
+3. **One pool, one cap** (rules and sheets, M), and beside it **the station** (drawing, S to M), since the people you hire now have somewhere to arrive. *The station's done-when:* a hire is seen getting off and walking in; no train runs without a reason; no train or track enters a building; frame time holds.
+   - *For the pool:* *Done when:* the first hour's rows don't move; the Machine and the ending stay within the guard; eleven rooms' hire and desk rows are gone.
+4. **The line, the watchers and the dial** (rules, screen, drawing, L). Five stations, robots that carry and swap racks, experience as data, the fast frame. The lab takes over the trains, which shows the dial before you touch it. Crunch goes. *This is the heart. The founder plays it before it ships.*
 5. **The hunt** (M). First as a rough one on the carts of step 1, three looks for eight robots, with three newcomers. *Stop if* they call it "the cards again", or guess as well without the looks; then it becomes a card.
 6. **Robot hand and AI robots** (L). The room as signed off, then the model on the line, and Arithmetic's cheat at the factory door.
 7. **The Machine's projects** (L). Eras become orders. AI researchers, AI watchers, interpretability, the desks.
@@ -396,6 +419,8 @@ If step 2 stops the plan, steps 1 and 3 still stand. The line becomes something 
 - **All fourteen skills:** eight show, by what they leave behind, and three at a time. The rest would be a table.
 - **Campus cards for every room:** four are better than what they replace. Ten more would be ten skins.
 - **A free view through any robot:** it would empty the hunt.
+- **A shuttle bus:** it would hide the people walking.
+- **Any number for the trains:** it would be invented to excuse them.
 - **A place for every room:** three new grounds and the coffee cart. Eleven would be a theme park, and would eat the green.
 - **Robots wearing out:** it is upkeep, the refresh chore again. Bigger orders already do that work.
 - **Sharing researchers out by hand:** measured above. It is either nothing or one right answer.
@@ -411,6 +436,7 @@ What I hold from the last draft: freed people fill the lawn before it empties, a
 - **Weak graders over strong models:** OpenAI 2023, *Weak-to-strong generalization* (already in `GROWTH.md`).
 - **How many people one person can manage:** the "span of control" literature.
 - **What happens to attention when a machine is nearly always right:** research on automation complacency, in aviation for example.
+- **Trains that skip stops to keep to time:** a reported case, if one can be opened.
 - **How many robots or vehicles one remote operator covers today:** a dated figure, if a good one exists.
 - **Running out of text to read:** already in the notes (Epoch).
 - *Invented, and marked so:* safe and yours as numbers, the miscounted crates, the orders, the Machine's last question.
