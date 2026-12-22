@@ -17,7 +17,7 @@ def shelf(items, width):
         at[n] = (x, y); x += im.width + 1; h = max(h, im.height + 1)
     return at, y + h
 
-def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.8, .76, .7)):
+def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655)):
     """`gain`: furniture is set down darker and warmer than it was rendered, so that people and lit things stand out from it."""
     meta = json.load(open(os.path.join(src, 'meta.json'))); out = {'px': px * scale, 'at': {}}; total = 0; os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
     for sheet, folk in (('props', False), ('folk', True)):

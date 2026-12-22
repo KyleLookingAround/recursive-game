@@ -29,7 +29,7 @@ The new look (branch `look-3d`, `?study&near` in the page) is held to this. It r
 
 | What | Base | Second tone | Light tone |
 |---|---|---|---|
-| Grass | `#15251a` | `#1b2f20` | blades `#27412a` |
+| Grass | `#182a1d` | `#1f3524` | blades `#2c4a2f` |
 | Paths, paving | `#2a2623` | `#332e2a` | kerb `#1a1816` |
 | A building's plinth, its hallway | `#1b191c` | `#242127` | `#2a272e` |
 | Walls: cap, inner face (top to foot), outer face | `#4b4751` | `#2f2c33` to `#211f25` | outer `#19181c` |
