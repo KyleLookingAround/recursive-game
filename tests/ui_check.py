@@ -714,12 +714,12 @@ async def early_return(browser, saves):
     """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
     welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
     out = []
-    p = await open_page(browser, None, saves[6], False)
+    p = await open_page(browser, None, saves[12], False)
     base = await p.ev(BOXES)
     await p.ctx.close()
-    p = await open_page(browser, None, saves[6], False, away=3 * 3600)
+    p = await open_page(browser, None, saves[12], False, away=3 * 3600)
     if await p.ev("()=>__g().s.st.some(x=>x.auto>0)"):
-        out.append('early return: the 6 minute save already automates, so it no longer tests an early return')
+        out.append('early return: the 12 minute save already automates, so it no longer tests an early return')
     got = await p.ev("""()=>{const t=document.getElementById('toast'),b=document.getElementById('bankBtn');
       return {toast:t.classList.contains('show')?t.textContent:'',chip:b&&getComputedStyle(b).visibility==='visible'?b.textContent:''}}""")
     if '3h' not in got['toast'] or 'banked' not in got['toast']:
@@ -1768,6 +1768,51 @@ async def grad_event(browser, saves):
     return out
 
 
+async def event_price(browser, saves):
+    """Round 10, must-fix 3: "Patch it · $1.27M", lit, with $181K in hand; pressing it closed the card, and neither the patch
+    nor the fake progress of ignoring it landed. A choice short of money says "needs $…" and can't be pressed; pressing it
+    anyway keeps the card; it lights up if the money comes, at the price it showed; and left alone, the cost of ignoring lands."""
+    out = []
+    p = await open_page(browser, None, saves[50], False)
+    set_c = "(v)=>{const s=__g().s;s.c=new s.c.constructor(v)}"
+    look = "()=>{const f=i=>{const b=document.getElementById(i);return b&&[b.innerText.replace(/\\s+/g,' '),b.disabled,...Object.values(b.getBoundingClientRect().toJSON()).slice(0,4).map(Math.round)]};return {a:f('evA'),b:f('evB'),up:document.getElementById('evc').classList.contains('show')}}"
+    fake = "()=>{const s=__g().s;return [s.stats.hacksPassed,s.st.reduce((a,x)=>a+x.P.sub(x.T).toNumber(),0)]}"
+    async def card(money):
+        await p.ev(set_c, money)
+        if not await p.ev("()=>__event('shortcut')"): out.append('event: the shortcut card would not open')
+        await p.step(16); await p.ev(set_c, money); await p.step(16)
+        return await p.ev(look)
+    a = await card(10)
+    if not a['a'][1] or not re.match(r'Patch it needs \$[\d.]+[A-Za-z]*$', a['a'][0]): out.append(f"event: with $10 in hand the paid choice reads {a['a'][:2]}")
+    if a['b'][1]: out.append(f"event: the free choice cannot be pressed ({a['b'][:2]})")
+    out += ['event card: ' + m for m in await p.ev(CLIP, ['#evc'])]
+    x, y, w, h = a['a'][2:]
+    await p.page.touchscreen.tap(x + w / 2, y + h / 2); await asyncio.sleep(.4); await p.step(6)  # the finger is up (a pressed button is drawn smaller)
+    if not (await p.ev(look))['up']: out.append('event: pressing a choice the lab cannot pay for closed the card')
+    await p.ev(set_c, 1e9); await p.step(16); b = await p.ev(look)
+    if not b['up'] or b['a'][1] or 'needs' in b['a'][0]: out.append(f"event: the money came and the paid choice reads {b['a'][:2]}")
+    if b['a'][2:] != a['a'][2:] or b['b'][2:] != a['b'][2:]: out.append(f"event: the buttons moved when the money came ({a} -> {b})")
+    if b['up']:
+        c0 = await p.ev("()=>{const c=__g().s.c.toNumber();document.getElementById('evA').click();return [c,c-__g().s.c.toNumber(),!document.getElementById('evc').classList.contains('show')]}")
+        shown = b['a'][0].split('$')[1]; took = await p.ev("(v)=>fmt(v)", c0[1])
+        if took != shown or not c0[2]: out.append(f'event: the button said ${shown} and took ${took} (card closed: {c0[2]})')
+    await p.step(120); await card(10); f0 = await p.ev(fake); await p.ev("()=>document.getElementById('evA').click()")
+    for _ in range(35): await p.ev(set_c, 10); await p.step(60)
+    f1, left = await p.ev(fake), await p.ev(look)
+    if left['up']: out.append('event: the card never timed out')
+    if f1[0] <= f0[0] or f1[1] <= f0[1]: out.append(f'event: left unanswered with no money for the patch, the fake progress never landed ({f0} -> {f1})')
+    # every card's buttons hold their words, whichever is short
+    for eid in await p.ev("()=>__events()"):
+        for money in (10, 1e12):
+            await p.step(60); await p.ev(set_c, money)
+            if not await p.ev("(e)=>__event(e,true)", eid): out.append(f'event: {eid} would not open'); continue
+            await p.step(16); out += [f'event {eid}: {m}' for m in await p.ev(CLIP, ['#evc'])]
+            await p.ev("()=>document.querySelector('#evc button:not(:disabled)').click()")
+    await p.ctx.close()
+    print('ui event     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def evals_office(browser, saves):
     """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
     it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a change to the sets
@@ -2386,7 +2431,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, evals_office, why_disabled, opening_words, gauge_taps, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

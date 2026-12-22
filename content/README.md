@@ -208,7 +208,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 
 | Effect | Fields | Does |
 |---|---|---|
-| `spend` | `incomeSec`, `orToast` | pay N seconds of current income; if the lab can't, show `orToast` and skip the rest of the choice |
+| `spend` | `incomeSec` | pay N seconds of current income. The button shows the price, fixed when the card opens; short of money it reads "needs $…" and can't be pressed |
 | `gain` | `incomeSec` | gain N seconds of current income |
 | `audit` | `voluntary` | run an audit now (voluntary audits cost a pause, no reputation) |
 | `auditRisk` | `add` | add to the chance of an audit at the next check |

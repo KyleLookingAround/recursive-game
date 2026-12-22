@@ -140,7 +140,7 @@ const milestonesFile = obj<MilestonesFile>({
 
 const effRoom = req(either(lit('event'), room));
 const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
-  spend: { incomeSec: req(num), orToast: opt(str) }, gain: { incomeSec: req(num) }, audit: { voluntary: opt(bool) },
+  spend: { incomeSec: req(num) }, gain: { incomeSec: req(num) }, audit: { voluntary: opt(bool) },
   auditRisk: { add: req(num) }, pause: { sec: req(num) },
   inspection: { honestPays: req(obj<{ incomeSec: number }>({ incomeSec: req(num) })), fakeCost: req(lit('audit')) },
   graders: { perRoom: req(num) },

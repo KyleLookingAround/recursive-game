@@ -4,7 +4,7 @@ import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
-import { endEvent, evCur, maybeEvent } from './events.ts';
+import { endEvent, evCur, maybeEvent, updEvent } from './events.ts';
 import { gradBusy } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
 import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
@@ -70,7 +70,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   try{built(s).forEach(x=>stepMon(x.k,dt));dispatch(dt,derive(s));stepPeople(dt);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height Crunch's row took (brief J)
   const G=derive(s);lastG=G;try{drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
-  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();}saveA+=dt;if(saveA>5){saveA=0;save();}
+  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});
 addEventListener('pagehide',()=>save());

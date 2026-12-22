@@ -214,7 +214,7 @@ export type EffectRoom = 'event' | RoomId;
 export type BuffStat = 'compute' | 'pressure' | 'judging' | 'humanJudging' | 'humanAccuracy' | 'mainsWater' | 'cooling';
 
 export type Effect =
-  | { do: 'spend'; incomeSec: number; orToast?: string }
+  | { do: 'spend'; incomeSec: number }
   | { do: 'gain'; incomeSec: number }
   | { do: 'audit'; voluntary?: boolean }
   | { do: 'auditRisk'; add: number }
