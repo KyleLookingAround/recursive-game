@@ -831,3 +831,13 @@ its pan still reach it. Shots: `docs/playtests/img/brief4-*.png`.
 - **What a hint names** (`ADVICE`, `advise()` in `src/sim/logic.ts`): it tries each purchase on a copy of the state, sizes it to a tenth of the money (no more than ends the shortage or starts another), and names one only if that moves the hint's gauge by a point (or by a twentieth of where it stands). Every shortage uses it, and has a `gauge`, so `nextHint()` spaces them all like judging (`HINT_WAIT`).
 - **The leak on the record** is drawn by `leakRows()` (`panels.ts`) on both Stats and the record chip's sheet, so the words stay the same.
 - **Possessives of names** go through `poss()` (`src/sim/logic.ts`).
+
+### Chips in slots (founder's play review, 21 Dec 2026, brief J)
+
+- Crunch and the bank chip live in `#ctl`, a 26 px row between the track and the lab, reserved from the first frame
+  (Crunch left, the bank right). The lab's map window starts below it, so `measureFree` (`world.ts`) no longer counts
+  them and the camera, labels and toasts keep only to the note line at the top. Each chip's tap area is 44 px, more
+  above than below. To keep the lab tall the HUD's rows are 4 px apart, the track is 26 px, the page's top margin 6 px, and the zoom pill rides
+  8 px above the open bench (`setBenchCover` in `main.ts`). `chip_slots` in `tests/ui_check.py` fails if a chip
+  overlaps a room, a plot, a graduated building, the road or the evals building at any camera, Fit page or bench state
+  on the fresh, 12, 90, 190 and 240 minute saves, or if a chip's state moves a box. Shots: `docs/playtests/img/briefJ-*.png`.
