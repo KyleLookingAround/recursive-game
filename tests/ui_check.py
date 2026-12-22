@@ -1426,7 +1426,7 @@ async def grad_map(browser, saves):
     p = await open_page(browser, None, saves[240], False)
     # era 1 is behind the lab from the start: each __gradReady raises a room to 1e19, and between them they would cross into it
     # mid-check (its name beside the brand is longer), which is the era's doing, not a graduation's
-    await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(20)
+    await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
     if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
     for k in range(len(plots)):
