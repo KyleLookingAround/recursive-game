@@ -63,6 +63,13 @@ test('in a round a passed cheat pays nothing, fakes nothing and goes on the reco
   L.gradeRound(s, three(0, true));
   near(claimed(s), P, 0, 'fake progress'); near(real(s), T, 0, 'real progress'); near(s.c.toNumber(), c, 0, 'money'); assert.strictEqual(boostOf(s), 1); assert.strictEqual(s.stats.hacksPassed, h + 3);
 });
+test('a round is never three cards from one room while another has work waiting', () => {
+  const mixed = (s: State, i: number) => { const q = copy(s); q.rng = (i * 2654435761) >>> 0; q.roundT = 0; const ks = benchRound(q, 1).map(x => x.k); assert.strictEqual(ks.length, ROUND.cards); return ks; };
+  for (const min of [30, 100, 210]) { const s = at(min), n = L.built(s).length, first = Array<number>(L.NS).fill(0); assert.ok(n >= 3, 'the lab this is about');
+    for (let i = 0; i < 400; i++) { const ks = mixed(s, i); assert.ok(new Set(ks).size > 1, `${min} min, draw ${i}: ${ks.join(',')}`); first[ks[0]!]!++; }
+    if (min <= 100) assert.ok(L.built(s).every(x => first[x.k]! > 0), 'every room still sends work'); } // (later, a new room's first cards come up far more often: CARDS.weight)
+  const one = at(30); one.st.forEach((x, k) => x.built = k === 0); assert.deepStrictEqual(mixed(one, 1), [0, 0, 0], 'a lab with one room still gets its round');
+});
 test('grading on beats stopping at minute 4: sooner, and no less honest than a point (casual, seeds 1 to 3)', () => {
   for (const seed of [1, 2, 3]) { const on = ends('casual', seed), P = PROFILES.casual!, bench = P.bench; let off: State; try { P.bench = 0; off = run('casual', 12, { seed }); } finally { P.bench = bench; }
     assert.ok(on.endedAt! < off.endedAt! - 60, `seed ${seed}: ${(on.endedAt! / 60).toFixed(0)} min grading, ${(off.endedAt! / 60).toFixed(0)} min not`);

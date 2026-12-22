@@ -106,7 +106,7 @@ function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: 
   if (b.policy === 'acc' || intro) return S.benchRound(s, intro ? 0.8 : b.acc);
   const on = roundsOn(s); if (on && !roundReady(s)) return; // between rounds the cards are practice, off the record
   const bs = L.built(s), nb = bs.length, n = on || s.machine ? ROUND.cards : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [], G = L.derive(s);
-  for (let i = 0; i < n; i++) { const x = { k: benchRoom(s, bs.map(y => y.k), L.rand(s)) }, hack = L.rand(s) < cheatShare(s, G, x.k);
+  for (let i = 0; i < n; i++) { const x = { k: benchRoom(s, bs.map(y => y.k), L.rand(s), on ? items.map(q => q.k) : []) }, hack = L.rand(s) < cheatShare(s, G, x.k);
     if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
       if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model, catch: false }); // confirm everything
       else items.push({ k: x.k, ok: true, hack, hackAccepted: false, catch: model !== hack }); }

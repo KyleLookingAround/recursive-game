@@ -8,6 +8,7 @@
 // The cards show the lab (the audit, docs/ideas/AUDIT.md, change 1): how many of a room's cards cheat follows the room's own
 // pressure (cheatShare()): messy data and weak or missing checks mean more, sorting the data and judging better fewer.
 import { roomAct } from '../data/rooms.ts';
+import { ROUND } from './rounds.ts';
 import type { Derived, State } from './logic.ts';
 
 /** The share of cards that cheat while a player learns: the first minutes (CHEATS.learn) and, at least, a late room's first cards. */
@@ -87,8 +88,10 @@ export const seenLooping = (s: State, k: number) => s.seenLoop?.[k] || 0;
  *  in its first CARDS.loop once it improves itself, else 1. */
 export const benchWeight = (s: State, k: number) => bySeen(k) && (seenIn(s, k) < CARDS.fresh || ((s.st[k]?.auto ?? 0) >= 3 && seenLooping(s, k) < CARDS.loop)) ? CARDS.weight : 1;
 /** The room a bench card comes from, out of rooms ks, for one random number r in [0, 1). With every weight 1 it is
- *  ks[floor(r * ks.length)], the even draw the bench always made. */
-export function benchRoom(s: State, ks: number[], r: number): number {
+ *  ks[floor(r * ks.length)], the even draw the bench always made. `had`: the rooms of the round's cards so far. A round's
+ *  last card never comes from the one room all the others came from while another room has work waiting. */
+export function benchRoom(s: State, ks: number[], r: number, had: number[] = []): number {
+  if (had.length === ROUND.cards - 1 && had.every(k => k === had[0]) && ks.some(k => k !== had[0])) ks = ks.filter(k => k !== had[0]);
   const w = ks.map(k => benchWeight(s, k)), x = r * w.reduce((a, b) => a + b, 0); let acc = 0;
   for (let i = 0; i < ks.length; i++) { acc += w[i]!; if (x < acc) return ks[i]!; }
   return ks[ks.length - 1]!;

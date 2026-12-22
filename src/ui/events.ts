@@ -19,7 +19,10 @@ export let evNext=EVENT_TIMING.firstAfter,evCur: { e: LabEventDef & { def: numbe
 /** The room the current event is about. */
 export let evK: number | null=null;
 const fill=(t: string)=>t.replace('{room}',evK!=null?TK[evK].name.toLowerCase():'').replace('{cheat}',evK!=null?TK[evK].cheat:'').replace('{line}',REGULATOR.lineText);
-export function maybeEvent(dt: number){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0)return;const G=derive(s),o=EVENTS.filter(e=>triggered(e.when,s,G)&&(!e.room||roomsFor(e).length>0));if(!o.length){evNext=EVENT_TIMING.retryAfter;return;}
+/** Whether the lab is about to ask for a decision, or is asking: the bench deals no round meanwhile (bench.ts). */
+export const eventSoon=()=>!!evCur||(!!s.rv.events&&evNext<=0);
+/** Count down to the next card, and open it when its turn comes; while `wait` (a round is being played) it stays due. */
+export function maybeEvent(dt: number,wait=false){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0||wait)return;const G=derive(s),o=EVENTS.filter(e=>triggered(e.when,s,G)&&(!e.room||roomsFor(e).length>0));if(!o.length){evNext=EVENT_TIMING.retryAfter;return;}
   const e=pick(o);evK=e.room?pick(roomsFor(e)).k:null;evCur={e:Object.assign({def:e.default},e),t:EVENT_TIMING.decideWithin,pay:e.choices.map(cost)};
   const btn=(i: number)=>e.choices[i]?'<button class="bb'+(i?'':' go')+'" id="'+EV_BTN[i]+'">'+e.choices[i].label+(evCur!.pay[i]?'<small></small>':'')+'</button>':'';
   $('evc').innerHTML='<div class="k">'+e.label+'</div><h4>'+fill(e.title)+'</h4><p>'+fill(e.body)+'</p><div class="bbtns">'+btn(0)+btn(1)+'</div><div class="tb"><i id="evT"></i></div>';

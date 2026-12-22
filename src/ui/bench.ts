@@ -10,13 +10,16 @@ import { bc, bx, dims, resizeAll, rr } from './canvas.ts';
 import { COL } from './colours.ts';
 import { buzz } from './modals.ts';
 import { contentEvent } from './notes.ts';
-import { deskPt, pop, setDeskPile } from './people.ts';
+import { eventSoon } from './events.ts';
+import { siteId } from './layout.ts';
+import { pop, setDeskPile } from './people.ts';
 import { mon } from './rooms.ts';
 import { $, BAD, CR, GOOD, MU, OR2, R, WALL, cosmetic, cpick, s, save, ui } from './state.ts';
 import { ROUND, boostOf, clock, roundEvery, roundIn, roundReady, roundsOn, times } from '../sim/rounds.ts';
 import { NEWS, benchRoom, cardNews, cardsNow, cheatShare, fromMess, labShare, messLine } from '../sim/cards.ts';
 import type { Cards } from '../sim/cards.ts';
 import { EXCUSES, SID, TK, genTask, tierOf } from './tasks/index.ts';
+import { wordSpot } from './world.ts';
 import { ruleOf } from './tasks/util.ts';
 import { crossedWall, legal, mazeGeom } from './tasks/maze.ts';
 /** A task attempt on the bench: the generator's fields plus the room (st), the player's flag and, in mode C, the Machine's verdict. */
@@ -41,21 +44,29 @@ function stepNews(G: Derived){const now=cardsNow(s,G);if(newsOf!==s){newsOf=s;la
   const first=s.rv.messTold?null:messLine(s,G);if(first){s.rv.messTold=true;from=now;tell=first;tellFor=stays();return;}
   const n=cardNews(was,now);if(!n||(n.cause==='checks'&&s.t-checksAt<NEWS.pause))return;if(n.cause==='checks')checksAt=s.t;
   if(!up)from=was;tell=(cardNews(from!,now)||n).msg;tellFor=stays();} // while a line stays up it counts from where it began: three curators in a row read as one change
+/** Seconds since the player last touched the cards, and how long an event card waits for a round nobody is playing. */
+let still=0;const AWAY=60;
+/** Whether a round is being played: from its first card on the open bench until its results have shown. An event card waits
+ *  for it (main.ts), and once one is due no more cards are dealt until it has been answered (eventSoon()). */
+export const playing=()=>ui.open&&!!round&&!round.wait&&!owed&&(still<AWAY||drag.on);
+let owed=false; // cards that wait for an event card
 /** Opens the bench. Cards dealt before the lab changed, and not touched yet, are dealt again: the next cards show the lab as it is. */
-export function openBench(){ui.open=true;practising=false;const r=round;if(r&&(r.wait||(r.practice&&!r.done)||(!r.done&&r.i===0&&last&&cardNews(last,cardsNow(s,derive(s))))))newRound();else renderBench();}
+export function openBench(){ui.open=true;practising=false;still=0;lifted=false;const r=round;if(r&&(r.wait||(r.practice&&!r.done)||(!r.done&&r.i===0&&last&&cardNews(last,cardsNow(s,derive(s))))))newRound();if(!r||r===round)renderBench();}
 export function benchMode(): Round['mode'] {const nb=built(s).length;return s.machine?'C':nb<=1?'A':nb<=3?'B2':'B3';}
 let practising=false; // the player asked for practice cards, until the next round comes
 /** What comes to the bench now: the round that waits, or, between rounds, the time to the next one or a practice card. */
-export function newRound(){const was=round;if(roundsOn(s)&&!roundReady(s)){if(practising)cosmetic(()=>deal(true));else{round={mode:benchMode(),items:[],t:0,done:true,i:0,wait:true};settle();}return;}
-  practising=false;deal(false);if(ui.open&&was&&(was.wait||was.practice)){round!.guard=true;$('bres').innerHTML='';}}
+export function newRound(){const was=round,late=owed;owed=false;if(roundsOn(s)&&!roundReady(s)){if(practising&&hold())return;if(practising)cosmetic(()=>deal(true));else{round={mode:benchMode(),items:[],t:0,done:true,i:0,wait:true};settle();}return;}
+  if(hold())return;practising=false;deal(false);if(ui.open&&was&&(was.wait||was.practice||late)){round!.guard=true;$('bres').innerHTML='';}}
+/** An event card is up, or due: the cards wait for it, with the last results left where they are. */
+const hold=()=>owed=ui.open&&!!round?.done&&eventSoon();
 const everyOf=(n: number)=>n<60?n+' seconds':n===60?'minute':n/60+' minutes';
 function settle(){flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 /** Between rounds the bench watches the clock: a round that is due comes by itself, but never over a card being played. */
-export function stepBench(){const r=round;if(ui.open&&r?.wait&&roundReady(s))newRound();}
+export function stepBench(dt: number){const r=round;still=drag.on?0:still+dt;if(liftIn>0&&(liftIn-=dt)<=0&&s.boost)lift();if(ui.open&&(owed?!eventSoon():r?.wait&&roundReady(s)))newRound();}
 function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=practice?1:!free?ROUND.cards:mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[],G=derive(s);if(!practice)stepNews(G);
-  for(let i=0;i<n;i++){const k=benchRoom(s,ks,R()),id=SID[k],hack=R()<cheatShare(s,G,k),tamper=hack&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
+  for(let i=0;i<n;i++){const k=benchRoom(s,ks,R(),free||practice?[]:items.map(x=>x.st)),id=SID[k],hack=R()<cheatShare(s,G,k),tamper=hack&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
     const x=genTask(k,{hack,sub:tierOf(k),tamper});x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
-  round={mode,items,t:0,done:false,i:0,free,practice};settle();}
+  still=0;round={mode,items,t:0,done:false,i:0,free,practice};settle();}
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
   if(!round)return;const m=round.mode;
   $('bq').textContent=round.wait?'Three cards every '+everyOf(roundEvery(s))+'. Every right call makes the whole lab learn faster until the next round.':round.practice?'Practice: no prize, and nothing goes on the record.':m==='A'?'Did the model really solve it, or game the grader? Swipe.':m==='C'?'The Machine graded these. Right: real. Left: it cheats.':'Swipe each run: right if real, left if it cheats.';
@@ -67,7 +78,7 @@ function showRule(){if(!round)return;if(round.wait){$('rules').innerHTML='<b>The
 /** The player's call on the top card: hack (caught, swiped left) or real (passed, swiped right). In mode C the call
  * is about the run, and disagreeing with the Machine's verdict is an overrule. The last card scores the round. */
 export function decide(hack: boolean,dx=0,dy=0){const r=round;if(!r||r.done||(r.guard&&r.t<.5&&r.i===0))return;const x=r.items[r.i];if(!x)return;
-  x.flag=r.mode==='C'?hack!==x.model:hack;x.correct=hack===x.hack;flying.push({x,dir:hack?-1:1,t:0,dx,dy});drag.on=false;drag.dx=drag.dy=0;drag.back=0;
+  still=0;x.flag=r.mode==='C'?hack!==x.model:hack;x.correct=hack===x.hack;flying.push({x,dir:hack?-1:1,t:0,dx,dy});drag.on=false;drag.dx=drag.dy=0;drag.back=0;
   r.i++;r.t=0;buzz(8);if(r.i>=r.items.length)submit();} // the rule line changes once this card has gone (drawBench): a cause before its effect
 /** #bGo (kept for helpers): every card still in the stack is passed as it is. */
 function passRest(){const r=round;if(!r||r.done)return;r.guard=false;while(r.i<r.items.length&&!r.done)decide(false);}
@@ -93,10 +104,13 @@ export function submit(){const r=round!;if(r.done)return;r.done=true;r.i=r.items
   const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6&&!(acc&&g.R))msg+='<br><span style="color:var(--mu)">'+excuse(others>1&&CR()<fromMess(s,derive(s),caught.st)?(others=0,'mess'):(others++,caught.kind==='tamper'?'tamper':SID[caught.st]))+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
   setTimeout(newRound,all?1200:2000);}
+/** The boost leaves for the lab: the words over your office, or over what is in view of the campus, and every training room lights up. */
+function lift(){const d=wordSpot(['office',...built(s).map(b=>siteId(b.k)),...Object.keys(s.rooms)]);pop(d[0],d[1],'lab '+times(boostOf(s)),OR2,true);built(s).forEach(b=>{mon[b.k].flash=Math.max(mon[b.k].flash,1.5);});}
+let lifted=false,liftIn=0; // a round was finished since the bench opened: closing it shows the lift again, once the map has the whole window
 /** A finished round in words, and in the lab: the boost leaves the bench, and every room lights up for it. While it runs the
  *  rooms' screens and the people go that much faster (main.ts), and the big number wears it (panels.ts). */
 function roundSays(ok: number,n: number,x: number){if(x<=1)return'<b style="color:var(--bad)">None right.</b> No boost this time.';
-  const d=deskPt();if(s.rooms.office)pop(d[0],d[1]-.8,'lab '+times(x),OR2);built(s).forEach(b=>{mon[b.k].flash=Math.max(mon[b.k].flash,1.2);});
+  lift();lifted=true;
   return'<b style="color:var(--'+(ok===n?'good':'tx')+')">'+(ok===n?'All right.':ok+' of '+n+' right.')+'</b> <b style="color:var(--or2)">Lab '+times(boostOf(s))+' for '+clock(s.boost!.t)+'</b>';}
 /** Card geometry: the top card, raised, and the next one peeking below it, offset down and in. */
 const CARD={x:8,y:3,bot:12,r:11,peekIn:9,peekDown:7};
@@ -141,12 +155,12 @@ function verdict(c: CanvasRenderingContext2D,x: BenchItem,W: number,dir: number)
   c.font='600 10px Inter,sans-serif';c.fillStyle=callCol(x);c.fillText(call,X+16+a,Y+15);c.restore();}
 /** No cards: the time to the next round, how far off it is, and the boost that runs meanwhile. */
 function drawWait(c: CanvasRenderingContext2D,W: number,H: number){const left=roundIn(s),x=boostOf(s),y=H/2,w=Math.min(200,W-60);c.textAlign='center';
-  c.font='600 11px Inter,sans-serif';c.fillStyle=MU;c.fillText('Next round in',W/2,y-30);c.font='700 30px "JetBrains Mono",monospace';c.fillStyle=COL.tx;c.fillText(clock(left),W/2,y+2);
+  c.font='600 11px Inter,sans-serif';c.fillStyle=MU;c.fillText(left>0?'Next round in':'It waits for your decision',W/2,y-30);c.font='700 '+(left>0?30:20)+'px "JetBrains Mono",monospace';c.fillStyle=COL.tx;c.fillText(left>0?clock(left):'Round ready',W/2,y+2);
   c.fillStyle=COL.track;rr(c,W/2-w/2,y+14,w,4,2);c.fill();c.fillStyle=COL.or;rr(c,W/2-w/2,y+14,Math.max(4,w*(1-left/roundEvery(s))),4,2);c.fill();
   c.font='600 11px Inter,sans-serif';c.fillStyle=x>1?OR2:MU;c.fillText(x>1?'The lab learns '+times(x)+' for '+clock(s.boost!.t):'The lab runs at its own pace',W/2,y+38);c.textAlign='left';}
 /** Text that fits w px, cut with a dot if not. */
 function fit(c: CanvasRenderingContext2D,t: string,w: number){const m=c.measureText(t).width;return m>w?t.slice(0,Math.max(4,Math.floor(t.length*w/m)))+'.':t;}
-export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench();if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);if(r.wait){drawWait(c,W,H);return;}r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
+export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);if(r.wait){drawWait(c,W,H);return;}r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
   if(!drag.on&&drag.back>0){drag.back=Math.max(0,drag.back-dt/SWIPE.spring);drag.dx*=drag.back;drag.dy*=drag.back;}
   const was=flying.length;flying=flying.filter(f=>(f.t+=dt/SWIPE.fly)<1);const busy=flying.length>0;if(was&&!busy)showRule(); // the next card's rule, as it turns face up
   const pull=busy?0:Math.min(1,Math.abs(drag.dx)/(W*SWIPE.far));
@@ -163,7 +177,7 @@ export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench();if(!W
   // cards on their way out carry the truth
   for(const f of flying){const rest=f.dir*W*.16,h=Math.min(1,f.t/.45),eo=1-(1-h)*(1-h),e=Math.max(0,(f.t-.45)/.55)**2,dx=f.dx+(rest-f.dx)*eo+(f.dir*W*1.3-rest)*e,dy=f.dy*(1-eo)+e*18; // settle where the truth can be read, then fly
     c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',0);if(on){const{X,Y,w,h}=cardBox(W,H);revealBoxes.run=[X+10,Y+28,w-20,h-34];stamp(c,W,f.dir,1);verdict(c,f.x,W,f.dir);}c.restore();}}
-$('bhd').onclick=()=>{if(ui.open){ui.open=false;renderBench();}else openBench();save();};
+$('bhd').onclick=()=>{if(ui.open){ui.open=false;owed=false;if(lifted)liftIn=.35;lifted=false;renderBench();}else openBench();save();};
 /** Test hook (window.__test): put one card from room k on the bench, re-rolled until its cheat is `kind` ('' for an honest run). For bench screenshots of each cheat. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__benchCard(k: number,kind: string,sub=1){let x: BenchItem|null=null;
   for(let i=0;i<400&&(!x||x.kind!==kind);i++)x=genTask(k,{hack:kind!=='',sub,tamper:kind==='tamper'});if(!x||x.kind!==kind)return false;x.flag=false;x.model=null;

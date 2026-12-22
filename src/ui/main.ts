@@ -2,7 +2,7 @@
 import { SUF, advance, built, derive, ending, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
-import { drawBench, newRound, openBench, renderBench, round } from './bench.ts';
+import { drawBench, newRound, openBench, playing, renderBench, round } from './bench.ts';
 import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent, updEvent } from './events.ts';
 import { gradBusy } from './graduation.ts';
@@ -67,7 +67,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
   if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!endingUp()&&!toastLow())maybeEvent(dt); // an event card waits for a graduation show
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()); // an event card waits for a graduation show, and for the round on the bench
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepEvals();}catch(err){reportErr(err);} // a fresh held-out set crosses the road (evals.ts)
   try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);}catch(err){reportErr(err);}

@@ -299,6 +299,11 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   if(sh){t.style.top='auto';t.style.bottom=(innerHeight-sh+8)+'px';}
   else if(low){t.style.top=(lab.top+free.top+8)+'px';t.style.bottom='auto';}else{t.style.top='auto';t.style.bottom=(innerHeight-(lab.top+bot)+2)+'px';}}
 /** A toast shows at the bottom of the window, where an event card would come up under it: the card waits until it has gone. */
+/** Where words for the whole lab can be read now (tiles): over the first of these rooms with its middle in the open window,
+ *  clear of the toast and the overlays; with none in view, the middle of what is open. */
+export function wordSpot(ids: string[]): [number, number]{const L=$('lab').getBoundingClientRect(),q=toastEl.classList.contains('show')?toastEl.getBoundingClientRect():null,top=free.top+16,bot=free.bottom-8,t0=q?q.top-L.top-6:0,t1=q?q.bottom-L.top+18:0;
+  for(const id of ids){if(!shownNow.has(id))continue;const r=LAY[id],x=((r.x+r.w/2)*TS-cam.x)*cam.s,y=((r.y+r.h/2)*TS-cam.y)*cam.s;if(x>30&&x<view.w-30&&y>top&&y<bot&&!(q&&y>t0&&y<t1))return[r.x+r.w/2,r.y+r.h/2];}
+  const y=q&&t1<bot?(Math.max(top,t1)+bot)/2:(top+bot)/2;return[(cam.x+view.w/2/cam.s)/TS,(cam.y+y/cam.s)/TS];}
 export function toastLow(){return slot==='low'&&toastEl.classList.contains('show');}
 /* The edge badge (Round 7 finding 1): a plot the player can afford that is off the screen shows a small arrow in the
    map bar beside the zoom pill, pointing toward it; a tap brings it into view (a look from the auto camera, a pan from

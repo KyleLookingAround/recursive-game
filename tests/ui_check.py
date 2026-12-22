@@ -1491,6 +1491,89 @@ async def bench_rounds(browser, saves):
     return out
 
 
+async def round_campus(browser, saves):
+    """The bench's rounds on the campus: with the rooms in several buildings a finished round is still seen in the lab (its
+    words whole in the open window, clear of the toast, at a size to read, and again as the bench closes), opening or
+    closing the bench never clears the drawn map, and nothing on the map bar shares the bench button's place."""
+    out = []
+    call = "()=>{const r=__g().round,x=r.items[r.i];document.getElementById(x.hack?'bHack':'bReal').click()}"
+    words = """()=>{window.__ctext.length=0;window.__crec=true;__step(1,1000/60);window.__crec=false;const q=window.__ctext.filter(x=>x.c==='lc'&&x.t.startsWith('lab ×')).pop();if(!q)return null;
+      const k=q.H/document.getElementById('lc').clientHeight,L=document.getElementById('lc').getBoundingClientRect(),R=id=>{const e=document.getElementById(id);return !e||e.closest('.hid')||!e.getClientRects().length?null:e.getBoundingClientRect()};
+      const b=[q.b[0]/k+L.x,q.b[1]/k+L.y,q.b[2]/k+L.x,q.b[3]/k+L.y],hit=r=>r&&b[0]<r.right&&b[2]>r.left&&b[1]<r.bottom&&b[3]>r.top,t=document.getElementById('toast');
+      const over=['bench','zIn','zFit','edge','revBtn','log'].filter(id=>hit(R(id)));if(t.classList.contains('show')&&hit(t.getBoundingClientRect()))over.push('toast');
+      return{t:q.t,h:b[3]-b[1],over,inside:b[0]>=L.x&&b[2]<=L.right&&b[1]>=L.y&&b[3]<=L.bottom}}"""
+    wiped = """async(id)=>{document.getElementById(id).click();__step(1,16);const c=document.getElementById('lc'),x=c.getContext('2d'),lit=()=>{const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4096)if(d[i])n++;return n};
+      const a=lit();await new Promise(r=>{const o=new ResizeObserver(()=>{o.disconnect();r()});o.observe(c)});await new Promise(r=>r());return a>0&&lit()===a}"""
+    corner = """()=>{const R=id=>{const e=document.getElementById(id);return e.closest('.hid')||!e.getClientRects().length?null:e.getBoundingClientRect()},b=R('revBtn');if(!b)return['no bench button'];
+      return['zIn','zOut','zFit','edge','labhint'].filter(id=>{const r=R(id);return r&&r.right>b.left&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom})}"""
+    for m in (30, 100, 200):
+        p = await open_page(browser, None, saves[m], False)
+        for w in (390, 360):
+            await p.page.set_viewport_size({'width': w, 'height': 844}); await p.step(60)
+            for t in (0, 25):
+                await p.ev("(t)=>{__g().s.roundT=t}", t)
+                for tap in (None, 'zIn', 'zIn', 'zOut', 'zOut', 'zOut', 'zOut', 'zFit', 'zFit'):
+                    if tap: await p.ev("(id)=>document.getElementById(id).click()", tap)
+                    await p.step(70); hits = await p.ev(corner)
+                    if hits: out.append(f'round campus: {m} min, {w} px, {await p.ev("()=>document.getElementById(\'revBtn\').textContent")!r}: {hits} on the bench button')
+        await p.page.set_viewport_size({'width': 390, 'height': 844}); await p.ev("()=>{const g=__g();g.cam.user=0;g.s.roundT=0;delete g.s.boost}"); await p.step(30)
+        if not await p.ev(wiped, 'revBtn'): out.append(f'round campus: {m} min: opening the bench clears the map')
+        await p.step(120)
+        for _ in range(3): await p.ev(call); await p.step(20)
+        seen = [('with the bench open', await p.ev(words))]
+        await p.step(120)
+        if not await p.ev(wiped, 'bhd'): out.append(f'round campus: {m} min: closing the bench clears the map')
+        await p.step(40); seen.append(('as the bench closes', await p.ev(words)))
+        for when, q in seen:
+            if not q or q['t'] != 'lab ×1.5' or q['over'] or not q['inside'] or q['h'] < 8: out.append(f'round campus: {m} min, {when}: a round of three right is not seen in the lab ({q})')
+        await p.ctx.close()
+    print('ui round camp ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def round_event(browser, saves):
+    """A round and an event card take turns: a card that falls due while a round is played comes once it is over; a round
+    that falls due under a card comes once that is answered, a tap in its first moment is not a call, and a bench left alone
+    for a minute holds nothing up."""
+    out = []
+    p = await open_page(browser, None, saves[45], False)
+    up = "()=>document.getElementById('evc').classList.contains('show')"
+    call = "()=>{const r=__g().round,x=r.items[r.i];document.getElementById(x.hack?'bHack':'bReal').click()}"
+    st = "()=>{const r=__g().round;return{n:r.items.length,i:r.i,done:r.done,wait:!!r.wait}}"
+    async def until(js, secs):
+        for i in range(secs * 2):
+            if await p.ev(js): return i / 2
+            await p.step(30)
+        return None
+    await p.ev("()=>{__g().s.rv.events=true}")
+    await p.step(105 * 60); await p.ev("()=>{__g().s.roundT=0;document.getElementById('revBtn').click()}")
+    if await p.ev(up): out.append('round event: a card is up before the first is due (the check needs it later)')
+    # the first event falls due 120 s after load: under this round, a card called every 12 s
+    for i in range(3):
+        for _ in range(24):
+            await p.step(30)
+            if await p.ev(up): out.append(f'round event: a card came over a round being played ({await p.ev(st)})'); break
+        if out: break
+        await p.ev(call)
+    if not out:
+        t = await until(up, 12)
+        if t is None: out.append('round event: no card came once the round was over')
+        else:
+            await p.ev("()=>{__g().s.roundT=0}"); await p.step(60); a = await p.ev(st)
+            if a['n'] or not await p.ev(up): out.append(f'round event: a round came under the card ({a})')
+            texts = ' '.join(x['t'] for x in await p.ev(ONE_FRAME) if x['c'] == 'bc')
+            if 'Round ready' not in texts: out.append(f'round event: the bench does not say a round waits ({texts!r})')
+            await p.ev("()=>{const b=[...document.querySelectorAll('#evc button')].filter(b=>!b.disabled);b[b.length-1].click()}"); await p.step(2)
+            await p.ev("()=>document.getElementById('bReal')?.click()"); a = await p.ev(st)
+            if a['n'] != 3 or a['i']: out.append(f'round event: once the card is answered the round does not come, or the tap counts as a call ({a})')
+            t = await until(up, 700)  # left alone: the next card still comes
+            if t is None: out.append('round event: a round nobody plays keeps the event cards away for good')
+            elif (await p.ev(st))['i']: out.append('round event: the round left alone was played')
+    await p.ctx.close()
+    print('ui round event ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def bench_result(browser, saves):
     """The bench's results use one colour code: green for a right call, red for a wrong one, on the card as it goes and
     on the round's result chip; the truth is said in words in plain text (Round 5b: a wrong call on an honest run showed
@@ -2974,7 +3057,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
-                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, grad_row,
+                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
