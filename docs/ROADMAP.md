@@ -13,13 +13,16 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 3. The memo test, tools and docs only. *Running.*
 4. **The systems audit** of the game as it stands: every system, what it asks of the player, what it touches, and which ones feel the same. Before the staff pools, the factory or the red team are designed further.
 5. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
-6. **The robot factory's test**, tools and stills only (`docs/ideas/ROBOTS.md`; the owner: "I was thinking we manufacture the robots and ai robots"). It stops the plan if one way of splitting the robots always wins, or if the stills can't be read in one look.
-7. **The robot factory, stage 1: robots.** Needs the campus. If the test fails, the factory is something to watch, not to run.
-8. The red team (a pick, like the kept sets), which can then be pointed at the line.
-9. Robot hand with the factory's stage 2, AI robots, if stage 1 is fun; as planned before, if not.
-10. A whole-game panel, and its must-fixes.
-11. Lab science.
-12. Translation (cards signed off).
+6. **Robots that walk as well as you graded Mazes** (S, `docs/ideas/ROBOTS.md`). Needs only the campus: the smallest thing that shows the thread.
+7. **The oversight dial's test**, sims and stills only, beside 6. It can stop the plan: if "always run at the safe number" is simply right, the dial is a thermostat, not a choice.
+8. One pool of researchers and one cap for all other staff (M), laid beside the systems audit first.
+9. The factory line, the watchers and the dial (L). Replaces Crunch, and later the "judged" gauge.
+10. The red team (a hunt, not another pick).
+11. Robot hand and AI robots (L).
+12. The Machine's projects: today's eras, built by robots (L).
+13. The last desk (S).
+14. A whole-game panel, and its must-fixes.
+15. Lab science, then Translation (cards signed off): they wait to see where the plan leaves them.
 
 **The gate for anything big** (the owner, 22 Dec 2026: "we also really need to design it well and balance it and make sure all the systems interact well and synergise in fun and interesting ways and nothing is too samey within the game"). A new system is built only when, on paper and then in the sims:
 - it asks the player for a kind of thinking or a kind of touch no other system asks for, or it replaces the one that does;
