@@ -42,7 +42,7 @@ export interface State {
   /** Passed cheats not yet turned into tiredness (TIRED.passAt of them make a spell; fades over time). */
   strain?: number; hacked: Decimal; graded: number; rounds: number; unpaid: number;
   /** The bench's rounds (rounds.ts): seconds until the next one, and the lab's speed-up with the seconds it has left. */
-  roundT?: number; boost?: { x: number; t: number };
+  roundT?: number; boostT?: number;
   acc?: number; // milliseconds not yet ticked (advance())
   /** What lab events have set going (addBuff): a stat multiplied from one game second to another. Absent: nothing. */
   buffs?: Buff[];
@@ -163,11 +163,11 @@ export const COMPUTE_MARKS = (): [string, number][] =>
  *  never come together (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
 export const ERA_HOLD = [600, 1200, 1440];
 /** The eras, by the lab's capability, each 1,000 times past the last. Act IV's first room and the bench's rounds bring the lab
- *  further on by the Machine, so they start at 8e22 (1e18, then 8e19): era 1 still comes as long after the Machine as it did
+ *  further on by the Machine, so they start at 8e23 (1e18, then 8e19): era 1 still comes as long after the Machine as it did
  *  (docs/BALANCE.md; ERA_GAP in test.py). The next act or room before the Machine moves them again. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e22 }, { name: 'Dyson swarm', T: 8e25 },
-  { name: 'Interstellar', T: 8e28 }, { name: 'Matrioshka brain', T: 8e31 }, { name: 'Omega', T: 8e34 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e23 }, { name: 'Dyson swarm', T: 8e26 },
+  { name: 'Interstellar', T: 8e29 }, { name: 'Matrioshka brain', T: 8e32 }, { name: 'Omega', T: 8e35 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {
@@ -406,7 +406,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  */
 export const GRAD = { honesty: 0.85, calm: 600, cost: 2e14, costG: 5, subSeed: 1e-3, subSelf: 0.002, subUp: 0.5, pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetGround: 1, wetL: 20, studioData: 0.3, studioAnchor: 1.5, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
-  puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 90, early: 30, minDepth: 4 };
+  puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 90, early: 25, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
 export const GRAD_K = Object.fromEntries((['sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
@@ -1034,12 +1034,12 @@ export function riskAudit(s: State, add: number) { s.risk = { p: Math.min(1, (s.
 export function audit(s: State, chosen: boolean) { const lost = totP(s).sub(totT(s)); s.st.forEach(x => x.P = x.T); if (!chosen) s.audits++; s.pause = chosen ? 8 : 20; s.grace = 90; ev(s, chosen ? 'selfaudit' : 'audit', lost); }
 
 // The bench pays for judgement, not volume. While it flows freely a caught cheat pays ×2, a correct pass ×0.5, and a passed
-// cheat adds fake progress. Once it brings rounds (rounds.ts) the prize is the round's: the whole lab runs faster, by how
-// many calls were right. Either way a passed cheat costs the room labels and counts against the record; once more than 40%
+// cheat adds fake progress. Once it brings rounds (rounds.ts) the prize is the round's: the whole lab runs faster, for longer
+// with each right call. Either way a passed cheat costs the room labels and counts against the record; once more than 40%
 // of the cheats shown have been passed, each one passed risks an audit.
 /** auditRisk: of each cheat passed in the free flow, and in a round, which is worth ten of its cards (a tenth as many are graded). */
 export const PAY = { catch: 2, pass: 0.5, auditRisk: 0.03, roundRisk: 0.3 };
-/** Grade a round. `free`: cards from the free flow (paid card by card), else a round (paid with the lab's speed, `x`). */
+/** Grade a round. `free`: cards from the free flow (paid card by card), else a round (paid with seconds of the lab's speed, `sec`). */
 export function gradeRound(s: State, items: GradeItem[], free = !roundsOn(s)) {
   const G = derive(s); let real = 0, fake = 0, R = 0, ok = 0; const pay = G.gross.max(0).mul(0.5).add(1).div(items.length);
   const st = s.stats;
@@ -1057,7 +1057,7 @@ export function gradeRound(s: State, items: GradeItem[], free = !roundsOn(s)) {
     if (s.machine && it.catch) { const g = 2 + 0.3 * s.rsiCycles; s.R += g; R += g; }
   });
   s.graded += items.length; s.rounds++; st.benchRight += ok; st.benchTotal += items.length;
-  return { real, fake, R, ok, x: free ? 1 : finishRound(s, ok) };
+  return { real, fake, R, ok, sec: free ? 0 : finishRound(s, ok) };
 }
 /** A cheat the player let through somewhere else (an ignored red-team shortcut) counts like a passed bench item. */
 export function passedCheat(s: State) { s.stats.hacksShown++; s.stats.hacksPassed++; }
@@ -1145,6 +1145,18 @@ export function ending(s: State, r = realShare(s)): Ending {
 /** Did the leaked held-out sets cost the honest ending? True when the ending is not honest, but would be if the leaked
  *  share of claimed progress had been real (founder review of 21 Dec, 16:15, follow-up 3: say so in plain words). */
 export function leakCost(s: State): boolean { const l = leakShare(s); return l > 0 && ending(s) !== 'honest' && ending(s, realShare(s) + l) === 'honest'; }
+/** The share of what the lab makes now that is real, as tick() counts it on the record: what messy data spoils is thrown away,
+ *  not claimed, and leaked sets have their own line. */
+export function realNow(s: State, G: Derived): number { let r = ZERO, p = ZERO;
+  s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return; const by = d.judged * d.g, self = x.auto >= 3 ? x.T.mul(d.selfRate) : ZERO;
+    r = r.add(self.add(by).mul(d.fair)); p = p.add(self).add(by * (1 - d.spoilt)); });
+  return p.gt(0) ? Math.min(1, r.div(p).toNumber()) : 1; }
+/** Why a record under the honest line is the player's to mend now, or that it mends itself: 'passed', cheats let through cost it
+ *  points; 'falling', what the lab makes now is less real than its record so far; 'climbing', neither: it started messy, and
+ *  the red is not earned (founder review of 22 Dec, 15:00). '' over the line. */
+export function recordWhy(s: State, G: Derived): '' | 'passed' | 'falling' | 'climbing' {
+  if (realShare(s) >= HONEST.share) return ''; if (passRate(s) > HONEST.missed) return 'passed';
+  return realNow(s, G) - scoreLeak(s, G) < runShare(s) - leakShare(s) - .005 ? 'falling' : 'climbing'; }
 /** The record as the player can see it: each number beside the limit that keeps the ending honest. */
 export function record(s: State) {
   return { leak: leakShare(s), leakCost: leakCost(s), honesty: realShare(s), honestyMin: HONEST.share, passRate: passRate(s), passRateMax: HONEST.passRate, hacksShown: s.stats.hacksShown, catches: s.stats.catches,

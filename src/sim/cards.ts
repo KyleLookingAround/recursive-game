@@ -77,10 +77,11 @@ export const metAlready = (s: State, k: number, kind: string) => benchWeight(s, 
 export const bySeen = (k: number) => roomAct(k) >= SEEN_ACT;
 /** The cards the bench has shown from room k. */
 export const seenIn = (s: State, k: number) => s.seen?.[k] || 0;
-/** The tier the cards seen give room k: 0 for rooms before Act III. */
+/** The tier the cards seen give room k: 0 for rooms before Act III. Each cheat the player has met brings the next tier too, so
+ *  a room whose cards come a round at a time still shows them all before the Machine. */
 export function seenTier(s: State, k: number): number {
-  if (!bySeen(k)) return 0; const n = seenIn(s, k);
-  return n >= CARDS.tier[1]! ? 2 : n >= CARDS.tier[0]! ? 1 : 0;
+  if (!bySeen(k)) return 0; const n = seenIn(s, k), met = s.met?.[k]?.length || 0;
+  return Math.max(Math.min(2, met), n >= CARDS.tier[1]! ? 2 : n >= CARDS.tier[0]! ? 1 : 0);
 }
 /** The cards the bench has shown from room k since it began to improve itself. */
 export const seenLooping = (s: State, k: number) => s.seenLoop?.[k] || 0;

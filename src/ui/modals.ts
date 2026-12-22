@@ -1,5 +1,5 @@
 // Modal sheets and toasts: intro, menu, lab notes, stats, reset, eras and endings.
-import { ERAS, fmt, leakCost, leakShare, points, newState, realShare, record, tiredLeft } from '../sim/logic.ts';
+import { ERAS, derive, fmt, leakCost, leakShare, points, newState, realShare, record, recordWhy, tiredLeft } from '../sim/logic.ts';
 import { newRound } from './bench.ts';
 import { logEntries, note, quietContent } from './notes.ts';
 import { closeSheet, leakRows, quietReveals, setMcb, setSheet, show } from './panels.ts';
@@ -42,7 +42,7 @@ export function showNotes(){setSheet({type:'menu'});let day=0;
 /** The record beside its honest limits, and how tired the researchers are (R4.3). A number past its limit is in the bad colour. */
 function recordRows(){const r=record(s),p=(x: number)=>Math.round(x*100)+'%',row=(l: string,v: string,bad: boolean)=>'<tr><td>'+l+'</td><td'+(bad?' style="color:var(--bad)"':'')+'>'+v+'</td></tr>',left=tiredLeft(s);
   return row('Audits',r.audits+' · max '+r.auditsMax,r.audits>r.auditsMax)+row('Cheats caught',fmt(r.catches)+' of '+fmt(r.hacksShown),false)
-    +row('Cheats passed',p(r.passRate)+' · max '+p(r.passRateMax),r.passRate>r.passRateMax)+row('Honesty so far',p(r.honesty)+' · min '+p(r.honestyMin),r.honesty<r.honestyMin)
+    +row('Cheats passed',p(r.passRate)+' · max '+p(r.passRateMax),r.passRate>r.passRateMax)+row('Honesty so far',p(r.honesty)+' · min '+p(r.honestyMin),['passed','falling'].includes(recordWhy(s,derive(s))))
     +leakRows(r)
     +row('Researchers',left>0?'tired · '+Math.ceil(left/60)+' min':'rested',left>0);}
 /** The credits: where the game's real data comes from, with the notices its licences ask for (content/CREDITS.md, "Data"). */

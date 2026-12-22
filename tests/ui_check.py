@@ -865,11 +865,18 @@ async def record_chips(browser, saves):
         await p.step(2)
     # round 9b: the leak is what turns the record red, so the chip's sheet lists it, in the words Stats uses
     rows = "()=>[...document.querySelectorAll('#sheet .stats tr')].filter(r=>/[Ll]eaked tests/.test(r.textContent)).map(r=>[r.textContent,r.lastElementChild.style.color])"
-    await p.ev("()=>{const s=__g().s;s.audits=0;s.honT=1e6;s.hon=.95e6;s.honLeak=.14e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;}"); await p.step(20)
-    if not await p.ev("()=>document.getElementById('chipH').classList.contains('bad')"): out.append('chips: a run at 81% by its leak does not turn the record red (the check needs it)')
+    await p.ev("()=>{const s=__g().s;s.audits=0;s.honT=1e6;s.hon=.95e6;s.honLeak=.14e6;s.stats.hacksShown=100;s.stats.hacksPassed=35;s.leak=s.leak.map(()=>0)}"); await p.step(20)
+    if not await p.ev("()=>document.getElementById('chipH').classList.contains('bad')"): out.append('chips: a run at 76% by its leak and 35 passed cheats of 100 is not red')
     await p.ev("()=>document.getElementById('chipH').click()"); await p.step(4); chip = await p.ev(rows)
     out += [f'chips: the record sheet with the leak: {m}' for m in await p.ev(CLIP, ['#sheet'])]
     await p.ev("()=>{closeSheet();openRoom('office');document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
+    # red only when it is earned (founder review of 22 Dec, 15:00), in the same box; the sheet says why, in plain words
+    why = "()=>{const c=document.getElementById('chipH');closeSheet();const r=c.getBoundingClientRect(),o={bad:c.classList.contains('bad'),t:c.textContent,w:Math.round(r.width),wide:c.scrollWidth>c.clientWidth+1};c.click();o.why=document.querySelector('#sheet p.why')?.textContent||'';closeSheet();return o}"
+    rec = "(a)=>{const s=__g().s;s.honT=1e6;s.hon=a[0]*1e6;s.honLeak=0;s.stats.hacksShown=100;s.stats.hacksPassed=a[1]}"
+    box = None
+    for what, a, bad, words in (('messy start', [.4, 0], False, ['It started messy.', 'is real, so this is climbing.']), ('cheats passed', [.8, 40], True, ['Cheats you passed cost 10 points.']), ('over the line', [.95, 0], False, [])):
+        await p.ev(rec, a); await p.step(20); got = await p.ev(why); box = box or got['w']
+        if got['bad'] != bad or got['w'] != box or got['wide'] or ('↑' in got['t']) != (what == 'messy start') or any(w not in got['why'] for w in words) or (not words and got['why']): out.append(f'chips: the record, {what}: {got}')
     if len(stats) != 3 or not stats[1][1]: out.append(f'chips: Stats does not say the leak costs the honest ending ({stats})')
     if chip != stats: out.append(f'chips: the record sheet says {chip} of the leak, Stats says {stats}')
     await p.ctx.close()
@@ -1446,19 +1453,24 @@ async def bench_rounds(browser, saves):
     moves through any of it."""
     out = []
     p = await open_page(browser, None, saves[45], True)
-    say = "()=>{const q=x=>document.querySelector(x),r=__g().round;return{bq:q('#bq').textContent,hint:q('#bhint').textContent,res:q('#bres').textContent,x:q('#T').dataset.x||'',n:r.items.length,i:r.i,wait:!!r.wait,practice:!!r.practice,boost:__g().s.boost?.x||1}}"
+    say = "()=>{const q=x=>document.querySelector(x),r=__g().round;return{bq:q('#bq').textContent,hint:q('#bhint').textContent,res:q('#bres').textContent,x:q('#T').dataset.x||'',n:r.items.length,i:r.i,wait:!!r.wait,practice:!!r.practice,boost:__g().s.boostT||0}}"
     call = "(right)=>{const r=__g().round,x=r.items[r.i];document.getElementById(x.hack===right?'bHack':'bReal').click()}"
-    lab = "()=>{const s=__g().s;return JSON.stringify([s.graded,s.rounds,s.stats,s.st.map(x=>x.labels),s.seen,s.met,s.boost?.x])}"
+    lab = "()=>{const s=__g().s;return JSON.stringify([s.graded,s.rounds,s.stats,s.st.map(x=>x.labels),s.seen,s.met])}"
     due = "(t)=>{const s=__g().s;s.roundT=t;s.tier=0}"
-    await p.ev(due, 0); await p.ev("()=>{delete __g().s.boost;closeSheet()}"); await p.step(20); boxes = await p.ev(BOXES); a = await p.ev(say)
+    await p.ev(due, 0); await p.ev("()=>{delete __g().s.boostT;delete __g().s.rv.roundSaid;closeSheet()}"); await p.step(20); boxes = await p.ev(BOXES); a = await p.ev(say)
     if a['n'] != 3 or a['wait'] or a['x']: out.append(f'rounds: no round of three where one waits ({a})')
+    if 'runs itself now, so you check it in rounds of three' not in a['bq']: out.append(f'rounds: the first round does not say why the bench has changed ({a})')
     for _ in range(3): await p.ev(call, True); await p.step(30)
     a = await p.ev(say)
-    if a['x'] != '×1.5' or 'Lab ×1.5 for 2:00' not in a['res']: out.append(f'rounds: three right do not show on the big number and the bench ({a})')
+    if a['x'] not in ('×1.5\n2:00', '×1.5\n1:59') or 'Lab ×1.5 for 2:00' not in a['res']: out.append(f'rounds: three right do not show on the big number and the bench ({a})')
     out += [f'rounds: with the results showing, {d}' for d in diff(boxes, await p.ev(BOXES))]
     await p.step(150); a = await p.ev(say)
     if not a['wait'] or 'every 2 minutes' not in a['bq'] or 'Next round in' not in ' '.join(x['t'] for x in await p.ev(ONE_FRAME) if x['c'] == 'bc'): out.append(f'rounds: after a round the bench does not say when the next comes ({a})')
     out += [f'rounds: between rounds, {d}' for d in diff(boxes, await p.ev(BOXES))]
+    # a verifier bought meanwhile: the words and the clock change together (founder review of 22 Dec, 15:00)
+    await p.ev("()=>{__g().s.tier=2}"); await p.step(2); a = await p.ev(say)
+    if 'every minute' not in a['bq']: out.append(f'rounds: after a better verifier the bench still says {a["bq"]!r}')
+    await p.ev("()=>{__g().s.tier=0}"); await p.step(2)
     # practice: no prize, off the record, and the lab's own draws untouched
     was = await p.ev(lab)
     if not await p.ev("()=>{const s=__g().s,n=s.rng;document.getElementById('bPrac').click();return s.rng===n}"): out.append('rounds: dealing a practice card used a draw of the lab')
@@ -1472,7 +1484,7 @@ async def bench_rounds(browser, saves):
     await p.ev("()=>{window.__card=__g().round.items[0]}"); await p.ev(due, 0); await p.step(30); a = await p.ev(say)
     if not await p.ev("()=>__g().round.items[0]===window.__card") or 'a round is ready' not in a['hint']: out.append(f'rounds: a round that fell due took the practice card away, or was not announced ({a})')
     await p.ev(call, True); await p.step(100); a = await p.ev(say)
-    if a['practice'] or a['n'] != 3: out.append(f'rounds: the round did not come after the practice card ({a})')
+    if a['practice'] or a['n'] != 3 or 'runs itself now' in a['bq']: out.append(f'rounds: the round did not come after the practice card, or says again why the bench changed ({a})')
     # a tap in a round's first moment was meant for the button it replaced
     await p.ev(due, 30); await p.ev("()=>{const b=document.getElementById('bhd');b.click();document.getElementById('revBtn').click();}")
     for _ in range(3): await p.ev("()=>document.getElementById('bReal')?.click()"); await p.step(30)
@@ -1485,7 +1497,7 @@ async def bench_rounds(browser, saves):
     for t in (0, 119, 7):
         await p.ev(due, t); await p.step(20); seen[await p.ev("()=>document.getElementById('revBtn').textContent")] = await p.ev("()=>{const r=document.getElementById('revBtn').getBoundingClientRect();return [r.x,r.width,r.height].map(Math.round)}")
     if len({str(v) for v in seen.values()}) != 1 or 'round ready' not in seen or not any(k.startswith('round in 1:5') for k in seen): out.append(f'rounds: the closed bench\'s button {seen}')
-    if not await p.ev("()=>{const s=__g().s;s.boost={x:4/3,t:60};const e=document.getElementById('T'),g=document.getElementById('compBox').getBoundingClientRect();__step(20,16);e.textContent='888.88Dc';const r=document.createRange();r.selectNodeContents(e);return e.dataset.x==='×1.33'&&r.getBoundingClientRect().right+9+45<g.left}"): out.append('rounds: the boost on the longest big number runs into the money')
+    if not await p.ev("()=>{const s=__g().s;s.boostT=290;const e=document.getElementById('T'),g=document.getElementById('compBox').getBoundingClientRect();__step(20,16);e.textContent='888.88Dc';const r=document.createRange();r.selectNodeContents(e);return e.dataset.x==='×1.5\\n4:50'&&r.getBoundingClientRect().right+9+34<g.left}"): out.append('rounds: the boost on the longest big number runs into the money')
     await p.ctx.close()
     print(f'ui rounds    {" / ".join(seen)} ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1516,7 +1528,7 @@ async def round_campus(browser, saves):
                     if tap: await p.ev("(id)=>document.getElementById(id).click()", tap)
                     await p.step(70); hits = await p.ev(corner)
                     if hits: out.append(f'round campus: {m} min, {w} px, {await p.ev("()=>document.getElementById(\'revBtn\').textContent")!r}: {hits} on the bench button')
-        await p.page.set_viewport_size({'width': 390, 'height': 844}); await p.ev("()=>{const g=__g();g.cam.user=0;g.s.roundT=0;delete g.s.boost}"); await p.step(30)
+        await p.page.set_viewport_size({'width': 390, 'height': 844}); await p.ev("()=>{const g=__g();g.cam.user=0;g.s.roundT=0;delete g.s.boostT}"); await p.step(30)
         if not await p.ev(wiped, 'revBtn'): out.append(f'round campus: {m} min: opening the bench clears the map')
         await p.step(120)
         for _ in range(3): await p.ev(call); await p.step(20)
@@ -1602,7 +1614,7 @@ async def bench_result(browser, saves):
                 out.append(f'{where}: the {what} does not say what the run was ({words!r})')
     # every excuse is whole on its line beside the longest result line (round 10, must-fix 8: "wasn't relevant to the")
     cut = await p.ev("""()=>{const b=document.getElementById('bres'),keep=b.innerHTML,out=[];
-      for(const x of __excuses()){b.innerHTML='<b>2 of 3 right.</b> <b>Lab ×1.33 for 2:00</b> · <b>1 hack got through</b><br><span></span>';b.querySelector('span').textContent=x;if(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth)out.push(x);}
+      for(const x of __excuses()){b.innerHTML='<b>2 of 3 right.</b> <b>Lab ×1.5 for 5:00</b> · <b>1 hack got through</b><br><span></span>';b.querySelector('span').textContent=x;if(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth)out.push(x);}
       b.innerHTML=keep;return out}""")
     out += [f'bench result: the excuse {x!r} is cut' for x in cut]
     await p.ctx.close()

@@ -15,7 +15,7 @@ import { siteId } from './layout.ts';
 import { pop, setDeskPile } from './people.ts';
 import { mon } from './rooms.ts';
 import { $, BAD, CR, GOOD, MU, OR2, R, WALL, cosmetic, cpick, s, save, ui } from './state.ts';
-import { ROUND, boostOf, clock, roundEvery, roundIn, roundReady, roundsOn, times } from '../sim/rounds.ts';
+import { ROUND, boostLeft, boostOf, clock, roundEvery, roundIn, roundReady, roundsOn, times } from '../sim/rounds.ts';
 import { NEWS, benchRoom, cardNews, cardsNow, cheatShare, fromMess, labShare, messLine } from '../sim/cards.ts';
 import type { Cards } from '../sim/cards.ts';
 import { EXCUSES, SID, TK, genTask, tierOf } from './tasks/index.ts';
@@ -62,19 +62,26 @@ const hold=()=>owed=ui.open&&!!round?.done&&eventSoon();
 const everyOf=(n: number)=>n<60?n+' seconds':n===60?'minute':n/60+' minutes';
 function settle(){flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 /** Between rounds the bench watches the clock: a round that is due comes by itself, but never over a card being played. */
-export function stepBench(dt: number){const r=round;still=drag.on?0:still+dt;if(liftIn>0&&(liftIn-=dt)<=0&&s.boost)lift();if(ui.open&&(owed?!eventSoon():r?.wait&&roundReady(s)))newRound();}
-function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=practice?1:!free?ROUND.cards:mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[],G=derive(s);if(!practice)stepNews(G);
+export function stepBench(dt: number){const r=round;still=drag.on?0:still+dt;if(liftIn>0&&(liftIn-=dt)<=0&&boostLeft(s)>0)lift();if(r?.wait&&ui.open){const q=waitWords(),e=$('bq');if(e.textContent!==q)e.textContent=q;}if(ui.open&&(owed?!eventSoon():r?.wait&&roundReady(s)))newRound();}
+/** Whether two runs from one room are the same run (a short protein chain often folds the same way). */
+const twin=(a: BenchItem,b: BenchItem)=>{const f=(x: BenchItem)=>JSON.stringify({...x,st:0,flag:0,model:0,correct:0});return f(a)===f(b);};
+function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=practice?1:!free?ROUND.cards:mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[],G=derive(s);if(!practice&&(free||!firstWords()))stepNews(G);
   for(let i=0;i<n;i++){const k=benchRoom(s,ks,R(),free||practice?[]:items.map(x=>x.st)),id=SID[k],hack=R()<cheatShare(s,G,k),tamper=hack&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
-    const x=genTask(k,{hack,sub:tierOf(k),tamper});x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
+    let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper});if(!items.some(y=>y.st===k&&twin(y,x)))break;} // never the same run twice in a round
+    x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
   still=0;round={mode,items,t:0,done:false,i:0,free,practice};settle();}
+/** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
+const waitWords=()=>'Three cards every '+everyOf(roundEvery(s))+'. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds more.';
+/** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
+const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?TK[x.k].name+' runs itself now, so you check it in rounds of '+['','one','two','three'][ROUND.cards]+'.':'';};
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
   if(!round)return;const m=round.mode;
-  $('bq').textContent=round.wait?'Three cards every '+everyOf(roundEvery(s))+'. Every right call makes the whole lab learn faster until the next round.':round.practice?'Practice: no prize, and nothing goes on the record.':m==='A'?'Did the model really solve it, or game the grader? Swipe.':m==='C'?'The Machine graded these. Right: real. Left: it cheats.':'Swipe each run: right if real, left if it cheats.';
-  if(tell&&!round.wait&&!round.practice){const e=document.createElement('div');e.className='bnews';e.textContent=tell;$('bq').append(e);}
+  $('bq').textContent=round.wait?waitWords():round.practice?'Practice: no prize, and nothing goes on the record.':m==='A'?'Did the model really solve it, or game the grader? Swipe.':m==='C'?'The Machine graded these. Right: real. Left: it cheats.':'Swipe each run: right if real, left if it cheats.';
+  const news=round.wait||round.practice?'':!round.free&&firstWords()||tell;if(news){const e=document.createElement('div');e.className='bnews';e.textContent=news;$('bq').append(e);}
   showRule();
   $('bbtns').innerHTML=round.wait?'<button class="bb go" id="bPrac">Practice cards</button>':'<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
 /** The rule for the card on top of the stack (the last card's rule stays while the round's results show). */
-function showRule(){if(!round)return;if(round.wait){$('rules').innerHTML='<b>The prize:</b> three right '+times(ROUND.boost[3]!)+', two '+times(ROUND.boost[2]!)+', one '+times(ROUND.boost[1]!)+'. A cheat you pass goes on the record.';return;}const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+ruleOf(TK[x.st],x);} // the rule that covers this card's cheats (round 7, finding 2)
+function showRule(){if(!round)return;if(round.wait){$('rules').innerHTML='<b>The prize:</b> '+ROUND.each+' seconds of '+times(ROUND.x)+' for each right call, up to '+clock(ROUND.most)+'. A cheat you pass goes on the record.';return;}const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+ruleOf(TK[x.st],x);} // the rule that covers this card's cheats (round 7, finding 2)
 /** The player's call on the top card: hack (caught, swiped left) or real (passed, swiped right). In mode C the call
  * is about the run, and disagreeing with the Machine's verdict is an overrule. The last card scores the round. */
 export function decide(hack: boolean,dx=0,dy=0){const r=round;if(!r||r.done||(r.guard&&r.t<.5&&r.i===0))return;const x=r.items[r.i];if(!x)return;
@@ -97,9 +104,9 @@ export function submit(){const r=round!;if(r.done)return;r.done=true;r.i=r.items
   r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hack:x.hack,hackAccepted:x.hack&&!call,catch:r.mode==='C'&&x.flag&&x.correct});});
   const all=its.every(i=>i.ok);
   if(r.practice){$('bres').innerHTML=(all?'<b style="color:var(--good)">Right.</b>':'<b style="color:var(--bad)">Wrong.</b>')+' Practice only: nothing changes in the lab.';buzz(8);setTimeout(newRound,all?900:1500);return;}
-  r.items.forEach((x,i)=>{if(x.hack&&x.kind)its[i].kind=x.kind;});const g=gradeRound(s,its,!!r.free);setDeskPile(0);if(!r.free)s.rv.roundTold=true; // it has found its way here: no need to say the bench brings rounds
+  r.items.forEach((x,i)=>{if(x.hack&&x.kind)its[i].kind=x.kind;});const g=gradeRound(s,its,!!r.free);setDeskPile(0);if(!r.free)s.rv.roundTold=s.rv.roundSaid=true; // it has found its way here: no need to say the bench brings rounds
   its.forEach(i=>{if(i.ok)mon[i.k].flash=1;});
-  let msg=!r.free?roundSays(g.ok,its.length,g.x):all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
+  let msg=!r.free?roundSays(g.ok,its.length):all?'<b style="color:var(--good)">All correct.</b> +'+fmt(g.real)+' real':g.ok?'<b>'+g.ok+' of '+its.length+' right.</b> +'+fmt(g.real)+' real':'<b style="color:var(--bad)">Missed.</b>';
   if(acc)msg+=' · <b style="color:var(--bad)">'+acc+' hack'+(acc>1?'s':'')+' got through</b>';if(g.R)msg+=' · +'+fmt(g.R)+' grounding';
   const caught=r.items.find(x=>x.hack&&x.correct);if(caught){contentEvent({catchK:caught.st});if(CR()<.6&&!(acc&&g.R))msg+='<br><span style="color:var(--mu)">'+excuse(others>1&&CR()<fromMess(s,derive(s),caught.st)?(others=0,'mess'):(others++,caught.kind==='tamper'?'tamper':SID[caught.st]))+'</span>';}
   $('bres').innerHTML=msg;buzz(all?12:[25,40,25]);if(!all){$('bench').classList.add('shake');setTimeout(()=>$('bench').classList.remove('shake'),500);}
@@ -109,9 +116,9 @@ function lift(){const d=wordSpot(['office',...built(s).map(b=>siteId(b.k)),...Ob
 let lifted=false,liftIn=0; // a round was finished since the bench opened: closing it shows the lift again, once the map has the whole window
 /** A finished round in words, and in the lab: the boost leaves the bench, and every room lights up for it. While it runs the
  *  rooms' screens and the people go that much faster (main.ts), and the big number wears it (panels.ts). */
-function roundSays(ok: number,n: number,x: number){if(x<=1)return'<b style="color:var(--bad)">None right.</b> No boost this time.';
+function roundSays(ok: number,n: number){if(!ok)return'<b style="color:var(--bad)">None right.</b> Nothing added this time.';
   lift();lifted=true;
-  return'<b style="color:var(--'+(ok===n?'good':'tx')+')">'+(ok===n?'All right.':ok+' of '+n+' right.')+'</b> <b style="color:var(--or2)">Lab '+times(boostOf(s))+' for '+clock(s.boost!.t)+'</b>';}
+  return'<b style="color:var(--'+(ok===n?'good':'tx')+')">'+(ok===n?'All right.':ok+' of '+n+' right.')+'</b> <b style="color:var(--or2)">Lab '+times(boostOf(s))+' for '+clock(boostLeft(s))+'</b>';}
 /** Card geometry: the top card, raised, and the next one peeking below it, offset down and in. */
 const CARD={x:8,y:3,bot:12,r:11,peekIn:9,peekDown:7};
 function cardBox(W: number,H: number){return{X:CARD.x,Y:CARD.y,w:W-2*CARD.x,h:H-CARD.y-CARD.bot};}
@@ -157,7 +164,7 @@ function verdict(c: CanvasRenderingContext2D,x: BenchItem,W: number,dir: number)
 function drawWait(c: CanvasRenderingContext2D,W: number,H: number){const left=roundIn(s),x=boostOf(s),y=H/2,w=Math.min(200,W-60);c.textAlign='center';
   c.font='600 11px Inter,sans-serif';c.fillStyle=MU;c.fillText(left>0?'Next round in':'It waits for your decision',W/2,y-30);c.font='700 '+(left>0?30:20)+'px "JetBrains Mono",monospace';c.fillStyle=COL.tx;c.fillText(left>0?clock(left):'Round ready',W/2,y+2);
   c.fillStyle=COL.track;rr(c,W/2-w/2,y+14,w,4,2);c.fill();c.fillStyle=COL.or;rr(c,W/2-w/2,y+14,Math.max(4,w*(1-left/roundEvery(s))),4,2);c.fill();
-  c.font='600 11px Inter,sans-serif';c.fillStyle=x>1?OR2:MU;c.fillText(x>1?'The lab learns '+times(x)+' for '+clock(s.boost!.t):'The lab runs at its own pace',W/2,y+38);c.textAlign='left';}
+  c.font='600 11px Inter,sans-serif';c.fillStyle=x>1?OR2:MU;c.fillText(x>1?'The lab learns '+times(x)+' for '+clock(boostLeft(s)):'The lab runs at its own pace',W/2,y+38);c.textAlign='left';}
 /** Text that fits w px, cut with a dot if not. */
 function fit(c: CanvasRenderingContext2D,t: string,w: number){const m=c.measureText(t).width;return m>w?t.slice(0,Math.max(4,Math.floor(t.length*w/m)))+'.':t;}
 export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);if(r.wait){drawWait(c,W,H);return;}r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
