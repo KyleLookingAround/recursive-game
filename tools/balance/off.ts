@@ -16,7 +16,7 @@ type Patch = [RegExp, string];
 export const OFF: Record<string, Patch[]> = {
   none: [],
   pressure: [[/D\.fair = D\.S \/ \(D\.S \+ D\.pressure\); D\.f/, 'D.pressure = 0; D.fair = D.S / (D.S + D.pressure); D.f']], // no cheating at all (collapse can still add to nothing)
-  mess: [[/1 \+ 0\.8 \* G\.mess/, '1'], [/mess: 1, over/, 'mess: 0, over']],
+  mess: [[/bite: 0\.7 \}/, 'bite: 0 }'], [/mess: 1, over/, 'mess: 0, over']],
   clean: [[/G\.clean = Math\.min/, 'G.clean = 0 * Math.min']],
   collapse: [[/G\.collapse = s\.machine \? 0 :/, 'G.collapse = 1 ? 0 :']],
   data: [[/G\.dataEff = /, 'G.dataEff = 1 ? 1 : ']],
@@ -35,9 +35,8 @@ export const OFF: Record<string, Patch[]> = {
   roles: [[/grading: 0\.5, redteam: 0\.02, redteamMax: 0\.2, evals: 0\.05, evalsMax: 0\.5, curating: 0\.5, interp: 0\.05, mentoring: 0\.05, mentoringMax: 0\.5, watching: 0\.02/, 'grading: 0, redteam: 0, redteamMax: 0.2, evals: 0, evalsMax: 0.5, curating: 0, interp: 0, mentoring: 0, mentoringMax: 0.5, watching: 0']],
   break: [[/export const MORALE = 1\.25/, 'export const MORALE = 1']],
   weather: [[/WEATHER\.heatChill \* wx\.heat/, '0']],
-  // the owner's messy start: the free public feed is scraped until curators clean it. x: the share of it that is messy
-  messyStart: [[/G\.mess = G\.crawlTB \/ G\.dSupply;/, 'G.mess = (G.crawlTB + RES.publicTB * Math.max(0, 1 - 0.1 * (s.curators || 0))) / G.dSupply;']],
-  messyBite: [[/G\.mess = G\.crawlTB \/ G\.dSupply;/, 'G.mess = (G.crawlTB + RES.publicTB * Math.max(0, 1 - 0.1 * (s.curators || 0))) / G.dSupply;'], [/1 \+ 0\.8 \* G\.mess/, '1 + 3 * G.mess']],
+  cleanStart: [[/G\.raw = Math\.max/, 'G.raw = 0 * Math.max']], // the free public data comes in sorted, as it did before the messy start
+  messyBite: [[/bite: 0\.7 \}/, 'bite: 3 }']],
   // a missing link tried: a loop learns only from what is judged. A lab that judges nothing keeps 40% of its self-improvement
   loopJudged: [[/const self = x\.T\.mul\(D\.selfRate\), all/, 'D.selfRate *= 0.4 + 0.6 * D.judged / D.gen; const self = x.T.mul(D.selfRate), all']],
   // another: a room's loop learns from your calls in it too (its labels: +1 a right call, -2 a wrong one)
