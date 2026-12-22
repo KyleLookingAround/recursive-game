@@ -286,10 +286,14 @@ export function machineToLoop(s: State): number {
   return s.st.findIndex(x => x.built && x.auto < 3 && ACT[x.k] > TERM_ACT); }
 /** Whether the lab has the rooms the Machine needs: MACHINE_NEED looping rooms it counts and MACHINE_BUILT rooms after Act III built. */
 export const machineRooms = (s: State) => machineLooping(s) >= MACHINE_NEED && lateBuilt(s) >= MACHINE_BUILT;
-/** Whether training room k's plot is open: not built, the room that opens it built (OPEN_AFTER), Sorting's beat
+/** Seconds until training room k's plot opens, while the room that opens it is built but its `open.wait` still runs (0
+ *  otherwise): the plot is on the floor already and says how long. */
+export function plotWait(s: State, k: number): number { const w = ROOM_DEFS[k]?.open?.wait, a = OPEN_AFTER[k];
+  return !w || s.st[k].built || !s.st[a].built ? 0 : Math.max(0, w - (s.t - (s.builtAt[a] ?? 0))); }
+/** Whether training room k's plot is open: not built, the room that opens it built (OPEN_AFTER) and its wait over, Sorting's beat
  *  released, the Machine built for a room that waits for it, and enough counted loops for a room that opens an act (`open.loops`). */
 export function plotOpen(s: State, k: number): boolean { return k >= 0 && k < NS && !s.st[k].built && (k === 0 || s.st[OPEN_AFTER[k]].built)
-  && (k !== 1 || !!s.rv.build1) && (!ROOM_DEFS[k].open?.machine || s.machine > 0) && machineLooping(s) >= (ROOM_DEFS[k].open?.loops || 0); }
+  && plotWait(s, k) <= 0 && (k !== 1 || !!s.rv.build1) && (!ROOM_DEFS[k].open?.machine || s.machine > 0) && machineLooping(s) >= (ROOM_DEFS[k].open?.loops || 0); }
 /** The open training-room plots, cheapest first. */
 export const openPlots = (s: State) => s.st.map((x, k) => k).filter(k => plotOpen(s, k)).sort((a, b) => BUILD(a) - BUILD(b) || a - b);
 export const researchers = (s: State) => s.st.reduce((a, x) => a + x.res, 0);

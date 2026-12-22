@@ -349,7 +349,8 @@ export interface RoomGrad {
 }
 /** When a training room's plot opens and what it costs, if not the default (the room before it built, BUILD(k)). */
 export interface RoomOpen {
-  after?: string; // the earlier room whose build opens this plot (default: the one before it in the list)
+  after?: string; // the room whose build opens this plot (default: the one before it in the list)
+  wait?: number; // seconds after that build before it opens: until then the plot shows, and says how long
   cost?: number; // its price (default BUILD(k), ×40 a room): a room opened early is priced for when it opens
   machine?: boolean; // the plot also waits for the Machine
   loops?: number; // the plot also waits until this many of the rooms the Machine counts improve themselves (an act's seam)

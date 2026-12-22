@@ -194,7 +194,7 @@ const roomGrad = obj<RoomGrad>({
   kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
-const roomOpen = obj<RoomOpen>({ after: opt(str), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
+const roomOpen = obj<RoomOpen>({ after: opt(str), wait: opt(num), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
   task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), leak: opt(num), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
@@ -322,7 +322,11 @@ export function roomRules(rooms: TrainingRoomDef[], named: boolean, facilities: 
     if (!/^[a-z]+$/.test(r.id)) out.push(`${at}: id must be short lowercase`);
     if (named && !(TRAINING_ROOMS as readonly string[]).includes(r.id)) out.push(`${at}: not one of TRAINING_ROOMS in src/data/types.ts`);
     if (r.grad) { if (kinds.has(r.grad.kind)) out.push(`${at}: graduation kind ${r.grad.kind} is used twice`); kinds.add(r.grad.kind); }
-    if (r.open?.after !== undefined && !rooms.slice(0, i).some(q => q.id === r.open!.after)) out.push(`${at}: open.after must name an earlier room`);
+    if (r.open?.after !== undefined) { // it may name a later room in the list, but the chain must end at the first room
+      let q: TrainingRoomDef | undefined = r, n = 0;
+      while (q && q !== rooms[0] && n++ <= rooms.length) { const j: number = rooms.indexOf(q); q = q.open?.after !== undefined ? rooms.find(x => x.id === q!.open!.after) : rooms[j - 1]; }
+      if (q !== rooms[0]) out.push(`${at}: open.after must name another room, and lead back to the first one`); }
+    if (r.open?.wait !== undefined && !(r.open.wait > 0)) out.push(`${at}: open.wait must be above 0`);
     if (r.open?.cost !== undefined && !(r.open.cost > 0)) out.push(`${at}: open.cost must be above 0`);
     if (r.open?.loops !== undefined) { const can = rooms.slice(0, i).filter(q => q.open?.counts !== false && !q.open?.machine).length;
       if (!(r.open.loops >= 1 && r.open.loops <= can)) out.push(`${at}: open.loops must be 1 to ${can} (the rooms before it that count and can loop before the Machine)`); }

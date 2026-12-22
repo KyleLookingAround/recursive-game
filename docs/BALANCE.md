@@ -20,18 +20,18 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 |---|---|---|---|---|
 | idle | 1 | 300 | 336 | honest |
 | idle | 2 | 300 | 358 | honest |
-| idle | 3 | 300 | 336 | honest |
+| idle | 3 | 280 | 331 | honest |
 | casual | 1 | 230 | 292 | honest |
 | casual | 2 | 230 | 301 | honest |
 | casual | 3 | 220 | 282 | honest |
-| active | 1 | 174 | 229 | honest |
+| active | 1 | 173 | 229 | honest |
 | active | 2 | 173 | 229 | honest |
 | active | 3 | 172 | 224 | honest |
-| cheater | 1 | 220 | 263 | fooled |
-| cheater | 2 | 215 | 261 | fooled |
+| cheater | 1 | 220 | 262 | fooled |
+| cheater | 2 | 215 | 260 | fooled |
 | cheater | 3 | 215 | 257 | fooled |
 | careless | 1 | 190 | 250 | fooled |
-| careless | 2 | 187 | 248 | fooled |
+| careless | 2 | 187 | 247 | fooled |
 | careless | 3 | 188 | 248 | fooled |
 <!-- pacing: end -->
 
@@ -51,18 +51,18 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 |---|---|---|---|---|---|---|
 | idle | 1 | 20.0 | 40.0 | 240.0 | 280.0 | 300.0 |
 | idle | 2 | 20.0 | 20.0 | 240.0 | 280.0 | 300.0 |
-| idle | 3 | 20.0 | 40.0 | 240.0 | 280.0 | 300.0 |
+| idle | 3 | 20.0 | 40.0 | 220.0 | 260.0 | 280.0 |
 | casual | 1 | 20.0 | 20.0 | 200.0 | 220.0 | 230.0 |
 | casual | 2 | 10.0 | 10.0 | 200.0 | 220.0 | 230.0 |
 | casual | 3 | 10.0 | 20.0 | 190.0 | 210.0 | 220.0 |
-| active | 1 | 9.5 | 10.5 | 156.5 | 163.5 | 173.5 |
+| active | 1 | 9.5 | 10.5 | 156.5 | 162.0 | 173.0 |
 | active | 2 | 9.5 | 10.5 | 156.5 | 161.5 | 173.0 |
-| active | 3 | 9.5 | 12.5 | 155.5 | 161.5 | 171.5 |
-| cheater | 1 | 15.0 | 15.0 | 195.0 | 215.0 | 220.0 |
+| active | 3 | 9.5 | 12.5 | 155.0 | 161.0 | 171.5 |
+| cheater | 1 | 15.0 | 15.0 | 200.0 | 215.0 | 220.0 |
 | cheater | 2 | 15.0 | 15.0 | 195.0 | 210.0 | 215.0 |
 | cheater | 3 | 10.0 | 15.0 | 195.0 | 210.0 | 215.0 |
-| careless | 1 | 12.0 | 11.0 | 173.0 | 180.0 | 190.0 |
-| careless | 2 | 11.0 | 11.0 | 170.0 | 178.0 | 187.0 |
+| careless | 1 | 12.0 | 11.0 | 173.0 | 181.0 | 190.0 |
+| careless | 2 | 11.0 | 11.0 | 170.0 | 177.0 | 187.0 |
 | careless | 3 | 10.0 | 11.0 | 171.0 | 178.0 | 188.0 |
 <!-- acts: end -->
 
@@ -126,7 +126,7 @@ The list ends honestly (founder brief 5, 21 Dec; `complete()` in `src/sim/logic.
 
 A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the lab floor, or a button. The order and the conditions are `BEATS` in `src/sim/logic.ts`; at most one is released every 120 game seconds, and one whose thing is already short (power, water, data) jumps the queue. Buttons and plots behind a beat can't be used until it is released, so the sim plays the same opening as the page.
 
-`node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, if more than 45 minutes pass before the Machine with nothing new (a beat, a training room or facility built, a room starting its loop, a held-out set refreshed), or if from 150 minutes to the Machine (the grind; founder brief 4 of 21 Dec, 12:11) more than 15 minutes pass with nothing new or to choose. From the Machine to the ending (`sprintProblems()`, brief R) it fails if more than 15 minutes pass with nothing new; a refreshed set does not count there.
+`node src/sim/sim.ts casual --reveals [--seed N]` prints the timeline and runs the reveal-gap check (test.py runs it on seeds 1 to 3). It fails if two beats come less than 2 minutes apart in the first 40 minutes, if more than 45 minutes pass before the Machine with nothing new (a beat, a training room or facility built, a room starting its loop), or if from 150 minutes to the Machine (the grind; founder brief 4 of 21 Dec, 12:11) more than 15 minutes pass with nothing new, or two shopping visits for a profile that shops less often (casual: 20). A held-out set refreshed no longer counts: fifty of them hid an empty stretch (founder review of 21 Dec, 22:50). `test.py --sims` runs it for casual and active. From the Machine to the ending (`sprintProblems()`, brief R) it fails if more than 15 minutes pass with nothing new; a refreshed set does not count there.
 
 **The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening now releases the beats that open a purchase first: hire (2 min), graders (4), the server-room plot (6), the second training room (8), automation (10); the staff gauge and the fake chip follow.
 
@@ -164,3 +164,4 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - The stretch after the Machine keeps its length (founder reviews of 21 Dec, 21:10 and 22:50): with Games before it the Machine comes further on (casual at about 8e15 capability, not 6e13), which left era 1 as little as 10 minutes after it. The eras alone move, ×50: 5e19, 5e22 … 5e31 (were 1e18 … 1e30); the era buildings' prices and the 50% each Machine level adds to self-improvement stay. Minutes from the Machine to era 1 and to the ending, seed 1, before → after: casual 32/67 → 28/62, active 33/56 → 37/56, careless 34/59 → 39/60, the cheater 24/47 → 22/43, idle 13/55 → 0/36. Idle is the exception: it shops every 20 minutes and never grades, takes three more visits to loop Games and build the Machine (240 → 300), and arrives at era 1's door. (A first version moved the eras to 1e25 to 1e37 and era 1 to 54 to 67 minutes; undone.)
 - Act IV opens with Games (brief H1, founder reviews of 21 Dec, 17:20, 20:00 and 22:50): the Machine needs 8 looping rooms, at most seven of them from Acts I to III (`early` in `content/rooms.json`), so Games has to loop, at $120T (was seven at $3T). Games' plot opens when seven counted rooms loop (`open.loops`), at $1T, and is priced from rank 6. The price is set for the wait after Games loops: 10 to 11.5 minutes for active, one visit for casual (`MACHINE_WAIT` in `test.py`). The Machine also waits for its own beat ("The Machine can be built"), as every plot does, so a player who has the money still sees Games' loop, and its parked rival, for a couple of minutes first. Up to the seventh loop every run is the same, state for state, minute by minute (checked on seed 1), so the rows of Acts I to III do not move. Act IV takes casual 20 minutes and the Machine comes 10 later: 200 → 230 on seeds 1 and 2, 190 → 220 on seed 3; active 158 → 173, careless 174 → 190, the cheater 200 → 220, idle 240 → 300. From 150 minutes to the Machine casual still never waits 15 minutes for something new or a choice.
 - The graduations spread through the sprint (founder brief R, review of 21 Dec, 21:10): a graduation costs by how many came before it, $200T and ×15 each (`gradCost(s)`), not by the room ($10B, ×15 a room). The late rooms, ready first, used to wait for money and the cheap early ones for depth, so all ten left within 21 minutes, 40 after the Machine. Now casual's first comes 10 minutes after the Machine on every seed (on seed 1 Drawing also leaves at 220, the one a lab may graduate before it), then one or two a visit to the ending; active's come from 19 minutes after it, 1.5 to 10 minutes apart. The longest stretch with nothing new from the Machine to the ending is 10 minutes for casual, 12 for active. Guards in `test.py --sims`: `SPRINT` (casual and active, seeds 1 to 3: something new at least every 15 minutes, a refreshed set not counted; casual's first graduation within 15), with `GRAD_ALL` and `GRAD_SPACED` as they were.
+- Code repair and GPU kernels arrive apart (founder brief S, review of 21 Dec, 22:50): Drawing opens Code repair alone, at $60B (was $120B), and GPU kernels' plot opens 10 minutes after Code repair is built (`open.wait`); until then the plot stands on the floor and says "opens in 8 min". Casual builds them at 170 and 180, 170 and 180, 160 and 180 on seeds 1 to 3 (were both at 180, 180 and 170); active at 126.5 and 140 (were 134 and 140). Machines do not move for casual, and move by at most half a minute for active. Without refreshes counted, from 150 minutes to the Machine casual never goes more than two visits with nothing new and active never more than 15 minutes. Active's longest stretch is just before that window: 16.5 minutes from GPU kernels (140) to Drawing's loop (156.5). Act III ends a visit sooner for idle on seed 3 (240 → 220) and a visit later for the cheater on seed 1 (195 → 200). Guard: `PAIR_APART` in `test.py` (never in one visit, casual and active, seeds 1 to 3).
