@@ -15,4 +15,4 @@ Ideas from the owner, recorded as they arrive, with where each one went. The fou
 
 7. **The campus.** "maybe more of a campus? some buildings will have multiple rooms and some will just be their function. you can also spread out wider as well not just vertical", then "more greenspace, places for staff to hang out". → being built (art), first on the board.
 8. **A small dot in the corner of each room with something to buy.** → live, in two strengths.
-9. **Robots and AI robots.** "idea: robots and ai robots". → the founder shapes it; likely Robot hand's home on the campus.
+9. **Robots and AI robots, made by us.** "idea: robots and ai robots", then "I was thinking we manufacture the robots and ai robots": a factory on the campus. → the founder shapes it in `docs/ideas/ROBOTS.md`.
