@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 300 | 336 | honest |
+| idle | 1 | 300 | 337 | honest |
 | idle | 2 | 300 | 358 | honest |
-| idle | 3 | 280 | 331 | honest |
-| casual | 1 | 230 | 292 | honest |
-| casual | 2 | 230 | 301 | honest |
-| casual | 3 | 220 | 282 | honest |
+| idle | 3 | 280 | 332 | honest |
+| casual | 1 | 230 | 291 | honest |
+| casual | 2 | 230 | 302 | honest |
+| casual | 3 | 220 | 281 | honest |
 | active | 1 | 173 | 229 | honest |
-| active | 2 | 173 | 229 | honest |
+| active | 2 | 173 | 230 | honest |
 | active | 3 | 172 | 224 | honest |
 | cheater | 1 | 220 | 262 | fooled |
-| cheater | 2 | 215 | 260 | fooled |
-| cheater | 3 | 215 | 257 | fooled |
-| careless | 1 | 190 | 250 | fooled |
+| cheater | 2 | 215 | 261 | fooled |
+| cheater | 3 | 215 | 259 | fooled |
+| careless | 1 | 190 | 249 | fooled |
 | careless | 2 | 187 | 247 | fooled |
-| careless | 3 | 188 | 248 | fooled |
+| careless | 3 | 188 | 247 | fooled |
 <!-- pacing: end -->
 
 ## Acts
