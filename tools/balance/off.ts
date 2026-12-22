@@ -50,7 +50,8 @@ const NEVER: Record<string, string[]> = { cleanOnly: ['crawler'], scrapeOnly: ['
 /** Which big buy this player wants first: its price counts for a tenth in the shopper's order ('order' is that shopper with no favourite). */
 const ORDER: Record<string, string[]> = { order: [], tierFirst: ['tier'], gpuFirst: ['gpu'], plotFirst: ['build'], autoFirst: ['auto'], staffFirst: ['res', 'desks', 'graders'] };
 
-/** The rules with one switch thrown. `tag` keeps runs side by side out of each other's folders. */
+/** The rules with one switch thrown. `tag` must be new for every run: Node keeps a module by its path, so a second run in the same
+ *  folder would get the first one's copy, with whatever that run had switched off still off. */
 export async function load(name: string, tag = '') {
   const dir = join(tmpdir(), 'recursive-off', name + '-' + tag);
   rmSync(dir, { recursive: true, force: true });
@@ -69,7 +70,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   for (const label of a[1]!.split(',')) {
     const [name, rules] = label.split('+') as [string, string?];
     if (!OFF[name] && !NEVER[name] && !ORDER[name] && !PLAYER.includes(name)) throw new Error('no switch ' + name);
-    const { L, S, M, done } = await load(rules || name, who + seed), sh = ORDER[name] ? M.weighted(Object.fromEntries(ORDER[name].map(id => [id, 0.1]))) : M.shopper(shop), at: (number | null)[] = MARKS.map(() => null);
+    const { L, S, M, done } = await load(rules || name, who + seed + label), sh = ORDER[name] ? M.weighted(Object.fromEntries(ORDER[name].map(id => [id, 0.1]))) : M.shopper(shop), at: (number | null)[] = MARKS.map(() => null);
     if (name === 'bench') S.PROFILES[who]!.bench = 0;
     for (const id of NEVER[name] || []) L.BUY[id]!.ok = () => false;
     const hold = { grads: name === 'grads', picks: name === 'picks' };
