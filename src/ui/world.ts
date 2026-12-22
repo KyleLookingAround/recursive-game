@@ -184,6 +184,8 @@ function frontier(V: Visible[]): string | null {let k=-1;for(const v of V)k=Math
    tall lab, Round 8 finding 7) it comes back home. Opening or closing the bench,
    or panning, ends the paging. */
 let fitY: number | null=null,fitNext=false,fitCover=-1,baseY=0,over=false,far: string | null=null,farThen: number | null=null; // far: with the bench open, the room outside the home column that Fit's page shows
+const farSeen=new Set<string>(); // the rooms this round of Fit has already shown whole
+const nextFar=(V: Visible[])=>V.filter(v=>outside(v.id)&&!farSeen.has(v.id)).sort((a,b)=>LAY[a.id].x-LAY[b.id].x)[0]?.id||null; // west to east
 /** Fly to a building tapped on the whole campus: the camera becomes the player's, at the home scale, with the building in the middle. */
 function flyTo(id: string){const b=BUILDINGS.find(b=>b.rooms.includes(id))!,P=partsOf(b,i=>shownNow.has(i));if(!P.length)return;over=false;const V=visibleRooms().filter(v=>!outside(v.id)),x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
   cam.user=1;cam.ts=clamp(Math.min(view.w/((x1-x0+1.6)*TS),(free.bottom-free.top)/((y1-y0+1.6)*TS)),fitScale(V,view.w),1.7);cam.ux=(x0+x1)/2*TS-view.w/2/cam.ts;cam.uy=(y0+y1)/2*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
@@ -350,7 +352,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);pin=p&&!outside(p)?p:null;pinOut=p&&outside(p)?p:null;}const ht=toastRoom(VA),hr=ht&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;if(cam.user||!benchCover||lookAt())far=null;
-  if(fitNext&&far){fitNext=false;const L=VA.filter(v=>outside(v.id)),i=L.findIndex(v=>v.id===far);far=i>=0&&L[i+1]?L[i+1].id:null;if(!far)fitY=farThen;} // the next of them, then home
+  if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
   if(fitNext&&!cam.user&&!benchCover&&!over){fitNext=false;over=true;} // from home, Fit shows the whole campus (with the bench open it pages down the home column first)
   if(subOpen()){} // the camera holds while the sub-lab is zoomed, so closing it comes back to where it was
   else if(cam.user){cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
@@ -363,12 +365,12 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
     cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V)); // names stay readable as it zooms out
     const lo=b3*TS-ch,hi=b1*TS;
-    if(lo<=hi){autoY=hi;fitY=null;if(fitNext){fitNext=false;const v=benchCover?VA.find(v=>outside(v.id)):null;if(v)far=v.id;else over=true;}} // it all fits: the lab hangs from its top row, so the bench opens over empty map
+    if(lo<=hi){autoY=hi;fitY=null;if(fitNext){fitNext=false;farSeen.clear();const v=benchCover?nextFar(VA):null;if(v){far=v;farThen=null;}else over=true;}} // it all fits: the lab hangs from its top row, so the bench opens over empty map
     else{const home=homeY(V,hi,lo,ch,[pin,frontier(V)]);
       if(fitNext){fitNext=false;let f=nextPage(V,baseY,ch,hi,lo,home); // a page the overlays would push back to where the camera is gives way to the next
         const k0=keep;keep=null; // as the page will be drawn: nothing kept in view
         for(let i=0;i<8&&f!=null&&Math.abs(clearOfOverlays(V,clamp(f,hi,lo),hi-1.5*TS,lo,ts)-autoY)<TS*.5;i++)f=nextPage(V,f,ch,hi,lo,home);
-        keep=k0;const past=f==null?Math.abs(home-hi)<TS*.5:f<baseY-4,v=past&&benchCover?VA.find(v=>outside(v.id)):null;fitY=f;if(v){far=v.id;farThen=f;fitY=null;}else if(f==null&&!benchCover)over=true;} // past the last page: the whole campus (with the bench open, too little window for that: each room outside the column), then home
+        keep=k0;const past=f==null?Math.abs(home-hi)<TS*.5:f<baseY-4,v=past&&benchCover?(farSeen.clear(),nextFar(VA)):null;fitY=f;if(v){far=v;farThen=f;fitY=null;}else if(f==null&&!benchCover)over=true;} // past the last page: the whole campus (with the bench open, too little window for that: each room outside the column), then home
       let y=fitY!=null?clamp(fitY,hi,lo):home;baseY=y;
       const la=lookAt(),tgt=fitY==null?(la&&!outside(la)?la:null)||hr:null;keep=tgt||(fitY==null?pin:null); // home, moved just enough to show what the game points at; a page the player asked for wins (a hint never freezes fit)
       if(tgt){const r=LAY[tgt],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>y+ch)y=y1-ch;if(y0<y)y=y0;}

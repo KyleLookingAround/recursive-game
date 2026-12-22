@@ -1135,17 +1135,19 @@ async def fit_cycle(browser, saves):
         out, where = [], f'fit cycle ({m} min, bench {"open" if bench else "closed"})'
         p = await open_page(browser, None, saves[m], bench)
         await p.step(360)  # past any look: the home view
-        ys = [round(await p.ev("()=>__g().cam.uy"))]
-        for i in range(12):
+        at = "()=>[Math.round(__g().cam.ux),Math.round(__g().cam.uy)]"  # pages lie beside the home column as well as down it
+        ys = [await p.ev(at)]
+        for i in range(16):
             await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
-            ys.append(round(await p.ev("()=>__g().cam.uy")))
-            if abs(ys[-1] - ys[-2]) < 4:
+            ys.append(await p.ev(at))
+            if math.dist(ys[-1], ys[-2]) < 4:
                 out.append(f'{where}: press {i + 1} does not move the camera (tops {ys})')
                 break
-            if i and any(abs(ys[-1] - y) < 4 for y in ys[1:-1]):
+            if i and any(math.dist(ys[-1], y) < 4 for y in ys[1:-1]):
                 break  # come round
         else:
             out.append(f'{where}: the pages never come round (tops {ys})')
+        ys = [y for _, y in ys]
         if not out and min(ys[1:]) > min(ys) + 4:
             out.append(f'{where}: the pages never reach the top (tops {ys})')
         await p.ctx.close()
