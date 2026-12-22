@@ -15,8 +15,8 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 5. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
 6. **Robots that walk as well as you graded Mazes** (`docs/ideas/ROBOTS.md`), needing only the campus, in two steps. *The walk (S):* once Mazes improves itself, the carts drive themselves, as well as it was graded. *The hedge maze and its card (S):* a hedge maze on the campus that grows as Mazes improves itself; a third of Mazes' cards show a robot's way through that very hedge; pass one that pushed through, and there's a hole until it grows back. If two of three newcomers don't say so unasked, no other campus card is built yet.
 7. **The oversight dial's test**, sims and stills only, beside 6. It can stop the plan: if "always run at the safe number" is simply right, the dial is a thermostat, not a choice.
-8. One pool of researchers and one cap for all other staff (M), laid beside the systems audit first.
-9. The factory line, the watchers and the dial (L). Replaces Crunch, and later the "judged" gauge.
+8. One pool of researchers and one cap for all other staff (M), laid beside the systems audit first. **With it, the station (S to M, drawing):** a platform, a square and a path up to the first house; a hire gets off the train and walks in; a train comes only when there's somebody to bring.
+9. The factory line, the watchers and the dial (L). Replaces Crunch, and later the "judged" gauge. The AI takes over the trains and the north road's bus as the dial arrives: they then keep to a timetable, whoever is on them.
 10. The red team, a hunt (M): a rough version on the carts from 6 first, with three newcomers; if they say "the cards again", it folds into the bench.
 11. Robot hand and AI robots (L).
 12. The Machine's projects: today's eras, built by robots (L).
