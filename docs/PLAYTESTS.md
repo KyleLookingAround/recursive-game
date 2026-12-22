@@ -481,3 +481,8 @@ One live session at 390×844 and ×20, from the 150 minute save (seed 1) to the 
 
 ![The sheet: the kept sets, a pick, the swap](playtests/img/briefT-sheet.png)
 ![The kept cabinets, a set carried over the road, the graduation row](playtests/img/briefT-lab.png)
+
+### Brief W1: the notes log (22 Dec 2026)
+
+- **Before:** the log was one unbroken list of 13.5 px lines, and its title and close button scrolled away with it.
+- **Now:** 15 px text under lab days, newest first, with the title and the close button always in view. Read at 390×844 with 40 notes (about four screens): a swipe scrolls it, the last note clears the sheet's edge, and nothing outside the sheet moves.

@@ -35,6 +35,8 @@
 13. Chips in slots (founder brief J): Crunch and the bank chip sit in their own row above the map window and never
    overlap a room, a plot, a graduated building, the road or the evals building, at any camera, Fit page or bench
    state, during a graduation show, nor meet the toast or the lab's controls; their states move no box.
+14. The notes log (brief W1): readable, scrolls under a header that stays, the same after a reload; nothing moves when it
+   opens, closes or a note arrives.
 
 test.py runs its smoke tests in the same pool and reports them first. Every check opens its own page on the virtual clock,
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
@@ -1866,6 +1868,81 @@ async def sheet_top(browser, saves):
     return out
 
 
+NOTES_LOG = r"""() => { const sh = document.getElementById('sheet'), x = document.getElementById('xBtn').getBoundingClientRect(), s = sh.getBoundingClientRect();
+  return { top: sh.scrollTop, max: sh.scrollHeight - sh.clientHeight, wide: sh.scrollWidth - sh.clientWidth, sheet: [s.x, s.y, s.width, s.height].map(Math.round).join(), x: [x.x, x.y].map(Math.round).join(),
+    days: [...sh.querySelectorAll('.notes h3')].map(e => +e.textContent.replace('day ', '')), notes: [...sh.querySelectorAll('.notes p')].map(e => e.textContent),
+    looks: [...new Set([...sh.querySelectorAll('.notes p')].map(e => { const c = getComputedStyle(e); return [c.fontSize, c.lineHeight, c.color, c.fontStyle, c.fontWeight, c.fontFamily, c.opacity, c.backgroundColor, e.attributes.length, e.childElementCount].join('|'); }))],
+    size: Math.min(...[...sh.querySelectorAll('.notes p')].map(e => parseFloat(getComputedStyle(e).fontSize))), lead: Math.min(...[...sh.querySelectorAll('.notes p')].map(e => { const c = getComputedStyle(e); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); })),
+    day: Math.min(...[...sh.querySelectorAll('.notes h3')].map(e => parseFloat(getComputedStyle(e).fontSize))),
+    last: (() => { const p = [...sh.querySelectorAll('.notes p')].pop(); return p ? p.getBoundingClientRect().bottom - s.bottom : 0; })() }; }"""
+
+
+async def notes_log(browser, saves):
+    """The notes log (founder review 2026-12-22-0410, brief W1): opened from the menu, every note so far, newest first
+    under its lab day, text of 15 px or more, header and close button in view while it scrolls to its last note; a note that
+    arrives while it is open moves nothing; it is the same after a reload; a save with no log, or a bad one, opens cleanly."""
+    out = []
+    text = {n['id']: n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']}
+    kept = [k for k in text if k.startswith(('build', 'loop')) or k in ('start', 'firstHack', 'money', 'hire', 'grader', 'servers')][:24]
+    kept.sort(key=lambda k: k != 'start')
+    save = json.loads(saves[200])
+    save['ui']['notes'] = [{'k': k, 't': i * 400} for i, k in enumerate(kept)]
+
+    async def open_log(p):
+        await p.ev("()=>{closeSheet();document.getElementById('brand').click()}"); await p.step(5)
+        out.extend('notes log: ' + m for m in await p.ev(TAPS, ['notesBtn']))
+        await p.ev("()=>document.getElementById('notesBtn').click()"); await p.step(5)
+        out.extend('notes log: ' + m for m in await p.ev(TAPS, ['xBtn']))
+        return await p.ev(NOTES_LOG)
+
+    p = await open_page(browser, None, json.dumps(save), False)
+    before = await p.ev(BOXES)
+    g = await open_log(p)
+    if g['notes'][-len(kept):] != [text[k] for k in reversed(kept)]: out.append(f"notes log: not every note, newest first ({g['notes'][-len(kept):][:3]}...)")
+    if g['days'] != sorted(set(g['days']), reverse=True) or g['days'][-1] != 1: out.append(f"notes log: days read {g['days']}")
+    if g['size'] < 15 or g['lead'] < 1.45 or g['day'] < 12: out.append(f"notes log: text {g['size']} px at {g['lead']:.2f}, days {g['day']} px")
+    if g['wide'] > 0: out.append(f"notes log: scrolls sideways by {g['wide']} px")
+    if g['max'] < 300: out.append(f"notes log: too short to test scrolling ({g['max']} px)")
+    out += ['notes log: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+    # a real swipe scrolls it, the header and the close button stay, and the end of the log can be reached
+    cdp = await p.ctx.new_cdp_session(p.page)
+    for i in range(16):
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [{'x': 195, 'y': 700 - i * 20}]})
+        await p.page.wait_for_timeout(16)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    await p.page.wait_for_timeout(300)
+    d = await p.ev(NOTES_LOG)
+    if d['top'] < 100: out.append(f"notes log: a swipe scrolled it {d['top']} px")
+    await p.ev("()=>{document.getElementById('sheet').scrollTop=1e6}")
+    e = await p.ev(NOTES_LOG)
+    if e['x'] != g['x'] or d['x'] != g['x']: out.append(f"notes log: the close button moved while it scrolled ({g['x']} -> {e['x']})")
+    if e['last'] > 0: out.append(f"notes log: its last note ends {e['last']:.0f} px below the sheet")
+    out += ['notes log, at its end: ' + m for m in await p.ev(TAPS, ['xBtn'])]
+    # a new note while it is open
+    n = await p.ev("()=>{const u=__g().ui,n=u.notes.length;__g().s.audits=Math.max(1,__g().s.audits);u.notes=u.notes.filter(x=>x.k!=='audit');return u.notes.length}"); await p.step(90)
+    if await p.ev("()=>__g().ui.notes.length") <= n: out.append('notes log: no note arrived while it was open (the check needs one)')
+    f = await p.ev(NOTES_LOG)
+    if (f['top'], f['sheet'], f['x'], f['notes']) != (e['top'], e['sheet'], e['x'], e['notes']): out.append('notes log: a note that arrived moved it')
+    await p.ev("()=>document.getElementById('xBtn').click()"); await p.step(400)  # past the next save (every 5 s)
+    if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('notes log: the close button did not close it')
+    out += [f'notes log: {m}' for m in diff({k: v for k, v in before.items() if not k.startswith('#sheet')}, {k: v for k, v in (await p.ev(BOXES)).items() if not k.startswith('#sheet')})]
+    shown = (await open_log(p))['notes']
+    kept_save = await p.ev("()=>localStorage.getItem('recursive-v5')")
+    await p.ctx.close()
+    p = await open_page(browser, None, kept_save, False)
+    if (await open_log(p))['notes'][-len(shown):] != shown: out.append('notes log: not the same after a reload')
+    await p.ctx.close()
+    for what, notes in (('no log', None), ('a bad log', [None, {'k': 'gone', 't': 60}, {'k': 'hire'}, {'k': 'money', 't': 120}])):
+        o = json.loads(saves[90]); o['ui'].pop('notes')
+        if notes: o['ui']['notes'] = notes
+        p = await open_page(browser, None, json.dumps(o), False)
+        g = await open_log(p)
+        if not g['notes'] or any(not t or 'undefined' in t for t in g['notes']): out.append(f"notes log: a save with {what} reads {g['notes'][:3]}")
+        await p.ctx.close()
+    print('ui notes log ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def ending_opens(browser, saves):
     """Round 9b, must-fix 1: the ending opened 201 px tall over 530 to 605 px of text, because it took over the short
     Omega sheet's height; the leak line and both buttons were below the fold. The rules reach Omega here (never
@@ -2206,7 +2283,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 50, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle,
                                                      plant, weather, bus, inspector, crawler, fibre, bench_styles, bench_result, grad_row,
-                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits)]
+                                                     grad_map, grad_queue, grad_event, evals_office, why_disabled, reveal_tell, small_text, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

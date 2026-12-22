@@ -62,7 +62,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `colours.ts` | `COL`, the colour tokens; it also sets the CSS custom properties |
 | `canvas.ts` | canvas contexts, `fit`/`resizeAll`, `rr` (rounded rect) |
 | `layout.ts` | `LAY` (every plot, from `content/rooms.json` through `floorPlan()`; `TS`=22 px per tile), `siteId`/`siteK` (training plots are `s0`, `s1`...), `SPINE` (corridor x), `spotsOf`, `visibleRooms`, `isBuilt`, `siteCost` |
-| `notes.ts` | `NOTES` table, `note(key)`, `drawLog` |
+| `notes.ts` | `NOTES` table, `note(key)`, `drawLog` (the line under the HUD), `logEntries` (the notes log: `ui.notes` newest first, each under its lab day, `LAB_DAY` = 10 game minutes) |
 | `people.ts` | `newPerson`, `routeTo`/`go`/`goHome`/`act`, `syncPeople` (who exists), `dispatch` (why people move), `afterGrading`, `stepPeople`, `drawPerson`, `drawItem`, `drawExtras` |
 | `rooms.ts` | `wall` (floors), `drawTraining` (wall screens: room k draws with `SCREEN[k]`, its `screen` in `content/rooms.json`), `drawRoom` (per room), `drawBuildFx` |
 | `screens.ts` | `SCREENS`, the wall-screen drawers by key, and `addScreen`; `rooms.ts` adds one per bench task and `tower` (with its history strip) |

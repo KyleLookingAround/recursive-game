@@ -269,6 +269,11 @@ Founder's call: refreshing is a matter of how often more than which (casual make
 - **Sources:** the time limit is The AI Scientist (Sakana AI), as `fieldTimer` in `content/notes.json`, checked 20 Dec and not reopened. Simonsohn 2013 (too clean), Simmons, Nelson and Simonsohn 2011 (dropping runs) and Kerr 1998 (HARKing, the loop) are **pending**: sakana.ai, doi.org and journals.sagepub.com do not load from this network. Yesterday's chart is `fiction`, kin to reused figures in papers.
 - **Left for H3:** the wall screen (`draw(..., wall)` draws the chart alone; no `addScreen`), excuses, the `fieldTimer` trigger, opening the pending sources, and the founder's look at the shots.
 
+## Founder review of 22 Dec, 04:10: brief W1, the notes log
+
+- **The log (done):** Lab notes (the menu, the grading office and the note line under the HUD all open it) lists every note the player has been shown, newest first, under the lab day it was written (`LAB_DAY`, 10 game minutes). Text is 15 px; the title and a 44 px close button stay in view while it scrolls. Notes live in the save's `ui.notes`, as before; the loader drops a damaged entry, and a note this version doesn't know is left out of the log and the note line.
+- **Guard:** `notes_log` in `tests/ui_check.py`: order, text size, a real swipe, the close button's tap area and place, a note arriving while it is open, a reload, saves with no log or a bad one.
+
 ## Backlog (rough priority)
 
 1. Real-phone playtest. Everything so far is simulated and screenshotted.

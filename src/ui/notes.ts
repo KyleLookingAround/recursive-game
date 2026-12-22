@@ -7,9 +7,15 @@ import { MILESTONES, NOTE_LIST, NOTE_TEXT } from '../data/content.ts';
 import { $, s, ui } from './state.ts';
 /** Every note's text by id. */
 export const NOTES: Record<string, string>=NOTE_TEXT;
+/** A lab day, in game seconds: the notes log files each note under its day (the first is day 1). */
+export const LAB_DAY=600;
+/** The notes log, newest first: each note's text and the lab day it was written. A note this version doesn't know is left out. */
+export function logEntries(): { day: number; text: string }[] {return ui.notes.filter(n=>NOTES[n.k]).reverse().map(n=>({day:Math.floor(n.t/LAB_DAY)+1,text:NOTES[n.k]}));}
+/** The newest note the line under the HUD can show. */
+function latest(){for(let i=ui.notes.length-1;i>=0;i--)if(NOTES[ui.notes[i].k])return ui.notes[i];return null;}
 export let typeT=0,typeTxt='';
 export function note(key: string){if(!NOTES[key]||ui.notes.some(n=>n.k===key))return;ui.notes.push({k:key,t:s.t});typeTxt=NOTES[key];typeT=0;}
-export function drawLog(dt: number){stepContent(dt);if(!typeTxt){const l=ui.notes[ui.notes.length-1];if(l&&$('log').textContent!==NOTES[l.k])$('log').textContent=NOTES[l.k];return;}typeT+=dt*45;const n=Math.min(typeTxt.length,Math.floor(typeT));$('log').textContent=typeTxt.slice(0,n)+(n<typeTxt.length?'▍':'');if(n>=typeTxt.length)typeTxt='';}
+export function drawLog(dt: number){stepContent(dt);if(!typeTxt){const l=latest();if(l&&$('log').textContent!==NOTES[l.k])$('log').textContent=NOTES[l.k];return;}typeT+=dt*45;const n=Math.min(typeTxt.length,Math.floor(typeT));$('log').textContent=typeTxt.slice(0,n)+(n<typeTxt.length?'▍':'');if(n>=typeTxt.length)typeTxt='';}
 
 /** A milestone reached: its toast (≤ 48 characters) and its story note. The page takes them one at a time. */
 export interface MilestoneToast { id: string; toast: string; note: string; }
