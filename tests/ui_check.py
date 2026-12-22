@@ -1943,6 +1943,7 @@ async def notes_log(browser, saves):
     # the quiet lines (docs/ideas/WHISPER.md): filed in the log like any other note, and nowhere else on the page
     quiet = [w['text'] for w in json.load(open(os.path.join(HERE, 'content', 'whispers.json')))['whispers'] if w['place'] == 'log']
     o = json.loads(saves[90]); o['s']['graded'] = max(o['s']['graded'], 100)
+    for x in o['s']['st']: x['auto'] = min(x['auto'], 2)  # before a room improves itself: the first line's moment
     p = await open_page(browser, None, json.dumps(o), False)
     seen = "()=>({line:document.getElementById('log').textContent,toast:document.getElementById('toast').textContent,page:document.getElementById('app').innerText,filed:__g().ui.notes.filter(n=>n.k.startsWith('w.')).length})"
     r = await p.ev(seen)
@@ -1961,6 +1962,11 @@ async def notes_log(browser, saves):
         if len([n for n in g['notes'] if n in quiet]) != i + 1: out.append(f"quiet: {[n[:20] for n in g['notes'] if n in quiet]} in the log after {i} more hours")
         if len(g['looks']) != 1: out.append(f"quiet: the log's notes do not all look the same: {g['looks']}")
         await p.ev("()=>closeSheet()")
+    await p.ctx.close()
+    p = await open_page(browser, None, saves[250], False)  # the Machine stands: their moment has passed, so none is filed late
+    if not await p.ev("()=>__g().s.machine>0&&__g().s.graded>=100"): out.append('quiet: the 250 minute save has no Machine or too few runs graded (the check needs both)')
+    late = [n for n in (await open_log(p))['notes'] if n in quiet]
+    if late: out.append(f'quiet: a late save was given {late}')
     await p.ctx.close()
     print('ui notes log ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out

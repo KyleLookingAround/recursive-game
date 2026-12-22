@@ -15,7 +15,8 @@ export const QUIET: Whisper[] = inLog(WHISPERS);
 const ID = new Set(whispersFile.whispers.map(w => w.id));
 
 /** The line to file now, or null. `seen` is the notes log so far (the save's ui.notes, oldest first). Each line comes
- *  once per save, after the line it follows, and at least its gap (60 game minutes) after the last one. */
+ *  once per save, after the line it follows, at least its gap (60 game minutes) after the last one, and never once its moment
+ *  has passed (`until`). */
 export function dueQuiet(seen: readonly { k: string; t: number }[], s: State, G?: Derived, lines: Whisper[] = QUIET): Whisper | null {
   const has = (id: string) => seen.some(n => n.k === id), left = lines.filter(w => !has(w.id) && (!w.after || has(w.after)));
   if (!left.length) return null;
@@ -26,5 +27,5 @@ export function dueQuiet(seen: readonly { k: string; t: number }[], s: State, G?
   const ready = left.filter(w => since >= (w.minGap ?? whispersFile.rules.minGapDefault) * 60);
   if (!ready.length) return null;
   const g = G ?? derive(s);
-  return ready.find(w => triggered(w.when, s, g)) ?? null;
+  return ready.find(w => triggered(w.when, s, g) && !(w.until && triggered(w.until, s, g))) ?? null;
 }

@@ -144,6 +144,7 @@ export interface Whisper extends Item {
   also?: string; // a second place
   slot?: WhisperSlot;
   when: Trigger;
+  until?: Trigger; // once this holds the line's moment has passed: if not shown yet, it stays silent in this lab
   after?: string; // a whisper that must have been shown first
   minGap?: number;
   text?: string;
