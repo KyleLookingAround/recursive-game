@@ -15,7 +15,7 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
 5. R10-B, round 10's must-fixes 3, 5 to 8. Same worker as R10-A.
 6. The memo test, tools and docs only, when a worker is free.
 7. One new player, 0 to 15 minutes, and its fixes.
-8. T2, the evals follow-ups.
+8. T2, the evals follow-ups. Also from the founder's notebook: a slow-leaking set's row says what to do about it (one fresh copy lasts, then its place can move on).
 9. The red team (a pick, like the kept sets).
 10. Robot hand.
 11. A whole-game panel, and its must-fixes.
