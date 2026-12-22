@@ -59,7 +59,7 @@ LOOKS = {
     '200-hot':      (200, NOON, "closeBench;" + at(4, -1, 1.1) + "__g().s.recyc=0;__g().s.chillers=1"),  # overheating
     '200-rain':     (200, NOON, "closeBench;" + at(4, -1, 1.1) + "(" + SKY + ")('rain')"),
     '175-wait':     (175, NOON, "closeBench"),  # GPU kernels' plot, not open yet
-    '225-games':    (225, NOON, "closeBench"),
+    '225-games':    (225, NOON, "closeBench;document.getElementById('toast').style.visibility='hidden'"),  # the map with no hint over it, to show
     '225-seven':    (225, NOON, "closeBench;" + at(12, 26, 1.5)),
     '225-evals':    (225, NOON, "closeBench;" + at(3.4, -6, 2.2)),
     '225-evals-n':  (225, NIGHT, "closeBench;" + at(3.4, -6, 2.2)),
