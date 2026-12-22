@@ -100,7 +100,7 @@ TAPS = r"""(ids) => {
 }"""
 
 BOXES = r"""() => { const o = {};
-  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipFake', '#chipH', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
+  const sel = ['#brand', '#bankBtn', '#T', '#compBox', '#chipH', '#resbar', '.rc', '#track', '#log', '#lab', '#zIn', '#bench', '#bhd', '.bt', '#streak', '#bq', '#bc', '#bbtns', '#sheet .x', '#sheet .k', '#sheet h2'];
   for (const s of sel) document.querySelectorAll(s).forEach((e, i) => { if (e.closest('.hid') || !e.getClientRects().length) return;
     const r = e.getBoundingClientRect(); o[s + ':' + i] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); });
   return o; }"""
@@ -109,7 +109,7 @@ HEADER = r"""() => { const b = document.getElementById('bench'); if (b.classList
   const t = document.querySelector('.bt').getBoundingClientRect(), s = document.getElementById('streak').getBoundingClientRect();
   return s.left - t.right; }"""
 
-HUD = ['.top', '#resbar', '#track', '#ctl', '#log', '.lab', '#bench']  # #ctl holds the bank
+HUD = ['.top', '#resbar', '#track', '#road', '#logT', '.lab', '#bench']  # #road holds the road, the bank and the record
 
 # Principle 4: a button that cannot be pressed says why; it never shows a price it will not take. A disabled button in
 # a sheet whose label is only a name and a price fails: an upgrade row needs a reason line in its price cell (a <small>:
@@ -243,7 +243,7 @@ async def scene(browser, url, name, save):
         await p.step(20)
         problems += [f'{where}: {m}' for m in await p.ev(CLIP, HUD)]
         problems += [f'{where}: {m}' for m in sorted(set(canvas_problems(await p.ev(CANVAS_TEXT))))]
-        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn', 'chipFake', 'chipH', 'edge'])]
+        problems += [f'{where}: {m}' for m in await p.ev(TAPS, ['brand', 'log', 'bankBtn', 'zIn', 'zOut', 'zFit', 'revBtn', 'track', 'chipH', 'edge'])]
         gap = await p.ev(HEADER)
         if gap is not None and gap < 8:
             problems.append(f'{where}: bench header title and close label are {gap:.0f} px apart')
@@ -306,7 +306,7 @@ def overlap(a, b):
 OVERLAYS = r"""() => { const out = [], add = (n, el) => { if (!el || el.closest('.hid') || !el.getClientRects().length) return;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return;
     const r = el.getBoundingClientRect(); if (r.width >= 1 && r.height >= 1) out.push([n, r.left, r.top, r.width, r.height]); };
-  const log = document.getElementById('log'); if (log.textContent.trim()) add('note line', log);
+  const log = document.getElementById('log'); if (log.textContent.trim()) add('note line', document.getElementById('logT'));
   add('bank chip', document.getElementById('bankBtn'));
   add('zoom pill', document.querySelector('.zoom')); add('bench button', document.getElementById('revBtn'));
   add('first hint', document.getElementById('labhint')); add('bench', document.getElementById('bench'));
@@ -833,8 +833,9 @@ async def early_return(browser, saves):
 
 
 async def record_chips(browser, saves):
-    """Round 5b finding 3: the fake-now and record chips appear together with a one-time note naming both, a tap on
-    either opens a sheet that explains it, and neither chip changes size or moves whatever its number or colour."""
+    """Round 5b finding 3, after the cuts: the record chip appears with a one-time note naming it, a tap opens a sheet that
+    explains it and says how much is fake now (the "fake now" chip's number), and the chip never changes size or moves
+    whatever its number or colour. Under its limit it says so without colour too (a "!")."""
     out = []
     p = await open_page(browser, None, saves[18], False)
     await p.ev("()=>{const s=__g().s;s.rv.fake=true;delete s.rv.chipsSeen}")
@@ -842,25 +843,30 @@ async def record_chips(browser, saves):
     for _ in range(12):  # the fake beat's own hint comes first; this note waits its turn in the hint queue
         await p.step(40)
         toasts.append(await p.ev("()=>document.getElementById('toast').textContent"))
-    got = await p.ev("()=>({vis:['chipFake','chipH'].map(i=>!document.getElementById(i).closest('.hid'))})")
+    got = await p.ev("()=>({vis:['chipH'].map(i=>!document.getElementById(i).closest('.hid'))})")
     got['toast'] = ' | '.join(dict.fromkeys(toasts))
     if not all(got['vis']):
-        out.append(f"chips: fake now and record are not both shown once fake progress is revealed ({got['vis']})")
-    if 'Fake now' not in got['toast'] or 'Record' not in got['toast']:
-        out.append(f"chips: no one-time note names both chips when they appear (toast {got['toast']!r})")
+        out.append(f"chips: the record is not shown once fake progress is revealed ({got['vis']})")
+    if 'Record' not in got['toast'] or 'fake now' not in got['toast']:
+        out.append(f"chips: no one-time note names the record chip when it appears (toast {got['toast']!r})")
     base = await p.ev(BOXES)
     for js in ("s.st.forEach(x=>x.P=x.T.mul(20))", "s.hon=0.2*s.honT;s.stats.hacksPassed=s.stats.hacksShown", "s.st.forEach(x=>x.P=x.T)"):
         await p.ev("()=>{const s=__g().s;" + js + "}")
         await p.step(20)
         out += [f'chips: {js}: {d}' for d in diff(base, await p.ev(BOXES))]
         out += [f'chips: {js}: {m}' for m in await p.ev(CLIP, HUD)]
-    for chip, k in (('chipFake', 'fake now'), ('chipH', 'your record')):
+        if 'hon=' in js:
+            mark = await p.ev("()=>{const c=document.getElementById('chipH');return [c.classList.contains('bad'),getComputedStyle(c.querySelector('b'),'::after').content]}")
+            if not mark[0] or '!' not in mark[1]: out.append(f'chips: a record under its limit is not marked without colour ({mark})')
+    for chip, k in (('chipH', 'your record'),):
         await p.ev(f"()=>document.getElementById('{chip}').click()")
         await p.step(4)
         got = await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''")
         if got != k:
             out.append(f'chips: a tap on {chip} does not open the {k!r} sheet (got {got!r})')
         out += [f'chips: {chip} sheet: {m}' for m in await p.ev(CLIP, ['#sheet'])]
+        fake = await p.ev("()=>[...document.querySelectorAll('#sheet .stats tr')].filter(r=>/^Fake now/.test(r.textContent)).map(r=>r.textContent)")
+        if len(fake) != 1 or '%' not in fake[0]: out.append(f'chips: the record sheet does not say how much is fake now ({fake})')
         await p.ev("()=>closeSheet()")
         await p.step(2)
     # round 9b: the leak is what turns the record red, so the chip's sheet lists it, in the words Stats uses
@@ -899,13 +905,13 @@ CHIP_STATES = (  # the bank's states: none may move a box (the chip's, the lab's
     ('bank back', "g.ui.bank.bank=28000"),
     ('tired', "g.s.tired=40"),
 )
-CHIP_BOXES = r"""() => { const o = {}; for (const s of ['#ctl', '#bankSlot', '#bankBtn', '#lab', '#log', '#track', '.zoom', '#revBtn']) {
+CHIP_BOXES = r"""() => { const o = {}; for (const s of ['#road', '#bankSlot', '#bankBtn', '#lab', '#log', '#track', '.zoom', '#revBtn']) {
     const e = document.querySelector(s); if (!e || !e.getClientRects().length) continue; const r = e.getBoundingClientRect();
     o[s] = [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(','); } return o; }"""
 
 
 async def chip_slots(browser, saves):
-    """Founder brief J: the bank chip has its own row between the track and the lab, so it never sits on the lab's
+    """Founder brief J: the bank chip has a slot of its own above the lab (in the road's row), so it never sits on the lab's
     picture. On the fresh, 12, 90, 190 and 240 minute saves, bench open and closed, with the chip up, at the auto
     camera, zoomed in, zoomed all the way out, each Fit page and panned to the second building, it overlaps no room,
     plot, thing a room built, road or evals building, it sits above the map window, and nothing of the lab is drawn
@@ -1753,8 +1759,7 @@ async def compute_gauge(browser, saves):
 async def gauge_taps(browser, saves):
     """Round 10, must-fix 5: the red "judged" gauge did nothing when tapped, and the open bench hid the office that fixes it.
     A tap on each gauge opens its room (or the room's plot), bench open or closed, in every state of the lab, and moves
-    nothing. Tap areas are 44 px, but for the staff gauge once the record chips sit over it (its row is 17 px and the
-    water gauge's area starts below)."""
+    nothing. Every gauge's tap area is 44 px."""
     out, sizes = [], []
     ROOM = {'rJ': 'grading', 'rC': 'servers', 'rD': 'data', 'rE': 'power', 'rW': 'cooling'}
     for m, away in ((6, 0), (18, 0), (90, 3600), (250, 3600)):
@@ -1762,13 +1767,12 @@ async def gauge_taps(browser, saves):
             p = await open_page(browser, None, saves[m], bench, away=away)
             where = f'gauges: {m} min (bench {"open" if bench else "closed"})'
             await p.ev("()=>{__g().ui.bank.bank=28000}"); await p.step(20)
-            chips = await p.ev("()=>!document.getElementById('chipFake').classList.contains('hid')")
             shown = await p.ev("()=>[...document.querySelectorAll('.rc:not(.off)')].map(e=>{const r=e.getBoundingClientRect();return [e.id,r.x+r.width/2,r.y+r.height/2]})")
             if not shown: out.append(f'{where}: no gauge shows')
             base = await p.ev(BOXES)
             for gid, x, y in shown:
                 side = await p.ev(SQUARE, f'.gt[data-g="{gid}"]') if await p.ev("(g)=>!!document.querySelector(`.gt[data-g=\"${g}\"]`)", gid) else 0
-                need = 17 if gid == 'rS' and chips else 44
+                need = 44
                 if side < need: out.append(f'{where}: {gid} answers a {side} px square, needs {need}')
                 sizes.append(side)
                 await p.page.touchscreen.tap(x, y); await p.step(6)
