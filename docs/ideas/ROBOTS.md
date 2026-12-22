@@ -12,6 +12,7 @@ The plan for the second half of the game. Shaped by the founder with the coordin
 6. "you still need a human that can have oversight of X number robots or ai robots. that x should grow, and this becomes the function to letting humans go"
 
 7. "we also really need to design it well and balance it and make sure all the systems interact well and synergise in fun and interesting ways and nothing is too samey within the game"
+8. "what could we do to show more of the skills on phone? or change the training?"
 
 The sixth is the backbone. The seventh is the test every part has to pass: see "No two alike" and "What feeds what".
 
@@ -103,7 +104,7 @@ I had solved four things with the same shape: pick some from a list. That is ove
 | **Graduations** | *order it:* who goes first, when each makes the next dearer? | tap a room | a line-up |
 | **The line** | *diagnose it:* why is it slow? | look, then tap the station | the click of an answer |
 | **The dial** | *dare it:* how far do I push? | tap, and tap again | nerve |
-| **The red team** | *hunt it:* which one is faking? | follow one on the campus | a chase |
+| **The red team** | *hunt it:* which one is faking? | spend three looks, then accuse | a chase |
 | **The desks** | *give it up:* can I do without them? | one row, seldom | a held breath |
 
 **What changes to make that true**
@@ -114,7 +115,7 @@ I had solved four things with the same shape: pick some from a list. That is ove
   - an empty stool → it needs a person.
 
   You tap the station and choose the cure. The wrong one helps a little and shows you why.
-- **The red team is a hunt, not a pick.** Now and then the team says "one of these is faking" and names a building. You go there, follow one robot from door to door, and tap the one whose work doesn't match its walk: it leaves with a parcel and arrives with none. A card is a still you judge in a second; this is a moving thing you watch for ten. It is an offer, never an alarm, and it goes away by itself.
+- **The red team is a hunt, not a pick.** Now and then the team says "one of these is faking" and names a building. You have three close looks, and choose which robots to follow from door to door. The faker leaves with a parcel and arrives with none. A card is a still you judge in a second; here you read the clues, spend your looks and accuse one. It is an offer, never an alarm, and it goes away by itself.
   - *If it plays like the bench with smaller pictures,* it is folded into the bench as a card, and the red team becomes something that works by itself.
 - **The kept sets are timing,** as they already play best: a set goes in, comes back fresh, and its place moves on.
 
@@ -154,7 +155,7 @@ In words:
 
 - The **bench** sets each room's skill, which is how well a **station** runs, and the record, which scales **safe**.
 - The **line** makes robots; robots bring **experience** back to the rooms and build the **orders**.
-- An **order** makes you want to push the **dial**; a push lets faults through; faults are what the **hunt** catches; a hunt mends them for good and lifts safe.
+- An **order** names three rooms, and makes you want to push the **dial**; a push lets faults through; faults are what the **hunt** catches; a hunt mends them for good and lifts safe.
 - The **kept sets** hold safe up while they are fresh, and let a room **graduate**. A graduated room works its station by itself, so its people are free.
 - As safe grows, **desks** come free; giving them up lifts safe again and closes the way back.
 
@@ -196,19 +197,54 @@ You can leave any order unfilled. Nothing is lost, and the project simply waits.
 
 **The whisper is in the orders.** Early ones say what they are for: "40 robots, for data hall 3". Later ones give a place and no reason. The last give a number and a blank. No note remarks on it.
 
-## The skills: four that show, not fourteen
+## The skills: show the work, not the worker
 
-I tested the list of fourteen by one question: *would I see it on a phone?* Four pass, one nearly.
+The owner asked how to show more of them. I had said four, because I was looking at the *robot*, a few pixels tall. **I was looking at the wrong thing.** Look at what it leaves behind: that is bigger, it stands still, and it stays to be seen. It keeps "motion with a cause" better too, since most of it doesn't move at all.
 
 | Room | Skill | Checked well | Checked badly |
 |---|---|---|---|
-| **Mazes** | finds the way | straight to the door | walks into a wall, turns back |
-| **Sorting** | picks the right one | the right parcel to the right door | the wrong building, then back |
-| **Block towers** | builds | what it builds stands straight | it leans, and is propped |
-| **Robot hand** | holds | carries it there | drops it, picks it up |
-| *Circuits* | *wires* | *lamps steady* | *a lamp that flickers* |
+| **Mazes** | finds the way | straight to the door | into a wall, and back |
+| **Sorting** | picks | stacks of one colour | mixed stacks |
+| **Arithmetic** | counts | six pads, six crates | six pads, five crates |
+| **Block towers** | builds | a straight wall | a leaning one, propped |
+| **Circuits** | wires | a row of lights along the wall, all lit | gaps in the row |
+| **Code repair** | mends itself | gets up again | lies there till someone comes |
+| **Games** | works together | two carry a long beam | they drop it |
+| **Robot hand** | holds | the crate arrives | crates on the path |
 
-Arithmetic, Protein folding, Drawing, GPU kernels, Abstraction, Lab science and Translation are forced: "materials" or "reading a plan" can't be seen. Those rooms make the robots quicker in general and get no line of their own. **Games** earns its place differently: robots that have learned to play together queue at a door, and others jam it.
+**Eight, then.** As a treat, Drawing paints the lines on the kickabout court, and you will know if you let it cheat. Protein folding, GPU kernels and Abstraction make every robot tougher, quicker and readier for something new; that isn't a picture, and we don't pretend it is. Lab science (a greenhouse) and Translation wait with their rooms.
+
+**Never eight at once. Each order calls on three,** and names them: *"Data hall 3 · build, wire, carry"*. Only those three show in what is going up. This does more than save the eye:
+
+- orders stop being the same order with a bigger number;
+- before you push the dial you ask *which three, and are those rooms clean?* A push on three clean rooms is brave. On two dirty ones it is foolish. That is the best answer yet to "is the dial only a thermostat?", and the dial's test now includes it.
+
+## The training changes: cards from your own campus
+
+**Yes, and it is the best of the new ideas.** Once the lab has robots, some of a room's cards stop being exercises. They are your own robots at work, seen by their cameras. Same cheats, same swipe.
+
+| Room | The card becomes | Cost |
+|---|---|---|
+| **Mazes** | a robot's route over a small map of your campus: does the line go through a wall or the pond? | a new maker of cards |
+| **Block towers** | the wall it built today | the same maker, drawn in bricks |
+| **Arithmetic** | the crates it says it counted: "6", and five in the picture | the same maker, drawn as crates |
+| **Robot hand** | its two cameras, which are this already | none |
+
+- **Four, not fourteen.** Only where the campus version is a *better* card. The others keep theirs.
+- **They take the place of cards, they don't add to them:** about a third of that room's cards, mostly where its self-made ones are now. The bench gets no longer.
+- **A miss gets a face.** Pass a wobbly wall and that wall goes up on the campus, leaning. You can go and look at it. The robots straighten it after a few minutes. One at a time, never permanent, never in your way.
+- **Every hack still has a fault you can see,** checked over 20,000 cards as the others are, and so does the thing on the campus it stands for.
+- It also answers the bench after the Machine: the picture on the card is somewhere you know.
+
+## Through a robot's eyes: only in the hunt
+
+Tapping any robot to see its view is lovely, and free to use it would **empty the hunt**: tap them all, done. So it *becomes* the hunt, and mends the part I trusted least, a thumb following a dot.
+
+- The red team names a building. You get **three looks** for the eight or so robots there.
+- A look is the game's own camera, close up, staying with that robot from door to door. Not a new view to draw.
+- You choose who to spend a look on from what you can already see: the one that walked oddly, the one whose crates don't add up.
+
+So the hunt is a small deduction, not a slow card. At any other time a tap on a robot says its job in one line.
 
 **Fair, not annoying.** Faults show how a room is graded *now*, not what you did an hour ago. Software goes out to every robot at once, so:
 
@@ -264,7 +300,7 @@ So a plus and minus for each room would be a chore: today it changes nothing, an
 | Step | Who does the work | What people do | What can go wrong |
 |---|---|---|---|
 | 1. Robots take **tasks** | carrying runs, swapping racks, filing | fewer carry, more watch | they do what they were taught, faults and all |
-| 2. AI robots take **jobs** | the line, the library, the racks | they watch | the screen says four shipped, the door camera shows three |
+| 2. AI robots take **jobs** | the line, the library, the racks | they watch | the screen says six shipped, and there are five on the pads (Arithmetic's cheat, at the factory door) |
 | 3. AI researchers take **the rooms** | they steer the loops | researchers become watchers too | they pick what is easy to score |
 | 4. AI watchers take **the watching** | reports on reports | a few are left | the safe number is the model's own word |
 | 5. | | one person | |
@@ -306,16 +342,18 @@ Before Omega one desk is left in the grading office, and it is yours. The Machin
 
 ## The order: each step ships, and is worth having alone
 
-1. **Robots that walk as well as you graded Mazes** (drawing, S). The run carts become small robots. Grade Mazes badly and they bump into walls; grade ten well and they stop. *It shows the thread, needs only the campus, and doesn't wait for the pools.*
-   - *Done when:* a newcomer, told nothing, says which of two labs graded its mazes better; no run is delayed enough to move the sims; frame time holds.
-2. **The dial's test** (tools and a tappable picture, S, beside step 1). A small model in the sims: robots, people, safe, yours, orders.
+1. **Robots that walk as well as you graded Mazes,** in two landings. *It shows the thread, needs only the campus, and doesn't wait for the pools.*
+   - *The walk* (drawing, S). When Mazes starts improving itself, the run carts learn to drive themselves. Grade Mazes badly and they bump into walls; grade ten well and they stop. Nothing changes before that, so the opening doesn't move.
+   - *The route card* (bench, S). A third of Mazes' own cards become a robot's route over your campus. Pass a bad one, and a robot walks that very route.
+   - *Done when:* a newcomer, told nothing, says which of two labs graded its mazes better; no run is delayed enough to move the sims; frame time holds. For the card: every hack crosses something you can see at 390 px, and two of three newcomers say, unasked, that the robot did what the card showed. *If they don't, stop at the walk and think again before any other campus card.*
+2. **The dial's test** (tools and a tappable picture, S, beside step 1). A small model in the sims: robots, people, safe, yours, and orders that each call on three rooms.
    - *Stop if* never pushing, or always pushing, comes within 3% of the best time and 1 point of the best honesty on every seed.
    - It also tries the greedy, careful and absent players, and says who wins at what.
    - *Stop if* three newcomers can't say, after one minute with the picture, what the two numbers mean.
 3. **One pool, one cap** (rules and sheets, M). *Done when:* the first hour's rows don't move; the Machine and the ending stay within the guard; eleven rooms' hire and desk rows are gone.
 4. **The line, the watchers and the dial** (rules, screen, drawing, L). Five stations, robots that carry and swap racks, experience as data, the fast frame. Crunch goes. *This is the heart. The founder plays it before it ships.*
-5. **The hunt** (M). First as a rough one on the carts of step 1, with three newcomers. *Stop if* they call it "the cards again", or can't follow a robot with a thumb at 390 px; then it becomes a card.
-6. **Robot hand and AI robots** (L). The room as signed off, then the model on the line, and the door camera's card.
+5. **The hunt** (M). First as a rough one on the carts of step 1, three looks for eight robots, with three newcomers. *Stop if* they call it "the cards again", or guess as well without the looks; then it becomes a card.
+6. **Robot hand and AI robots** (L). The room as signed off, then the model on the line, and Arithmetic's cheat at the factory door.
 7. **The Machine's projects** (L). Eras become orders. AI researchers, AI watchers, interpretability, the desks.
 8. **The last desk** (S).
 9. A whole-game panel.
@@ -326,14 +364,16 @@ If step 2 stops the plan, steps 1 and 3 still stand. The line becomes something 
 
 ## Where I'd advise against the ideas as given
 
-- **All fourteen skills:** four show; the rest would be a table.
+- **All fourteen skills:** eight show, by what they leave behind, and three at a time. The rest would be a table.
+- **Campus cards for every room:** four are better than what they replace. Ten more would be ten skins.
+- **A free view through any robot:** it would empty the hunt.
 - **Robots wearing out:** it is upkeep, the refresh chore again. Bigger orders already do that work.
 - **Sharing researchers out by hand:** measured above. It is either nothing or one right answer.
 - **Pools and caps first, as the foundation:** they come third. Alone they can't be felt.
 - **Selling robots:** money is the one thing the late game has too much of.
 - **Old faults that stay built in:** a punishment for a call made an hour ago teaches nothing.
 
-What I hold from the last draft: freed people fill the lawn before it empties, and the cheat on the door camera (four shipped, three seen).
+What I hold from the last draft: freed people fill the lawn before it empties, and the cheat at the factory door (six shipped, five there).
 
 ## Facts wanted, each opened before its line ships
 
@@ -343,4 +383,4 @@ What I hold from the last draft: freed people fill the lawn before it empties, a
 - **What happens to attention when a machine is nearly always right:** research on automation complacency, in aviation for example.
 - **How many robots or vehicles one remote operator covers today:** a dated figure, if a good one exists.
 - **Running out of text to read:** already in the notes (Epoch).
-- *Invented, and marked so:* safe and yours as numbers, the door camera, the orders, the Machine's last question.
+- *Invented, and marked so:* safe and yours as numbers, the miscounted crates, the orders, the Machine's last question.
