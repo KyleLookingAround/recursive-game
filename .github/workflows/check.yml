@@ -40,11 +40,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Cache the font packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/recursive-fonts
+          key: fonts-ubuntu-24.04-${{ hashFiles('tools/ci-fonts.sh') }}
       - name: Install Python packages and the six font packages the pages are drawn with
         run: |
           pip install playwright==1.66.1 pillow
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation
+          tools/ci-fonts.sh
       - name: Cache the pinned Chrome
         uses: actions/cache@v4
         with:
@@ -105,11 +109,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Cache the font packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/recursive-fonts
+          key: fonts-ubuntu-24.04-${{ hashFiles('tools/ci-fonts.sh') }}
       - name: Install Python packages and the six font packages the golden screens read
         run: |
           pip install playwright==1.66.1 pillow
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-inter fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation
+          tools/ci-fonts.sh
       - name: Cache the pinned Chrome
         uses: actions/cache@v4
         with:
