@@ -881,7 +881,13 @@ Stills: `docs/playtests/img/ui-pass3-pictures.jpg` (the six readings).
 - **Press states.** Only the bench's two buttons answered a press. Rows, sheet buttons, chips, gauges, the menu mark, the road and the note now do: a lighter ground on what has one, dimmer words on what is only words; nothing moves.
 - **Small text.** The dim grey measured 4.4:1 on a sheet's ground; sheets take the muted grey (5.4:1). Two sizes written in markup (12.5 px) joined the scale.
 - **Numbers.** A number card's value stays on one line ("1.52K / 2.10K MW" wrapped).
-- **Not done.** Icons, how a number shows that it changed, and the can't-afford rows were looked at only as part of the earlier passes.
+- **Over the new look** (`ui-pass4-over-3d.jpg`, `ui-pass4-machine.jpg`, `ui-pass4.jpg`). The readings stay flat: a sheet is the game's flat layer, and they are drawn in its lines. The Machine's became its hall as the map draws it, each pillar standing where the map's stands (one shared angle, `pylonAngle` in `src/ui/state.ts`); before the switch the hall's sheet shows the dark core and "7 of 8", and the bar under it says only what is missing.
+- **Rows you can't afford** were drawn at 45% strength, too faint to read what they do. They keep full contrast and go quiet instead (grey title, no orange), and a line along the foot shows how near the money is.
+- **A number that changed.** After a buy the row's count stays orange for a moment, then settles; the row never resizes.
+- **Counting.** Any use above zero lights one unit of a picture, and only full use lights all.
+- **The judged figure** lost the last pixel of its "%" to the cell's clip.
+- **Evals, break room, lounge.** The evals office's four cards became one reading: points off honesty, a test sheet for each room in the list's order (whole for a set kept fresh, an empty outline for one left to leak), and the other three figures in one line; the list starts 35 px higher. The break room and the lounge open on what they give ("staff work 25% better", "+1 to hire for every two buildings"). There is no sheet for the trains.
+- **Not done.** Icons had no pass: the close mark is a letter x in the mono face. A buy's count is marked, but the header's money and capability are not.
 
 ### The 3D look: what a frame costs (23 Dec 2026)
 

@@ -34,6 +34,7 @@ VIEWS = {
     'break': "openRoom(__g().s.rooms.break?'break':'grading')",
     'hall': "openRoom(__g().s.rooms.hall?'hall':'grading')",
     'evals': "openRoom(__g().s.rooms.evals?'evals':'grading')",
+    'lounge': "openRoom(__g().s.rooms.lounge?'lounge':'break')",
     'last': "openRoom('s'+(__g().s.st.filter(x=>x.built).length-1))",
     'menu': "document.getElementById('brand').click()",
     'notes': "document.getElementById('log').click()",

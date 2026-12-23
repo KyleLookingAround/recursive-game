@@ -2748,7 +2748,7 @@ async def evals_office(browser, saves):
             await p.ev("()=>document.getElementById('evB').click()"); k = await p.ev("()=>__g().s.leak.indexOf(1)")
             if k < 0 or await p.ev("(k)=>__g().s.keep.includes(k)", k): out.append(f'evals office: the leaked-tests event picked room {k}, whose set the office keeps'); break
         # the office and the record say the same two numbers in the same words
-        nums = await p.ev("""()=>{const s=__g().s;s.honT=1e4;s.honLeak=123;for(const x of s.st)s.leak[x.k]=.5;openRoom('evals');const o={};document.querySelectorAll('#sheet .mb').forEach(b=>o[b.children[0].textContent]=b.children[1].textContent);closeSheet();
+        nums = await p.ev("""()=>{const s=__g().s;s.honT=1e4;s.honLeak=123;for(const x of s.st)s.leak[x.k]=.5;openRoom('evals');const o={};document.querySelectorAll('#sheet [data-l]').forEach(b=>o[b.dataset.l]=b.textContent);closeSheet();
           document.getElementById('chipH').click();const q={};document.querySelectorAll('#sheet .stats tr').forEach(r=>{if(r.children[1])q[r.children[0].textContent]=r.children[1].textContent});closeSheet();return [o,q]}""")
         for w in ('off honesty now', 'off honesty, whole run'):
             a, b = nums[0].get(w), nums[1].get('Leaked tests, ' + w)
