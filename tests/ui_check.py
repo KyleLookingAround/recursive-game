@@ -3197,7 +3197,7 @@ async def credits(browser, saves):
 
 # A test-only training room after the shipped ones: a data entry (shaped like content/rooms.json) and a placeholder wall-screen drawer,
 # handed to the page before it loads (src/ui/testrooms.ts). No other code knows about it.
-NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 0, y: 35, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
+NINTH = r"""window.__rooms = [{id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: {x: 23.6, y: 31, w: 6, h: 4, door: 'top'}, loop: {self: 0.02}}];
 window.__screens = {fixture: {draw(x, c, b, t, rev) { window.__ninthDrawn = (window.__ninthDrawn || 0) + 1;
   c.fillStyle = 'rgba(237,115,31,.5)'; c.fillRect(b.x, b.y, b.w * t, b.h); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = '8px monospace'; c.fillText('ninth room', b.x + 4, b.y + 12); }}};"""
 
@@ -3222,6 +3222,7 @@ async def ninth_room(browser, saves):
     if not got['T'] > t0: out.append(f'rooms: the test room does not train ({t0} -> {got["T"]})')
     if not got['drawn']: out.append('rooms: the test room\'s wall screen was never drawn')
     if not got['depth']: out.append('rooms: the test room\'s loop has no depth')
+    await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s=1.1;c.ux=c.x=18*22;c.uy=c.y=31*22-380/1.1}"); await p.step(30)  # the picture looks at the room: it stands east of the training block, on ground nothing is kept for
     await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-ninth-room.png'))
     await p.ev("()=>openRoom('s%d')" % k); await p.step(10)
     if not await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('rooms: the test room\'s sheet did not open')
