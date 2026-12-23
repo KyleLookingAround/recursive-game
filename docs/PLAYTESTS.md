@@ -985,10 +985,12 @@ The founder followed only the "next:" line on the live look (`docs/founder/revie
 - **The words fit the room there is.** The row's boxes never change: the fullest wording that fits up to the record's chip or the row's end is shown ("next: build the data archive, $250", then without "next:", then "→ adopt Unit tests $200K").
 - **`ui next step`** follows the line alone from a new lab, on seeds 1 to 3, pressing only what it names (no bench after the first cards, ten seconds' wait when there is nothing to press):
 
-| seed | first room runs itself | first room improves itself | taps |
-|---|---|---|---|
-| 1 | 6.2 min | 55.4 min | 597 |
-| 2 | 5.8 min | 60.7 min | 626 |
-| 3 | 6.2 min | 57.6 min | 617 |
+| seed | runs itself | improves itself, before | after the calm | taps 30 to 60 min, before | after |
+|---|---|---|---|---|---|
+| 1 | 6.2 min | 55.2 min | 56.4 min | 125 | 110 |
+| 2 | 5.8 min | 64.0 min | 56.4 min | 148 | 114 |
+| 3 | 6.2 min | 58.2 min | 56.5 min | 151 | 111 |
 
-- **Weak.** The check takes about eight minutes of machine time. About 600 taps in an hour is a tap every six seconds: the line is right each time, but a later pass should ask whether it names too many small buys.
+- **A calm line.** An automation that can be pressed always speaks. Otherwise the line keeps to what it named until that is bought. A new choice is a plot that can be paid for; else saving for an automation or plot that 90 seconds of income will reach; else the dearest row that matters and costs 15% of the money or is the first of its kind; else the dearest that costs a tenth; else saving for what is far (never held to, or the lab starves). Advice that is no buy ("deploy fewer agents") stays a hint: it once held the line for an hour on seed 2.
+- **Still one tap every 16 seconds from 30 to 60 minutes, not 20 to 30.** Of seed 1's taps there, 60 were AI agents and 28 automated graders, each a tenth of the money or more: the lab grows by buying them one at a time as the money comes, and one press buys ten only at a hundred times the price. Raising the shares (to 35% and 20%) changed neither the taps nor the minutes. A calmer line needs the row to buy several at once sooner, which is a rule, not the interface.
+- **The check runs in about 90 seconds** (three seeds side by side). For the first 15 lab minutes every tap is a real one with frames between: the words are checked against the step, no shortage hint may speak over it, the button must be on the sheet. After that the same taps are made in the page (the words, then the button they land on), but the lab runs on its rules between them with no frames drawn, so the wording in the row, a hint speaking over it and the camera's move are no longer looked at each tap.

@@ -2,7 +2,7 @@
 import { AUTO, judgedShare, OPEN_AFTER, BUY, EVALS, nextHint, ordered, kept, places, refreshCost, scoreLeak, leakShare, points, setWorth, swapKept, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, GRAD, GRAD_K, MORALE, ROOM_DEFS, gradCost, graduate, graduation, TIRED, HONEST, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
-import { ROOMUPS, STATION_UPS, keyOf, look, offers, shownUps as rowsShown } from '../sim/offers.ts';
+import { ROOMUPS, STATION_UPS, keyOf, look, offers, first, shownUps as rowsShown } from '../sim/offers.ts';
 import * as logic from '../sim/logic.ts';
 /* Hooks the rules stream is adding (docs/streams/balance.md, R1 to R3). Read defensively, so the page works
    before and after they land: without them it keeps its own reveals, hints and gauges. */
@@ -348,6 +348,9 @@ export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<ty
   if(!s.racks)return {long:'install a server rack'+p(BUY.racks.cost(s,none)),short:'a rack',at:'servers',btn:'u_racks'};
   const need=AUTO[0].T;if(x.T.lt(need))return {...hire('Mazes must reach '+fmt(need)+': now '+fmt(x.T)),need};
   return autoOpen(s,x)?{long:'automate Mazes\' work'+p(autoCost(x)),short:'automate',at:'s0',btn:'aBtn'}:{long:'spare compute for Mazes: a rack or an engineer',short:'compute',at:'servers'};}
+/** The line's calm: how many seconds of income it will wait for an automation or a plot before naming a smaller buy, and the share of the
+ *  money a row must cost to be named (a first of its kind always may). */
+const LINE={save:90,share:.15,small:.1};let held='';
 /** Whether the road's row names a buy: from the first minute until a room improves itself. */
 const lineOn=()=>!s.ended&&!s.machine&&!s.st.some(x=>x.built&&x.auto>=3);
 /** The step once a room runs itself, until one improves itself. It is read from what the map shows: a shortage's advice (the hint's own
@@ -355,13 +358,21 @@ const lineOn=()=>!s.ended&&!s.machine&&!s.st.some(x=>x.built&&x.auto>=3);
  *  nothing in reach it names the nearest of those to save for, with its price; the tap always lands on that button. */
 function laterStep(G: Derived): Step {const p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),low=(n: string)=>n[0].toLowerCase()+n.slice(1),num=(c: Parameters<typeof toNum>[0])=>toNum(c);
   const sh=shortStep(G);if(sh)return sh;
-  type C={step: Step;cost: number;ok: boolean;rank: number};const cs: C[]=[];
+  type C={step: Step;cost: number;ok: boolean;rank: number;first?: boolean};const cs: C[]=[];
   for(const x of built(s))if(autoOpen(s,x)){const c=autoCost(x),n=TK[x.k].name;cs.push({cost:c,ok:logic.canAuto(s,x.k),rank:0,step:{long:'automate '+n+'\'s '+AUTO[x.auto].job.toLowerCase()+p(c),short:'automate '+n+' $'+fmt(c),at:siteId(x.k),btn:'aBtn'}});}
   for(const id of [...s.st.map((_,k)=>siteId(k)),...Object.keys(ROOMS)])if(!isBuilt(id)&&siteOpen(s,id)){const c=num(siteCost(id)),n=roomName(id);cs.push({cost:c,ok:s.c.gte(c),rank:1,step:{long:'build '+(siteK(id)>=0?n:'the '+low(n))+p(c),short:'build '+n+' $'+fmt(c),at:id,btn:'siteBtn'}});}
   const L=look(s,G);for(const id of [...built(s).map(x=>siteId(x.k)),...Object.keys(ROOMS).filter(r=>s.rooms[r])])for(const o of offers(s,id,L))if(o.matters&&o.button.startsWith('u_')){const [u,ks]=o.button.slice(2).split('@'),k=ks==null?undefined:+ks,c=logic.costOf(s,u,k),nm=BUY[u].name,n=low(typeof nm==='function'?nm(s):nm);
-    cs.push({cost:num(c),ok:true,rank:2,step:{long:roomName(id)+': '+n+p(c),short:n+' $'+fmt(c),at:id,btn:o.button}});}
-  const can=cs.filter(c=>c.ok).sort((a,b)=>a.rank-b.rank||a.cost-b.cost)[0];if(can)return can.step;
-  const far=cs.sort((a,b)=>a.cost-b.cost)[0];if(far)return {...far.step,long:'save for: '+far.step.long,short:'save: '+far.step.short.replace(/^(automate|build) /,'')};
+    cs.push({cost:num(c),ok:true,rank:2,first:first(s,u,k),step:{long:roomName(id)+': '+n+p(c),short:n+' $'+fmt(c),at:id,btn:o.button}});}
+  // a calm line (the founder, 23 Dec 2026): an automation that can be pressed always speaks; otherwise the line keeps to what it named until that is bought.
+  // A new choice is a plot that can be paid for, else saving for an automation or plot that LINE.save seconds of income will reach, else the
+  // dearest row that matters and is a real share of the money (or the first of its kind), else saving for the nearest automation or plot
+  const save=(c: C): Step=>({...c.step,long:'save for: '+c.step.long,short:'save: '+c.step.short.replace(/^(automate|build) /,'')}),key=(c: C)=>c.step.at+'|'+c.step.btn+'|'+c.cost; // its price is part of what was named: once bought, the next one is a new choice
+  const auto=cs.filter(c=>c.ok&&c.rank===0).sort((a,b)=>a.cost-b.cost)[0];if(auto){held='';return auto.step;}
+  const kept=cs.find(c=>key(c)===held);if(kept)return kept.ok?kept.step:save(kept);
+  const big=cs.filter(c=>c.rank<2),plot=big.filter(c=>c.ok).sort((a,b)=>a.cost-b.cost)[0],reach=num(s.c)+Math.max(0,num(G.income))*LINE.save,soon=big.filter(c=>!c.ok&&c.cost<=reach).sort((a,b)=>a.cost-b.cost)[0];
+  const row=cs.filter(c=>c.rank===2&&(c.first||c.cost>=num(s.c)*LINE.share)).sort((a,b)=>b.cost-a.cost)[0],far=big.sort((a,b)=>a.cost-b.cost)[0];
+  const small=cs.filter(c=>c.rank===2&&c.cost>=num(s.c)*LINE.small).sort((a,b)=>b.cost-a.cost)[0],pick=plot||soon||row||small||far; // with nothing big within reach the lab still has to grow: the dearest row that matters, before saving for what is far
+  if(pick){held=pick===far?'':key(pick);return pick.ok?pick.step:save(pick);}
   const x=built(s).filter(q=>q.auto<3).sort((a,b)=>num(a.T)/AUTO[a.auto].T-num(b.T)/AUTO[b.auto].T).pop(); // nothing for sale: the room nearest its next step, and the number it must reach
   if(x)return {long:TK[x.k].name+' must reach '+fmt(AUTO[x.auto].T)+': now '+fmt(x.T),short:TK[x.k].name+' to '+fmt(AUTO[x.auto].T),at:siteId(x.k),btn:'aBtn',need:AUTO[x.auto].T};
   return {long:'call the cards on the bench',short:'the bench',at:'office'};}

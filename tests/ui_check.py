@@ -2020,6 +2020,7 @@ async def next_step(browser, saves):
         if(n.btn&&!b){bad.push('at '+min()+' min a tap on "'+n.long+'" does not show its button #'+n.btn+' (it shows '+(document.querySelector('#sheet h2')||{}).textContent+')');break}
         if(!n.btn&&!document.getElementById('modal').classList.contains('show')&&document.getElementById('bench').classList.contains('hid')){bad.push('a tap on "'+n.long+'" opens nothing');break}
         if(b&&!b.disabled){b.click();taps++;if(s.t>=1800&&s.t<3600)mid++;__step(4,1000/60);continue}
+        if(b&&now.rich){__step(30,1000/60);const again=__next();if(!again||again.long!==n.long||!again.rich||!document.getElementById(n.btn)||!document.getElementById(n.btn).disabled)continue;} // the money came in this moment: the line and the sheet catch up
         if(b&&now.rich)bad.push('at '+min()+' min "'+n.long+'" is named and the money is there, but its button cannot be pressed');
         closeSheet();__adv(10);__step(1,1000/60);}
       return {taps,mid,bad}}"""
