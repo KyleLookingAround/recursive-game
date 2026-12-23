@@ -1,5 +1,86 @@
 # The Machine's first job: Mazes grades the rounds
 
+## Decided (the founder, 23 Dec 2026)
+
+Yes to building it. Where the paper below differs, this wins.
+
+1. **The evals office goes; the building stays as the exam room.** Until the first room improves itself it stands dark, with no name, dot or badge. Then it lights up, and it never asks for anything.
+2. **The ladder follows Mazes' own level.** Its sheet says what comes next: "level 5: every 2 minutes".
+3. **4 of the last 6 for the other rooms, once the Machine is on.** The envelope holds those six cards with the player's marks on them, the wrong ones too: that is what makes it feel earned. Mazes keeps 8 of 12.
+4. **Mazes' sub-lab goes now,** with its price. Its zoom comes back free, later, when it is drawn in the new look (tap the middle of the new table and go in). It changes no number. Not in this landing.
+5. **Exempt from the gate's third line:** a gift isn't a choice. The exemption ends if the hand stops having a reason to grade at 100 minutes, before the Machine. After it, the reason is the other rooms' exams.
+
+**Who is grading: the model.** The words are "Mazes grades beside you now". Nobody says "the Machine" here.
+
+**The scene,** started by the last Automate in Mazes. It waits for a round in play to finish and for Mazes to be in view; a tap skips to the end with everything in place.
+
+| Second | What happens |
+|---|---|
+| 0–2 | the sheet closes, the robots stop, the people look up |
+| 2–6 | the robots lift the wooden maze off and lean it on the wall; the pale table opens in its place, dark |
+| 6–8 | it lights, the room's light goes pale, a maze draws itself. "Mazes now improves itself" |
+| 8–11 | somebody brings a sealed envelope to the table's edge. It opens: the last twelve cards, small, with the player's marks |
+| 11–16 | its first round, three real runs, marked ✓ or ✕ by itself, at least one a cheat. If it lets a cheat through, the run ends red with a ✓ beside it and nobody says a word |
+| 16–18 | the model: "I have watched you call 78 of these. Let me do some." (the real count). The clock gains its seconds in view |
+| 18–20 | a robot lets go of its cart, and the carts drive themselves from then on |
+
+Without 8 of 12 yet it stops at second 11: the sealed envelope stays on the table's edge until the card that earns it, then the rest plays.
+
+**What stays changed:** the pale table and light; carts that drive themselves; the opened envelope by the title board; a lit window over the road; on the bench between rounds "Mazes: 2 of 3. Again in 3:10."; on Mazes' sheet "Grades as you taught it: 7 in 10."
+
+**The active player gets quiet, not a number:** once Mazes grades, the round button lights up only when the boost has under a minute left; otherwise it says "round ready" in plain grey and still opens. No round is opened or taken for them. *Risk to check:* the quiet button must not make a casual player grade less.
+
+*Done when* a player who has just seen the scene can say, unasked, who is grading now and who taught it.
+
+## The scene's contract, for the map
+
+The rules, the clock, the words and the bench are in `src/sim/exam.ts` and `src/ui/exam.ts`; everything drawn on the map is the 3D look's (`src/study/`). The map asks one question a frame and draws the answer. It keeps no clock of its own, and it never reads Mazes' automation to decide what the table looks like: a room can improve itself for a while before the scene has been seen.
+
+```ts
+import { examView, EXAM3, examRoomLit }
+  from '../ui/exam.ts';
+
+interface ExamView {
+  // before: today's wooden table.
+  // playing: `at` runs.
+  // waiting: `at` stays at 11.
+  // after: all in place, at = 20.
+  part: 'before' | 'playing'
+      | 'waiting' | 'after';
+  at: number;     // 0 to 20
+  cards: ExamCard[];  // oldest first
+  runs: ExamRun[];    // three, or none
+}
+interface ExamCard {
+  right: boolean; // the player's mark
+  cheat: boolean; // what it was
+  draw(c, box): void; // the card, small
+}
+interface ExamRun {
+  x: MazeRun;     // as mon[0].x
+  cheat: boolean;
+  passed: boolean;    // its own mark:
+                      // true ✓, false ✕
+  t: number;      // 0 to 1, drawn so far
+  marked: boolean;    // show the mark
+}
+```
+
+- **`at`** is in real seconds, whatever the lab's speed (the bank stands at ×1 while it plays). `EXAM_AT` names the marks: `lift` 2, `light` 6, `letter` 8, `runs` 11, `words` 16, `carts` 18, `end` 20. A tap sets it to 20 at once, so every picture must be right when it is jumped to.
+- **`cards`** is empty until the envelope is on its way, then holds up to twelve. From the start of the scene they are known, so draw the envelope shut until it has reached the table; open it only when `runs` isn't empty.
+- **`runs`** is empty while the exam isn't passed: that is "waiting", and it is also how second 8 to 11 knows whether to open the envelope. The three run one after another from 11 to 16. A cheat that is passed: the run turns red (as a revealed cheat does today) *and* wears a ✓.
+- **After:** `part` is `after` from then on, on a loaded save too, with no scene. The table is pale, the carts drive themselves, the opened envelope hangs by the title board. A lab whose Mazes improves itself and has not passed loads as `waiting`: pale table, sealed envelope, carts still pushed.
+- **`examRoomLit()`**: whether the building over the road is lit: any room improves itself. Before that it is dark and has no name.
+- **The other rooms' exams:** `examOf()` is null, or `{ k, at, cards }` for three seconds before room k's building goes up (the show there is today's): the envelope comes to that room's screen and opens on six cards.
+- **Drawing it:** set `EXAM3.draw = (c, view, now) => { … }`. Until it is set a plain stand-in is drawn: the table a pale square, the envelope a white one, the cards twelve small ones in a row, the marks beside them. It is there so that the rules can be played and checked before the pictures are ready.
+- **Mine, not the map's:** closing the sheet, holding event cards, hints and rounds back, bringing the camera, the words in the toast, the seconds on the clock, the skip.
+
+*For checks:* `window.__exam` gives the view, and `__examAt(sec)` jumps to a second.
+
+---
+
+# The paper
+
 A paper, not a change (23 Dec 2026). Board item 7, from `ROBOTS.md` ("The jobs") and the founder's play of 23 Dec. Nothing here is in the game until the founder and the coordinator say yes. Numbers are from the sims, seeds 1 to 3, rules `e8a05a3` (`tools/balance/firstjob.ts`). **Still to run** marks what isn't measured yet.
 
 ```
@@ -23,7 +104,7 @@ A casual player (a visit every ten minutes, seven in ten right). Someone who fol
 | Minute | Sees | Does |
 |---|---|---|
 | 45 | Mazes' sheet has one new row: "Exam: when it improves itself. 9 of the last 12." | grades; nothing new to press |
-| 60 | **The scene.** The lights go up in the building over the road. A grader carries a sealed envelope over the crossing to Mazes, it opens, the maze on the wall solves itself, "Mazes grades now". Its first round lands at once: two of three, and the clock on the bench gains 20 s | watches, about 10 seconds; no button |
+| 60 | **The scene.** At the table, in 20 seconds: the wooden maze is lifted off, a pale table opens and draws its own, a sealed envelope comes and opens on the last twelve cards. It takes its first round, two of three, and the clock gains 20 s. "Mazes grades beside you now" | watches, or taps to skip; no button |
 | 100 | the clock gains a little every five minutes. Sorting's row: "Exam: 3 of the last 6, once the Machine stands" | grades when they like; theirs still counts four times as much |
 | 160 | Mazes passed level 5 at about 125: a round every two minutes. From Mazes' exam to the Machine the lab is boosted 44 to 49% of the time, not 26 to 30% | the same; no badge, no advice about test sets |
 | 240 | the Machine stands since 210, a round every 30 s, the lab always boosted. The other rooms' exams have come one at a time, each with its building | buys what comes next, or stops grading and loses little. The end is at 248 to 253 |
