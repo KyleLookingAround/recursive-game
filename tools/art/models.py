@@ -721,3 +721,23 @@ def desk_table(k, state='n'):
     k.box(0, 0, 0, 1.0, .6, .06, DARK, .02); [k.box(x, y, .06, .07, .07, .22, DARK, .01) for x in (-.42, .42) for y in (-.22, .22)]; k.box(0, 0, .28, 1.1, .68, .05, W3, .02)
     if state == 'n': [k.box(-.15, .02, .33 + i * .16, .4 - i * .08, .3, .155, ('#d98a4e', '#c9743a', '#e2a36e')[i], .015, i * .12) for i in range(3)]; k.box(.34, -.12, .33, .22, .2, .14, '#e2a36e', .015, .5); k.box(.3, .16, .33, .2, .18, .14, '#c9743a', .015, -.3)
     if state == 'new': k.box(-.1, 0, .33, .5, .4, .3, '#b98a55', .015, .15); k.box(-.1, 0, .63, .1, .41, .012, '#d9c9a8', 0, .15)
+
+# ---- the scene in Mazes (docs/ideas/FIRST-JOB.md): the wooden maze the robots lifted off, and the envelope from over the road ----
+def maze_lean(k):
+    """The wooden maze off the old table, for good: its top folded in four like a game board and stood against the back wall, maze side out.
+    A quarter as big as the table it came off; the walls are a piece of the last maze the people built."""
+    T = -.2; w = 1.72; n = 5; q = w / n; r = random.Random(5); lean = lambda z: -.045 - (w / 2 - z) * .2
+    for i in range(1, 4): k.box(0, i * .07, 0, w - (i % 2) * .02, .06, w, W1 if i % 2 else W3, .012, tip=T)   # the three leaves folded under
+    k.box(0, 0, 0, w, .06, w, '#c9a274', .012, tip=T)
+    for i in range(n + 1):
+        for j in range(n):
+            if i in (0, n) or r.random() < .5: k.box(-w / 2 + q * i, lean((j + .5) * q), j * q, .04, .03, q, '#5f4128', 0, tip=T)
+            if i < n and (j == 0 or r.random() < .45): k.box(-w / 2 + q * (i + .5), lean(j * q + .02), j * q, q, .03, .04, '#5f4128', 0, tip=T)
+    for i in range(n): k.box(-w / 2 + q * (i + .5), lean(w - .02), w - .04, q, .03, .04, '#5f4128', 0, tip=T)
+def envelope(k, opened=False):
+    """A sealed envelope propped on the table's edge, big enough to be found from the home view; opened, its flap is up and the cards stand out of it."""
+    P = mat('#f3ead6', .6, .25); k.box(0, 0, 0, .78, .05, .5, P, .012, tip=-.5)
+    if not opened: k.box(0, -.045, .3, .5, .012, .02, '#cdbf9f', 0, tip=-.5); k.cyl(0, -.07, .2, .085, .03, mat('#ed731f', .5, .9), rot=(1.07, 0, 0))
+    else:
+        k.box(0, .2, .42, .78, .04, .3, '#e2d6bb', .01, tip=.35)
+        for i, c in enumerate(('#ed731f', '#3fb8a8', '#ed731f')): k.box(-.2 + i * .2, .08, .34, .2, .02, .34, '#fbf7ec', .006, -.1 + i * .1, tip=-.5); k.box(-.2 + i * .2, .05, .6, .12, .012, .04, mat(c, .5, .8), 0, tip=-.5)

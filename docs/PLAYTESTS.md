@@ -1144,3 +1144,20 @@ Weak: in Block towers somebody walking in from the door crosses in front of the 
 The scene in Mazes moves the camera to the room and changes the room's standing picture several times on the way (the folded maze at the wall, the envelope). The rule above, "stretch the old picture until the scale rests", showed each step seconds late, with the standing robots still in the old picture under the ones walking.
 
 `src/ui/still.ts` now tells the two cases apart (`setStillView`'s last argument, from `world.ts`). While the player's fingers or the wheel move the scale, nothing changes: the old picture is stretched until it rests. While the camera travels by itself, the picture is made again once, at the change, and that one is stretched from the next frame. Guard: `standing_picture` in `tests/ui_check.py` has both cases; the second fails if the change is not shown within three frames or the picture is made more than four times in 240.
+
+## The scene in Mazes (23 Dec 2026)
+
+Mazes improving itself is drawn in the 3D look: twenty seconds, then the room as it stays (docs/ART.md, "The scene in Mazes").
+
+Looked at, at 60 minutes and 30 px a tile: seconds 2.8, 3, 3.3, 3.9, 5, 7, 10, 12, 13.5, 14.2, 15, 16.5, 17, 17.8, 18.4, 19 and 19.8; the waiting and the passed room at the home scale by day and by night, and at 160 minutes by day; a tap at seconds 1, 5, 9, 13 and 19 with the exam passed and at 1 and 9 with it waiting (each leaves the room as watching does); Sorting's three seconds; the building over the road shut, close and at the home scale, by day and by night.
+
+Changed after the first pass:
+
+- The player's cards were the smallest thing in the scene, a row of 4 px squares along the table's edge. They are dealt on the table, about 30 px each.
+- The marks were written over the east desks. They are stamped on the table and kept on its rail.
+- The old table faded out. Its top folds and is carried to the wall; the first fold showed plain undersides and read as a cupboard door, so the halves go under and the maze side shows all the way.
+- The opened envelope stayed on the table's edge, where the sealed one means "waiting". It is pinned on the wall.
+- People typed on, frozen, during the scene; now they turn to the table. One walked in front of the marks at second 17; everybody in the room is held until the end.
+- The robots the room gains were still walking in at second 9. All stand by 7.8, however many come.
+
+Weak: the strip between the table and the desks has almost no width on screen, so the robots and Ines overlap the desks' edges as they pass. A tap before second 10 puts Ines at the table at once, from wherever she was. The pinned envelope is about 8 px at the home scale. The scene during the night, and at 160 minutes while it plays, were not looked at.
