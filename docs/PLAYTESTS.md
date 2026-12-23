@@ -1179,6 +1179,16 @@ The last table before the release (8b9b7dc, a quiet machine; median, then slowes
 - The scene against the room at rest, 24 turns: 3.6 to 4.2 and 5.2 to 6.1 at 60 minutes; 4.3 to 5.1 and 5.8 to 7.1 at 160. The slowest 5% was over 17 before the camera's mend.
 - Not measured on this build: 240 at rest, zoom and night like for like, and 90 minutes.
 
+Where the 1.5 ms is (f1589f0, beside other work on the machine, load 1.5 to 3; a quiet table was not taken):
+
+- One room passed at a time, 240 minutes at rest: none 7.7 ms, Sorting 8.9, each of rooms 0 and 2 to 5 between 7.5 and 7.6, all 9.1. It is the belt again. The other ten rooms together read about 0.3 ms, too little to split on a busy machine.
+- The belt's three layers, each timed inside the page with the canvas flushed before and after (two runs, the same to 0.03 ms): the belt itself 0.33 ms, its slats 0.66, the data on it 0.35.
+- Why it is no longer the cheap picture the first mend left: the lanes outside are curved now, so the belt is five ways of 159 short stretches, 2,961 px in all, and hardly any stretch is level or upright. The slats fall back to a dashed stroke a stretch, and the tile repeated along a straight stretch covers little.
+- Tried, none of it kept. The belt costs by what it is made of: about 740 slats and 320 dashes of data a frame, about a microsecond each however it is laid. Leaving out points on straight runs: 159 stretches for 170, no change. Rectangles in place of strokes: 0.24, 0.52 and 0.35 (a single rectangle 400 px long costs 0.005). A tile repeated, four times as fine: the same as the strokes. All the dashes as one filled path: slower (0.75 and 0.43).
+- What does help: the belt and its slats stand still, and as one standing picture (`drawPicture` in `src/ui/still.ts`) they cost 0.44 ms in place of 0.97. Every room passed against none was then 7.3 to 8.4 and 7.4 to 8.5, where the same run gave 7.3 to 8.7 as shipped: about 15% in place of 19%, still over the aim. 3,015 pixels of the 780 by 1688 screen differ, 32 of them by more than 8 levels in 255, because the picture sits on whole pixels. Not kept: it does not reach 10%, the picture is not quite the same, and the lanes the belt follows are about to be laid again. The data's 0.35 ms moves every frame and stays whatever is done.
+
+The golden `passed` (200 minutes with every self-improving room passed; `tools/golden.py`) shows the belt along the corridors and the lanes, so a change to it is seen from now on. No sim reaches that lab by 200 minutes, so the view changes its save before the page loads it.
+
 ## The scene's slow frames (23 Dec 2026)
 
 While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 minutes and 17.3 at 160, where the same room at rest took 6.3 and 8.0. Timed second by second, the slow frames were all between seconds 5 and 11, when nothing on screen moves.
