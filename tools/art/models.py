@@ -98,7 +98,7 @@ def shelf(k, w=2.2, kind='books'):
     for x in (-w / 2, w / 2): k.box(x, 0, 0, .06, d, h, W1, .01)
     for i in range(4): k.box(0, 0, i * (h - .06) / 3, w, d, .05, W1, .01)
     if kind == 'three':  # the founder's shelf on day 1: three books, and room for what the years bring
-        for i, (b, hh, c) in enumerate(((.09, .3, '#7c4a3a'), (.07, .26, '#3f5a72'), (.1, .33, '#b08b4a'))): k.box(w / 2 - .5 + i * .1, -.02, 2 * (h - .06) / 3 + .05, b * .92, .24, hh, c, .008)
+        for i, (b, hh, c) in enumerate(((.17, .34, '#b5533c'), (.14, .3, '#4f7fae'), (.19, .36, '#d9b45a'))): k.box(-w / 2 + .22 + i * .19, -.04, 2 * (h - .06) / 3 + .05, b * .92, .26, hh, c, .01)
         return
     for i in range(3):
         x = -w / 2 + .1; z = i * (h - .06) / 3 + .05
@@ -567,8 +567,8 @@ def cheat(k):
             if r.random() < .55: k.box(-.57 + (i - .5) * .19, -.064, .72 + j * .17, .19, .006, .022, '#3a4048', 0)
     k.box(0, -.068, .95, .95, .006, .045, mat('#d8362c', .5, .6), 0)
 def maze_hand(k):
-    """The first maze a room drew for itself, in wood, on the corner of the desk."""
-    _maze(k, .5, -.12, .56, .5, .42, tip=-.5, seed=9, line=False); k.box(.5, 0, .56, .5, .2, .03, W2, .008)
+    """The first maze a room drew for itself, in pale wood, propped on the corner of the desk."""
+    _maze(k, .42, -.14, .56, .62, .5, tip=-.55, seed=9); k.box(.42, .02, .56, .6, .22, .04, W2, .008)
 def brass(k):
     """A brass model of the Machine on the shelf's middle row, a post for every room (the lights are drawn live)."""
     B = mat('#c9a04a', .3, 0, 1); z = (1.35 - .06) / 3 + .05; k.box(0, -.02, z, 1.2, .26, .03, B, .008); k.cyl(0, -.02, z + .03, .13, .08, B); k.cyl(0, -.02, z + .11, .1, .2, B, .02)

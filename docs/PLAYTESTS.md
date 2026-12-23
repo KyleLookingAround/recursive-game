@@ -1072,3 +1072,9 @@ Speed of the three rooms that fill, against e8a05a3, both builds in the same run
 
 Every median is within +7%. One cell of the slowest 5% read +15% (the south view, which does not show the changed rooms) and +6% when run again. The page is 686,855 bytes gzipped.
 
+### The office's first four keepsakes, and a guard for desks (23 Dec 2026)
+
+Day 1 has three books, a blank whiteboard and no plant; the plant comes with the first hire, the pinned cheat with the first catch, the wooden maze when a room improves itself, the brass model and its cable with the Machine (docs/ART.md, "Your office's keepsakes"). Weak: the wooden maze is brown on a brown desk and is the hardest of the four to see at the home view; the brass model's lights are eight at most.
+
+Guard: `desks_appear` buys desks in every room that has places for them and fails if a bought desk does not stand there wrapped, if the first desks move, or if anything stands on a desk or right in front of one. Its first run found Arithmetic's robots standing against the third and fourth desks; they moved in.
+
