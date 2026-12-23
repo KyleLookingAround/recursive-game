@@ -19,7 +19,7 @@ const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: 
 const comp = (props: Prop[], seats: Place[], bots: Place[] = [], guests: Place[] = [], inbox?: [number, number]): Comp => ({ props, seats, guests, bots, inbox });
 
 export const COMP: Record<string, Comp> = {
-  office: comp([['rug', 2.4, 2.45, .78], ['shelf_books', 1.3, .35], ['desk_s', 2.3, 2.5], ['chair_s', 2.3, 1.85], ['plant', 4.3, .9], ['lamp', .5, 3.3], ['stool', 3.9, 3.2]],
+  office: comp([['rug', 2.4, 2.45, .78], ['shelf_books', 1.3, .35], ['board', 3.35, .4, .8], ['desk_s', 2.3, 2.5], ['chair_s', 2.3, 1.85], ['plant', 4.3, .9], ['lamp', .5, 3.3], ['stool', 3.9, 3.2]],
     [P(2.3, 1.8, 'type S')], [], [P(3.75, 2.75, 'stand W'), P(1.0, 2.6, 'stand E')], [3.4, 2.9]),
   maze: comp([['maze_table', 4.2, 3.2, .9], ['shelf_mazes', 1.4, .35], ['plant', 6.9, .8], ['crate', .7, 5.0], ['lamp', 6.9, 4.9]],
     [D(1.05, 3.75), P(6.5, 3.25, 'lean W'), P(3.4, 1.0, 'lean S'), P(1.7, 1.3, 'stand N'), P(5.2, 5.2, 'lean N'), P(6.4, 1.6, 'stand W')],

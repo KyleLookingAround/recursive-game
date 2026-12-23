@@ -112,7 +112,7 @@ function step(dt: number, G: Derived) {
     // runs: carts from rooms whose agents make runs
     if (x.auto >= 1 && d.ai > 0) {
       const cr = Math.min(0.6, 0.12 + 0.14 * Math.log10(1 + d.ai));
-      cAcc[k] += cr * dt; if (cAcc[k] >= 1) { cAcc[k] -= 1; spawnCart(k); }
+      cAcc[k] += cr * RATE * dt; if (cAcc[k] >= 1) { cAcc[k] -= 1; spawnCart(k); }
     } else cAcc[k] = 0;
   }
   lanes();
@@ -135,7 +135,7 @@ function step(dt: number, G: Derived) {
     if (was < wait && cT[i] >= wait) {
       const full = !!G.sd[k]?.gradingFull;
       if (full || queued > 0) {
-        if (queued < QMAX) { at(r, wait); cQ[i] = cS[i] = freeSpot(); queued++; cO[i] = turn++; cX[i] = P.x; cY[i] = LANE_C; }
+        if (queued < QCAP) { at(r, wait); cQ[i] = cS[i] = freeSpot(); queued++; cO[i] = turn++; cX[i] = P.x; cY[i] = LANE_C; }
         else { ck[i] = -1; dropped++; }
         continue;
       }
@@ -161,9 +161,9 @@ export function takeDropped(): boolean { if (dropped > 0 && dropPop <= 0) { drop
 export function queueEnd(): number { let x = slotX(0); for (let i = 0; i < MAXC; i++) if (ck[i] >= 0 && cQ[i] >= 0) x = Math.min(x, slotX(cQ[i])); return x; }
 
 /* ---- drawing (world px, after the rooms and the night shade, before people) ---- */
-let LANE_C = 0.2, LANE_Q = -0.2;
+let LANE_C = 0.2, LANE_Q = -0.2, RATE = 1, QCAP = QMAX;
 /** How far to the office's side of the hallway's middle the waiting carts park (tiles): the 3D look parks them at the hallway's edge, under no room's name. */
-export function setKerb(d: number, lane: number) { LANE_Q = -d; LANE_C = lane; }
+export function setKerb(d: number, lane: number, rate = 1, most = QMAX) { LANE_Q = -d; LANE_C = lane; RATE = rate; QCAP = Math.min(QMAX, most); } // its carts and robots are bigger, so fewer of them set off and fewer wait: a few carts say it, and the pile in the grading office says the rest
 /** For checks: the carts drawn last frame, [x, y, w, h, dx, dy] in world px; dx, dy: the way it drives (0, 0 waiting). */
 const spy: number[][] = [];
 export function cartSpy() { return spy.map(r => r.slice()); }

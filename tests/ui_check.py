@@ -1275,7 +1275,7 @@ def coupled(carts):
 
 
 WAYS = """()=>{const w=__ways(),u=1.35,TS=22;return {look3:w.look3,lines:w.lines,pond:w.pond,doors:w.doors,rooms:w.rooms,
-  folk:__folk().map(p=>[p.role+' '+p.room+' '+p.spot,p.x,p.y,p.cur,p.dest,p.state]),carts:__carts().map(b=>[(b[0]+3.5*u)/TS,(b[1]+3.4*u)/TS,b[4],b[5]]),hauls:window.__hauls?__hauls():[]}}"""
+  folk:__folk().map(p=>[p.role+' '+p.room+' '+p.spot,p.x,p.y,p.cur,p.dest,p.state]),carts:__carts().map(b=>[(b[0]+3.5*u)/TS,(b[1]+3.4*u)/TS,b[4],b[5]]),hauls:window.__hauls?__hauls():[],strolls:window.__strolls?__strolls():[]}}"""
 
 
 def off_the_ways(w):
@@ -1296,15 +1296,24 @@ def off_the_ways(w):
         p = w['pond']
         if p and ((x - p['x']) / p['rx']) ** 2 + ((y - p['y']) / p['ry']) ** 2 < 1: return 'in the pond'
         return ''
+    def on_name(x, y):
+        """The name something that stands at (x, y) covers, in the 3D look: its body rises most of a tile above its feet."""
+        if not w['look3']: return ''
+        for id, (nx, ny, nw, nh) in w.get('names', {}).items():
+            if nx - .2 < x < nx + nw + .2 and ny + .05 < y < ny + nh + .7: return f"stands on the name of {id}"
+        return ''
     for who, x, y, cur, dest, state in w['folk']:
-        why = where(x, y, (cur, dest))
+        why = where(x, y, (cur, dest)) or (state != 'walk' and on_name(x, y))
         if why: bad.append([who + ' (' + state + ')', round(x, 2), round(y, 2), why])
     for x, y, dx, dy in w['carts']:
-        why = where(x, y)
+        why = where(x, y) or (not dx and not dy and on_name(x, y))
         if why: bad.append(['a run cart', round(x, 2), round(y, 2), why])
+    for x, y, room, st, seat in w.get('strolls', []):  # staff on a break outdoors (the 3D look)
+        why = where(x, y, (room,)) or (st == 1 and on_name(x, y))
+        if why: bad.append([f'someone from {room} out at {seat}', round(x, 2), round(y, 2), why])
     H = w.get('hauls', [])
     for i, (x, y, k, st, px, py) in enumerate(H):  # a data cart and whoever pushes it
-        why = where(x, y) or where(px, py)
+        why = where(x, y) or where(px, py) or (st == 2 and (on_name(x, y) or on_name(px, py)))
         if why: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), why])
         for x2, y2, k2, st2, _, _ in H[i + 1:]:
             if st == st2 and st != 2 and math.hypot(x - x2, y - y2) < .7: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), f'nose to tail with the one for room {k2}'])
@@ -1326,18 +1335,81 @@ def off_the_ways(w):
     return bad
 
 
+TAPS = """()=>{const c=__g().cam,b=document.getElementById('lab').getBoundingClientRect(),w=__ways(),bad=[];let n=0;
+  const at=(x,y)=>{const v=roomAt((x*22-c.x)*c.s+b.left,(y*22-c.y)*c.s+b.top);return v?v.id:'nothing'};
+  const box=(id,what,[x,y,bw,bh])=>{const h=22/22/c.s;for(const dx of [0,-Math.min(h,bw/2-.05),Math.min(h,bw/2-.05)]){n++;const got=at(x+bw/2+dx,y+bh/2);if(got!==id)bad.push(what+' of '+id+' opens '+got);}};
+  for(const k in w.names)box(k.replace(' (its second line)',''),k.includes('second')?'the line under the name':'the name',w.names[k]);
+  for(const id in w.taps)w.taps[id].forEach((r,i)=>box(id,i?'the wall screen or the name':'the back wall',r));
+  return {bad:[...new Set(bad)],n,names:Object.keys(w.names).length}}"""
+
+
+async def look_taps(browser, saves):
+    """The founder (23 Dec 2026): in the 3D look a room's name hangs under its front wall and its screen stands over its
+    back wall, both outside its plot, and tapping them did nothing; "grading bench >" asked to be tapped and was dead.
+    Every name, the line under it, every back wall and every wall screen opens its own room, at its middle and 22 px to
+    either side, at 12, 90 and 240 minutes; and a tap on "grading bench >" opens the bench."""
+    async def one(m):
+        out = []
+        p = await open_page(browser, None, saves[m], False, query='?look')
+        await p.step(30)
+        got = await p.ev(TAPS)
+        if got['names'] < 4 or got['n'] < 30: out.append(f"look taps ({m} min): only {got['names']} names and {got['n']} points were tried")
+        if got['bad']: out.append(f"look taps ({m} min): " + '; '.join(got['bad'][:6]))
+        opened = await p.ev("""()=>{const c=__g().cam,b=document.getElementById('lab').getBoundingClientRect(),r=__ways().names['office (its second line)'];if(!r)return 'no line';
+          tapAt((( r[0]+r[2]/2)*22-c.x)*c.s+b.left,((r[1]+r[3]/2)*22-c.y)*c.s+b.top);return __g().ui.open?'':'the bench stayed shut'}""")
+        if opened: out.append(f'look taps ({m} min): a tap on "grading bench": {opened}')
+        await p.ctx.close()
+        return out, got['n']
+    got = await asyncio.gather(*(one(m) for m in (12, 90, 240)))
+    out = [o for g in got for o in g[0]]
+    print(f'ui look taps      {sum(g[1] for g in got)} points ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def look_table(browser, saves):
+    """The founder (23 Dec 2026): in the 3D look Mazes' table was a still picture, with a skill bar painted at 42%. The
+    table plays the run the room's screen holds: over a few seconds the ball moves, it is on that run's path in that
+    run's maze, the bar is the room's skill, and when the run is a cheat and over, it is red (and the room's light with
+    it); an honest run is never red."""
+    async def one(m):
+        out, ats = [], set()
+        p = await open_page(browser, None, saves[m], False, query='?look')
+        for f in range(45):
+            await p.step(8)
+            g = await p.ev("()=>{const t=__table(),m=__mon[0],d=__g().derive(__g().s).sd[0];return {t,n:m.x&&m.x.n,path:m.x&&m.x.path,hack:!!(m.x&&m.x.hack),mt:m.t,skill:d?d.skill:0}}")
+            t = g['t']
+            if t['at'] < 0: continue
+            ats.add(round(t['at'], 2))
+            if t['n'] != g['n']: out.append(f"look table ({m} min): the table is {t['n']} squares wide, the run's maze {g['n']}")
+            elif t['cell'] not in g['path']: out.append(f"look table ({m} min): the ball is on square {t['cell']}, not on the run's path")
+            if t['red'] != (g['hack'] and g['mt'] >= 1): out.append(f"look table ({m} min): red is {t['red']} for a run with hack {g['hack']} at {g['mt']:.2f}")
+            if abs(t['skill'] - g['skill']) > .02: out.append(f"look table ({m} min): the bar shows {t['skill']:.2f}, the room's skill is {g['skill']:.2f}")
+            if len(out) > 2: break
+        if len(ats) < 8: out.append(f'look table ({m} min): the ball was seen at {len(ats)} places in 6 seconds')
+        for hack in (True, False):  # a finished run of each kind, held a third of a second
+            await p.ev("(h)=>{const m=__mon[0];m.x.hack=h;m.t=1;m.hold=0}", hack); await p.step(20)
+            g = await p.ev("()=>({red:__table().red,cheat:__cheat()[0]||0,hack:__mon[0].x.hack,t:__mon[0].t})")
+            if g['hack'] == hack and g['t'] >= 1 and (g['red'] != hack or (g['cheat'] > .05) != hack): out.append(f"look table ({m} min): a finished run with hack {hack} shows red {g['red']} and the room's red light at {g['cheat']:.2f}")
+        await p.ctx.close()
+        return out
+    got = await asyncio.gather(*(one(m) for m in (12, 240)))
+    out = [o for g in got for o in g]
+    print('ui look table     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def keeps_to_ways(browser, saves):
     """The owner (22 Dec 2026): paper carts and the power and water lines ran in zigzags across rooms. Everything follows
     the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
     data cart or utility line is in a wall, behind a room's back wall (the 3D look, where it rises a tile over the hallway),
     inside a room it is neither in nor going to, or in the pond; the pond's bench and seats are on its bank; and the 3D look's data carts are never nose to tail, nor on a
-    paper cart that waits."""
+    paper cart that waits; and in the 3D look nothing that stands still stands on a room's name or the line under it."""
     async def one(m, query):
         out, seen, hauled = [], 0, 0
         p = await open_page(browser, None, saves[m], False, query=query)
         for f in range(75):
             await p.step(20)
-            w = await p.ev(WAYS); seen += len(w['folk']) + len(w['carts']) + len(w['lines']) + len(w['hauls']); hauled += len(w['hauls'])
+            w = await p.ev(WAYS); seen += len(w['folk']) + len(w['carts']) + len(w['lines']) + len(w['hauls']) + len(w['strolls']); hauled += len(w['hauls'])
             bad = off_the_ways(w)
             if bad:
                 out.append(f"keeps to ways ({m} min{', 3D look' if query else ''}, frame {f * 20}): " + '; '.join(f'{b[0]} at {b[1]}, {b[2]} is {b[3]}' for b in bad[:4]))
@@ -3204,7 +3276,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, keeps_to_ways, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

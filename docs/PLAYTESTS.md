@@ -836,3 +836,29 @@ Looked at: `?look` at 12, 90 and 240 minutes, day and night, home view and close
 - Still worse than the target: the Machine hall's building site, plots for sale and the shows are today's flat drawings; the lawn has fewer trees and nobody plays on the court; the waiting carts crowd the first hallway at 240 minutes, under the rooms' names.
 - No speed figures yet.
 
+### The 3D look: what would mislead a player (23 Dec 2026)
+
+Looked at: `?look` at 12, 90, 200 and 240 minutes, day and night, home view, Fit's pages, the south grounds.
+
+- **The Machine blazed before it was switched on.** Its core is baked lit into its picture. Until the switch the core is now dark and says "the machine · 7/8"; a pillar and a thin conduit are lit for each room that improves itself; the blaze and the pulses wait for the switch.
+- **Paper carts buried the first hallway.** The carts and their robots are bigger in this look, so fewer set off (three in ten) and two wait at the door; the pile in the grading office says the rest. `keeps_to_ways` now also fails when anything that stands still stands on a room's name or the line under it.
+- **Mazes had no level, lights or HACK**: its table is its screen. A small sign on its back wall has all three.
+- **Plots for sale went dim at night.** What can be bought is left out of the night.
+- **The training block's hallway**: the lower row's screens rise above its back wall into the hallway, where the upper row's names hang. The lower row moved 0.4 of a tile south, and the home view widened a little to keep it whole: 16.7 px a tile at 390 wide (was 17.0).
+- **Nobody outdoors.** Staff a room has no place for (the "staff ×51") now take breaks outside in this look: they walk out of their room's door along the hallway and paths to a free seat at the table, the pond, the coffee cart, the court or the archive's steps, stay a while and walk back; none in rain or after dark. They go round the pond, not through it (the check found that on its first run). More of the small trees are trees, not bushes.
+- **The Machine hall's site** is a slab with steel standing in it and a tower crane, as models.
+- Fit and its pages work in this look. The south grounds (data halls, substation, cooling towers, railway) are today's drawing in both looks.
+- Still flat in this look: the pegged plot of the next room, the court's lines, the door mat and the crates at doors, faults, weather, the building and graduation shows, the vacuum, the south grounds.
+
+### The 3D look: the founder's play of 43f1d8e (23 Dec 2026)
+
+Review: `docs/founder/reviews/2026-12-23-look3d.md`. "It is the look the game should have", and no go yet.
+
+- **Mazes' table was a still picture.** The table was only stepped for a room called `maze`; the game calls it `s0`. It now plays the run the room's screen holds (`mon[0]`): the same maze at its size, the same path, the same moment; a maze the model drew itself is laid square by square first; when the run is a cheat and over, the steps through walls and the ball are red. The bar along its front is the room's skill (it was painted at 42%). Its sign has the level, the automation lights, the robots, HACK, and the screen's tag ("self-made · d4") on a second line. Guard: `look_table`.
+- **Names and screens were dead to taps**: they are outside the room's plot in this look. A room's name, the line under it ("grading bench ›" opens the bench), its back wall and its wall screen now open it, and win over a neighbour's edge. Guard: `look_taps` (every one of them, at its middle and 22 px to either side, at 12, 90 and 240 minutes).
+- **Cheats**: while HACK is up the room is washed red, in and out on a half sine over the 1.4 s the word shows, never flashing; at most 0.3 at the middle and 0.08 at the walls. With four rooms forced at once at 240 minutes home stays calm; in play late rooms cheat seldom.
+- **"staff ×N"** of a training room is on its screen's bar beside the level (on a second line of Mazes' sign), not on the wall behind the screen.
+- **Robots grow with their number**: the square root of the count plus one, 10 at most (5 for 16, 8 for 44); past a room's own places they stand along its side walls and front, clear of furniture, people and the door.
+- **The office's whiteboard** is back.
+- Found by the check on the way: someone walking to the archive's steps cut through the archive's wall (the walk over the grass now starts from the nearest meeting of paths).
+

@@ -77,7 +77,7 @@ function forest(): Tree[] {
 /** The 3D look paints the paths and the trees itself, where the game's rules put them. */
 /** The pond as the 3D look sets it down, from the place's own point (tiles): its middle, its half widths, and the bench on its south bank. People and benches keep out of the water (tests/ui_check.py, keeps_to_ways). */
 export const POND3 = { dy: .2, rx: 2.2, ry: 1.25, k: .92, bench: [-.25, 2.05] as [number, number] };
-export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null; place: ((c: Ctx, id: string, x: number, y: number) => boolean) | null } = { paths: null, tree: null, place: null };
+export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null; place: ((c: Ctx, id: string, x: number, y: number) => boolean) | null; works: ((c: Ctx) => void) | null } = { paths: null, tree: null, place: null, works: null };
 /** Everything the grounds' picture depends on besides the camera. */
 export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null);
 /** The grounds, whole: lawn, paths, places, groundworks and trees. `ids`: the plots shown as rooms or for sale. */
@@ -89,7 +89,7 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   if (GROUND3.paths) GROUND3.paths(c, P); else for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }
   if (!GROUND3.paths) { c.strokeStyle = alpha('wallCap', .13); c.lineWidth = .8; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => { if (i % 2 && i < p.length - 1) { const [qx, qy] = p[i - 1], l = Math.hypot(x - qx, y - qy) || 1, nx = (y - qy) / l * .42, ny = -(x - qx) / l * .42; c.moveTo((x - nx) * TS, (y - ny) * TS); c.lineTo((x + nx) * TS, (y + ny) * TS); } }); c.stroke(); } c.lineCap = 'butt'; // slabs across the path (the 3D look paves its own: a stroke here would draw the ways themselves again, as a black seam)
   for (const p of PLACES) if (p.open(shown)) place(c, p);
-  if (!shown('hall') && s.firstAuto != null) works(c);
+  if (!shown('hall') && s.firstAuto != null) { if (GROUND3.works) GROUND3.works(c); else works(c); }
   const n = nextK(); if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));
   for (const t of trees ||= forest()) if (!t.on || !shown(t.on) && !(t.on === 'hall' && s.firstAuto != null) && t.on !== siteId(n)) { if (GROUND3.tree) GROUND3.tree(c, t.x, t.y, t.r, t.seed); else drawTree(c, t.x * TS, t.y * TS, t.r * TS, t.seed, 0, night); }
 }

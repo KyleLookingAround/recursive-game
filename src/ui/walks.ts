@@ -62,6 +62,8 @@ export function way(from: string | null, to: string | null): P[] { const a = fro
 /** The way to a door for someone who is out on the campus at (x, y). */
 export function wayFrom(x: number, y: number, to: string | null): P[] { let best = 'gate', bd = 1e9; for (const n in node) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } return between(best, to ? D(to) : 'gate'); }
 /** The way from a room's door (or from the gate) to a spot on the grounds: along the paths to the point nearest it, then over the grass. */
+/** Where the outdoor paths meet (tiles), by name: from one of these somebody steps off onto the grass. */
+export const MEETS: Record<string, P> = { green: node.green, ne: node.ne, lawn: node.lawn, lib: node.lib, libe: node.libe };
 export function wayOut(from: string | null, x: number, y: number): P[] { let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.x, d.yIn]); } return [...out, [x, y]]; }
 /** The outdoor paths in use when these rooms are up: from the gate and to the grading office. */
 export function pathsFor(ids: string[]): P[][] {

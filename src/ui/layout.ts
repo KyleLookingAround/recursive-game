@@ -17,7 +17,7 @@ export const GATE_X=-.75;
 /** The home view's column (tiles): the first house, the green with the Machine hall, and the training block. It is what
    the phone shows without a drag; the rest of the campus lies round it. Before anything opens east of the first house
    the view is only as wide as the house (docs/ART.md). */
-export const HOME={x0:-1.2,x1:21.8,y0:-.6,y1:35.2,early:14.1};
+export const HOME={x0:-1.3,x1:21.9,y0:-.6,y1:35.6,early:14.1};
 /** Whether a plot stands outside the home column. The auto camera's home never fits or pages to these; its looks, the
    edge badge, the zoomed-out campus and a drag show them. */
 export const outside=(id: string)=>{const r=LAY[id];return r.x<HOME.x0||r.x+r.w>HOME.x1||r.y<HOME.y0||r.y+r.h>HOME.y1+.01;};

@@ -66,6 +66,8 @@ The new look (branch `look-3d`, `?study&near` in the page) is held to this. It r
 
 **Hallways.** Each has one walking line, the middle of the floor that shows between the rooms above it and the back walls of the rooms below (`walkOf`). People, carts and lines keep to it and go in at doors; `keeps_to_ways` fails the build when one does not. A hallway has light from each door and a row of lamps, and a few things at its north edge between doors (`HALL_PROPS`): a runner at a door, a plant, a water cooler, a notice board. Names hang there too, under each room's front wall; a top-door room's name hangs under its own front wall, outside.
 
+**Nothing lit that is not on.** A model with light baked into it (the Machine's core) is darkened until the game says it is on. **What can be bought or pressed keeps its full strength at night.** **Nothing that stands still stands on a room's name**: fewer, bigger carts wait, and a pile or a count says the rest.
+
 **Night** is one picture: everything times the night's blue, less where there is light (the 3D look's `NIGHT3` in `study.ts`): lit rooms by how lit the game says they are, lamps, desks at work, screens (left out whole), the hallways' lamps, the posts outside, the Machine.
 
 **Small first.** A sprite is judged at the home zoom, 17.4 px a tile, before it is judged close up.
