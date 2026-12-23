@@ -12,7 +12,7 @@ import { D } from '../src/sim/num.ts';
 
 const SHIPPED = ROOM_DEFS.length, RANK = 5, SHIPPED_DEFS = ROOM_DEFS.slice(); // the tests run once the module (and its addRooms) has loaded
 const throws = (f: () => unknown, re: RegExp) => { try { f(); } catch (e) { return re.test(String(e)); } return false; };
-const ACT4 = { id: 'frontier', since: 'R2', act: 4, rank: RANK, task: 'sort', screen: 'sort', plot: { x: 0, y: 35, w: 6, h: 4, door: 'top' as const }, loop: {} };
+const ACT4 = { id: 'frontier', since: 'R2', act: 4, rank: RANK, task: 'sort', screen: 'sort', plot: { x: 0, y: 41, w: 6, h: 4, door: 'top' as const }, loop: {} };
 
 test('a bad rank or act is refused', () => {
   assert.ok(throws(() => addRooms([{ ...ACT4, rank: -1 }]), /rank must be/));

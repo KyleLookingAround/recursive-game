@@ -31,16 +31,16 @@ const ARENA_AT = GRAD_K.arena >= 0 ? ROOM_DEFS[GRAD_K.arena].plot : { x: 12, y: 
 /** Each kind of graduated thing, on its plot (tiles), reserved from the start. */
 export const GPLOT: Record<GradKind, Plot> = {
   sublab: { x: SUB_AT.x + 12 / TS, y: SUB_AT.y + 12 / TS, w: 32 / TS, h: 32 / TS }, // Mazes: the sub-lab, at the left of the room's wall screen
-  pipeline: { x: 11, y: 11, w: 13, h: 6.6 }, // Sorting: the conveyor, along the ways from the library to every room; its show is the stretch over the lawn
+  pipeline: { x: 11.6, y: 13.2, w: 13, h: 7.4 }, // Sorting: the conveyor, along the ways from the library to every room; its show is the stretch over the lawn
   proof: { x: -2.95, y: LAY.grading.y + 1.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
-  crew: { x: 20.6, y: 21.6, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
+  crew: { x: 22.3, y: 23.9, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
   fab: { x: -6.1, y: 37.4 + DROP, w: 3.2, h: 3.4 },                                  // Circuits: the fab, west of the substation, on the power line
-  wetlab: { x: 2.2, y: 32.5, w: 2.8, h: 3 },                                 // Protein folding: the wet lab, east of the cooling plant
-  studio: { x: 8.6, y: 32.2, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
+  wetlab: { x: -4.3, y: 35.2, w: 2.8, h: 3 },                                // Protein folding: the wet lab, on the grass west of its room
+  studio: { x: 9.2, y: 39.8, w: 2.7, h: 1.15 },                              // Drawing: the studio, on the grass south of its room
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
   ci: { x: CI_AT.x + 2.2, y: CI_AT.y - 3.2, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
   puzzles: { x: PUZ_AT.x + 1.1, y: PUZ_AT.y - 1.9, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
-  arena: { x: ARENA_AT.x + 1.2, y: 24.8, w: 5, h: 3.4 },          // Games: the arena, on the east lawn past the fibre trench
+  arena: { x: ARENA_AT.x + 1.2, y: 31.2, w: 5, h: 3.4 },          // Games: the arena, on the east lawn past the fibre trench
 };
 /** Room k's graduated thing's plot (none for a room that can't graduate). */
 const plotOf = (k: number) => { const g = ROOM_DEFS[k].grad; return g ? GPLOT[g.kind] : null; };

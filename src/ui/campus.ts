@@ -39,11 +39,11 @@ export function hallAt(wx: number, wy: number, m: number) {
 const DASH_POWER = [5, 4], DASH_WATER = [4, 3], NONE: number[] = [];
 export const LINE_X = GATE_X - 2; // the power line runs up the lawn on the lab's west side
 /** The cooling water's header: out of the plant, east along the lawn, then south beside the power line, between it and the first house: clear of the west wing's walls. */
-const WATER_X = LINE_X + .55, WATER_TURN = 8.6, WATER_Y = 31 + DROP;
+const WATER_X = LINE_X + .55, WATER_TURN = 9.4, WATER_Y = 31 + DROP;
 /** For checks: the trunks of the campus's power and water lines, in tiles, and the room each comes from. */
 export function trunks(): { name: string; from: string; pts: [number, number][] }[] { const p = LAY.power, q = LAY.cooling, cx = q.x + q.w / 2;
   return [{ name: 'campus power', from: 'power', pts: [[p.x + p.w, p.y + 1.2], [LINE_X, p.y + 1.2], [LINE_X, SUB.y + SUB.h / 2]] }, { name: 'campus water', from: 'cooling', pts: [[cx, q.y + q.h], [cx, WATER_TURN], [WATER_X, WATER_TURN], [WATER_X, WATER_Y]] }]; }
-const FIBRE_X = 21.6; // the fibre trench on the east side
+const FIBRE_X = 22.75; // the fibre trench on the east side
 export const PYLONS: number[] = []; for (let y = SUB.y + SUB.h / 2; y > 3; y -= 6) PYLONS.push(y); PYLONS.push(LAY.power.y + 1.2); // every 6 tiles up the lawn from the substation
 /** For checks: the lines last drawn on the south grounds (tiles: x0, y0, x1, y1) and the words written there (x, y, w, h). No line runs over a word. */
 export const SOUTH_SPY: { lines: number[][]; words: number[][] } | null = (window as unknown as { __test?: boolean }).__test ? { lines: [], words: [] } : null;

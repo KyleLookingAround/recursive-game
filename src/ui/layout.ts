@@ -17,12 +17,12 @@ export const GATE_X=-.75;
 /** The home view's column (tiles): the first house, the green with the Machine hall, and the training block. It is what
    the phone shows without a drag; the rest of the campus lies round it. Before anything opens east of the first house
    the view is only as wide as the house (docs/ART.md). */
-export const HOME={x0:-1.3,x1:21.9,y0:-.6,y1:35.6,early:14.1};
+export const HOME={x0:-1.1,x1:22.11,y0:-.6,y1:40,early:14.9};
 /** Whether a plot stands outside the home column. The auto camera's home never fits or pages to these; its looks, the
    edge badge, the zoomed-out campus and a drag show them. */
 export const outside=(id: string)=>{const r=LAY[id];return r.x<HOME.x0||r.x+r.w>HOME.x1||r.y<HOME.y0||r.y+r.h>HOME.y1+.01;};
 /** How far the south grounds (the data halls, the yard, the railway) sit below where they are numbered from (tiles). */
-export const DROP=7;
+export const DROP=11.4;
 /** A room's door: its x, a step inside it (yIn), and where it is reached from (yCor): the walking line of the hallway it
    opens on (`walkOf`), or half a tile outside for a room that stands alone. Hallways and doors are walked at right angles. */
 export function doorOf(id: string){const r=LAY[id],top=r.door==='top';const dx=r.x+(r.dx??r.w/2),b=BUILDINGS.find(q=>q.hall&&q.rooms.includes(id));return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:b?walkOf(b):Math.round((top?r.y-.5:r.y+r.h+.5)*100)/100};}
@@ -42,12 +42,12 @@ export function visibleRooms(): Visible[] {const L: Visible[]=[];for(const id in
 export interface Building { id: string; name: string; rooms: string[]; hall?: { y: number; door: number; far: number; walk?: number } }
 const rid=(id: string)=>siteId(roomIndex(id));
 export const BUILDINGS: Building[]=[
-  {id:'house',name:'first house',rooms:['office',rid('maze'),'grading','break'],hall:{y:6.8,door:-.51,far:12.82}},
-  {id:'east',name:'east house',rooms:[rid('sort'),'servers'],hall:{y:6.8,door:13.37,far:21.42}},
+  {id:'house',name:'first house',rooms:['office',rid('maze'),'grading','break'],hall:{y:7.6,door:-.51,far:13.62}},
+  {id:'east',name:'east house',rooms:[rid('sort'),'servers'],hall:{y:7.6,door:14.17,far:22.02}},
   {id:'hall',name:'',rooms:['hall']},
-  {id:'block',name:'training block',rooms:['arith','tower','circuit','fold','draw','kernel'].map(rid),hall:{y:29,door:-.51,far:19.06}},
-  {id:'west',name:'west wing',rooms:['code','arc'].map(rid),hall:{y:19,door:-3.17,far:-16.2}},
-  {id:'games',name:'games wing',rooms:[rid('games')],hall:{y:6.8,door:24.6,far:38.2}},
+  {id:'block',name:'training block',rooms:['arith','tower','circuit','fold','draw','kernel'].map(rid),hall:{y:32.6,door:-.51,far:21.36}},
+  {id:'west',name:'west wing',rooms:['code','arc'].map(rid),hall:{y:22.6,door:-3.17,far:-18.2}},
+  {id:'games',name:'games wing',rooms:[rid('games')],hall:{y:7.6,door:25.6,far:40.2}},
   {id:'power',name:'',rooms:['power']},{id:'cooling',name:'',rooms:['cooling']},
   {id:'data',name:'',rooms:['data']},{id:'lounge',name:'',rooms:['lounge']},{id:'evals',name:'',rooms:['evals']}];
 /** The line a hallway is walked along (tile y): the middle of the floor that shows between the rooms above it and the

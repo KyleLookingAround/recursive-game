@@ -503,19 +503,19 @@ def maze_floor(k, seed=7):
     """Solved mazes with nowhere left to hang: two flat in a pile, a big one leant on them."""
     k.box(0, .1, 0, 1.0, .8, .07, W3, .015, .1); k.box(.04, .1, .07, .95, .76, .07, W1, .015, -.08); _maze(k, 0, -.28, 0, 1.05, .85, tip=-.3, seed=seed)
 MADE = '#b79cff'   # the one light that means "made by the robots": used for nothing else (docs/ART.md)
-PALE = '#d5d9e3'   # their metal
+PALE = '#a4a9b6'   # their metal: pale, but under the Machine's light (the brightest thing on the map)
 def maze_own(k, w=4.0, d=3.95):
     """The maze table once the robots have rebuilt it: the wooden table is gone and theirs stands in its place, pale metal lit from inside,
     wider than the old one with its corners cut. The top is where it was (the live maze is drawn there)."""
     for s, z, h, m in ((.95, 0, .16, PALE), (.6, .16, .2, '#aeb4c2'), (.3, .36, .1, PALE)):
         k.box(0, 0, z, w + s, d + s - .5, h, m, .05); k.box(0, 0, z, w + s - .5, d + s, h, m, .05)
-    for y in (-1, 1): k.box(0, y * (d / 2 + .34), .16, w - .3, .1, .1, mat(MADE, .4, 3.2), .01)
-    for x in (-1, 1): k.box(x * (w / 2 + .34), 0, .16, .1, d - .3, .1, mat(MADE, .4, 3.2), .01)
+    for y in (-1, 1): k.box(0, y * (d / 2 + .34), .16, w - .3, .1, .1, mat(MADE, .4, 2.1), .01)
+    for x in (-1, 1): k.box(x * (w / 2 + .34), 0, .16, .1, d - .3, .1, mat(MADE, .4, 2.1), .01)
     k.box(0, 0, .46, w, d, .1, PALE, .04); k.box(0, 0, .56, w - .3, d - .3, .012, '#15171b', .01)
     for y in (-1, 1): k.box(0, y * (d / 2 - .1), .54, w - .04, .16, .07, '#eef0f6', .025)
     for x in (-1, 1): k.box(x * (w / 2 - .1), 0, .54, .16, d - .04, .068, '#eef0f6', .025)
     for x in (-1, 1):
-        for y in (-1, 1): k.cyl(x * (w / 2 + .3), y * (d / 2 + .3), .16, .09, .7, PALE); k.ball(x * (w / 2 + .3), y * (d / 2 + .3), .92, .12, mat(MADE, .4, 3.5))
+        for y in (-1, 1): k.cyl(x * (w / 2 + .3), y * (d / 2 + .3), .16, .09, .7, PALE); k.ball(x * (w / 2 + .3), y * (d / 2 + .3), .92, .12, mat(MADE, .4, 2.3))
 def slate(k, seed=1):
     """Arithmetic: a slate full of sums, hung up."""
     r = random.Random(seed); k.box(0, 0, .62, .95, .05, .7, W2, .012); k.box(0, -.02, .66, .85, .02, .62, mat('#1e252b', .6), .004)
@@ -529,14 +529,14 @@ def slate_floor(k, seed=3):
     for i in range(4): k.box(-.3 + r.uniform(-.1, .1), -.15 + i * .018, .4 + i * .1, r.uniform(.3, .55), .008, .028, '#d9dade', 0, tip=-.18)
 def frame_own(k):
     """Arithmetic once the robots count their own way: a tall frame of rods and lit beads, far more than a hand could move."""
-    k.box(0, 0, 0, 2.0, .56, .12, PALE, .03); k.box(0, -.2, .12, 1.7, .06, .05, mat(MADE, .4, 3), .01)
+    k.box(0, 0, 0, 2.0, .56, .12, PALE, .03); k.box(0, -.2, .12, 1.7, .06, .05, mat(MADE, .4, 2), .01)
     for x in (-.9, .9): k.box(x, 0, .12, .1, .16, 1.55, PALE, .02)
     k.box(0, 0, 1.62, 1.9, .16, .1, PALE, .02); r = random.Random(5)
     for i in range(9):
         z = .28 + i * .15; k.rod((-.84, 0, z), (.84, 0, z), .012, '#aeb6c2'); x = -.78
         while x < .78:
             g = r.random() < .45
-            if r.random() < .72: k.ball(x, 0, z, .05, mat(MADE if g else '#8f96a6', .4, 3 if g else 0), (1, 1.5, 1))
+            if r.random() < .72: k.ball(x, 0, z, .05, mat(MADE if g else '#8f96a6', .4, 2 if g else 0), (1, 1.5, 1))
             x += .105
 def bench_long(k, w=3.3):
     """Grading: a long table for the graders who came after the first six."""
@@ -592,6 +592,16 @@ def slate_stack(k, n=8, seed=4):
     for i in range(n): a = r.uniform(-.12, .12); k.box(0, 0, i * .09, 1.0, .8, .08, W3, .012, a); k.box(0, 0, i * .09 + .012, .86, .66, .072, '#1e252b', .004, a)
     z = n * .09; k.box(0, .1, z, .9, .05, .6, W3, .012, tip=-.25); k.box(0, .07, z + .04, .8, .02, .52, mat('#1e252b', .6), .004, tip=-.25)
     for i in range(4): k.box(r.uniform(-.1, .1), .055 + i * .025, z + .12 + i * .1, r.uniform(.35, .6), .008, .03, '#f1efe6', 0, tip=-.25)
+def bench_packed(k, n=3, w=3.3):
+    """Grading on moving-in day: the benches still to come, flat against a wall under a dust sheet. One fewer each time a bench is set up."""
+    r = random.Random(5)
+    for i in range(n): k.box(r.uniform(-.04, .04), 0, i * .13, w, .62, .06, W1, .02); k.box(0, .18, .06 + i * .13, w - .3, .05, .07, DARK, .01); k.box(0, -.18, .06 + i * .13, w - .3, .05, .07, DARK, .01)
+    c = mat('#bdb7a6', .95, kind='cloth'); h = n * .13 + .02
+    k.box(.25, .02, h, w * .78, .7, .035, c, .03, .03); k.box(.25, -.36, h * .45, w * .78, .03, h * .62, c, .012, .03); k.box(.25 + w * .39, .02, h * .5, .03, .68, h * .6, c, .012, .03)  # the sheet: over the top, hanging down the front and one end, the bench ends showing at the other
+def boxes(k, n=3):
+    """Moving boxes: card, taped, one open."""
+    P = [(-.3, 0, 0, .5, .42, .36, .1), (.28, .04, 0, .46, .4, .32, -.12), (-.05, .02, .36, .44, .38, .3, .3)][:n]
+    for x, y, z, w, d, h, a in P: k.box(x, y, z, w, d, h, '#b98a55', .015, a); k.box(x, y, z + h, .08, d + .01, .012, '#d9c9a8', 0, a)
 def desk_new(k):
     """A desk bought and not yet sat at: still wrapped, its screen dark, a box on it. (A desk somebody has left for good is desk_off: bare.)"""
     desk(k); k.box(.1, .16, .56, .24, .16, .02, DARK, .01); k.box(.1, .16, .56, .05, .04, .16, DARK, .01); k.box(.1, .16, .66, .62, .05, .4, '#c9ccd2', .02); k.box(.1, .13, .69, .56, .012, .34, '#dfe1e6', 0)

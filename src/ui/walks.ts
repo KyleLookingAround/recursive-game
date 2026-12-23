@@ -8,9 +8,9 @@ export type P = [number, number];
 interface Edge { a: string; b: string; pts: P[]; len: number; out: boolean }
 const W = (id: string) => walkOf(BUILDINGS.find(b => b.id === id)!); // a hallway's walking line
 const node: Record<string, P> = {
-  road: [GATE_X, -2.8], /* under the road's kerb, so the entrance path joins the road and does not end in a round stub short of it */ gate: [GATE_X, -1], hw: [-.85, W('house')], he: [13.05, W('house')], ew: [13.06, W('east')], ee: [21.7, W('east')],
-  terrace: [5.36, 13.1], ne: [10.92, 13.5], green: [12.98, 16.99], lawn: [16.89, 21.06], bw: [-.91, W('block')], be: [19.47, W('block')], wd: [-2.72, W('west')], south: [19.16, 36.4],
-  lib: [23.6, 18.52], libe: [32, 18.6], gd: [24.3, W('games')], works: [-3.4, 7.28], north: [GATE_X, -5.4],
+  road: [GATE_X, -2.8], /* under the road's kerb, so the entrance path joins the road and does not end in a round stub short of it */ gate: [GATE_X, -1], hw: [-.85, W('house')], he: [13.86, W('house')], ew: [13.87, W('east')], ee: [22.4, W('east')],
+  terrace: [5.36, 15.7], ne: [11.2, 15.2], green: [12.98, 19.2], lawn: [16.89, 23.3], bw: [-.91, W('block')], be: [21.77, W('block')], wd: [-2.72, W('west')], south: [19.96, 41.2],
+  lib: [24.6, 21.5], libe: [34.2, 21.4], gd: [25.3, W('games')], works: [-3.5, 8], north: [GATE_X, -5.4],
 };
 const edges: Edge[] = [];
 const dist = (p: P, q: P) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -30,12 +30,12 @@ for (const id in LAY) { const d = doorOf(id); node[D(id)] = [d.x, d.yCor]; }
 for (const b of BUILDINGS) { const e = ENDS[b.id]; if (!e) continue; const sg = node[e[0]][0] < node[D(b.rooms[0])][0] ? 1 : -1, ds = b.rooms.slice().sort((p, q) => (node[D(p)][0] - node[D(q)][0]) * sg);
   let at = e[0]; for (const id of ds) { link(at, D(id), [], false); at = D(id); } if (e[1]) link(at, e[1], [], false); }
 // the paths: curving round the lawn, never quite straight
-link('road', 'gate'); link('gate', 'hw', [[-1.25, 1.72], [-1.02, 4.09]]); link('north', 'road'); link('north', D('evals')); link('he', 'ew', [], false);
-link('hw', D('hall'), [[-1.7, 10.2], [-.68, 12.8], [2.27, 12.95]], true, 4); link(D('hall'), 'ne', [[8.24, 13.1]], true, 4); /* the Machine hall's door is behind its back wall, hard against the first house: these two count four times their length, so that only who goes to the hall takes them, and nobody passes through out of sight */ link('he', 'ne', [[13.05, 8.4], [13.05, 12.3], [12.5, 13.2]]); // between the two houses: a passage a tile wide
-link('ne', 'green', [[11.54, 15.13]]); link('green', 'lawn', [[13.8, 19.2]]); link('lawn', 'be', [[19.36, 24.23], [20.19, 26.75]]); link('green', 'bw', [[10.71, 20.21], [6.18, 21.8], [.62, 21.75], [-1.47, 25.07]]);
-link('hw', 'wd', [[-2.15, 10.42], [-1.36, 13.77], [-1.81, 16.14]]); link('wd', 'bw', [[-1.59, 18.69], [-2.15, 22.8], [-1.7, 26.54]]);
-link('ne', 'lib', [[15.04, 14.19], [19.16, 14.62], [22, 16.14]]); link('lawn', 'lib', [[20.19, 20.38]]); link('ee', 'lib', [[22.8, 9.98], [22.5, 14.45]]); link('ee', 'gd', [[23.2, 6.08]]); link('lib', D('data'), [[25.6, 18.43]]); link(D('data'), 'libe', [[30.2, 18.43]]);
-link('hw', 'works', [[-1.9, 5.5]]); link('works', D('power')); link(D('power'), D('cooling'), [[-8.8, 6.2]]); link('be', 'south', [[19.9, 29], [18.9, 31.6]]);
+link('road', 'gate'); link('gate', 'hw', [[-1.25, 2], [-1.02, 5]]); link('north', 'road'); link('north', D('evals')); link('he', 'ew', [], false);
+link('hw', D('hall'), [[-1.7, 11.2], [-.72, 15.3], [2.27, 15.55]], true, 4); link(D('hall'), 'ne', [[8.3, 15.7]], true, 4); /* the Machine hall's door is behind its back wall, hard against the first house: these two count four times their length, so that only who goes to the hall takes them, and nobody passes through out of sight */ link('he', 'ne', [[13.72, 9.2], [13.65, 13.3], [13.1, 14.5]]); // between the two houses: a passage a tile wide
+link('ne', 'green', [[11.6, 17]]); link('green', 'lawn', [[13.8, 21.4]]); link('lawn', 'be', [[19.6, 24.7], [21.2, 27], [21.9, 29.8]]); link('green', 'bw', [[10.71, 22.8], [8.4, 24.3], [5, 24.42], [.62, 24.4], [-1.47, 28]]); // under the Machine hall: its south wall is at 24, Block towers' back wall stands up from 24.6
+link('hw', 'wd', [[-2.15, 11.4], [-1.4, 15.8], [-1.85, 19.6]]); link('wd', 'bw', [[-1.59, 22.3], [-2.15, 26.4], [-1.7, 30.2]]);
+link('ne', 'lib', [[15.0, 15.1], [19.6, 15.2], [22.7, 17.2]]); link('lawn', 'lib', [[20.6, 22.9]]); link('ee', 'lib', [[23.5, 10.4], [23.5, 16]]); link('ee', 'gd', [[23.9, 7]]); link('lib', D('data'), [[26.8, 21.35]]); link(D('data'), 'libe', [[32.2, 21.35]]);
+link('hw', 'works', [[-1.9, 6.4]]); link('works', D('power')); link(D('power'), D('cooling'), [[-10, 7.1]]); link('be', 'south', [[22.2, 34.2], [21.95, 38], [20.9, 40.2]]);
 if (dist(node[D('data')], node[D('lounge')]) > .01) link(D('data'), D('lounge'));
 // a room added since: its door joins the nearest point
 for (const id in LAY) if (!edges.some(e => e.a === D(id) || e.b === D(id))) { const p = node[D(id)]; let best = '', bd = 1e9; for (const n in node) if (n !== D(id) && !n.startsWith('d:') && dist(node[n], p) < bd) { bd = dist(node[n], p); best = n; } link(best, D(id)); }

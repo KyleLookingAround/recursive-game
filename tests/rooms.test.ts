@@ -10,8 +10,8 @@ import { D } from '../src/sim/num.ts';
 
 const SHIPPED = ROOM_DEFS.length;
 const throws = (f: () => unknown, re: RegExp) => { try { f(); } catch (e) { return re.test(String(e)); } return false; };
-/** The test room: a Sorting task on a placeholder screen, its own loop, no graduation, a plot in an eighth row. */
-export const FIXTURE = { id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: { x: 0, y: 35, w: 6, h: 4, door: 'top' as const }, loop: { self: 0.02, compute: 0.01 } };
+/** The test room: a Sorting task on a placeholder screen, its own loop, no graduation, a plot on free ground south of the block. */
+export const FIXTURE = { id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: { x: 0, y: 41, w: 6, h: 4, door: 'top' as const }, loop: { self: 0.02, compute: 0.01 } };
 addRooms([FIXTURE]);
 const L = await import('../src/sim/logic.ts'); // after addRooms: the rules read the room list when they load
 
@@ -24,15 +24,15 @@ test('the shipped rooms come from content/rooms.json, in build order', () => {
   assert.strictEqual(siteK(siteId(11)), 11);
   assert.strictEqual(siteK('servers'), -1);
   const order = Object.keys(floorPlan());
-  assert.deepStrictEqual(order.slice(0, 21), ['s0', 's10', 'power', 's1', 'servers', 'break', 'office', 'grading', 's8', 's9', 'hall', 'lounge', 'data', 'cooling', 'evals', 's2', 's3', 's4', 's5', 's6', 's7'], 'the campus draws from north to south, west to east');
+  assert.deepStrictEqual(order.slice(0, 21), ['s0', 's1', 's10', 'power', 'servers', 'break', 'office', 'grading', 's8', 's9', 'hall', 's3', 'lounge', 'data', 'cooling', 'evals', 's2', 's4', 's5', 's6', 's7'], 'the campus draws from north to south, west to east');
 });
 
 test('a bad room is refused', () => {
-  assert.ok(throws(() => addRooms([{ ...FIXTURE, id: 'other', plot: { x: 6, y: 35, w: 6, h: 4 }, open: { after: 'other' } }]), /lead back to the first/), 'a plot that waits for itself');
-  assert.ok(throws(() => addRooms([{ ...FIXTURE, id: 'other', plot: { x: 6, y: 35, w: 6, h: 4 }, open: { wait: 0 } }]), /wait must be above 0/));
+  assert.ok(throws(() => addRooms([{ ...FIXTURE, id: 'other', plot: { x: 6, y: 41, w: 6, h: 4 }, open: { after: 'other' } }]), /lead back to the first/), 'a plot that waits for itself');
+  assert.ok(throws(() => addRooms([{ ...FIXTURE, id: 'other', plot: { x: 6, y: 41, w: 6, h: 4 }, open: { wait: 0 } }]), /wait must be above 0/));
   assert.ok(throws(() => addRooms([{ ...FIXTURE, id: 'other', loop: { selff: 1 } }]), /unknown field/));
   assert.ok(throws(() => addRooms([{ ...FIXTURE, id: 'other' }]), /overlaps/), 'two rooms on one plot');
-  assert.ok(throws(() => addRooms([{ ...FIXTURE, plot: { x: 12, y: 40, w: 6, h: 4 } }]), /used twice/));
+  assert.ok(throws(() => addRooms([{ ...FIXTURE, plot: { x: 12, y: 46, w: 6, h: 4 } }]), /used twice/));
 });
 
 test('the ninth room is a station like the others', () => {
