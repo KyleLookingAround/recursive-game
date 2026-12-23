@@ -2123,6 +2123,14 @@ async def room_heads(browser, saves):
         if a['up'] and a['up'][1] < a['h'][1]: out.append(f"room heads: {room}'s rows come before its reading")
         if a['up'] and a['up'][1] + a['up'][3] > 844: out.append(f"room heads: {room}'s first row is off the screen ({a['up']})")
         if a['m'] >= 0 and not a['full'] and (a['m'] > 0 or not a['d']): out.append(f"room heads: {room}'s number cards should wait under a details button that shows (cards {a['m']}, button {a['d']})")
+        if room == 'servers':  # pass 4: a row money alone holds back is read at full strength and shows how near the money is; a buy marks the count it changed
+            await p.ev("()=>{const s=__g().s,u=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled);s.c=s.c.mul(0).add(1)}"); await p.step(30)
+            r = await p.ev("()=>{const e=document.querySelector('#sheet .up.short');if(!e)return null;const c=getComputedStyle(e);return [c.opacity,e.dataset.p,c.backgroundSize.split(' ').pop()]}")
+            if not r or r[0] != '1' or not r[1].endswith('%') or r[2] != '2px': out.append(f"room heads: a row that only money holds back should stay readable and show how near the money is ({r})")
+            await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e30)}"); await p.step(30)
+            ch = await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled&&/·/.test(e.querySelector('.t').textContent));if(!b)return null;const h=b.getBoundingClientRect().height;b.click();return h}"); await p.step(16)
+            c2 = await p.ev("()=>{const t=document.querySelector('#sheet .up .t.chg');return t?t.closest('.up').getBoundingClientRect().height:0}")
+            if ch and c2 != ch: out.append(f"room heads: a buy should mark the count it changed without resizing the row ({ch} to {c2})")
         if room in ('power', 'cooling'):  # a buy changes the figure, never the box
             await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled);if(b)b.click()}"); await p.step(20)
             b = await p.ev(q)
