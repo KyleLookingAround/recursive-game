@@ -77,6 +77,6 @@ export function carry(f: number) {
 /** What the courier does after the envelope is down, if the look has more for them: stay `secs`, then carry it to (x, y) in that room and stay there `after` seconds before going back. */
 export const COURIER: { then: ((room: string) => { secs: number; x: number; y: number; after: number } | null) | null } = { then: null };
 /** Nobody is on the way any more (a new lab was loaded, or the player skipped ahead). */
-export function drop() { if (walk) { const p = walk.p; walk = null; setPeople(people.filter(o => o !== p)); } }
+export function drop() { walk = null; if (people.some(o => o.role === 'courier')) setPeople(people.filter(o => o.role !== 'courier')); } // wherever they are: on the way, at the table or at the wall
 /** For checks: the courier, while one is on the way. */
 export const courier = () => walk && { x: walk.p.x, y: walk.p.y, carry: walk.p.carry, len: walk.len };

@@ -1160,4 +1160,6 @@ Changed after the first pass:
 - People typed on, frozen, during the scene; now they turn to the table. One walked in front of the marks at second 17; everybody in the room is held until the end.
 - The robots the room gains were still walking in at second 9. All stand by 7.8, however many come.
 
-Weak: the strip between the table and the desks has almost no width on screen, so the robots and Ines overlap the desks' edges as they pass. A tap before second 10 puts Ines at the table at once, from wherever she was. The pinned envelope is about 8 px at the home scale. The scene during the night, and at 160 minutes while it plays, were not looked at.
+Weak: the strip between the table and the desks has almost no width on screen, so the robots and Ines overlap the desks' edges as they pass. The pinned envelope is about 8 px at the home scale. At 160 minutes the piles of mazes by the south-east corner half hide Ines while she waits at the table.
+
+Looked at afterwards: the scene while it plays by night at 60 minutes (seconds 3.3, 7, 10, 12) and by day at 160 (3.3, 7, 12, 15). A tap used to put Ines at the table at once and let her walk out from there; a skip is a cut to the end, so she is taken away with it (`drop` in `examroom.ts`).

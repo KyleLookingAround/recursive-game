@@ -83,7 +83,7 @@ export function stepExam(dt: number) {
   if (at >= EXAM_AT.end) { finish(); said.beside(); }
 }
 /** A tap on the map skips to the end, with everything in place. True if there was a scene to skip. */
-export function skipExam(): boolean { if (part !== 'playing') return false; const won = passed(s, JOB_K); finish(); (won ? said.beside : said.improves)(); return true; }
+export function skipExam(): boolean { if (part !== 'playing') return false; const won = passed(s, JOB_K); drop(); /* a skip is a cut to the end, and by then the courier has gone: nobody is put at the table */ finish(); (won ? said.beside : said.improves)(); return true; }
 
 /* ---- the stand-in, until the 3D look draws it ---- */
 function marksRow(c: Ctx, cards: ExamCard[], x: number, y: number, w: number) { const n = Math.min(6, cards.length), g = w / Math.max(1, n), q = g * .84;
