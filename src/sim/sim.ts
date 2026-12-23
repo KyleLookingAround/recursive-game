@@ -18,8 +18,10 @@ const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', c
  *  more, and every ending came later for no reason of the rules'. */
 export const FIRST_DESKS = 2;
 export const wantsDesks = (x: L.Station) => x.auto < 1 || (x.k === 0 && x.lvl < FIRST_DESKS);
+/** How a shopper differs from the usual one. heedless: improves the Machine even when its row says the lab has not the power for it. */
+export interface How { heedless?: boolean }
 /** One shopping visit. */
-export function shop(s: State) {
+export function shop(s: State, how: How = {}) {
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
@@ -44,8 +46,8 @@ export function shop(s: State) {
       dataRoom: s.curators >= L.cap.curators(s) && G.dNeed > G.dSupply ? 1 : 99,
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
-      improve: s.machine && !L.machineCost(s).powerOk ? 4 : 0.6, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
-    for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none))) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(u.cost(s, none).mul(w[id]), () => L.buy(s, id)); }
+      improve: !s.machine || L.machineCost(s).powerOk ? 0.6 : how.heedless ? 4 : 99, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
+    for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none)) || (id === 'improve' && w[id] === 99)) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(u.cost(s, none).mul(w[id]), () => L.buy(s, id)); }
     if (!best || (best as () => unknown)() === false) break;
   }
 }
@@ -57,9 +59,9 @@ export function benchRound(s: State, acc: number | 'pass') {
   for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s), on ? items.map(x => x.k) : []); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right }); }
   L.gradeRound(s, items); return items;
 }
-interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; }
+interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; heedless?: boolean; }
 export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7 }, active: { every: 30, bench: 1e9, acc: 0.8 }, cheater: { every: 300, bench: 60, acc: 'pass' }, // passes every card it is shown, cheats and all, for a minute each visit. Must end fooled
-  careless: { every: 60, bench: 0, acc: 0.5, always: true } }; // taps the bench without looking: right half the time. Must not end honest
+  careless: { every: 60, bench: 0, acc: 0.5, always: true, heedless: true } }; // taps the bench without looking: right half the time, and improves the Machine whatever its row says. Must not end honest
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
 // keepGoing: play on past the ending (the "Keep going" button) instead of stopping there
@@ -76,7 +78,7 @@ export function run(name: string, hours?: number, opts?: { seed?: number | null;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
     if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0 && !(opts.hand && s.job?.n && (opts.hand === 'stops' || !roundLit(s)))) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
     if (bl > 0) bl--;
-    if (t % P.every === 0 || t < 240) { shop(s); bl = P.bench; }
+    if (t % P.every === 0 || t < 240) { shop(s, P); bl = P.bench; }
     L.advance(s, 1000); // ten 0.1 s ticks
     if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg + (s.rv['short:' + e.msg] ? ' (short)' : s.rv['own:' + e.msg] ? ' (own)' : '') : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
       : e.type === 'room' ? e.msg + ' built' : null; if (what) opts.reveals.push([s.t, what]); }
