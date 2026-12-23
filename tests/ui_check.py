@@ -878,7 +878,7 @@ async def record_chips(browser, saves):
     if not await p.ev("()=>document.getElementById('chipH').classList.contains('bad')"): out.append('chips: a run at 76% by its leak and 35 passed cheats of 100 is not red')
     await p.ev("()=>document.getElementById('chipH').click()"); await p.step(4); chip = await p.ev(rows)
     out += [f'chips: the record sheet with the leak: {m}' for m in await p.ev(CLIP, ['#sheet'])]
-    await p.ev("()=>{closeSheet();openRoom('office');document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
+    await p.ev("()=>{closeSheet();document.getElementById('brand').click();document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
     # red only when it is earned (founder review of 22 Dec, 15:00), in the same box; the sheet says why, in plain words
     why = "()=>{const c=document.getElementById('chipH');closeSheet();const r=c.getBoundingClientRect(),o={bad:c.classList.contains('bad'),t:c.textContent,w:Math.round(r.width),wide:c.scrollWidth>c.clientWidth+1};c.click();o.why=document.querySelector('#sheet p.why')?.textContent||'';closeSheet();return o}"
     rec = "(a)=>{const s=__g().s;s.honT=1e6;s.hon=a[0]*1e6;s.honLeak=0;s.stats.hacksShown=100;s.stats.hacksPassed=a[1]}"
@@ -1958,6 +1958,139 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
   return [t, v, have]; }"""
 
 
+async def next_step(browser, saves):
+    """From the first minute the road's row says the one thing to do next, as a buy (the interface's pass 2): a tap on
+    the words goes where it is made and shows its button; with the money for it the button can be pressed, and
+    pressing it changes the step. No shortage hint speaks over it, and the walk ends at the first room that runs
+    itself, where the row names the road's next stage."""
+    out, seen = [], []
+    p = await open_page(browser, None, None, False)
+    info = "()=>{const g=__g(),to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:g.s.firstAuto!=null,wide:document.getElementById('road').classList.contains('wide')}}"
+    rich = "()=>{const s=__g().s;if(s.c.lt(1e5))s.c=new s.c.constructor(1e5)}"
+    shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
+    for _ in range(60):
+        a = await p.ev(info)
+        if a['auto']: break
+        n = a['n']
+        if not n: out.append(f'next step: nothing named before the first room runs itself (after {seen[-3:]})'); break
+        if a['label'] != ('next: ' + n['long'] if a['wide'] else '→ ' + n['short']): out.append(f"next step: the row reads {a['label']!r} for the step {n}")
+        if n.get('kind') and any(k == n['kind'] and m == a['toast'] for k, m in a['short']): out.append(f"next step: a shortage's hint speaks while the row carries its advice ({a['toast']!r} beside {a['label']!r})")
+        if not seen or seen[-1] != n['long']: seen.append(n['long'])
+        if len(seen) == 1:  # the words take a 44 px tap of their own, beside the marks
+            hit = await p.ev("()=>{const t=document.querySelector('#track .tl'),d=document.querySelector('#track .dots'),r=t.getBoundingClientRect(),q=d.getBoundingClientRect(),at=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#track')};return [at(r.left+50,r.top-18)&&at(r.left+50,r.bottom+1)&&at(r.right-4,r.top+4),q.width,at(q.right-6,q.top-16)&&at(q.right-6,q.bottom+5)]}")
+            if not hit[0] or hit[1] < 44 or not hit[2]: out.append(f'next step: the words or the marks do not answer a 44 px tap ({hit})')
+        await p.ev("()=>{closeSheet();const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}"); await p.step(4)
+        await p.ev("()=>document.querySelector('#track .tl').click()"); await p.step(8)
+        btn = n.get('btn')
+        if btn and not await p.ev(shown, btn): out.append(f"next step: a tap on {n['long']!r} does not show its button #{btn}"); break
+        if not btn and not await p.ev("()=>document.getElementById('modal').classList.contains('show')||!document.getElementById('bench').classList.contains('hid')"): out.append(f"next step: a tap on {n['long']!r} opens nothing")
+        if btn == 'bReal':
+            for _ in range(40):
+                await p.ev("()=>{const b=document.getElementById('bReal');if(b&&!b.disabled)b.click()}"); await p.step(30)
+                if (await p.ev(info))['n']['long'] != n['long']: break
+        elif btn:
+            await p.ev(rich); await p.step(4)
+            if await p.ev("(id)=>document.getElementById(id).disabled", btn): out.append(f"next step: {n['long']!r} cannot be done even with the money for it"); break
+            await p.ev("(id)=>document.getElementById(id).click()", btn); await p.step(30)
+            if (await p.ev(info))['n'] and (await p.ev(info))['n'].get('btn') == btn: await p.step(600)  # a buy that can be made again (another researcher): the lab runs on between two
+        elif n.get('need') is not None:
+            await p.ev("(v)=>{const x=__g().s.st[0];x.T=new x.T.constructor(v)}", n['need']); await p.step(30)
+        else:
+            for _ in range(40):  # a wait the row owns up to (a plot's turn to open: reveals come two minutes apart)
+                await p.step(600)
+                if (await p.ev(info))['n'] is None or (await p.ev(info))['n']['long'] != n['long']: break
+        b = await p.ev(info)
+        if not b['auto'] and b['n'] and b['n']['long'] == n['long']: out.append(f"next step: doing {n['long']!r} did not change the step"); break
+    else:
+        out.append(f'next step: the first room does not run itself after 60 steps ({seen[-4:]})')
+    a = await p.ev(info)
+    if a['auto'] and (a['n'] or not a['label'].startswith('→ ')): out.append(f"next step: with a room running itself the row should name the road's next stage ({a['label']!r})")
+    for want in ('hire a researcher', 'server room', 'server rack', 'automate'):  # the bench's own step is over once the first money shows, which a fresh page's first cards bring
+        if not any(want in x for x in seen): out.append(f'next step: the walk never named {want!r} ({seen})')
+    await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
+    if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
+    await p.ctx.close()
+    print(f'ui next step {len(seen)} steps ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def hint_waits(browser, saves):
+    """A hint does not sit over a sheet that is being read (the interface's pass 2 leftover): with the menu or another
+    room's sheet open it waits, and shows once the sheet closes; a hint about the open room's sheet shows at once."""
+    out = []
+    up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&+getComputedStyle(t).opacity>.02?t.textContent:''}"
+    p = await open_page(browser, None, saves[90], False)
+    await p.step(600)  # the load's own hints have had their turn
+    for _ in range(20):
+        if not await p.ev(up): break
+        await p.step(120)
+    for what, opener in (('the menu', "document.getElementById('brand').click()"), ("another room's sheet", "openRoom('break')")):
+        await p.ev("()=>{" + opener + ";__hint('Test hint: act in the cooling plant.')}")
+        for _ in range(6):
+            await p.step(30)
+            if 'Test hint' in await p.ev(up): out.append(f'hint waits: a hint shows over {what}'); break
+        await p.ev("()=>closeSheet()")
+        for _ in range(12):
+            await p.step(30)
+            if 'Test hint' in await p.ev(up): break
+        else: out.append(f'hint waits: the hint that waited behind {what} never showed once it closed')
+        for _ in range(20):
+            if not await p.ev(up): break
+            await p.step(60)
+    await p.ev("()=>{closeSheet();__hint('Test hint: act in the cooling plant.')}")  # already up when a sheet opens: it steps aside, and comes back
+    for _ in range(40):
+        await p.step(30)
+        if 'Test hint' in await p.ev(up): break
+    await p.ev("()=>openRoom('break')"); await p.step(40)
+    if 'Test hint' in await p.ev(up): out.append('hint waits: a hint already up stays over a sheet that opens under it')
+    await p.ev("()=>closeSheet()")
+    for _ in range(20):
+        await p.step(30)
+        if 'Test hint' in await p.ev(up): break
+    else: out.append('hint waits: the hint that stepped aside for a sheet never came back')
+    for _ in range(20):
+        if not await p.ev(up): break
+        await p.step(60)
+    await p.ev("()=>{openRoom('grading');__hint('Test hint: hire a grader in the grading office.')}")
+    for _ in range(12):
+        await p.step(30)
+        if 'Test hint' in await p.ev(up): break
+    else: out.append("hint waits: a hint about the open room's own sheet did not show")
+    await p.ctx.close()
+    print('ui hint waits ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def room_heads(browser, saves):
+    """Pass 3: each working room opens on its own reading (a figure in words, a bar, what follows from it) before its
+    rows, the reading keeps its box while the lab runs, the grading office's figure is the header's, and the number
+    cards wait one tap away under "details"."""
+    out = []
+    p = await open_page(browser, None, saves[200], False)
+    await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e30)}")
+    for room in ('grading', 'servers', 'power', 'cooling', 'data'):
+        if not await p.ev("(r)=>!!__g().s.rooms[r]||r==='grading'", room): continue
+        await p.ev("(r)=>{closeSheet();openRoom(r)}", room); await p.step(8)
+        q = "()=>{const b=e=>{if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)},h=document.getElementById('rh'),u=document.querySelector('#sheet .up'),m=document.querySelector('#sheet .mst'),d=document.getElementById('dtBtn');return {h:b(h),v:document.getElementById('rhV').textContent,l:document.getElementById('rhL').textContent,cut:['rhV','rhL'].filter(i=>{const e=document.getElementById(i);return e.scrollWidth>e.clientWidth+1}),up:b(u),m:m?m.getClientRects().length:-1,d:!!d&&getComputedStyle(d).visibility!=='hidden',full:document.getElementById('sheet').classList.contains('full')}}"
+        a = await p.ev(q)
+        if not a['h'] or not a['v'] or not a['l']: out.append(f'room heads: {room} opens without its reading ({a})'); continue
+        if a['cut']: out.append(f"room heads: {room}'s reading is cut ({a['v']!r} / {a['l']!r})")
+        if a['up'] and a['up'][1] < a['h'][1]: out.append(f"room heads: {room}'s rows come before its reading")
+        if a['up'] and a['up'][1] + a['up'][3] > 844: out.append(f"room heads: {room}'s first row is off the screen ({a['up']})")
+        if a['m'] >= 0 and not a['full'] and (a['m'] > 0 or not a['d']): out.append(f"room heads: {room}'s number cards should wait under a details button that shows (cards {a['m']}, button {a['d']})")
+        if room in ('power', 'cooling'):  # a buy changes the figure, never the box
+            await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled);if(b)b.click()}"); await p.step(20)
+            b = await p.ev(q)
+            if b['h'] != a['h']: out.append(f"room heads: {room}'s reading moved or resized on a buy ({a['h']} to {b['h']})")
+        if room == 'grading':
+            hud = await p.ev("()=>{const G=derive(__g().s);return Math.round(G.sd.reduce((a,d)=>a+(d?d.judged:0),0)/G.genTotal*100)}")
+            w = await p.ev("()=>Math.round(parseFloat(document.getElementById('rhI').style.width))")
+            if abs(hud - w) > 1: out.append(f"room heads: the grading office's bar says {w}% judged, the lab {hud}%")
+    await p.ctx.close()
+    print('ui room heads ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def row_details(browser, saves):
     """A buy row says what it does in one sentence, and the rest of its words are one tap away (the interface's pass 2):
     "details" shows them for every row, answers a 44 px tap, and stays as the player left it in the next sheet. On the
@@ -2670,7 +2803,7 @@ async def sheet_top(browser, saves):
         await p.ev("(r)=>{closeSheet();openRoom(r)}", room); await p.step(5)
         if await p.ev(down) < 40: out.append(f'sheet top: the {room} sheet is too short to scroll (the check needs one that does)')
     for name, js in (('grading office, after a close', "closeSheet();openRoom('grading')"), ('grading office, over an open sheet', "openRoom('grading')"),
-                     ('menu', "closeSheet();document.getElementById('brand').click()"), ('stats, from the office', "openRoom('office');document.getElementById('sheet').scrollTop=1e5;document.getElementById('statsBtn').click()")):
+                     ('menu', "closeSheet();document.getElementById('brand').click()"), ('stats, from the menu', "document.getElementById('brand').click();document.getElementById('statsBtn').click()")):
         await scrolled('evals'); await p.ev("()=>{" + js + "}"); await p.step(5)
         g = await p.ev(at)
         if g[0]: out.append(f'sheet top: {name}: "{g[3]}" opens scrolled by {g[0]} px')
@@ -3006,7 +3139,7 @@ async def credits(browser, saves):
     """The credits sheet, from the menu, carries the Apache 2.0 notice for content/arc.json word for word (its licence asks it)."""
     out = []
     p = await open_page(browser, None, saves[12], False)
-    await p.ev("()=>{openRoom('office');document.getElementById('helpBtn').click()}"); await p.step(10)
+    await p.ev("()=>document.getElementById('brand').click()"); await p.step(10)
     await p.ev("()=>document.getElementById('credBtn').click()"); await p.step(10)
     text = await p.ev("()=>document.getElementById('sheet').innerText")
     notice = json.load(open(os.path.join(HERE, 'content', 'arc.json')))['notice']
@@ -3116,7 +3249,7 @@ async def new_lab(browser, saves):
     were graded (founder, 22 Dec 2026): it begins with the bench open, and a closed bench always has its button."""
     out = []
     shown = "()=>{const up=id=>{const e=document.getElementById(id);return !e.closest('.hid')&&e.getBoundingClientRect().height>0};return {t:__g().s.t,rounds:__g().s.rounds,bench:up('bench'),button:up('revBtn')}}"
-    for what, press in (('starting over', "()=>{openRoom('office');document.getElementById('resetBtn').click();document.getElementById('mOk').click()}"),
+    for what, press in (('starting over', "()=>{document.getElementById('brand').click();document.getElementById('resetBtn').click();document.getElementById('mOk').click()}"),
                         ('a new universe', "()=>{showEnding('honest');document.getElementById('newU').click()}")):
         p = await open_page(browser, None, saves[90], False)
         await p.ev(press); await p.step(10)
@@ -3278,7 +3411,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

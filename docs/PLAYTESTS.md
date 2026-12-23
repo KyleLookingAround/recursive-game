@@ -810,6 +810,9 @@ After the coordinator's notes on pass 1. Stills: `playtests/img/ui-pass2-*.jpg`.
 - **The bench.** The card was 177 px of 412. The instruction and the news shared two lines above it, and a 40 px strip under the two calls waited for a result. Now one line above (the news takes the instruction's place; the calls say "Hack" and "Real" themselves), the result lies over the card's foot while it is news, and the card is 236 px. The wait's line is "Three cards every minute."; the prize stays in the rule's slot under the countdown. The bench's type joined the scale, and the guard in `tests/art.test.ts` no longer exempts it.
 - **Rows.** A row carried up to five lines. It now shows its first sentence, which is what the buy does; "details" beside "Upgrades" shows the rest for every row. Mazes at 45 minutes shows its two rows and the first number cards on one screen, where it showed one row and a half.
 - **A row's first sentence carries the cost and the way out.** The first cut hid "Hire graders first." behind details. Every row was read again: a warning says what to do ("Grading is full: hire graders first."), and a wage, an upkeep or a draw of power stands in the first sentence beside what it buys. Not done: the curator's wage, which follows a sentence built elsewhere.
+- **The first ten minutes.** At minute 3 a third of the header was three empty rows. The owner's rule stands (nothing resizes when the player acts), so the rows stay and the road's row speaks from the first minute: "next: hire a researcher, $15", "build the server room, $150", "install a server rack", "automate Mazes' work". Each step is a buy, with its price; a tap on the words opens the room, the plot or the bench where it is made. While the plot waits its turn the row offers what trains Mazes (another researcher, more desks), or says what Mazes must reach. `ui next step` walks the ladder on a fresh lab.
+- **The menu** opened on four paragraphs with its buttons under the fold. Buttons first, then "How it works", then Credits and Reset.
+- **Events.** The card is the one thing to press while it is up; only its label was quietened.
 - **Weak.** The result covers the foot of the next card for four seconds in the free bench of the first minutes.
 
 ### The 3D look: the game itself, on a bigger plan (22 Dec 2026)
@@ -862,3 +865,20 @@ Review: `docs/founder/reviews/2026-12-23-look3d.md`. "It is the look the game sh
 - **The office's whiteboard** is back.
 - Found by the check on the way: someone walking to the archive's steps cut through the archive's wall (the walk over the grass now starts from the nearest meeting of paths).
 
+
+### The interface, pass 3: room by room (22 Dec 2026)
+
+Stills: `docs/playtests/img/ui-pass3-pictures.jpg` (the six readings).
+
+- **What was wrong.** Every room but the training rooms was one template: rows, then four grey number cards under the fold, then a paragraph. The grading office's cards said 12.3K of 265K runs judged while the header said 84%: the cards left out what looping rooms judge for themselves.
+- **What changed.** Each working room opens on its own reading under its name (`ui room heads`), and the cards moved under "details". The grading office's figures are now the header's. The Machine opens on one large figure. Every press answers (a lighter ground or dimmer words), and a card's value stays on one line.
+- **Leftovers of pass 2.** A hint waits while a sheet is read unless it is about that room (`ui hint waits`); a shortage whose advice names no room shows as a hint before the first automation.
+- **Weak.** A hint already up when a sheet opens still rides above it for its four seconds. The readings share one shape (figure, bar, line): different words and colours, not yet different pictures. The break room, your office, evals and trains were looked at and left. At minute 3 the next step can be a far buy ("expand Mazes, $720") while the server plot is about to open.
+- **After the first review.** The bars became pictures in grading (papers judged, papers slipping), servers (units lit) and cooling (a tank's level): `ui-pass3-pictures.jpg`. The tank drew what was spare while the words said what was in use, so it became a thermometer lying down that fills with the words' number; power has a meter, the archive crates, the Machine a ring of lamps and words for what its strength does. A hint already up steps aside when a sheet opens and comes back after. Your office is the bench button alone; the menu holds the rest. The next step never names a buy more than about a minute away: it says when the server plot opens instead.
+
+### The interface, pass 4: element by element (23 Dec 2026)
+
+- **Press states.** Only the bench's two buttons answered a press. Rows, sheet buttons, chips, gauges, the menu mark, the road and the note now do: a lighter ground on what has one, dimmer words on what is only words; nothing moves.
+- **Small text.** The dim grey measured 4.4:1 on a sheet's ground; sheets take the muted grey (5.4:1). Two sizes written in markup (12.5 px) joined the scale.
+- **Numbers.** A number card's value stays on one line ("1.52K / 2.10K MW" wrapped).
+- **Not done.** Icons, how a number shows that it changed, and the can't-afford rows were looked at only as part of the earlier passes.

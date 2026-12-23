@@ -14,7 +14,7 @@ import { drawNorth } from './evals.ts';
 import type { Building, Visible } from './layout.ts';
 import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
-import { hint, isHint, openRoom, openSite, sheet, shortNow, closeSheet } from './panels.ts';
+import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
 import { atWork, onBooks, drawExtras, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
@@ -176,9 +176,14 @@ let pin: string | null=null,pinOut: string | null=null; // a shortage's room in 
    the camera looks at it for longer than a plain look, so it is in view when the sheet closes. */
 let tapId: string | null=null;
 const toastEl=$('toast');
-toastEl.addEventListener('click',()=>{const id=tapId;if(!id)return;const v=visibleRooms().find(v=>v.id===id);if(!v)return;
-  lookNow(id,LOOK*2);focus=id;fitY=null;dropToast();buzz(8);
-  try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(id):openRoom(id);}catch(err){reportErr(err);closeSheet();}});
+/** Go where something is done: the camera looks at the room or plot, and its sheet (the bench, for your office) opens. */
+function goRoom(id: string){const v=visibleRooms().find(v=>v.id===id);if(!v)return false;lookNow(id,LOOK*2);focus=id;fitY=null;
+  try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(id):openRoom(id);}catch(err){reportErr(err);closeSheet();}return true;}
+toastEl.addEventListener('click',()=>{const id=tapId;if(!id||!visibleRooms().some(v=>v.id===id))return;dropToast();buzz(8);goRoom(id);});
+/** The room a sentence is about: the one named last, else the one its subject belongs to. */
+function roomNamed(m: string,V: Visible[]=visibleRooms()): string | null {let at=-1,id: string | null=null;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;id=v.id;}}
+  if(!id)for(const [re,r] of TOAST_ROOM)if(re.test(m)){id=r;break;}return id&&V.some(v=>v.id===id)?id:null;}
+setStepWays(roomNamed,goRoom);
 /** The home band's top (world px, in [hi, lo]) for a window `ch` world px tall: the highest top that shows the most
    of the lab whole, so it hangs from the top row of its busiest band. Your office and the training rooms count
    double: they are where the player works. With `need` (the rooms a lasting shortage and the frontier are about),

@@ -12,7 +12,7 @@ Mine, for me, to read before I sit down. Not a design document. If a line stops 
 
 Up to 22 December I had called about **ten cards** by eye. That day I called **24 from nine rooms, and got 23 right** [me, `211eb86`], then **88 from eight rooms, all right** [me, `bb70adb`]: stills of real cards, the game stopped while I looked, my answers given before the truth was read. That is easier than swiping in play. Every "91% honest" below is still the helper's eye and my choices.
 
-Rules checked against `3b44f66`, 22 Dec 2026; the bench against `bb70adb`.
+Rules checked against `3b44f66`, 22 Dec 2026; the bench against `bb70adb`; the 3D look against `43f1d8e`.
 
 ## How I play now
 
@@ -98,7 +98,18 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 - Close the bench to shop, open it to grade. With both, the map is a slot 170 px high.
 - Code repair is "west wing", the archive is "library". (Asked for: the rooms' own names.)
 
+## The 3D look [me, `43f1d8e`]
+
+- **Tap the middle of a room.** The name under it and the top of its wall screen do nothing. (Asked for.)
+- **Don't look to the table in Mazes for news.** It is a still picture: no runs, no cheats, and its bar is painted on. The room's sheet knows. (Asked for.)
+- **To see a cheat, watch the wall screens of the lower rooms.** Red, bottom right, a second and a half.
+- White is a robot. Four of them stand for any number; the count is on the screen's title bar.
+- **Look at the lab at night**, late in the game. It follows the phone's clock. That is when I see what I have built.
+
 ## What I got wrong
+
+- **I compared two looks on two different saves** and nearly wrote it down. The capability number at the top gave it away. Same save, same minute, or it isn't a comparison.
+- **I believed every second tap was dead.** Some of that was my own rhythm. I tried again slowly, with the flat look beside it, and only the names and screen tops stayed dead.
 
 - **I played ten minutes twice without noticing the bench was shut.** I had closed it to look at the map, and a new lab doesn't show the button until three cards are graded. A new player who shuts it in the first minute is where I was.
 - **I stopped a run before it had printed** and lost ten minutes of it.
@@ -148,5 +159,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 22 Dec, 04:10 | `fdfb480` | 20 | 158–279; ten of eleven set changes [me] | Aligned Bloom | 91% | the slow-leaker trick; free a graduated room's place |
 | 22 Dec, 12:00 | `211eb86` | 75 | the campus: 0–10 three times, then looks at 45, 90, 200 and 250; shop [helper], errands and 24 cards [me] | not reached | – | gauges are doors; a good eye is the easy part |
 | 22 Dec, 15:00 | `bb70adb` | – | the bench rounds: 0–18, 45–49, 100–104, 180–183; every buy and 88 cards [me] | not reached | – | shop straight after a round; ignore the early record |
+| 23 Dec | `43f1d8e` | 30 | the 3D look: 0–77, 90–93, 240–244; two cards and the first loop [me], the middle [helper] | not reached | – | tap the middle of a room; look at it by night |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.
