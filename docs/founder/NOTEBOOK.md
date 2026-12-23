@@ -12,7 +12,7 @@ Mine, for me, to read before I sit down. Not a design document. If a line stops 
 
 Up to 22 December I had called about **ten cards** by eye. That day I called **24 from nine rooms, and got 23 right** [me, `211eb86`], then **88 from eight rooms, all right** [me, `bb70adb`]: stills of real cards, the game stopped while I looked, my answers given before the truth was read. That is easier than swiping in play. Every "91% honest" below is still the helper's eye and my choices.
 
-Rules checked against `3b44f66`, 22 Dec 2026; the bench against `bb70adb`; the 3D look against `43f1d8e`.
+Rules checked against `3b44f66`, 22 Dec 2026; the bench against `bb70adb`; the 3D look against `a5c69a1`.
 
 ## How I play now
 
@@ -98,16 +98,19 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 - Close the bench to shop, open it to grade. With both, the map is a slot 170 px high.
 - Code repair is "west wing", the archive is "library". (Asked for: the rooms' own names.)
 
-## The 3D look [me, `43f1d8e`]
+## The 3D look [me, `43f1d8e`, then `a5c69a1`]
 
-- **Tap the middle of a room.** The name under it and the top of its wall screen do nothing. (Asked for.)
-- **Don't look to the table in Mazes for news.** It is a still picture: no runs, no cheats, and its bar is painted on. The room's sheet knows. (Asked for.)
-- **To see a cheat, watch the wall screens of the lower rooms.** Red, bottom right, a second and a half.
-- White is a robot. Four of them stand for any number; the count is on the screen's title bar.
-- **Look at the lab at night**, late in the game. It follows the phone's clock. That is when I see what I have built.
+- ~~Tap the middle of a room; names and screen tops do nothing.~~ ~~Mazes' table is a still picture.~~ Both mended since `a5c69a1`: the table plays the real runs, and a cheat turns its room red.
+- **To see a cheat, look for the red room,** not the word.
+- **Follow the "next:" line to the first automation, then stop following it.** From there it names a goal, not a buy. Build Sorting, then the archive the badge points at. (Asked for.)
+- **Don't look for what I bought in the rooms.** Desks don't appear, and a room at 60 looks like the same room at 240. Read the counts. (Asked for.)
+- White is a robot. The bodies stand for any number; the count is on the board.
+- **Look at the lab at night, and from Fit.** It follows the phone's clock. That is when I see what I have built.
+- The south: a data hall opens the server room. The substation and the cooling yard are only to look at.
 
 ## What I got wrong
 
+- **My script followed the "next:" line for nine minutes and bought nothing,** because it didn't know the button when it saw it. I nearly blamed the game. When nothing at all happens, check my own hands first.
 - **I compared two looks on two different saves** and nearly wrote it down. The capability number at the top gave it away. Same save, same minute, or it isn't a comparison.
 - **I believed every second tap was dead.** Some of that was my own rhythm. I tried again slowly, with the flat look beside it, and only the names and screen tops stayed dead.
 
@@ -160,5 +163,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 22 Dec, 12:00 | `211eb86` | 75 | the campus: 0–10 three times, then looks at 45, 90, 200 and 250; shop [helper], errands and 24 cards [me] | not reached | – | gauges are doors; a good eye is the easy part |
 | 22 Dec, 15:00 | `bb70adb` | – | the bench rounds: 0–18, 45–49, 100–104, 180–183; every buy and 88 cards [me] | not reached | – | shop straight after a round; ignore the early record |
 | 23 Dec | `43f1d8e` | 30 | the 3D look: 0–77, 90–93, 240–244; two cards and the first loop [me], the middle [helper] | not reached | – | tap the middle of a room; look at it by night |
+| 23 Dec, later | `a5c69a1` | 35 | the look, live: 0–10 by the "next:" line [rule], 60–73 [helper], looks at 20, 60, 90, 160 and 240, day and night [seen] | not reached | – | stop following the line after the first automation |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.
