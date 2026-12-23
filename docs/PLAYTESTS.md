@@ -791,7 +791,7 @@ After the coordinator's notes on pass 1. Stills: `playtests/img/ui-pass2-*.jpg`.
 
 ### The interface, pass 3: room by room (22 Dec 2026)
 
-Stills: `docs/playtests/img/ui-pass3-three.jpg` (Mazes, grading, the Machine), `ui-pass3-rooms.jpg` (grading, servers, archive, power, cooling).
+Stills: `docs/playtests/img/ui-pass3-pictures.jpg` (the six readings).
 
 - **What was wrong.** Every room but the training rooms was one template: rows, then four grey number cards under the fold, then a paragraph. The grading office's cards said 12.3K of 265K runs judged while the header said 84%: the cards left out what looping rooms judge for themselves.
 - **What changed.** Each working room opens on its own reading under its name (`ui room heads`), and the cards moved under "details". The grading office's figures are now the header's. The Machine opens on one large figure. Every press answers (a lighter ground or dimmer words), and a card's value stays on one line.
