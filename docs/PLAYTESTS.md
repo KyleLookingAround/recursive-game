@@ -881,7 +881,13 @@ Stills: `docs/playtests/img/ui-pass3-pictures.jpg` (the six readings).
 - **Press states.** Only the bench's two buttons answered a press. Rows, sheet buttons, chips, gauges, the menu mark, the road and the note now do: a lighter ground on what has one, dimmer words on what is only words; nothing moves.
 - **Small text.** The dim grey measured 4.4:1 on a sheet's ground; sheets take the muted grey (5.4:1). Two sizes written in markup (12.5 px) joined the scale.
 - **Numbers.** A number card's value stays on one line ("1.52K / 2.10K MW" wrapped).
-- **Not done.** Icons, how a number shows that it changed, and the can't-afford rows were looked at only as part of the earlier passes.
+- **Over the new look** (`ui-pass4-over-3d.jpg`, `ui-pass4-machine.jpg`, `ui-pass4.jpg`). The readings stay flat: a sheet is the game's flat layer, and they are drawn in its lines. The Machine's became its hall as the map draws it, each pillar standing where the map's stands (one shared angle, `pylonAngle` in `src/ui/state.ts`); before the switch the hall's sheet shows the dark core and "7 of 8", and the bar under it says only what is missing.
+- **Rows you can't afford** were drawn at 45% strength, too faint to read what they do. They keep full contrast and go quiet instead (grey title, no orange), and a line along the foot shows how near the money is.
+- **A number that changed.** After a buy the row's count stays orange for a moment, then settles; the row never resizes.
+- **Counting.** Any use above zero lights one unit of a picture, and only full use lights all.
+- **The judged figure** lost the last pixel of its "%" to the cell's clip.
+- **Evals, break room, lounge.** The evals office's four cards became one reading: points off honesty, a test sheet for each room in the list's order (whole for a set kept fresh, an empty outline for one left to leak), and the other three figures in one line; the list starts 35 px higher. The break room and the lounge open on what they give ("staff work 25% better", "+1 to hire for every two buildings"). There is no sheet for the trains.
+- **Not done.** Icons had no pass: the close mark is a letter x in the mono face. A buy's count is marked, but the header's money and capability are not.
 
 ### The 3D look: what a frame costs (23 Dec 2026)
 
@@ -1028,3 +1034,23 @@ Weak, and said to the coordinator:
 
 After the founder's look ("Mazes is the model for the rest"): the robots' own table was a thin teal line round the same wood and was missed at home size, and teal already means data. It is now a different table in a different material with a light of its own (pale violet), and the test is a still of the home view with the title boards covered. Grading's benches read as a choir (nine standing shoulder to shoulder): now five seats a bench, seated, each seat a share of five graders. Its six desks touched and read as two counters: they are drawn a little smaller with a chair's width between. Its last row and lowest gates stood on the front wall: everything is inside the floor. The three researchers in a column by the desks are researchers lent to grading (the rules' own role); they now stand at the papers they came for, the tray and the pigeonholes. Not looked at in a still: the "not hired yet" desk (no seeded save has one in these rooms).
 
+
+
+### The line keeps going (23 Dec 2026)
+
+The founder followed only the "next:" line on the live look (`docs/founder/reviews/2026-12-23-look3d-live.md`): it worked to minute 5, then said "→ self-improve" and opened a page with nothing to buy while Sorting waited in orange. The line now names a buy until the first room improves itself.
+
+- **One source.** A shortage's advice first, as its own button (the plot it asks for, or the row its hint names). Then an automation that can be pressed, a plot for sale, and the cheapest row a room's dot is lit for (`offers()`), so the line and the map agree. With nothing in reach it says "save for:" the nearest of those, with its price. A shortage's hint is not shown while the line carries it.
+- **The tap always lands on the button.** The map looks at the place and the sheet opens, even while a room is going up; a row the line names is put on its sheet.
+- **The words fit the room there is.** The row's boxes never change: the fullest wording that fits up to the record's chip or the row's end is shown ("next: build the data archive, $250", then without "next:", then "→ adopt Unit tests $200K").
+- **`ui next step`** follows the line alone from a new lab, on seeds 1 to 3, pressing only what it names (no bench after the first cards, ten seconds' wait when there is nothing to press):
+
+| seed | runs itself | improves itself, before | after the calm | taps 30 to 60 min, before | after |
+|---|---|---|---|---|---|
+| 1 | 6.2 min | 55.2 min | 56.4 min | 125 | 110 |
+| 2 | 5.8 min | 64.0 min | 56.4 min | 148 | 114 |
+| 3 | 6.2 min | 58.2 min | 56.5 min | 151 | 111 |
+
+- **A calm line.** An automation that can be pressed always speaks. Otherwise the line keeps to what it named until that is bought. A new choice is a plot that can be paid for; else saving for an automation or plot that 90 seconds of income will reach; else the dearest row that matters and costs 15% of the money or is the first of its kind; else the dearest that costs a tenth; else saving for what is far (never held to, or the lab starves). Advice that is no buy ("deploy fewer agents") stays a hint: it once held the line for an hour on seed 2.
+- **Still one tap every 16 seconds from 30 to 60 minutes, not 20 to 30.** Of seed 1's taps there, 60 were AI agents and 28 automated graders, each a tenth of the money or more: the lab grows by buying them one at a time as the money comes, and one press buys ten only at a hundred times the price. Raising the shares (to 35% and 20%) changed neither the taps nor the minutes. A calmer line needs the row to buy several at once sooner, which is a rule, not the interface.
+- **The check runs in about 90 seconds** (three seeds side by side). For the first 15 lab minutes every tap is a real one with frames between: the words are checked against the step, no shortage hint may speak over it, the button must be on the sheet. After that the same taps are made in the page (the words, then the button they land on), but the lab runs on its rules between them with no frames drawn, so the wording in the row, a hint speaking over it and the camera's move are no longer looked at each tap.
