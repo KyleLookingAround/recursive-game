@@ -10,6 +10,9 @@ import { reportErr } from './report.ts';
 /** The element with this id. The page's elements always exist, so this is typed non-null; pick the element type with T. */
 export const $=<T extends HTMLElement = HTMLElement>(id: string)=>document.getElementById(id) as T;
 export const KEY='recursive-v5';
+/** Where room i of n stands around the Machine, as an angle (anticlockwise from east; screen y runs down). The map's hall and the
+ *  hall's sheet both place their pillars by it, so a pillar is the same room in both. */
+export const pylonAngle=(i: number,n: number)=>i/n*6.283+1.5708+3.1416/n;
 export const OR=COL.or,OR2=COL.or2,BAD=COL.bad,GOOD=COL.good,MU=COL.mu,DIM=COL.dim,WALL=COL.edge;
 // R, RI and pick are game draws from the save's seed (bench items, events). CR, CRI and cpick are for looks only,
 // as is anything run inside cosmetic(f) (the wall screens reuse the task generators that way).

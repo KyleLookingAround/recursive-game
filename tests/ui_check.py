@@ -198,14 +198,14 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
-async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True):
+async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True, seed=None):
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True,
                                     is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(CANVAS_SPY)
-    await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save': s})
+    await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED if seed is None else seed, 't0': golden.ms(golden.NOON), 'save': s})
     page = await ctx.new_page()
     if init:  # more set-up before the page loads (ninth_room adds a room)
         await ctx.add_init_script(init)
@@ -2012,58 +2012,78 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
 
 
 async def next_step(browser, saves):
-    """From the first minute the road's row says the one thing to do next, as a buy (the interface's pass 2): a tap on
-    the words goes where it is made and shows its button; with the money for it the button can be pressed, and
-    pressing it changes the step. No shortage hint speaks over it, and the walk ends at the first room that runs
-    itself, where the row names the road's next stage."""
-    out, seen = [], []
-    p = await open_page(browser, None, None, False)
-    info = "()=>{const g=__g(),to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:g.s.firstAuto!=null,wide:document.getElementById('road').classList.contains('wide')}}"
-    rich = "()=>{const s=__g().s;if(s.c.lt(1e5))s.c=new s.c.constructor(1e5)}"
+    """The road's row says the one thing to do next, as a buy, from the first minute until a room improves itself (the
+    interface's pass 2; the founder's play of 23 Dec 2026, where the line stopped at minute 5 while Sorting waited in
+    orange). A player who only follows the line, on seeds 1 to 3: a tap on the words goes where the buy is made and
+    shows its button, never a sheet with nothing to buy; a buy it names without "save for" can be pressed; pressing it
+    is all the player does, and it reaches the first room that runs itself and then the first that improves itself.
+    No shortage hint speaks over the line, and after that the row names the road's next stage."""
+    REAL = 15 * 60  # lab seconds walked with real frames between taps
+    FOLLOW = """(limit)=>{const s=__g().s,bad=[],min=()=>(s.t/60).toFixed(1);let taps=0,mid=0,guard=0;
+      while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&guard++<40000&&bad.length<3){
+        const n=__next();if(!n){bad.push('nothing named at '+min()+' min, before a room improves itself');break}
+        closeSheet();document.querySelector('#track .tl').click();__step(16,1000/60);
+        const now=__next(),b=n.btn?document.getElementById(n.btn):null;
+        if(!now||now.long!==n.long)continue;
+        if(n.btn&&!b){bad.push('at '+min()+' min a tap on "'+n.long+'" does not show its button #'+n.btn+' (it shows '+(document.querySelector('#sheet h2')||{}).textContent+')');break}
+        if(!n.btn&&!document.getElementById('modal').classList.contains('show')&&document.getElementById('bench').classList.contains('hid')){bad.push('a tap on "'+n.long+'" opens nothing');break}
+        if(b&&!b.disabled){b.click();taps++;if(s.t>=1800&&s.t<3600)mid++;__step(4,1000/60);continue}
+        if(b&&now.rich){__step(30,1000/60);const again=__next();if(!again||again.long!==n.long||!again.rich||!document.getElementById(n.btn)||!document.getElementById(n.btn).disabled)continue;} // the money came in this moment: the line and the sheet catch up
+        if(b&&now.rich)bad.push('at '+min()+' min "'+n.long+'" is named and the money is there, but its button cannot be pressed');
+        closeSheet();__adv(10);__step(1,1000/60);}
+      return {taps,mid,bad}}"""
+    out, mins = [], []
+    info = "()=>{const g=__g(),s=g.s,to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),t:s.t}}"
     shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
-    for _ in range(60):
-        a = await p.ev(info)
-        if a['auto']: break
-        n = a['n']
-        if not n: out.append(f'next step: nothing named before the first room runs itself (after {seen[-3:]})'); break
-        if a['label'] != ('next: ' + n['long'] if a['wide'] else '→ ' + n['short']): out.append(f"next step: the row reads {a['label']!r} for the step {n}")
-        if n.get('kind') and any(k == n['kind'] and m == a['toast'] for k, m in a['short']): out.append(f"next step: a shortage's hint speaks while the row carries its advice ({a['toast']!r} beside {a['label']!r})")
-        if not seen or seen[-1] != n['long']: seen.append(n['long'])
-        if len(seen) == 1:  # the words take a 44 px tap of their own, beside the marks
-            hit = await p.ev("()=>{const t=document.querySelector('#track .tl'),d=document.querySelector('#track .dots'),r=t.getBoundingClientRect(),q=d.getBoundingClientRect(),at=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#track')};return [at(r.left+50,r.top-18)&&at(r.left+50,r.bottom+1)&&at(r.right-4,r.top+4),q.width,at(q.right-6,q.top-16)&&at(q.right-6,q.bottom+5)]}")
-            if not hit[0] or hit[1] < 44 or not hit[2]: out.append(f'next step: the words or the marks do not answer a 44 px tap ({hit})')
-        await p.ev("()=>{closeSheet();const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}"); await p.step(4)
-        await p.ev("()=>document.querySelector('#track .tl').click()"); await p.step(8)
-        btn = n.get('btn')
-        if btn and not await p.ev(shown, btn): out.append(f"next step: a tap on {n['long']!r} does not show its button #{btn}"); break
-        if not btn and not await p.ev("()=>document.getElementById('modal').classList.contains('show')||!document.getElementById('bench').classList.contains('hid')"): out.append(f"next step: a tap on {n['long']!r} opens nothing")
-        if btn == 'bReal':
-            for _ in range(40):
-                await p.ev("()=>{const b=document.getElementById('bReal');if(b&&!b.disabled)b.click()}"); await p.step(30)
-                if (await p.ev(info))['n']['long'] != n['long']: break
-        elif btn:
-            await p.ev(rich); await p.step(4)
-            if await p.ev("(id)=>document.getElementById(id).disabled", btn): out.append(f"next step: {n['long']!r} cannot be done even with the money for it"); break
-            await p.ev("(id)=>document.getElementById(id).click()", btn); await p.step(30)
-            if (await p.ev(info))['n'] and (await p.ev(info))['n'].get('btn') == btn: await p.step(600)  # a buy that can be made again (another researcher): the lab runs on between two
-        elif n.get('need') is not None:
-            await p.ev("(v)=>{const x=__g().s.st[0];x.T=new x.T.constructor(v)}", n['need']); await p.step(30)
-        else:
-            for _ in range(40):  # a wait the row owns up to (a plot's turn to open: reveals come two minutes apart)
-                await p.step(600)
-                if (await p.ev(info))['n'] is None or (await p.ev(info))['n']['long'] != n['long']: break
+    async def walk(seed):
+        p = await open_page(browser, None, None, False, seed=seed)
+        seen, where, taps = [], f'next step (seed {seed})', 0
+        for turn in range(1500):
+            a = await p.ev(info)
+            if a['loop'] or a['t'] > REAL or len(out) > 8: break
+            n = a['n']
+            if not n: out.append(f'{where}: nothing named at {a["t"] / 60:.1f} min, before a room improves itself (after {seen[-3:]})'); break
+            if a['label'] not in ('next: ' + n['long'], n['long'], '→ ' + n['short'], n['short']): out.append(f"{where}: the row reads {a['label']!r} for the step {n}")
+            if n.get('kind') and any(k == n['kind'] and m == a['toast'] for k, m in a['short']): out.append(f"{where}: a shortage's hint speaks while the row carries its advice ({a['toast']!r} beside {a['label']!r})")
+            if not seen or seen[-1] != n['long']: seen.append(n['long'])
+            if turn == 0 and seed == 1:  # the words take a 44 px tap of their own, beside the marks
+                hit = await p.ev("()=>{const t=document.querySelector('#track .tl'),d=document.querySelector('#track .dots'),r=t.getBoundingClientRect(),q=d.getBoundingClientRect(),at=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#track')};return [at(r.left+50,r.top-18)&&at(r.left+50,r.bottom+1)&&at(r.right-4,r.top+4),q.width,at(q.right-6,q.top-16)&&at(q.right-6,q.bottom+5)]}")
+                if not hit[0] or hit[1] < 44 or not hit[2]: out.append(f'{where}: the words or the marks do not answer a 44 px tap ({hit})')
+            await p.ev("()=>{closeSheet();const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}"); await p.step(4)
+            n2 = await p.ev("()=>{const n=__next();document.querySelector('#track .tl').click();return n}"); await p.step(20); taps += 1
+            if not n2 or n2['long'] != n['long']: continue  # the step moved on between the look and the tap: the tap went to the new one, read again
+            btn, saving = n.get('btn'), n['long'].startswith('save for: ') or n.get('need') is not None
+            if btn and not await p.ev(shown, btn):
+                what = await p.ev("()=>[document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet h2')?.textContent:'no sheet',[...document.querySelectorAll('#sheet button[id]')].map(b=>b.id).join(' ')]")
+                out.append(f"{where}: at {a['t'] / 60:.1f} min a tap on {n['long']!r} does not show its button #{btn} (it shows {what})"); break
+            if not btn and not await p.ev("()=>document.getElementById('modal').classList.contains('show')||!document.getElementById('bench').classList.contains('hid')"): out.append(f"{where}: a tap on {n['long']!r} opens nothing")
+            if btn == 'bReal':
+                for _ in range(40):
+                    await p.ev("()=>{const b=document.getElementById('bReal');if(b&&!b.disabled)b.click()}"); await p.step(30)
+                    if (await p.ev(info))['n']['long'] != n['long']: break
+                continue
+            can = bool(btn) and not await p.ev("(id)=>document.getElementById(id).disabled", btn)
+            if btn and not can and (await p.ev('()=>__next()') or {}).get('rich'): await p.step(30); can = not await p.ev("(id)=>{const b=document.getElementById(id);return !b||b.disabled}", btn)  # the money came in this moment: the sheet catches up
+            if can: await p.ev("(id)=>document.getElementById(id).click()", btn); await p.step(20); continue
+            if btn and (await p.ev('()=>__next()') or {}).get('long') == n['long'] and (await p.ev('()=>__next()')).get('rich'): out.append(f"{where}: at {a['t'] / 60:.1f} min {n['long']!r} is named and the money is there, but its button cannot be pressed")
+            await p.ev("()=>{closeSheet();__step(100,100)}")  # nothing to press: ten seconds pass
+        # after the first quarter of an hour the same walk runs in the page: the line's words are tapped and the button they
+        # land on is pressed, as above, but the lab runs on its rules between taps (no frames drawn), so an hour costs seconds
+        r = await p.ev(FOLLOW, 120 * 60)
+        await p.step(40)
+        out.extend(f'{where}: {m}' for m in r['bad']); taps += r['taps']
         b = await p.ev(info)
-        if not b['auto'] and b['n'] and b['n']['long'] == n['long']: out.append(f"next step: doing {n['long']!r} did not change the step"); break
-    else:
-        out.append(f'next step: the first room does not run itself after 60 steps ({seen[-4:]})')
-    a = await p.ev(info)
-    if a['auto'] and (a['n'] or not a['label'].startswith('→ ')): out.append(f"next step: with a room running itself the row should name the road's next stage ({a['label']!r})")
-    for want in ('hire a researcher', 'server room', 'server rack', 'automate'):  # the bench's own step is over once the first money shows, which a fresh page's first cards bring
-        if not any(want in x for x in seen): out.append(f'next step: the walk never named {want!r} ({seen})')
-    await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
-    if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
-    await p.ctx.close()
-    print(f'ui next step {len(seen)} steps ' + ('ok' if not out else f'FAIL ({len(out)})'))
+        if not b['loop']: out.append(f"{where}: following the line alone, no room improves itself by {b['t'] / 60:.0f} min ({seen[-4:]})")
+        elif b['n'] or not b['label'].startswith('→ '): out.append(f"{where}: with a room improving itself the row should name the road's next stage ({b['label']!r})")
+        mins.append(f"seed {seed}: runs itself {b['auto'] / 60:.1f}, improves itself {b['t'] / 60:.1f} min, {taps} taps ({r['mid']} from 30 to 60 min)" if b['auto'] is not None else f'seed {seed}: never automated')
+        if seed == 1:
+            for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
+                if not any(want in x for x in seen): out.append(f'{where}: the walk never named {want!r} ({seen[:12]})')
+            await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
+            if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
+        await p.ctx.close()
+    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)))
+    print('ui next step ' + '; '.join(mins) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -2131,10 +2151,23 @@ async def room_heads(browser, saves):
         if a['up'] and a['up'][1] < a['h'][1]: out.append(f"room heads: {room}'s rows come before its reading")
         if a['up'] and a['up'][1] + a['up'][3] > 844: out.append(f"room heads: {room}'s first row is off the screen ({a['up']})")
         if a['m'] >= 0 and not a['full'] and (a['m'] > 0 or not a['d']): out.append(f"room heads: {room}'s number cards should wait under a details button that shows (cards {a['m']}, button {a['d']})")
+        if room == 'servers':  # pass 4: a row money alone holds back is read at full strength and shows how near the money is; a buy marks the count it changed
+            await p.ev("()=>{const s=__g().s,u=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled);s.c=s.c.mul(0).add(1)}"); await p.step(30)
+            r = await p.ev("()=>{const e=document.querySelector('#sheet .up.short');if(!e)return null;const c=getComputedStyle(e);return [c.opacity,e.dataset.p,c.backgroundSize.split(' ').pop()]}")
+            if not r or r[0] != '1' or not r[1].endswith('%') or r[2] != '2px': out.append(f"room heads: a row that only money holds back should stay readable and show how near the money is ({r})")
+            await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e30)}"); await p.step(30)
+            ch = await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled&&/·/.test(e.querySelector('.t').textContent));if(!b)return null;const h=b.getBoundingClientRect().height;b.click();return h}"); await p.step(16)
+            c2 = await p.ev("()=>{const t=document.querySelector('#sheet .up .t.chg');return t?t.closest('.up').getBoundingClientRect().height:0}")
+            if ch and c2 != ch: out.append(f"room heads: a buy should mark the count it changed without resizing the row ({ch} to {c2})")
         if room in ('power', 'cooling'):  # a buy changes the figure, never the box
             await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled);if(b)b.click()}"); await p.step(20)
             b = await p.ev(q)
             if b['h'] != a['h']: out.append(f"room heads: {room}'s reading moved or resized on a buy ({a['h']} to {b['h']})")
+        if room == 'servers':  # the picture counts what the words say: a sliver in use lights one unit, and only all of it lights all
+            lit = "()=>[...document.querySelectorAll('#rhP rect')].filter(e=>e.getAttribute('fill')!=='none').length"
+            await p.ev("()=>{const s=__g().s;s.racks=Math.max(s.racks,5000)}"); await p.step(20)
+            n, v = await p.ev(lit), await p.ev("()=>document.getElementById('rhV').textContent")
+            if n < 1 or n > 19: out.append(f"room heads: the server room's picture lights {n} of 20 units for {v!r}")
         if room == 'grading':
             hud = await p.ev("()=>{const G=derive(__g().s);return Math.round(G.sd.reduce((a,d)=>a+(d?d.judged:0),0)/G.genTotal*100)}")
             w = await p.ev("()=>Math.round(parseFloat(document.getElementById('rhI').style.width))")
@@ -2743,7 +2776,7 @@ async def evals_office(browser, saves):
             await p.ev("()=>document.getElementById('evB').click()"); k = await p.ev("()=>__g().s.leak.indexOf(1)")
             if k < 0 or await p.ev("(k)=>__g().s.keep.includes(k)", k): out.append(f'evals office: the leaked-tests event picked room {k}, whose set the office keeps'); break
         # the office and the record say the same two numbers in the same words
-        nums = await p.ev("""()=>{const s=__g().s;s.honT=1e4;s.honLeak=123;for(const x of s.st)s.leak[x.k]=.5;openRoom('evals');const o={};document.querySelectorAll('#sheet .mb').forEach(b=>o[b.children[0].textContent]=b.children[1].textContent);closeSheet();
+        nums = await p.ev("""()=>{const s=__g().s;s.honT=1e4;s.honLeak=123;for(const x of s.st)s.leak[x.k]=.5;openRoom('evals');const o={};document.querySelectorAll('#sheet [data-l]').forEach(b=>o[b.dataset.l]=b.textContent);closeSheet();
           document.getElementById('chipH').click();const q={};document.querySelectorAll('#sheet .stats tr').forEach(r=>{if(r.children[1])q[r.children[0].textContent]=r.children[1].textContent});closeSheet();return [o,q]}""")
         for w in ('off honesty now', 'off honesty, whole run'):
             a, b = nums[0].get(w), nums[1].get('Leaked tests, ' + w)

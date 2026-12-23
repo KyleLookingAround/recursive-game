@@ -58,7 +58,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
    the room a tap opens. A gauge that is short turns red and says "!". ----- */
 .resbar{position:relative;z-index:1;display:grid;grid-template-columns:1.5fr repeat(5,1fr);column-gap:6px;height:36px;margin-top:4px;flex:none;font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--mu)}
 .rc{position:relative;grid-row:1;height:36px;padding-top:6px;line-height:14px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
-.rc b{display:none;color:var(--tx);font-weight:500}#rJ b{display:block}.rc.warn b,.rc.warn span{color:var(--bad)}.rc.warn span:after{content:" !"}
+.rc b{display:none;color:var(--tx);font-weight:500}#rJ b{display:block}#rJ{overflow:visible}/* its figure ends on the cell's edge, which falls between two pixels: clipping there shaved the % sign. "judged" and "100%" fit with room, so nothing can spill */.rc.warn b,.rc.warn span{color:var(--bad)}.rc.warn span:after{content:" !"}
 .rc i{position:absolute;left:0;right:0;top:24px;height:3px;background:var(--track);border-radius:2px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--mu);border-radius:2px;transition:width .4s}
 .rc.warn i u{background:var(--bad)}#rJ i u{background:var(--tx)}#rJ.warn i u{background:var(--bad)}.rc.water i u{background:var(--water)}.rc.data i u{background:var(--data)}.rc.off{visibility:hidden}
 /* a gauge is a button (round 10, must-fix 5): .gt is its tap area, over its own cell and nothing the player can see,
@@ -129,11 +129,12 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .hbtn{width:100%;min-height:50px;margin-top:10px;border-radius:10px;border:1.5px solid var(--or);background:var(--or);color:var(--onOr);font-family:var(--disp);font-weight:700;font-size:var(--f2)}
 .hbtn:disabled{background:transparent;border-color:var(--edge);color:var(--mu)}
 .up{display:flex;gap:10px;align-items:center;background:transparent;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px;margin-top:8px;width:100%;text-align:left;min-height:56px}
-.up:disabled{opacity:.45}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.by{color:var(--tx);font-family:var(--mono)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
+/* a row that can't be bought yet is still read (what it does, what it costs), so it keeps full contrast and goes quiet instead of faint: grey title, no orange. If only money holds it back, a line along its foot shows how near the money is */
+.up:disabled .t{color:var(--mu)}.up.short{background:linear-gradient(var(--mu),var(--mu)) 10px 100%/calc((100% - 20px)*var(--pn,0)) 2px no-repeat}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.by{color:var(--tx);font-family:var(--mono)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
 /* a row says what it does for you in one sentence; the rest of its words wait behind "details" (panels.ts, setDesc) */
 .up .ds .more{display:none}.sheet.full .up .ds .more{display:inline}
 .dt{float:right;position:relative;border:0;background:none;padding:0;font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.dt:before{content:"";position:absolute;left:-14px;right:-8px;top:-20px;bottom:-10px}.dt.hid{display:block!important;visibility:hidden}
-.up .l{flex:1}.up .t{font-size:var(--f2);font-weight:600}.up .ds{font-size:var(--f3);color:var(--mu);margin-top:2px;line-height:1.35}
+.up .l{flex:1}.up .t{font-size:var(--f2);font-weight:600;transition:color .5s}.up .t.chg,.up:disabled .t.chg{color:var(--or2);transition:none}.up .ds{font-size:var(--f3);color:var(--mu);margin-top:2px;line-height:1.35}
 /* the evals office's held-out sets: every row the same size whatever its state (nothing moves on a refresh) */
 /* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"
    coming or going never wraps it; the text and the price share the line below, whose height is fixed */
@@ -151,6 +152,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .rh .rhb{height:6px;border-radius:3px;background:var(--track);margin:6px 0;overflow:hidden}.rh .rhb i{display:block;height:100%;background:var(--tx);border-radius:3px}
 .rh .rhl{font-family:var(--mono);font-size:var(--f4);color:var(--mu);height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rh.cooling .rhb i{background:var(--water)}.rh.data .rhb i{background:var(--data)}.rh.bad .rhb{background:color-mix(in srgb,var(--bad) 55%,var(--track))}.rh.bad .rhl{color:var(--bad)}
+.rh.ev .rhp{display:block}.rh.ev .rhl{height:32px;white-space:normal}.rh.ev .rhl b{color:var(--tx);font-weight:500}.rh.ev{margin-bottom:var(--s2)}
 .rh.hero{display:flex;gap:var(--s3);align-items:center}.rh.hero .rhr{flex:none;width:60px;height:60px}.rh.hero .rhl{min-height:48px}.rh.hero .rhv{font-size:var(--f1);height:30px;line-height:30px}.rh.hero .rhl{height:auto;white-space:normal;line-height:1.45}.rh.hero .rhl b{color:var(--tx)}
 .rh .rhp{display:none;height:28px;margin:6px 0}.rh .rhp svg{display:block}.rh .rhb.pic{display:none}.rh .rhb.pic+.rhp{display:block}
 .sheet:not(.full) .mst{display:none}
