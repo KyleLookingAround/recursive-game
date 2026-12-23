@@ -311,7 +311,7 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=s.firstAuto==null?earlyStep(G):null,h0=nextHint(all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
+  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),h0=nextHint(all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
     if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
@@ -330,15 +330,16 @@ function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s
 export interface Step { long: string; short: string; at: string; btn?: string; need?: number; kind?: string }
 /** The map's side of a step's tap: the room a sentence names, and going there. world.ts sets both, and may load before
  *  this file has run (the two import each other), so they are kept on the function, which exists from the start. */
-type Ways={named?: (m: string)=>string | null;go?: (id: string)=>void};
-export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>void){const w=setStepWays as Ways;w.named=named;w.go=go;}
-const roomIn=(m: string)=>(setStepWays as Ways).named?.(m)??null,goTo=(id: string)=>{const g=(setStepWays as Ways).go;if(g)g(id);else if(id==='office')openBench();else openRoom(id);};
+type Ways={named?: (m: string)=>string | null;go?: (id: string)=>boolean | void};
+export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>boolean | void){const w=setStepWays as Ways;w.named=named;w.go=go;}
+const roomIn=(m: string)=>(setStepWays as Ways).named?.(m)??null,goTo=(id: string)=>{const g=(setStepWays as Ways).go;if(g)g(id);if(id==='office'){if(!ui.open)openBench();return;}
+  const k=siteK(id),has=!!sheet&&(isBuilt(id)?(k>=0?sheet.type==='st'&&sheet.k===k:sheet.type==='room'&&sheet.id===id):sheet.type==='site'&&sheet.id===id);
+  if(!has){if(isBuilt(id))openRoom(id);else openSite(id);}} // the map looks at the place and opens its sheet; where it could not (not drawn yet, or still going up), the sheet opens all the same: the words always land on their button;
 export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),none=null as unknown as Station;
   const near=(c: ReturnType<typeof BUY.res.cost>)=>s.c.add(G.income.mul(60)).gte(c); // never a buy a minute's income won't reach while a nearer step exists
   const hire=(why: string): Step=>BUY.res.ok(s,x)&&near(BUY.res.cost(s,x))?{long:'hire another researcher'+p(BUY.res.cost(s,x))+' ('+x.res+' of '+cap.res(x)+')',short:'hire',at:'s0',btn:'u_res@0'}
     :s.rv.ups['desks@0']&&BUY.desks.ok(s,x)&&near(BUY.desks.cost(s,x))?{long:'expand Mazes'+p(BUY.desks.cost(s,x))+': 2 more desks',short:'expand Mazes',at:'s0',btn:'u_desks@0'}:{long:why,short:'train Mazes',at:'s0'};
-  const sh=RULES.shortages?RULES.shortages(s,G,TK.map(t=>t.name)).find(e=>e.kind!=='goal'):null;
-  if(sh){const a=sh.msg.replace(/^.*?[.:] (?=[A-Z])/,'').replace(/\.$/,''),id=roomIn(sh.msg);if(id)return {long:a[0].toLowerCase()+a.slice(1),short:'see '+roomName(id).toLowerCase(),at:id,kind:sh.kind};}
+  {const sh=shortStep(G);if(sh)return sh;}
   if(!s.rv.money)return {long:'call the cards on the bench',short:'the bench',at:'office',btn:'bReal'};
   if(!x.res)return {long:'hire a researcher'+p(BUY.res.cost(s,x)),short:'hire',at:'s0',btn:'u_res@0'};
   if(s.rv.graders&&!s.graders)return {long:'hire a grader'+p(BUY.graders.cost(s,none)),short:'a grader',at:'grading',btn:'u_graders'};
@@ -347,20 +348,49 @@ export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<ty
   if(!s.racks)return {long:'install a server rack'+p(BUY.racks.cost(s,none)),short:'a rack',at:'servers',btn:'u_racks'};
   const need=AUTO[0].T;if(x.T.lt(need))return {...hire('Mazes must reach '+fmt(need)+': now '+fmt(x.T)),need};
   return autoOpen(s,x)?{long:'automate Mazes\' work'+p(autoCost(x)),short:'automate',at:'s0',btn:'aBtn'}:{long:'spare compute for Mazes: a rack or an engineer',short:'compute',at:'servers'};}
+/** Whether the road's row names a buy: from the first minute until a room improves itself. */
+const lineOn=()=>!s.ended&&!s.machine&&!s.st.some(x=>x.built&&x.auto>=3);
+/** The step once a room runs itself, until one improves itself. It is read from what the map shows: a shortage's advice (the hint's own
+ *  words), an automation that can be pressed, a plot for sale, then the cheapest row the room's dot is lit for (offers.ts). With
+ *  nothing in reach it names the nearest of those to save for, with its price; the tap always lands on that button. */
+function laterStep(G: Derived): Step {const p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),low=(n: string)=>n[0].toLowerCase()+n.slice(1),num=(c: Parameters<typeof toNum>[0])=>toNum(c);
+  const sh=shortStep(G);if(sh)return sh;
+  type C={step: Step;cost: number;ok: boolean;rank: number};const cs: C[]=[];
+  for(const x of built(s))if(autoOpen(s,x)){const c=autoCost(x),n=TK[x.k].name;cs.push({cost:c,ok:logic.canAuto(s,x.k),rank:0,step:{long:'automate '+n+'\'s '+AUTO[x.auto].job.toLowerCase()+p(c),short:'automate '+n+' $'+fmt(c),at:siteId(x.k),btn:'aBtn'}});}
+  for(const id of [...s.st.map((_,k)=>siteId(k)),...Object.keys(ROOMS)])if(!isBuilt(id)&&siteOpen(s,id)){const c=num(siteCost(id)),n=roomName(id);cs.push({cost:c,ok:s.c.gte(c),rank:1,step:{long:'build '+(siteK(id)>=0?n:'the '+low(n))+p(c),short:'build '+n+' $'+fmt(c),at:id,btn:'siteBtn'}});}
+  const L=look(s,G);for(const id of [...built(s).map(x=>siteId(x.k)),...Object.keys(ROOMS).filter(r=>s.rooms[r])])for(const o of offers(s,id,L))if(o.matters&&o.button.startsWith('u_')){const [u,ks]=o.button.slice(2).split('@'),k=ks==null?undefined:+ks,c=logic.costOf(s,u,k),nm=BUY[u].name,n=low(typeof nm==='function'?nm(s):nm);
+    cs.push({cost:num(c),ok:true,rank:2,step:{long:roomName(id)+': '+n+p(c),short:n+' $'+fmt(c),at:id,btn:o.button}});}
+  const can=cs.filter(c=>c.ok).sort((a,b)=>a.rank-b.rank||a.cost-b.cost)[0];if(can)return can.step;
+  const far=cs.sort((a,b)=>a.cost-b.cost)[0];if(far)return {...far.step,long:'save for: '+far.step.long,short:'save: '+far.step.short.replace(/^(automate|build) /,'')};
+  const x=built(s).filter(q=>q.auto<3).sort((a,b)=>num(a.T)/AUTO[a.auto].T-num(b.T)/AUTO[b.auto].T).pop(); // nothing for sale: the room nearest its next step, and the number it must reach
+  if(x)return {long:TK[x.k].name+' must reach '+fmt(AUTO[x.auto].T)+': now '+fmt(x.T),short:TK[x.k].name+' to '+fmt(AUTO[x.auto].T),at:siteId(x.k),btn:'aBtn',need:AUTO[x.auto].T};
+  return {long:'call the cards on the bench',short:'the bench',at:'office'};}
+/** A shortage's advice as a step, in the hint's own words, when it names a room. */
+function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shortages(s,G,TK.map(t=>t.name)).find(e=>e.kind!=='goal'):null;if(!sh)return null;
+  const id=roomIn(sh.msg),buy=(sh as { buy?: string }).buy,p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),low=(n: string)=>n[0].toLowerCase()+n.slice(1);
+  if(id&&!isBuilt(id)&&siteOpen(s,id)){const n=roomName(id);return {long:'build the '+low(n)+p(siteCost(id)),short:n+' $'+fmt(siteCost(id)),at:id,btn:'siteBtn',kind:sh.kind};} // the room the shortage asks for, as its plot's own button
+  const rid=buy?Object.keys(ROOMUPS).find(r=>ROOMUPS[r].includes(buy!)&&isBuilt(r)):undefined;
+  if(rid){const nm=BUY[buy!].name,n=low(typeof nm==='function'?nm(s):nm),c=logic.costOf(s,buy!);return {long:roomName(rid)+': '+n+p(c),short:n+' $'+fmt(c),at:rid,btn:'u_'+buy,kind:sh.kind};} // the row the hint names
+  if(!id)return null;const a=sh.msg.replace(/^.*?[.:] (?=[A-Z])/,'').replace(/\.$/,'');return {long:a[0].toLowerCase()+a.slice(1),short:'see '+roomName(id).toLowerCase(),at:id,kind:sh.kind};}
+export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
 let stepNow: Step | null=null;
-export function updTrack(G: Derived){const cur=roadAt(G),early=s.firstAuto==null&&!s.ended,wide=early&&document.getElementById('bankBtn')?.style.visibility!=='visible'&&$('chipH').classList.contains('hid'); // the words may run over the bank's and the record's slots while both are empty; the row's boxes never change
-  stepNow=early?earlyStep(G):null;
-  const lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():stepNow?(wide?'next: '+stepNow.long:'→ '+stepNow.short):'→ '+TRACK[cur+1],k=cur+lbl,memo=updTrack as { k?: string };
-  $('road').classList.toggle('wide',wide);
+const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
+export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };
+  stepNow=nextStep(G);const st=stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
   if(memo.k===k)return;memo.k=k;
+  // the words keep their box (the row never changes); while the bank's slot is empty they may run over it, as far as the record's chip or the row's end, and the fullest wording that fits there is the one shown
+  let lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():'→ '+TRACK[cur+1],wide=false;
+  if(st){const x0=$('track').getBoundingClientRect().left+74,end=bank?x0+TL_W:(chip?$('chipH').getBoundingClientRect().left:$('road').getBoundingClientRect().right)-6,n=Math.floor((end-x0)/TL_CH);
+    lbl=['next: '+st.long,st.long,'→ '+st.short,st.short].find(w=>w.length<=n)||st.short;wide=!bank&&lbl.length*TL_CH>TL_W;}
+  $('road').classList.toggle('wide',wide);
   $('track').innerHTML='<span class="dots">'+TRACK.map((n,i)=>'<i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i>').join('')+'</span><span class="tl">'+lbl+'</span>';
   $('track').setAttribute('aria-label','The road: '+TRACK[cur]+', step '+(cur+1)+' of '+TRACK.length);}
 const ROAD: [string, string][]=[['Train','Researchers run the model by hand, and you judge what it did.'],['Automate','AI agents do a room\'s work. It takes a server room, a rack and a full bar.'],['Self-improve','A room picks its own experiments, then improves its own training.'],['The Machine','One model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' rooms that improve themselves.'],['Omega','The last era. The ending reads your record.']];
 /** The road's sheet: every step reached, the one ahead in full, and the rest unnamed until they are near (reveal slowly). */
 export function showRoad(){setSheet({type:'menu'});const cur=roadAt(derive(s));
   show('<button class="x" id="xBtn">✕</button><div class="k">the road</div><h2>'+(s.ended?'Omega':'Next: '+ROAD[Math.min(4,cur+1)][0].toLowerCase())+'</h2><div class="rd">'+ROAD.map(([n,d],i)=>{const near=i<=cur+1||i===4;return '<div class="rs'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i><b>'+(near?n:'?')+(i<cur||(i===cur&&s.ended)?' ✓':i===cur?' · now':'')+'</b><span>'+(i<=cur+1?d:i===4?'The end of the road.':'Not in sight yet.')+'</span></div>';}).join('')+'</div>');}
-// the marks lay the road out; the words, while they name a step, go where it is made
-$('track').onclick=e=>{const st=stepNow;if(st&&(e.target as HTMLElement).closest('.tl')){buzz(8);goTo(st.at);}else showRoad();};
+// the marks lay the road out; the words, while they name a step, go where it is made (a row the words name is on its sheet from then on, even one that would have waited for the money to be near)
+$('track').onclick=e=>{const st=stepNow;if(st&&(e.target as HTMLElement).closest('.tl')){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
   $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
@@ -378,7 +408,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, past the wait after the last one, able to pay) and read its row's state.
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__next=()=>stepNow;W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__next=()=>{const n=stepNow;if(!n)return null;const b=n.btn,c=b==='aBtn'?autoCost(s.st[siteK(n.at)]):b==='siteBtn'?toNum(siteCost(n.at)):b&&b.startsWith('u_')?toNum(logic.costOf(s,b.slice(2).split('@')[0],siteK(n.at)>=0?siteK(n.at):undefined)):null;return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;s.gradQ=[];s.leak[k]=0;if(s.c.lt(gradCost(s)*2))s.c=D(gradCost(s)*2);return graduation(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});

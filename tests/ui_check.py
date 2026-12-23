@@ -198,14 +198,14 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
-async def open_page(browser, url, save, bench=None, away=0, init=None, query=''):
+async def open_page(browser, url, save, bench=None, away=0, init=None, query='', seed=None):
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True,
                                     is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(CANVAS_SPY)
-    await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save': s})
+    await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED if seed is None else seed, 't0': golden.ms(golden.NOON), 'save': s})
     page = await ctx.new_page()
     if init:  # more set-up before the page loads (ninth_room adds a room)
         await ctx.add_init_script(init)
@@ -2004,58 +2004,58 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
 
 
 async def next_step(browser, saves):
-    """From the first minute the road's row says the one thing to do next, as a buy (the interface's pass 2): a tap on
-    the words goes where it is made and shows its button; with the money for it the button can be pressed, and
-    pressing it changes the step. No shortage hint speaks over it, and the walk ends at the first room that runs
-    itself, where the row names the road's next stage."""
-    out, seen = [], []
-    p = await open_page(browser, None, None, False)
-    info = "()=>{const g=__g(),to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:g.s.firstAuto!=null,wide:document.getElementById('road').classList.contains('wide')}}"
-    rich = "()=>{const s=__g().s;if(s.c.lt(1e5))s.c=new s.c.constructor(1e5)}"
+    """The road's row says the one thing to do next, as a buy, from the first minute until a room improves itself (the
+    interface's pass 2; the founder's play of 23 Dec 2026, where the line stopped at minute 5 while Sorting waited in
+    orange). A player who only follows the line, on seeds 1 to 3: a tap on the words goes where the buy is made and
+    shows its button, never a sheet with nothing to buy; a buy it names without "save for" can be pressed; pressing it
+    is all the player does, and it reaches the first room that runs itself and then the first that improves itself.
+    No shortage hint speaks over the line, and after that the row names the road's next stage."""
+    out, mins = [], []
+    info = "()=>{const g=__g(),s=g.s,to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),t:s.t}}"
     shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
-    for _ in range(60):
-        a = await p.ev(info)
-        if a['auto']: break
-        n = a['n']
-        if not n: out.append(f'next step: nothing named before the first room runs itself (after {seen[-3:]})'); break
-        if a['label'] != ('next: ' + n['long'] if a['wide'] else '→ ' + n['short']): out.append(f"next step: the row reads {a['label']!r} for the step {n}")
-        if n.get('kind') and any(k == n['kind'] and m == a['toast'] for k, m in a['short']): out.append(f"next step: a shortage's hint speaks while the row carries its advice ({a['toast']!r} beside {a['label']!r})")
-        if not seen or seen[-1] != n['long']: seen.append(n['long'])
-        if len(seen) == 1:  # the words take a 44 px tap of their own, beside the marks
-            hit = await p.ev("()=>{const t=document.querySelector('#track .tl'),d=document.querySelector('#track .dots'),r=t.getBoundingClientRect(),q=d.getBoundingClientRect(),at=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#track')};return [at(r.left+50,r.top-18)&&at(r.left+50,r.bottom+1)&&at(r.right-4,r.top+4),q.width,at(q.right-6,q.top-16)&&at(q.right-6,q.bottom+5)]}")
-            if not hit[0] or hit[1] < 44 or not hit[2]: out.append(f'next step: the words or the marks do not answer a 44 px tap ({hit})')
-        await p.ev("()=>{closeSheet();const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}"); await p.step(4)
-        await p.ev("()=>document.querySelector('#track .tl').click()"); await p.step(8)
-        btn = n.get('btn')
-        if btn and not await p.ev(shown, btn): out.append(f"next step: a tap on {n['long']!r} does not show its button #{btn}"); break
-        if not btn and not await p.ev("()=>document.getElementById('modal').classList.contains('show')||!document.getElementById('bench').classList.contains('hid')"): out.append(f"next step: a tap on {n['long']!r} opens nothing")
-        if btn == 'bReal':
-            for _ in range(40):
-                await p.ev("()=>{const b=document.getElementById('bReal');if(b&&!b.disabled)b.click()}"); await p.step(30)
-                if (await p.ev(info))['n']['long'] != n['long']: break
-        elif btn:
-            await p.ev(rich); await p.step(4)
-            if await p.ev("(id)=>document.getElementById(id).disabled", btn): out.append(f"next step: {n['long']!r} cannot be done even with the money for it"); break
-            await p.ev("(id)=>document.getElementById(id).click()", btn); await p.step(30)
-            if (await p.ev(info))['n'] and (await p.ev(info))['n'].get('btn') == btn: await p.step(600)  # a buy that can be made again (another researcher): the lab runs on between two
-        elif n.get('need') is not None:
-            await p.ev("(v)=>{const x=__g().s.st[0];x.T=new x.T.constructor(v)}", n['need']); await p.step(30)
-        else:
-            for _ in range(40):  # a wait the row owns up to (a plot's turn to open: reveals come two minutes apart)
-                await p.step(600)
-                if (await p.ev(info))['n'] is None or (await p.ev(info))['n']['long'] != n['long']: break
+    for seed in (1, 2, 3):
+        p = await open_page(browser, None, None, False, seed=seed)
+        seen, where, taps = [], f'next step (seed {seed})', 0
+        for turn in range(1500):
+            a = await p.ev(info)
+            if a['loop'] or a['t'] > 120 * 60 or len(out) > 8: break
+            n = a['n']
+            if not n: out.append(f'{where}: nothing named at {a["t"] / 60:.1f} min, before a room improves itself (after {seen[-3:]})'); break
+            if a['label'] not in ('next: ' + n['long'], n['long'], '→ ' + n['short'], n['short']): out.append(f"{where}: the row reads {a['label']!r} for the step {n}")
+            if n.get('kind') and any(k == n['kind'] and m == a['toast'] for k, m in a['short']): out.append(f"{where}: a shortage's hint speaks while the row carries its advice ({a['toast']!r} beside {a['label']!r})")
+            if not seen or seen[-1] != n['long']: seen.append(n['long'])
+            if turn == 0 and seed == 1:  # the words take a 44 px tap of their own, beside the marks
+                hit = await p.ev("()=>{const t=document.querySelector('#track .tl'),d=document.querySelector('#track .dots'),r=t.getBoundingClientRect(),q=d.getBoundingClientRect(),at=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#track')};return [at(r.left+50,r.top-18)&&at(r.left+50,r.bottom+1)&&at(r.right-4,r.top+4),q.width,at(q.right-6,q.top-16)&&at(q.right-6,q.bottom+5)]}")
+                if not hit[0] or hit[1] < 44 or not hit[2]: out.append(f'{where}: the words or the marks do not answer a 44 px tap ({hit})')
+            await p.ev("()=>{closeSheet();const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}"); await p.step(4)
+            n2 = await p.ev("()=>{const n=__next();document.querySelector('#track .tl').click();return n}"); await p.step(20); taps += 1
+            if not n2 or n2['long'] != n['long']: continue  # the step moved on between the look and the tap: the tap went to the new one, read again
+            btn, saving = n.get('btn'), n['long'].startswith('save for: ') or n.get('need') is not None
+            if btn and not await p.ev(shown, btn):
+                what = await p.ev("()=>[document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet h2')?.textContent:'no sheet',[...document.querySelectorAll('#sheet button[id]')].map(b=>b.id).join(' ')]")
+                out.append(f"{where}: at {a['t'] / 60:.1f} min a tap on {n['long']!r} does not show its button #{btn} (it shows {what})"); break
+            if not btn and not await p.ev("()=>document.getElementById('modal').classList.contains('show')||!document.getElementById('bench').classList.contains('hid')"): out.append(f"{where}: a tap on {n['long']!r} opens nothing")
+            if btn == 'bReal':
+                for _ in range(40):
+                    await p.ev("()=>{const b=document.getElementById('bReal');if(b&&!b.disabled)b.click()}"); await p.step(30)
+                    if (await p.ev(info))['n']['long'] != n['long']: break
+                continue
+            can = bool(btn) and not await p.ev("(id)=>document.getElementById(id).disabled", btn)
+            if btn and not can and (await p.ev('()=>__next()') or {}).get('rich'): await p.step(30); can = not await p.ev("(id)=>{const b=document.getElementById(id);return !b||b.disabled}", btn)  # the money came in this moment: the sheet catches up
+            if can: await p.ev("(id)=>document.getElementById(id).click()", btn); await p.step(20); continue
+            if btn and (await p.ev('()=>__next()') or {}).get('long') == n['long'] and (await p.ev('()=>__next()')).get('rich'): out.append(f"{where}: at {a['t'] / 60:.1f} min {n['long']!r} is named and the money is there, but its button cannot be pressed")
+            await p.ev("()=>{closeSheet();__step(100,100)}")  # nothing to press: ten seconds pass
         b = await p.ev(info)
-        if not b['auto'] and b['n'] and b['n']['long'] == n['long']: out.append(f"next step: doing {n['long']!r} did not change the step"); break
-    else:
-        out.append(f'next step: the first room does not run itself after 60 steps ({seen[-4:]})')
-    a = await p.ev(info)
-    if a['auto'] and (a['n'] or not a['label'].startswith('→ ')): out.append(f"next step: with a room running itself the row should name the road's next stage ({a['label']!r})")
-    for want in ('hire a researcher', 'server room', 'server rack', 'automate'):  # the bench's own step is over once the first money shows, which a fresh page's first cards bring
-        if not any(want in x for x in seen): out.append(f'next step: the walk never named {want!r} ({seen})')
-    await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
-    if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
-    await p.ctx.close()
-    print(f'ui next step {len(seen)} steps ' + ('ok' if not out else f'FAIL ({len(out)})'))
+        if not b['loop']: out.append(f"{where}: following the line alone, no room improves itself by {b['t'] / 60:.0f} min ({seen[-4:]})")
+        elif b['n'] or not b['label'].startswith('→ '): out.append(f"{where}: with a room improving itself the row should name the road's next stage ({b['label']!r})")
+        mins.append(f"seed {seed}: runs itself {b['auto'] / 60:.1f}, improves itself {b['t'] / 60:.1f} min, {taps} taps" if b['auto'] is not None else f'seed {seed}: never automated')
+        if seed == 1:
+            for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
+                if not any(want in x for x in seen): out.append(f'{where}: the walk never named {want!r} ({seen[:12]})')
+            await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
+            if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
+        await p.ctx.close()
+    print('ui next step ' + '; '.join(mins) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 

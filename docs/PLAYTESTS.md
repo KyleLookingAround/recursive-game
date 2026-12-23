@@ -975,3 +975,20 @@ Rooms at night were dimmer than the showpiece, whose rooms are all lit: a room t
 
 **The test's ninth room in the 3D look.** Its plot lay under Protein folding (it was pegged out before the campus), so it could not be seen. It stands east of the training block now, on ground kept for nothing, and the check's picture looks at it: a bare room in the look's walls and floor with a wall screen (the fixture's drawer fills it), its level and three lights on the title bar, robots at the walls, a dot, a path to its door. Nothing to fix in the look.
 
+
+### The line keeps going (23 Dec 2026)
+
+The founder followed only the "next:" line on the live look (`docs/founder/reviews/2026-12-23-look3d-live.md`): it worked to minute 5, then said "→ self-improve" and opened a page with nothing to buy while Sorting waited in orange. The line now names a buy until the first room improves itself.
+
+- **One source.** A shortage's advice first, as its own button (the plot it asks for, or the row its hint names). Then an automation that can be pressed, a plot for sale, and the cheapest row a room's dot is lit for (`offers()`), so the line and the map agree. With nothing in reach it says "save for:" the nearest of those, with its price. A shortage's hint is not shown while the line carries it.
+- **The tap always lands on the button.** The map looks at the place and the sheet opens, even while a room is going up; a row the line names is put on its sheet.
+- **The words fit the room there is.** The row's boxes never change: the fullest wording that fits up to the record's chip or the row's end is shown ("next: build the data archive, $250", then without "next:", then "→ adopt Unit tests $200K").
+- **`ui next step`** follows the line alone from a new lab, on seeds 1 to 3, pressing only what it names (no bench after the first cards, ten seconds' wait when there is nothing to press):
+
+| seed | first room runs itself | first room improves itself | taps |
+|---|---|---|---|
+| 1 | 6.2 min | 55.4 min | 597 |
+| 2 | 5.8 min | 60.7 min | 626 |
+| 3 | 6.2 min | 57.6 min | 617 |
+
+- **Weak.** The check takes about eight minutes of machine time. About 600 taps in an hour is a tap every six seconds: the line is right each time, but a later pass should ask whether it names too many small buys.
