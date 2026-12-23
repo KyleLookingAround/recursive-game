@@ -1015,6 +1015,26 @@ With no roofs in the 3D look, rain fell on the floors. It now keeps off every fl
 Still weak: in grading the count "staff ×30" is half hidden by the paper stack; it goes when the rooms fill.
 
 
+### Rooms that fill: Mazes, grading, Arithmetic (23 Dec 2026)
+
+The founder: the office, Mazes and grading were the same picture at 60, 160 and 240 minutes, and the desks the game tells a newcomer to buy never appeared. Two sheets of plain blocks came first (racks of parked robots were refused: a robot in a rack reads as switched off, and ten rooms with the same racks are all alike). What is built is in docs/ART.md, "Rooms that fill". Counts are the seeded game's, seed 1:
+
+| Minute | Mazes | Grading | Arithmetic |
+|---|---|---|---|
+| 12 | lv2, 4 desks, 4 robots, 1 thing made | 6 desks, bare floor south | a plot |
+| 60 | lv3, 4 desks, 7 robots, 2 made | one bench, 4 gates | lv3, 2 desks, 6 robots, 2 made |
+| 160 | lv6, the robots' own table, 13 robots, 5 made | two benches, 6 gates | lv6, their own frame, 12 robots, 5 made |
+| 240 | lv11, 9 made, four piles on the floor | two benches, 8 gates | lv10, 9 made, piles by the side walls |
+
+Weak, and said to the coordinator:
+- Shrunk to half size, Mazes at 160 against 240 is told apart by the piles in its corners, not at a glance.
+- Arithmetic has little floor: its wall screen hides everything north of the desks. With all four desks bought its piles have only the front strip.
+- Grading draws 26 of 51 graders. Its six desks touch side to side, because the way from the door has to stay clear.
+- No speed table yet: 11 more graders and about 30 more standing pictures are drawn at 240.
+
+After the founder's look ("Mazes is the model for the rest"): the robots' own table was a thin teal line round the same wood and was missed at home size, and teal already means data. It is now a different table in a different material with a light of its own (pale violet), and the test is a still of the home view with the title boards covered. Grading's benches read as a choir (nine standing shoulder to shoulder): now five seats a bench, seated, each seat a share of five graders. Its six desks touched and read as two counters: they are drawn a little smaller with a chair's width between. Its last row and lowest gates stood on the front wall: everything is inside the floor. The three researchers in a column by the desks are researchers lent to grading (the rules' own role); they now stand at the papers they came for, the tray and the pigeonholes. Not looked at in a still: the "not hired yet" desk (no seeded save has one in these rooms).
+
+
 
 ### The line keeps going (23 Dec 2026)
 
@@ -1035,6 +1055,29 @@ The founder followed only the "next:" line on the live look (`docs/founder/revie
 - **Still one tap every 16 seconds from 30 to 60 minutes, not 20 to 30.** Of seed 1's taps there, 60 were AI agents and 28 automated graders, each a tenth of the money or more: the lab grows by buying them one at a time as the money comes, and one press buys ten only at a hundred times the price. Raising the shares (to 35% and 20%) changed neither the taps nor the minutes. A calmer line needs the row to buy several at once sooner, which is a rule, not the interface.
 - **The check runs in about 90 seconds** (three seeds side by side). For the first 15 lab minutes every tap is a real one with frames between: the words are checked against the step, no shortage hint may speak over it, the button must be on the sheet. After that the same taps are made in the page (the words, then the button they land on), but the lab runs on its rules between them with no frames drawn, so the wording in the row, a hint speaking over it and the camera's move are no longer looked at each tap.
 
+Speed of the three rooms that fill, against e8a05a3, both builds in the same run on a quiet machine (ms a frame; median, then the slowest 5%):
+
+| View | Median | Slowest 5% |
+|---|---|---|
+| rest, day, 90 | 5.3 to 5.4, +2% | 8.2 to 7.8, -5% |
+| south, day, 90 | 5.8 to 5.7, -2% | 9.2 to 8.4, -9% |
+| rest, day, 240 | 8.2 to 8.5, +4% | 11.8 to 12.3, +4% |
+| south, day, 240 | 8.0 to 8.2, +2% | 12.2 to 14.0, +15%; run again: 13.0 to 13.8, +6% |
+| rest, night, 90 | 7.0 to 7.5, +7% | 11.2 to 10.9, -3% |
+| south, night, 90 | 9.0 to 8.6, -4% | 15.1 to 15.4, +2% |
+| rest, night, 240 | 11.0 to 11.8, +7% | 18.3 to 18.2, -1% |
+| south, night, 240 | 11.1 to 11.4, +3% | 17.2 to 17.0, -1% |
+| zoom, day, 240 | 12.0 to 12.0, 0% | 17.3 to 17.2, -1% |
+| pinch, day, 240 | 10.3 to 10.6, +3% | 19.4 to 19.4, 0% |
+
+Every median is within +7%. One cell of the slowest 5% read +15% (the south view, which does not show the changed rooms) and +6% when run again. The page is 686,855 bytes gzipped.
+
+### The office's first four keepsakes, and a guard for desks (23 Dec 2026)
+
+Day 1 has three books, a blank whiteboard and no plant; the plant comes with the first hire, the pinned cheat with the first catch, the wooden maze when a room improves itself, the brass model and its cable with the Machine (docs/ART.md, "Your office's keepsakes"). Weak: the wooden maze is brown on a brown desk and is the hardest of the four to see at the home view; the brass model's lights are eight at most.
+
+Guard: `desks_appear` buys desks in every room that has places for them and fails if a bought desk does not stand there wrapped, if the first desks move, or if anything stands on a desk or right in front of one. Its first run found Arithmetic's robots standing against the third and fourth desks; they moved in.
+
 ### Mazes grades the rounds (23 Dec 2026)
 
 `docs/ideas/FIRST-JOB.md` holds the decisions, the numbers and the map's contract. What building it taught:
@@ -1046,4 +1089,4 @@ The founder followed only the "next:" line on the live look (`docs/founder/revie
 - **The free share of passed cheats stood exactly on the player it was for.** Seven right in ten misses three in ten, and three in ten was the line, so half of them paid for luck. It is 35% now (`passLoss()`).
 - **Three things the rooms build stood where nobody could see them.** The wet lab was under Protein folding, the studio under Drawing and half the stadium under the lounge, since the campus was laid out again. No check opened a late lab in which rooms had graduated. They stand on clear ground now, and `ui grad map` fails if one is under a room.
 - **People called back in walked through walls.** Someone on a path went in a straight line to the nearest crossing (`wayFrom()`), through the break room. They now join the path where they are. `ui keeps to ways` caught it once the 240-minute lab was a different one: a check that samples one save finds only that save's bugs.
-- **Speeding up a stretch pulls the next one closer.** With the exams passing in the first visits after the Machine, the first era came 20 minutes after it. `ERA_GAP` caught it; the eras moved. The few extra minutes cost the player who gets half their calls right one more passed cheat, enough to lose an honest ending they had by a hair.
+- **Speeding up a stretch pulls the next one closer.** With the exams passing in the first visits after the Machine, the first era came 20 minutes after it. `ERA_GAP` caught it; the eras moved. With the few extra minutes, a player who gets half their calls right lost an honest ending they had by a hair (seeds 3 and 6).

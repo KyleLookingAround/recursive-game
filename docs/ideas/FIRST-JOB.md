@@ -110,7 +110,7 @@ Honesty at the ending, casual, seeds 1 to 8:
 | 5 in 10 | seed 3 85.1, seed 6 85.0, the rest under 84 | seed 3 84.1, seed 6 84.2, the rest 73.3 to 83.7 | 2 of 8 before, none after |
 
 - **The new line alone gave the six-in-ten player 2 to 5 points on six seeds of eight,** because they pass 32 to 38% of the cheats, and changed nobody's ending.
-- **Moving the eras took some of that back:** 3 points on seeds 2 and 8, 2 on seed 7. They have a few minutes more to pass a cheat in.
+- **Moving the eras took some of that back:** 3 points on seeds 2 and 8, 2 on seed 7.
 - **At five in ten, seeds 3 and 6 were honest by a hair** (85.3 and 85.0 against 85) and no longer are (84.1 and 84.2). That is the eras too, not the price of cheats.
 - **Nobody pays more than before,** whatever they were shown (a test tries every pair up to 200). In a young lab, with fewer than 50 cheats shown, the loss starts from a count of 45, so that it and the red still begin at the 16th cheat passed; with 50 a player who waves everything through was told a visit later. It is then the smaller of the new line and the old one. The audits and the ending's 40% keep their count over 50.
 - **Minutes in the red,** seven in ten, seeds 1 to 8: 120 0 0 10 10 0 10 0. Before the job and this: 151 0 0 10 10 0 10 0.

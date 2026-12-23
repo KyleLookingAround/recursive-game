@@ -64,7 +64,7 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 
 **What stands still is drawn once.** Walls, furniture and trees are set into the ground's pictures (`still.ts`). A frame copies those pictures and then draws only what is alive: screens, lights, people, carts; and, clipped to each person, whatever stands in front of them. A new thing that stands still must go into the picture, never into the frame: that is why the look costs less than today's (`docs/PLAYTESTS.md`, "The 3D look").
 
-**A room's composition** (`src/ui/comps.ts`) is its own furniture and the places in it: where its staff sit or stand (few desks; the rest stand at the room's own thing), where people who come to do a job stand, where its robots work, where something carried in is put down. The furniture never changes with the head count: a room shows the staff it has places for, and says how many there are when there are more ("staff ×51", high on the back wall; robots on the screen's title bar). No place is on a table, in a wall or in a doorway. A new room gets a composition, and one thing nobody else has.
+**A room's composition** (`src/ui/comps.ts`) is its own furniture and the places in it: where its staff sit or stand (few desks; the rest stand at the room's own thing), where people who come to do a job stand, where its robots work, where something carried in is put down. The furniture follows what is bought ("Rooms that fill", below; that rule replaced "the furniture never changes" on 23 Dec 2026): a room shows the staff it has places for, and says how many there are when there are more ("staff ×51", high on the back wall; robots on the screen's title bar). No place is on a table, in a wall or in a doorway. A new room gets a composition, and one thing nobody else has.
 
 **Hallways.** Each has one walking line, the middle of the floor that shows between the rooms above it and the back walls of the rooms below (`walkOf`). People, carts and lines keep to it and go in at doors; `keeps_to_ways` fails the build when one does not. A hallway has light from each door and a row of lamps, and a few things at its north edge between doors (`HALL_PROPS`): a runner at a door, a plant, a water cooler, a notice board. Names hang there too, under each room's front wall; a top-door room's name hangs under its own front wall, outside.
 
@@ -232,6 +232,35 @@ Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus
 | Railway | two lines: the halls' siding with a loading dock, and the through line a tile south | freight stops at the dock, the commuter train runs through on its own line; no train meets another |
 
 Short of power, the halls go dark and the lamps and the word turn red; short of water, the racks, the water lines and the word turn red. A hall's name and the two gauges are written as room names are, the same size at every zoom; from the whole campus each building goes by one plate (data halls, substation, cooling yard). The halls are staggered, and with the yard they stand west of the way kept for the station (`RESERVED.stationPath`); `keeps_to_ways` fails if a building of the south grounds stands on kept ground. In the yard the cooling towers stand west of the water tower: they are the shorter, clear of the name under the second hall. A path comes off the one down the training block's east side, runs along the halls' north side and turns down the lane between the first two halls to the dock; a bench and a table stand on the lawn by the lane, north of the second hall, away from the towers' steam. Kept clear: the ground beside the line east of the dock (the station) and everything south of the through line (the town).
+
+**Rooms that fill** (`FILL`, `BENCHES`, `GATES` in `src/ui/comps.ts`; `stand` in `src/study/study.ts`). A room at 240 minutes is not the room it was at 60, and each difference has a cause the player paid for or watched:
+
+| What changes | Its cause | How it shows |
+|---|---|---|
+| Desks | every desk bought | up to four have a place in a training room, on the side walls. Four states: at work; away (screen on, chair out: on a break or about the lab); not hired yet (`desk_new`: still wrapped, a box on it, chair in); gone for good (`desk_off`: bare, screen dark, chair in; `GONE` in study.ts, which nothing sets yet). Robots never take a desk or stand in front of one, and nothing is piled against one |
+| Robots | the room's automation and its count | in rows at the room's own thing, facing it, never parked; a few until the room improves itself, more after; the screen's count says the rest |
+| Things the room made | its level | one more at each level and it stays: leant on the back wall first, then piles on the floor as high as a desk |
+| The robots' own thing | the room improves itself | once, and seen from the home view with the title board covered: a new outline and a new material, never a trim. Mazes' wooden table goes and theirs stands in its place (`maze_own`: pale metal lit from inside, wider, its corners cut, walls thinner than a hand could make; the path stays orange and a cheat red). Arithmetic's abacus becomes a tall pale frame of lit beads (`frame_own`). No two rooms share the change |
+| Grading's benches | desks bought past the first six | the six desks stand at the north for good; one person to one seat, nobody standing in rows. The first six desks are one grader each; every bench seat stands for five of the rest (`SHARE`), so 15, 30 and 51 graders seat 2, 5 and 9. The first bench arrives in the bare south at the 7th desk bought, the second at the 32nd; stacked chairs wait where one will come |
+| Grading's gates | automated graders bought | one at 1, 3, 10, 30, 60, 100, 150 and 200, along the east wall |
+
+**The robots' light** is pale violet (`made` in colours.ts, `MADE` in tools/art/models.py) on pale metal, and it means "made by the robots" and nothing else, by day and by night. Teal stays data, orange stays yours to press, blue water, red a fault.
+
+Rules that came out of building it: keep the way from the door to the desks clear (rows of robots are split at the door); a room with a wall screen shows no floor north of about 1.7 tiles, so nothing stands there; a thing a room made never takes a desk's place (`taken` skips to the next free spot).
+
+**Your office's keepsakes** (`KEEPS` in `src/ui/comps.ts`; the founder's table is in docs/founder/reviews/2026-12-23-look3d-live.md). The lab empties and this room fills: one thing arrives at each step, stays for good and never moves, and nothing needs reading. Each is read from what the save already holds; nothing new is stored. The first four are in:
+
+| When | What | Where |
+|---|---|---|
+| Day 1 | the desk, the lamp, the stool; three books on the shelf; a blank whiteboard; no plant | as before |
+| The first hire | the plant | where it stood |
+| The first cheat caught | that maze on paper, a red line through its wall, pinned | the whiteboard |
+| A room improves itself | a wooden maze the size of a hand | the desk's corner |
+| The Machine | a brass model with a small light for each room that improves itself; a thick orange cable in under the door | the shelf's middle row; the floor |
+
+Still to draw, from the same table: the robot's spare head, the whiteboard's orange writing, the sun in a glass ball, the star chart, the nesting dolls, the mugs of those who left.
+
+**Grading cannot grow.** It was asked for 1.2 tiles deeper and it cannot have them: to the north the hallway is 2.4 tiles, of which 1.3 is grading's own back wall standing up, so taking 1.2 leaves the top row's staff no corridor and puts their names on the wall; to the south the Machine hall begins at 13.6 and the 1.2 between is the hall's wall standing up. The home view has 2% of scale to spare and about 30 px above the buttons. So the room fills inside its 7.2 by 4.4, and what does not fit is in the count on the wall.
 
 **Rain** keeps off every floor: the rooms are open to the eye, not to the sky. It falls on the grass and the paths, and a door that opens on the grounds has a wet step where drops land.
 

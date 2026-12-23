@@ -41,6 +41,8 @@ town:['#5f5b54', '#b08f45', '#46423c', '#4b3f35', '#453d35', '#5a5044', '#362f28
 paving:['#4d463f'], // a path's lit edge
 yard:['#2a2a2e', '#343438', '#8fdcff'], // the data halls' yard; a running rack's lamp
 maze:['#c9a274', '#d4571a', '#5f4128', '#a87848', '#1b1d21'], // the maze table
+mazeOwn:['#dcd0ff', '#d4571a', '#8f93ad', '#fbfaff', '#1b1d21'], // the same once the robots have rebuilt it: pale metal lit from inside (the path stays orange, a cheat red)
+made:'#b79cff', // the one light that means "made by the robots": nothing else may use it (docs/ART.md)
 stand:['#3a3740', '#141317'], // a wall screen's frame
 conduit:['#17161a', '#3a3640'], // the Machine's unlit conduits
 shed:['#3d4249','#4a5059','#2b2f35','#2f343b','#555c66','#5aa9d6','#2a2f36'], // the data halls

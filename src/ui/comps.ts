@@ -18,17 +18,42 @@ const P = (x: number, y: number, how = 'stand N'): Place => { const [d, w] = how
 const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
 const comp = (props: Prop[], seats: Place[], bots: Place[] = [], guests: Place[] = [], inbox?: [number, number]): Comp => ({ props, seats, guests, bots, inbox });
 
+/** Your office's keepsakes (the founder's table, docs/founder/reviews/2026-12-23-look3d-live.md): one thing arrives at
+    each step, stays for good and never moves. `over`: it stands on the shelf, the board or the desk, so it is drawn after them. */
+export const KEEPS: Record<'plant' | 'cheat' | 'maze' | 'brass', { prop: Prop; over?: boolean }> = {
+  plant: { prop: ['plant', 4.3, .9] },                       // the first hire brings it
+  cheat: { prop: ['cheat', 3.35, .4, .8], over: true },      // the first cheat caught: that maze on paper, pinned on the whiteboard
+  maze: { prop: ['maze_hand', 2.3, 2.5], over: true },       // a room improves itself: the first maze it drew, on the desk's corner
+  brass: { prop: ['brass', 1.3, .35], over: true },          // the Machine: a brass model on the shelf's middle row
+};
+/** Grading's two benches (the graders after the first six stand at them, facing north) and where its automated graders stand. */
+export const BENCHES: [number, number][] = [[2.45, 3.2], [2.45, 3.95]], GATES: [number, number][] = [[5.95, 1.45], [6.75, 1.45], [5.95, 2.25], [6.75, 2.25], [5.95, 3.05], [6.75, 3.05], [5.95, 3.85], [6.75, 3.85]], DESK_K = .88;
+const BENCH_SEATS: Place[] = BENCHES.flatMap(([x, y]) => Array.from({ length: 5 }, (_, i) => P(x - 1.5 + i * .75, y + .36, 'sit N'))); // five a bench, seated, with the bench and its papers showing between them
+/** One person to one seat. The first six desks are one grader each; every bench seat stands for SHARE of the rest, so 30 and 51 graders look different (and seats can go dark as people leave). */
+export const SHARE = 5, benchSeats = (graders: number) => Math.min(BENCH_SEATS.length, Math.ceil(Math.max(0, graders - 6) / SHARE));
+/** Rooms that fill (docs/ART.md): `rows`, where a room's robots stand at work at its own thing, `few` of them until the
+    room improves itself; `own`, the prop the robots then replace and what with; `made`, what the room's work leaves
+    behind, one more at each level, in this order (the back wall first, then the floor). */
+export interface Fill { rows: Place[]; few: number; own: [string, Prop]; made: Prop[] }
+const row = (n: number, x: number, y: number, dx: number, way: string) => Array.from({ length: n }, (_, i) => P(x + i * dx, y, 'stand ' + way));
+const lace = (a: Place[], b: Place[]) => a.flatMap((p, i) => b[i] ? [p, b[i]] : [p]);
+export const FILL: Record<string, Fill> = {
+  maze: { rows: lace(row(7, 2.7, 1.2, .5, 'S'), [...row(2, 2.4, 5.3, .45, 'N'), ...row(4, 4.6, 5.3, .45, 'N')]), few: 8, /* the south row leaves the door's way clear */ own: ['maze_table', ['maze_own', 4.2, 3.2, .9]],
+    made: [['maze_shelf', 3.0, .5], ['maze_shelf', 5.9, .5], ['maze_shelf', 4.4, .45], ['maze_floor', 1.9, 5.25, .9], ['maze_shelf', 5.15, .55], ['maze_stack', 6.55, 5.35, .95], ['maze_stack', .8, 1.45, .95], ['maze_stack', 6.6, 1.35, .9], ['maze_stack', 5.75, 5.5, .8]] }, // leant on the back wall first, then piles on the floor, as high as a desk by the end
+  arith: { rows: [3.25, 3.65, 4.05].flatMap(y => [P(2.0, y), P(3.4, y), P(2.28, y), P(3.12, y)]), few: 6, own: ['abacus', ['frame_own', 2.7, 2.85, .85]], // two blocks either side of the way in from the door; the wall screen hides the floor north of y 1.7, so everything stands south of it
+    made: [['slate_floor', .55, 4.05, .75], ['slate_floor', 4.85, 4.05, .75], ['slate_lean', 1.35, 4.1, .8], ['slate_lean', 4.05, 4.1, .8], ['slate_lean', 1.3, 3.4, .8], ['slate_stack', .55, 3.75, .85], ['slate_stack', 4.85, 3.75, .85], ['slate_stack', 1.5, 3.85, .7], ['slate_stack', 3.9, 3.85, .7]] },
+};
 export const COMP: Record<string, Comp> = {
-  office: comp([['rug', 2.4, 2.45, .78], ['shelf_books', 1.3, .35], ['board', 3.35, .4, .8], ['desk_s', 2.3, 2.5], ['chair_s', 2.3, 1.85], ['plant', 4.3, .9], ['lamp', .5, 3.3], ['stool', 3.9, 3.2]],
+  office: comp([['rug', 2.4, 2.45, .78], ['shelf_3', 1.3, .35], ['board_blank', 3.35, .4, .8], ['desk_s', 2.3, 2.5], ['chair_s', 2.3, 1.85], ['lamp', .5, 3.3], ['stool', 3.9, 3.2]], // day 1: three books, a blank whiteboard, no plant; what the years leave is KEEPS
     [P(2.3, 1.8, 'type S')], [], [P(3.75, 2.75, 'stand W'), P(1.0, 2.6, 'stand E')], [3.4, 2.9]),
   maze: comp([['maze_table', 4.2, 3.2, .9], ['shelf_mazes', 1.4, .35], ['plant', 6.9, .8], ['crate', .7, 5.0], ['lamp', 6.9, 4.9]],
-    [D(1.05, 3.75), P(6.5, 3.25, 'lean W'), P(3.4, 1.0, 'lean S'), P(1.7, 1.3, 'stand N'), P(5.2, 5.2, 'lean N'), P(6.4, 1.6, 'stand W')],
+    [D(1.0, 2.5), D(1.0, 3.95), D(6.65, 2.5), D(6.65, 3.95), P(2.0, 5.1, 'lean N'), P(6.3, 1.25, 'stand W')],
     [P(1.95, 2.3, 'stand E'), P(6.55, 4.6, 'stand W'), P(2.6, 5.3, 'stand N'), P(5.0, .95, 'stand S')], [P(1.95, 4.6, 'stand E')]),
   sort: comp([['crate', .9, 2.9], ['crate', 1.8, 2.9], ['crate', 2.7, 2.9], ['crate', 3.6, 2.9], ['parcels', 1.2, 4.2, .8]],
     [D(5.8, 3.15), P(4.45, 2.9, 'lean W'), P(.5, 3.6, 'stand E'), P(4.6, 4.1, 'stand W')],
     [P(2.2, 4.15, 'stand N'), P(1.35, 2.0, 'stand S'), P(3.15, 2.0, 'stand S'), P(5.5, 4.2, 'stand W')], [P(6.3, 4.1, 'stand W')]),
-  arith: comp([['abacus', 2.6, 2.75, .9], ['plant2', .45, 3.8]],
-    [D(1.0, 2.9), D(4.4, 2.9), P(2.0, 3.75, 'stand N'), P(3.4, 3.8, 'lean N')],
+  arith: comp([['abacus', 2.7, 2.65, .9], ['plant2', .4, 1.0]],
+    [D(.95, 2.45), D(4.45, 2.45), D(.95, 3.75), D(4.45, 3.75), P(2.0, 3.9, 'stand N'), P(3.4, 3.9, 'lean N')],
     [P(2.6, 1.85, 'stand S'), P(.6, 1.75, 'stand E'), P(4.85, 3.85, 'stand W'), P(4.8, 1.75, 'stand W')], [P(3.4, 3.0, 'stand W')]),
   tower: comp([['blocks', 1.8, 2.9], ['blocks', 3.9, 3.5], ['crate', 5.2, 4.7, .8]],
     [P(2.9, 3.4, 'lean E'), P(.8, 3.0, 'stand E'), P(4.95, 3.5, 'stand W'), P(1.5, 4.5, 'stand N')],
@@ -54,9 +79,9 @@ export const COMP: Record<string, Comp> = {
   games: comp([['game_table', 1.8, 3], ['game_table', 4.8, 3.1]],
     [P(.65, 3.1, 'sit E'), P(2.95, 3.1, 'sit W'), P(3.7, 3.2, 'sit E'), P(5.95, 3.2, 'sit W')],
     [P(1.8, 4.2, 'stand N'), P(4.8, 4.3, 'stand N'), P(.7, 1.9, 'stand E'), P(6.1, 1.9, 'stand W')], [P(3.3, 4.3, 'stand N')]),
-  grading: comp([['pigeon', 1.75, .3, .9], ['cabinet', 6.5, .45, .9], ['bin', 6.1, 4.0], ['plant2', .45, 4.0]],
-    [D(1.1, 2.6), D(3, 2.6), D(4.9, 2.6), D(1.1, 4.15), D(3, 4.15), D(4.9, 4.15), P(1.3, 1.1, 'stand N'), P(2.5, 1.1, 'stand N')],
-    [], [P(6.2, 2.6, 'stand W'), P(6.3, 3.6, 'stand W'), P(3.4, 1.15, 'stand E')], [5.85, 1.75]),
+  grading: comp([['pigeon', 1.75, .3, .9], ['cabinet', 6.5, .45, .9]],
+    [D(.81, 1.6), D(2.46, 1.6), D(4.11, 1.6), D(.81, 2.6), D(2.46, 2.6), D(4.11, 2.6), ...BENCH_SEATS], // six desks at the north for good, a chair's width apart (drawn a little small, DESK_K, so the way from the door stays open)
+    [], [P(5.3, 1.85, 'stand N'), P(3.28, 1.0, 'stand W'), P(4.85, 1.2, 'stand E')], [5.3, 1.3]), // researchers lent to grading stand at the papers: the tray they are carried in on, the pigeonholes
   break: comp([['counter', 1.5, .6], ['fridge', 3.3, .5, .9], ['sofa', 3.6, 2.3], ['round_table', 1.5, 3.2], ['stool', .6, 3.3], ['stool', 2.3, 3.6], ['plant', 4.5, 1.2], ['lamp', 4.5, 3.6]],
     [P(3.2, 1.65, 'sit S'), P(1.0, 1.3, 'mug S'), P(4.0, 1.65, 'sit S'), P(2.1, 1.35, 'mug S'), P(.6, 3.15, 'sit E'), P(2.6, 2.6, 'mug S')]),
   servers: comp([['rack', .75, 1.6], ['rack', 1.51, 1.6], ['rack', 2.27, 1.6], ['rack', 3.03, 1.6], ['rack', 4.69, 1.6], ['rack', 5.45, 1.6], ['rack', 6.21, 1.6], ['rack', .75, 3.7], ['rack', 1.51, 3.7], ['rack', 2.27, 3.7], ['rack', 3.03, 3.7], ['rack', 4.69, 3.7], ['rack', 5.45, 3.7], ['rack', 6.21, 3.7], ['tray', 1.9, 1.55], ['tray', 5.4, 1.55], ['tray', 1.9, 3.65], ['tray', 5.4, 3.65]],

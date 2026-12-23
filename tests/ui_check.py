@@ -3222,6 +3222,47 @@ async def slow_pictures(browser, saves):
     return out
 
 
+async def desks_appear(browser, saves):
+    """Rooms that fill (docs/ART.md): every desk bought is a desk that stands there, wrapped until somebody is hired; the
+    first desks never move as the room grows; and nothing (robot, crate, pile, bench) stands on a desk or right in front
+    of one. Read from what the 3D look stands in each room, for every room that has a place for more than two desks."""
+    out = []
+    DESKS = ('desk_n', 'desk_new', 'desk_off')
+    for mins in (90, 240):
+        p = await open_page(browser, None, saves[mins], False)
+        rooms = await p.ev("()=>{const g=__g(),s=g.s;return s.st.map((x,k)=>x.built?'s'+k:null).filter(Boolean).concat(s.rooms.grading?['grading']:[])}")
+        seen = 0
+        for rid in rooms:
+            site = rid != 'grading'
+            setn = ("(a)=>{const s=__g().s,x=s.st[%d];x.lvl=a[0];x.res=a[1];return __fill('%s')}" % (int(rid[1:]), rid)) if site else \
+                   ("(a)=>{const s=__g().s;s.rlvl.grading=a[0];s.graders=a[1];return __fill('grading')}")
+            base, step = (2, 2) if site else (3, 3)
+            small = await p.ev(setn, [0, base])
+            big = await p.ev(setn, [1, base])
+            full = await p.ev(setn, [1, base + step])
+            d0, d1, d2 = ([b for b in L if b[0] in DESKS] for L in (small, big, full))
+            if len(d1) <= len(d0): continue  # a room with no place for more desks yet (the other buildings follow)
+            seen += 1
+            if len(d1) != len(d0) + step: out.append(f'desks: {rid} at {mins} min shows {len(d1)} desks after {step} more were bought to {len(d0)}')
+            if [b[1:3] for b in d1[:len(d0)]] != [b[1:3] for b in d0] and sorted(b[1:3] for b in d0) != sorted(b[1:3] for b in d1 if b[0] == 'desk_n'):
+                out.append(f'desks: the first desks of {rid} move when more are bought')
+            if sum(b[0] == 'desk_new' for b in d1) != step: out.append(f"desks: {rid} has {sum(b[0] == 'desk_new' for b in d1)} wrapped desks with {step} bought and nobody hired for them")
+            if any(b[0] != 'desk_n' for b in d2): out.append(f'desks: {rid} still has a wrapped or bare desk with every desk staffed')
+            late = await p.ev(setn, [9, base + 9 * step] if not site else [1, base + step])  # grading late in the game: benches and gates in
+            for L in (big, full, late):
+                for d in (b for b in L if b[0] in DESKS):
+                    for b in L:
+                        if b[0] in DESKS or b[0].startswith('chair'): continue
+                        wide = 1.75 if b[0] == 'bench_long' else .3
+                        if abs(b[1] - d[1]) < .75 * d[3] + wide and -.4 < b[2] - d[2] < .95:
+                            out.append(f'desks: {b[0]} stands on or in front of a desk in {rid} ({b[1]}, {b[2]} by the desk at {d[1]}, {d[2]})'); break
+        if not seen: out.append(f'desks: no room at {mins} min had a place for more desks, so nothing was checked')
+        await p.ctx.close()
+    out = sorted(set(out))
+    print('ui desks     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def build_show(browser, saves):
     """The building show (23 Dec 2026): a room bought goes up in front of the player, in both looks, and the show is over
     before the camera's look at the new room ends, so it never holds the camera longer than the look does."""
@@ -3467,7 +3508,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
