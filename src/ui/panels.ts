@@ -210,8 +210,9 @@ export let hintUp='';
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
 /** Whether a hint would interrupt the open sheet: it is about another room, or the sheet is one for reading (the menu, the record, the road, the notes). */
 function reading(m: string){if(!sheet)return false;const id=sheet.type==='st'?siteId(sheet.k!):sheet.id;return !id||sheet.type==='menu'||roomIn(m)!==id;}
-export function pump(){if(hintBusy||!hints.length)return;if(endingUp()){hintBusy=true;setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
-  let m=hints.splice(at,1)[0];const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);setTimeout(()=>{hintBusy=false;pump();},4600);}
+let pumpT: ReturnType<typeof setTimeout> | undefined;
+export function pump(){if(hintBusy||!hints.length)return;if(endingUp()){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
+  let m=hints.splice(at,1)[0];const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);pumpT=setTimeout(()=>{hintBusy=false;pump();},4600);}
 /** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
  *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
 export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[k];for(const k in lastLv)delete lastLv[k];for(const k in shortAt)delete shortAt[k];hints.length=0;hintLive.clear();}
@@ -359,7 +360,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>90&&!hintBusy&&!hints.length){ // the button says it already: every other hint goes first
     s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds.');}
   if(s.t>120||sheet)$('labhint').classList.add('hid'); // "tap a room": gone once one has been, or the lab is under way
-  if(sheet&&hintUp&&toastNow()===hintUp&&reading(hintUp)){hints.unshift(hintUp);hintUp='';dropToast();} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
+  if(sheet&&hintUp&&toastNow()===hintUp&&reading(hintUp)){hints.unshift(hintUp);hintUp='';dropToast();clearTimeout(pumpT);hintBusy=false;pump();} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, past the wait after the last one, able to pay) and read its row's state.
