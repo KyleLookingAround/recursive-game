@@ -248,6 +248,18 @@ Short of power, the halls go dark and the lamps and the word turn red; short of 
 
 Rules that came out of building it: keep the way from the door to the desks clear (rows of robots are split at the door); a room with a wall screen shows no floor north of about 1.7 tiles, so nothing stands there; a thing a room made never takes a desk's place (`taken` skips to the next free spot).
 
+**Your office's keepsakes** (`KEEPS` in `src/ui/comps.ts`; the founder's table is in docs/founder/reviews/2026-12-23-look3d-live.md). The lab empties and this room fills: one thing arrives at each step, stays for good and never moves, and nothing needs reading. Each is read from what the save already holds; nothing new is stored. The first four are in:
+
+| When | What | Where |
+|---|---|---|
+| Day 1 | the desk, the lamp, the stool; three books on the shelf; a blank whiteboard; no plant | as before |
+| The first hire | the plant | where it stood |
+| The first cheat caught | that maze on paper, a red line through its wall, pinned | the whiteboard |
+| A room improves itself | a wooden maze the size of a hand | the desk's corner |
+| The Machine | a brass model with a small light for each room that improves itself; a thick orange cable in under the door | the shelf's middle row; the floor |
+
+Still to draw, from the same table: the robot's spare head, the whiteboard's orange writing, the sun in a glass ball, the star chart, the nesting dolls, the mugs of those who left.
+
 **Grading cannot grow.** It was asked for 1.2 tiles deeper and it cannot have them: to the north the hallway is 2.4 tiles, of which 1.3 is grading's own back wall standing up, so taking 1.2 leaves the top row's staff no corridor and puts their names on the wall; to the south the Machine hall begins at 13.6 and the 1.2 between is the hall's wall standing up. The home view has 2% of scale to spare and about 30 px above the buttons. So the room fills inside its 7.2 by 4.4, and what does not fit is in the count on the wall.
 
 **Rain** keeps off every floor: the rooms are open to the eye, not to the sky. It falls on the grass and the paths, and a door that opens on the grounds has a wet step where drops land.
