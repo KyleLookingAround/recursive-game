@@ -2392,6 +2392,27 @@ async def small_text(browser, saves):
     return out
 
 
+async def machine_power(browser, saves):
+    """Improving the Machine past what the lab can power (exploit E5: "silently") says so on its own row before the press: the
+    shortfall is the row's first line, in the accent, with the power room at its last level too; with power to spare the line is the
+    gain. The row keeps its box."""
+    out = []; p = await open_page(browser, None, saves[240], False); await no_toast(p)
+    if not await p.ev("()=>__g().s.machine>0"): await p.ctx.close(); return ['machine power: no Machine on the 240 min save (the check needs one)']
+    read = """()=>{const b=document.getElementById('u_improve');if(!b)return null;const r=b.getBoundingClientRect(),d=document.getElementById('ud_improve'),s=__g().s;return {first:d.firstChild.textContent,seen:d.innerText,lit:b.classList.contains('over'),off:b.disabled,h:Math.round(r.height),n:s.machine}}"""
+    rows = {}
+    for what, gens, chill, short in (('spare', 4000, 99999, ''), ('power', 93, 99999, 'MW'), ('water', 4000, 1, 'L/s'), ('both', 93, 1, 'MW and')):
+        await p.ev("([g,w,rich])=>{const s=__g().s;s.rlvl.power=30;s.gens=g;s.engineers=9999;s.chillers=w;s.rlvl.cooling=30;s.racks=rich?s.racks:s.racks+400;s.rv.ups.improve=true;s.c=new s.c.constructor('1e60')}", [gens, chill, not short])
+        await p.ev("()=>{closeSheet();openRoom('hall')}"); await p.step(6); v = rows[what] = await p.ev(read)
+        if not v: out.append(f'machine power ({what}): the row is not there'); continue
+        if v['off']: out.append(f'machine power ({what}): the row cannot be pressed')
+        want = r'×1\.8 progress' if not short else r'Needs [\d.]+[KM]? ' + short + r'( [\d.]+[KM]? L/s)? more than the lab has'
+        if not re.match(want, v['seen']) or v['lit'] != bool(short): out.append(f"machine power ({what}): the row reads {v['seen']!r} (in the accent: {v['lit']})")
+        out += [f'machine power ({what}): {m}' for m in await p.ev(CLIP, ['#sheet'])]
+        await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f'ui-machine-{what}.png'))
+    if len({v['h'] for v in rows.values() if v}) != 1: out.append(f'machine power: the row changes height ({rows})')
+    await p.ctx.close(); print('ui mach-power ' + ('ok' if not out else f'FAIL ({len(out)})')); return out
+
+
 async def why_disabled(browser, saves):
     """Principle 4 on the founder's cases (play review 21 Dec, 18:11): Automate short of progress, then with the bar full
     (which can always be pressed for its price: a new player's full bar said "opens in about 13 min", then 17), a plot not yet open, and a plot being built. Each says why, in the same box."""
@@ -3531,7 +3552,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))
