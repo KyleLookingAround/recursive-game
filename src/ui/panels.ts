@@ -379,9 +379,10 @@ function laterStep(G: Derived): Step {const p=(c: Parameters<typeof fmt>[0])=>',
 /** A shortage's advice as a step, in the hint's own words, when it names a room. */
 function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shortages(s,G,TK.map(t=>t.name)).find(e=>e.kind!=='goal'):null;if(!sh)return null;
   const id=roomIn(sh.msg),buy=(sh as { buy?: string }).buy,p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),low=(n: string)=>n[0].toLowerCase()+n.slice(1);
-  if(id&&!isBuilt(id)&&siteOpen(s,id)){const n=roomName(id);return {long:'build the '+low(n)+p(siteCost(id)),short:n+' $'+fmt(siteCost(id)),at:id,btn:'siteBtn',kind:sh.kind};} // the room the shortage asks for, as its plot's own button
+  const sv=(ok: boolean,st: Step): Step=>ok?st:{...st,long:'save for: '+st.long,short:'save: '+st.short}; // not yet paid for: the line says so, as it does for every other buy
+  if(id&&!isBuilt(id)&&siteOpen(s,id)){const n=roomName(id);return sv(s.c.gte(siteCost(id)),{long:'build the '+low(n)+p(siteCost(id)),short:n+' $'+fmt(siteCost(id)),at:id,btn:'siteBtn',kind:sh.kind});} // the room the shortage asks for, as its plot's own button
   const rid=buy?Object.keys(ROOMUPS).find(r=>ROOMUPS[r].includes(buy!)&&isBuilt(r)):undefined;
-  if(rid){const nm=BUY[buy!].name,n=low(typeof nm==='function'?nm(s):nm),c=logic.costOf(s,buy!);return {long:roomName(rid)+': '+n+p(c),short:n+' $'+fmt(c),at:rid,btn:'u_'+buy,kind:sh.kind};} // the row the hint names
+  if(rid){const nm=BUY[buy!].name,n=low(typeof nm==='function'?nm(s):nm),c=logic.costOf(s,buy!);return sv(s.c.gte(c),{long:roomName(rid)+': '+n+p(c),short:n+' $'+fmt(c),at:rid,btn:'u_'+buy,kind:sh.kind});} // the row the hint names
   return null;} // advice that is not a buy ("deploy fewer agents") stays a hint: the line names only what can be pressed, and never waits on what cannot
 export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
 let stepNow: Step | null=null;
