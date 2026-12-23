@@ -882,3 +882,12 @@ Stills: `docs/playtests/img/ui-pass3-pictures.jpg` (the six readings).
 - **Small text.** The dim grey measured 4.4:1 on a sheet's ground; sheets take the muted grey (5.4:1). Two sizes written in markup (12.5 px) joined the scale.
 - **Numbers.** A number card's value stays on one line ("1.52K / 2.10K MW" wrapped).
 - **Not done.** Icons, how a number shows that it changed, and the can't-afford rows were looked at only as part of the earlier passes.
+
+### The 3D look: what a frame costs (23 Dec 2026)
+
+Measured with `tools/frames.py` against the build before the look (05bd3ab), merged build in `?look`, a quiet machine. The bar is +10% on the median and the slowest 5%.
+
+- **Night was the worst cell: 240 min at rest 12.1 > 23.0 ms (+90%), pan +55%.** The look painted about a hundred soft lights into a quarter-size map every frame and stretched it over the screen; the stretch alone was 4 ms of the 6 (a copy at the same size is 1.6 ms on this machine, which has no graphics chip). Now the night's light is one standing picture of the campus at 8 px a tile, made again only when a light changes (night in fiftieths, a room's light in twentieths, so a fade is a few steps); it is kept at the screen's scale too, a margin wider than the screen, and copied pixel for pixel; a pan past the margin slides it and stretches only the new strip. The lamp posts' warm pools are one small picture copied under each post. The picture is the same to within 6 levels in 255. After: 240 min at night, rest -7%, pan -7%; 90 min, rest 0%, pan 0%.
+- `tools/frames.py --night` measures at one at night.
+- Still over the bar by day: zoom (+30% at 90, +23% at 240) and pinch (+28% median, +71% slowest 5% at 240). Rest and pan are within it.
+
