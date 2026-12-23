@@ -1139,6 +1139,10 @@ async def standing_picture(browser, saves):
         n = await p.ev("()=>{const c=__g().cam,x=c.x,y=c.y,z=c.s,a=__back().drawn;c.user=1;for(let i=0;i<240;i++){" + js + ";__step(1,1000/60)}return __back().drawn-a}")
         if n > most: out.append(f'standing picture: {what} drew the building afresh {n} times in 240 frames')
         await p.ev("()=>{__g().cam.user=0}"); await p.step(400)
+    # something changes in the middle of a pinch (a room reaches a level, somebody is hired): the old picture is stretched until the scale rests, then made again
+    n = await p.ev("()=>{const c=__g().cam,z=c.s,a=__back();c.user=1;for(let i=0;i<240;i++){c.ts=c.s=z*(1+.4*Math.sin(i/60));if(i===60)__g().s.st[1].res+=1;__step(1,1000/60)}const b=__back();c.user=0;c.ts=c.s=z;__step(120,1000/60);return [b.drawn-a.drawn,__back().made-b.made]}")
+    if n[0] > 5: out.append(f'standing picture: a change in the middle of a pinch drew the building afresh {n[0]} times in 240 frames')
+    if n[1] < 1: out.append('standing picture: a change in the middle of a pinch was not shown once the scale rested')
     for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
                      ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
         if what == 'a generator':  # the plant stands outside the home view: looked at from the whole campus
@@ -3318,6 +3322,7 @@ async def desks_appear(browser, saves):
     of one. Read from what the 3D look stands in each room, for every room that has a place for more than two desks."""
     out = []
     DESKS = ('desk_n', 'desk_new', 'desk_off')
+    state = lambda n: next((d for d in ('desk_new', 'desk_off', 'desk_n') if n == d or n.startswith(d + '_')), n)  # an easel, a bench with a stand or a building table is a desk too (desk_n_easel): the same three states
     for mins in (90, 240):
         p = await open_page(browser, None, saves[mins], False)
         rooms = await p.ev("()=>{const g=__g(),s=g.s;return s.st.map((x,k)=>x.built?'s'+k:null).filter(Boolean).concat(s.rooms.grading?['grading']:[])}")
@@ -3327,9 +3332,10 @@ async def desks_appear(browser, saves):
             setn = ("(a)=>{const s=__g().s,x=s.st[%d];x.lvl=a[0];x.res=a[1];return __fill('%s')}" % (int(rid[1:]), rid)) if site else \
                    ("(a)=>{const s=__g().s;s.rlvl.grading=a[0];s.graders=a[1];return __fill('grading')}")
             base, step = (2, 2) if site else (3, 3)
-            small = await p.ev(setn, [0, base])
-            big = await p.ev(setn, [1, base])
-            full = await p.ev(setn, [1, base + step])
+            async def fill(a): return [[state(b[0])] + b[1:] for b in await p.ev(setn, a)]
+            small = await fill([0, base])
+            big = await fill([1, base])
+            full = await fill([1, base + step])
             d0, d1, d2 = ([b for b in L if b[0] in DESKS] for L in (small, big, full))
             if len(d1) <= len(d0): continue  # a room with no place for more desks yet (the other buildings follow)
             seen += 1
@@ -3338,7 +3344,7 @@ async def desks_appear(browser, saves):
                 out.append(f'desks: the first desks of {rid} move when more are bought')
             if sum(b[0] == 'desk_new' for b in d1) != step: out.append(f"desks: {rid} has {sum(b[0] == 'desk_new' for b in d1)} wrapped desks with {step} bought and nobody hired for them")
             if any(b[0] != 'desk_n' for b in d2): out.append(f'desks: {rid} still has a wrapped or bare desk with every desk staffed')
-            late = await p.ev(setn, [9, base + 9 * step] if not site else [1, base + step])  # grading late in the game: benches and gates in
+            late = await fill([9, base + 9 * step] if not site else [1, base + step])  # grading late in the game: benches and gates in
             for L in (big, full, late):
                 for d in (b for b in L if b[0] in DESKS):
                     for b in L:
