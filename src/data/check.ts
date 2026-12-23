@@ -184,7 +184,7 @@ const arcFile = obj<ArcFile>({
   counts: req(obj<ArcFile['counts']>({ same: req(int), grow: req(int), shrink: req(int) })), tasks: req(arr(arcTask)),
 });
 
-const plot = obj<Plot>({ x: req(num), y: req(num), w: req(num), h: req(num), door: opt(lit('top')) });
+const plot = obj<Plot>({ x: req(num), y: req(num), w: req(num), h: req(num), door: opt(lit('top')), dx: opt(num) });
 const loopN = opt(num);
 const roomLoop = obj<RoomLoop>({
   self: loopN, press: loopN, judge: loopN, data: loopN, agent: loopN, learn: loopN, dataSave: loopN, dataSaveMax: loopN,

@@ -38,6 +38,11 @@ export function hallAt(wx: number, wy: number, m: number) {
 
 const DASH_POWER = [5, 4], DASH_WATER = [4, 3], NONE: number[] = [];
 export const LINE_X = GATE_X - 2; // the power line runs up the lawn on the lab's west side
+/** The cooling water's header: out of the plant, east along the lawn, then south beside the power line, between it and the first house: clear of the west wing's walls. */
+const WATER_X = LINE_X + .55, WATER_TURN = 8.6, WATER_Y = 31 + DROP;
+/** For checks: the trunks of the campus's power and water lines, in tiles, and the room each comes from. */
+export function trunks(): { name: string; from: string; pts: [number, number][] }[] { const p = LAY.power, q = LAY.cooling, cx = q.x + q.w / 2;
+  return [{ name: 'campus power', from: 'power', pts: [[p.x + p.w, p.y + 1.2], [LINE_X, p.y + 1.2], [LINE_X, SUB.y + SUB.h / 2]] }, { name: 'campus water', from: 'cooling', pts: [[cx, q.y + q.h], [cx, WATER_TURN], [WATER_X, WATER_TURN], [WATER_X, WATER_Y]] }]; }
 const FIBRE_X = 21.6; // the fibre trench on the east side
 const PYLONS: number[] = []; for (let y = 41 + DROP; y > 3; y -= 6) PYLONS.push(y); PYLONS.push(LAY.power.y + 1.2); // every 6 tiles up the lawn from the substation
 const LABELS = ['data hall 1', 'data hall 2', 'data hall 3'];
@@ -107,11 +112,11 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   c.fillStyle = COL.gate; for (const py of PYLONS) { const px = LINE_X * TS; c.fillRect(px - 4, py * TS - 0.8, 8, 1.6); c.fillRect(px - 0.8, py * TS - 3, 1.6, 6); }
   // cooling water: down from the cooling plant along a header to each hall
   if (s.rooms.cooling) {
-    const hot = G.coolEff < 1, wy = (31 + DROP) * TS, lx = (LINE_X - .6) * TS; // from the plant, or the lab's south wall once a row stands under it
+    const hot = G.coolEff < 1, wy = WATER_Y * TS, lx = WATER_X * TS; // from the plant, or the lab's south wall once a row stands under it
     c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8;
     c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
     const cx = (LAY.cooling.x + LAY.cooling.w / 2) * TS;
-    c.beginPath(); c.moveTo(cx, (LAY.cooling.y + LAY.cooling.h) * TS); c.lineTo(cx, 8.6 * TS); c.lineTo(lx, 8.6 * TS); c.lineTo(lx, wy); c.lineTo((HALLS[n - 1].x + 3) * TS - 14, wy);
+    c.beginPath(); c.moveTo(cx, (LAY.cooling.y + LAY.cooling.h) * TS); c.lineTo(cx, WATER_TURN * TS); c.lineTo(lx, WATER_TURN * TS); c.lineTo(lx, wy); c.lineTo((HALLS[n - 1].x + 3) * TS - 14, wy);
     for (let i = 0; i < n; i++) { const hx = (HALLS[i].x + HALLS[i].w / 2) * TS - 14; c.moveTo(hx, wy); c.lineTo(hx, HALLS[i].y * TS); }
     c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   }

@@ -42,10 +42,16 @@ export function wall(c: Ctx,id: string,lit: boolean){ // its floor and walls are
   if(lit){c.strokeStyle=OR;c.lineWidth=2;c.beginPath();outline(c,id,true);c.stroke();}}
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
+/** The 3D look hangs each room's name under its front wall, outside the room, so no name lies on a desk (docs/ART.md): how far under, in world px. The Machine hall keeps its name on its own floor: the next building begins under it. */
+export const NAMES: {under: number;sub: Record<string, string>}={under:0,sub:{}}; // `sub`: a line under a room's name that says what a tap there opens, in orange (yours to press)
+const underOf=(id: string)=>NAMES.under&&id!=='hall'?NAMES.under+11*LABEL.k:0;
+/** The foot of a room's name, in world px: the camera keeps names clear of what lies over the map (world.ts). */
+export const nameFoot=(id: string)=>{const r=LAY[id];return(r.y+r.h)*TS-1+(underOf(id)||-nameUp(id))+(NAMES.sub[id]?10*LABEL.k:0);};
 export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
-  for(const v of V){if(v.site)continue;const r=LAY[v.id],X=r.x*TS+nameIn(v.id),Y=r.y*TS-nameUp(v.id),H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
+  for(const v of V){if(v.site)continue;const u=underOf(v.id),r=LAY[v.id],X=r.x*TS+(u?0:nameIn(v.id)),Y=r.y*TS-(u?-u:nameUp(v.id)),H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
     c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);
-    if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10);c.font=LABEL.name;}}}
+    if(NAMES.sub[v.id]){const t2=NAMES.sub[v.id],h2=10*LABEL.k;c.font=LABEL.tag;const w2=c.measureText(t2).width;c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5,w2+6,h2);c.fillStyle=OR;c.fillRect(X+.5,Y+H-1.5,1.4,h2);c.fillStyle=OR2;c.fillText(t2,X+4,Y+H-1.5+h2-3*LABEL.k);c.font=LABEL.name;}
+    if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10,u);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);
 /** The level and screen tags on the wall above each training room's screen, drawn after the people: in a room whose
    door is at the top (Code repair) researchers walk through them (Round 7: one stood on "own tests · d10"). */
@@ -118,8 +124,9 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
   if(v.site){const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));
     const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=ready?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText(soon?opensIn(id):'build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const mine=liveOf?liveOf(c,id,now,G):false,k=siteK(id);if(!mine)wall(c,id,k>=0&&mon[k].flash>0); // the 3D look draws what is alive in a room itself; what is wrong in it is still said in red
+  if(id==='servers')syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt); // the racks' generation is said on the room's name in every look
   redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);if(!mine)drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}if(mine)return;
-  if(id==='servers'){syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt);if(rackSt.refit<1||!rackSt.racks)drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
+  if(id==='servers'){if(rackSt.refit<1||!rackSt.racks)drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){for(let i=0,n=gens();i<n;i++){const [gx,gy]=genAt(r,i);c.save();c.translate(gx,gy-1);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*6.4,Math.sin(b*2.09)*6.4);}c.stroke();c.restore();}
     const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}
   else if(id==='grading'){spotsOf('grading').forEach((p,i)=>{if(i<s.graders)deskLit(c,p[0]*TS,p[1]*TS,false);});

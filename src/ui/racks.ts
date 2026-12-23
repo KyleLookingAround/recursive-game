@@ -120,8 +120,8 @@ export function drawServerRoomLive(c: CanvasRenderingContext2D, st: RackState, t
 
 /* Generation tag after the room name ("server room · gen 4"), on the name's dark tag (rooms.ts drawNames); `room` is
    the width left after the name, and the tag drops to its base size, then its dot, to fit in it. */
-export function drawGenTag(c: CanvasRenderingContext2D, gen: number, room: number): void {
-  const r = LAY.servers, X = r.x * TS, Y = r.y * TS, H = r.h * TS, k = LABEL.k, h = 11 * k;
+export function drawGenTag(c: CanvasRenderingContext2D, gen: number, room: number, under = 0): void {
+  const r = LAY.servers, X = r.x * TS, Y = r.y * TS + under, H = r.h * TS, k = LABEL.k, h = 11 * k;
   c.font = LABEL.name; const x = X + 4 + c.measureText('server room').width + 4 * k;
   let t = '· gen ' + (gen | 0); c.font = LABEL.tag;
   if (c.measureText(t).width > room) { c.font = FONT.small; if (c.measureText(t).width > room) t = 'gen ' + (gen | 0); }

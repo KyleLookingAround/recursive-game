@@ -62,6 +62,6 @@ export function floorPlan(): Record<string, Plot> {
  *  same line; `stationPath` runs from it to the training block's east door ('be' and 'south' in walks.ts), and so to the first house. */
 export const RESERVED: Record<string, { x: number; y: number; w: number; h: number }> = {
   translation: { x: 31.6, y: 1.29, w: 5.6, h: 4 }, robotHand: { x: 27.6, y: 36.6, w: 6.6, h: 5 }, factory: { x: 26, y: 44, w: 10.5, h: 4.6 }, labScience: { x: 31.6, y: 8, w: 6.2, h: 4.4 },
-  redTeam: { x: -15.4, y: 17.84, w: 5.6, h: 4 }, interpretability: { x: -9, y: 17.84, w: 4.8, h: 3.8 },
-  hedgeMaze: { x: -11.2, y: 22.96, w: 7, h: 7 }, glasshouse: { x: -21.3, y: 1.08, w: 5, h: 4 }, goodsYard: { x: 26, y: 49.2, w: 10.5, h: 1.9 },
+  redTeam: { x: -15.6, y: 20.2, w: 5.6, h: 4 }, interpretability: { x: -9, y: 20.2, w: 4.8, h: 3.8 },
+  hedgeMaze: { x: -11.6, y: 25.6, w: 7, h: 7 }, glasshouse: { x: -21.3, y: 1.08, w: 5, h: 4 }, goodsYard: { x: 26, y: 49.2, w: 10.5, h: 1.9 },
   station: { x: 19.16, y: 47.6, w: 4.2, h: 3.5 }, stationPath: { x: 19.16, y: 35.4, w: 1.6, h: 12.2 } };

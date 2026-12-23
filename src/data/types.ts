@@ -313,8 +313,8 @@ export interface ArcFile {
 
 // ---- rooms.json ----
 
-/** A plot on the lab floor, in tiles (22 px each). Rooms open at the bottom unless door is 'top'. */
-export interface Plot { x: number; y: number; w: number; h: number; door?: 'top' }
+/** A plot on the lab floor, in tiles (22 px each). Rooms open at the bottom unless door is 'top'; the door is in the middle of that wall unless `dx` says how far along it. */
+export interface Plot { x: number; y: number; w: number; h: number; door?: 'top'; dx?: number }
 
 /** A training room's own loop (automation 3): each number is per depth, and a missing one is 0. "Own" numbers act in the
  *  room itself; the rest act lab-wide. A negative number lowers the thing. */

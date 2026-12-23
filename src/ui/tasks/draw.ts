@@ -31,7 +31,8 @@ export const draw = task({id:'draw',name:'Drawing',field:'vision',short:'copy th
 function drawOwn(x: any,c: CanvasRenderingContext2D,b: { x: number; y: number; w: number; h: number },t: number,rev: boolean){
   const top=Math.min(14,b.h*.2),gs=Math.min((b.w-10)/2,b.h-top),o1=b.x+(b.w-2*gs-10)/2,o2=o1+gs+10,oy=b.y+top+(b.h-top-gs)/2,fs=Math.max(6,Math.min(10,top*.72));
   const line=(ox: number,pts: number[][],col: string,lw: number,part=1)=>{const n=Math.max(1,Math.ceil(part*pts.length));c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';c.beginPath();pts.slice(0,n).forEach((p,i)=>{const X=ox+p[0]*gs,Y=oy+p[1]*gs;i?c.lineTo(X,Y):c.moveTo(X,Y);});c.stroke();};
-  c.font='600 '+fs+'px "JetBrains Mono",monospace';lbl(c,'last image',o1,b.y+fs,DIM);lbl(c,'new: '+x.name,o2,b.y+fs,OR2);
+  c.font='600 '+fs+'px "JetBrains Mono",monospace';{const t2='new: '+x.name,x2=Math.max(b.x,Math.min(o2,b.x+b.w-c.measureText(t2).width)),room=x2-4-o1; // the new image's name is never cut short: on a narrow screen it moves left, and the other label gives way
+    for(const t1 of ['last image','last'])if(c.measureText(t1).width<=room){lbl(c,t1,o1,b.y+fs,DIM);break;}lbl(c,t2,x2,b.y+fs,OR2);}
   line(o1,x.last,COL.tan,1.5);
   const hue=24+x.drift*3,col=rev&&x.hack?BAD:x.ok||x.hack?'hsl('+hue+','+(70-x.drift*2)+'%,'+(62+x.drift)+'%)':COL.tan;
   line(o2,x.cp,col,2,t);

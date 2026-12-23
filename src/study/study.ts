@@ -3,7 +3,7 @@
 import type { Ctx } from '../ui/canvas.ts';
 import { dims, lx } from '../ui/canvas.ts';
 import { TS } from '../ui/layout.ts';
-import { alpha, hash } from '../ui/paint.ts';
+import { LABEL, alpha, hash } from '../ui/paint.ts';
 import { drawPicture, setStillView } from '../ui/still.ts';
 import { cam, view } from '../ui/world.ts';
 import { legal, makeMaze, bfs } from '../ui/tasks/maze.ts';
@@ -11,13 +11,17 @@ import type { Maze } from '../ui/tasks/maze.ts';
 import { COL, LOOK } from '../ui/colours.ts';
 import json from './scene.json' with { type: 'json' };
 import near from './near.json' with { type: 'json' };
-import { SCREEN, mon, setRoomLive } from '../ui/rooms.ts';
-import { PAD } from '../ui/shell.ts';
-import { GROUND3 } from '../ui/gardens.ts';
-import { CART3 } from '../ui/traffic.ts';
-import { ROOM_DEFS } from '../sim/logic.ts';
+import { NAMES, SCREEN, mon, setRoomLive } from '../ui/rooms.ts';
+import { HALL3, PAD } from '../ui/shell.ts';
+import { GROUND3, POND3 } from '../ui/gardens.ts';
+import { CART3, setKerb } from '../ui/traffic.ts';
+import { EVALS, ROOM_DEFS, built } from '../sim/logic.ts';
+import { chillDim } from '../ui/weather.ts';
 import { sd } from '../ui/state.ts';
-import { LAY, isBuilt, siteK, spotsOf } from '../ui/layout.ts';
+import { FEET, LAY, PLAN, isBuilt, siteK, spotsOf } from '../ui/layout.ts';
+import { CHILL_AT, GEN_AT, HALL_PROPS, compOf } from '../ui/comps.ts';
+import { roomIndex, siteId } from '../data/rooms.ts';
+import type { Place } from '../ui/comps.ts';
 import { forgetStills, inView, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
 import { s } from '../ui/state.ts';
@@ -25,7 +29,11 @@ import { derive } from '../sim/logic.ts';
 import { look, sells } from '../sim/offers.ts';
 import { socketsOf } from '../ui/sockets.ts';
 import { ROBOT_SHOWN, setOwnRobots } from '../ui/robots.ts';
-import { setBake, setCrowd } from '../ui/world.ts';
+import { NIGHT3, setBake, setCrowd } from '../ui/world.ts';
+import { LAMP3, LAMPS } from '../ui/grounds.ts';
+import { BUILDINGS, doorOf, walkOf } from '../ui/layout.ts';
+import { wayIn, lane as laneOf } from '../ui/walks.ts';
+import { PLACES } from '../ui/gardens.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
@@ -301,7 +309,7 @@ function dark(c: Ctx, x0: number, y0: number, x1: number, y1: number) { const m 
     glow(doorAt(r), r.door === 's' ? r.y + r.h + .6 : r.y - .6, 1.9, .5, r.id === 'hall' ? 'or' : 'lamp'); for (const [n, x, y] of r.props) if (n === 'lamp') glow(r.x + x, r.y + y - .2, 2.6, .8); else if (n === 'desk_n') glow(r.x + x + .1, r.y + y - .3, 1.0, .5, 'water'); else if (n === 'maze_table') glow(r.x + x, r.y + y - .3, 3.6, dim ? .3 : .75); else if (n === 'machine') { glow(r.x + x, r.y + y - .6, 5, .9, 'or'); glow(r.x + x, r.y + y - .8, 2.2, .8); }
     if (r.scr) { const w = r.scr[1], x = scrX(r, w); g.fillStyle = COL.white; g.fillRect((x - .1) * TS, (r.y + 1.15 - SH - .1) * TS, (w + .2) * TS, (SH + .3) * TS); glow(x + w / 2, r.y + 1.6, w * .7, .5, 'or'); } }
   for (const [n, [a, b, mid]] of Object.entries(Z.halls)) { void n; for (let i = a + 2; i < b - 1; i += 4.4) glow(i, mid, 2.8, .55); }
-  for (const [n, x, y] of Z.props) if (n === 'post') { glow(x, y + .1, 4.6, 1); glow(x, y + .1, 2, .6, 'white'); } else if (n === 'cart') glow(x, y - .3, 2.4, .7); else if (n === 'pond') glow(x, y, 3, .18, 'water'); for (const [, a, b] of Z.town.slice(0, TOWN)) { const x = a + TX, y = b + TY; glow(x, y + .6, 2.4, .8); }
+  for (const [n, x, y] of Z.props) if (n === 'post') { glow(x, y + .1, 4.6, 1); glow(x, y + .1, 2.6, 1); glow(x, y + .1, 1.6, .8, 'white'); } else if (n === 'cart') glow(x, y - .3, 2.4, .7); else if (n === 'pond') glow(x, y, 3, .18, 'water'); for (const [, a, b] of Z.town.slice(0, TOWN)) { const x = a + TX, y = b + TY; glow(x, y + .6, 2.4, .8); }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(nm, 0, 0, W * Q4, H * Q4); c.restore(); }
 function names(c: Ctx, s: number, x0: number, x1: number) { const px = 1 / s; if (s * TS < 9) { c.font = `600 ${11 * px}px Inter,sans-serif`; c.textAlign = 'center'; const tag = (t: string, x: number, y: number, col: string) => { const w = c.measureText(t).width + 8 * px; c.fillStyle = alpha('void', .72); c.beginPath(); c.roundRect(x * TS - w / 2, y * TS - 7 * px, w, 14 * px, 4 * px); c.fill(); c.fillStyle = col; c.fillText(t, x * TS, y * TS + 3.8 * px); };
     for (const [n, L] of Z.buildings) { const q = L.map(i => R[i]), a = Math.min(...q.map(r => r.x)), b = Math.max(...q.map(r => r.x + r.w)); tag(n, (a + b) / 2, Math.max(...q.map(r => r.y + r.h)) + 2.4, COL.soft); } tag('data halls', NEAR ? 9.3 : 14, NEAR ? 44.9 : 70.6, COL.soft); if (Q.has('kept')) for (const [n, X, Y, W, H] of Z.kept) tag(n, X + W / 2, Y + H / 2, COL.mu); tag('the town', 32 + TX, (TOWN > 20 ? 111 : TOWN > 8 ? 103 : 96.4) + TY, LOOK.townTag[0]); c.textAlign = 'left'; return; }
@@ -325,26 +333,42 @@ interface Seen { x: number; y: number; a: number; run: number }
 const hook: { key?: (id: string) => string; folk?: (c: Ctx, p: Person) => void; bake?: (c: Ctx, id: string) => void; crowd?: (c: Ctx, L: Person[], V: Visible[]) => void } = {};
 if (Q.has('folk') || Q.has('all') || PHONE || GAME) { const seen = new WeakMap<Person, Seen>(), ways = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'], HEADS = [[LOOK.heads[0], LOOK.heads[1]], [LOOK.heads[2], LOOK.heads[3]], [LOOK.heads[4], LOOK.heads[5]], [LOOK.heads[6], LOOK.heads[7]]], lookFor: Record<string, Look> = {}, lookOf = (p: Person) => { const h = (p.spot * 7 + p.role.length) % 4; return lookFor[p.role + h] ||= { jacket: SHIRT[p.role] || LOOK.heads[8], skin: HEADS[h][0], hair: HEADS[h][1], rest: LOOK.heads[9] }; }; // four heads a job: the cache holds every picture in use
   let last = 0; setSpriteFolk(hook.folk = (c, p) => { if (!ready) return; const t = performance.now(); if (t !== last) { last = t; begin(c); } let q = seen.get(p); if (!q) seen.set(p, q = { x: p.x, y: p.y, a: S, run: 0 }); const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > 1e-4) { q.a = Math.atan2(p.y - q.y, p.x - q.x); q.run += d; q.x = p.x; q.y = p.y; }
-    const h = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8; if (p.state === 'walk') pic(c, `p_walk_${ways[h]}_${Math.floor(q.run * 8) % 8}`, p.x, p.y + .15, h > 2 && h < 6, 1, lookOf(p)); else pic(c, p.state === 'act' ? 'p_mug_S_0' : 'p_type_N_0', p.x, p.y + .15, false, 1, lookOf(p)); }); }
+    const h = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8; if (p.state === 'walk') { pic(c, `p_walk_${ways[h]}_${Math.floor(q.run * 8) % 8}`, p.x, p.y + FEET, h > 2 && h < 6, BIG, lookOf(p)); return; }
+    if (!GAME) { pic(c, p.state === 'act' ? 'p_mug_S_0' : 'p_type_N_0', p.x, p.y + .15, false, 1, lookOf(p)); return; }
+    const pl = placeAt(p), f = Math.floor(t / 520 + p.spot * 1.7 + p.role.length); if (!pl) { pic(c, 'p_stand_' + ways[h] + '_0', p.x, p.y + FEET, h > 2 && h < 6, BIG, lookOf(p)); return; } // stopped on the way: as they were walking
+    const [n, frames] = POSE[pl.do + pl.way] || POSE['stand' + pl.way]; pic(c, n + (frames > 1 && p.state === 'work' ? f % frames : 0), p.x, p.y + FEET, pl.way === 'W', BIG, lookOf(p)); }); }
+/** How big people are beside the furniture: the owner asked for bigger people. */
+const BIG = 1.12;
+/** The picture for what is done at a place, and how many frames it has: a way with no picture of its own takes the nearest. */
+const POSE: Record<string, [string, number]> = { typeN: ['p_type_N_', 2], typeS: ['p_type_S_', 2], typeE: ['p_type_E_', 2], typeW: ['p_type_E_', 2], standN: ['p_stand_N_', 1], standS: ['p_stand_S_', 1], standE: ['p_stand_E_', 1], standW: ['p_stand_E_', 1],
+  leanN: ['p_lean_N_', 2], leanS: ['p_lean_S_', 2], leanE: ['p_lean_E_', 2], leanW: ['p_lean_E_', 2], sitS: ['p_sit_S_', 1], sitE: ['p_sit_E_', 1], sitW: ['p_sit_E_', 1], sitN: ['p_type_N_', 1], mugS: ['p_mug_S_', 2], mugE: ['p_mug_SE_', 2], mugW: ['p_mug_SE_', 2], talkE: ['p_talk_E_', 4], talkW: ['p_talk_E_', 4], talkS: ['p_talk_SE_', 4] };
+/** The place a person is at, if they are at one of the room's (comps.ts). */
+function placeAt(p: Person): Place | null { if (!p.cur) return null; const r = LAY[p.cur], C = compOf(p.cur); if (!r) return null; for (const L of [C.seats, C.guests]) for (const q of L) if (Math.abs(r.x + q.x - p.x) < .02 && Math.abs(r.y + q.y - FEET - p.y) < .02) return q; return null; }
 /* ?all: the real game, with everything it draws today and, over it, every sprite the new look needs: people, desks and
    chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
    most the new look could cost. */
-interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean; k?: number }
+interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean; k?: number; look?: Look }
 if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
   // what stands still: baked into its building's picture, and drawn again over the people only while someone is behind it
-  const robots = (k: number) => k >= 0 && s.st[k].auto >= 1 ? Math.min(ROBOT_SHOWN, s.st[k].agents) : 0, keyOf = (id: string) => spotsOf(id).length + '.' + robots(siteK(id));
+  const robots = (k: number) => k >= 0 && s.st[k].auto >= 1 ? Math.min(ROBOT_SHOWN, s.st[k].agents) : 0, keyOf = (id: string) => spotsOf(id).length + '.' + robots(siteK(id)) + (id === 'servers' ? '.' + Math.min(s.racks, 14) : id === 'power' ? '.' + s.gens : id === 'cooling' ? '.' + s.chillers : '');
   const stand = (id: string) => { const r = LAY[id], k = siteK(id), B: Bit[] = [], add = (n: string, x: number, y: number, kk = 1) => B.push({ n, x, y, p: null, f: false, k: kk }), desks = k >= 0 || id === 'grading' || id === 'data' || id === 'evals';
-    if (GAME) for (const [n, x, y, kk] of roomFor(id).props) if (!(desks && /^(desk_n|chair_n|stool)$/.test(n)) && n !== 'board') add(n, r.x + x, r.y + y, kk || 1); /* the room's own dressing; where staff sit, the game's rules place the desks */
+    if (GAME) { const C = compOf(id), n = id === 'servers' ? Math.max(2, Math.min(s.racks, 14)) : 99; let racks = 0; // the room's own furniture, the same however many work in it; racks, generators and chillers are as many as are bought
+      for (const [m, x, y, kk] of C.props) if (m !== 'rack' || racks++ < n) add(m, r.x + x, r.y + y, kk || 1); for (const q of C.seats) if (q.desk) { add('desk_n', r.x + q.x, r.y + q.y - FEET - .3); add('chair_n', r.x + q.x, r.y + q.y - FEET); }
+      if (id === 'power') GEN_AT.slice(0, Math.max(1, s.gens)).forEach(([x, y]) => add('generator', r.x + x, r.y + y, .8)); if (id === 'cooling') CHILL_AT.slice(0, Math.max(1, s.chillers)).forEach(([x, y]) => add('chiller', r.x + x, r.y + y, .8));
+      if (k >= 0) { const at = [...C.bots, ...C.guests.slice(1)]; for (let i = 0, m = Math.min(at.length, robots(k)); i < m; i++) add('robot_' + (at[i].way === 'W' ? 'E' : at[i].way), r.x + at[i].x, r.y + at[i].y, .9); } // robots work at the room's own things
+      B.sort((a, b) => a.y - b.y); if (id === 'hall') for (const [m, x, y, kk] of C.props) if (m === 'machine') { const K = kk || 1, N = s.st.length, at = Array.from({ length: N }, (_, i) => pylonAt(i, N)).sort((a, b) => a[1] - b[1]); for (const [ax, ay] of at) add('pylon', r.x + x + ax * K, r.y + y + ay * K, K); } // the Machine's pylons, one for every training room, stand round it and over its base
+      return B; }
     if (k >= 0 || id === 'grading' || id === 'data' || id === 'evals') { const was = new Set<string>(); for (const [x, y] of spotsOf(id)) { if (was.has(x + ',' + y)) continue; was.add(x + ',' + y); add('desk_n', x, y - .3); add('chair_n', x, y); } }
-    if (id === 'servers' && !GAME) for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { if (!GAME) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); } for (let i = 0, n = GAME ? Math.min(4, robots(k)) : robots(k); i < n; i++) add('robot_' + (i % 2 ? 'S' : 'E'), GAME ? r.x + r.w - 2.25 + (i % 4) * .56 : r.x + r.w - 3 + (i % 4) * .75, GAME ? r.y + r.h - .45 - ((i / 4) | 0) * .8 : r.y + r.h - 1.2 + ((i / 4) | 0) * .7, GAME ? .74 : 1); } return B.sort((a, b) => a.y - b.y); }; // robots stand still at their desks: as many as today shows, where today's stand, in the room's picture with the furniture
+    if (id === 'servers') for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); for (let i = 0, n = robots(k); i < n; i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 3 + (i % 4) * .75, r.y + r.h - 1.2 + ((i / 4) | 0) * .7); } return B.sort((a, b) => a.y - b.y); };
   const made: Record<string, { key: string; B: Bit[] }> = {}, bits = (id: string) => { const key = keyOf(id), m = made[id]; return (m && m.key === key ? m : made[id] = { key, B: stand(id) }).B; };
   hook.key = keyOf; if (!Q.has('live')) setBake(hook.bake = (c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y, false, b.k); }); }, keyOf, GAME);
-  const pool: Bit[] = [], live: Bit[] = []; let used = 0; const add = (n: string, x: number, y: number, p: Person | null = null) => { if (!inView(x * TS, y * TS, 40)) return; const b = pool[used] ||= { n, x, y, p, f: false }; used++; b.n = n; b.x = x; b.y = y; b.p = p; live.push(b); };
+  const LIES = /^(maze_table|rug|runner)$/; /* what lies flat is never in front of anybody, and the maze is drawn on its table */ const pool: Bit[] = [], live: Bit[] = []; let used = 0; const add = (n: string, x: number, y: number, p: Person | null = null, k = 1) => { if (!inView(x * TS, y * TS, 40)) return; const b = pool[used] ||= { n, x, y, p, f: false }; used++; b.n = n; b.x = x; b.y = y; b.p = p; b.k = k; live.push(b); };
   const R_: Record<string, number[]> = {}, hides = (b: Bit, L: Person[]) => { const r = R_[b.n] ||= reach(b.n); for (const p of L) if (p.y < b.y && p.y > b.y - r[1] - .2 && p.x > b.x - r[0] - .4 && p.x < b.x + r[2] + .4) return true; return false; };
   setCrowd(hook.crowd = (c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);
-    for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y);
+    for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (!LIES.test(b.n) && inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y, null, b.k);
 }
-    for (const p of L) add('', p.x, p.y, p); live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y, false, b.k); done(c); }); }
+    for (const p of L) add('', p.x, p.y, p); if (GAME) { const now = performance.now(); stepHauls(Math.max(0, Math.min(.1, (now - haulAt) / 1000))); haulAt = now; haulBits(b => live.push(b)); }
+    live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y, b.f, b.k, b.look); done(c); }); }
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
 /* The phone test: one page that changes its look while it runs, so today's drawing and the new one are timed on the same phone, in the same minute. */
 let homeCam: typeof cam | null = null;
@@ -356,19 +380,82 @@ const made3: Record<string, { key: string; r: Room }> = {}, NR = (near as unknow
 /** The study's room for one of the game's: the game's own place, size and door, dressed as the study dresses it, from the room's own corner. */
 function roomFor(id: string): Room { const p = LAY[id], k = siteK(id), sid = k >= 0 ? ROOM_DEFS[k].id : id, key = [p.x, p.y, p.w, p.h].join(), m = made3[id]; if (m && m.key === key) return m.r;
   const z = NR.find(r => r.id === sid), fx = z ? p.w / z.w : 1, fy = z ? p.h / z.h : 1;
-  const r: Room = { id: sid, name: z?.name || id, x: p.x, y: p.y, w: p.w, h: p.h, floor: z?.floor || 'lab', door: p.door === 'top' ? 'n' : 's', props: (z?.props || []).map(([n, x, y, kk]) => [n, x * fx, y * fy, kk] as Prop), shape: z?.shape, oct: z?.oct ? z.oct * fx : undefined, scr: z?.scr };
+  const r: Room = { id: sid, name: z?.name || id, x: p.x, y: p.y, w: p.w, h: p.h, floor: z?.floor || 'lab', door: p.door === 'top' ? 'n' : 's', dx: p.dx, props: [...compOf(id).props, ...compOf(id).seats.filter(q => q.desk).map(q => ['desk_n', q.x, q.y - FEET - .3] as Prop)], /* the desks too: their screens light the floor */ shape: z?.shape, oct: z?.oct ? z.oct * fx : undefined, scr: z?.scr };
   made3[id] = { key, r }; return r; }
-if (GAME) { PAD.top = 1.3; after.push(forgetStills);
+/** A gauge on a room's back wall: a word and a bar, `f` of it full. */
+function meter(c: Ctx, r: Room, word: string, f: number, col: string, dx = .55, dy = -.5) { const x = (r.x + dx) * TS, y = (r.y + dy) * TS, w = Math.min(2.6, r.w - 2.2) * TS; c.font = '500 5.5px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.mu; c.fillText(word + ' ' + Math.round(Math.max(0, Math.min(1, f)) * 100) + '%', x, y - 2.5); c.fillStyle = COL.track; c.fillRect(x, y, w, 2.6); c.fillStyle = col; c.fillRect(x, y, w * Math.max(0, Math.min(1, f)), 2.6); }
+/* ---- data on its way to the rooms (the game in the 3D look) ----
+   Data reaches a room as crates with a teal band on a hand cart, pushed from the archive's door along the paths and hallways to the room's door, and the empty
+   cart pushed back: by a curator until some room has robots, by a robot after. One cart to a room; they leave HGAP seconds apart at least, keep to the right
+   (the paper carts keep to the middle and park on the grading office's side), go slower as data runs short, and none sets off when there is none. */
+interface Haul { k: number; out: P[]; back: P[]; lo: number; lb: number; t: number; st: 0 | 1 | 2 | 3; wait: number; began: number; x: number; y: number; a: number; run: number; cart: Bit; who: Bit }
+const hauls: Haul[] = [], HV = 1.5, HGAP = 3.6, HCYCLE = 26, HLANE = .3; let haulClock = 0, haulOut = -99, haulKey = '', haulAt = 0, dataEff = 1;
+const lenOf = (l: P[]) => { let d = 0; for (let i = 1; i < l.length; i++) d += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return d; };
+/** The way `l` without its last `cut` tiles: a cart stops at the door, outside it. */
+function short(l: P[], cut: number): P[] { const out = l.slice(); while (out.length > 2) { const a = out[out.length - 2], b = out[out.length - 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > cut) { out[out.length - 1] = [b[0] + (a[0] - b[0]) * cut / d, b[1] + (a[1] - b[1]) * cut / d]; break; } cut -= d; out.pop(); } return out; }
+function along(l: P[], t: number, o: Haul) { for (let i = 1; i < l.length; i++) { const dx = l[i][0] - l[i - 1][0], dy = l[i][1] - l[i - 1][1], d = Math.hypot(dx, dy); if (t <= d || i === l.length - 1) { const f = d ? Math.min(1, t / d) : 0; o.x = l[i - 1][0] + dx * f; o.y = l[i - 1][1] + dy * f; if (d > .05) o.a = Math.atan2(dy, dx); return; } t -= d; } }
+function stepHauls(dt: number) { const B = built(s), key = B.map(x => x.k).join() + (s.rooms.data ? 'd' : ''); if (key !== haulKey) { haulKey = key; hauls.length = 0; haulOut = -99;
+    if (s.rooms.data) B.forEach((x, i) => { const w = short(wayIn('data', siteId(x.k)), 1.1).slice(1), out = laneOf(w, HLANE), back = laneOf(w.slice().reverse(), HLANE), bit = (): Bit => ({ n: '', x: 0, y: 0, p: null, f: false, k: 1 }); hauls.push({ k: x.k, out, back, lo: lenOf(out), lb: lenOf(back), t: 0, st: 0, wait: i * HGAP * 1.6, began: 0, x: out[0][0], y: out[0][1], a: 0, run: 0, cart: bit(), who: bit() }); });
+    for (let i = 0; i < 160; i++) moveHauls(.25); } // a loaded lab's carts are already out
+  moveHauls(dt); }
+function moveHauls(dt: number) { const v = HV * Math.max(.35, Math.min(1, dataEff)) * dt; haulClock += dt;
+  for (const h of hauls) { if (h.st === 0) { h.wait -= dt; if (h.wait <= 0 && haulClock - haulOut >= HGAP && dataEff > .05) { h.st = 1; h.t = 0; haulOut = h.began = haulClock; } continue; } if (h.st === 2) { h.wait -= dt; if (h.wait <= 0) { h.st = 3; h.t = 0; } continue; }
+    h.t += v; h.run += v; along(h.st === 1 ? h.out : h.back, h.t, h); if (h.t >= (h.st === 1 ? h.lo : h.lb)) { if (h.st === 1) { h.st = 2; h.wait = 2.5; } else { h.st = 0; h.wait = Math.max(3, HCYCLE - (haulClock - h.began)); } } } }
+const HAULER = looks('cur', 3);
+/** The carts that are out, as things to draw among the people: each a cart and whoever pushes it, a step behind. */
+function haulBits(add: (b: Bit) => void) { const robot = s.st.some(x => x.built && x.auto >= 1), W8 = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'];
+  for (const h of hauls) { if (h.st === 0 || !inView(h.x * TS, h.y * TS, 60)) continue; const [w, flip] = WAY4(h.a), o = ((Math.round(h.a / (Math.PI / 4)) % 8) + 8) % 8, f8 = o > 2 && o < 6, c = h.cart, p = h.who; let bx = h.x - Math.cos(h.a) * .6, by = h.y - Math.sin(h.a) * .6; if (h.st !== 2 && h.t > .6) { const hx = h.x, hy = h.y, ha = h.a; along(h.st === 1 ? h.out : h.back, h.t - .6, h); bx = h.x; by = h.y; h.x = hx; h.y = hy; h.a = ha; } // whoever pushes follows the cart round a corner, on the way, not through the wall beside it
+    c.n = (h.st === 1 ? 'datacart_' : 'handcart_') + w; c.x = h.x; c.y = h.y + .2; c.f = flip; c.k = .78; p.x = bx; p.y = by + .2; p.f = robot ? flip : f8; p.k = robot ? .85 : BIG; p.look = robot ? undefined : HAULER;
+    p.n = robot ? 'robot_' + w : h.st === 2 ? 'p_stand_' + W8[o] + '_0' : `p_walk_${W8[o]}_${Math.floor(h.run * 8) % 8}`; add(p); add(c); } }
+if (GAME && (window as unknown as { __test?: unknown }).__test) Object.assign(window, { __hauls: () => hauls.filter(h => h.st).map(h => [h.x, h.y, h.k, h.st, h.who.x, h.who.y - .2]) }); // for checks: the data carts that are out, and who pushes each
+if (GAME) { PAD.top = 1.3; PLAN.look3 = true; NAMES.under = 2; NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1); after.push(forgetStills);
   GROUND3.paths = (c, P) => { const k = c.getTransform().a; paving((col, wd, dash, blur = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) c.setLineDash(dash.map(v => v * TS)); c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); }, .72); };
-  GROUND3.place = (c, id, x, y) => { if (!ready || id === 'court' || id === 'steps') return false; into(c, () => { if (id === 'table') pic(c, 'picnic', x, y + .6, false, .8); else if (id === 'pond') { pic(c, 'pond', x, y + 1.5, false, .92); pic(c, 'bench', x - .5, y + 2.2, false, .8); } else if (id === 'cart') pic(c, 'cart', x, y + .6, false, .8); }); return id === 'table' || id === 'pond' || id === 'cart'; };
-  CART3.draw = (c, x, y, dx, dy) => { if (ready) into(c, () => pic(c, 'handcart_' + (Math.abs(dx) > Math.abs(dy) ? 'E' : dy < 0 ? 'N' : 'S'), x, y + .25, dx < -.5, .7)); };
+  GROUND3.place = (c, id, x, y) => { if (id === 'court') { c.fillStyle = alpha('leafLight', .09); c.fillRect(x * TS - 30, y * TS - 13, 60, 44); } /* the pitch is mown paler than the lawn; its lines are today's */ if (!ready || id === 'court' || id === 'steps') return false; into(c, () => { if (id === 'table') pic(c, 'picnic', x, y + .6, false, .8); else if (id === 'pond') { pic(c, 'pond', x, y + POND3.dy, false, POND3.k); pic(c, 'bench', x + POND3.bench[0], y + POND3.bench[1], false, .8); } /* the bench is on the bank south of the water, where its two seats are (gardens.ts) */ else if (id === 'cart') pic(c, 'cart', x, y + .6, false, .8); }); return id === 'table' || id === 'pond' || id === 'cart'; };
+  // runs go to be judged on a cart a robot pushes (only rooms with robots send carts)
+  CART3.draw = (c, x, y, dx, dy) => { if (!ready) return; const park = !dx && !dy, w = park || Math.abs(dx) > Math.abs(dy) ? 'E' : dy < 0 ? 'N' : 'S', flip = dx < -.5, bx = park ? -.48 : -dx * .6, by = park ? 0 : -dy * .6;
+    into(c, () => { const bot = () => { if (!park) pic(c, 'robot_' + w, x + bx, y + .25 + by, flip, .8); }, cart = () => pic(c, 'runcart_' + w, x, y + .25, flip, .66); if (by > 0) { cart(); bot(); } else { bot(); cart(); } }); }; // a cart that waits stands alone: nothing moves without a cause, and nothing stands about for none
   GROUND3.tree = (c, x, y, r, seed) => { if (ready) into(c, () => pic(c, r < .55 ? (seed % 2 ? 'bush' : 'bush2') : 'tree' + (1 + seed % 4), x, y + r * .6, false, r < .55 ? 1 : r < .75 ? 1.1 : 1.4)); };
+  // a hallway: light from each door and from its row of lamps, and the few things that stand in it, in the building's own picture
+  HALL3.draw = (c, b, shown) => { const on = b.rooms.filter(id => shown(id) && isBuilt(id)), y = walkOf(b), up = (n: string) => { const id = roomIndex(n) >= 0 ? siteId(roomIndex(n)) : n; return shown(id) && isBuilt(id); }; if (!on.length) return; c.save(); c.globalCompositeOperation = 'lighter';
+    for (const id of on) { const r = LAY[id], d = doorOf(id); pool(c, d.x, r.door === 'top' ? r.y - 1.15 : r.y + r.h + .45, 1.4, .13, 'lamp'); }
+    const a = Math.min(...on.map(id => LAY[id].x)), z = Math.max(...on.map(id => LAY[id].x + LAY[id].w)); for (let x = a + 1.6; x < z - .6; x += 4.4) pool(c, x, y, 2.4, .1); c.restore();
+    if (ready) into(c, () => { for (const [n, x, y, k, need] of HALL_PROPS[b.id] || []) if (up(need)) pic(c, n, x, y, false, k); }); };
+  LAMP3.draw = (c, x, y) => { if (ready) into(c, () => pic(c, 'post', x, y + .1, false, .8)); };
+  // night: the whole picture is multiplied by the night's blue, less where there is light: lit rooms, lamps, screens, desks at work, the hallways' lamps, the posts outside
+  NIGHT3.draw = (c, night, lit, V) => { const m = c.getTransform(), Q4 = 4, W = Math.ceil(c.canvas.width / Q4), H = Math.ceil(c.canvas.height / Q4); nm ||= document.createElement('canvas'); if (nm.width !== W || nm.height !== H) { nm.width = W; nm.height = H; } const g = nm.getContext('2d')!;
+    const N = LOOK.night[0], ch = (i: number) => Math.round(255 + (parseInt(N.slice(1 + 2 * i, 3 + 2 * i), 16) - 255) * night); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgb(${ch(0)},${ch(1)},${ch(2)})`; g.fillRect(0, 0, W, H); g.setTransform(m.a / Q4, 0, 0, m.d / Q4, m.e / Q4, m.f / Q4); g.globalCompositeOperation = 'lighter';
+    const glow = (x: number, y: number, r: number, a: number, col: 'lamp' | 'water' | 'or' | 'white' = 'lamp') => { if (!inView(x * TS, y * TS, r * TS)) return; a *= night; g.save(); g.translate(x * TS, y * TS); const q = g.createRadialGradient(0, 0, 0, 0, 0, r * TS); q.addColorStop(0, alpha(col, a)); q.addColorStop(.5, alpha(col, a * .45)); q.addColorStop(1, alpha(col, 0)); g.fillStyle = q; g.fillRect(-r * TS, -r * TS, 2 * r * TS, 2 * r * TS); g.restore(); };
+    for (const v of V) { if (v.site) continue; const id = v.id, r = LAY[id], L = lit(id), C = compOf(id), kind = id === 'servers' ? 'water' : id === 'hall' ? 'or' : 'lamp', k = siteK(id), d = doorOf(id); if (!inView((r.x + r.w / 2) * TS, (r.y + r.h / 2) * TS, (r.w + r.h) * TS)) continue;
+      g.save(); g.beginPath(); g.rect(r.x * TS, (r.y - RISE) * TS, r.w * TS, (r.h + RISE) * TS); g.clip(); g.fillStyle = alpha(kind, .3 * L * night); g.fillRect(r.x * TS, (r.y - RISE) * TS, r.w * TS, (r.h + RISE) * TS); glow(r.x + r.w / 2, r.y + r.h * .5, Math.max(r.w, r.h) * .7, .42 * L, kind); g.restore();
+      glow(d.x, r.door === 'top' ? r.y - .6 : r.y + r.h + .6, 1.9, .5 * L, id === 'hall' ? 'or' : 'lamp');
+      for (const [n, x, y] of C.props) if (n === 'lamp') glow(r.x + x, r.y + y - .2, 2.6, .8 * L); else if (n === 'maze_table') glow(r.x + x, r.y + y - .3, 3.6, .75); else if (n === 'machine') { glow(r.x + x, r.y + y - .6, 5, .9, 'or'); glow(r.x + x, r.y + y - .8, 2.2, .8); }
+      if (L > .6) for (const q of C.seats) if (q.desk) glow(r.x + q.x + .1, r.y + q.y - .5, 1.0, .5, 'water');
+      if (k >= 0 && id !== 's0') { const sc = roomFor(id).scr, z = NR.find(q => q.id === ROOM_DEFS[k].id); if (sc && z) { const w = sc[1] * r.w / z.w, x = scrX(roomFor(id), w); g.fillStyle = alpha('white', night); g.fillRect((x - .1) * TS, (r.y + 1.15 - SH - .45) * TS, (w + .2) * TS, (SH + .65) * TS); glow(x + w / 2, r.y + 1.6, w * .7, .5, 'or'); } } }
+    for (const b of BUILDINGS) { if (!b.hall) continue; const on = b.rooms.filter(id => V.some(v => v.id === id && !v.site)); if (!on.length) continue; const a = Math.min(...on.map(id => LAY[id].x)), z = Math.max(...on.map(id => LAY[id].x + LAY[id].w)), y = walkOf(b); for (let x = a + 1.6; x < z - .6; x += 4.4) glow(x, y, 2.8, .55); }
+    for (const [x, y] of LAMPS) { glow(x, y + .1, 4.6, 1); glow(x, y + .1, 2.6, 1); glow(x, y + .1, 1.6, .8, 'white'); }
+    for (const p of PLACES) if (p.id === 'cart') glow(p.x, p.y + .3, 2.4, .7); else if (p.id === 'pond') glow(p.x, p.y + .2, 3, .18, 'water');
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(nm, 0, 0, W * Q4, H * Q4); c.restore();
+    // a post's lamp also warms the ground under it: dark grass shown at its day colour is still dark
+    c.save(); c.globalCompositeOperation = 'lighter'; for (const [x, y] of LAMPS) { if (!inView(x * TS, y * TS, 3 * TS)) continue; const q = c.createRadialGradient(x * TS, (y + .1) * TS, 0, x * TS, (y + .1) * TS, 2.2 * TS); q.addColorStop(0, alpha('lamp', .5 * night)); q.addColorStop(.4, alpha('lamp', .2 * night)); q.addColorStop(1, alpha('lamp', 0)); c.fillStyle = q; c.fillRect((x - 2.2) * TS, (y - 2.1) * TS, 4.4 * TS, 4.4 * TS); } c.restore(); };
   setRoomPaint((c, id) => { const r = roomFor(id); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); });
-  let last = 0; setRoomLive((c, id, now) => { const r = roomFor(id), k = siteK(id), dt = id === 'maze' ? Math.min(.1, (now - last) / 1000) : 0; if (id === 'maze') last = now; begin(c);
-    if (r.scr && k >= 0 && mon[k]) { const d = sd(k), w = r.scr[1] * r.w / NR.find(q => q.id === r.id)!.w, x = r.x + (r.w - w) / 2, y = r.y + 1.15; standScreen(c, k, x, y, w); /* the level, on the screen's title bar */
+  let last = 0; setRoomLive((c, id, now, G) => { const r = roomFor(id), k = siteK(id), dt = id === 'maze' ? Math.min(.1, (now - last) / 1000) : 0; if (id === 'maze') last = now; begin(c); dataEff = G.dataEff;
+    if (r.scr && k >= 0 && mon[k]) { const d = G.sd[k], w = r.scr[1] * r.w / NR.find(q => q.id === r.id)!.w, x = scrX(r, w), y = r.y + 1.15; /* beside the door, where the room's door is to one side */ standScreen(c, k, x, y, w); /* the level, on the screen's title bar */
       if (d) { const X = x * TS - 2.5, Y = (y - SH) * TS - .5; c.fillStyle = LOOK.stand[1]; c.fillRect(X, Y - 8.5, w * TS + 5, 8.5); c.fillStyle = LOOK.stand[0]; c.fillRect(X, Y - 8.5, w * TS + 5, .8); c.font = '600 6px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.or2; c.fillText('lv' + (d.level + 1), X + 3, Y - 2.2);
-        const W_ = w * TS + 5, m = mon[k], st = s.st[k]; for (let i = 0; i < 3; i++) { c.fillStyle = st.auto > i ? COL.or : COL.track; c.fillRect(X + W_ - 23 + i * 7, Y - 6.2, 5, 4); } /* automation's three lights, and the skill bar along the screen's foot */
+        const W_ = w * TS + 5, m = mon[k], st = s.st[k]; for (let i = 0; i < 3; i++) { c.fillStyle = st.auto > i ? COL.or : COL.track; c.fillRect(X + W_ - 23 + i * 7, Y - 6.2, 5, 4); } if (st.auto >= 1 && st.agents > 4) { const n = '\u00d7' + st.agents, gx = X + W_ - 27 - c.measureText(n).width; c.fillStyle = COL.mu; c.fillText(n, gx, Y - 2.2); c.fillStyle = LOOK.stand[0]; c.fillRect(gx - 6.5, Y - 7, 5, 4.6); c.fillStyle = COL.or2; c.fillRect(gx - 5.5, Y - 5.6, 1.1, 1.1); c.fillRect(gx - 3.6, Y - 5.6, 1.1, 1.1); } /* how many robots work here: a robot's head, and the count */ /* automation's three lights, and the skill bar along the screen's foot */
         c.fillStyle = COL.track; c.fillRect(X + 2.5, y * TS + 1, w * TS, 2); c.fillStyle = COL.or; c.fillRect(X + 2.5, y * TS + 1, w * TS * d.skill, 2);
         if (m.flash > 0) { c.strokeStyle = COL.or; c.lineWidth = 1.2; c.strokeRect(X + 2.5, (y - SH) * TS, w * TS, SH * TS); } if (m.x && m.t >= 1 && m.x.hack) { c.fillStyle = COL.bad; c.font = '700 6.5px "JetBrains Mono",monospace'; c.textAlign = 'right'; c.fillText('HACK', X + W_ - 5, y * TS - 3); c.textAlign = 'left'; } } }
-    for (const [n, x, y, kk] of r.props) { if (n === 'maze_table') drawMaze(c, dt, r, [n, x, y, kk] as Prop); else if (n === 'rack') leds(c, r.x + x, r.y + y, now); else if (n === 'lamp') bulb(c, r.x + x, r.y + y - .9 * (kk || 1), .55); else if (n === 'machine') { conduits(c, r.x + x, r.y + y, kk || 1, now); coreLight(c, r.x + x, r.y + y, kk || 1); } }
+    { // a crowd bigger than the room shows is counted: robots on the screen's title bar, beside its lights (drawn above); staff, and the robots of a room with no wall screen, high on the back wall, left of the dot
+      const C = compOf(id), bots = k >= 0 && s.st[k].auto >= 1 ? s.st[k].agents : 0, staff = k >= 0 ? s.st[k].res : id === 'grading' ? s.graders : id === 'data' ? s.curators || 0 : id === 'servers' ? s.engineers : 0;
+      const t = [staff > C.seats.length ? 'staff \u00d7' + staff : '', bots > 4 && !r.scr ? 'robots \u00d7' + bots : ''].filter(Boolean).join('  ');
+      if (t) { c.font = '500 6px "JetBrains Mono",monospace'; c.textAlign = 'right'; c.fillStyle = COL.mu; c.fillText(t, (r.x + r.w - .78) * TS, (r.y - .42) * TS); c.textAlign = 'left'; } }
+    // what a support room is for, as a gauge on its back wall: how much of the power, the water or the room for data is there; the pile waiting at the grading office; the evals office's wall screen
+    if (id === 'power') meter(c, r, 'power', G.powerEff, G.powerEff < 1 ? COL.bad : COL.or);
+    else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? COL.bad : COL.water); }
+    else if (id === 'data') meter(c, r, 'data', Math.min(1, s.data / Math.max(1, G.dCap)), COL.data, 2.8, -.2);
+    else if (id === 'grading') { const waiting = Math.max(0, G.genTotal - G.J), pile = Math.min(10, Math.ceil(Math.log10(1 + waiting) * 3)), x = (r.x + 6.25) * TS, y = (r.y + 1.75) * TS; if (pile) { c.fillStyle = alpha('void', .28); c.beginPath(); c.ellipse(x + 6, y + 1.5, 8, 2.6, 0, 0, 7); c.fill(); }
+      for (let i = 0; i < pile; i++) { const o = (i * 7 % 3) - 1; c.fillStyle = i % 2 ? COL.paper2 : COL.paper; c.fillRect(x + o, y - 2.3 - i * 2.3, 12, 2.3); c.fillStyle = alpha('void', .22); c.fillRect(x + o, y - .5 - i * 2.3, 12, .5); } }
+    else if (id === 'evals') { const ks = s.st.filter(q => q.built).map(q => q.k), n = Math.max(1, ks.length), w = Math.min(3.4, r.w - 4.6), x = (r.x + r.w - w - 1.5) * TS, y = (r.y - .86) * TS, W_ = w * TS, H_ = .98 * TS, gw = (W_ - 6) / n, base = y + H_ - 2.5, top = y + 7;
+      c.fillStyle = LOOK.stand[1]; c.fillRect(x - 1.5, y - 1.5, W_ + 3, H_ + 3); c.fillStyle = COL.screen; c.fillRect(x, y, W_, H_); c.font = '500 4.6px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.or2; c.fillText('famous', x + 3, y + 5.2); c.fillStyle = COL.mu; c.fillText('fresh', x + 24, y + 5.2);
+      ks.forEach((kk, i) => { const d = G.sd[kk], famous = d ? .45 + .5 * d.skill : .5, fresh = famous * (1 - (d ? d.over : 0) / EVALS.over * .6), gx = x + 3 + i * gw; c.fillStyle = COL.or; c.fillRect(gx + gw * .14, base - famous * (base - top), gw * .32, famous * (base - top)); c.fillStyle = COL.ring; c.fillRect(gx + gw * .5, base - fresh * (base - top), gw * .32, fresh * (base - top)); if (famous - fresh > .15) { c.fillStyle = COL.bad; c.fillRect(gx + gw * .5, base - famous * (base - top), gw * .32, 1); } }); }
+    let racks = 0; for (const [n, x, y, kk] of r.props) { if (n === 'maze_table') drawMaze(c, dt, r, [n, x, y, kk] as Prop); else if (n === 'rack') { if (racks++ < Math.max(2, s.racks)) leds(c, r.x + x, r.y + y, now); } else if (n === 'lamp') bulb(c, r.x + x, r.y + y - .9 * (kk || 1), .55); else if (n === 'machine') { const K = kk || 1, N = s.st.length; conduits(c, r.x + x, r.y + y, K, now); coreLight(c, r.x + x, r.y + y, K); for (let i = 0; i < N; i++) { const [ax, ay] = pylonAt(i, N); pylonLight(c, r.x + x + ax * K, r.y + y + ay * K, K, i); } } }
     return true; }); }

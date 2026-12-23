@@ -161,7 +161,9 @@ export function takeDropped(): boolean { if (dropped > 0 && dropPop <= 0) { drop
 export function queueEnd(): number { let x = slotX(0); for (let i = 0; i < MAXC; i++) if (ck[i] >= 0 && cQ[i] >= 0) x = Math.min(x, slotX(cQ[i])); return x; }
 
 /* ---- drawing (world px, after the rooms and the night shade, before people) ---- */
-const LANE_C = 0.2, LANE_Q = -0.2;
+let LANE_C = 0.2, LANE_Q = -0.2;
+/** How far to the office's side of the hallway's middle the waiting carts park (tiles): the 3D look parks them at the hallway's edge, under no room's name. */
+export function setKerb(d: number, lane: number) { LANE_Q = -d; LANE_C = lane; }
 /** For checks: the carts drawn last frame, [x, y, w, h, dx, dy] in world px; dx, dy: the way it drives (0, 0 waiting). */
 const spy: number[][] = [];
 export function cartSpy() { return spy.map(r => r.slice()); }

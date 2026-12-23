@@ -5,7 +5,8 @@ import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { GATE_X, LAY, TS, doorOf, siteId, siteK, spotsOf } from './layout.ts';
+import { GATE_X, LAY, PLAN, TS, doorOf, placePt, siteId, siteK, spotsOf } from './layout.ts';
+import { compOf } from './comps.ts';
 import { isIn } from './lights.ts';
 import { way, wayFrom } from './walks.ts';
 import { rackX, rackY } from './racks.ts';
@@ -57,9 +58,11 @@ export function act(p: Person,secs: number,icon: string | null,then: () => void)
 export function idle(role: string,room?: string){const L=people.filter(p=>p.role===role&&p.state==='work'&&(!room||p.room===room)&&(!p.job||p.job==='runs'));return L.length?cpick(L):null;}
 /** Words that rise from a spot and fade. `big`: news for the whole lab, 13 px on the screen whatever the zoom, on a dark tag. */
 export function pop(x: number,y: number,txt: string,col: string,big=false){pops.push({x,y,txt,col,t:big?2.4:1.6,big});}
-export function inboxPt(): Pt {const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8];}
-export function deskPt(): Pt {const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
-export function rackPt(i: number): Pt {return[(rackX(i)+5.5)/TS,(rackY(i)+20)/TS];}
+const inbox3=(id: string): Pt=>{const r=LAY[id],q=compOf(id).inbox!;return[r.x+q[0],r.y+q[1]];};
+export function inboxPt(): Pt {if(PLAN.look3)return inbox3('grading');const r=LAY.grading;return[r.x+r.w-.9,r.y+r.h-.8];}
+export function deskPt(): Pt {if(PLAN.look3)return inbox3('office');const r=LAY.office;return[r.x+1.6+.7,r.y+2.2];}
+/** Where someone stands to work on rack i: in the 3D look, in front of one of the racks that stand in the room. */
+export function rackPt(i: number): Pt {if(PLAN.look3){const R=compOf('servers').props.filter(q=>q[0]==='rack'),q=R[i%R.length],r=LAY.servers;return[r.x+q[1],r.y+q[2]+.2];}return[(rackX(i)+5.5)/TS,(rackY(i)+20)/TS];}
 /** The hour on the player's clock (shifts and night follow it). */
 export function clockHour(){const d=new Date();return d.getHours()+d.getMinutes()/60;}
 const ROLES=['you','res','cur','grader','eng'];
@@ -70,10 +73,11 @@ export let atWork=1,onBooks=1;let lastG: Derived | null=null;
 export function sendHome(p: Person){p.leaving=true;p.state='walk';p.carry=null;p.path=routeTo(p,null);p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
 export function syncPeople(){const want: [string, string, number][]=[];
   want.push(['you','office',0]);
-  built(s).forEach(x=>{const n=Math.min(Math.max(x.res,ROOM_DEFS[x.k].hand&&!x.agents?1:0),cap.res(x));for(let i=0;i<n;i++)want.push(['res',siteId(x.k),i]);});
-  if(s.rooms.data)for(let i=0;i<Math.min(s.curators||0,9);i++)want.push(['cur','data',i]);
-  for(let i=0;i<Math.min(s.graders,15);i++)want.push(['grader','grading',i]);
-  if(s.rooms.servers)for(let i=0;i<Math.min(s.engineers,6);i++)want.push(['eng','servers',i]);
+  const most=(id: string,n: number)=>PLAN.look3?Math.min(n,spotsOf(id).length):n; // the 3D look shows the staff a room has places for
+  built(s).forEach(x=>{const n=most(siteId(x.k),Math.min(Math.max(x.res,ROOM_DEFS[x.k].hand&&!x.agents?1:0),cap.res(x)));for(let i=0;i<n;i++)want.push(['res',siteId(x.k),i]);});
+  if(s.rooms.data)for(let i=0;i<most('data',Math.min(s.curators||0,9));i++)want.push(['cur','data',i]);
+  for(let i=0;i<most('grading',Math.min(s.graders,15));i++)want.push(['grader','grading',i]);
+  if(s.rooms.servers)for(let i=0;i<most('servers',Math.min(s.engineers,6));i++)want.push(['eng','servers',i]);
   // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
   const hour=clockHour(),total=want.length;let inN=0;
   const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&p.role!=='courier'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.role==='courier'||p.leaving);
@@ -86,6 +90,11 @@ export function syncPeople(){const want: [string, string, number][]=[];
   // a new AI agent means a new server unit to carry into that room
   built(s).forEach(x=>{const a=x.auto>=1?x.agents:0;if(lastAgents[x.k]!=null&&a>lastAgents[x.k])for(let i=0;i<Math.min(3,a-lastAgents[x.k]);i++)installJob(x.k);lastAgents[x.k]=a;});}
 /* ---- researchers' jobs (roles(s)): each walks to where the job is, and only when it changes ---- */
+/** The j-th place for someone who comes to room `id` to do a job, in the 3D look: null once they are all taken (the job is done from the desk). */
+const guest=(id: string,j: number): [string, number, number] | null=>{const g=compOf(id).guests[j];if(!g)return null;const p=placePt(id,g);return[id,p[0],p[1]];};
+const ROLE_SPOT3: Record<string, (k: number, j: number) => [string, number, number] | null>={
+  grading:(k,j)=>guest('grading',j),curating:(k,j)=>s.rooms.data?guest('data',j):null,evals:(k,j)=>{if(!s.rooms.evals)return null;const L=spotsOf('evals'),p=L[j];return p?['evals',p[0],p[1]]:null;},
+  mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k;return j?null:guest(siteId(o),0);}};
 const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, number] | null>={
   grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*(r.w-1.6)/5,r.y+r.h-1.05];},
   curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+LAY.data.h-2.3]:null,
@@ -96,7 +105,7 @@ function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e
   for(const k in jobN)jobN[k]=0;
   for(const p of people){if(p.role!=='res'||p.leaving)continue;const k=siteK(p.room),e=start[k]!=null?list[start[k]+p.spot]:null;
     const role=e&&e.k===k?e.role:'runs';let room=p.room,pt: Pt | undefined;
-    if(role!=='runs'&&ROLE_SPOT[role]){const key=role+(role==='mentoring'?k:'');const j=jobN[key]=(jobN[key]||0)+1;const sp=ROLE_SPOT[role](k,j-1);if(sp){room=sp[0];pt=[sp[1],sp[2]];}}
+    if(role!=='runs'&&ROLE_SPOT[role]){const key=role+(role==='mentoring'?k:'');const j=jobN[key]=(jobN[key]||0)+1;const sp=(PLAN.look3?ROLE_SPOT3:ROLE_SPOT)[role](k,j-1);if(sp){room=sp[0];pt=[sp[1],sp[2]];}}
     const was=p.job;if(was===role&&p.jobRoom===room)continue;p.job=role;p.jobRoom=room;p.jobPt=pt;
     if(was===undefined&&p.state!=='walk'){const h=homeOf(p);p.x=h[0];p.y=h[1];p.cur=room;}
     else if(p.state!=='act'&&!p.outside)goHome(p);}}
@@ -186,7 +195,7 @@ export function drawPerson(c: Ctx,p: Person){if(spriteFolk)return spriteFolk(c,p
 export function drawExtras(c: Ctx,now: number){
   faults.forEach(f=>{const p=rackPt(f.i),x=p[0]*TS,y=p[1]*TS-20;c.strokeStyle=(now/250|0)%2?BAD:'rgba(229,83,75,.4)';c.lineWidth=1.5;c.strokeRect(x-6.5,y-1,13,18);});
   if(deskPile&&s.rooms.office){const d=deskPt();for(let i=0;i<deskPile;i++){c.fillStyle=i%2?BAD:COL.flagDark;c.fillRect(d[0]*TS+4,d[1]*TS-4-i*1.6,8,1.4);}}
-  drones.forEach(d=>{const x=d.x*TS,y=d.y*TS;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y+7,3,1.2,0,0,7);c.fill();c.fillStyle=OR;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.fill();c.strokeStyle='rgba(236,147,83,.5)';c.lineWidth=.8;c.beginPath();c.moveTo(x-5,y-3);c.lineTo(x+5,y-3);c.stroke();drawItem(c,d.carry,x+2,y+1);});
+  if(!PLAN.look3)drones.forEach(d=>{const x=d.x*TS,y=d.y*TS;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y+7,3,1.2,0,0,7);c.fill();c.fillStyle=OR;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.fill();c.strokeStyle='rgba(236,147,83,.5)';c.lineWidth=.8;c.beginPath();c.moveTo(x-5,y-3);c.lineTo(x+5,y-3);c.stroke();drawItem(c,d.carry,x+2,y+1);});
   pops.forEach(q=>{c.globalAlpha=Math.min(1,q.t);const z=q.big?13*(window.devicePixelRatio>1?Math.min(2,window.devicePixelRatio):1)/c.getTransform().a:6.5;c.font=(q.big?700:600)+' '+z+'px "JetBrains Mono",monospace';c.textAlign='center';if(q.big){const w=c.measureText(q.txt).width+z*.8;c.fillStyle=alpha('void',.8);c.fillRect(popX(c,q.txt,q.x*TS)-w/2,q.y*TS-z*1.05,w,z*1.45);}c.fillStyle=q.col;c.fillText(q.txt,popX(c,q.txt,q.x*TS),q.y*TS);c.textAlign='left';c.globalAlpha=1;});}
 /** A pop-up word's centre, moved in from the screen's edge so the whole word shows (founder's play, 21 Dec 18:11:
    "+generator" cut at the left edge, where the trucks stop). In world px; the canvas has no rotation. */

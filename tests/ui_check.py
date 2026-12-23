@@ -198,7 +198,7 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
-async def open_page(browser, url, save, bench=None, away=0, init=None):
+async def open_page(browser, url, save, bench=None, away=0, init=None, query=''):
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
@@ -210,7 +210,7 @@ async def open_page(browser, url, save, bench=None, away=0, init=None):
     if init:  # more set-up before the page loads (ninth_room adds a room)
         await ctx.add_init_script(init)
     golden.watch_errors(page, PAGE_ERRORS)
-    await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html'))
+    await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html') + query)  # query: '?look' is the 3D look
     await page.evaluate("()=>document.fonts.ready")
     p = Page(ctx, page)
     await p.step(2)
@@ -1272,6 +1272,85 @@ def coupled(carts):
             if (gy < 0 and gx < p[2] / 2) if p[5] == 0 else (gx < 0 and gy < p[3] / 2):
                 bad.append([round(v) for v in p[:2] + q[:2]])
     return bad
+
+
+WAYS = """()=>{const w=__ways(),u=1.35,TS=22;return {look3:w.look3,lines:w.lines,pond:w.pond,doors:w.doors,rooms:w.rooms,
+  folk:__folk().map(p=>[p.role+' '+p.room+' '+p.spot,p.x,p.y,p.cur,p.dest,p.state]),carts:__carts().map(b=>[(b[0]+3.5*u)/TS,(b[1]+3.4*u)/TS,b[4],b[5]]),hauls:window.__hauls?__hauls():[]}}"""
+
+
+def off_the_ways(w):
+    """What is somewhere it could not have walked to, in one frame's spy (WAYS): [what, x, y, why]. Rooms are plots in
+    tiles; a room is entered at its door (0.8 of a tile to either side, and through the wall there), from the hallway."""
+    bad, rooms, doors = [], w['rooms'], w['doors']
+    def at_door(id, x, y, slack=.12):
+        r, d = rooms[id], doors[id]; wall = r['y'] if r.get('door') == 'top' else r['y'] + r['h']
+        return abs(x - d['x']) <= .8 + slack and abs(y - wall) <= 1.1
+    def where(x, y, own=()):
+        for id, r in rooms.items():
+            if id == 'hall' and not r['x'] + 2.3 < x < r['x'] + r['w'] - 2.3 and not r['y'] + 2.3 < y < r['y'] + r['h'] - 2.3: continue  # the Machine hall is an octagon: its corners are cut, and a path runs by them
+            top, inx = r.get('door') == 'top', r['x'] - .1 < x < r['x'] + r['w'] + .1
+            inside, deep = inx and r['y'] - .1 < y < r['y'] + r['h'] + .1, r['x'] + .1 < x < r['x'] + r['w'] - .1 and r['y'] + .1 < y < r['y'] + r['h'] - .1
+            if inside and not deep and not at_door(id, x, y): return f"in the wall of {id}"
+            if deep and id not in own and not at_door(id, x, y): return f"inside {id}, which it is not entering"
+            if w['look3'] and top and r['x'] < x < r['x'] + r['w'] and r['y'] - .9 < y < r['y'] - .1 and not at_door(id, x, y): return f"behind the back wall of {id}"
+        p = w['pond']
+        if p and ((x - p['x']) / p['rx']) ** 2 + ((y - p['y']) / p['ry']) ** 2 < 1: return 'in the pond'
+        return ''
+    for who, x, y, cur, dest, state in w['folk']:
+        why = where(x, y, (cur, dest))
+        if why: bad.append([who + ' (' + state + ')', round(x, 2), round(y, 2), why])
+    for x, y, dx, dy in w['carts']:
+        why = where(x, y)
+        if why: bad.append(['a run cart', round(x, 2), round(y, 2), why])
+    H = w.get('hauls', [])
+    for i, (x, y, k, st, px, py) in enumerate(H):  # a data cart and whoever pushes it
+        why = where(x, y) or where(px, py)
+        if why: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), why])
+        for x2, y2, k2, st2, _, _ in H[i + 1:]:
+            if st == st2 and st != 2 and math.hypot(x - x2, y - y2) < .7: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), f'nose to tail with the one for room {k2}'])
+        for cx, cy, dx, dy in w['carts']:
+            if not dx and not dy and math.hypot(x - cx, y - cy) < .3: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), 'on a paper cart that waits'])
+    for l in w['lines']:
+        P = l['pts']
+        for (ax, ay), (bx, by) in zip(P, P[1:]):
+            n = max(1, int(math.hypot(bx - ax, by - ay) / .1))
+            for i in range(n + 1):
+                x, y = ax + (bx - ax) * i / n, ay + (by - ay) * i / n; why = where(x, y, (l['from'], l.get('to')))
+                if why and 'wall of ' + l['from'] not in why and 'wall of ' + str(l.get('to')) not in why: bad.append([l['name'], round(x, 2), round(y, 2), why]); break
+            else: continue
+            break
+    p = w['pond']
+    if p:
+        for x, y in [p['bench']] + p['seats']:
+            if ((x - p['x']) / (p['rx'] + .1)) ** 2 + ((y - .2 - p['y']) / (p['ry'] + .1)) ** 2 < 1: bad.append(['a seat by the pond', x, y, 'in the pond'])
+    return bad
+
+
+async def keeps_to_ways(browser, saves):
+    """The owner (22 Dec 2026): paper carts and the power and water lines ran in zigzags across rooms. Everything follows
+    the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
+    data cart or utility line is in a wall, behind a room's back wall (the 3D look, where it rises a tile over the hallway),
+    inside a room it is neither in nor going to, or in the pond; the pond's bench and seats are on its bank; and the 3D look's data carts are never nose to tail, nor on a
+    paper cart that waits."""
+    async def one(m, query):
+        out, seen, hauled = [], 0, 0
+        p = await open_page(browser, None, saves[m], False, query=query)
+        for f in range(75):
+            await p.step(20)
+            w = await p.ev(WAYS); seen += len(w['folk']) + len(w['carts']) + len(w['lines']) + len(w['hauls']); hauled += len(w['hauls'])
+            bad = off_the_ways(w)
+            if bad:
+                out.append(f"keeps to ways ({m} min{', 3D look' if query else ''}, frame {f * 20}): " + '; '.join(f'{b[0]} at {b[1]}, {b[2]} is {b[3]}' for b in bad[:4]))
+                if len(out) > 2: break
+        if query and not (await p.ev("()=>__ways().look3")): out.append(f'keeps to ways ({m} min): the page did not open in the 3D look')
+        if query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min, 3D look): only {hauled} data carts were seen out')
+        await p.ctx.close()
+        return out, seen
+    got = await asyncio.gather(*(one(m, q) for m in (12, 90, 200, 240) for q in ('', '?look')))
+    out, seen = [o for g in got for o in g[0]], sum(g[1] for g in got)
+    if seen < 5000: out.append(f'keeps to ways: only {seen} people, carts and lines were looked at')
+    print(f'ui keeps to ways  {seen} places ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
 
 
 async def no_train_inside(browser, saves):
@@ -3125,7 +3204,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, keeps_to_ways, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

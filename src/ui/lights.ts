@@ -67,6 +67,6 @@ export function drawRoomShade(c: CanvasRenderingContext2D, id: string, level: nu
 
 /* A ceiling lamp dot by each lit room's door, so lit rooms read at a glance from the corridor. */
 export function drawDoorLamp(c: CanvasRenderingContext2D, id: string, level: number): void {
-  const r = LAY[id], dx = (r.x + r.w / 2) * TS, y = r.door === 'top' ? r.y * TS + 3 : (r.y + r.h) * TS - 3;
+  const r = LAY[id], dx = (r.x + (r.dx ?? r.w / 2)) * TS, y = r.door === 'top' ? r.y * TS + 3 : (r.y + r.h) * TS - 3;
   c.fillStyle = level > 0.5 ? COL.lamp : COL.lampOff; c.fillRect(dx - 1, y - 1, 2, 2);
 }

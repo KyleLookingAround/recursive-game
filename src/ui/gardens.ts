@@ -5,7 +5,7 @@ import { NS, OPEN_AFTER } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { drawTree, lawnFill, sun } from './grounds.ts';
-import { BUILDINGS, DROP, LAY, TS, siteId } from './layout.ts';
+import { BUILDINGS, DROP, LAY, TS, siteId, walkOf } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 import { block } from './setdress.ts';
 import { s } from './state.ts';
@@ -75,6 +75,8 @@ function forest(): Tree[] {
   return out.sort((a, b) => a.y - b.y);
 }
 /** The 3D look paints the paths and the trees itself, where the game's rules put them. */
+/** The pond as the 3D look sets it down, from the place's own point (tiles): its middle, its half widths, and the bench on its south bank. People and benches keep out of the water (tests/ui_check.py, keeps_to_ways). */
+export const POND3 = { dy: .2, rx: 2.2, ry: 1.25, k: .92, bench: [-.25, 2.05] as [number, number] };
 export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null; place: ((c: Ctx, id: string, x: number, y: number) => boolean) | null } = { paths: null, tree: null, place: null };
 /** Everything the grounds' picture depends on besides the camera. */
 export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null);
@@ -83,9 +85,9 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   const shown = (id: string) => ids.includes(id), G = GROUNDS; c.beginPath(); c.rect(G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); lawnFill(c, night);
   for (let i = 0; i < 90; i++) { const x = G.x0 + hash(i * 3 + 70) * (G.x1 - G.x0), y = G.y0 + hash(i * 3 + 71) * (G.y1 - G.y0), r = 1.5 + 3.5 * hash(i * 3 + 72); c.fillStyle = i % 3 ? alpha('leaf', night ? .05 : .1) : alpha('void', .12); c.beginPath(); c.ellipse(x * TS, y * TS, r * TS, r * .55 * TS, hash(i) * .8 - .4, 0, 7); c.fill(); } // long and short grass, in soft patches
   c.lineCap = c.lineJoin = 'round'; const P: [number, number][][] = pathsFor(ids.concat('grading')).slice(), B = BUILDINGS.find(b => b.id === 'block')!, on = B.rooms.filter(shown);
-  if (on.length && B.hall && P.some(p => p.some(q => Math.hypot(q[0] - B.hall!.far - .4, q[1] - B.hall!.y) < .1))) P.push([[B.hall.far + .4, B.hall.y], [Math.max(...on.map(id => LAY[id].x + LAY[id].w)) + .2, B.hall.y]]); // the path goes on to the training block's wall until the block has grown out to it
+  if (on.length && B.hall && P.some(p => p.some(q => Math.hypot(q[0] - B.hall!.far - .4, q[1] - walkOf(B)) < .1))) P.push([[B.hall.far + .4, walkOf(B)], [Math.max(...on.map(id => LAY[id].x + LAY[id].w)) + .2, walkOf(B)]]); // the path goes on to the training block's wall until the block has grown out to it
   if (GROUND3.paths) GROUND3.paths(c, P); else for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }
-  if (!GROUND3.paths) { c.strokeStyle = alpha('wallCap', .13); c.lineWidth = .8; c.beginPath(); } if (!GROUND3.paths) for (const p of P) p.forEach(([x, y], i) => { if (i % 2 && i < p.length - 1) { const [qx, qy] = p[i - 1], l = Math.hypot(x - qx, y - qy) || 1, nx = (y - qy) / l * .42, ny = -(x - qx) / l * .42; c.moveTo((x - nx) * TS, (y - ny) * TS); c.lineTo((x + nx) * TS, (y + ny) * TS); } }); c.stroke(); c.lineCap = 'butt'; // slabs across the path
+  if (!GROUND3.paths) { c.strokeStyle = alpha('wallCap', .13); c.lineWidth = .8; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => { if (i % 2 && i < p.length - 1) { const [qx, qy] = p[i - 1], l = Math.hypot(x - qx, y - qy) || 1, nx = (y - qy) / l * .42, ny = -(x - qx) / l * .42; c.moveTo((x - nx) * TS, (y - ny) * TS); c.lineTo((x + nx) * TS, (y + ny) * TS); } }); c.stroke(); } c.lineCap = 'butt'; // slabs across the path (the 3D look paves its own: a stroke here would draw the ways themselves again, as a black seam)
   for (const p of PLACES) if (p.open(shown)) place(c, p);
   if (!shown('hall') && s.firstAuto != null) works(c);
   const n = nextK(); if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));

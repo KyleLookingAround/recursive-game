@@ -4,6 +4,8 @@ import { floorPlan, roomIndex, siteId, siteK } from '../data/rooms.ts';
 import type { Plot } from '../data/types.ts';
 import { s } from './state.ts';
 import { TK } from './tasks/index.ts';
+import { compOf } from './comps.ts';
+import type { Place } from './comps.ts';
 export const TS=22; // world px per tile
 export type { Plot }; // a plot on the lab's tile grid (TS px per tile); rooms open at the bottom unless door is 'top'
 export interface Visible { id: string; site: boolean; }
@@ -21,7 +23,9 @@ export const HOME={x0:-1.2,x1:21.8,y0:-.6,y1:35.2,early:14.1};
 export const outside=(id: string)=>{const r=LAY[id];return r.x<HOME.x0||r.x+r.w>HOME.x1||r.y<HOME.y0||r.y+r.h>HOME.y1+.01;};
 /** How far the south grounds (the data halls, the yard, the railway) sit below where they are numbered from (tiles). */
 export const DROP=7;
-export function doorOf(id: string){const r=LAY[id],top=r.door==='top';const dx=r.x+r.w/2;return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:Math.round((top?r.y-.5:r.y+r.h+.5)*100)/100};}
+/** A room's door: its x, a step inside it (yIn), and where it is reached from (yCor): the walking line of the hallway it
+   opens on (`walkOf`), or half a tile outside for a room that stands alone. Hallways and doors are walked at right angles. */
+export function doorOf(id: string){const r=LAY[id],top=r.door==='top';const dx=r.x+(r.dx??r.w/2),b=BUILDINGS.find(q=>q.hall&&q.rooms.includes(id));return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:b?walkOf(b):Math.round((top?r.y-.5:r.y+r.h+.5)*100)/100};}
 export function roomName(id: string){const k=siteK(id);return k>=0?TK[k].name:ROOMS[id].name;}
 export function isBuilt(id: string){const k=siteK(id);return k>=0?s.st[k].built:!!s.rooms[id];}
 export function siteCost(id: string){const k=siteK(id);return k>=0?BUILD(k):ROOMS[id].cost;}
@@ -35,17 +39,21 @@ export function visibleRooms(): Visible[] {const L: Visible[]=[];for(const id in
 /* ---- the buildings ---- */
 /** A building: its rooms, and the hallway they open on (y of its middle, from its front door at x `door` to `far`; none
    for a building that is one room, which goes by the room's name). It is as big as the rooms that stand or are for sale in it, and grows with them. */
-export interface Building { id: string; name: string; rooms: string[]; hall?: { y: number; door: number; far: number } }
+export interface Building { id: string; name: string; rooms: string[]; hall?: { y: number; door: number; far: number; walk?: number } }
 const rid=(id: string)=>siteId(roomIndex(id));
 export const BUILDINGS: Building[]=[
   {id:'house',name:'first house',rooms:['office',rid('maze'),'grading','break'],hall:{y:6.8,door:-.51,far:12.82}},
   {id:'east',name:'east house',rooms:[rid('sort'),'servers'],hall:{y:6.8,door:13.37,far:21.42}},
   {id:'hall',name:'',rooms:['hall']},
   {id:'block',name:'training block',rooms:['arith','tower','circuit','fold','draw','kernel'].map(rid),hall:{y:29,door:-.51,far:19.06}},
-  {id:'west',name:'west wing',rooms:['code','arc'].map(rid),hall:{y:17.42,door:-3.17,far:-15.8}},
+  {id:'west',name:'west wing',rooms:['code','arc'].map(rid),hall:{y:19,door:-3.17,far:-16.2}},
   {id:'games',name:'games wing',rooms:[rid('games')],hall:{y:6.8,door:24.6,far:38.2}},
   {id:'power',name:'',rooms:['power']},{id:'cooling',name:'',rooms:['cooling']},
   {id:'data',name:'',rooms:['data']},{id:'lounge',name:'',rooms:['lounge']},{id:'evals',name:'',rooms:['evals']}];
+/** The line a hallway is walked along (tile y): the middle of the floor that shows between the rooms above it and the
+   back walls of the rooms below, which stand a tile high and hide the floor behind them. */
+export function walkOf(b: Building): number {const h=b.hall!;if(h.walk!=null)return h.walk;const up=b.rooms.filter(id=>LAY[id].door!=='top').map(id=>LAY[id].y+LAY[id].h),dn=b.rooms.filter(id=>LAY[id].door==='top').map(id=>LAY[id].y);
+  const top=up.length?Math.max(...up):NaN,bot=dn.length?Math.min(...dn)-1:NaN;return h.walk=Math.round((up.length&&dn.length?(top+bot)/2:up.length?top+.75:bot-.7)*100)/100;}
 for(const id in LAY)if(!BUILDINGS.some(b=>b.rooms.includes(id)))BUILDINGS.push({id:'b_'+id,name:'',rooms:[id]}); // a room added since stands on its own until it is given a building
 /** The parts of a building that are up now, [x, y, w, h] in tiles, walls included: its shown rooms and as much hallway as they need. */
 export function partsOf(b: Building,shown: (id: string)=>boolean): number[][] {const on=b.rooms.filter(shown);if(!on.length)return [];const m=.42,P=on.map(id=>{const r=LAY[id];return[r.x-m,r.y-m,r.w+2*m,r.h+2*m];});
@@ -57,7 +65,14 @@ export function partsOf(b: Building,shown: (id: string)=>boolean): number[][] {c
 const DESK=1.45;
 /** Tiles between `n` places in a row that starts `a` in from the west wall and stops `b` short of the east one, at most `max`. */
 const pitch=(r: Plot,n: number,a: number,b: number,max: number)=>Math.min(max,(r.w-a-b)/(n-1));
+/** Which look the plan is laid out for: the 3D look seats people by each room's composition (comps.ts). */
+export const PLAN={look3:false};
+/** How far below a person's place their picture's feet are (tiles): places are kept as today's look keeps them, at the body's middle. */
+export const FEET=.15;
+/** A place of room `id` on the map (tiles), as people.ts keeps a person. */
+export const placePt=(id: string,p: Place): [number, number]=>[LAY[id].x+p.x,LAY[id].y+p.y-FEET];
 export function spotsOf(id: string): [number, number][] {const r=LAY[id],P: [number, number][]=[];
+  if(PLAN.look3)return compOf(id).seats.map(p=>placePt(id,p)); // the furniture never changes: a room shows the staff it has places for, and counts the rest
   if(siteK(id)>=0){const x=s.st[siteK(id)],n=cap.res(x),per=Math.max(2,Math.floor((r.w-3.6)/DESK)+1);for(let i=0;i<n;i++)P.push([r.x+.9+(i%per)*DESK,r.y+r.h-.95]);} // one row, a desk's width apart and clear of the robots' corner (robots.ts); staff past those share them
   else if(id==='grading'){for(let i=0;i<cap.graders(s)&&i<15;i++){const col=i%5,row=(i/5)|0;void col;void row;const per=Math.max(2,Math.floor((r.w-2.4)/DESK)+1),j=i%(per*2);P.push([r.x+.95+(j%per)*DESK,r.y+r.h-.95-((j/per)|0)*1.25]);}} // two rows; graders past those share them
   else if(id==='servers'){for(let i=0;i<8;i++)P.push([r.x+1.4+(i%4)*1.5,r.y+2+((i/4)|0)*1.25]);}

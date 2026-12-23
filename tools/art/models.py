@@ -280,6 +280,11 @@ def datacart(k, way, full=True):
     b(0, 0, .13, .62, .86, .05, STEEL)
     for x in (-.27, .27): k.rod(T(x, -.4, .16), T(x, -.47, .78), .018, STEEL)
     k.rod(T(-.27, -.47, .78), T(.27, -.47, .78), .02, DARK)
+    if full == 'runs':  # runs on their way to be judged: papers in stacks, which is what the graders' desks hold
+        r = random.Random(7)
+        for y, n_ in ((-.2, 9), (.2, 6)):
+            for i in range(n_): o = b(r.uniform(-.02, .02), y + r.uniform(-.02, .02), .18 + i * .04, .46, .34, .034, r.choice(['#e4e1d8', '#d9d4c6', '#e9dcc0']), .004); o.rotation_euler = (0, 0, a + r.uniform(-.12, .12))
+        return
     for y, z, w in ((-.02, .18, .6), (.02, .56, .5)) if full else ():  # two crates, each wrapped in a wide teal band: the band is what reads at the home zoom
         d = .74 if z < .3 else .6; b(0, y, z, w, d, .38, W3, .015); b(0, y, z + .12, w + .03, d + .03, .16, TEAL, .006); b(0, y, z + .38, w + .02, d + .02, .03, W1, .008)
 def fridge(k): k.box(0, 0, 0, .8, .7, 1.7, '#c3c9d0', .04); k.box(0, -.355, .62, .76, .01, .02, '#7d8794', 0); [k.box(-.3, -.37, z, .03, .03, h, '#5b6570', .01) for z, h in ((.75, .5), (.2, .3))]; k.box(.1, -.36, 1.25, .2, .01, .26, '#e9dcc0', .003, 0); k.box(-.05, -.36, 1.0, .14, .01, .14, '#c9652c', .003)
@@ -290,6 +295,66 @@ def cabinet(k): k.box(0, 0, 0, .9, .5, 1.1, '#5b626c', .02); [k.box(0, -.255, .0
 
 # ---- the town over the railway: older, warmer, with pitched roofs; nothing the lab has ----
 PLASTER = ['#d9c3a0', '#c9a184', '#cdb99c', '#b98f78']; TILE = ['#a5523a', '#8c4433', '#b5674a', '#7a4a3c']; GLASS = ('#ffd890', .5, 1.1)
+# ---- what tells the training rooms apart: one thing each that is the room's own work ----
+def parcels(k):
+    """Sorting: parcels set out in order of height."""
+    k.box(0, 0, 0, 2.0, .62, .08, W2, .01)
+    for i, c in enumerate(('#e2a36e', '#d98a4e', '#c9743a', '#b5622c', '#d98a4e')): k.box(-.74 + i * .37, 0, .08, .3, .44, .2 + i * .17, c, .02); k.box(-.74 + i * .37, -.225, .12 + i * .085, .12, .01, .08, '#e4e1d8', 0)
+def abacus(k):
+    """Arithmetic: a standing counting frame."""
+    for x in (-.8, .8): k.box(x, 0, 0, .09, .14, 1.22, W2, .02); k.box(x, 0, 0, .14, .5, .06, W2, .02)
+    k.box(0, 0, 1.16, 1.7, .12, .08, W2, .02); k.box(0, 0, .08, 1.7, .1, .07, W2, .02)
+    for j, c in enumerate(('#c9743a', '#dfe2e6', '#7fa7c9', '#c9743a', '#dfe2e6')):
+        z = .27 + j * .185; k.rod((-.76, 0, z), (.76, 0, z), .012, STEEL); n = 2 + (j * 3) % 5
+        for i in range(8): k.ball(-.66 + i * .125 if i < n else .66 - (7 - i) * .125, 0, z, .068, c, (.8, 1, 1))
+def bench_chip(k):
+    """Circuits: a work bench with a board being built on it."""
+    for x in (-.9, .9):
+        for y in (-.3, .3): k.box(x, y, 0, .07, .07, .5, DARK, .01)
+    k.box(0, 0, .5, 2.0, .8, .06, W3, .02); k.box(-.15, 0, .56, 1.25, .62, .03, '#2f6b4f', .008)
+    for x, y, w, d in ((-.45, .08, .26, .26), (.05, -.1, .2, .16), (.2, .14, .14, .1), (-.2, -.16, .12, .1)): k.box(x, y, .59, w, d, .035, DARK, .008)
+    g = mat('#f2b45e', .5, .9)
+    for x, y, w, d in ((-.15, .22, 1.05, .02), (-.3, -.02, .02, .34), (.3, .02, .02, .4), (0, -.22, .9, .02), (-.02, .02, .3, .02)): k.box(x - .15 * 0, y, .59, w, d, .012, g, 0)
+    k.cyl(.78, .22, .56, .09, .03, DARK); k.rod((.78, .22, .58), (.62, .1, 1.0), .016, STEEL); k.cyl(.56, .05, .98, .11, .05, mat('#ffd28a', .6, .8)); k.box(.72, -.2, .56, .28, .2, .16, '#5b626c', .02)
+def table_top(k): k.cyl(0, 0, 0, .3, .04, DARK, .22); k.cyl(0, 0, .04, .05, .44, DARK); k.cyl(0, 0, .48, .52, .05, W3)
+def fold_table(k):
+    """Protein folding: a chain of beads, folded, on a table."""
+    table_top(k); k.cyl(0, 0, .53, .16, .03, DARK); k.cyl(0, 0, .56, .015, .7, STEEL); P = []
+    for i in range(11): a = i * 1.05; r = .3 - .012 * i; P.append((math.cos(a) * r, math.sin(a) * r * .8, .66 + i * .062))
+    for a, b in zip(P, P[1:]): k.rod(a, b, .02, '#dfe2e6')
+    for i, q in enumerate(P): k.ball(*q, .078 if i % 3 else .095, ('#7fa7c9', '#c9743a', '#dfe2e6')[i % 3])
+def arc_table(k):
+    """Abstract reasoning: a grid of coloured tiles, a pattern to finish."""
+    table_top(k); k.box(0, 0, .53, .72, .72, .025, DARK, .01); C = '#3a6fb0 #3a6fb0 #c9743a #33383f #3a6fb0 #e2b84e #c9743a #33383f #c9743a #c9743a #4f8a5e #33383f #33383f #4f8a5e #4f8a5e #dfe2e6'.split()
+    for i, c in enumerate(C): k.box(-.255 + (i % 4) * .17, .255 - (i // 4) * .17, .555, .15, .15, .03, c, .008)
+def game_table(k):
+    """Games: a board with a game going."""
+    table_top(k); k.box(0, 0, .53, .74, .74, .025, W2, .01)
+    for i in range(36): k.box(-.3 + (i % 6) * .12, -.3 + (i // 6) * .12, .555, .115, .115, .012, '#e4e1d8' if (i + i // 6) % 2 else '#4a4f58', 0)
+    for (i, j), c in zip(((0, 0), (2, 1), (4, 0), (1, 4), (3, 5), (5, 4), (2, 3)), ('#ed731f', '#ed731f', '#ed731f', '#f3f1ea', '#f3f1ea', '#f3f1ea', '#ed731f')): k.cyl(-.3 + i * .12, -.3 + j * .12, .567, .042, .09, c, .03)
+def gpu_rig(k):
+    """Kernels: a card on an open test bench, its fans to the front."""
+    k.box(0, 0, 0, 1.7, .72, .12, DARK, .02)
+    for x in (-.78, .78): k.box(x, 0, .12, .06, .6, .95, STEEL, .01)
+    k.box(0, 0, .5, 1.5, .5, .04, STEEL, .01); k.box(0, .05, .54, 1.36, .26, .46, '#2b2f36', .03); k.box(0, .05, 1.0, 1.36, .26, .03, mat('#ed731f', .5, .9), .005)
+    for x in (-.44, 0, .44): k.cyl(x, -.09, .77 - .02, .185, .04, '#4a5058', rot=(math.pi / 2, 0, 0)); k.cyl(x, -.115, .77 - .01, .06, .02, '#c9ccd2', rot=(math.pi / 2, 0, 0))
+    k.box(0, 0, .12, 1.3, .5, .2, '#5b626c', .02); [k.box(-.5 + i * .14, -.255, .18, .08, .01, .06, mat('#ffd28a', .5, .7), 0) for i in range(3)]
+def bugboard(k):
+    """Bug fixing: a board of notes, one of them the bug."""
+    for x in (-.8, .8): k.box(x, 0, 0, .06, .5, .05, DARK, .01); k.box(x, 0, 0, .05, .05, 1.5, DARK, .01)
+    k.box(0, 0, .5, 1.6, .05, 1.0, '#e4e1d8', .015); k.box(0, 0, .47, 1.66, .07, .04, '#8b9099', .01); k.box(0, 0, 1.49, 1.66, .07, .04, '#8b9099', .01)
+    r = random.Random(5); C = ('#f2c94c', '#e9a25e', '#cfd6dd')
+    for col in range(3):
+        for row in range(4 - col): k.box(-.52 + col * .52 + r.uniform(-.03, .03), -.03, 1.25 - row * .2, .34, .012, .15, C[(col + row) % 3], 0, 0)
+    k.box(.52, -.035, .7, .34, .012, .16, '#d9534f', 0); [k.box(x, -.03, 1.43, .4, .01, .03, '#6b7886', 0) for x in (-.52, 0, .52)]
+# ---- the hallways ----
+def cooler(k): k.box(0, 0, 0, .44, .42, .92, '#dfe2e6', .04); k.cyl(0, 0, .92, .15, .06, '#c9ccd2'); k.cyl(0, 0, .98, .17, .4, mat('#7fb7dc', .12), .15); k.box(0, -.215, .56, .26, .02, .2, '#aeb4bc', .01); [k.box(x, -.24, .64, .05, .04, .05, c, .01) for x, c in ((-.07, '#3a6fb0'), (.07, '#c9483f'))]; k.box(0, -.26, .5, .26, .1, .02, '#8b9099', .005)
+def notices(k, w=1.7):
+    """A cork board on a stand, pinned full: it stands in a hallway."""
+    for x in (-w / 2 + .08, w / 2 - .08): k.box(x, 0, 0, .05, .05, .7, DARK, .01); k.box(x, 0, 0, .06, .46, .04, DARK, .01)
+    k.box(0, 0, .62, w, .06, .86, W2, .02); k.box(0, -.03, .67, w - .12, .03, .76, '#b98a5c', .005); r = random.Random(9)
+    for i in range(7): k.box(-w / 2 + .28 + (i % 4) * .38 + r.uniform(-.04, .04), -.05, .76 + (i // 4) * .36 + r.uniform(-.03, .03), r.uniform(.22, .3), .01, r.uniform(.22, .3), ('#f3f1ea', '#f2c94c', '#f3f1ea', '#cfd6dd', '#e9a25e')[i % 5], 0, 0, None, r.uniform(-.06, .06) * 0)
+def runner(k): rug(k, 3.6, .95)
 def gable(k, x, y, z, w, d, h, m, over=.12, side=False):
     """A pitched roof; its ridge runs east to west, or north to south for `side`."""
     W, D = w / 2 + over, d / 2 + over; V = [(-W, -D, 0), (W, -D, 0), (W, D, 0), (-W, D, 0)] + ([(0, -D, h), (0, D, h)] if side else [(-W, 0, h), (W, 0, h)])

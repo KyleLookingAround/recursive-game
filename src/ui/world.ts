@@ -8,8 +8,8 @@ import type { Person } from './people.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { BUILDINGS, GATE_X, HOME, LAY, TS, doorOf, outside, partsOf, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
-import { way } from './walks.ts';
+import { BUILDINGS, GATE_X, HOME, LAY, PLAN, TS, doorOf, outside, partsOf, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
+import { lane, wayIn } from './walks.ts';
 import { drawNorth } from './evals.ts';
 import type { Building, Visible } from './layout.ts';
 import { eventTop } from './events.ts';
@@ -22,16 +22,16 @@ import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDots, dotAt } from './dots.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
-import { buildFx, drawBuildFx, drawNames, drawWallTags, drawFittings, drawRoom, fitKey, mon, setFrameDt, stars } from './rooms.ts';
+import { buildFx, drawBuildFx, drawNames, drawWallTags, drawFittings, drawRoom, fitKey, mon, setFrameDt, stars, nameFoot } from './rooms.ts';
 import { drawLamps, drawLawn } from './grounds.ts';
 import { cause, held, stepSupply } from './supply.ts';
-import { GROUNDS, PLACES, drawGrounds, groundKey } from './gardens.ts';
+import { GROUNDS, PLACES, POND3, drawGrounds, groundKey } from './gardens.ts';
 import { nameIn, nameUp } from './theme.ts';
-import { boxOf, drawBuilding, drawSite, duskIn } from './shell.ts';
+import { boxOf, drawBuilding, drawSite, duskIn, HALL3 } from './shell.ts';
 import { backCount, drawPicture, drawStill, setStillView } from './still.ts';
 import { forgetRacks, startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
-import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered } from './campus.ts';
+import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
@@ -52,7 +52,10 @@ export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: 
 export function nightness(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}
 /** The lab's sign, west of the gate (world px). */
 const SIGN={x:GATE_X*TS-78,y:-1.9*TS,w:64,h:11};
-export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=nightness();
+/** The 3D look's night: one light map over the whole picture, with pools of light where lamps, screens and lit rooms are (docs/ART.md). `lit`: how lit a room is, 0 to 1. */
+export const NIGHT3: {draw: ((c: Ctx,night: number,lit: (id: string)=>number,V: Visible[])=>void)|null}={draw:null};
+const litNow: Record<string, number>={};
+export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=NIGHT3.draw?0:nightness();
   drawLawn(c,WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200,GB.x+2,GB.y+2,GB.x+GB.w-2,GB.y+GB.h-2,n>.5);
   {const ids=[...shownNow];drawPicture(c,'ground',GB,groundKey(ids,n>.5),true,c=>drawGrounds(c,ids,n>.5));}
   // road along the top, pavement, and the entrance path
@@ -260,7 +263,7 @@ LABEL.inside=(y0: number,y1: number)=>{if(!lz.on)return true;const f=free,p0=(y0
 function clearOfOverlays(V: Visible[],y: number,hi: number,lo: number,ts: number){const f=free;
   const inFree=(id: string,y: number)=>{const r=LAY[id];return r.y*TS>=y&&((r.y+r.h)*TS-y)*ts+f.top<=f.bottom;};
   const ok=(y: number,ks: string[],whole: boolean)=>{
-    const lk=LABEL.k;for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11*lk:(r.y+r.h)*TS-1-nameUp(v.id),z=(v.site?22:11)*lk,p1=(e-y)*ts+f.top,p0=p1-z*ts;
+    const lk=LABEL.k;for(const v of V){const r=LAY[v.id],e=v.site?(r.y+r.h/2)*TS+11*lk:nameFoot(v.id),z=(v.site?22:11)*lk,p1=(e-y)*ts+f.top,p0=p1-z*ts;
       if(p1>f.note-6&&p0<f.top||p1>f.bottom&&p0<f.bar||p0<0&&p1>0)return false; // nor across the window's top edge, half under the HUD
       if(whole&&((r.y+r.h)*TS-y)*ts+f.top>f.note-4&&(r.y*TS-y)*ts+f.top<f.top)return false;}
     for(const k of ks)if(!inFree(k,y))return false;return true;};
@@ -387,6 +390,8 @@ function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save
     c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(name,at[0],at[1]+3.8);signs.push([name,at[0]-w/2,at[1]-7,w,14]);}c.restore();}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
 export const view={x:0,y:0,w:0,h:0};
+/** The power and the water lines to the server room: the way from the plant's door to its door, each in its own lane. */
+const feeds: Record<string, [number, number][]>={};function feed(from: string,by: number){return feeds[from]||=lane(wayIn(from,'servers'),by);}
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
@@ -448,28 +453,29 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   {const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d);}drawOutside(c,now,dt,G);
   if(railSpy){const[x0,y0,x1,y1]=bounds(VA);shellAt=onCanvas(c,x0*TS,y0*TS,(x1-x0)*TS,(y1-y0)*TS);} // for the no-train-inside check
   // the buildings, each one picture: walls, hallway, plots for sale, and every room's floor, walls and furniture
-  const night=nightness(),dusk=Math.round(night*.66*40),isUp=(id: string)=>shownNow.has(id),roofs: {x: number;y: number;w: number;h: number}[]=[];
+  const night=nightness(),dusk=NIGHT3.draw?0:Math.round(night*.66*40),isUp=(id: string)=>shownNow.has(id),roofs: {x: number;y: number;w: number;h: number}[]=[];
   {const soon=(v: Visible)=>siteWait(v.id)>0,ready=(v: Visible)=>v.site&&!soon(v)&&s.c.gte(siteCost(v.id));
     for(const b of BUILDINGS){const L=VA.filter(v=>b.rooms.includes(v.id));if(!L.length)continue;const box=boxOf(b,isUp);if(L.some(v=>!v.site))for(const[x,y,w,h]of partsOf(b,isUp))roofs.push({x:x*TS,y:y*TS,w:w*TS,h:h*TS});
       drawPicture(c,b.id,box,CW+'x'+CH+' '+dusk+L.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id)+(bakeKey?bakeKey(v.id):''))).join(),false,c=>{drawBuilding(c,b,isUp);duskIn(c,b,isUp,dusk/40);
-        for(const v of L)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);if(!bakeAll)drawFittings(c,v.id);bakeOf?.(c,v.id);}});}setRoofs(roofs);}
+        for(const v of L)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);if(!bakeAll)drawFittings(c,v.id);bakeOf?.(c,v.id);}if(b.hall&&HALL3.draw)HALL3.draw(c,b,isUp);});}setRoofs(roofs);}
   // utility lines: power and water to the server room
-  if(s.rooms.servers){const line=(from: string,dx: number)=>{c.beginPath();way(from,'servers').forEach(([x,y],i)=>i?c.lineTo((x+dx)*TS,(y+dx)*TS):c.moveTo((x+dx)*TS,(y+dx)*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // under the paths
-    if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.36);}
-    if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.5)';c.lineWidth=1.5;c.setLineDash([4,3]);c.lineDashOffset=-now/50;line('cooling',.36);}}
+  if(s.rooms.servers){const line=(from: string,dx: number)=>{c.beginPath();feed(from,dx).forEach(([x,y],i)=>i?c.lineTo(x*TS,y*TS):c.moveTo(x*TS,y*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // along the paths and the hallways, each in a lane of its own at the edge
+    if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}
+    if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.5)';c.lineWidth=1.5;c.setLineDash([4,3]);c.lineDashOffset=-now/50;line('cooling',.52);}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has graduated
   VA.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
   if(night>0){for(const id in occ)occ[id]=0;for(const p of people)if(p.cur&&p.state!=='walk'&&p.role!=='auditor')occ[p.cur]=(occ[p.cur]||0)+1;
     for(const v of VA){if(v.site)continue;const id=v.id,k=siteK(id);
       const lvl=occ[id]?1:(k>=0&&s.st[k].auto>=1)||id==='servers'||id==='power'||id==='cooling'||id==='hall'?.55:1-night*.85;
-      drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}
+      if(NIGHT3.draw)litNow[id]=lvl;else{drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}}
   drawCrates(c,G,dt); // the data at each training room's door, in a mess until it is sorted (crates.ts)
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf)crowdOf(c,people,VA);else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
+  if(night>0&&NIGHT3.draw)NIGHT3.draw(c,night,id=>litNow[id]??1,VA);
   drawWallTags(c,VA);drawNames(c,VA);drawDots(c,VA,G,now,zs);drawGradFx(c);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
-    for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,(r.y+r.h)*TS-3-11*lk-nameUp(v.id),W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
+    for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,nameFoot(v.id)-2-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
   if(zs<NAMES_FROM)drawSigns(c,VA,zs,zx,zy);
   drawRain(c,G,dt,CW,CH,{x:zx,y:zy,s:zs},view);drawHeatCast(c,G,CW,CH); // over everything: streaks outside, splashes on the roof
   if(Z>0)drawSub(c,G,Z,now,dt,view.x,view.y,W,free.top,free.bottom);
@@ -518,4 +524,5 @@ const backEl=$('subBack');let backTop=-1;backEl.onclick=()=>{closeSub();buzz(8);
 function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hid',!on);if(on){const t=Math.round(free.top+8);if(t!==backTop){backTop=t;backEl.style.top=t+'px';}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&outside(siteId(k))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__ways=()=>({look3:PLAN.look3,lines:[...(s.rooms.servers&&s.rooms.power?[{name:'power to the servers',from:'power',to:'servers',pts:feed('power',-.52)}]:[]),...(s.rooms.servers&&s.rooms.cooling?[{name:'water to the servers',from:'cooling',to:'servers',pts:feed('cooling',.52)}]:[]),...(hallsOnline(s.racks||0)>0?trunks().filter(t=>t.from!=='cooling'||s.rooms.cooling):[])],
+    pond:(()=>{const p=PLACES.find(q=>q.id==='pond')!;return PLAN.look3?{x:p.x,y:p.y+POND3.dy,rx:POND3.rx,ry:POND3.ry,bench:[p.x+POND3.bench[0],p.y+POND3.bench[1]],seats:p.seats.map(q=>[p.x+q[0],p.y+q[1]])}:null;})(),doors:Object.fromEntries(Object.keys(LAY).map(id=>[id,doorOf(id)])),rooms:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,LAY[v.id]]))});W.__folk=()=>people.map(p=>({role:p.role,room:p.room,spot:p.spot,x:p.x,y:p.y,cur:p.cur,dest:p.dest??null,state:p.state,job:p.jobRoom||null,out:!!p.outside,led:!!p.led,carry:p.carry}));W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&outside(siteId(k))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

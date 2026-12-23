@@ -22,13 +22,15 @@ def plan():
     add('rack', m.rack, box=(3, 5)); add('crac', m.crac, box=(4, 5)); add('trolley', m.trolley); add('tray', m.tray, box=(4, 5))
     add('tree1', m.tree, 1, 1.0, box=(5, 7)); add('tree2', m.tree, 6, .85, box=(5, 7)); add('bush', m.bush); add('picnic', m.picnic, box=(4, 4)); add('bench', m.bench, box=(4, 3)); add('cart', m.cart, box=(4, 5)); add('post', m.post, box=(4, 6)); add('pond', m.pond, box=(7, 5))
     for w in ('S', 'SE', 'E', 'NE', 'N'): add('robot_' + w, m.robot, w)
-    for w in ('S', 'E', 'N'): add('datacart_' + w, m.datacart, w); add('handcart_' + w, m.datacart, w, False)
+    for w in ('S', 'E', 'N'): add('datacart_' + w, m.datacart, w); add('handcart_' + w, m.datacart, w, False); add('runcart_' + w, m.datacart, w, 'runs')
     add('generator', m.generator, box=(4, 4)); add('chiller', m.chiller, box=(4, 4)); add('machine', m.machine, box=(8, 8)); add('pylon', m.pylon, box=(2, 3))
     add('pigeon', m.pigeon, box=(5, 4)); add('papers', m.papers); add('fridge', m.fridge, box=(3, 4)); add('bin', m.bin_, box=(2, 2)); add('rug', m.rug, box=(5, 4)); add('cabinet', m.cabinet, box=(3, 4)); add('tree3', m.tree, 11, 1.15, box=(5, 7)); add('tree4', m.tree, 23, .7, box=(5, 7)); add('bush2', m.bush, 8)
     for i in (1, 2, 3): add(f'house{i}', m.house, i, box=(5, 6))
     add('shop', m.shop, box=(5, 5)); add('school', m.school, box=(7, 6)); add('clinic', m.clinic, box=(6, 5)); add('tower', m.tower, box=(4, 7)); add('fountain', m.fountain, box=(3, 3))
     for w in ('S', 'E', 'N'): add('car_' + w, m.car, w); add('van_' + w, m.car, w, '#4f7d6a', 2.3, box=(4, 4))
     add('train', m.train, box=(5, 4)); add('engine', m.train, True, box=(5, 4))
+    add('parcels', m.parcels); add('abacus', m.abacus, box=(4, 4)); add('bench_chip', m.bench_chip); add('fold_table', m.fold_table); add('arc_table', m.arc_table); add('game_table', m.game_table); add('gpu_rig', m.gpu_rig, box=(4, 4)); add('bugboard', m.bugboard, box=(4, 4))
+    add('cooler', m.cooler); add('notices', m.notices, box=(4, 4)); add('runner', m.runner, box=(5, 3))
     for i in range(8): add(f'arm_{i}', m.arm, i, box=(5, 6))
     for kind, n, ways in pose.SHEET:
         for w in ways:
@@ -58,10 +60,11 @@ def render(out, names):
         t = time.time(); k = m.Kit(root); fn(k, *a, **kw)
         if name in ('tray', 'board'): floor.hide_render = True
         W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] != 'p_' else bh / 2 - .7
-        if name in ('pond', 'maze_table', 'picnic', 'fountain', 'rug'): up = .3
+        if name in ('pond', 'maze_table', 'picnic', 'fountain', 'rug', 'runner'): up = .3
         if name == 'machine': up = .9
         if name.startswith(('tree', 'post', 'lamp', 'house', 'cart', 'crac', 'rack', 'crate', 'clinic', 'shop')): up -= .5
         if name.startswith('arm'): up = -.6
+        if name == 'tree3': up -= .7  # the tallest tree: its shadow needs the room below it, or it is cut off square
         co.location = Euler((th, 0, 0)).to_matrix() @ __import__('mathutils').Vector((0, up, 30))
         S.cycles.samples = 48 if name[:2] == 'p_' else 96; S.render.filepath = os.path.join(out, name + '.png'); bpy.ops.render.render(write_still=True)
         meta[name] = [W / 2, H / 2 + up * PX]

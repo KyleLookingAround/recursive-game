@@ -30,10 +30,12 @@ export function drawTree(c: Ctx, x: number, y: number, r: number, seed: number, 
 }
 
 /** The lamps along the street and the paths (tiles). */
-const LAMPS = [[1.44, -2.7], [6.18, -2.7], [10.92, -2.7], [15.66, -2.7], [GATE_X - 1, -1.5], [11.95, 14.02], [14.11, 17.84], [19.16, 20.21], [-2.49, 14.45], [-2.95, 21.23], [21.2, 29], [21.8, 19.03], [-5, 8.77], [6, 38.6 + DROP], [18.8, 38.6 + DROP]];
+export const LAMPS = [[1.44, -2.7], [6.18, -2.7], [10.92, -2.7], [15.66, -2.7], [GATE_X - 1, -1.5], [11.95, 14.02], [14.11, 17.84], [19.16, 20.21], [-2.49, 14.45], [-2.95, 21.23], [21.2, 29], [21.8, 19.03], [-5, 8.77], [6, 38.6 + DROP], [18.8, 38.6 + DROP]];
 /** Lamps, drawn over the night so they light it: a post by day, a pool of light on the ground from dusk (night 0..1). */
+/** The 3D look stands its own posts, and lights the night itself. */
+export const LAMP3: { draw: ((c: Ctx, x: number, y: number) => void) | null } = { draw: null };
 export function drawLamps(c: Ctx, night: number) {
-  for (const [tx, ty] of LAMPS) { const x = tx * TS, y = ty * TS; if (!inView(x, y, 32)) continue;
+  for (const [tx, ty] of LAMPS) { const x = tx * TS, y = ty * TS; if (!inView(x, y, 32)) continue; if (LAMP3.draw) { LAMP3.draw(c, tx, ty); continue; }
     if (night > .05) for (const [r, a] of [[30, .05], [20, .07], [10, .12]]) { c.fillStyle = alpha('lamp', a * night + .012); c.beginPath(); c.ellipse(x, y + 2, r, r * .7, 0, 0, 7); c.fill(); }
     c.fillStyle = COL.gate; c.fillRect(x - .6, y - 7, 1.2, 9); c.fillStyle = night > .3 ? COL.lamp : COL.metal; c.fillRect(x - 2.2, y - 8.6, 4.4, 2); }
 }

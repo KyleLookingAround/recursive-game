@@ -62,6 +62,12 @@ The new look (branch `look-3d`, `?study&near` in the page) is held to this. It r
 
 **What stands still is drawn once.** Walls, furniture and trees are set into the ground's pictures (`still.ts`). A frame copies those pictures and then draws only what is alive: screens, lights, people, carts; and, clipped to each person, whatever stands in front of them. A new thing that stands still must go into the picture, never into the frame: that is why the look costs less than today's (`docs/PLAYTESTS.md`, "The 3D look").
 
+**A room's composition** (`src/ui/comps.ts`) is its own furniture and the places in it: where its staff sit or stand (few desks; the rest stand at the room's own thing), where people who come to do a job stand, where its robots work, where something carried in is put down. The furniture never changes with the head count: a room shows the staff it has places for, and says how many there are when there are more ("staff ×51", high on the back wall; robots on the screen's title bar). No place is on a table, in a wall or in a doorway. A new room gets a composition, and one thing nobody else has.
+
+**Hallways.** Each has one walking line, the middle of the floor that shows between the rooms above it and the back walls of the rooms below (`walkOf`). People, carts and lines keep to it and go in at doors; `keeps_to_ways` fails the build when one does not. A hallway has light from each door and a row of lamps, and a few things at its north edge between doors (`HALL_PROPS`): a runner at a door, a plant, a water cooler, a notice board. Names hang there too, under each room's front wall; a top-door room's name hangs under its own front wall, outside.
+
+**Night** is one picture: everything times the night's blue, less where there is light (the 3D look's `NIGHT3` in `study.ts`): lit rooms by how lit the game says they are, lamps, desks at work, screens (left out whole), the hallways' lamps, the posts outside, the Machine.
+
 **Small first.** A sprite is judged at the home zoom, 17.4 px a tile, before it is judged close up.
 
 ## Palette by role

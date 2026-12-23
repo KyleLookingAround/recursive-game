@@ -60,7 +60,7 @@ export function markAt(id: string): { x: number; y: number } {
    or shades a room goes through here; its plot stays a rectangle, so taps, doors and paths don't care. */
 export function outline(c: Ctx, id: string, gap = false, ox = 0, oy = 0) {
   const r = LAY[id], L = lookOf(id), k = L.corners || {}, x0 = r.x * TS + ox, y0 = r.y * TS + oy, x1 = x0 + r.w * TS, y1 = y0 + r.h * TS;
-  const mid = (x0 + x1) / 2, top = r.door === 'top';
+  const mid = x0 + (r.dx ?? r.w / 2) * TS, top = r.door === 'top';
   const P: [number, number, number][] = [[x1, y1, k.br || 0], [x1, y0, k.tr || 0], [x0, y0, k.tl || 0], [x0, y1, k.bl || 0]]; // from a south door, anticlockwise
   const seq = top ? [P[2], P[3], P[0], P[1]] : P, y = top ? y0 : y1, d = top ? -DOOR : DOOR, sx = mid + (gap ? d : 0), ex = mid - (gap ? d : 0);
   c.moveTo(sx, y); let px = sx, py = y;
