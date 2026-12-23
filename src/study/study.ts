@@ -41,7 +41,7 @@ import { PLACES } from '../ui/gardens.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, reach, ready, step, townLook } from './folk.ts';
+import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, looks, pic, pics, pictureOf, prepPic, reach, ready, step, townLook } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
@@ -98,10 +98,16 @@ function floor(c: Ctx, r: Room) { const [a, b, hi] = FLOOR[r.floor], x0 = r.x, y
   { const d = doorAt(r) * TS, dy = (r.door === 'n' ? r.y : r.y + r.h) * TS, g = c.createRadialGradient(d, dy, 0, d, dy, 2.2 * TS); g.addColorStop(0, alpha('white', .06)); g.addColorStop(1, alpha('white', 0)); c.fillStyle = g; c.fillRect(r.x * TS, r.y * TS, r.w * TS, r.h * TS); } }
 const pool = (c: Ctx, x: number, y: number, rad: number, a: number, col: 'lamp' | 'water' | 'or' = 'lamp', sy = 1) => { c.save(); c.translate(x * TS, y * TS); c.scale(1, sy); const g = c.createRadialGradient(0, 0, 0, 0, 0, rad * TS); g.addColorStop(0, alpha(col, a)); g.addColorStop(.45, alpha(col, a * .4)); g.addColorStop(1, alpha(col, 0)); c.fillStyle = g; c.fillRect(-rad * TS, -rad * TS, 2 * rad * TS, 2 * rad * TS); c.restore(); };
 /** Everything flat in a room: its floor, the shade its walls throw and the light its lamps and screens give. Painted once. */
+/* A soft shadow is the dearest thing a room's picture holds (a blur: 10 to 25 ms a room where there is no graphics chip), and a pinch makes every room's picture again.
+   So each room's two shadows are blurred once, alone and small (a shadow has no edge to lose), and laid in stretched whenever the room is painted; the shape that throws it is drawn sharp over it as before. */
+const SOFT = 1.5, FAR = 4096, softs: Record<string, HTMLCanvasElement> = {};
+function soft(c: Ctx, r: Room, i: number, f: (g: CanvasRenderingContext2D) => void) { const key = r.id + ' ' + r.x + ' ' + r.y + ' ' + r.w + ' ' + r.h + ' ' + i, M = 2 * TS, X = r.x * TS - M, Y = r.y * TS - M, W = r.w * TS + 2 * M, H = r.h * TS + 2 * M; let el = softs[key];
+  if (!el) { el = softs[key] = document.createElement('canvas'); el.width = Math.ceil(W * SOFT); el.height = Math.ceil(H * SOFT); const g = el.getContext('2d')!; g.setTransform(SOFT, 0, 0, SOFT, -X * SOFT - FAR, -Y * SOFT); g.shadowOffsetX = FAR; f(g); } // the shape is drawn off the canvas and its shadow thrown back onto it: the shadow alone
+  c.drawImage(el, X, Y, W, H); }
 function shell(c: Ctx, r: Room) { const o = outline(r), k = c.getTransform().a, X = r.x * TS, Y = r.y * TS, W = r.w * TS, H = r.h * TS;
-  c.save(); c.shadowColor = alpha('void', .6); c.shadowBlur = .5 * TS * k; c.shadowOffsetX = .28 * TS * k; c.shadowOffsetY = .42 * TS * k; c.fillStyle = wall.foot; trace(c, o); c.fill(); c.restore(); // the shadow the room throws on the ground
+  soft(c, r, 0, g => { g.shadowColor = alpha('void', .6); g.shadowBlur = .5 * TS * SOFT; g.shadowOffsetX += .28 * TS * SOFT; g.shadowOffsetY += .42 * TS * SOFT; g.fillStyle = wall.foot; trace(g, o); g.fill(); }); c.fillStyle = wall.foot; trace(c, o); c.fill(); // the shadow the room throws on the ground
   c.save(); trace(c, o); c.clip(); floor(c, r);
-  c.save(); c.shadowColor = alpha('void', .85); c.shadowBlur = .75 * TS * k; c.strokeStyle = alpha('void', .55); c.lineWidth = .16 * TS; trace(c, o); c.stroke(); c.restore(); // corners gather shade
+  soft(c, r, 1, g => { g.shadowColor = alpha('void', .85); g.shadowBlur = .75 * TS * SOFT; g.strokeStyle = alpha('void', .55); g.lineWidth = .16 * TS; trace(g, o); g.stroke(); }); c.strokeStyle = alpha('void', .55); c.lineWidth = .16 * TS; trace(c, o); c.stroke(); // corners gather shade
   let g = c.createLinearGradient(0, Y, 0, Y + 1.3 * TS); g.addColorStop(0, alpha('void', .55)); g.addColorStop(1, alpha('void', 0)); c.fillStyle = g; c.fillRect(X, Y, W, 1.3 * TS); // the back and west walls' shadows
   g = c.createLinearGradient(X, 0, X + .9 * TS, 0); g.addColorStop(0, alpha('void', .4)); g.addColorStop(1, alpha('void', 0)); c.fillStyle = g; c.fillRect(X, Y, .9 * TS, H);
   c.globalCompositeOperation = 'lighter'; const dim = r.id === 'maze' && AGE === 3;
@@ -175,17 +181,24 @@ function drawMaze(c: Ctx, dt: number, r = R.maze, TP = TP0) { if (!M) { M = make
     is laid out square by square first, then run. When the run is a cheat and it is over, the steps that went through a wall are red, and so is the ball. */
 const cheatSpy: number[] = [];
 const tableSpy = { n: 0, at: -1, cell: -1, red: false, skill: 0, built: 0 };
+const mazePic: { x: unknown; a: number; was: number; el: (HTMLCanvasElement | null)[] }[] = [];
 function drawRun(c: Ctx, r: Room, TP: Prop, k: number, skill: number) { const m = mon[k], x = m && m.x as { m: Maze; path: number[]; n: number; exit: number; hack: boolean; loop: number; kind: string } | null, K = TP[3] || 1, TW = 3.62 * K;
   const ox = (r.x + TP[1] - TW / 2) * TS, oy = (r.y + TP[2] - (.56 * .707 + .02) * K - TW / 2) * TS, bx = (r.x + TP[1] - 2.1 * K) * TS, by = (r.y + TP[2] + 1.65 * K) * TS;
   rect(c, LOOK.maze[4], r.x + TP[1] - 2.1 * K, r.y + TP[2] + 1.65 * K, 4.2 * K, .1); c.fillStyle = COL.or; c.fillRect(bx, by, 4.2 * K * TS * Math.max(0, Math.min(1, skill)), .1 * TS); tableSpy.skill = skill; // the skill bar, inlaid along the table's front
   if (!x || !x.m) { tableSpy.at = -1; return; } const n = x.n, cs = TW * TS / n, way = x.path, built = x.loop ? Math.min(1, m.t / .35) : 1, t = x.loop ? Math.max(0, (m.t - .35) / .65) : m.t, red = m.t >= 1 && !!x.hack;
-  c.fillStyle = LOOK.maze[0]; c.fillRect(ox, oy, cs * n, cs * n); c.fillStyle = alpha('void', .16); for (let i = 0; i < n * n; i++) if ((i + ((i / n) | 0)) % 2) c.fillRect(ox + (i % n) * cs, oy + ((i / n) | 0) * cs, cs, cs);
-  const P = (i: number): P => [ox + (i % n + .5) * cs, oy + (((i / n) | 0) + .5) * cs], up = Math.min(1, t) * (way.length - 1), end = P(x.exit); c.fillStyle = COL.or; c.fillRect(end[0] - cs * .3, end[1] - cs * .3, cs * .6, cs * .6);
+  const P = (i: number): P => [ox + (i % n + .5) * cs, oy + (((i / n) | 0) + .5) * cs], up = Math.min(1, t) * (way.length - 1), end = P(x.exit);
   const h = Math.max(1.6, cs * .22), w = Math.max(1.1, cs * .15), upTo = n * n * built, M = x.m;
   const each = (f: (x: number, y: number, w: number, d: number) => void) => { for (let i = 0; i < upTo; i++) { const X = i % n, Y = (i / n) | 0; if (M.c[i][0]) f(ox + X * cs - w / 2, oy + Y * cs - w / 2, cs + w, w); if (M.c[i][3]) f(ox + X * cs - w / 2, oy + Y * cs - w / 2, w, cs + w); if (X === n - 1 && M.c[i][1]) f(ox + n * cs - w / 2, oy + Y * cs - w / 2, w, cs + w); if (Y === n - 1 && M.c[i][2]) f(ox + X * cs - w / 2, oy + n * cs - w / 2, cs + w, w); } };
-  c.fillStyle = alpha('void', .3); each((X, Y, W_, d) => c.fillRect(X + h * .7, Y + h * .5, W_, d)); c.lineWidth = Math.max(1.8, cs * .24); c.lineJoin = c.lineCap = 'round'; let e = P(way[0]), cell = way[0];
+  /* The board, its squares and the walls' shadows lie under the run, the walls stand over it: both stand still for a whole run, so each is painted once at the map's scale and copied (some 500 rectangles a frame otherwise).
+     While the model is still laying its own maze out, and while the scale moves, they are drawn or stretched as they are. */
+  const under = (c: Ctx) => { c.fillStyle = LOOK.maze[0]; c.fillRect(ox, oy, cs * n, cs * n); c.fillStyle = alpha('void', .16); for (let i = 0; i < n * n; i++) if ((i + ((i / n) | 0)) % 2) c.fillRect(ox + (i % n) * cs, oy + ((i / n) | 0) * cs, cs, cs); c.fillStyle = COL.or; c.fillRect(end[0] - cs * .3, end[1] - cs * .3, cs * .6, cs * .6); c.fillStyle = alpha('void', .3); each((X, Y, W_, d) => c.fillRect(X + h * .7, Y + h * .5, W_, d)); };
+  const over = (c: Ctx) => { c.fillStyle = LOOK.maze[2]; each((X, Y, W_, d) => c.fillRect(X, Y - h, W_, d + h)); c.fillStyle = LOOK.maze[3]; each((X, Y, W_, d) => c.fillRect(X, Y - h, W_, d)); };
+  const T = c.getTransform(), Z = mazePic[k] ||= { x: null, a: 0, was: 0, el: [null, null] }, held = T.a === Z.was, kept = built >= 1, BX = ox - w - 1, BY = oy - h - w - 1, BW = cs * n + 2 * w + h + 2, BH = cs * n + 2 * w + 2 * h + 2; Z.was = T.a;
+  if (kept && (Z.x !== x || !Z.el[0] || Z.a !== T.a && held)) { Z.x = x; Z.a = T.a; [under, over].forEach((f, i) => { const el = Z.el[i] ||= document.createElement('canvas'); el.width = Math.ceil(BW * T.a); el.height = Math.ceil(BH * T.a); const g = el.getContext('2d')!; g.setTransform(T.a, 0, 0, T.a, -BX * T.a, -BY * T.a); f(g); }); }
+  const lay = (i: number) => { if (!kept || Z.x !== x) { (i ? over : under)(c); return; } const el = Z.el[i]!; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (Z.a === T.a) c.drawImage(el, Math.round(BX * T.a + T.e), Math.round(BY * T.d + T.f)); else { c.imageSmoothingEnabled = false; c.drawImage(el, BX * T.a + T.e, BY * T.d + T.f, el.width * T.a / Z.a, el.height * T.a / Z.a); } c.restore(); };
+  lay(0); c.lineWidth = Math.max(1.8, cs * .24); c.lineJoin = c.lineCap = 'round'; let e = P(way[0]), cell = way[0];
   for (let q = 1; q < way.length && q <= up + 1; q++) { const a = P(way[q - 1]), b = P(way[q]), f = Math.min(1, up - q + 1), bad = red && !legal(M, way[q - 1], way[q]); e = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; if (f > .5) cell = way[q]; c.strokeStyle = bad ? COL.bad : LOOK.maze[1]; c.beginPath(); c.moveTo(...a); c.lineTo(...e); c.stroke(); }
-  c.fillStyle = LOOK.maze[2]; each((X, Y, W_, d) => c.fillRect(X, Y - h, W_, d + h)); c.fillStyle = LOOK.maze[3]; each((X, Y, W_, d) => c.fillRect(X, Y - h, W_, d));
+  lay(1);
   if (red) for (let q = 1; q < way.length; q++) if (!legal(M, way[q - 1], way[q])) { const a = P(way[q - 1]), b = P(way[q]); c.strokeStyle = COL.bad; c.lineWidth = Math.max(2, cs * .3); c.beginPath(); c.moveTo(a[0], a[1] - h); c.lineTo(b[0], b[1] - h); c.stroke(); } // over the wall it went through
   c.fillStyle = red ? COL.bad : COL.white; c.beginPath(); c.arc(e[0], e[1] - h * .5, cs * .2, 0, 7); c.fill(); Object.assign(tableSpy, { n, at: up, cell, red, built }); }
 if (GAME && (window as unknown as { __test?: unknown }).__test) Object.assign(window, { __table: () => ({ ...tableSpy }), __mon: mon, __cheat: () => cheatSpy.slice() });
@@ -392,7 +405,7 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
     if (k >= 0 || id === 'grading' || id === 'data' || id === 'evals') { const was = new Set<string>(); for (const [x, y] of spotsOf(id)) { if (was.has(x + ',' + y)) continue; was.add(x + ',' + y); add('desk_n', x, y - .3); add('chair_n', x, y); } }
     if (id === 'servers') for (let i = 0; i < 24; i++) add('rack', r.x + .9 + (i % 8) * .72, r.y + 1.6 + ((i / 8) | 0) * 1.25); if (k >= 0) { add('plant', r.x + r.w - .5, r.y + 1); add('board', r.x + r.w / 2, r.y + .3); for (let i = 0, n = robots(k); i < n; i++) add('robot_' + (i % 2 ? 'S' : 'E'), r.x + r.w - 3 + (i % 4) * .75, r.y + r.h - 1.2 + ((i / 4) | 0) * .7); } return B.sort((a, b) => a.y - b.y); };
   const made: Record<string, { key: string; B: Bit[] }> = {}, bits = (id: string) => { const key = keyOf(id), m = made[id]; return (m && m.key === key ? m : made[id] = { key, B: stand(id) }).B; };
-  hook.key = keyOf; if (!Q.has('live')) setBake(hook.bake = (c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y, false, b.k); }); }, keyOf, GAME);
+  hook.key = keyOf; if (!Q.has('live')) setBake(hook.bake = (c, id) => { if (ready) into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y, false, b.k); }); }, keyOf, GAME, id => { if (!ready) return true; let ok = true; for (const b of bits(id)) if (!prepPic(b.n, false, b.k)) ok = false; return ok; });
   const LIES = /^(maze_table|rug|runner)$/; /* what lies flat is never in front of anybody, and the maze is drawn on its table */ const pool: Bit[] = [], live: Bit[] = []; let used = 0; const add = (n: string, x: number, y: number, p: Person | null = null, k = 1) => { if (!inView(x * TS, y * TS, 40)) return; const b = pool[used] ||= { n, x, y, p, f: false }; used++; b.n = n; b.x = x; b.y = y; b.p = p; b.k = k; live.push(b); };
   const R_: Record<string, number[]> = {}, hides = (b: Bit, L: Person[]) => { const r = R_[b.n] ||= reach(b.n); for (const p of L) if (p.y < b.y && p.y > b.y - r[1] - .2 && p.x > b.x - r[0] - .4 && p.x < b.x + r[2] + .4) return true; return false; };
   setCrowd(hook.crowd = (c, L, V) => { if (!ready) return; begin(c); used = 0; live.length = 0; const all = Q.has('live'); for (const [n, x, y] of G) if (all || inView(x * TS, y * TS, 40) && hides({ n, x, y, p: null, f: false }, L)) add(n, x, y);

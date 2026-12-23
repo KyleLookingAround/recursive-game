@@ -28,7 +28,7 @@ import { cause, held, stepSupply } from './supply.ts';
 import { GROUNDS, PLACES, POND3, drawGrounds, groundKey } from './gardens.ts';
 import { nameIn, nameUp } from './theme.ts';
 import { boxOf, drawBuilding, drawSite, duskIn, HALL3 } from './shell.ts';
-import { backCount, drawPicture, drawStill, setStillView } from './still.ts';
+import { backCount, drawPicture, drawStill, prepStill, setStillView } from './still.ts';
 import { forgetRacks, startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
@@ -401,7 +401,7 @@ const feeds: Record<string, [number, number][]>={};function feed(from: string,by
 const zoomEl=document.querySelector('.zoom') as HTMLElement;let zoomLift=-1;
 function measureView(){const a=$('lab').getBoundingClientRect(),b=lc.getBoundingClientRect();view.x=a.left-b.left;view.y=a.top-b.top;view.w=a.width;view.h=a.height;}
 new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',measureView);
-let bakeOf: ((c: Ctx,id: string)=>void)|null=null,bakeKey: ((id: string)=>string)|null=null,bakeAll=false;export function setBake(f: typeof bakeOf,key: typeof bakeKey=null,all=false){bakeOf=f;bakeKey=f&&key;bakeAll=!!f&&all;} // all: the 3D look, whose furniture replaces today's fittings // look study: a room's standing furniture, in its building's picture
+let bakeOf: ((c: Ctx,id: string)=>void)|null=null,bakeKey: ((id: string)=>string)|null=null,bakeAll=false,bakePrep: ((id: string)=>boolean)|null=null;export function setBake(f: typeof bakeOf,key: typeof bakeKey=null,all=false,prep: typeof bakePrep=null){bakeOf=f;bakeKey=f&&key;bakeAll=!!f&&all;bakePrep=f&&prep;} // prep: makes a room's pictures ready at the map's scale, a few a frame, and says whether they are // all: the 3D look, whose furniture replaces today's fittings // look study: a room's standing furniture, in its building's picture
 let crowdOf: ((c: Ctx,L: Person[],V: Visible[])=>void)|null=null;export function setCrowd(f: typeof crowdOf){crowdOf=f;} // look study: people and furniture from the atlas, in the real map
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
@@ -463,7 +463,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   {const soon=(v: Visible)=>siteWait(v.id)>0,ready=(v: Visible)=>v.site&&!soon(v)&&s.c.gte(siteCost(v.id));
     for(const b of BUILDINGS){const L=VA.filter(v=>b.rooms.includes(v.id));if(!L.length)continue;const box=boxOf(b,isUp);if(L.some(v=>!v.site))for(const[x,y,w,h]of partsOf(b,isUp))roofs.push({x:x*TS,y:y*TS,w:w*TS,h:h*TS});
       drawPicture(c,b.id,box,CW+'x'+CH+' '+dusk+L.map(v=>v.id+(v.site?ready(v)?'+':soon(v)?'.':'-':':'+fitKey(v.id)+(bakeKey?bakeKey(v.id):''))).join(),false,c=>{drawBuilding(c,b,isUp);duskIn(c,b,isUp,dusk/40);
-        for(const v of L)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);if(!bakeAll)drawFittings(c,v.id);bakeOf?.(c,v.id);}if(b.hall&&HALL3.draw)HALL3.draw(c,b,isUp);});}setRoofs(roofs);}
+        for(const v of L)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);if(!bakeAll)drawFittings(c,v.id);bakeOf?.(c,v.id);}if(b.hall&&HALL3.draw)HALL3.draw(c,b,isUp);},bakePrep?()=>{let ok=true;const mx=zx+W/2/zs,my=zy+H/2/zs,far=(v: Visible)=>{const r=LAY[v.id];return Math.hypot((r.x+r.w/2)*TS-mx,(r.y+r.h/2)*TS-my);}; // nearest the middle of the screen first
+          for(const v of L.filter(v=>!v.site).sort((a,b)=>far(a)-far(b))){if(!prepStill(v.id))ok=false;if(!bakePrep!(v.id))ok=false;}return ok;}:null);}setRoofs(roofs);}
   // utility lines: power and water to the server room
   if(s.rooms.servers){const line=(from: string,dx: number)=>{c.beginPath();feed(from,dx).forEach(([x,y],i)=>i?c.lineTo(x*TS,y*TS):c.moveTo(x*TS,y*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // along the paths and the hallways, each in a lane of its own at the edge
     if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}

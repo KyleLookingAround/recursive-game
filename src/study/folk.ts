@@ -3,6 +3,7 @@ import { LOOK } from '../ui/colours.ts';
 // distance walked, so a planted foot stays put, and speed eases in and out at each end of a walk.
 import type { Ctx } from '../ui/canvas.ts';
 import { TS } from '../ui/layout.ts';
+import { tick } from '../ui/still.ts';
 
 export type P = [number, number];
 /** go: walk there through these points; do: a pose, facing `way` (radians, 0 = east, clockwise), for some seconds. */
@@ -51,11 +52,13 @@ const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; ret
    sheet held 640 MB and made it paint several times a frame. While the scale moves the old pictures are stretched; once
    it rests they are made again, a few a frame. */
 interface Slot { el: HTMLCanvasElement; q: number; ax: number; ay: number; used: number }
-const MOST = 1600, A_FRAME = 12; let tmp: HTMLCanvasElement | null = null, tg: CanvasRenderingContext2D | null = null;
+let seen = -1; const MOST = 1600, A_FRAME = 12; let tmp: HTMLCanvasElement | null = null, tg: CanvasRenderingContext2D | null = null;
 let run = false, want = 0, rest = 0, spare = 0, frame = 0, bytes = 0; const slots = new Map<string, Slot>(), T = { a: 1, e: 0, f: 0 };
 export const cacheMB = () => bytes / 1e6;
 /** Once a frame, before any picture: the transform the map is drawn with. */
-export function begin(c: Ctx) { if (run) return; const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; } rest = Math.abs(m.a - want) < 1e-6 ? rest + 1 : 0; want = m.a; spare = A_FRAME; frame++;
+export function begin(c: Ctx) { if (run) return; const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; }
+  if (tick.n === seen && Math.abs(m.a - want) < 1e-6) return; /* each room and the crowd call this: counted once a frame. Counted at every call, a scale that moved every frame had "rested" six calls later, and every picture was made anew each frame of a zoom */
+  seen = tick.n; rest = Math.abs(m.a - want) < 1e-6 ? rest + 1 : 0; want = m.a; spare = A_FRAME; frame++;
   if (slots.size > MOST) for (const [k, v] of slots) if (v.used < frame - 600) { bytes -= v.el.width * v.el.height * 4; slots.delete(k); } }
 /** A person's picture in their own colours, at the atlas's size: made once for each look, so a new scale only copies it. */
 const dyed = new Map<string, HTMLCanvasElement>();
@@ -78,8 +81,12 @@ export function done(c: Ctx) { run = false; c.setTransform(T.a, 0, 0, T.a, T.e, 
 export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest : ''); let r = slots.get(key);
   if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, flip, k, look, r); r.used = frame;
   if (!run) c.setTransform(1, 0, 0, 1, 0, 0); const X = x * TS * T.a + T.e, Y = y * TS * T.a + T.f; if (r.q === want) c.drawImage(r.el, Math.round(X - r.ax), Math.round(Y - r.ay)); else { const z = want / r.q; c.imageSmoothingEnabled = false; c.drawImage(r.el, X - r.ax * z, Y - r.ay * z, r.el.width * z, r.el.height * z); c.imageSmoothingEnabled = true; } if (!run) c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
+/** Has a picture ready at the map's scale, making it if this frame can still afford one: whether it is ready. */
+export function prepPic(name: string, flip = false, k = 1): boolean { const q = A.at[name]; if (!q) return true; const key = name + (flip ? '<' : '>') + k, r = slots.get(key); if (r && r.q === want) return true; if (spare-- > 0) { make(key, q, flip, k, null, r); return true; } return false; }
 /** Draws into another canvas (a building's standing picture) at the map's scale: what `f` sets down lands on the same pixels as on the map. */
-export function into(c: Ctx, f: () => void) { const m = c.getTransform(), k = { ...T }, b = spare; if (!tmp || Math.abs(m.a - want) > 1e-6) begin(c); T.a = m.a; T.e = m.e; T.f = m.f; spare = 1e9; rest = Math.max(rest, 6); f(); spare = b; Object.assign(T, k); }
+export function into(c: Ctx, f: () => void) { const m = c.getTransform(), k = { ...T }, b = spare; if (!tmp || Math.abs(m.a - want) > 1e-6) begin(c); T.a = m.a; T.e = m.e; T.f = m.f;
+  if (!c.canvas.isConnected) { spare = 1e9; rest = Math.max(rest, 6); } /* a standing picture takes every picture at its own scale. Drawn straight onto the map while its scale moves (a pinch that leaves no standing picture to stretch), the pictures there are are stretched: making each anew every frame cost more than the frame */
+  f(); spare = b; Object.assign(T, k); }
 /** How far a picture reaches from its foot (tiles): left, up, right, down. */
 export function reach(name: string): number[] { const q = A.at[name] || [0, 0, 0, 0], u = 1 / A.px; return [q[0] * u, q[1] * u, (q[2] - q[0]) * u, (q[3] - q[1]) * u]; }
 const COLS = LOOK.folk.job, SK = LOOK.folk.skin, HR = LOOK.folk.hair, TR = LOOK.folk.rest;

@@ -22,8 +22,10 @@ const stills = new Map<string, Still>();
 let want = 2, spare = 1, rest = 0, ox = 0, oy = 0;
 /** Frames the scale must hold before the layers are remade. */
 const REST = 6;
+/** Counts the frames drawn, for whatever must do a thing once a frame. */
+export const tick = { n: 0 };
 /** Once a frame, before the rooms: the scale the map is drawn at (canvas px per world px) and where world (0, 0) falls on the canvas. */
-export function setStillView(s: number, x: number, y: number) { rest = Math.abs(s - want) < 1e-6 ? rest + 1 : 0; want = s; ox = x; oy = y; spare = 1;
+export function setStillView(s: number, x: number, y: number) { tick.n++; rest = Math.abs(s - want) < 1e-6 ? rest + 1 : 0; want = s; ox = x; oy = y; spare = 1;
   still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy; }
 
 /** Whether anything within r of the world point (x, y) shows on the canvas (world px). */
@@ -41,10 +43,13 @@ export function drawStill(c: Ctx, id: string) {
   c.restore();
 }
 
+/** Makes room `id`'s layer at the map's scale if it is not, one a frame: whether it is ready. */
+export function prepStill(id: string): boolean { const t = stills.get(id); if (t?.q === want) return true; if (spare-- > 0) { const n = make(id, want, t?.el); stills.set(id, n); n.el.getContext('2d')!.getImageData(0, 0, 1, 1); return true; } return false; } // read back, so that it is painted in this frame: a browser paints a canvas when it is first used, and a building's rooms would all be painted in the frame its picture is made
+
 /* Pictures: the ground, and each building with everything in it that only buying changes. When one is small enough it is
    whole, so a pan only sets it down elsewhere and a zoom stretches it, unsmoothed (smoothing cost a quarter of a frame),
    until the scale rests a tenth of a second; one too big for that is the part on the screen, for a camera at rest. */
-interface Pic { el: HTMLCanvasElement | null; key: string; s: number; x: number; y: number; ready: boolean } // x, y: its corner from world (0, 0), in px at scale s; ready: every room in it had a layer at the map's own scale when last drawn
+interface Pic { el: HTMLCanvasElement | null; key: string; s: number; x: number; y: number; ready: boolean; all?: boolean; w?: { el: HTMLCanvasElement; key: string; s: number; x: number; y: number } | null } // all: it is the whole thing; w: the last whole picture, kept while the map is too far in for one: a pinch back out stretches it rather than drawing everything afresh each frame // x, y: its corner from world (0, 0), in px at scale s; ready: every room in it had a layer at the map's own scale when last drawn
 const pics: Record<string, Pic> = {};
 let still = 0, px = 0, py = 0, whole = false, settled = false;
 /** The largest whole picture, in canvas px (24 MB). */
@@ -55,23 +60,29 @@ export function forgetStills() { stills.clear(); for (const k in pics) delete pi
 export const backCount = { copied: 0, drawn: 0, made: 0 };
 /** Draws one thing's still parts with `draw`, from its cached picture whenever it can. `box`: where it is, in world px;
    `key`: everything besides the camera that changes what `draw` draws; `solid`: it fills its box (no blending). */
-export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: number; h: number }, key: string, solid: boolean, draw: (c: Ctx) => void) {
+export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: number; h: number }, key: string, solid: boolean, draw: (c: Ctx) => void, prep: (() => boolean) | null = null) {
   const p = pics[id] ||= { el: null, key: '', s: 0, x: 0, y: 0, ready: false }; whole = box.w * box.h * want * want <= MAX_PIC;
   const bx0 = box.x * want + ox, by0 = box.y * want + oy, bx1 = bx0 + box.w * want, by1 = by0 + box.h * want; // it on the canvas
   const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) { // out of view: its picture is made ahead, one now and then while the camera rests, so a drag or a pinch that brings it in has it ready
-    if (whole && rest > 30 && still > 30 && (p.key !== key || p.s !== want) && ++idle > 12) { idle = 0; settled = true; make1(c, p, bx0, by0, bx1, by1, key, solid, draw, false); } return; }
+    if (whole && rest > 30 && still > 30 && (p.key !== key || p.s !== want) && ++idle > 12) { idle = 0; settled = true; make1(c, p, bx0, by0, bx1, by1, key, solid, draw, false, true); } return; }
+  let prepped = false;
   if (p.el && p.key === key) {
     const k = want / p.s, x = p.x * k + ox, y = p.y * k + oy, w = p.el.width * k, h = p.el.height * k, same = Math.abs(k - 1) < 1e-6;
     const near = still < 2 || Math.abs(x - Math.round(x)) < .1 && Math.abs(y - Math.round(y)) < .1; // at rest it must sit where it was drawn, not half a pixel off
-    if (x <= vx0 + 1 && y <= vy0 + 1 && x + w >= vx1 - 1 && y + h >= vy1 - 1 && (same ? near : rest < REST)) {
+    const covers = x <= vx0 + 1 && y <= vy0 + 1 && x + w >= vx1 - 1 && y + h >= vy1 - 1;
+    // `prep` (the 3D look): once the scale rests, the old picture goes on being stretched while what the new one needs is made a little a frame; drawn afresh all at once, a pinch's last frame carried a building's every picture
+    if (covers && !same && rest >= REST && prep) prepped = prep();
+    if (covers && (same ? near : rest < REST || !!prep && !prepped)) {
       backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (same) c.drawImage(p.el, Math.round(x), Math.round(y)); else { c.imageSmoothingEnabled = false; c.drawImage(p.el, x, y, w, h); } c.restore(); return; }
   }
-  if (rest < REST || !p.ready || (!whole && still < 2)) { backCount.drawn++; settled = true; draw(c); p.ready = settled; return; }
-  if (whole) make1(c, p, bx0, by0, bx1, by1, key, solid, draw, true); else make1(c, p, vx0, vy0, vx1, vy1, key, solid, draw, true);
+  if (rest < REST && p.w && p.w.key === key) { const f = p.w, k = want / f.s; backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(f.el, f.x * k + ox, f.y * k + oy, f.el.width * k, f.el.height * k); c.restore(); return; }
+  if (rest < REST || !(p.ready || prepped) || (!whole && still < 2)) { backCount.drawn++; settled = true; draw(c); p.ready = settled; return; }
+  if (whole) make1(c, p, bx0, by0, bx1, by1, key, solid, draw, true, true); else make1(c, p, vx0, vy0, vx1, vy1, key, solid, draw, true, false);
 }
 let idle = 0;
 /** Makes a picture of what lies in (ax, ay, bx, by) on the canvas, and sets it down if `show`. */
-function make1(c: Ctx, p: Pic, ax: number, ay: number, bx: number, by: number, key: string, solid: boolean, draw: (c: Ctx) => void, show: boolean) {
+function make1(c: Ctx, p: Pic, ax: number, ay: number, bx: number, by: number, key: string, solid: boolean, draw: (c: Ctx) => void, show: boolean, all: boolean) {
+  if (all) p.w = null; else if (p.all && p.el && p.key === key) { p.w = { el: p.el, key: p.key, s: p.s, x: p.x, y: p.y }; p.el = null; } p.all = all;
   const x0 = Math.floor(ax), y0 = Math.floor(ay), el = p.el || document.createElement('canvas'); el.width = Math.ceil(bx) - x0; el.height = Math.ceil(by) - y0; const g = el.getContext('2d', { alpha: !solid })!;
   const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through another window
   backCount.made++; p.el = el; p.key = key; p.s = want; p.x = x0 - ox; p.y = y0 - oy; p.ready = true; if (show) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore(); }
