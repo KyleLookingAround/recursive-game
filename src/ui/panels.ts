@@ -316,7 +316,7 @@ export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<ty
   if(!x.res)return {long:'hire a researcher'+p(BUY.res.cost(s,x)),short:'hire',at:'s0',btn:'u_res@0'};
   if(s.rv.graders&&!s.graders)return {long:'hire a grader'+p(BUY.graders.cost(s,none)),short:'a grader',at:'grading',btn:'u_graders'};
   if(!s.rooms.servers){const need=15; // ROOMS.servers.need: Mazes at 15, then its plot's turn to open
-    return siteOpen(s,'servers')?{long:'build the server room'+p(siteCost('servers')),short:'server room',at:'servers',btn:'siteBtn'}:x.T.lt(need)?{...hire('Mazes must reach '+need+': now '+fmt(x.T)),need}:(w=>({long:'server room\'s plot opens '+(w>1?'in about '+clock(w):'in a moment'),short:'server room',at:'s0'}))(logic.REVEAL_GAP-(s.t-(typeof s.rv.last==='number'?s.rv.last:-1e9)));}
+    return siteOpen(s,'servers')?{long:'build the server room'+p(siteCost('servers')),short:'server room',at:'servers',btn:'siteBtn'}:x.T.lt(need)?{...hire('Mazes must reach '+need+': now '+fmt(x.T)),need}:(w=>({...hire(''),...(hire('').btn?{}:{long:'server room\'s plot opens '+(w>1?'in about '+clock(w):'in a moment'),short:'server room',at:'s0'})}))(logic.REVEAL_GAP-(s.t-(typeof s.rv.last==='number'?s.rv.last:-1e9)));}
   if(!s.racks)return {long:'install a server rack'+p(BUY.racks.cost(s,none)),short:'a rack',at:'servers',btn:'u_racks'};
   const need=AUTO[0].T;if(x.T.lt(need))return {...hire('Mazes must reach '+fmt(need)+': now '+fmt(x.T)),need};
   return autoOpen(s,x)?{long:'automate Mazes\' work'+p(autoCost(x)),short:'automate',at:'s0',btn:'aBtn'}:{long:'spare compute for Mazes: a rack or an engineer',short:'compute',at:'servers'};}
