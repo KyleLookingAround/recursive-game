@@ -606,3 +606,118 @@ def desk_new(k):
     """A desk bought and not yet sat at: still wrapped, its screen dark, a box on it. (A desk somebody has left for good is desk_off: bare.)"""
     desk(k); k.box(.1, .16, .56, .24, .16, .02, DARK, .01); k.box(.1, .16, .56, .05, .04, .16, DARK, .01); k.box(.1, .16, .66, .62, .05, .4, '#c9ccd2', .02); k.box(.1, .13, .69, .56, .012, .34, '#dfe1e6', 0)
     k.box(-.35, -.05, .56, .5, .4, .3, '#b98a55', .015, .15); k.box(-.35, -.05, .86, .1, .41, .012, '#d9c9a8', 0, .15)
+
+# ---- the training block's rooms that fill (docs/ART.md): what each room's work leaves, and the robots' own version of its centre ----
+def tower_made(k, n=3, seed=1):
+    """Block towers: a tower somebody finished and nobody took down, widest at the foot."""
+    r = random.Random(seed)
+    for i in range(n): w = .7 - i * (.42 / max(1, n - 1)); k.box(r.uniform(-.02, .02), 0, i * .2, w, .34, .195, ['#d98a4e', '#c9743a', '#e2a36e', '#b9643a'][(i + seed) % 4], .02, r.uniform(-.05, .05))
+def tower_row(k, seed=2):
+    """Years of towers along a wall: three of different heights, shoulder to shoulder."""
+    r = random.Random(seed)
+    for j, (x, n) in enumerate(((-.62, 4), (0, 6), (.62, 3))):
+        for i in range(n): w = .5 - i * .05; k.box(x + r.uniform(-.015, .015), r.uniform(-.02, .02), i * .2, w, .32, .195, ['#d98a4e', '#c9743a', '#e2a36e', '#b9643a'][(i + j) % 4], .02, r.uniform(-.06, .06))
+def tower_own(k):
+    """Block towers once the robots stack their own: four thin masts on a cut-cornered plinth, and between them a tower of pale blocks no hand could balance, each on a point of the one below."""
+    k.box(0, 0, 0, 1.9, 1.3, .12, PALE, .04); k.box(0, 0, 0, 1.5, 1.6, .11, PALE, .04); k.box(0, -.72, .11, 1.2, .06, .05, mat(MADE, .4, 2), .01); k.box(0, 0, .12, 1.1, .9, .02, '#8f96a6', .005)
+    for x in (-.8, .8):
+        for y in (-.5, .5): k.cyl(x, y, .12, .035, 2.05, PALE)
+    for z in (.9, 1.6, 2.12): [k.rod((-.8, y, z), (.8, y, z), .016, '#8f96a6') for y in (-.5, .5)]; [k.rod((x, -.5, z), (x, .5, z), .016, '#8f96a6') for x in (-.8, .8)]
+    for i in range(6): k.box(0, 0, .14 + i * .31, .56, .56, .29, '#c9743a' if i == 5 else '#d98a4e' if i == 2 else '#8f96a6' if i % 2 else PALE, .025, i * .785);  # two of the room's own brick-orange blocks among theirs, one on top
+    k.box(0, 0, .14 + i * .31 + .29, .36, .36, .02, mat(MADE, .4, 2), 0, i * .785)
+def chip_tray(k, seed=1):
+    """Circuits: finished boards stood on edge in a tray."""
+    r = random.Random(seed); k.box(0, 0, 0, .9, .5, .1, '#5b626c', .02)
+    for i in range(7): k.box(-.36 + i * .12, 0, .1, .025, .42, r.uniform(.3, .42), '#2f6b4f', .004); k.box(-.36 + i * .12, -.215, .2, .03, .01, .08, mat('#f2b45e', .5, .8), 0)
+def chip_stack(k, n=5, seed=3):
+    """Years of boards: trays piled as high as a desk, the top one full."""
+    r = random.Random(seed)
+    for i in range(n): k.box(r.uniform(-.03, .03), r.uniform(-.02, .02), i * .14, .92, .6, .12, '#5b626c' if i % 2 else '#6d7580', .015, r.uniform(-.08, .08)); k.box(0, -.3, i * .14 + .03, .5, .012, .05, '#2f6b4f', 0, 0)
+    z = n * .14
+    for i in range(7): k.box(-.36 + i * .12, 0, z, .025, .5, r.uniform(.22, .36), '#2f6b4f', .004)
+def chip_own(k):
+    """Circuits once the robots lay their own: no bench. A pale column holds one wafer under a ring, lit from below, far finer than a board."""
+    k.cyl(0, 0, 0, .78, .14, PALE); k.cyl(0, 0, .14, .62, .06, mat(MADE, .4, 2)); k.cyl(0, 0, .2, .5, .5, PALE); k.cyl(0, 0, .7, .58, .05, '#c3c7d3')
+    k.cyl(0, 0, .75, .44, .02, mat('#23262c', .25)); k.cyl(0, 0, .77, .4, .006, mat('#2f8a5f', .3, .35)); [k.box(x, y, .777, w, d, .003, mat('#f2b45e', .5, .9), 0) for x, y, w, d in ((0, .12, .5, .02), (-.12, -.05, .02, .3), (.14, -.02, .02, .36), (0, -.2, .4, .02))]  # a green wafer with gold lines, as on the room's boards
+    for a in range(3): x, y = math.cos(a * 2.094 + .5) * .66, math.sin(a * 2.094 + .5) * .66; k.cyl(x, y, .14, .04, 1.3, PALE); k.rod((x, y, 1.44), (x * .55, y * .55, 1.44), .03, PALE)
+    k.cyl(0, 0, 1.4, .3, .07, PALE); k.cyl(0, 0, 1.36, .22, .04, mat(MADE, .4, 2))
+def fold_made(k, seed=1):
+    """Protein folding: a chain that was folded right, kept on a stand."""
+    r = random.Random(seed); k.cyl(0, 0, 0, .2, .04, DARK); k.cyl(0, 0, .04, .014, .34, STEEL); P = [(0, 0, .4)]
+    for i in range(9): x, y, z = P[-1]; P.append((max(-.26, min(.26, x + r.uniform(-.16, .16))), max(-.18, min(.18, y + r.uniform(-.12, .12))), z + r.uniform(.02, .1)))
+    for a, b in zip(P, P[1:]): k.rod(a, b, .018, '#dfe2e6')
+    for i, q in enumerate(P): k.ball(*q, .07, ('#7fa7c9', '#c9743a', '#dfe2e6')[(i + seed) % 3])
+def fold_case(k, seed=4):
+    """Years of folds: a low open shelf of them, two rows, each on its own stand."""
+    r = random.Random(seed); k.box(0, .12, 0, 1.4, .3, .5, W2, .02); k.box(0, -.14, 0, 1.4, .3, .22, W2, .02)
+    for j, (y, z, n) in enumerate(((.12, .5, 4), (-.14, .22, 5))):
+        for i in range(n):
+            x = -.55 + i * 1.1 / (n - 1); k.cyl(x, y, z, .012, .14, STEEL)
+            for m in range(4): k.ball(x + r.uniform(-.07, .07), y + r.uniform(-.04, .04), z + .14 + m * .065, .052, ('#7fa7c9', '#c9743a', '#dfe2e6')[(i + m + j) % 3])
+def fold_own(k):
+    """Protein folding once the robots fold their own: the tables go. A pale ring on the floor, and over it a chain as tall as the room's people, lit bead by bead."""
+    k.cyl(0, 0, 0, .95, .1, PALE); k.cyl(0, 0, .1, .8, .04, mat(MADE, .4, 1.8)); k.cyl(0, 0, .14, .66, .05, '#c3c7d3'); P = []
+    for i in range(26): a = i * .82; rr = .42 * math.sin(.35 + i * .12) + .12; P.append((math.cos(a) * rr, math.sin(a) * rr * .8, .34 + i * .066))
+    for a, b in zip(P, P[1:]): k.rod(a, b, .018, '#aeb6c2')
+    for i, q in enumerate(P): k.ball(*q, .08 if i % 4 else .105, mat(MADE, .4, 2) if i % 5 == 0 else ('#7fa7c9', '#c9743a', '#dfe2e6')[i % 3])  # the beads keep the colours they have on the stands
+    for a in (0.6, 2.7, 4.8): k.rod((math.cos(a) * .8, math.sin(a) * .8, .14), (0, 0, 2.12), .014, '#8f96a6')
+    k.ball(0, 0, 2.12, .06, PALE)
+def canvas_lean(k, seed=1):
+    """Drawing: finished sheets on boards, leant against the wall, the last in front."""
+    r = random.Random(seed)
+    for i in range(3):
+        x = -.22 + i * .2; y = .1 - i * .07; k.box(x, y, 0, .62, .03, .74 - i * .06, '#e4e1d8', .006, r.uniform(-.06, .06), tip=-.2)
+    c = ('#c9743a', '#3a6fb0', '#4f8a5e')[seed % 3]
+    for i in range(3): k.box(.18 + r.uniform(-.16, .1), -.075 - i * .001, .2 + i * .14, r.uniform(.2, .4), .008, .03, c if i != 1 else '#33383f', 0, r.uniform(-.5, .5), tip=-.2)
+def canvas_stack(k, n=8, seed=5):
+    """Years of drawings: boards laid flat in a pile as high as a desk, a roll or two on top."""
+    r = random.Random(seed)
+    for i in range(n): k.box(r.uniform(-.05, .05), r.uniform(-.04, .04), i * .075, .95, .72, .065, '#e4e1d8' if i % 3 else W3, .008, r.uniform(-.16, .16))
+    z = n * .075; k.cyl(-.1, .1, z + .05, .05, .8, '#f1efe6', rot=(0, math.pi / 2, .3)); k.cyl(.05, -.12, z + .05, .05, .7, '#d9c9a8', rot=(0, math.pi / 2, -.2))
+def draw_own(k):
+    """Drawing once the robots draw their own: the easels go. One pale slab as wide as three of them, a lit sheet on it, and a bridge that runs over it carrying the pen."""
+    k.box(0, 0, 0, 3.3, 1.25, .1, PALE, .04); k.box(0, 0, 0, 3.0, 1.5, .09, PALE, .04); k.box(0, -.68, .1, 2.6, .06, .05, mat(MADE, .4, 2), .01)
+    for x in (-1.3, 1.3): k.box(x, 0, .1, .16, .9, .42, '#c3c7d3', .03)
+    k.box(0, 0, .52, 3.1, 1.2, .07, PALE, .03); k.box(0, 0, .59, 2.8, .98, .012, '#b9b6cc', .004); [k.box(x, y, .603, w, .03, .004, mat('#ed731f', .5, 1.1) if i % 2 else '#3a3d4a', 0, a) for i, (x, y, w, a) in enumerate(((-.9, .1, .9, .5), (-.5, -.15, .7, -.4), (-.95, -.2, .5, 1.2), (-.2, .2, .6, .1)))]
+    for y in (-.56, .56): k.box(0, y, .59, 3.0, .05, .06, '#8f96a6', .01)
+    k.box(.55, 0, .7, .12, 1.3, .1, '#c3c7d3', .02); k.box(.55, -.2, .62, .1, .12, .1, mat(MADE, .4, 2.2), .01)
+def card_crate(k, seed=1):
+    """Kernels: cards that were tuned and passed, upright in an open crate."""
+    r = random.Random(seed); k.box(0, 0, 0, .82, .56, .3, '#3d434d', .02)
+    for i in range(5): k.box(-.28 + i * .14, 0, .3, .05, .48, .3 + r.uniform(0, .05), '#2b2f36', .008); k.box(-.28 + i * .14, 0, .6 + r.uniform(0, .04), .052, .44, .02, mat('#ed731f', .5, .8), 0)
+def card_stack(k, n=4, seed=2):
+    """Years of cards: crates piled as high as a desk."""
+    r = random.Random(seed)
+    for i in range(n): k.box(r.uniform(-.03, .03), r.uniform(-.02, .02), i * .2, .86, .6, .18, '#3d434d' if i % 2 else '#4a5058', .02, r.uniform(-.1, .1)); k.box(0, -.305, i * .2 + .06, .3, .01, .06, mat('#ed731f', .5, .7), 0)
+    z = n * .2
+    for i in range(5): k.box(-.28 + i * .14, 0, z, .05, .5, .26, '#2b2f36', .008)
+def kernel_own(k):
+    """Kernels once the robots tune their own: no bench and no fans. A pale tank, its cards stood in a row under a still liquid, lit from below."""
+    k.box(0, 0, 0, 2.3, .95, .14, PALE, .04); k.box(0, 0, 0, 2.0, 1.2, .13, PALE, .04); k.box(0, -.5, .14, 1.8, .06, .05, mat(MADE, .4, 2), .01)
+    k.box(0, 0, .14, 1.9, .8, .78, '#c3c7d3', .05); k.box(0, 0, .86, 1.74, .64, .07, mat('#262a36', .12), .01); k.box(0, 0, .925, 1.7, .6, .008, mat(MADE, .2, .45), 0)
+    for i in range(9): k.box(-.72 + i * .18, 0, .9, .05, .52, .1, '#2b2f36', .008); k.box(-.72 + i * .18, 0, 1.0, .052, .5, .014, mat('#ed731f', .5, .9), 0)  # the room's dark cards with their orange edges
+    for x in (-1.0, 1.0): k.cyl(x, .2, .14, .07, 1.2, PALE); k.rod((x, .2, 1.34), (x * .6, .2, 1.0), .035, PALE)
+
+# ---- what a desk is in the rooms where nobody types (docs/ART.md, "Rooms that fill"): at work, still wrapped, left for good ----
+def _easel(k): [k.rod((x, -.1, .03), (x * .4, .1, 1.3), .025, W2) for x in (-.22, .22)]; k.rod((0, .4, .03), (0, .1, 1.25), .022, W2); k.box(0, -.06, .48, .74, .05, .04, W2, .01)
+def desk_easel(k, state='n'):
+    """Drawing: an easel each. At work a sheet half drawn; wrapped, the board in brown paper and string with a box at its foot; left, the bare easel."""
+    _easel(k)
+    if state == 'n': k.box(0, -.03, .52, .66, .03, .62, '#e4e1d8', .008, tip=-.12); [k.box(x, -.065 - z * .12 + .09, z, w, .008, .03, c, 0, a, tip=-.12) for x, z, w, c, a in ((-.1, .72, .3, '#c9743a', .5), (.08, .86, .26, '#3a6fb0', -.4), (0, 1.0, .34, '#33383f', .1))]
+    if state == 'new': k.box(0, -.03, .52, .68, .05, .64, '#b98a55', .01, tip=-.12); k.box(0, -.06, .52, .03, .012, .64, '#d9c9a8', 0, tip=-.12); k.box(.3, -.32, 0, .34, .28, .24, '#b98a55', .015, .3)
+def desk_stand(k, state='n'):
+    """Protein folding: a small bench with a stand. At work a chain hangs half folded; wrapped, a box on it; left, bare."""
+    for x in (-.42, .42): k.box(x, 0, 0, .06, .5, .52, DARK, .01)
+    k.box(0, 0, .52, 1.0, .58, .05, W3, .02)
+    if state != 'off': k.cyl(.3, .12, .57, .1, .025, DARK); k.cyl(.3, .12, .59, .014, .62, STEEL); k.rod((.3, .12, 1.2), (.05, .05, 1.2), .012, STEEL)
+    if state == 'n':
+        P = [(.05, .05, 1.16), (-.03, .02, 1.06), (.08, .0, .97), (-.02, .04, .88), (-.12, .0, .8), (-.02, -.04, .72)]
+        for a, b in zip(P, P[1:]): k.rod(a, b, .014, '#dfe2e6')
+        for i, q in enumerate(P): k.ball(*q, .055, ('#7fa7c9', '#c9743a', '#dfe2e6')[i % 3])
+        k.box(-.28, -.08, .57, .26, .2, .012, '#e4e1d8', .003, .2)
+    if state == 'new': k.box(-.18, 0, .57, .46, .38, .3, '#b98a55', .015, .12); k.box(-.18, 0, .87, .09, .39, .012, '#d9c9a8', 0, .12)
+def desk_table(k, state='n'):
+    """Block towers: a low table to build on. At work a tower half built and blocks to hand; wrapped, a box on it; left, bare."""
+    k.box(0, 0, 0, 1.0, .6, .06, DARK, .02); [k.box(x, y, .06, .07, .07, .22, DARK, .01) for x in (-.42, .42) for y in (-.22, .22)]; k.box(0, 0, .28, 1.1, .68, .05, W3, .02)
+    if state == 'n': [k.box(-.15, .02, .33 + i * .16, .4 - i * .08, .3, .155, ('#d98a4e', '#c9743a', '#e2a36e')[i], .015, i * .12) for i in range(3)]; k.box(.34, -.12, .33, .22, .2, .14, '#e2a36e', .015, .5); k.box(.3, .16, .33, .2, .18, .14, '#c9743a', .015, -.3)
+    if state == 'new': k.box(-.1, 0, .33, .5, .4, .3, '#b98a55', .015, .15); k.box(-.1, 0, .63, .1, .41, .012, '#d9c9a8', 0, .15)
