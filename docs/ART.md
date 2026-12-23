@@ -15,7 +15,9 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 
 ## The 3D look: the standard
 
-The new look (branch `look-3d`, `?study&near` in the page) is held to this. It replaces nothing above: the same cutaway, lit from inside, with solid things in it. Until the game is converted the values live in `src/study/study.ts` (`wall`, `FLOOR`, `GROUND`) and `tools/art/` (the models, the lamp, the grade).
+**This is the game's look** (the default since 23 Dec 2026). `?flat` in the address shows the old flat look for one release; `?study&near` is still the showpiece page the look was approved on. It replaces nothing above: the same cutaway, lit from inside, with solid things in it. The values live in `src/study/study.ts` (`wall`, `FLOOR`, `GROUND`), `src/ui/comps.ts` (each room's furniture and places) and `tools/art/` (the models, the lamp, the grade). Still drawn the flat way in both looks: the south grounds (data halls, substation, water and cooling towers, railway), the court's lines, the door mat and crates, faults, weather, the building and graduation shows, the vacuum.
+
+**What a frame may cost.** What stands still is painted once and copied: each room, each building, the ground, the night's light, a room's soft shadows, the maze table's board. While the scale moves, pictures are stretched, never made; when it rests they are made a few a frame (`still.ts`, `folk.ts`). The bar for any change of looks is +10% on the median and the slowest 5% (`tools/frames.py`, also `--night`, `--dpr 3`); the phone's own word is `tools/phone_test.py`.
 
 **The order of light.** Brightest first; nothing lower may be lighter than anything above it, by day or at night.
 

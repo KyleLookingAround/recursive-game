@@ -921,3 +921,17 @@ Measured with `tools/frames.py` against the build before the look (05bd3ab), mer
 - **Backlog: the first ground picture after a pinch still takes one long frame** (40 to 70 ms, both looks): the ground is painted whole in the frame the scale comes to rest. It could be painted over several frames, or in tiles.
 - Two small things from the same review: the fibre left the last data hall straight east, through the plot kept for the next hall, a teal line on a lawn for sale with no cause: it leaves by the hall's north wall and runs along it now. A small word about something off the screen ("+scraped" at the archive) was dragged onto the screen's edge, where it read as cut off and named nothing in sight: small words whose place is off the screen are not drawn; words partly off are still nudged whole.
 
+## The 3D look becomes the game's look (23 Dec 2026)
+
+The 3D look is the default; `?flat` shows the old flat look for one release (`?look` still opens the 3D look). The golden screens are the 3D look's now: each was looked at whole before it was accepted.
+
+Four checks read the flat look's drawing and failed on the first full run in the new default. Each was a true finding about the 3D look or about the check, none was dropped:
+
+- **Buy dots** ("the dot of s1 is on the text routine v4", zoomed out): the dot rose up the wall to clear the flat look's tag, which put it level with the 3D look's (its wall screen stands the height of the back wall). In the 3D look it comes down the wall instead, clear of the words (`TAG3` in `dots.ts`). The check's "clear of the wall screen" measured the flat screen's box in both looks; it now measures the 3D screen where it really is, and there asks that the dot's middle is off the screen: that screen runs to half a tile from the corner, so a dot of this size laps its corner by up to its radius. In the flat look the rule is as it was.
+- **Tired**: the 3D look drew no z over a tired researcher. It does now, over the head and after the crowd (people there are pictures laid down together and covered a mark drawn with each).
+- **Rooms are data** (the test's ninth room): a room the 3D look has no design for got no wall screen, so its drawer never ran. It gets a wall screen in a bare room now.
+- **No train inside**: the check filled the queue at the grading office to 3 carts before looking for coupled ones. The 3D look's carts are bigger and its queue holds 2 by design; the check now asks for the queue to be full for the look on the screen (`__traffic().most`).
+- New: **flat look** keeps `?flat` loading: a fresh game and three saves open flat, the clock runs, people are on the map, the map is not blank, no errors. **Keeps to ways** still walks both looks.
+
+Still drawn the flat way in both looks (known, for after this release): the south grounds (data halls, substation, water tower, cooling towers, railway), the court's lines, the door mat and crates, the building show (a plot going up) and the graduation shows, faults, weather, the vacuum.
+

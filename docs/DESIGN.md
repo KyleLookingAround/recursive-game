@@ -84,7 +84,10 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `panels.ts` | sheets `openRoom`/`openStation`/`openSite`/`updSheet`, `upRow` (what can be pressed first, then the figures, then what the room is for); reveals `updReveals`/`reveal`, `hint`/`pump`, `short`; HUD `updUI`, `updGauges`/`gauge` (each gauge's tap area, `.gt`, opens `gaugeRoom()`), `updTrack` and `showRoad` (the road), `showChip` (the record). The layout is in `docs/ART.md`, "The interface" |
 | `modals.ts` | `modal`, `toast`, intro, menu, notes, stats, reset and ending modals |
 | `report.ts` | `reportErr`: every catch around game code logs through it (once per message, `console.error`), so the browser checks fail |
+| `comps.ts` | the 3D look's rooms: each room's furniture, its seats and standing places, where its robots work, and the hallways' fittings |
 | `testrooms.ts` | test hook, imported first by `src/main.ts`: under `window.__test`, extra rooms (`window.__rooms`) and wall-screen drawers (`window.__screens`) join before the rules load |
+
+`src/study/` is the 3D look, the game's look since 23 Dec 2026: `study.ts` paints the game through hooks the modules above leave open (`setRoomPaint`, `setRoomLive`, `setBake`, `setCrowd`, `GROUND3`, `HALL3`, `LAMP3`, `CART3`, `NIGHT3`, `TAPS3`), and is also the showpiece page (`?study&near`); `folk.ts` holds the pictures (one atlas, each picture made once at the map's scale and copied); `atlas*` is built by `tools/art/`. `?flat` leaves the hooks empty: the old flat look, kept for one release.
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 

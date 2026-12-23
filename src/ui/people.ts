@@ -178,11 +178,14 @@ export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9
   else if(icon==='coffee'){c.fillStyle=COL.paper;c.fillRect(x-2.2,y-1.4,3.6,3.4);c.strokeStyle=COL.paper;c.beginPath();c.arc(x+1.9,y+.3,1,-1.6,1.6);c.stroke();c.fillStyle=COL.brown;c.fillRect(x-1.8,y-1,2.8,.9);}
   else{c.fillStyle=COL.walnut;c.fillRect(x-2.2,y-2.6,4.4,5.4);c.fillStyle=COL.paper;c.fillRect(x-1.6,y-1.8,3.2,4.2);c.fillStyle=COL.mu;c.fillRect(x-1,y-.8,2,.5);c.fillRect(x-1,y+.6,2,.5);}}
 /** A small drawn z in a bubble over a tired researcher (the rules' fatigue): drawn with lines, not text, so it never crowds the room labels. */
-let marks=0;
+let marks=0;const late: number[]=[];
+/** The 3D look's tired marks: the same z, over the head of each tired researcher, drawn after the crowd (its people are pictures a tile and a half tall, laid down together, and would cover a mark drawn with each). */
+export function drawMarks(c: Ctx){for(let i=0;i<late.length;i+=2)tiredMark(c,late[i],late[i+1]);late.length=0;}
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__tiredMarks=()=>{const n=marks;marks=0;return n;};W.__resting=(id: string)=>people.filter(p=>p.cur===id&&p.icon==='coffee').length;}} // tests: tired marks drawn since the last call, and who is on a break in a room
 function tiredMark(c: Ctx,X: number,Y: number){marks++;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,Y-5,10,9,3);c.fill();c.strokeStyle=OR2;c.lineWidth=1.1;c.beginPath();c.moveTo(X-2.2,Y-2.4);c.lineTo(X+2.2,Y-2.4);c.lineTo(X-2.2,Y+1.9);c.lineTo(X+2.2,Y+1.9);c.stroke();}
 export let spriteFolk: ((c: Ctx,p: Person)=>void)|null=null;export function setSpriteFolk(f: typeof spriteFolk){spriteFolk=f;} // look study: people from the atlas in the real game, to time them
-export function drawPerson(c: Ctx,p: Person){if(spriteFolk)return spriteFolk(c,p);const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
+export function drawPerson(c: Ctx,p: Person){if(spriteFolk){spriteFolk(c,p);if(p.role==='res'&&p.state!=='act'&&worn())late.push(p.x*TS,p.y*TS-38);return;}
+  const X=p.x*TS,Y=p.y*TS,walking=p.state==='walk',b=walking?Math.sin(p.bob)*1:0;
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(X,Y+4,4,1.6,0,0,7);c.fill();
   c.fillStyle=SHIRT[p.role];rr(c,X-3.3,Y-3+b,6.6,6.5,2.5);c.fill();
   c.fillStyle=p.skin;c.beginPath();c.arc(X,Y-5.2+b,2.7,0,7);c.fill();

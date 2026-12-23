@@ -7,7 +7,7 @@ import type { Look, Sells } from '../sim/offers.ts';
 import type { Derived, State } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { LAY, TS } from './layout.ts';
+import { LAY, PLAN, TS } from './layout.ts';
 import type { Visible } from './layout.ts';
 import { LABEL, alpha } from './paint.ts';
 import { OR, s } from './state.ts';
@@ -21,6 +21,8 @@ export const DOT_EVERY = 250, DOT_HOLD = 600;
 const DOT = { r: 4, ring: 1, min: 2, max: 18, line: 1.3 };
 /** The nearest corner of a training room's screen tag ("self-made · d4", rooms.ts): this far in from the right wall and down from the top one. */
 const TAG = { in: 10, down: 1 };
+/** The same in the 3D look, where the wall screen stands the height of the back wall and its words ("routine v4") are level with the corner: the tag's lower right corner. The dot comes down the wall clear of it there, as it rises clear of it in the flat look. */
+const TAG3 = { in: 13, down: -5 };
 
 const on = new Map<string, Sells>(), next = new Map<string, { to: Sells; at: number }>();
 let of: State | null = null, asked = 0;
@@ -46,6 +48,7 @@ function spot(id: string): { x: number; y: number } { const p = LAY[id], cut = c
 /** Where room `id`'s dot sits at camera scale z, and its size. As it grows on a map zoomed out it rises clear of the tag. */
 export function dotAt(id: string, z: number): { x: number; y: number; r: number; ring: number } {
   const p = LAY[id], r = Math.max(DOT.min, Math.min(DOT.max, DOT.r / z)), ring = DOT.ring / z, R = r + ring, { x, y } = spot(id), dx = TAG.in + x - (p.x + p.w) * TS;
+  if (PLAN.look3) { const d3 = TAG3.in + x - (p.x + p.w) * TS; return { x, y: cornerIn(id) ? y : Math.max(y, p.y * TS + TAG3.down + Math.sqrt(Math.max(0, (R + 1) * (R + 1) - d3 * d3))), r, ring }; }
   return { x, y: cornerIn(id) ? y : Math.min(y, p.y * TS + TAG.down - Math.sqrt(Math.max(0, R * R - dx * dx))), r, ring };
 }
 /** A corner just under the note line or a bar's edge: the dot comes down the wall by up to this many CSS px to show whole. */

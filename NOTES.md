@@ -14,6 +14,8 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 
 **First read "The board" at the top of `docs/ROADMAP.md`:** what is being built now, what is next and what waits. The way of working is "The workflow" in `docs/PLAYBOOK.md`; the founder and the coordinator decide direction together (owner, 22 Dec 2026, `docs/founder/CHARTER.md`). Where the older text below differs, those win.
 
+**The game is drawn in the 3D look** (default since 23 Dec 2026; `docs/ART.md`, "The 3D look: the standard"). `?flat` shows the old flat look for one release; the golden screens and the screen checks run in the 3D look, and one check keeps `?flat` loading. What is still flat in both looks is listed in `docs/ART.md`.
+
 The owner's instruction to the next session is "go". That means **continue the playtest-and-improve loop**:
 
 1. **Set up** (once): `pip install playwright pillow && python3 -m playwright install chromium` (skip the browser if Chrome is at `/usr/bin/google-chrome`, or set `CHROME=/path/to/chrome`). Node 22.18 or later is needed: it runs the TypeScript sim (`src/sim/`) and the Node tests directly. Run `npm ci` once. Switch on the commit-message hook with `git config core.hooksPath .githooks`: `.githooks/commit-msg` rejects messages that mention AI tools or carry `Co-authored-by` or "Generated with" lines.

@@ -194,5 +194,5 @@ function cart(c: Ctx, x: number, y: number, waiting: boolean) {
   c.fillStyle = waiting ? COL.dim : COL.or; c.fillRect(x - 2.8 * u, y - 3.4 * u, 5.5 * u, 0.6 * u);
   c.fillStyle = COL.ink; c.fillRect(x - 3 * u, y + 1.4 * u, 1.4 * u, 1.4 * u); c.fillRect(x + 1.6 * u, y + 1.4 * u, 1.4 * u, 1.4 * u);
 }
-/** For checks: how many carts are out, and how many are queued. */
-export function trafficCounts() { let cc = 0; for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) cc++; return { carts: cc, queued }; }
+/** For checks: how many carts are out, how many are queued, and the most that may queue (fewer in the 3D look, whose carts are bigger). */
+export function trafficCounts() { let cc = 0; for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) cc++; return { carts: cc, queued, most: QCAP }; }

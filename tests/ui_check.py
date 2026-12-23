@@ -210,7 +210,7 @@ async def open_page(browser, url, save, bench=None, away=0, init=None, query='')
     if init:  # more set-up before the page loads (ninth_room adds a room)
         await ctx.add_init_script(init)
     golden.watch_errors(page, PAGE_ERRORS)
-    await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html') + query)  # query: '?look' is the 3D look
+    await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html') + query)  # query: '?flat' is the old flat look, kept for one release
     await page.evaluate("()=>document.fonts.ready")
     p = Page(ctx, page)
     await p.step(2)
@@ -1350,7 +1350,7 @@ async def look_taps(browser, saves):
     either side, at 12, 90 and 240 minutes; and a tap on "grading bench >" opens the bench."""
     async def one(m):
         out = []
-        p = await open_page(browser, None, saves[m], False, query='?look')
+        p = await open_page(browser, None, saves[m], False)
         await p.step(30)
         got = await p.ev(LOOK_TAPS)
         if got['names'] < 4 or got['n'] < 30: out.append(f"look taps ({m} min): only {got['names']} names and {got['n']} points were tried")
@@ -1373,7 +1373,7 @@ async def look_table(browser, saves):
     it); an honest run is never red."""
     async def one(m):
         out, ats = [], set()
-        p = await open_page(browser, None, saves[m], False, query='?look')
+        p = await open_page(browser, None, saves[m], False)
         for f in range(45):
             await p.step(8)
             g = await p.ev("()=>{const t=__table(),m=__mon[0],d=__g().derive(__g().s).sd[0];return {t,n:m.x&&m.x.n,path:m.x&&m.x.path,hack:!!(m.x&&m.x.hack),mt:m.t,skill:d?d.skill:0}}")
@@ -1398,6 +1398,29 @@ async def look_table(browser, saves):
     return out
 
 
+async def flat_look(browser, saves):
+    """The 3D look is the game's look; `?flat` shows the old flat one for one release. It still loads and draws: a fresh
+    game and saves at 12, 90 and 240 minutes open flat, play 10 seconds with people moving and the clock running, the
+    map is not blank, and no page error or console error is raised (those fail the run for every page)."""
+    async def one(m):
+        out = []
+        p = await open_page(browser, None, saves[m] if m else None, False, query='?flat')
+        a = await p.ev("()=>({t:__g().s.t,folk:__folk().length,look3:__ways().look3})")
+        await p.step(600)
+        b = await p.ev("""()=>{const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0],d=c.getContext('2d').getImageData(0,c.height*.3|0,c.width,c.height*.4|0).data,seen=new Set();
+          for(let i=0;i<d.length;i+=4*97)seen.add(d[i]>>4<<8|d[i+1]>>4<<4|d[i+2]>>4);return {t:__g().s.t,folk:__folk().length,colours:seen.size}}""")
+        where = f'flat look ({m} min)' if m else 'flat look (fresh)'
+        if a['look3']: out.append(f'{where}: ?flat opened the 3D look')
+        if not b['t'] > a['t']: out.append(f"{where}: the clock stood still ({a['t']} -> {b['t']})")
+        if m and b['folk'] < 3: out.append(f"{where}: {b['folk']} people on the map")
+        if b['colours'] < 12: out.append(f"{where}: the map shows {b['colours']} colours: blank?")
+        await p.ctx.close()
+        return out
+    out = [o for g in await asyncio.gather(*(one(m) for m in (0, 12, 90, 240))) for o in g]
+    print('ui flat look      ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def keeps_to_ways(browser, saves):
     """The owner (22 Dec 2026): paper carts and the power and water lines ran in zigzags across rooms. Everything follows
     the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
@@ -1412,13 +1435,13 @@ async def keeps_to_ways(browser, saves):
             w = await p.ev(WAYS); seen += len(w['folk']) + len(w['carts']) + len(w['lines']) + len(w['hauls']) + len(w['strolls']); hauled += len(w['hauls'])
             bad = off_the_ways(w)
             if bad:
-                out.append(f"keeps to ways ({m} min{', 3D look' if query else ''}, frame {f * 20}): " + '; '.join(f'{b[0]} at {b[1]}, {b[2]} is {b[3]}' for b in bad[:4]))
+                out.append(f"keeps to ways ({m} min{', flat look' if query else ''}, frame {f * 20}): " + '; '.join(f'{b[0]} at {b[1]}, {b[2]} is {b[3]}' for b in bad[:4]))
                 if len(out) > 2: break
-        if query and not (await p.ev("()=>__ways().look3")): out.append(f'keeps to ways ({m} min): the page did not open in the 3D look')
-        if query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min, 3D look): only {hauled} data carts were seen out')
+        if (not query) != bool(await p.ev("()=>__ways().look3")): out.append(f"keeps to ways ({m} min): the page opened in the wrong look for '{query}' (the 3D look is the default, ?flat the old one)")
+        if not query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min): only {hauled} data carts were seen out')
         await p.ctx.close()
         return out, seen
-    got = await asyncio.gather(*(one(m, q) for m in (12, 90, 200, 240) for q in ('', '?look')))
+    got = await asyncio.gather(*(one(m, q) for m in (12, 90, 200, 240) for q in ('?flat', '')))
     out, seen = [o for g in got for o in g[0]], sum(g[1] for g in got)
     if seen < 5000: out.append(f'keeps to ways: only {seen} people, carts and lines were looked at')
     print(f'ui keeps to ways  {seen} places ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -1436,8 +1459,9 @@ async def no_train_inside(browser, saves):
         p = await open_page(browser, None, saves[m], False)
         await p.ev("()=>{const g=__g();for(const x of g.s.st)if(x.built&&x.auto>=1)x.agents+=60}")
         await p.step(600)
-        if (await p.ev("()=>__traffic()"))['queued'] < 3:
-            out.append(f'no train inside ({m} min): could not fill the queue at the grading office')
+        t = await p.ev("()=>__traffic()")  # the 3D look's carts are bigger, so its queue holds 2, not 6: full is full for the look on the screen
+        if t['queued'] < min(3, t['most']) or t['most'] < 2:
+            out.append(f"no train inside ({m} min): could not fill the queue at the grading office ({t['queued']} of {t['most']} waiting)")
         for f in range(40):
             await p.step(30)
             bad = coupled(await p.ev("()=>__carts()"))
@@ -3211,9 +3235,11 @@ async def traffic(browser, saves):
 
 DOTS = r"""() => { const g = __g(), c = g.cam, lab = document.getElementById('lab').getBoundingClientRect(), cv = document.getElementById('lc');
   __ctext.length = 0; __crec = true; __step(1, 1000/60); __crec = false; const d = __dots(), px = cv.getContext('2d');
-  return { on: d.on, z: c.s, cam: [c.x, c.y, c.s].map(v => +v.toFixed(3)), drawn: d.drawn.map(o => { const L = __lay[o.id], x = (o.x - c.x) * c.s, y = (o.y - c.y) * c.s, q = cv.getBoundingClientRect();
+  // the 3D look's wall screen is where it is tapped (its box among the room's taps is the one 2.55 tiles high), less the edge a tap is given
+  const look3 = __ways().look3, scr3 = id => { const q = (__ways().taps[id] || []).find(b => Math.abs(b[3] - 2.55) < 1e-6); return q ? [((q[0] + .15) * 22 - c.x) * c.s + lab.left, ((q[1] + .5) * 22 - c.y) * c.s + lab.top, (q[2] - .3) * 22 * c.s, (q[3] - .6) * 22 * c.s] : null; };
+  return { look3, on: d.on, z: c.s, cam: [c.x, c.y, c.s].map(v => +v.toFixed(3)), drawn: d.drawn.map(o => { const L = __lay[o.id], x = (o.x - c.x) * c.s, y = (o.y - c.y) * c.s, q = cv.getBoundingClientRect();
     const at = (dx) => [...px.getImageData(Math.round((x + dx + lab.left - q.left) * 2), Math.round((y + lab.top - q.top) * 2), 1, 1).data].slice(0, 3);
-    return { id: o.id, cut: o.cut * c.s, bright: o.bright, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
+    return { id: o.id, cut: o.cut * c.s, bright: o.bright, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: look3 ? scr3(o.id) : __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
       rgb: at(0), edge: at(-o.r * c.s + .65) }; }) }; }"""
 SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.contains('done') && /keep it/.test(b.textContent);  // a leaked set's way to the evals office buys nothing
   for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);  // a row that says it adds nothing earns no dot
@@ -3329,7 +3355,10 @@ async def buy_dots(browser, saves):
                     b = [v / 2 for v in t['b']]
                     if near([b[0], b[1], b[2] - b[0], b[3] - b[1]]) < R - .25:
                         out.append(f'{who} is on the text "{t["t"][:24]}"')
-                if o['screen'] and near(o['screen']) < R - 1:
+                # flat look: the whole dot is clear of the wall screen. The 3D look's screen stands the width of the back wall,
+                # to half a tile from the corner, so no dot of this size can be whole and clear of it: there its middle is off
+                # the screen (it laps the screen's corner by up to its radius) and, as in both looks, it is on no words
+                if o['screen'] and near(o['screen']) < (1 if d['look3'] else R - 1):
                     out.append(f'{who} is on its wall screen')
                 out += clear_of(box, [v for v in await p.ev(OVERLAYS) if v[0] in ('HUD', 'zoom pill', 'bench button')], who)
         # it comes and goes, and nothing else moves
@@ -3409,7 +3438,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

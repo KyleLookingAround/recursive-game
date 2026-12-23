@@ -16,7 +16,7 @@ import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
-import { atWork, onBooks, drawExtras, drawPerson, people, pop } from './people.ts';
+import { atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
@@ -477,7 +477,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       if(NIGHT3.draw)litNow[id]=lvl;else{drawRoomShade(c,id,lvl,night,false);drawDoorLamp(c,id,lvl);}}}
   drawCrates(c,G,dt); // the data at each training room's door, in a mess until it is sorted (crates.ts)
   drawTraffic(c);
-  drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf)crowdOf(c,people,VA);else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
+  drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf){crowdOf(c,people,VA);drawMarks(c);}else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   if(night>0&&NIGHT3.draw)NIGHT3.draw(c,night,id=>litNow[id]??1,VA);
   drawWallTags(c,VA);drawNames(c,VA);drawDots(c,VA,G,now,zs);drawGradFx(c);
   c.restore();
