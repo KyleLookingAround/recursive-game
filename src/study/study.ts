@@ -28,7 +28,7 @@ import { roomIndex, siteId } from '../data/rooms.ts';
 import type { Place } from '../ui/comps.ts';
 import { forgetStills, inView, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
-import { s } from '../ui/state.ts';
+import { s, pylonAngle } from '../ui/state.ts';
 import { derive } from '../sim/logic.ts';
 import { look, sells } from '../sim/offers.ts';
 import { socketsOf } from '../ui/sockets.ts';
@@ -247,7 +247,7 @@ function standScreen(c: Ctx, k: number, x: number, y: number, w: number) { const
   c.fillStyle = COL.track; c.fillRect(X, Y + H + .6, W, 2); c.fillStyle = COL.or; c.fillRect(X, Y + H + .6, W * [.62, .8, .95][AGE - 1], 2); }
 /** The Machine's pylons: one for every training room the game has, lit once its room improves itself. An unlit one that would bring the Machine
    nearer has a pale ring (two if the Machine can't do without it), as today's sockets do. When the Machine stands, light runs in along each conduit. */
-const PR = 2.45, pylonAt = (i: number, n: number): P => { const a = i / n * 6.283 + 1.5708 + 3.1416 / n; return [PR * Math.cos(a), -PR * Math.sin(a)]; };
+const PR = 2.45, pylonAt = (i: number, n: number): P => { const a = pylonAngle(i, n); return [PR * Math.cos(a), -PR * Math.sin(a)]; };
 function conduits(c: Ctx, px: number, py: number, k: number, now: number) { const n = s.st.length, can = socketsOf(s), up = .2 * .707; c.save(); c.lineCap = 'round';
   for (let i = 0; i < n; i++) { const [x, y] = pylonAt(i, n), on = s.st[i].built && s.st[i].auto >= 3, near = .42 + .17 * Math.max(0, -y / PR), A: P = [(px + x * near * k) * TS, (py + y * near * k - up * k) * TS] /* behind the core a conduit ends where the core hides it */, B: P = [(px + x * .88 * k) * TS, (py + y * .88 * k - up * k) * TS];
     c.globalCompositeOperation = 'source-over'; c.strokeStyle = LOOK.conduit[0]; c.lineWidth = .2 * k * TS; c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.stroke(); c.strokeStyle = on ? COL.orDeep : can[i] ? alpha('soft', .5) : LOOK.conduit[1]; c.lineWidth = .06 * k * TS; if (!on && can[i]) c.setLineDash([.14 * TS, .12 * TS]); c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.stroke(); c.setLineDash([]);
