@@ -73,7 +73,7 @@ export const FEET=.15;
 /** A place of room `id` on the map (tiles), as people.ts keeps a person. */
 export const placePt=(id: string,p: Place): [number, number]=>[LAY[id].x+p.x,LAY[id].y+p.y-FEET];
 export function spotsOf(id: string): [number, number][] {const r=LAY[id],P: [number, number][]=[];
-  if(PLAN.look3)return compOf(id).seats.map(p=>placePt(id,p)); // the furniture never changes: a room shows the staff it has places for, and counts the rest
+  if(PLAN.look3)return compOf(id).seats.map(p=>placePt(id,p)); // a room shows the staff it has places for (its desks are drawn as they are bought: comps.ts, FILL), and counts the rest
   if(siteK(id)>=0){const x=s.st[siteK(id)],n=cap.res(x),per=Math.max(2,Math.floor((r.w-3.6)/DESK)+1);for(let i=0;i<n;i++)P.push([r.x+.9+(i%per)*DESK,r.y+r.h-.95]);} // one row, a desk's width apart and clear of the robots' corner (robots.ts); staff past those share them
   else if(id==='grading'){for(let i=0;i<cap.graders(s)&&i<15;i++){const col=i%5,row=(i/5)|0;void col;void row;const per=Math.max(2,Math.floor((r.w-2.4)/DESK)+1),j=i%(per*2);P.push([r.x+.95+(j%per)*DESK,r.y+r.h-.95-((j/per)|0)*1.25]);}} // two rows; graders past those share them
   else if(id==='servers'){for(let i=0;i<8;i++)P.push([r.x+1.4+(i%4)*1.5,r.y+2+((i/4)|0)*1.25]);}

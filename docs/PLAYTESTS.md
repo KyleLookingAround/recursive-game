@@ -1008,3 +1008,21 @@ With no roofs in the 3D look, rain fell on the floors. It now keeps off every fl
 
 Still weak: in grading the count "staff ×30" is half hidden by the paper stack; it goes when the rooms fill.
 
+
+### Rooms that fill: Mazes, grading, Arithmetic (23 Dec 2026)
+
+The founder: the office, Mazes and grading were the same picture at 60, 160 and 240 minutes, and the desks the game tells a newcomer to buy never appeared. Two sheets of plain blocks came first (racks of parked robots were refused: a robot in a rack reads as switched off, and ten rooms with the same racks are all alike). What is built is in docs/ART.md, "Rooms that fill". Counts are the seeded game's, seed 1:
+
+| Minute | Mazes | Grading | Arithmetic |
+|---|---|---|---|
+| 12 | lv2, 4 desks, 4 robots, 1 thing made | 6 desks, bare floor south | a plot |
+| 60 | lv3, 4 desks, 7 robots, 2 made | one bench, 4 gates | lv3, 2 desks, 6 robots, 2 made |
+| 160 | lv6, the robots' own table, 13 robots, 5 made | two benches, 6 gates | lv6, their own frame, 12 robots, 5 made |
+| 240 | lv11, 9 made, four piles on the floor | two benches, 8 gates | lv10, 9 made, piles by the side walls |
+
+Weak, and said to the coordinator:
+- Shrunk to half size, Mazes at 160 against 240 is told apart by the piles in its corners, not at a glance.
+- Arithmetic has little floor: its wall screen hides everything north of the desks. With all four desks bought its piles have only the front strip.
+- Grading draws 26 of 51 graders. Its six desks touch side to side, because the way from the door has to stay clear.
+- No speed table yet: 11 more graders and about 30 more standing pictures are drawn at 240.
+

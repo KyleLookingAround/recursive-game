@@ -76,7 +76,7 @@ export function syncPeople(){const want: [string, string, number][]=[];
   const most=(id: string,n: number)=>PLAN.look3?Math.min(n,spotsOf(id).length):n; // the 3D look shows the staff a room has places for
   built(s).forEach(x=>{const n=most(siteId(x.k),Math.min(Math.max(x.res,ROOM_DEFS[x.k].hand&&!x.agents?1:0),cap.res(x)));for(let i=0;i<n;i++)want.push(['res',siteId(x.k),i]);});
   if(s.rooms.data)for(let i=0;i<most('data',Math.min(s.curators||0,9));i++)want.push(['cur','data',i]);
-  for(let i=0;i<most('grading',Math.min(s.graders,15));i++)want.push(['grader','grading',i]);
+  for(let i=0;i<most('grading',Math.min(s.graders,PLAN.look3?26:15));i++)want.push(['grader','grading',i]);
   if(s.rooms.servers)for(let i=0;i<most('servers',Math.min(s.engineers,6));i++)want.push(['eng','servers',i]);
   // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
   const hour=clockHour(),total=want.length;let inN=0;
