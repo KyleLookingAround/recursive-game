@@ -1139,6 +1139,10 @@ async def standing_picture(browser, saves):
         n = await p.ev("()=>{const c=__g().cam,x=c.x,y=c.y,z=c.s,a=__back().drawn;c.user=1;for(let i=0;i<240;i++){" + js + ";__step(1,1000/60)}return __back().drawn-a}")
         if n > most: out.append(f'standing picture: {what} drew the building afresh {n} times in 240 frames')
         await p.ev("()=>{__g().cam.user=0}"); await p.step(400)
+    # something changes in the middle of a pinch (a room reaches a level, somebody is hired): the old picture is stretched until the scale rests, then made again
+    n = await p.ev("()=>{const c=__g().cam,z=c.s,a=__back();c.user=1;for(let i=0;i<240;i++){c.ts=c.s=z*(1+.4*Math.sin(i/60));if(i===60)__g().s.st[1].res+=1;__step(1,1000/60)}const b=__back();c.user=0;c.ts=c.s=z;__step(120,1000/60);return [b.drawn-a.drawn,__back().made-b.made]}")
+    if n[0] > 5: out.append(f'standing picture: a change in the middle of a pinch drew the building afresh {n[0]} times in 240 frames')
+    if n[1] < 1: out.append('standing picture: a change in the middle of a pinch was not shown once the scale rested')
     for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
                      ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
         if what == 'a generator':  # the plant stands outside the home view: looked at from the whole campus

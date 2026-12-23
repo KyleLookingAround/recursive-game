@@ -1095,3 +1095,9 @@ Looked at, at 390 by 844: a new lab, 12, 60, 160 and 240 minutes at home, 240 by
 Guards changed with the plan, none loosened without a rule in its place: the lawn's box and the test rooms' plots moved; the draw order follows the new rows; `campus_views` and `lab_in_view` now say that only the block's south row may be cut at home, only when the lab hangs from its top row, and that each of its rooms must show its wall screen.
 
 Weak: Sorting and Block towers have the emptiest floors. The grading office at 60 minutes still has more floor than furniture. The wet lab and the studio of the graduations moved off the rooms they stood in and were not looked at closely: they leave with the jobs.
+
+## A change in the middle of a pinch (23 Dec 2026)
+
+Found by a speed table: at 240 minutes, zooming, the slowest 5% of frames were 11%, 14% and 40% slower in three runs (about 2 ms), where the same build against itself read -2%.
+
+When a building's picture changed while the scale was moving (a room reached a level and its next pile appeared, somebody was hired), `src/ui/still.ts` stopped stretching the old picture and painted the whole building piece by piece every frame until the fingers rested: 484 of 1,500 frames in a count, where a zoom with no change drew 0. It now goes on stretching the picture as it was and makes it again when the scale rests. `standing_picture` hires somebody in the middle of a pinch: the building may be drawn afresh in at most 5 of 240 frames (180 before), and the change must show once the scale rests.

@@ -66,13 +66,13 @@ export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: 
   const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) { // out of view: its picture is made ahead, one now and then while the camera rests, so a drag or a pinch that brings it in has it ready
     if (whole && rest > 30 && still > 30 && (p.key !== key || p.s !== want) && ++idle > 12) { idle = 0; settled = true; make1(c, p, bx0, by0, bx1, by1, key, solid, draw, false, true); } return; }
   let prepped = false;
-  if (p.el && p.key === key) {
+  if (p.el && (p.key === key || rest < REST)) { const cur = p.key === key; // while the scale moves, a picture whose contents have just changed (a room reached a level in the middle of a pinch) goes on being stretched as it was: drawn afresh, its building was painted piece by piece every frame until the fingers rested
     const k = want / p.s, x = p.x * k + ox, y = p.y * k + oy, w = p.el.width * k, h = p.el.height * k, same = Math.abs(k - 1) < 1e-6;
     const near = still < 2 || Math.abs(x - Math.round(x)) < .1 && Math.abs(y - Math.round(y)) < .1; // at rest it must sit where it was drawn, not half a pixel off
     const covers = x <= vx0 + 1 && y <= vy0 + 1 && x + w >= vx1 - 1 && y + h >= vy1 - 1;
     // `prep` (the 3D look): once the scale rests, the old picture goes on being stretched while what the new one needs is made a little a frame; drawn afresh all at once, a pinch's last frame carried a building's every picture
-    if (covers && !same && rest >= REST && prep) prepped = prep();
-    if (covers && (same ? near : rest < REST || !!prep && !prepped)) {
+    if (cur && covers && !same && rest >= REST && prep) prepped = prep();
+    if (covers && (!cur ? !same : same ? near : rest < REST || !!prep && !prepped)) {
       backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (same) c.drawImage(p.el, Math.round(x), Math.round(y)); else { c.imageSmoothingEnabled = false; c.drawImage(p.el, x, y, w, h); } c.restore(); return; }
   }
   if (rest < REST && p.w && p.w.key === key) { const f = p.w, k = want / f.s; backCount.copied++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(f.el, f.x * k + ox, f.y * k + oy, f.el.width * k, f.el.height * k); c.restore(); return; }
