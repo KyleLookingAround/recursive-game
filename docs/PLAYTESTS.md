@@ -962,3 +962,5 @@ Every cell is inside the bar (+10%). The south is quicker than the flat one it r
 For the list: power hung from the masts (which gives the masts a cause); the station, with the commuter town; nobody walks the lane yet (it is drawn, and joined to the paths, but not in `walks.ts`); from the whole campus a faint edge shows where the lawn ends south of the through line.
 
 **Small things after the south grounds.** "staff ×51" on the grading office's back wall ran behind the filing cabinet: the count now stops short of whatever stands against the wall there.
+
+Rooms at night were dimmer than the showpiece, whose rooms are all lit: a room the robots run alone now keeps three quarters of its light (it had half), an empty one a third (it had a sixth), and every room's own light is a fifth stronger. The red light of a cheat still stands out: the night golden caught one in Drawing and it reads at once.
