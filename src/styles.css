@@ -152,6 +152,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .rh .rhl{font-family:var(--mono);font-size:var(--f4);color:var(--mu);height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rh.cooling .rhb i{background:var(--water)}.rh.data .rhb i{background:var(--data)}.rh.bad .rhb{background:color-mix(in srgb,var(--bad) 55%,var(--track))}.rh.bad .rhl{color:var(--bad)}
 .rh.hero .rhv{font-size:var(--f1);height:30px;line-height:30px}.rh.hero .rhl{height:auto;white-space:normal;line-height:1.45}.rh.hero .rhl b{color:var(--tx)}
+.rh .rhp{display:none;height:28px;margin:6px 0}.rh .rhp svg{display:block}.rh .rhb.pic{display:none}.rh .rhb.pic+.rhp{display:block}
 .sheet:not(.full) .mst{display:none}
 .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .mb{background:var(--menuBg);border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:var(--f2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

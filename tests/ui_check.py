@@ -878,7 +878,7 @@ async def record_chips(browser, saves):
     if not await p.ev("()=>document.getElementById('chipH').classList.contains('bad')"): out.append('chips: a run at 76% by its leak and 35 passed cheats of 100 is not red')
     await p.ev("()=>document.getElementById('chipH').click()"); await p.step(4); chip = await p.ev(rows)
     out += [f'chips: the record sheet with the leak: {m}' for m in await p.ev(CLIP, ['#sheet'])]
-    await p.ev("()=>{closeSheet();openRoom('office');document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
+    await p.ev("()=>{closeSheet();document.getElementById('brand').click();document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
     # red only when it is earned (founder review of 22 Dec, 15:00), in the same box; the sheet says why, in plain words
     why = "()=>{const c=document.getElementById('chipH');closeSheet();const r=c.getBoundingClientRect(),o={bad:c.classList.contains('bad'),t:c.textContent,w:Math.round(r.width),wide:c.scrollWidth>c.clientWidth+1};c.click();o.why=document.querySelector('#sheet p.why')?.textContent||'';closeSheet();return o}"
     rec = "(a)=>{const s=__g().s;s.honT=1e6;s.hon=a[0]*1e6;s.honLeak=0;s.stats.hacksShown=100;s.stats.hacksPassed=a[1]}"
@@ -1886,6 +1886,20 @@ async def hint_waits(browser, saves):
         for _ in range(20):
             if not await p.ev(up): break
             await p.step(60)
+    await p.ev("()=>{closeSheet();__hint('Test hint: act in the cooling plant.')}")  # already up when a sheet opens: it steps aside, and comes back
+    for _ in range(40):
+        await p.step(30)
+        if 'Test hint' in await p.ev(up): break
+    await p.ev("()=>openRoom('break')"); await p.step(40)
+    if 'Test hint' in await p.ev(up): out.append('hint waits: a hint already up stays over a sheet that opens under it')
+    await p.ev("()=>closeSheet()")
+    for _ in range(20):
+        await p.step(30)
+        if 'Test hint' in await p.ev(up): break
+    else: out.append('hint waits: the hint that stepped aside for a sheet never came back')
+    for _ in range(20):
+        if not await p.ev(up): break
+        await p.step(60)
     await p.ev("()=>{openRoom('grading');__hint('Test hint: hire a grader in the grading office.')}")
     for _ in range(12):
         await p.step(30)
@@ -2638,7 +2652,7 @@ async def sheet_top(browser, saves):
         await p.ev("(r)=>{closeSheet();openRoom(r)}", room); await p.step(5)
         if await p.ev(down) < 40: out.append(f'sheet top: the {room} sheet is too short to scroll (the check needs one that does)')
     for name, js in (('grading office, after a close', "closeSheet();openRoom('grading')"), ('grading office, over an open sheet', "openRoom('grading')"),
-                     ('menu', "closeSheet();document.getElementById('brand').click()"), ('stats, from the office', "openRoom('office');document.getElementById('sheet').scrollTop=1e5;document.getElementById('statsBtn').click()")):
+                     ('menu', "closeSheet();document.getElementById('brand').click()"), ('stats, from the menu', "document.getElementById('brand').click();document.getElementById('statsBtn').click()")):
         await scrolled('evals'); await p.ev("()=>{" + js + "}"); await p.step(5)
         g = await p.ev(at)
         if g[0]: out.append(f'sheet top: {name}: "{g[3]}" opens scrolled by {g[0]} px')
@@ -2974,7 +2988,7 @@ async def credits(browser, saves):
     """The credits sheet, from the menu, carries the Apache 2.0 notice for content/arc.json word for word (its licence asks it)."""
     out = []
     p = await open_page(browser, None, saves[12], False)
-    await p.ev("()=>{openRoom('office');document.getElementById('helpBtn').click()}"); await p.step(10)
+    await p.ev("()=>document.getElementById('brand').click()"); await p.step(10)
     await p.ev("()=>document.getElementById('credBtn').click()"); await p.step(10)
     text = await p.ev("()=>document.getElementById('sheet').innerText")
     notice = json.load(open(os.path.join(HERE, 'content', 'arc.json')))['notice']
@@ -3084,7 +3098,7 @@ async def new_lab(browser, saves):
     were graded (founder, 22 Dec 2026): it begins with the bench open, and a closed bench always has its button."""
     out = []
     shown = "()=>{const up=id=>{const e=document.getElementById(id);return !e.closest('.hid')&&e.getBoundingClientRect().height>0};return {t:__g().s.t,rounds:__g().s.rounds,bench:up('bench'),button:up('revBtn')}}"
-    for what, press in (('starting over', "()=>{openRoom('office');document.getElementById('resetBtn').click();document.getElementById('mOk').click()}"),
+    for what, press in (('starting over', "()=>{document.getElementById('brand').click();document.getElementById('resetBtn').click();document.getElementById('mOk').click()}"),
                         ('a new universe', "()=>{showEnding('honest');document.getElementById('newU').click()}")):
         p = await open_page(browser, None, saves[90], False)
         await p.ev(press); await p.step(10)
