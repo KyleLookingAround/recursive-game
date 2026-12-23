@@ -14,6 +14,11 @@ safe, and nothing is sent anywhere. Its "speed test" button shows one frame at a
 each look in turn, twice, in opposite orders, and then says in plain words how many frames came late in each look (a
 frame is late when it took more than one and a half of the screen's ticks), with the page's own work per frame under it.
 
+Read the late frames and the frame-to-frame time, not the work, across looks: a browser paints after the page's code has
+run, except where a blend other than the plain one makes it paint at once. The 3D look's night multiplies its light over
+the map, so about 10 ms of painting that the flat look does after its code falls inside the 3D look's (measured here: 10 ms
+in the canvas's `restore` at night, the same 10 ms after the code by day).
+
 Covers: src/study/** (what the 3D look costs on a phone)
 """
 import argparse, asyncio, json, os, subprocess, sys
@@ -70,7 +75,7 @@ function report(box, R) { const d = R.device, A = R.looks.flat, B = R.looks.new;
   for (const [k] of CASES) { const a = A.by[k], b = B.by[k]; h += `<div style="margin-top:9px;font-size:14px;color:#ff8a3d">${k}</div>
 <div style="font-size:14px;white-space:pre">flat  late ${String(a.late).padStart(3)} of ${a.frames}  work ${f1(a.code).padStart(4)} ms\n3D    late ${String(b.late).padStart(3)} of ${b.frames}  work ${f1(b.code).padStart(4)} ms</div>
 <div style="font-size:11.5px;opacity:.75;white-space:pre">slowest 5% of work: ${f1(a.code95)} / ${f1(b.code95)} ms\nframe to frame:     ${f1(a.gap)} / ${f1(b.gap)} ms</div>`; }
-  h += `<div style="margin-top:10px;font-size:11.5px;opacity:.7">late: a frame that took more than one and a half ticks of the screen. work: the page's own code each frame, mean (painting done by the phone after it is not in this number; a late frame is). Each look ran every case twice, in opposite orders.</div>`;
+  h += `<div style="margin-top:10px;font-size:11.5px;opacity:.7">late: a frame that took more than one and a half ticks of the screen. work: the time inside the page's own code each frame, mean. It is not the whole cost of a frame, and the two looks split it differently: the browser paints most of a frame after the code has ended, but the 3D look's night makes it paint in the middle of the code, so its night work reads high for the same frame. Late frames and frame to frame count everything: go by those. Each look ran every case twice, in opposite orders.</div>`;
   box.innerHTML = h; const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'margin:12px 8px 0 0;font:15px monospace;padding:10px 18px;background:#222;color:#fff;border:1px solid #555;border-radius:8px'; b.onclick = f; box.append(b); };
   mk('close', () => box.parentNode.remove()); mk('again', () => { box.parentNode.remove(); start(); }); mk('show flat', () => { box.parentNode.remove(); show('flat'); }); }
 async function start() { const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;z-index:99999;touch-action:none'; const box = document.createElement('div');

@@ -8,6 +8,7 @@ Usage:  python3 tools/frames.py old.html                       dist/index.html a
         python3 tools/frames.py old.html --move pan,zoom       while the player's camera moves
         python3 tools/frames.py old.html 'dist/index.html?x'   a page with a query
         python3 tools/frames.py old.html --night               at night, when the lamps and the dark are drawn
+        python3 tools/frames.py old.html --dpr 3 --view 393x852   another phone's screen
 
 Make old.html with `npm run build` on the base commit and a copy of dist/index.html (one self-contained page). Prints the
 median, the mean and the 95th percentile of a whole frame, bench closed, and how far the middle half of the turns spread.
@@ -41,8 +42,8 @@ TURN = """([n, from]) => { const t = [], c = __g().cam, C = document.querySelect
   for (let i = from; i < from + n; i++) { MOVE const a = __realNow(); __step(1, 1000/60); L.getImageData(0, 0, 1, 1); t.push(__realNow() - a); } return t; }"""
 
 
-async def ready(browser, page, save, night=False):
-    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
+async def ready(browser, page, save, night=False, dpr=2, view=(390, 844)):
+    ctx = await browser.new_context(viewport={'width': view[0], 'height': view[1]}, device_scale_factor=dpr, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(ui_check.CANVAS_SPY)  # as in the frame budget check, so the numbers compare with it
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NIGHT if night else golden.NOON), 'save':
         "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");localStorage.setItem('recursive-v5-t',String(T0));"})
@@ -55,14 +56,14 @@ def at(v, q): return sorted(v)[int(len(v) * q)]
 
 
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
+    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
     o = a.parse_args(); pages = o.pages if len(o.pages) > 1 else o.pages + [os.path.join(HERE, 'dist', 'index.html')]
     from playwright.async_api import async_playwright
     for m, move in [(m, v) for m in o.mins.split(',') for v in o.move.split(',')]:
         save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]
         async with async_playwright() as pw:
             b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
-            P = [await ready(b, g, save, o.night) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
+            P = [await ready(b, g, save, o.night, o.dpr, tuple(int(v) for v in o.view.split('x'))) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
             for p in P: await p.evaluate(run, [40, 0])  # warm up
             for i in range(o.turns):
                 for k in (range(len(pages)) if i % 2 else reversed(range(len(pages)))): r[k].append(await P[k].evaluate(run, [o.frames, 40 + i * o.frames]))
