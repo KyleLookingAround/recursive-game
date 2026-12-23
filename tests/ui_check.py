@@ -2576,6 +2576,13 @@ async def grad_map(browser, saves):
     # era 1 is behind the lab from the start: crossing into it mid-check (its name beside the brand is longer) is the era's doing
     await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
+    # each on ground of its own: when the campus was laid out again (Dec 2026) the wet lab and the studio were left under other rooms, where nobody could see them
+    rooms = (await p.ev("()=>__ways()"))['rooms']; kinds = {r['id']: (r.get('grad') or {}).get('kind') for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms']}
+    for k, a in enumerate(plots):
+        kind = list(kinds.values())[k]
+        if not a or kind in ('kernels', 'pipeline'): continue  # these two are inside on purpose: the server room's racks, and the conveyor along the ways
+        for id, r in rooms.items():
+            if a[0] < r['x'] + r['w'] and a[0] + a[2] > r['x'] and a[1] < r['y'] + r['h'] and a[1] + a[3] > r['y']: out.append(f"grad map: the {kind} ({a}) stands under room {id}")
     if any(on and plots[k] for k, on in enumerate((await p.ev("()=>__gradMap()"))['shown'])): out.append('grad map: something stands before any room has passed')
     for k in range(len(plots)):
         await p.step(330)  # the last show's toast first: shows never overlap (grad_queue)

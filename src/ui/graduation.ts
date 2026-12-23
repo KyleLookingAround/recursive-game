@@ -31,12 +31,12 @@ export const GPLOT: Record<Exclude<GradKind, 'grades'>, Plot> = {
   proof: { x: -2.95, y: LAY.grading.y + 1.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
   crew: { x: 20.6, y: 21.6, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
   fab: { x: -6.1, y: 37.4 + DROP, w: 3.2, h: 3.4 },                                  // Circuits: the fab, west of the substation, on the power line
-  wetlab: { x: 2.2, y: 32.5, w: 2.8, h: 3 },                                 // Protein folding: the wet lab, east of the cooling plant
-  studio: { x: 8.6, y: 32.2, w: 2.7, h: 1.15 },                              // Drawing: the studio, under the data archive
+  wetlab: { x: -7.8, y: 34.2, w: 2.8, h: 3 },                                // Protein folding: the wet lab, on the west lawn, on the water line
+  studio: { x: 8.6, y: 36.4, w: 2.7, h: 1.15 },                              // Drawing: the studio, on the lawn south of its room
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
   ci: { x: CI_AT.x + 2.2, y: CI_AT.y - 3.2, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
   puzzles: { x: PUZ_AT.x + 1.1, y: PUZ_AT.y - 1.9, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
-  arena: { x: ARENA_AT.x + 1.2, y: 24.8, w: 5, h: 3.4 },          // Games: the arena, on the east lawn past the fibre trench
+  arena: { x: ARENA_AT.x + 1.2, y: 27.6, w: 5, h: 3.4 },          // Games: the arena, on the east lawn, south of the lounge
 };
 /** The plot of what room k builds (none for a room with no exam, nor for Mazes, whose job stands nowhere). */
 const plotOf = (k: number): Plot | null => { const g = ROOM_DEFS[k].grad; return g && g.kind !== 'grades' ? GPLOT[g.kind] : null; };
@@ -165,11 +165,11 @@ function drawFab(c: Ctx, G: Derived, now: number) {
     if (!short) { const f = (now / 1800 + i * .5) % 1; c.fillStyle = alpha('white', .16 * (1 - f)); c.beginPath(); c.arc(sx + f * 6, sy - f * 10, 2.5 + f * 4, 0, 7); c.fill(); } }
   c.font = FONT.small; c.fillStyle = COL.mu; c.textAlign = 'left'; c.fillText('fab', X + 4, Y + H - 4);
 }
-/** Protein folding's wet lab: glass over benches of flasks, fed by a water line from the cooling plant. */
+/** Protein folding's wet lab: glass over benches of flasks, fed from the campus's water line. */
 function drawWet(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.wetlab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, hot = G.coolEff < 1, wy = Y + H * .5;
   c.strokeStyle = hot ? alpha('bad', .7) : alpha('water', .6); c.lineWidth = 1.8; c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); c.moveTo(X + W / 2, 31.6 * TS); c.lineTo(X + W / 2, Y); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.beginPath(); c.moveTo((LINE_X + .55) * TS, wy); c.lineTo(X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.floorCooling; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .45); c.lineWidth = 2.2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .14); c.lineWidth = .6; c.strokeRect(X + 2, Y + 2, W - 4, H - 4);
@@ -215,7 +215,6 @@ function drawPuzzles(c: Ctx, G: Derived, now: number) {
 let lapF = 0;
 function drawArena(c: Ctx, G: Derived, dt: number) {
   const p = GPLOT.arena, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, cx = X + W / 2, cy = Y + H / 2 + 3, rx = W / 2 - 4, ry = H / 2 - 7;
-  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(cx, Y); c.lineTo(cx, 21.5 * TS); c.stroke();
   const oval = (a: number, b: number, col: string, w = 0) => { c.beginPath(); c.ellipse(cx, cy, a, b, 0, 0, 7); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
   c.save(); c.translate(2, 3); oval(rx + 3, ry + 3, alpha('void', .45)); c.restore();
   c.save(); c.translate(0, 3); oval(rx + 3, ry + 3, COL.wallFoot); c.restore(); oval(rx + 3, ry + 3, COL.wallFace); oval(rx + 3, ry + 3, COL.wallCap, 1.6); // the stands: a wall like the lab's, seen from the south
@@ -230,10 +229,10 @@ function drawArena(c: Ctx, G: Derived, dt: number) {
   for (let i = 0; i < 3; i++) { c.fillStyle = i <= lapF - .001 ? COL.or2 : alpha('slate', .3); c.fillRect(cx - 8 + i * 6, Y + 1, 4, 3); }
   c.font = FONT.tiny; c.fillStyle = COL.mu; c.textAlign = 'center'; c.fillText('arena', cx, cy + 2.5); c.textAlign = 'left';
 }
-/** Drawing's studio: a low building under the data archive with three easels, each picture drawn from the last. */
+/** Drawing's studio: a low building on the lawn south of the room with three easels, each picture drawn from the last. */
 function drawStudio(c: Ctx, now: number) {
   const p = GPLOT.studio, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, 31 * TS); c.stroke();
+  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, (LAY[siteId(K.studio)].y + LAY[siteId(K.studio)].h + 1) * TS); c.stroke();
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.floorOffice; c.fillRect(X, Y, W, H); c.strokeStyle = COL.edge; c.lineWidth = 1.6; c.strokeRect(X, Y, W, H);
   const step = Math.floor(now / 1500);
