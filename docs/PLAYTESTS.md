@@ -1096,8 +1096,32 @@ Guards changed with the plan, none loosened without a rule in its place: the law
 
 Weak: Sorting and Block towers have the emptiest floors. The grading office at 60 minutes still has more floor than furniture. The wet lab and the studio of the graduations moved off the rooms they stood in and were not looked at closely: they leave with the jobs.
 
+Speed of the bigger plan, against the build before it (`tools/frames.py`, both in one run, 16 turns; whole-frame ms, median and slowest 5%): the worst median was +5% (rest, day, 90 minutes: 5.8 to 6.1) and the worst slowest 5% was +7% (south, 90: 9.7 to 10.4); night at rest 240 read 12.5 to 11.2. One cell to measure again with the next table: pinch at 240 read 19.8 to 19.9 on the slowest 5% over all turns (+1%), but +11% over the quiet half of them.
+
+#
+
 ## A change in the middle of a pinch (23 Dec 2026)
 
 Found by a speed table: at 240 minutes, zooming, the slowest 5% of frames were 11%, 14% and 40% slower in three runs (about 2 ms), where the same build against itself read -2%.
 
 When a building's picture changed while the scale was moving (a room reached a level and its next pile appeared, somebody was hired), `src/ui/still.ts` stopped stretching the old picture and painted the whole building piece by piece every frame until the fingers rested: 484 of 1,500 frames in a count, where a zoom with no change drew 0. It now goes on stretching the picture as it was and makes it again when the scale rests. `standing_picture` hires somebody in the middle of a pinch: the building may be drawn afresh in at most 5 of 240 frames (180 before), and the change must show once the scale rests.
+
+## The training block fills (23 Dec 2026)
+
+Block towers, Circuits, Protein folding, Drawing and Kernels fill the way Mazes and Arithmetic do (docs/ART.md, "Rooms that fill"): each level leaves one more thing that room makes, its robots stand in rows at its own thing, and when the room improves itself they put one of theirs in its place, a different outline in every room.
+
+Looked at: the block at 30 px a tile at 90 and 240 minutes, and at the home scale by day and by night at 240.
+
+Looked at again after the first pass: all five rooms just before and just after they improve themselves, side by side.
+
+- The five pale things were one colour at the home scale. Each now holds its room's own colour.
+- Three of them ended in a straight line at the foot: the picture's cell was too short for the plinth and its shadow. `tools/art/pack.py` now refuses a picture with something solid on its cell's edge. Eighteen older pictures already were (the list `CUT` there, which may only shrink): houses, cars, the train, the fridge, the chiller, the water tower.
+- Every room of the block has four desk places, so `desks_appear` covers all six. Drawing's are easels, Protein folding's small benches with a stand, Block towers' low building tables.
+
+- The south row had become one picture, four places in a line along each front wall. Kernels now has a pair of desks on each side wall, and Drawing's easels stand in a loose arc round the room's own, which is half as large again.
+
+Speed, against the build before it: the first table missed 240 minutes while zooming, which is how the fault above was found (Kernels reaches level 6 during that measurement, and its sixth pile appears). The key of a room's picture now also stops following its level once a level leaves nothing more behind.
+
+The table after the fix (median, then slowest 5%, in ms, base to new): 240 zoom 14.3 to 14.2 and 20.8 to 21.6 (+4%), again 13.7 to 13.9 and 19.5 to 18.7; 240 pinch 12.6 to 12.2 and 22.3 to 23.7 (+6%), again 12.4 to 12.5 and 23.7 to 23.1. Three cells missed on a first run before the fix and passed on the second: 90 rest slowest 5% +12% then +3%, night 90 rest +11% then 0%, 240 pinch +13% and +15% then -9% and -7%. One cell is not settled: 90 zoom's median read -1%, +12%, -1% and +10% in four runs (8.3 to 9.3 ms in the worst), with the same number of pictures copied and drawn in both builds.
+
+Weak: in Block towers somebody walking in from the door crosses in front of the robots' tower. Drawing's orange lines are the faintest of the five colours at the home scale. The page is 739 KB gzipped of 800.

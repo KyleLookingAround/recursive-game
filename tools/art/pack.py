@@ -7,6 +7,8 @@ the folk from the mask when it loads, so a new jacket costs nothing to download.
 import glob, json, os, sys
 from PIL import Image
 
+# Pictures that were already cut by their cell when the check came (23 Dec 2026). Take a name out when its picture is rendered again with room to spare; never add one.
+CUT = ('chiller', 'house1', 'house2', 'house3', 'shop', 'school', 'clinic', 'tower', 'car_S', 'van_S', 'car_N', 'van_N', 'train', 'engine', 'fridge', 'watertower', 'fence_N', 'loco')
 GLOW = ('machine', 'house', 'shop', 'school', 'clinic', 'tower')  # lit from inside: kept as rendered
 
 def shelf(items, width):
@@ -20,11 +22,15 @@ def shelf(items, width):
 def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655)):
     """`gain`: furniture is set down darker and warmer than it was rendered, so that people and lit things stand out from it."""
     meta = json.load(open(os.path.join(src, 'meta.json'))); out = {'px': px * scale, 'at': {}}; total = 0; os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+    cut = []
     for sheet, folk in (('props', False), ('folk', True)):
         items, marks = [], {}
         for n, (ax, ay) in meta.items():
             if n.startswith('p_') != folk: continue
             im = Image.open(os.path.join(src, n + '.png')).convert('RGBA'); mk = Image.open(os.path.join(src, 'm' + n + '.png')).convert('RGBA') if folk else None
+            if not folk:  # a picture cut off by its cell: something solid on the cell's edge shows on the map as a straight line where the thing should end
+                A = im.getchannel('A'); w_, h_ = A.size; q = A.load(); edge = max([q[x, y] for x in range(w_) for y in (0, h_ - 1)] + [q[x, y] for y in range(h_) for x in (0, w_ - 1)])
+                if edge >= 128 and n not in CUT: cut.append(f'{n} ({edge})')
             # shadows: deep blacks with little cover fade out, so a shadow is a soft pool and its square edge never shows
             a = im.getchannel('A').point(lambda v: 0 if v < 10 else v); im.putalpha(a)
             if not folk and not n.startswith(GLOW): r, g, b, a = im.split(); im = Image.merge('RGBA', (r.point(lambda v: v * gain[0]), g.point(lambda v: v * gain[1]), b.point(lambda v: v * gain[2]), a))
@@ -38,6 +44,7 @@ def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655)):
         big.save(f'{dst}-{sheet}.webp', quality=quality, method=6, alpha_quality=70); total += os.path.getsize(f'{dst}-{sheet}.webp')
         if folk: m.save(f'{dst}-mask.webp', quality=quality, method=6); total += os.path.getsize(f'{dst}-mask.webp')
         print(sheet, len(items), 'pictures', (w, h), {f: os.path.getsize(f) for f in glob.glob(f'{dst}-*.webp')})
+    if cut: sys.exit('cut off by their cells (render them again with a taller box or a lower camera, tools/art/render.py): ' + ', '.join(cut))
     json.dump(out, open(dst + '.json', 'w'), separators=(',', ':')); print('all', total, 'bytes;', round(total * 4 / 3 / 1024), 'KB in the page')
 
 if __name__ == '__main__':

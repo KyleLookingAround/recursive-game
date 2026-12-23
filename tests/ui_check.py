@@ -3322,6 +3322,7 @@ async def desks_appear(browser, saves):
     of one. Read from what the 3D look stands in each room, for every room that has a place for more than two desks."""
     out = []
     DESKS = ('desk_n', 'desk_new', 'desk_off')
+    state = lambda n: next((d for d in ('desk_new', 'desk_off', 'desk_n') if n == d or n.startswith(d + '_')), n)  # an easel, a bench with a stand or a building table is a desk too (desk_n_easel): the same three states
     for mins in (90, 240):
         p = await open_page(browser, None, saves[mins], False)
         rooms = await p.ev("()=>{const g=__g(),s=g.s;return s.st.map((x,k)=>x.built?'s'+k:null).filter(Boolean).concat(s.rooms.grading?['grading']:[])}")
@@ -3331,9 +3332,10 @@ async def desks_appear(browser, saves):
             setn = ("(a)=>{const s=__g().s,x=s.st[%d];x.lvl=a[0];x.res=a[1];return __fill('%s')}" % (int(rid[1:]), rid)) if site else \
                    ("(a)=>{const s=__g().s;s.rlvl.grading=a[0];s.graders=a[1];return __fill('grading')}")
             base, step = (2, 2) if site else (3, 3)
-            small = await p.ev(setn, [0, base])
-            big = await p.ev(setn, [1, base])
-            full = await p.ev(setn, [1, base + step])
+            async def fill(a): return [[state(b[0])] + b[1:] for b in await p.ev(setn, a)]
+            small = await fill([0, base])
+            big = await fill([1, base])
+            full = await fill([1, base + step])
             d0, d1, d2 = ([b for b in L if b[0] in DESKS] for L in (small, big, full))
             if len(d1) <= len(d0): continue  # a room with no place for more desks yet (the other buildings follow)
             seen += 1
@@ -3342,7 +3344,7 @@ async def desks_appear(browser, saves):
                 out.append(f'desks: the first desks of {rid} move when more are bought')
             if sum(b[0] == 'desk_new' for b in d1) != step: out.append(f"desks: {rid} has {sum(b[0] == 'desk_new' for b in d1)} wrapped desks with {step} bought and nobody hired for them")
             if any(b[0] != 'desk_n' for b in d2): out.append(f'desks: {rid} still has a wrapped or bare desk with every desk staffed')
-            late = await p.ev(setn, [9, base + 9 * step] if not site else [1, base + step])  # grading late in the game: benches and gates in
+            late = await fill([9, base + 9 * step] if not site else [1, base + step])  # grading late in the game: benches and gates in
             for L in (big, full, late):
                 for d in (b for b in L if b[0] in DESKS):
                     for b in L:
