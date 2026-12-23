@@ -1458,6 +1458,8 @@ async def keeps_to_ways(browser, saves):
                         if min(a, c) < x + w and max(a, c) > x and min(b, d) < y + h and max(b, d) > y:
                             out.append(f"keeps to ways ({m} min, {view}): the line {[round(v, 2) for v in (a, b, c, d)]} runs over the words at {[round(v, 2) for v in (x, y, w, h)]}"); break
                 seen += len(so['words']) * len(so['lines'])
+                for x, y, w, h in so['plots']:  # and nothing down there is built on ground kept for something to come (the station and the way to it)
+                    out += [f"keeps to ways ({m} min): a building of the south grounds at {[x, y, w, h]} stands on the ground kept for {k[0]}" for k in so['kept'] if x < k[1] + k[3] and x + w > k[1] and y < k[2] + k[4] and y + h > k[2]]
         await p.ctx.close()
         return out, seen
     got = await asyncio.gather(*(one(m, q) for m in (12, 90, 200, 240) for q in ('?flat', '')))

@@ -220,14 +220,14 @@ Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus
 
 | Building | Outline | What it shows |
 |---|---|---|
-| Data hall 1 | rounded west end, its chillers beside it | every rack it holds, in rows of ten with lit aisles; its plate says `k/40 racks` |
+| Data hall 1 | rounded west end | every rack it holds, in rows of ten with lit aisles; its plate says `k/40 racks` |
 | Data hall 2 | square, set a step south, a loading bay towards the dock | the same |
 | Data hall 3 | two cut corners, a lawn with seats below it | the same |
 | Substation | three transformers in a fence, masts up the line | a lamp on each, green or red; under its name the header's `energy` and the same bar |
 | Cooling yard | a water tower and up to three cooling towers; a dashed footing waits for each tower to come | steam from each tower that runs; under its name the header's `water` and the same bar. The tank is plain: one number, one gauge |
 | Railway | two lines: the halls' siding with a loading dock, and the through line a tile south | freight stops at the dock, the commuter train runs through on its own line; no train meets another |
 
-Short of power, the halls go dark and the lamps and the word turn red; short of water, the racks, the water lines and the word turn red. A hall's name and the two gauges are written as room names are, the same size at every zoom; from the whole campus each building goes by one plate (data halls, substation, cooling yard). The halls are staggered. A path comes off the one down the training block's east side, runs along the halls' north side and turns down the lane between the first two halls to the dock; a bench and a table stand on the lawn by the lane, north of the second hall, away from the towers' steam. Kept clear: the ground beside the line east of the dock (the station) and everything south of the through line (the town).
+Short of power, the halls go dark and the lamps and the word turn red; short of water, the racks, the water lines and the word turn red. A hall's name and the two gauges are written as room names are, the same size at every zoom; from the whole campus each building goes by one plate (data halls, substation, cooling yard). The halls are staggered, and with the yard they stand west of the way kept for the station (`RESERVED.stationPath`); `keeps_to_ways` fails if a building of the south grounds stands on kept ground. In the yard the cooling towers stand west of the water tower: they are the shorter, clear of the name under the second hall. A path comes off the one down the training block's east side, runs along the halls' north side and turns down the lane between the first two halls to the dock; a bench and a table stand on the lawn by the lane, north of the second hall, away from the towers' steam. Kept clear: the ground beside the line east of the dock (the station) and everything south of the through line (the town).
 
 **At night** a hall with power is the brightest thing on the south grounds: its racks' cold light on its floor and out at its door. Short of power it is dark, and that is how the shortage shows at night. Lamps stand at the dock and the substation, the commuter train's windows are lit, the freight engine has a headlight, and every hall's plate reads.
 

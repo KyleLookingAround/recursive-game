@@ -65,7 +65,7 @@ function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS; if (GROUND3
 interface Tree { x: number; y: number; r: number; seed: number; on: string }
 let trees: Tree[] | null = null;
 function forest(): Tree[] {
-  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 20.65, 2.6], [-19.4, -5, 61, 3], [-4, 38, 26, 13.6], [-19.4, 51, 61, 3], [20.39, 24.65, 5.01, 8.9], [24.6, 24.02, 9, 8.48], [-9.4, 43, 6, 5], [1.55, 35, 11.33, 4]];
+  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 20.65, 2.6], [-19.4, -5, 61, 3], [-4, 38, 24.5, 13.6], [-19.4, 51, 61, 3], [20.39, 24.65, 5.01, 8.9], [24.6, 24.02, 9, 8.48], [-9.4, 43, 6, 5], [1.55, 35, 11.33, 4]];
   for (const p of PLACES) keep.push([p.x - 2.7, p.y - 1.6, 5.4, 4]);
   for (const id in RESERVED) { const q = RESERVED[id]; keep.push([q.x, q.y, q.w, q.h]); }
   for (let i = 0; i < 1500 && out.length < 170; i++) { const x = GROUNDS.x0 + hash(i * 3 + 9000) * (GROUNDS.x1 - GROUNDS.x0), y = GROUNDS.y0 + hash(i * 3 + 9001) * SOWN_Y, r = .4 + .55 * hash(i * 3 + 9002) ** 2;

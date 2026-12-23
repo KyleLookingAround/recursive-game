@@ -13,9 +13,9 @@ import { alpha } from './paint.ts';
 import { CR, s } from './state.ts';
 
 /** The yard (tiles), between the substation and the east lawn, above the railway's dock. */
-export const YARD: Plot = { x: 8.6, y: 39.9 + DROP, w: 11.4, h: 3.7 };
-const WT_X = YARD.x + 1.5, BASE_Y = YARD.y + YARD.h - .3; // the water tower's centre and the ground line (tiles)
-const CT_X = [YARD.x + 4.8, YARD.x + 7.35, YARD.x + 9.9];  // cooling towers' centres
+export const YARD: Plot = { x: 7.3, y: 39.9 + DROP, w: 11.4, h: 3.7 };
+const WT_X = YARD.x + 9.9, BASE_Y = YARD.y + YARD.h - .3; // the water tower's centre and the ground line (tiles)
+const CT_X = [YARD.x + 1.5, YARD.x + 4.05, YARD.x + 6.6]; // west of the water tower: they are the shorter, and stand clear of the name under the second hall  // cooling towers' centres
 const PIPE_X = 18.65;              // the supply pipe from the cooling plant, down the east side
 
 /** The 3D look paints the yard itself (src/study/study.ts): the level shown, the towers standing, and where steam leaves a tower (tiles above its foot). */
@@ -50,7 +50,7 @@ export function drawPlant(c: Ctx, G: Derived, now: number) {
   if (!PLANT3.draw) pad(c, YARD);
   // the supply pipe: out of the cooling plant, down the east side, along the yard to every tower
   c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8; c.setLineDash(DASH); c.lineDashOffset = hot || PLANT3.draw ? 0 : -now / 50;
-  c.beginPath(); run(c, -3.35 * TS, (31 + DROP) * TS, -3.35 * TS, (BASE_Y + 0.35) * TS, CT_X[2] * TS, (BASE_Y + 0.35) * TS); c.stroke(); // off the plant's line down the west lawn (campus.ts), and along the yard to every tower c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.beginPath(); run(c, -3.35 * TS, (31 + DROP) * TS, -3.35 * TS, (BASE_Y + 0.35) * TS, WT_X * TS, (BASE_Y + 0.35) * TS); c.stroke(); // off the plant's line down the west lawn (campus.ts), and along the yard to every tower c.setLineDash(NONE); c.lineDashOffset = 0;
   if (PLANT3.draw) { PLANT3.draw(c, G, Math.max(0, level), n); steam(c); return; }
   // the water tower: four legs, a tank cut away to show its level
   const wx = WT_X * TS, tw = 1.5 * TS, th = 1.25 * TS, top = (BASE_Y - 2.55) * TS, bot = top + th;

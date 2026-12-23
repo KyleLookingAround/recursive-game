@@ -16,9 +16,9 @@ import { LIGHT } from './theme.ts';
 
 /** Racks each hall holds, and the halls' plots (tiles). Hall i comes online when the racks pass 24 + 40·i. */
 export const HALL_RACKS = 40;
-export const HALLS: Plot[] = [{ x: 0, y: 32 + DROP, w: 6, h: 5 }, { x: 7.7, y: 33.2 + DROP, w: 6, h: 5 }, { x: 15.4, y: 32 + DROP, w: 6, h: 5 }]; // staggered, with a lane and lawn between (23 Dec 2026: the campus is spread out, not a row of boxes)
+export const HALLS: Plot[] = [{ x: -1.6, y: 32 + DROP, w: 6, h: 5 }, { x: 6.1, y: 33.2 + DROP, w: 6, h: 5 }, { x: 13, y: 32 + DROP, w: 6, h: 5 }]; // staggered, with a lane and lawn between (23 Dec 2026: the campus is spread out, not a row of boxes); all west of the way kept for the station (`RESERVED.stationPath`)
 /** The substation's fenced yard (tiles), below the halls. */
-export const SUB: Plot = { x: 0, y: 38.4 + DROP, w: 6, h: 3 };
+export const SUB: Plot = { x: -1.6, y: 38.4 + DROP, w: 6, h: 3 };
 /** The campus's far edge (tiles): the world reaches this far down so the player can pan to it. */
 export const CAMPUS_Y1 = 47.6 + DROP;
 
