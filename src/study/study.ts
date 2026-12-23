@@ -616,7 +616,8 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; NAMES.under = 2; NAMES.sub.office 
     { // a crowd bigger than the room shows is counted: robots on the screen's title bar, beside its lights (drawn above); staff, and the robots of a room with no wall screen, high on the back wall, left of the dot
       const C = compOf(id), bots = k >= 0 && s.st[k].auto >= 1 ? s.st[k].agents : 0, staff = k >= 0 ? s.st[k].res : id === 'grading' ? s.graders : id === 'data' ? s.curators || 0 : id === 'servers' ? s.engineers : 0;
       const t = k < 0 && staff > C.seats.length ? 'staff \u00d7' + staff : ''; // a training room says it on its screen's bar or its sign
-      if (t) { c.font = '500 6px "JetBrains Mono",monospace'; c.textAlign = 'right'; c.fillStyle = COL.mu; c.fillText(t, (r.x + r.w - .78) * TS, (r.y - .42) * TS); c.textAlign = 'left'; } }
+      if (t) { c.font = '500 6px "JetBrains Mono",monospace'; c.textAlign = 'right'; const tw = c.measureText(t).width / TS; let right = r.w - .78; for (const [, x, y, kk] of [...C.props].sort((p, q) => q[1] - p[1])) { const h = .5 * (kk || 1); if (y < 1.2 && x - h < right && x + h > right - tw) right = x - h - .1; } /* clear of whatever stands against the back wall there (the grading office's filing cabinet stood in front of it) */
+        c.fillStyle = COL.mu; c.fillText(t, (r.x + right) * TS, (r.y - .42) * TS); c.textAlign = 'left'; } }
     // what a support room is for, as a gauge on its back wall: how much of the power, the water or the room for data is there; the pile waiting at the grading office; the evals office's wall screen
     if (id === 'power') meter(c, r, 'power', G.powerEff, G.powerEff < 1 ? COL.bad : COL.or);
     else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? COL.bad : COL.water); }

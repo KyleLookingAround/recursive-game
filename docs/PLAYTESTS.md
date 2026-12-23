@@ -960,3 +960,5 @@ Speed against e9da65b (`tools/frames.py`, with the new `--move south`: the south
 Every cell is inside the bar (+10%). The south is quicker than the flat one it replaces: what stands still there is three pictures, and its lines no longer crawl.
 
 For the list: power hung from the masts (which gives the masts a cause); the station, with the commuter town; nobody walks the lane yet (it is drawn, and joined to the paths, but not in `walks.ts`); from the whole campus a faint edge shows where the lawn ends south of the through line.
+
+**Small things after the south grounds.** "staff ×51" on the grading office's back wall ran behind the filing cabinet: the count now stops short of whatever stands against the wall there.
