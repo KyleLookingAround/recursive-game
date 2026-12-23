@@ -1335,7 +1335,7 @@ def off_the_ways(w):
     return bad
 
 
-TAPS = """()=>{const c=__g().cam,b=document.getElementById('lab').getBoundingClientRect(),w=__ways(),bad=[];let n=0;
+LOOK_TAPS = """()=>{const c=__g().cam,b=document.getElementById('lab').getBoundingClientRect(),w=__ways(),bad=[];let n=0;
   const at=(x,y)=>{const v=roomAt((x*22-c.x)*c.s+b.left,(y*22-c.y)*c.s+b.top);return v?v.id:'nothing'};
   const box=(id,what,[x,y,bw,bh])=>{const h=22/22/c.s;for(const dx of [0,-Math.min(h,bw/2-.05),Math.min(h,bw/2-.05)]){n++;const got=at(x+bw/2+dx,y+bh/2);if(got!==id)bad.push(what+' of '+id+' opens '+got);}};
   for(const k in w.names)box(k.replace(' (its second line)',''),k.includes('second')?'the line under the name':'the name',w.names[k]);
@@ -1352,7 +1352,7 @@ async def look_taps(browser, saves):
         out = []
         p = await open_page(browser, None, saves[m], False, query='?look')
         await p.step(30)
-        got = await p.ev(TAPS)
+        got = await p.ev(LOOK_TAPS)
         if got['names'] < 4 or got['n'] < 30: out.append(f"look taps ({m} min): only {got['names']} names and {got['n']} points were tried")
         if got['bad']: out.append(f"look taps ({m} min): " + '; '.join(got['bad'][:6]))
         opened = await p.ev("""()=>{const c=__g().cam,b=document.getElementById('lab').getBoundingClientRect(),r=__ways().names['office (its second line)'];if(!r)return 'no line';
