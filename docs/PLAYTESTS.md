@@ -898,4 +898,22 @@ Measured with `tools/frames.py` against the build before the look (05bd3ab), mer
   - *A room's two soft shadows* are blurred once, alone and small, and laid in stretched each time the room is painted (the picture is the same to 2 levels in 255).
   - *The maze table*: its board, squares and walls stand still for a run, so they are two pictures made once a run and copied, not some 500 rectangles a frame.
   - Left: while the scale moves every person and cart is a stretched picture, which this machine (no graphics chip) does slowly and a phone's chip cheaply.
+- **The table after all of it** (3b68b68, `?look` against 05bd3ab, median then slowest 5%, 16 turns of 75 frames; the base run beside itself reads within about 5%):
+
+  | | 390x844 @2 | 393x852 @3 |
+  |---|---|---|
+  | 90 rest | +4% / +6% | +4% / +8% |
+  | 90 pan | +4% / +3% | -2% / -5% |
+  | 90 zoom | +13% / -4%; again, 24 turns: +5% / +12% | +3% / +4% |
+  | 90 pinch | +3% / -41% | -3% / -43% |
+  | 240 rest | -1% / -4% | +1% / -1% |
+  | 240 pan | -10% / -5% | +2% / -5% |
+  | 240 zoom | +10% / +17%; again, 24 turns: +6% / +2% | +3% / -1% |
+  | 240 pinch | +9% / -19% | +6% / -22% |
+  | 90 night rest | +4% / +6% | 0% / +3% |
+  | 90 night pan | +5% / +11% | +5% / +4% |
+  | 240 night rest | -4% / -12% | -3% / -3% |
+  | 240 night pan | -9% / -9% | -9% / -9% |
+
+  Zoom is at the bar, not clearly under it: its cells read from -4% to +17% over three runs. What is left of it is the stretching of each person and cart while the scale moves.
 
