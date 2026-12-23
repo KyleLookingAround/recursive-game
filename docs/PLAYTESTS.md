@@ -1177,3 +1177,5 @@ How it was missed: a speed table compares two builds on one save, and no save re
 While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 minutes and 17.3 at 160, where the same room at rest took 6.3 and 8.0. Timed second by second, the slow frames were all between seconds 5 and 11, when nothing on screen moves.
 
 The scene's camera eased towards the room and never arrived: the scale went on changing in its seventh decimal place. `src/ui/still.ts` took that for a scale at rest (it moved less than a millionth a frame) but found every picture made for a scale a hair off, so a building's picture was made again every other frame, 81 times in one playing. The camera now arrives, as the other automatic views already did (`world.ts`). Pictures made in one playing: 6. Guard: `standing_picture` plays the scene and fails if more than two pictures are made between seconds 6 and 10 (129 without the mend).
+
+The twelve cards were drawn afresh every frame while they lay on the table, twelve small mazes at the bench's size: 2 ms of each frame for two seconds. Each is drawn once and copied (`exCards` in `src/study/study.ts`).
