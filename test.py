@@ -55,6 +55,7 @@ ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 40)
 REVEAL_PROFILES = ('casual', 'active')
 PAIR, PAIR_APART = (8, 7), {'casual': 600, 'active': 600}
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
+BAN = os.path.join('tools', 'balance', 'ban.ts')  # the buys that must earn their place
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '08-speedrun', '11-blind-at-90']
 
 
@@ -78,8 +79,8 @@ def sim_jobs(profiles, seeds):
             jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
     for seed in (1, 2, 3):  # Mazes' job is a gift (docs/ideas/FIRST-JOB.md): one who stops grading then ends honest, one who obeys the round button misses no exam
         jobs[('guard', 'hands', seed)] = ['node', 'tools/balance/hands.ts', 'casual', '--strict', '--seed', str(seed)]
-    # every buy earns its place (founder brief 4): going without desks or the break room must put the ending 1% or more later
-    jobs[('ban',)] = ['node', 'tools/balance/ban.ts', '--strict', 'desks', 'room:break']
+    for leg in sh('node', BAN, '--legs').split():  # every buy earns its place (founder brief 4): what each game loses without desks or the break room; judged together
+        jobs[('ban', leg)] = ['node', BAN, '--leg', leg]
     for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite
         for prof in profiles:
             jobs[('keep', seed, prof)] = ['node', SIM, prof, '--keep-going', '--seed', str(seed)]
@@ -107,8 +108,10 @@ def guard_report(res):
         guarded &= gd.returncode == 0
     out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
     ok &= guarded
-    bn = res[('ban',)]  # every buy earns its place (founder brief 4)
-    out.append((bn.stdout.strip() or bn.stderr.strip()).splitlines()[-1])
+    legs = [res[k] for k in res if k[0] == 'ban']  # every buy earns its place (founder brief 4): a leg that failed is missing, and fails the verdict
+    out += [bn.stderr.strip() for bn in legs if bn.returncode]
+    bn = subprocess.run(['node', BAN, '--judge'], cwd=HERE, text=True, capture_output=True, input=''.join(bn.stdout for bn in legs if not bn.returncode))
+    out += (bn.stdout.strip() or bn.stderr.strip()).splitlines()
     ok &= bn.returncode == 0
     return ok, out
 
