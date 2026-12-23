@@ -19,12 +19,15 @@ The base is always opened twice, and its second copy is the first line of every 
 noise: a cell counts only if the base's copy is within 5% of the base on the median and on the slowest 5%. Otherwise the
 cell is marked "not settled", and it is run again with more turns: it is neither a pass nor a miss.
 
-Both pages load a save made by this tree's rules. An old page from before a change to the save starts a new game instead,
-and draws almost nothing: build the old page from a commit whose saves this tree still loads, or merge it in first.
+Both pages load a save made by this tree's rules. An old page from before a change to the save's version starts a new game
+instead, and draws almost nothing. Then give `--old-tree DIR`, a checkout of the base's commit: the base loads a save made
+by its own rules. The two labs are then not the same lab (new rules, another lab at 240 minutes), and the figures say
+what a player meets, not what the drawing costs. For the bar, put both in the same state with `--set` (for example
+`--set 's.grad=s.grad.map(()=>1)'`, every room passed) and judge that: like for like.
 
 Covers: src/ui/** (what a frame costs)
 """
-import argparse, asyncio, json, os, sys
+import argparse, asyncio, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(HERE, 'tests'), os.path.join(HERE, 'tools')]
 import golden
@@ -61,15 +64,17 @@ def at(v, q): return sorted(v)[int(len(v) * q)]
 
 
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
+    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--old-tree', help="a checkout of the base's commit (src, content, node_modules): the base loads a save made by its own rules"); a.add_argument('--set', default='', help='JavaScript run once in every page after it has loaded, with `s` the state: puts both labs in the same state'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
     o = a.parse_args(); pages = o.pages if len(o.pages) > 1 else o.pages + [os.path.join(HERE, 'dist', 'index.html')]
     if pages[1] != pages[0]: pages.insert(1, pages[0])  # the base beside itself: what the machine's noise alone makes of this cell
     from playwright.async_api import async_playwright
     for m, move in [(m, v) for m in o.mins.split(',') for v in o.move.split(',')]:
-        save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]
+        save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]; old = subprocess.check_output(['node', 'src/sim/state.ts', m, '--seed', '1'], cwd=o.old_tree, text=True).strip() if o.old_tree else save
         async with async_playwright() as pw:
             b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
-            P = [await ready(b, g, save, o.night, o.dpr, tuple(int(v) for v in o.view.split('x'))) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
+            P = [await ready(b, g, old if g == pages[0] else save, o.night, o.dpr, tuple(int(v) for v in o.view.split('x'))) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
+            if o.set:
+                for p in P: await p.evaluate('()=>{const s=__g().s;' + o.set + ';__step(200,1000/60)}')
             for p in P: await p.evaluate(run, [40, 0])  # warm up
             for i in range(o.turns):
                 for k in (range(len(pages)) if i % 2 else reversed(range(len(pages)))): r[k].append(await P[k].evaluate(run, [o.frames, 40 + i * o.frames]))
