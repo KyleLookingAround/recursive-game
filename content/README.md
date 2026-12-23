@@ -4,7 +4,7 @@ Game content as plain JSON, kept apart from the rules (architecture decision 2).
 
 | File | What it holds | Count |
 |---|---|---|
-| `rooms.json` | the training rooms in build order (task, wall screen, plot, loop numbers, graduation) and the other rooms' plots on the floor | 8 + 9 |
+| `rooms.json` | the training rooms in build order (task, wall screen, plot, loop numbers, exam) and the other rooms' plots on the floor | 8 + 9 |
 | `notes.json` | lab notes: the shipped story notes, sourced "real world" field notes, notes for new rooms, the compute counter, and the one-line records shown for achievements | 93 |
 | `whispers.json` | the whisper track (`docs/ideas/WHISPER.md`), its rules, and a reserve held back for later releases | 23 + 10 reserve |
 | `milestones.json` | milestones (toast, note, Stats row) and achievements (Stats tab) | 13 + 18 |
@@ -47,13 +47,13 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `benchCatch` | `gte`, `room`, `roundsGte` | cheats caught on the bench (in `room`, if given; after `roundsGte` rounds, if given) | caught in `submit()`, `s.rounds>6` |
 | `money` | `gte` | money (shipped as `s.c`) | `s.c>=40` |
 | `hired` | `staff`, `gte` | staff of a kind hired (`res`, `graders`, `engineers`, `curators`) | buy `res`, `graders` |
-| `roomBuilt` | `room` | a non-training room is built (`servers`, `power`, `break`, `data`, `cooling`, `hall`, `lounge`, `evals`, `redteam`, `interp`) | `e.type==='room'` |
+| `roomBuilt` | `room` | a non-training room is built (`servers`, `power`, `break`, `data`, `cooling`, `hall`, `lounge`, `redteam`, `interp`) | `e.type==='room'` |
 | `trainingRoomBuilt` | `room` | a training room is built (`maze`, `sort`, `arith`, `tower`, `circuit`, `fold`, `draw`, `kernel`, `code`, `arc`, `games`, `hand`, `translate`, `labsci`, `proof`, `forecast`) | `e.type==='build'` |
 | `trainingRooms` | `gte` | training rooms built | `built(s).length` |
 | `roomsAtTier` | `tier`, `gte` | rooms at automation tier or higher: 1 work, 2 search, 3 loop | `auto` events, `looping(s)` |
 | `roomLoop` | `room`, `gte` | a training room's loop depth (0 until it improves itself, then one step per level; docs/ideas/ROOM-LOOPS.md) | `loopDepth(s.st[k])` |
 | `roomLevel` | `room`, `gte` | a room's level (one level per 100× progress, or upgrade level for non-training rooms) | `G.sd[k].level` |
-| `buildingOpened` | `building` | a building is opened (`north` is the second building, across the road: the evals office opens it) | `s.rooms.evals` |
+| `examRoom` | | the building across the road lights up: the first room improves itself | `examRoomLit()` |
 | `act` | `gte` | the current act (1 to 5) | |
 | `audits` | `gte` | audits so far this run | `s.audits` |
 | `fakeShare` | `gt` | fake progress as a share of the total | `G.gap` |
@@ -65,8 +65,6 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `generators` | `gte` | generators owned | |
 | `chillers` | `gte` | chillers owned | |
 | `fullComputeNoChiller` | `gte` | minutes in a row at full compute with no chiller | |
-| `heldOutLeak` | `gte` | held-out test sets at least half leaked (evals division, `EVALS.warn`) | `s.leak` |
-| `heldOutRefreshed` | `gte` | held-out test sets refreshed | `s.refreshes` |
 | `interpStudies` | `gte` | interpretability studies run | |
 | `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | `s.flops >= FLOP.marks[passes]` |
 | `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | `s.flops >= regulator.line` |
@@ -89,9 +87,9 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 
 Loaded by the game (`src/data/rooms.ts`) and checked when it loads. `rooms` lists the training rooms **in build order**: a room's place in the list is its index everywhere (the save's `st` and `grad`, the plot id `s0`, `s1`...), so ids and order are permanent and **a new room goes at the end**. Its costs and income grow with its place (`CS`, `VAL`, `BUILD` in `src/sim/logic.ts`). A save gets a station for each room added since it was made.
 
-Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task` (the bench task, `src/ui/tasks/`), `screen` (the wall-screen drawer, `src/ui/screens.ts`; every task's id is one, and `tower` adds the history strip), `plot` (tiles on the floor), and optionally `hand` (runs a second by hand before anyone is hired: the first room's own researcher, who is always drawn there), `maths` (the proof checker judges it), `leak` (how fast its held-out set leaks, × `EVALS.rate`; default 1: a famous, much-copied test leaks faster, a private one slower, and the evals sheet says so), `grad`.
+Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task` (the bench task, `src/ui/tasks/`), `screen` (the wall-screen drawer, `src/ui/screens.ts`; every task's id is one, and `tower` adds the history strip), `plot` (tiles on the floor), and optionally `hand` (runs a second by hand before anyone is hired: the first room's own researcher, who is always drawn there), `maths` (the proof checker judges it), `grad`.
 
-`loop` is what the room's own loop (automation 3) does per depth (up to `LOOP.max`); a missing number is 0, a negative one lowers the thing. In the room itself: `self` (self-improvement), `press` (pressure; it moves to the graduated thing), `judge` (judging strength), `data` (data per run), `agent` (agent speed). Lab-wide: `learn` (progress per run in every room), `dataSave` up to `dataSaveMax` (less data for every room), `compute`, `agentCompute` (compute per agent), `mw` (power drawn, MW), `water` (share of water demand). After graduation the loop counts at full depth.
+`loop` is what the room's own loop (automation 3) does per depth (up to `LOOP.max`); a missing number is 0, a negative one lowers the thing. In the room itself: `self` (self-improvement), `press` (pressure; it moves to what the room built), `judge` (judging strength), `data` (data per run), `agent` (agent speed). Lab-wide: `learn` (progress per run in every room), `dataSave` up to `dataSaveMax` (less data for every room), `compute`, `agentCompute` (compute per agent), `mw` (power drawn, MW), `water` (share of water demand). Once the room has passed its exam the loop counts at full depth.
 
 | Room | Its loop | The bench shows |
 |---|---|---|
@@ -107,7 +105,7 @@ Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task
 | Abstraction | invents its own puzzles: +0.5% progress per judged run in every room, +6% pressure (a puzzle only it can solve) | its own puzzle, whose examples may be noise |
 | Games | races old copies of itself: +1% self-improvement, +6% pressure (self-play finds the engine's holes) | its race against an old copy, which may still be parked on the start line |
 
-`grad` is what the loop becomes when the room graduates: `kind` (one of `sublab`, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, `ci`, `puzzles`, `arena`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). Optional `depth`: the loop depth it graduates at (default `LOOP.max`, 10), for a room built so late that full depth comes only at the ending (Code repair, Abstraction and Games: 6). A room without `grad` can't graduate.
+`grad` is what the loop becomes when the room passes its exam: `kind` (one of `grades`, Mazes' job, which has no plot, `pipeline`, `proof`, `crew`, `fab`, `wetlab`, `studio`, `kernels`, `ci`, `puzzles`, `arena`, each at most once; the rules give each kind its effect in `GRAD`, the map its drawing and plot in `src/ui/graduation.ts`), and the words: `what`, `where`, `gives` (the room sheet) and `say` (the toast). Optional `depth`: the loop depth its exam waits for (default `LOOP.max`, 10), for a room built so late that full depth comes only at the ending (Code repair, Abstraction and Games: 6). A room without `grad` has no exam.
 
 `open` (optional) is when the room's plot opens and what it costs, if not the default (once the room before it is built, at `BUILD(k)`, ×40 a room): `after` (a room's id: its build opens this plot), `wait` (seconds after that build before it opens; the plot shows meanwhile and says how long), `cost` (the price), `machine` (true: the plot also waits for the Machine), `loops` (the plot also waits until this many of the rooms the Machine counts improve themselves: the seam where an act opens), `counts` (false: its loop is not one of the rooms the Machine needs). Code repair opens once Drawing stands, at $60B, and does not count; GPU kernels opens 10 minutes after it; Abstraction waits for the Machine (founder brief 3 of 21 Dec, 12:11). Games opens once GPU kernels stands and seven counted rooms loop, at $1T: Act IV starts exactly where Act III ends.
 
@@ -194,7 +192,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 | `label` | the small lowercase kicker on the card (`anomaly`, `red team`) |
 | `title`, `body` | the card text; `body` may use `{room}`, `{cheat}`, `{line}` (see `fill`) |
 | `when` | trigger, checked when the event timer is due |
-| `room` | `random`: pick a built training room for `{room}` and for effects with `"room": "event"`; `unkept`: one whose held-out set the evals office doesn't keep (with none, the event isn't offered) |
+| `room` | `random`: pick a built training room for `{room}` and for effects with `"room": "event"` |
 | `act` / `era` | where the event belongs in the run |
 | `choices` | two, as a card that asks nothing is not an event: `label`, `effects` (applied in order), optional `toast` and `note` (a note id to add) |
 | `default` | index of the choice taken when the timer runs out |
@@ -206,7 +204,7 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 
 | Effect | Fields | Does |
 |---|---|---|
-| `spend` | `incomeSec`, or `price`: `heldOut` | pay N seconds of current income, or what the evals office pays for a fresh set. The button shows the price, fixed when the card opens; short of money it reads "needs $…" and can't be pressed |
+| `spend` | `incomeSec` | pay N seconds of current income. The button shows the price, fixed when the card opens; short of money it reads "needs $…" and can't be pressed |
 | `gain` | `incomeSec` | gain N seconds of current income |
 | `audit` | `voluntary` | run an audit now (voluntary audits cost a pause, no reputation) |
 | `auditRisk` | `add` | add to the chance of one audit, drawn 45 s later (`riskAudit()`); more risk before then adds to the same draw |
@@ -217,7 +215,6 @@ Milestones toast, add their note to the log, and get a Stats row. Achievements a
 | `fake` | `room`, `shareOfProgress` | add fake progress equal to a share of the room's progress |
 | `progress` | `room`, `mul` | multiply the room's real progress |
 | `data` | `supplySec` | add N seconds of current data supply to the stockpile |
-| `heldOut` | `room`, `refresh` or `leak` | refresh a room's held-out test set (a courier carries it over the road; its leak clears when it arrives), or leak it further |
 | `buff` | `stat`, `mul`, `sec`, `after` | multiply a stat for `sec` seconds (0 = rest of the run), starting `after` seconds from now. Stats: `compute`, `pressure`, `judging`, `humanJudging`, `humanAccuracy`, `mainsWater`, `cooling`; the rules have `pressure`, `humanJudging` (what the human graders judge) and `humanAccuracy` (judging strength) so far (`BUFFS`). The same buff again starts over, it never stacks |
 | `gridBoost` | `mw`, `afterSec` | add grid power, after a delay |
 | `discount` | `buy`, `mul`, `count` | the next `count` purchases of `buy` cost `mul` as much |

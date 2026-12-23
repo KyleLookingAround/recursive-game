@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--disp:"Inter",-apple-system,system-ui,sans-serif;--sans:"Inter",-apple-system,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 /* a press answers at once, everywhere, without moving anything: a lighter ground on what has one, dimmer words on what is only words */
-.up:not(:disabled):active,.btn:active,.x:active,.zoom button:active,.chip:active,.edge:active,.subback:active{background:var(--card2)}
+.up:not(:disabled):active,.btn:active,.x:active,.zoom button:active,.chip:active,.edge:active{background:var(--card2)}
 .hbtn:not(:disabled):active{filter:brightness(.88)}
 .gt:active{background:color-mix(in srgb,var(--tx) 9%,transparent);border-radius:6px}
 .brand:active,.track:active,.log:active,.dt:active,.bhd:active .bs,.toast.go:active{opacity:.6}
@@ -106,7 +106,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .zoom button.on{color:var(--or2);border-color:var(--hotEdge)}
 .rev{position:absolute;z-index:2;right:10px;bottom:8px;font-family:var(--mono);font-size:var(--f3);padding:8px 12px;border-radius:var(--r1);border:1.5px solid var(--okEdge);background:var(--card);color:var(--mu);min-height:44px;min-width:128px}.rev:active{background:var(--card2)}
 /* a round is ready: the one lit control at the bottom */
-.rev.ready{border-color:var(--or);color:var(--tx)}
+.rev.two{white-space:pre;font-size:var(--f4);line-height:1.3;padding-top:4px;padding-bottom:4px}.rev.ready{border-color:var(--or);color:var(--tx)}
 .evc.show{display:flex}.evc .k{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.evc h4{margin:0;font-family:var(--disp);font-weight:700;font-size:var(--f2)}.evc p{margin:0;font-size:var(--f3);color:var(--soft)}
 .evc .tb{height:3px;background:var(--track);border-radius:2px;overflow:hidden;margin-top:auto}.evc .tb i{display:block;height:100%;background:var(--or)}
 .modal{position:fixed;inset:0;background:rgba(4,4,5,.78);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:10px}
@@ -130,7 +130,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .hbtn:disabled{background:transparent;border-color:var(--edge);color:var(--mu)}
 .up{display:flex;gap:10px;align-items:center;background:transparent;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px;margin-top:8px;width:100%;text-align:left;min-height:56px}
 /* a row that can't be bought yet is still read (what it does, what it costs), so it keeps full contrast and goes quiet instead of faint: grey title, no orange. If only money holds it back, a line along its foot shows how near the money is */
-.up:disabled .t{color:var(--mu)}.up.short{background:linear-gradient(var(--mu),var(--mu)) 10px 100%/calc((100% - 20px)*var(--pn,0)) 2px no-repeat}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up .c small.by{color:var(--tx);font-family:var(--mono)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
+.up:disabled .t{color:var(--mu)}.up.short{background:linear-gradient(var(--mu),var(--mu)) 10px 100%/calc((100% - 20px)*var(--pn,0)) 2px no-repeat}.up.ok{border-color:var(--okEdge)}.up.gfull .c{color:var(--dim)}.up.over .ds{color:var(--or2)}.up .c small.by{color:var(--tx);font-family:var(--mono)}.up .c small.gf{color:var(--or2);font-family:var(--mono)}
 /* a row says what it does for you in one sentence; the rest of its words wait behind "details" (panels.ts, setDesc) */
 .up .ds .more{display:none}.sheet.full .up .ds .more{display:inline}
 .dt{float:right;position:relative;border:0;background:none;padding:0;font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.dt:before{content:"";position:absolute;left:-14px;right:-8px;top:-20px;bottom:-10px}.dt.hid{display:block!important;visibility:hidden}
@@ -139,20 +139,17 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* a held-out set's row (round 9, finding 3): the title has the row's whole width on one line, so a tag such as "worst"
    coming or going never wraps it; the text and the price share the line below, whose height is fixed */
 /* the line above the rows: one line whatever it says; it asks in orange while a set is picked */
-.sec.keepLine{height:24px;line-height:24px;overflow:hidden;white-space:nowrap;position:sticky;top:-18px;z-index:1;margin:2px -16px 0;padding:10px 18px 4px;box-sizing:content-box;background:var(--card)}.keepLine.ask{color:var(--or2)}.evs .up.pick{border-color:var(--or);background:var(--card2)}
-.evs .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}.evs .up .l{display:contents}
-.evs .up .t{grid-column:1/-1;white-space:nowrap}.evs .up .ds{grid-column:1;min-height:calc(3em*1.35)}.evs .up .c{grid-column:2;grid-row:2;min-width:7.5em;text-align:right}
 .up.ok:not(.gfull) .c{color:var(--or2)}.up .c{font-family:var(--mono);font-weight:500;font-size:var(--f3);color:var(--mu);text-align:right;white-space:nowrap}.up .c small{display:block;font-family:var(--sans);font-weight:400;color:var(--dim);font-size:var(--f4)}
 .sec{font-family:var(--mono);font-size:var(--f4);color:var(--dim);margin:16px 2px 0}
 .pay{font-family:var(--mono);font-size:var(--f4);line-height:14px;height:14px;white-space:nowrap;overflow:hidden;color:var(--mu);margin-top:var(--s2)}.pay b{color:var(--tx);font-weight:500}
 .crew{font-size:var(--f3);line-height:17px;height:51px;overflow:hidden;color:var(--soft);margin-top:8px}.crew b{color:var(--tx);font-weight:600}
-.up.grad{height:134px;overflow:hidden;align-items:flex-start}.up.grad:disabled{opacity:1}.up.grad:disabled .t{color:var(--mu)}.up.grad .ds.why{color:var(--dim)}.up.grad.done{border-color:transparent;background:var(--menuBg)}.up.grad.done .t{color:var(--or2)}.up.grad .c .go{font-family:var(--sans);font-size:var(--f1);line-height:20px;color:var(--tx)}.up.grad:disabled .c{color:var(--dim)}.up.grad .c{padding-top:2px}
+/* the exam's row: words, never a button. Its height holds the longest of them, so the sheet stays as it is while the figures change */
+.up.exam{height:112px;overflow:hidden;align-items:flex-start;border-color:transparent;background:var(--menuBg);pointer-events:none}.up.exam.done .t{color:var(--or2)}
 /* a room's own reading, under its name: one figure in words, a bar in its gauge's colour, one line of what follows from it. Fixed heights: the figures change, the sheet does not */
 .rh{margin-top:var(--s2)}.rh .rhv{font-family:var(--mono);font-weight:700;font-size:var(--f2);height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rh .rhb{height:6px;border-radius:3px;background:var(--track);margin:6px 0;overflow:hidden}.rh .rhb i{display:block;height:100%;background:var(--tx);border-radius:3px}
 .rh .rhl{font-family:var(--mono);font-size:var(--f4);color:var(--mu);height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rh.cooling .rhb i{background:var(--water)}.rh.data .rhb i{background:var(--data)}.rh.bad .rhb{background:color-mix(in srgb,var(--bad) 55%,var(--track))}.rh.bad .rhl{color:var(--bad)}
-.rh.ev .rhp{display:block}.rh.ev .rhl{height:32px;white-space:normal}.rh.ev .rhl b{color:var(--tx);font-weight:500}.rh.ev{margin-bottom:var(--s2)}
 .rh.hero{display:flex;gap:var(--s3);align-items:center}.rh.hero .rhr{flex:none;width:60px;height:60px}.rh.hero .rhl{min-height:48px}.rh.hero .rhv{font-size:var(--f1);height:30px;line-height:30px}.rh.hero .rhl{height:auto;white-space:normal;line-height:1.45}.rh.hero .rhl b{color:var(--tx)}
 .rh .rhp{display:none;height:28px;margin:6px 0}.rh .rhp svg{display:block}.rh .rhb.pic{display:none}.rh .rhb.pic+.rhp{display:block}
 .sheet:not(.full) .mst{display:none}
@@ -164,7 +161,6 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .btn{width:100%;min-height:50px;border-radius:10px;border:1.5px solid var(--or);background:transparent;font-weight:600;font-size:var(--f2);margin-top:10px;font-family:var(--disp)}
 .btn.q{border-color:var(--edge);color:var(--mu)}
 .stats{width:100%;border-collapse:collapse;font-size:var(--f3);margin-top:6px}.stats td{padding:6px 0;border-bottom:1px solid var(--line)}.stats td:last-child{text-align:right;font-family:var(--mono)}
-.stats td.lk{text-align:left;font-family:inherit;font-size:var(--f3);color:var(--bad);line-height:1.35}
 /* the notes log: its header stays at the top of the sheet while the notes scroll under it */
 .nhd{position:sticky;top:-18px;z-index:1;margin:-18px -16px 0;padding:18px 16px 4px;background:var(--card);border-bottom:1px solid var(--line)}.nhd .x{min-height:44px}
 .notes{padding-bottom:8px}.sheet .notes h3{font-family:var(--mono);font-weight:500;font-size:var(--f3);color:var(--mu);margin:18px 0 0}.sheet .notes p{font-size:var(--f2);line-height:1.55;margin:12px 0 0}
@@ -186,8 +182,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .edge{position:absolute;z-index:2;left:148px;bottom:10px;height:28px;padding:0 10px;border-radius:8px;border:1.5px solid var(--or);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3);line-height:1;white-space:nowrap}
 /* a narrow phone: the badge stops short of the bench button */
 @media (max-width:379px){.rev{min-width:116px;padding:8px 6px}.edge{left:144px;padding:0 7px}}
+.edge.calm{border-color:var(--okEdge);color:var(--mu)}
 .edge:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}.edge b{display:inline-block;font-weight:600;margin-right:5px}.edge b.l{transform:scaleX(-1)}
-.subback{position:absolute;left:20px;top:0;z-index:3;height:30px;padding:0 12px;border-radius:8px;border:1.5px solid var(--hotEdge);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3)}.subback:before{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
 /* the road's sheet: a mark, a name and a line for each step */
 .rs{display:grid;grid-template-columns:22px 1fr;padding:var(--s2) 0;border-bottom:1px solid var(--line)}.rs:last-child{border-bottom:0}
 .rs .tn{grid-row:1/3;margin-top:6px}.rs .tn:after{display:none}.rs b{font-weight:600;font-size:var(--f2)}.rs span{font-size:var(--f3);line-height:1.45;color:var(--soft)}

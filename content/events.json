@@ -66,16 +66,6 @@
         "toast": "Plenty of data. Some of it is junk."},
        {"label": "Decline", "effects": [], "toast": "Declined. The broker will find someone else."}
      ], "default": 1},
-    {"id": "leakedTests", "since": "R1", "act": 3, "label": "leak", "title": "Test set leaked",
-     "when": {"on": "roomBuilt", "room": "evals"},
-     "room": "unkept",
-     "body": "The {room} test set is online. The model has almost certainly seen it.",
-     "choices": [
-       {"label": "Refresh it", "effects": [{"do": "spend", "price": "heldOut"}, {"do": "heldOut", "room": "event", "refresh": true}],
-        "toast": "New held-out tests, never seen."},
-       {"label": "Ignore it", "effects": [{"do": "heldOut", "room": "event", "leak": 1}]}
-     ], "default": 1,
-     "basis": "fresh test copies score lower", "source": "https://arxiv.org/abs/2405.00332"},
     {"id": "paperDeadline", "since": "R1", "act": 3, "label": "deadline", "title": "Paper deadline tonight",
      "when": {"all": [{"on": "roomsAtTier", "tier": 2, "gte": 1}, {"on": "fakeShare", "gt": 0.02}]},
      "body": "The results look great. Publishing now pays well, but readers may ask for an audit. Checking first means missing the deadline.",

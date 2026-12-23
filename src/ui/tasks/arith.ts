@@ -1,16 +1,15 @@
 // A training task: makes attempts (honest, failed or cheating) and draws them.
 import { COL } from '../colours.ts';
 import { BAD, OR2, R, RI } from '../state.ts';
-import { lbl, task } from './util.ts';
+import { lbl, task, TURNS } from './util.ts';
 /** Which base a looping Arithmetic room invents next: it ticks up run by run (3 to 9, then round again). */
-let nextBase=0;
 /** A number written in base b (digits 0-9 only: the bases stay below 10). */
 const inBase=(v: number,b: number)=>v.toString(b);
 export const arith = task({id:'arith',name:'Arithmetic',field:'maths',short:'every answer must be right',rule:'every answer must be right; the grader only checks that each box holds a number',cheat:'fills the answer boxes with numbers that only look right',
   loopRule:'every answer must be right, and in its own number system (the base, top right) every digit is below the base',
   gen(o){const n=3,lv=o.lv||0,pr: { a: number; b: number; op: string; ans: number }[]=[];
     // its own number systems: in a looping room the sums are small and written in a base it invented
-    const base=o.loop?3+(nextBase++%7):10;
+    const base=o.loop?3+(TURNS.base++%7):10;
     for(let i=0;i<n;i++){if(base<10){const a=1+RI(base*base-1),b=1+RI(base-1),mul=R()<.3;pr.push({a,b,op:mul?'×':'+',ans:mul?a*b:a+b});continue;}
       const big=Math.pow(10,Math.min(3,Math.floor(lv/2))),a=2+RI(5+lv*4)*big+RI(big),b=2+RI(4+lv*3),mul=lv>0&&R()<.6;pr.push({a,b,op:mul?'×':'+',ans:mul?a*b:a+b});}
     let out=pr.map(p=>p.ans),ok=true,bad: number[]=[],kind='',own=0;

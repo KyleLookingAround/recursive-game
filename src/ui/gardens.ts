@@ -5,7 +5,7 @@ import { NS, OPEN_AFTER } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { drawTree, lawnFill, sun } from './grounds.ts';
-import { BUILDINGS, DROP, LAY, TS, siteId, walkOf } from './layout.ts';
+import { BUILDINGS, DROP, EXAM_ROOM, LAY, TS, siteId, walkOf } from './layout.ts';
 import { alpha, hash } from './paint.ts';
 import { block } from './setdress.ts';
 import { s } from './state.ts';
@@ -30,6 +30,17 @@ function nextK() { for (let k = 0; k < NS; k++) if (!s.st[k].built && (OPEN_AFTE
 /** A bench seen from the south, `w` long: also where tired staff sit until the break room stands (people.ts). */
 function bench(c: Ctx, x: number, y: number, w: number) { block(c, x, y, w, 1.6, 3.4, 'deskTop', 'deskEdge'); block(c, x, y + 4, w, 3, 2, 'deskTop', 'deskEdge'); }
 function pallet(c: Ctx, x: number, y: number, n: number) { for (let i = 0; i < n; i++) block(c, x, y - i * 4, 15, 5, 3, i % 2 ? 'tan' : 'brown', 'walnut'); }
+/** The building over the road while nothing in it is lit: its walls and a flat roof, the skylights dark, the door shut, no name and no path to it.
+    It stands there from the first day; it is the same shape lit, so nothing moves when the light comes on. */
+function shut(c: Ctx, night: boolean) { const r = LAY[EXAM_ROOM], H = .86 * TS, x0 = r.x * TS, y0 = r.y * TS - H, x1 = x0 + r.w * TS, y1 = (r.y + r.h) * TS, W = x1 - x0, D = y1 - y0, cx = 1.05 * TS, cy = 1.2 * TS, mid = x0 + (r.dx ?? r.w / 2) * TS;
+  const path = (i: number) => { c.beginPath(); c.moveTo(x0 + i, y0 + i); c.lineTo(x1 - i, y0 + i); c.lineTo(x1 - i, y1 - i); c.lineTo(x0 + cx + i * .4, y1 - i); c.lineTo(x0 + i, y1 - cy - i * .4); c.closePath(); }; // the lit building's outline, its south-west corner cut
+  c.save(); c.translate(4, 5); path(0); c.fillStyle = alpha('void', .3); c.fill(); c.restore();
+  path(0); c.fillStyle = COL.wallCap; c.fill(); path(3.2); c.fillStyle = COL.wallFace; c.fill(); c.strokeStyle = alpha('void', .35); c.lineWidth = 1; path(8); c.stroke(); // the walls' tops, as on every building, and a flat roof a tone lighter than the road
+  for (let i = 0; i < 3; i++) { const x = x0 + W * (.24 + i * .2), y = y0 + D * .24; c.fillStyle = COL.wallFoot; c.fillRect(x - 1.5, y - 1.5, W * .13 + 3, D * .3 + 3); c.fillStyle = COL.foundation; c.fillRect(x, y, W * .13, D * .3); c.fillStyle = alpha('slate', .1); c.fillRect(x, y, W * .13, 2); } // skylights with nothing on under them
+  c.fillStyle = alpha('void', .35); c.fillRect(x0 + W * .84 + 3, y0 + D * .6 + 3, 14, 10); block(c, x0 + W * .84, y0 + D * .6 + 8, 14, 8, 5, 'wallCap', 'wallFoot'); // the vent's box
+  c.fillStyle = COL.wallFoot; c.fillRect(mid - 10, y1 - 3.2, 20, 3.2); c.fillStyle = COL.path; c.fillRect(mid - 12, y1, 24, 4); // the door, shut, and its step
+  if (night) { path(0); c.fillStyle = alpha('void', .42); c.fill(); c.fillStyle = COL.lamp; c.fillRect(mid - 1.5, y1 - 2.4, 3, 1.6); } // the one lamp over its door comes on with the street's (its light on the ground is the night's to draw)
+}
 /** String on pegs round where a room will stand. */
 function pegs(c: Ctx, id: string) {
   c.strokeStyle = alpha('paper', .3); c.lineWidth = .8; c.beginPath(); c.save(); outline(c, id); c.restore(); c.stroke();
@@ -90,7 +101,8 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   if (GROUND3.paths) GROUND3.paths(c, P); else for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }
   if (!GROUND3.paths) { c.strokeStyle = alpha('wallCap', .13); c.lineWidth = .8; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => { if (i % 2 && i < p.length - 1) { const [qx, qy] = p[i - 1], l = Math.hypot(x - qx, y - qy) || 1, nx = (y - qy) / l * .42, ny = -(x - qx) / l * .42; c.moveTo((x - nx) * TS, (y - ny) * TS); c.lineTo((x + nx) * TS, (y + ny) * TS); } }); c.stroke(); } c.lineCap = 'butt'; // slabs across the path (the 3D look paves its own: a stroke here would draw the ways themselves again, as a black seam)
   for (const p of PLACES) if (p.open(shown)) place(c, p);
+  if (!shown(EXAM_ROOM)) shut(c, night);
   if (!shown('hall') && s.firstAuto != null) { if (GROUND3.works) GROUND3.works(c); else works(c); }
   const n = nextK(); if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));
-  for (const t of trees ||= forest()) if (!t.on || !shown(t.on) && !(t.on === 'hall' && s.firstAuto != null) && t.on !== siteId(n)) { if (GROUND3.tree) GROUND3.tree(c, t.x, t.y, t.r, t.seed); else drawTree(c, t.x * TS, t.y * TS, t.r * TS, t.seed, 0, night); }
+  for (const t of trees ||= forest()) if (!t.on || t.on !== EXAM_ROOM && !shown(t.on) && !(t.on === 'hall' && s.firstAuto != null) && t.on !== siteId(n)) { if (GROUND3.tree) GROUND3.tree(c, t.x, t.y, t.r, t.seed); else drawTree(c, t.x * TS, t.y * TS, t.r * TS, t.seed, 0, night); }
 }

@@ -37,7 +37,7 @@ for (const f of files) {
 }
 
 test('the banked-time fixture keeps its bank', () => {
-  const r = decodeSave(readFileSync(join(DIR, 'v18-45m-bank.json'), 'utf8'));
+  const r = decodeSave(readFileSync(join(DIR, 'v19-45m-bank.json'), 'utf8'));
   assert.ok(r.ok);
   if (r.ok) assert.deepStrictEqual(readBank(r.save.ui.bank, 0), { bank: 5400, lastSeen: 1797768000000 });
 });
@@ -81,6 +81,12 @@ test('bad input is refused with a reason, never thrown', () => {
 test('a code with a valid checksum but a broken body is refused', () => {
   const r = loadSave(JSON.parse('{"s":{"ver":' + NOW + ',"t":"x","c":1,"st":[]}}'));
   assert.ok(!r.ok);
+});
+
+test('a save from when the evals office stood over the road (v18) is refused calmly, so the page starts a fresh game', () => {
+  const r = decodeSave(readFileSync(join(DIR, '..', 'saves-old', 'v18-90m.json'), 'utf8'));
+  assert.ok(!r.ok, 'refused');
+  if (!r.ok) { assert.ok(/too old/.test(r.why), r.why); assert.strictEqual(r.err, undefined, 'not an error: the device loader just starts fresh'); }
 });
 
 test('a save from before the bench brought rounds (v17) is refused calmly, so the page starts a fresh game', () => {

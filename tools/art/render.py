@@ -30,6 +30,7 @@ def plan():
     add('card_crate', m.card_crate); add('card_stack', m.card_stack, box=(3, 4)); add('kernel_own', m.kernel_own, box=(5, 6))
     for kind, fn in (('easel', m.desk_easel), ('stand', m.desk_stand), ('table', m.desk_table)):
         for st in ('n', 'new', 'off'): add(f'desk_{st}_{kind}', fn, st, box=(3, 4) if kind == 'easel' else (3, 3))
+    add('maze_lean', m.maze_lean, box=(4, 4)); add('env_shut', m.envelope, box=(3, 3)); add('env_open', m.envelope, True, box=(3, 3))
     add('shelf_3', m.shelf, 2.2, 'three', box=(4, 4)); add('board_blank', m.board_blank, box=(4, 4)); add('cheat', m.cheat, box=(4, 4)); add('maze_hand', m.maze_hand, box=(4, 3)); add('brass', m.brass, box=(4, 4))
     add('rack', m.rack, box=(3, 5)); add('crac', m.crac, box=(4, 5)); add('trolley', m.trolley); add('tray', m.tray, box=(4, 5))
     add('tree1', m.tree, 1, 1.0, box=(5, 7)); add('tree2', m.tree, 6, .85, box=(5, 7)); add('bush', m.bush); add('picnic', m.picnic, box=(4, 4)); add('bench', m.bench, box=(4, 3)); add('cart', m.cart, box=(4, 5)); add('post', m.post, box=(4, 6)); add('pond', m.pond, box=(7, 5))

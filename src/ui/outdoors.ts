@@ -21,7 +21,7 @@ const lunched = new Set<Person>(); // who has had today's lunch
 /** Whether p has nothing to do right now, from the rules' rates: graders when every run is judged and some to spare,
     researchers of a room a shortage stands still, engineers with every rack running, curators with a full archive. */
 function spare(p: Person, G: Derived): boolean {
-  if (p.role === 'grader') return G.J > G.genTotal * 1.15 && hash(p.spot * 7 + 3) < 1 - G.genTotal / G.J && s.fresh < 0;
+  if (p.role === 'grader') return G.J > G.genTotal * 1.15 && hash(p.spot * 7 + 3) < 1 - G.genTotal / G.J;
   if (p.role === 'res') { const m = held[siteK(p.room)]; return !!m && m.on && m.v > .3 && hash(p.spot * 5 + 11) < m.v; }
   if (p.role === 'eng') return !faults.length && G.engEff >= 1 && G.coolEff >= 1 && G.powerEff >= 1 && p.spot % 2 === 1;
   if (p.role === 'cur') return s.data > G.dCap * .97 && p.spot % 2 === 1;

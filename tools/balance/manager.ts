@@ -1,6 +1,6 @@
 // A simple lab manager: does the routine buying by one plain rule, "fix the shortest gauge first" (the memo test,
 // docs/ideas/MEMO-TEST.md; founder review of 22 Dec, 06:00, part c). The player keeps the plots, the automation, the
-// Machine and its era buildings, the graduations and the kept sets, and buys those by the sim shopper's own order.
+// Machine and its era buildings, and buys those by the sim shopper's own order.
 //
 // The rule. Each gauge is supply over need, the need counting one more agent or rack. Of the gauges under 1 take the
 // lowest and buy the cheapest thing that raises it; if that costs more than `spend` of the money, try the next
@@ -49,7 +49,7 @@ function own(s: State, G: L.Derived, never: string[] = []): (() => boolean) | nu
   for (const id in L.ROOMS) if (L.roomAvail(s, id) && !never.includes('room:' + id)) add(D(L.roomCost(s, id)), id === 'hall' || id === 'lounge' ? 0.3 : 0.5, () => L.buildRoom(s, id));
   for (const k of L.openPlots(s)) if (k > 0 && !never.includes('build')) add(D(L.buildCost(s, k)), 0.6, () => L.build(s, k));
   for (const x of s.st) if (x.built && L.autoOpen(s, x)) add(D(L.autoCost(x)), 0.4, () => L.doAuto(s, x.k));
-  for (const id of ['improve', 'fabs', 'swarm', 'probes', 'shells', 'omega']) if (!never.includes(id) && L.BUY[id].ok(s, x0) && (!L.BUY[id].era || s.era >= L.BUY[id].era!)) add(L.costOf(s, id), id === 'improve' ? (L.machineCost(s).powerOk ? 0.6 : 4) : 0.5, () => L.buy(s, id));
+  for (const id of ['improve', 'fabs', 'swarm', 'probes', 'shells', 'omega']) if (!never.includes(id) && L.BUY[id].ok(s, x0) && (id !== 'improve' || L.machineCost(s).powerOk) && (!L.BUY[id].era || s.era >= L.BUY[id].era!)) add(L.costOf(s, id), id === 'improve' ? 0.6 : 0.5, () => L.buy(s, id));
   return list.filter(([, c]) => c.lte(s.c)).sort((a, b) => a[0].cmp(b[0]))[0]?.[2] ?? null;
 }
 const saving = (s: State) => !s.machine && !!s.rooms.hall && L.machineRooms(s);

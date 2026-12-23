@@ -1,11 +1,11 @@
-// Graduated rooms on the map (R13, docs/ideas/ROOM-LOOPS.md): what a room's loop built leaves the room and stands
+// Rooms that have passed their exam, on the map (docs/ideas/ROOM-LOOPS.md; src/sim/exam.ts): what a room's loop built leaves the room and stands
 // in the world as a thing of its own. Each kind of thing (a room's `grad.kind` in content/rooms.json) has a drawer here
 // and a plot reserved from the start (GPLOT), outside the fitted lab or
-// on what is already drawn there (a corridor, the server room, the Mazes screen), so nothing moves when one appears.
-// When a room graduates while the player watches, a spark leaves the room's wall screen for the plot and the thing
+// on what is already drawn there (a corridor, the server room), so nothing moves when one appears. Mazes' has none: it is a job (exam.ts).
+// When a room passes while the player watches, its envelope opens on its last cards (letterNow(), drawn by exam.ts); then a spark leaves the room's wall screen for the plot and the thing
 // builds up under a scan line (about 2.4 s); then it is calm, moving only with a cause (data on the conveyor, a build
 // for the crane, power for the fab, water for the wet lab). Loaded saves show what has graduated, without the show.
-import { GRAD_K, NS, ROOM_DEFS, fmt } from '../sim/logic.ts';
+import { GRAD_K, NS, ROOM_DEFS } from '../sim/logic.ts';
 import type { GradKind } from '../data/types.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
@@ -16,21 +16,17 @@ import type { Plot } from './layout.ts';
 import { LINE_X } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
 import { toast } from './modals.ts';
-import { drawPerson, pop } from './people.ts';
-import type { Person } from './people.ts';
+import { pop } from './people.ts';
 import { way } from './walks.ts';
-import { buildFx, desk, mon } from './rooms.ts';
+import { buildFx, mon } from './rooms.ts';
 import type { State } from '../sim/logic.ts';
-import { cosmetic, s } from './state.ts';
-import { TK, genTask } from './tasks/index.ts';
+import { s } from './state.ts';
 
-const SUB_AT = GRAD_K.sublab >= 0 ? ROOM_DEFS[GRAD_K.sublab].plot : { x: 0, y: 0 }; // the room the sub-lab lives in
 const CI_AT = GRAD_K.ci >= 0 ? ROOM_DEFS[GRAD_K.ci].plot : { x: 0, y: 30 }; // the room the CI booth stands beside
 const PUZ_AT = GRAD_K.puzzles >= 0 ? ROOM_DEFS[GRAD_K.puzzles].plot : { x: 6, y: 30, w: 6, h: 4 }; // the room the puzzle board stands under
 const ARENA_AT = GRAD_K.arena >= 0 ? ROOM_DEFS[GRAD_K.arena].plot : { x: 12, y: 30, w: 6, h: 4 }; // the room the arena stands east of
-/** Each kind of graduated thing, on its plot (tiles), reserved from the start. */
-export const GPLOT: Record<GradKind, Plot> = {
-  sublab: { x: SUB_AT.x + 12 / TS, y: SUB_AT.y + 12 / TS, w: 32 / TS, h: 32 / TS }, // Mazes: the sub-lab, at the left of the room's wall screen
+/** Each kind of thing, on its plot (tiles), reserved from the start. */
+export const GPLOT: Record<Exclude<GradKind, 'grades'>, Plot> = {
   pipeline: { x: 11.6, y: 13.2, w: 13, h: 7.4 }, // Sorting: the conveyor, along the ways from the library to every room; its show is the stretch over the lawn
   proof: { x: -2.95, y: LAY.grading.y + 1.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
   crew: { x: 22.3, y: 23.9, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
@@ -42,8 +38,8 @@ export const GPLOT: Record<GradKind, Plot> = {
   puzzles: { x: PUZ_AT.x + 1.1, y: PUZ_AT.y - 1.9, w: 4.2, h: 1.15 },            // Abstraction: the puzzle board, on the lawn under the building, beside the studio
   arena: { x: ARENA_AT.x + 1.2, y: 31.2, w: 5, h: 3.4 },          // Games: the arena, on the east lawn past the fibre trench
 };
-/** Room k's graduated thing's plot (none for a room that can't graduate). */
-const plotOf = (k: number) => { const g = ROOM_DEFS[k].grad; return g ? GPLOT[g.kind] : null; };
+/** The plot of what room k builds (none for a room with no exam, nor for Mazes, whose job stands nowhere). */
+const plotOf = (k: number): Plot | null => { const g = ROOM_DEFS[k].grad; return g && g.kind !== 'grades' ? GPLOT[g.kind] : null; };
 export const gradPlot = plotOf;
 /** The room that graduates into this kind, if it is built into the room list and its thing stands. */
 const K = GRAD_K, up = (kind: GradKind) => K[kind] >= 0 && !!shown[K[kind]];
@@ -58,22 +54,28 @@ const fx = new Float32Array(NS).fill(-1); // seconds into the show, or -1
 /** 1 for a room that graduated while the lab was open, until the player has seen what it built (world.ts clears it). */
 export const freshGrad = new Uint8Array(NS);
 let seenS: State | null = null, hold = 0; // hold: seconds until the next show may start
+/** Seconds the envelope of a room's exam is up before what the room built goes up. */
+export const LETTER = 3;
+let letter: { k: number; at: number } | null = null;
+export const letterNow = () => letter;
 /** Follow s.grad: a room that graduates while the lab is open gets the show, one at a time; a loaded save just stands. */
 export function stepGrad(dt: number) {
   const g = s.grad || []; drawn.fill(0);
-  if (seenS !== s) { seenS = s; hold = 0; for (let k = 0; k < NS; k++) { shown[k] = g[k] ? 1 : 0; fx[k] = -1; freshGrad[k] = 0; } return; }
+  if (seenS !== s) { seenS = s; hold = 0; letter = null; for (let k = 0; k < NS; k++) { shown[k] = g[k] ? 1 : 0; fx[k] = -1; freshGrad[k] = 0; } return; }
   hold = Math.max(0, hold - dt);
   let busy = false;
   for (let k = 0; k < NS; k++) {
     if (!g[k]) { shown[k] = 0; fx[k] = -1; freshGrad[k] = 0; continue; }
+    if (!plotOf(k)) { shown[k] = 1; continue; } // nothing goes up for it (Mazes: its scene is exam.ts's)
     if (fx[k] >= 0) {
       busy = true; const was = fx[k]; fx[k] += dt;
       if (was < ARC && fx[k] >= ARC) shown[k] = 1;
-      if (fx[k] >= ARC + BUILD) { fx[k] = -1; busy = false; hold = SHOW_GAP; freshGrad[k] = 1; const p = plotOf(k)!; pop(p.x + p.w / 2, p.y + Math.min(p.h, 2) / 2, 'graduated', COL.or2); toast(ROOM_DEFS[k].grad!.say, false, SHOW_GAP * 1000); }
+      if (fx[k] >= ARC + BUILD) { fx[k] = -1; busy = false; hold = SHOW_GAP; freshGrad[k] = 1; const p = plotOf(k)!; pop(p.x + p.w / 2, p.y + Math.min(p.h, 2) / 2, 'passed', COL.or2); for (const m of s.marks?.[k] || []) delete m.run; /* its cards have been shown */ toast(ROOM_DEFS[k].grad!.say, false, SHOW_GAP * 1000); }
     }
   }
   if (busy || hold > 0) return;
-  for (let k = 0; k < NS; k++) if (g[k] && !shown[k] && fx[k] < 0) { fx[k] = 0; mon[k].flash = 2; break; } // the next waiting room's show
+  if (letter) { if ((letter.at += dt) >= LETTER) { fx[letter.k] = 0; mon[letter.k].flash = 2; letter = null; } return; }
+  for (let k = 0; k < NS; k++) if (g[k] && !shown[k] && fx[k] < 0) { letter = { k, at: 0 }; break; } // the next waiting room's show, its envelope first
 }
 /** A graduation show is playing, its toast is still up, or a graduated room waits for its show: an event card waits
  *  meanwhile (round 8: a card over the show means neither is seen). */
@@ -107,14 +109,32 @@ const DASH_BELT = [2.2, 7], DASH_WATER = [4, 3], DASH_POWER = [5, 4], NONE: numb
 export function drawConveyor(c: Ctx, G: Derived, dt: number) {
   const k = K.pipeline, b = k >= 0 ? built(k) : 0; if (!b) return;
   reveal(c, k, b, () => {
-    c.beginPath(); c.lineJoin = 'round'; for (let k = 0; k < NS; k++) if (s.st[k].built) way('data', siteId(k)).forEach(([x, y], i) => i ? c.lineTo(x * TS, (y + .36) * TS) : c.moveTo(x * TS, (y + .36) * TS));
-    c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke();
-    c.strokeStyle = alpha('white', .07); c.lineWidth = 3.4; c.setLineDash([1, 3]); c.stroke();
+    c.lineJoin = 'round'; const B = beltWays(), all = (c: Ctx) => { c.beginPath(); for (const w of B) w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); }, each = (c: Ctx, off: number) => { for (const w of B) { c.lineDashOffset = off + w.from; c.beginPath(); w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } };
+    all(c); c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke(); slats(c, B);
     const flow = Math.max(0, Math.min(1, G.dataEff || 0)); beltPhase += dt * 14 * flow;
-    if (flow > 0) { c.strokeStyle = alpha('data', .9); c.lineWidth = 2.2; c.setLineDash(DASH_BELT); c.lineDashOffset = -beltPhase; c.stroke(); }
+    if (flow > 0) { c.strokeStyle = alpha('data', .9); c.lineWidth = 2.2; c.setLineDash(DASH_BELT); each(c, -beltPhase); }
     c.setLineDash(NONE); c.lineDashOffset = 0;
   });
 }
+/* The belt's slats: a faint line across it every 4 px, one px wide, as a dashed stroke would lay them (dash 1, gap 3, from the start of each way). Dashed, they were some 800
+   dashes a frame. Along a straight stretch the same slats are a tile repeated, so each stretch is stroked whole with a pattern set where its dashes fell. A stretch that is not
+   level or upright keeps its dashes. */
+let slatH: CanvasPattern | null = null, slatV: CanvasPattern | null = null, slatOn: unknown = null;
+function slats(c: Ctx, B: { pts: [number, number][]; from: number }[]) {
+  if (slatOn !== c || !slatH || !slatV) { const tile = (w: number, h: number) => { const e = document.createElement('canvas'); e.width = w; e.height = h; const g = e.getContext('2d')!; g.fillStyle = alpha('white', .07); g.fillRect(0, 0, 1, 1); return c.createPattern(e, 'repeat')!; }; slatH = tile(4, 1); slatV = tile(1, 4); slatOn = c; }
+  c.lineWidth = 3.4; c.lineCap = 'butt';
+  for (const w of B) { let d = w.from; for (let i = 1; i < w.pts.length; i++) { const [ax, ay] = w.pts[i - 1], [bx, by] = w.pts[i], l = Math.hypot(bx - ax, by - ay); if (l > 0) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by);
+        if (Math.abs(by - ay) < 1e-6) { slatH.setTransform(new DOMMatrix([1, 0, 0, 1, bx > ax ? ax - d : ax + d - 1, 0])); c.strokeStyle = slatH; c.stroke(); }
+        else if (Math.abs(bx - ax) < 1e-6) { slatV.setTransform(new DOMMatrix([1, 0, 0, 1, 0, by > ay ? ay - d : ay + d - 1])); c.strokeStyle = slatV; c.stroke(); }
+        else { c.strokeStyle = alpha('white', .07); c.setLineDash([1, 3]); c.lineDashOffset = d; c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; } } d += l; } } }
+/* The belt's ways, each stretch once. The ways from the archive to every room share most of their length (eleven rooms: the corridor by the archive was stroked eleven times over,
+   dashes and all, a third of a frame). A way is cut where it leaves what is already laid, keeping the one stretch before the fork so the corner is joined as it was;
+   `from` is how far along its way that is, so the dashes fall exactly where they fell. In world px. */
+let beltKey = '', beltOf: unknown = null, belt: { pts: [number, number][]; from: number }[] = [];
+function beltWays() { let key = ''; for (let k = 0; k < NS; k++) key += s.st[k].built ? 1 : 0; key += Object.keys(s.rooms || {}).length + ' ' + LAY.data.x + ' ' + LAY.data.y; if (key === beltKey && beltOf === LAY) return belt; beltKey = key; beltOf = LAY; belt = []; const seen = new Set<string>(), id = (a: [number, number], b: [number, number]) => a[0].toFixed(1) + ',' + a[1].toFixed(1) + '>' + b[0].toFixed(1) + ',' + b[1].toFixed(1);
+  for (let k = 0; k < NS; k++) if (s.st[k].built) { const P = way('data', siteId(k)).map(([x, y]) => [x * TS, (y + .36) * TS] as [number, number]); let n = 1, d = 0; while (n < P.length && seen.has(id(P[n - 1], P[n]))) n++; if (n >= P.length) continue; /* all of it is laid already */
+    const a = Math.max(0, n - 2); for (let i = 1; i <= a; i++) d += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); for (let i = 1; i < P.length; i++) seen.add(id(P[i - 1], P[i])); belt.push({ pts: P.slice(a), from: d }); }
+  return belt; }
 /** Arithmetic's proof checker: a booth on the lawn by the grading office; its proof lines check off one by one. */
 function drawProof(c: Ctx, now: number) {
   const p = GPLOT.proof, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
@@ -163,11 +183,11 @@ function drawFab(c: Ctx, G: Derived, now: number) {
     if (!short) { const f = (now / 1800 + i * .5) % 1; c.fillStyle = alpha('white', .16 * (1 - f)); c.beginPath(); c.arc(sx + f * 6, sy - f * 10, 2.5 + f * 4, 0, 7); c.fill(); } }
   c.font = FONT.small; c.fillStyle = COL.mu; c.textAlign = 'left'; c.fillText('fab', X + 4, Y + H - 4);
 }
-/** Protein folding's wet lab: glass over benches of flasks, fed by a water line from the cooling plant. */
+/** Protein folding's wet lab: glass over benches of flasks, fed from the campus's water line. */
 function drawWet(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.wetlab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, hot = G.coolEff < 1, wy = Y + H * .5;
   c.strokeStyle = hot ? alpha('bad', .7) : alpha('water', .6); c.lineWidth = 1.8; c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); c.moveTo(X + W / 2, 31.6 * TS); c.lineTo(X + W / 2, Y); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.beginPath(); c.moveTo((LINE_X + .55) * TS, wy); c.lineTo(X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.floorCooling; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .45); c.lineWidth = 2.2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .14); c.lineWidth = .6; c.strokeRect(X + 2, Y + 2, W - 4, H - 4);
@@ -213,7 +233,6 @@ function drawPuzzles(c: Ctx, G: Derived, now: number) {
 let lapF = 0;
 function drawArena(c: Ctx, G: Derived, dt: number) {
   const p = GPLOT.arena, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, cx = X + W / 2, cy = Y + H / 2 + 3, rx = W / 2 - 4, ry = H / 2 - 7;
-  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(cx, Y); c.lineTo(cx, 21.5 * TS); c.stroke();
   const oval = (a: number, b: number, col: string, w = 0) => { c.beginPath(); c.ellipse(cx, cy, a, b, 0, 0, 7); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
   c.save(); c.translate(2, 3); oval(rx + 3, ry + 3, alpha('void', .45)); c.restore();
   c.save(); c.translate(0, 3); oval(rx + 3, ry + 3, COL.wallFoot); c.restore(); oval(rx + 3, ry + 3, COL.wallFace); oval(rx + 3, ry + 3, COL.wallCap, 1.6); // the stands: a wall like the lab's, seen from the south
@@ -228,10 +247,10 @@ function drawArena(c: Ctx, G: Derived, dt: number) {
   for (let i = 0; i < 3; i++) { c.fillStyle = i <= lapF - .001 ? COL.or2 : alpha('slate', .3); c.fillRect(cx - 8 + i * 6, Y + 1, 4, 3); }
   c.font = FONT.tiny; c.fillStyle = COL.mu; c.textAlign = 'center'; c.fillText('arena', cx, cy + 2.5); c.textAlign = 'left';
 }
-/** Drawing's studio: a low building under the data archive with three easels, each picture drawn from the last. */
+/** Drawing's studio: a low building on the lawn south of the room with three easels, each picture drawn from the last. */
 function drawStudio(c: Ctx, now: number) {
   const p = GPLOT.studio, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, 31 * TS); c.stroke();
+  c.strokeStyle = alpha('data', .5); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 6, Y); c.lineTo(X + 6, (LAY[siteId(K.studio)].y + LAY[siteId(K.studio)].h + 1) * TS); c.stroke();
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.floorOffice; c.fillRect(X, Y, W, H); c.strokeStyle = COL.edge; c.lineWidth = 1.6; c.strokeRect(X, Y, W, H);
   const step = Math.floor(now / 1500);
@@ -244,22 +263,8 @@ function drawKernels(c: Ctx, now: number) {
   const n = Math.min(MAX_RACKS, s.racks || 0);
   for (let i = 0; i < n; i++) { c.strokeStyle = alpha('or', .45 + .25 * Math.sin(now / 500 + i * .7)); c.lineWidth = 1.2; c.strokeRect(rackX(i) - 1.5, rackY(i) - 1.5, 14, 19); }
 }
-/** Mazes' sub-lab: a small lab drawn into the left of the room's wall screen: one training room, a bench, two people. */
-function drawSubInset(c: Ctx, now: number) {
-  const p = GPLOT.sublab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
-  c.fillStyle = COL.shell; c.fillRect(X, Y, W, H); c.strokeStyle = COL.or; c.lineWidth = 1; c.strokeRect(X + .5, Y + .5, W - 1, H - 1);
-  const rx = X + 4, ry = Y + 4, rw = W - 8, rh = 13;
-  c.fillStyle = COL.floor; c.fillRect(rx, ry, rw, rh); c.strokeStyle = COL.edge; c.lineWidth = .8; c.strokeRect(rx, ry, rw, rh);
-  c.fillStyle = COL.screen; c.fillRect(rx + 2, ry + 2, rw - 4, 5);
-  const t = (now / 2400) % 1; c.fillStyle = COL.or2; c.fillRect(rx + 3, ry + 4, (rw - 6) * t, 1.2);
-  c.fillStyle = COL.panel; c.fillRect(X + 5, Y + H - 9, 9, 4); c.fillStyle = alpha('or2', .7); c.fillRect(X + 7, Y + H - 10.5, 5, 2);
-  for (let i = 0; i < 2; i++) { const f = (now / 3200 + i * .5) % 1, k = f < .5 ? f * 2 : 2 - f * 2, px = X + 9 + (W - 18) * (i ? 1 - k : k) * .9, py = Y + H - 13 + (i ? -2 : 1);
-    c.fillStyle = i ? COL.slate : COL.or2; c.beginPath(); c.arc(px, py, 1.6, 0, 7); c.fill(); }
-}
-
-/** The things inside the building, drawn over the rooms: the sub-lab on the Mazes screen and the kernels' glow. */
+/** The things inside the building, drawn over the rooms: the kernels' glow. */
 export function drawGradRooms(c: Ctx, now: number) {
-  if (up('sublab') && s.st[K.sublab].built) reveal(c, K.sublab, built(K.sublab), () => drawSubInset(c, now));
   if (up('kernels') && s.rooms.servers) reveal(c, K.kernels, built(K.kernels), () => drawKernels(c, now));
 }
 /** The things on the grounds, drawn with the campus, under the trees (the crane, which is tall, comes after them). */
@@ -285,74 +290,3 @@ export function drawGradFx(c: Ctx) {
 }
 /** For checks: which things stand, which show is running, and each plot (tiles). */
 export function gradState() { return { hold, shown: Array.from(shown), fx: Array.from(fx), fresh: Array.from(freshGrad), drawn: Array.from(drawn), plots: ROOM_DEFS.map((r, k) => { const p = plotOf(k); return p ? [p.x, p.y, p.w, p.h] : null; }) }; }
-
-/* ---- the Mazes zoom: a lab inside the lab (R13.3) ----
-   Tapping the sub-lab on the Mazes screen (or "look inside" on the room's sheet) zooms the camera into it, and the
-   small lab fades up in the map window: one training room whose wall screen runs its own mazes, the bench next door,
-   two people between them, and its numbers from derive(s).sub. The HUD and the bench keep their slots; tapping the
-   map or "back to the lab" zooms out again. */
-const zoom = { want: false, t: 0 };
-const subMon: { x: any; t: number; hold: number } = { x: null, t: 0, hold: 0 };
-const subDone = () => K.sublab >= 0 && !!(s.grad && s.grad[K.sublab]);
-const ZOOM_S = .5; // seconds in or out
-export function openSub() { if (!subDone() || !s.st[K.sublab].built) return false; zoom.want = true; return true; }
-export function closeSub() { zoom.want = false; }
-export const subOpen = () => zoom.want;
-/** Ease the zoom; returns how far in it is (0..1, eased). */
-export function stepSub(dt: number) {
-  if (zoom.want && !subDone()) zoom.want = false;
-  zoom.t = Math.max(0, Math.min(1, zoom.t + (zoom.want ? dt : -dt) / ZOOM_S));
-  const e = zoom.t; return e * e * (3 - 2 * e);
-}
-/** The sub-lab's rectangle on the map (world px) and whether a world point taps it. */
-export function subAt(wx: number, wy: number, m: number) { if (!subDone() || !up('sublab')) return false; const p = GPLOT.sublab;
-  return wx >= p.x * TS - m && wx <= (p.x + p.w) * TS + m && wy >= p.y * TS - m && wy <= (p.y + p.h) * TS + m; }
-/** The camera while zooming: the sub-lab's centre glides to the middle of the free window as the scale grows. */
-export function subCam(e: number, cam: { x: number; y: number; s: number }, W: number, top: number, bottom: number) {
-  const p = GPLOT.sublab, cx = (p.x + p.w / 2) * TS, cy = (p.y + p.h / 2) * TS, Zs = Math.max(cam.s, (W - 24) / (p.w * TS));
-  const sc = cam.s * Math.pow(Zs / cam.s, e), px = ((cx - cam.x) * cam.s) * (1 - e) + (W / 2) * e, py = ((cy - cam.y) * cam.s) * (1 - e) + ((top + bottom) / 2) * e;
-  return { s: sc, x: cx - px / sc, y: cy - py / sc };
-}
-/** The box the zoomed view draws in (canvas px), for the back button and checks. */
-export const subBox = { x: 0, y: 0, w: 0, h: 0 };
-const fakePeople: Person[] = [0, 1].map(i => ({ role: 'res', room: 'sub', spot: i, skin: i ? COL.skin2 : COL.skin4, hair: i ? COL.walnut : COL.hairDark, x: 0, y: 0, path: [], state: 'walk', bob: i * 2 } as unknown as Person));
-/** Draw the sub-lab in the map window, faded up by a (0..1). */
-export function drawSub(c: Ctx, G: Derived, e: number, now: number, dt: number, vx: number, vy: number, W: number, top: number, bottom: number) {
-  const a = Math.max(0, Math.min(1, (e - .35) / .65)); if (a <= 0) return;
-  const X = vx + 10, Y = vy + top + 4, Wb = W - 20, Hb = Math.max(100, bottom - top - 8);
-  subBox.x = X; subBox.y = Y; subBox.w = Wb; subBox.h = Hb;
-  c.save(); c.globalAlpha = a;
-  c.fillStyle = COL.void; c.fillRect(0, 0, W + 2 * vx, c.canvas.height); // the map goes dark around the small lab
-  c.strokeStyle = alpha('or', .55); c.lineWidth = 1; c.strokeRect(X + .5, Y + .5, Wb - 1, Hb - 1);
-  c.font = '500 11px "JetBrains Mono",monospace'; c.textAlign = 'right'; c.fillStyle = COL.or2; c.fillText('the lab inside mazes', X + Wb - 10, Y + 22);
-  // the small lab and its numbers (derive(s).sub): the lab over the numbers, or beside them when the bench leaves
-  // only a short window
-  const LW = 9.8 * TS, LH = 5.3 * TS, C0 = Y + 44, CH = Hb - 52, side = CH < 200, sub = G.sub;
-  const rows: [string, string][] = [['capability', fmt(sub.T)], [side ? 'grows' : 'improves itself', '+' + fmt(sub.rate) + '/s'], [side ? 'to Mazes' : 'flows up to Mazes', '+' + fmt(sub.up) + '/s']];
-  let u: number, lx: number, ly: number, nx0: number, nx1: number, ny: number;
-  if (side) { u = Math.max(.4, Math.min((CH - 4) / LH, (Wb * .5) / LW)); lx = X + 12; ly = C0 + Math.max(0, (CH - LH * u) / 2); nx0 = lx + LW * u + 16; nx1 = X + Wb - 12; ny = C0 + Math.max(12, (CH - 34) / 2 + 4); }
-  else { const NB = 46; u = Math.max(.6, Math.min((Wb - 24) / LW, (CH - NB - 18) / LH)); ly = C0 + Math.max(0, (CH - (LH * u + 18 + NB)) / 2); lx = X + Wb / 2 - LW * u / 2; nx0 = X + 14; nx1 = X + Wb - 14; ny = ly + LH * u + 18 + 12; }
-  rows.forEach(([l, v], i) => { const y = ny + i * 17; c.textAlign = 'left'; c.fillStyle = COL.mu; c.font = '500 11px "JetBrains Mono",monospace'; c.fillText(l, nx0, y);
-    c.textAlign = 'right'; c.fillStyle = i === 2 ? COL.or2 : COL.tx; c.font = '600 12px "JetBrains Mono",monospace'; c.fillText(v, nx1, y); });
-  c.textAlign = 'left';
-  c.translate(lx, ly); c.scale(u, u);
-  c.fillStyle = COL.shell; c.fillRect(-6, -6, LW + 12, LH + 12); c.strokeStyle = COL.shellEdge; c.lineWidth = 2; c.strokeRect(-6, -6, LW + 12, LH + 12);
-  c.fillStyle = COL.corridor; c.fillRect(-4, 4.2 * TS, LW + 8, TS);
-  const room = (x: number, w: number, floor: string, name: string) => { const R0 = x * TS, Wr = w * TS, Hr = 4 * TS, dx = R0 + Wr / 2;
-    c.fillStyle = floor; c.fillRect(R0, 0, Wr, Hr); c.strokeStyle = COL.edge; c.lineWidth = 2; c.beginPath(); c.moveTo(dx + 10, Hr); c.lineTo(R0 + Wr, Hr); c.lineTo(R0 + Wr, 0); c.lineTo(R0, 0); c.lineTo(R0, Hr); c.lineTo(dx - 10, Hr); c.stroke();
-    c.font = FONT.label; c.fillStyle = COL.mu; c.fillText(name, R0 + 4, Hr - 4); };
-  room(0, 6.4, COL.floor, 'training room'); room(6.8, 3, COL.floorOffice, 'bench');
-  // the wall screen runs the sub-lab's own mazes, as good as its capability
-  const q = Math.max(.05, Math.min(.95, sub.T.add(1).log10() / 24));
-  if (!subMon.x || subMon.hold > 1.4) { subMon.x = cosmetic(() => genTask(K.sublab, { live: true, q, hack: false, sub: 1, loop: 0 })); subMon.t = 0; subMon.hold = 0; }
-  if (subMon.t < 1) subMon.t = Math.min(1, subMon.t + dt / 1.7); else subMon.hold += dt;
-  const sx = 8, sy = 6, sw = 6.4 * TS - 16, sh = TS * 1.95;
-  c.fillStyle = COL.screen; c.fillRect(sx, sy, sw, sh); c.strokeStyle = COL.rule; c.lineWidth = 1.2; c.strokeRect(sx, sy, sw, sh);
-  c.save(); c.beginPath(); c.rect(sx + 1, sy + 1, sw - 2, sh - 2); c.clip(); TK[K.sublab].draw(subMon.x, c, { x: sx + 3, y: sy + 3, w: sw - 6, h: sh - 6 }, subMon.t, false); c.restore();
-  for (let i = 0; i < 3; i++) desk(c, (1.3 + i * 1.9) * TS, 3.0 * TS, true, i === 0);
-  desk(c, 8.3 * TS, 2.4 * TS, true, true); c.font = FONT.small; c.fillStyle = COL.or2; c.fillText('real or hack?', 6.95 * TS, 1.1 * TS);
-  // two researchers: one carries a run from the room to the bench, the other walks back
-  for (let i = 0; i < 2; i++) { const p = fakePeople[i], f = (now / 7000 + i * .5) % 1, k = f < .5 ? f * 2 : 2 - f * 2;
-    p.x = 3.2 + (8.3 - 3.2) * k; p.y = 4.7; p.bob += dt * 8; p.carry = (f < .5) === !i ? 'paper' : null; drawPerson(c, p); }
-  c.restore();
-}

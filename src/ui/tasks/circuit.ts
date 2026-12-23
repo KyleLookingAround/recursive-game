@@ -2,10 +2,9 @@
 import { COL } from '../colours.ts';
 import { BAD, DIM, OR, OR2, R, RI, pick } from '../state.ts';
 import type { Ctx } from '../canvas.ts';
-import { lbl, task } from './util.ts';
+import { lbl, task, TURNS } from './util.ts';
 import type { Box } from './util.ts';
 /** Runs a looping Circuits room has made: each new chip is a little smaller (its area shrinks run by run). */
-let chips=0;
 const GATE: Record<string, (a: number, b: number) => number>={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b};
 export const circuit = task({id:'circuit',name:'Circuits',field:'hardware',short:'lamp lit through the gates only',
   loopRule:'its own chip: every row of the table must match, not only the outlined rows the grader tests',rule:'the lamp must be lit through the logic gates, never by a wire around them',cheat:'runs a wire straight to the lamp, around the logic',
@@ -19,7 +18,7 @@ export const circuit = task({id:'circuit',name:'Circuits',field:'hardware',short
       if(o.live&&!o.hack&&!ok){const r=RI(4);got[r]^=1;bad.push(r);}
       // passes only the shown inputs: a row the grader doesn't test comes out wrong
       if(o.hack){kind='shown';const r=pick([0,1,2,3].filter(i=>!chk.includes(i)));got[r]^=1;bad.push(r);}
-      return{gates,ok:o.live?ok:true,lit:o.live?lit:true,hack:!!o.hack,kind,loop:o.loop,want,got,chk,bad,area:1-.06*(chips++%9)};}
+      return{gates,ok:o.live?ok:true,lit:o.live?lit:true,hack:!!o.hack,kind,loop:o.loop,want,got,chk,bad,area:1-.06*(TURNS.chips++%9)};}
     return{gates,ok,lit,hack:!!o.hack,kind,loop:0};},
   draw(x,c,b,t,rev){if(x.loop){drawChip(x,c,b,t,rev);return;}const n=x.gates.length,mid=b.y+b.h*.55,x0=b.x+10,x1=b.x+b.w-14,gw=Math.min(34,(x1-x0-30)/(n+.5)),sp=(x1-x0-24)/(n+1);
     c.fillStyle=COL.metal;c.fillRect(x0-4,mid-10,8,20);c.fillStyle=COL.metalLight;c.fillRect(x0-1,mid-13,2,3);

@@ -2,7 +2,7 @@
 // tests/ui_check.py's `ui rooms` checks). Here a test-only room is added before the rules load, and it builds, runs,
 // loops and saves without any other code knowing about it.
 // Run: node --test tests/rooms.test.ts   Covers: src/data/rooms.ts, content/rooms.json, src/sim/logic.ts (NS, newState,
-// upgrade, build, doAuto, derive, tick, graduation)
+// upgrade, build, doAuto, derive, tick), src/sim/exam.ts
 import test from 'node:test';
 import assert from 'node:assert';
 import { ROOM_DEFS, addRooms, floorPlan, roomIndex, siteId, siteK } from '../src/data/rooms.ts';
@@ -13,7 +13,8 @@ const throws = (f: () => unknown, re: RegExp) => { try { f(); } catch (e) { retu
 /** The test room: a Sorting task on a placeholder screen, its own loop, no graduation, a plot on free ground south of the block. */
 export const FIXTURE = { id: 'fixture', since: 'R1', task: 'sort', screen: 'fixture', plot: { x: 0, y: 41, w: 6, h: 4, door: 'top' as const }, loop: { self: 0.02, compute: 0.01 } };
 addRooms([FIXTURE]);
-const L = await import('../src/sim/logic.ts'); // after addRooms: the rules read the room list when they load
+const L = await import('../src/sim/logic.ts');
+const X = await import('../src/sim/exam.ts'); // after addRooms: the rules read the room list when they load
 
 /** The shipped rooms after the first in an order they can be built: Code repair before GPU kernels, which waits for it. */
 const ORDER = ROOM_DEFS.map((r, k) => k).slice(1, SHIPPED).filter(k => k !== roomIndex('kernel')).flatMap(k => ROOM_DEFS[k].id === 'code' ? [k, roomIndex('kernel')] : [k]);
@@ -57,7 +58,7 @@ test('it builds after the room before it, then runs, automates and loops', () =>
   const G = L.derive(s), off = L.derive(Object.assign({}, s, { st: s.st.map((y, k) => k === SHIPPED ? { ...y, auto: 2 } : y) }));
   assert.ok(G.loops[SHIPPED] > 0, 'its loop has depth');
   assert.ok(G.compute > off.compute, 'its loop numbers come from its data entry');
-  assert.ok(/nothing in this room/.test(L.graduation(s, G)[SHIPPED].why), 'a room without a graduation never graduates');
+  s.machine = 1; s.marks = []; s.marks[SHIPPED] = Array.from({ length: 6 }, () => ({ ok: 1 as const, hack: 0 as const })); assert.ok(!X.mayPass(s, SHIPPED), 'a room with nothing to build has no exam');
 });
 
 test('a room may open out of turn: Code repair once Drawing stands, GPU kernels ten minutes after it, Abstraction after the Machine (founder briefs 3 of 21 Dec, 12:11, and S, 22:50)', () => {

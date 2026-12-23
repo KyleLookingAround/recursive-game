@@ -11,14 +11,16 @@ import { COL } from './colours.ts';
 import { buzz } from './modals.ts';
 import { contentEvent } from './notes.ts';
 import { eventSoon } from './events.ts';
+import { jobLine } from './exam.ts';
 import { siteId } from './layout.ts';
 import { pop, setDeskPile } from './people.ts';
 import { mon } from './rooms.ts';
 import { $, BAD, CR, GOOD, MU, OR2, R, WALL, cosmetic, cpick, s, save, ui } from './state.ts';
 import { ROUND, boostLeft, boostOf, clock, roundEvery, roundIn, roundReady, roundsOn, times } from '../sim/rounds.ts';
+import { examWaits } from '../sim/exam.ts';
 import { NEWS, benchRoom, cardNews, cardsNow, cheatShare, fromMess, labShare, messLine } from '../sim/cards.ts';
 import type { Cards } from '../sim/cards.ts';
-import { EXCUSES, SID, TK, genTask, tierOf } from './tasks/index.ts';
+import { EXCUSES, SID, TK, genTask, howDealt, tierOf } from './tasks/index.ts';
 import { wordSpot } from './world.ts';
 import { ruleOf } from './tasks/util.ts';
 import { crossedWall, legal, mazeGeom } from './tasks/maze.ts';
@@ -50,8 +52,10 @@ let still=0;const AWAY=60;
  *  for it (main.ts), and once one is due no more cards are dealt until it has been answered (eventSoon()). */
 export const playing=()=>ui.open&&!!round&&!round.wait&&!owed&&(still<AWAY||drag.on);
 let owed=false; // cards that wait for an event card
+/** Whether these cards were dealt before the button promised a room its own (examWaits(), src/sim/exam.ts), and hold too few of them. */
+const broken=(r: Round)=>{const k=r.free?-1:examWaits(s);return k>=0&&r.items.filter(x=>x.st===k).length<ROUND.cards-1;};
 /** Opens the bench. Cards dealt before the lab changed, and not touched yet, are dealt again: the next cards show the lab as it is. */
-export function openBench(){ui.open=true;practising=false;still=0;lifted=false;const r=round;if(r&&(r.wait||(r.practice&&!r.done)||(!r.done&&r.i===0&&last&&cardNews(last,cardsNow(s,derive(s))))))newRound();if(!r||r===round)renderBench();}
+export function openBench(){ui.open=true;practising=false;still=0;lifted=false;const r=round;if(r&&(r.wait||(r.practice&&!r.done)||(!r.done&&r.i===0&&(broken(r)||last&&cardNews(last,cardsNow(s,derive(s)))))))newRound();if(!r||r===round)renderBench();}
 export function benchMode(): Round['mode'] {const nb=built(s).length;return s.machine?'C':nb<=1?'A':nb<=3?'B2':'B3';}
 let practising=false; // the player asked for practice cards, until the next round comes
 /** What comes to the bench now: the round that waits, or, between rounds, the time to the next one or a practice card. */
@@ -74,7 +78,7 @@ function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=prac
     x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
   still=0;round={mode,items,t:0,done:false,i:0,free,practice};settle();}
 /** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
-const waitWords=()=>'Three cards every '+everyOf(roundEvery(s))+'.'; // the prize is in the rule's slot under the countdown
+const waitWords=()=>jobLine()||'Three cards every '+everyOf(roundEvery(s))+'.'; // the prize is in the rule's slot under the countdown
 /** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
 const firstLine=(name: string)=>name+' runs itself: check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
 const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
@@ -105,7 +109,7 @@ document.addEventListener('keydown',e=>{if(!ui.open||!round||round.done||$('moda
 let said='',others=2; // `others`: the excuses since one that blames the data, so at most every third does and the rooms keep their own
 function excuse(id: string){const all=EXCUSES[id];return said=cpick(all.length>1?all.filter(x=>x!==said):all);}
 export function submit(){const r=round!;if(r.done)return;r.done=true;r.i=r.items.length;const its: GradeItem[]=[];let acc=0;
-  r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hack:x.hack,hackAccepted:x.hack&&!call});});
+  r.items.forEach(x=>{const call=r.mode==='C'?(x.flag?!x.model:x.model):x.flag;x.correct=call===x.hack;if(x.hack&&!call)acc++;its.push({k:x.st,ok:x.correct!,hack:x.hack,hackAccepted:x.hack&&!call,...(r.practice?{}:{run:howDealt(x)})});});
   const all=its.every(i=>i.ok);
   if(r.practice){said2((all?'<b style="color:var(--good)">Right.</b>':'<b style="color:var(--bad)">Wrong.</b>')+' Practice only: nothing changes in the lab.');buzz(8);setTimeout(newRound,all?900:1500);return;}
   r.items.forEach((x,i)=>{if(x.hack&&x.kind)its[i].kind=x.kind;});const g=gradeRound(s,its,!!r.free);setDeskPile(0);if(!r.free)s.rv.roundTold=s.rv.roundSaid=true; // it has found its way here: no need to say the bench brings rounds

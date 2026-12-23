@@ -12,7 +12,7 @@ import { playable, supported } from '../src/sim/effects.ts';
 import { EVENT_DEFS } from '../src/data/content.ts';
 
 test('the game can carry out every effect of every event it ships', () => {
-  assert.ok(EVENT_DEFS.length >= 8);
+  assert.ok(EVENT_DEFS.length >= 7);
   for (const e of EVENT_DEFS) for (const c of e.choices) for (const f of c.effects) assert.ok(supported(f), `${e.id}, "${c.label}": the game has no ${f.do}${f.do === 'buff' ? ' of ' + f.stat : ''}`);
   assert.ok(EVENT_DEFS.every(playable));
 });
@@ -22,7 +22,7 @@ test('every event it ships comes up in a run: its moment arrives while events ar
   // the careless player first: they meet the suspicious jump, which a careful one hardly ever does
   for (const p of ['careless', 'casual', 'active']) { if (!left.size) break;
     run(p, 12, { seed: 1, stop: () => !left.size, watch: s => { if (Math.round(s.t) % 10 || !s.rv.events) return; const G = L.derive(s);
-      for (const e of EVENT_DEFS) if (left.has(e.id) && triggered(e.when, s, G) && (e.room !== 'unkept' || L.built(s).some(x => !L.kept(s, x.k) && !L.ordered(s, x.k)))) left.delete(e.id); } }); }
+      for (const e of EVENT_DEFS) if (left.has(e.id) && triggered(e.when, s, G)) left.delete(e.id); } }); }
   assert.deepStrictEqual([...left], [], 'events no player ever meets');
 });
 

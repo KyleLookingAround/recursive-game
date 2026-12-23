@@ -6,10 +6,10 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
-import { PROFILES, benchRound, graduateShop, shop } from '../src/sim/sim.ts';
+import { PROFILES, benchRound, shop } from '../src/sim/sim.ts';
 
 /** Each shortage kind's gauge beat, and the room whose plot answers it (if any). */
-const GAUGE: Record<string, string> = { data: 'data', energy: 'energy', water: 'water', compute: 'compute', judge: 'graders', slip: 'graders', leak: 'evals' };
+const GAUGE: Record<string, string> = { data: 'data', energy: 'energy', water: 'water', compute: 'compute', judge: 'graders', slip: 'graders' };
 const PLOT: Record<string, string> = { data: 'data', energy: 'power', water: 'cooling' };
 /** The shortage behind each beat that a shortage opens. */
 const SHORT: [string, (s: L.State, G: L.Derived) => boolean][] = [['data', L.dataShort], ['energy', (s, G) => G.powerEff < 1], ['water', (s, G) => G.coolEff < 1]];
@@ -22,7 +22,7 @@ for (const name of Object.keys(PROFILES)) for (const seed of [1, 2, 3]) {
       // the sims' own loop (src/sim/sim.ts, run)
       if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); }
       if (bl > 0) bl--;
-      if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s); bl = P.bench; }
+      if (t % P.every === 0 || t < 240) { shop(s); bl = P.bench; }
       L.advance(s, 1000); s.events.length = 0;
       const G = L.derive(s), at = (t / 60).toFixed(1) + ' min';
       for (const h of L.shortages(s, G)) {

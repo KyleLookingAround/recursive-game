@@ -33,7 +33,7 @@ VIEWS = {
     'cooling': "openRoom(__g().s.rooms.cooling?'cooling':'grading')",
     'break': "openRoom(__g().s.rooms.break?'break':'grading')",
     'hall': "openRoom(__g().s.rooms.hall?'hall':'grading')",
-    'evals': "openRoom(__g().s.rooms.evals?'evals':'grading')",
+    'evals': "openRoom(__g().s.st.some(x=>x.auto>2)?'evals':'grading')",
     'lounge': "openRoom(__g().s.rooms.lounge?'lounge':'break')",
     'last': "openRoom('s'+(__g().s.st.filter(x=>x.built).length-1))",
     'menu': "document.getElementById('brand').click()",

@@ -24,17 +24,17 @@
 10. Weather: rain is drawn only while the rules say it rains (G.rain above 0), as hard as G.rain, and wets the ground;
    heat shimmer follows G.heat and the chillers dim by G.heatLoss, not at all while a tanker is on site; the tanker truck
    is on the map only while s.tanker runs (and drives off within 10 s of it ending).
-11. Graduation: a looping room's sheet has a graduate row that says the rules' `why` while the room can't graduate,
-   the price and what it gives once it can, and keeps its box (and the sheet header's) through both and the press.
-   Graduating puts what the room built on its plot, reserved from load, after a short show, with no camera move or
-   box moving; a save that has graduated shows it standing, without the show. Tapping the Mazes sub-lab zooms into
-   it: the small lab and its numbers fill the free window (no text cut or overlapping, a back button 44 px to the
-   finger), nothing in the page moves, and the back button or a tap zooms out to the camera it left.
+11. The exams (docs/ideas/FIRST-JOB.md): a room's sheet says how its exam stands, in a row that is never pressed and never
+   changes its box. Passing puts what the room built on its plot, reserved from load, after its envelope and a short show,
+   with no camera move or box moving; a save that has passed shows it standing, without the show. The last Automate in
+   Mazes closes the sheet and plays the scene: the envelope, the first round, the words and the seconds on the clock; a tap
+   skips to the end with the same result; without the cards the envelope waits; a loaded save shows it done. From then on
+   the bench says what Mazes did, and the round button lights only when the boost is nearly out.
 12. Rooms are data: a test-only ninth training room, given to the page as a data entry and a placeholder wall-screen
    drawer (src/ui/testrooms.ts), opens its plot, builds from its sheet, trains, loops and draws its screen.
 13. The bank's slot (founder brief J): the bank chip sits in its own row above the map window and never
-   overlaps a room, a plot, a graduated building, the road or the evals building, at any camera, Fit page or bench
-   state, during a graduation show, nor meets the toast or the lab's controls; its states move no box.
+   overlaps a room, a plot, what a passed room built, the road or the exam room, at any camera, Fit page or bench
+   state, while a passed room's thing goes up, nor meets the toast or the lab's controls; its states move no box.
 14. The notes log (brief W1): readable, scrolls under a header that stays, the same after a reload; nothing moves when it
    opens, closes or a note arrives.
 15. Buy dots (owner, 22 Dec 2026): a dot in the same corner of every room whose sheet has a button that buys now, and of
@@ -692,13 +692,13 @@ EDGE = "()=>{const e=document.getElementById('edge');if(e.classList.contains('hi
 
 async def frontier(browser, saves):
     """Round 7 finding 1: Code repair's plot (the seventh row) was open and affordable, and the player never saw it.
-    Since founder brief 3 of 21 Dec, 12:11 it opens once Drawing stands, before the Machine: at 160 minutes it is open. The home view shows the lab's frontier or, since the campus put it in the west wing, the edge badge to it, bench open or closed; fit pages through the lab while a
+    Since founder brief 3 of 21 Dec, 12:11 it opens once Drawing stands, before the Machine; the save is from the first second it can be paid for (saves['plot 8']), whatever the pace. The home view shows the lab's frontier or, since the campus put it in the west wing, the edge badge to it, bench open or closed; fit pages through the lab while a
     judging hint is up; and once the plot is off the screen an edge badge points at it, clear of the hint toast and
     every control, and a tap on it brings the plot into view."""
     out = []
     for bench in (True, False):
-        where = f'frontier (160 min, bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[160], bench)
+        where = f'frontier (bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves['plot 8'], bench)
         site = await p.ev("()=>{const v=visibleRooms().find(v=>v.id==='s8');return v?v.site:null}")
         if site is not True:
             out.append(f'{where}: Code repair is not an open plot on the save ({site})')
@@ -882,29 +882,20 @@ async def record_chips(browser, saves):
         if len(fake) != 1 or '%' not in fake[0]: out.append(f'chips: the record sheet does not say how much is fake now ({fake})')
         await p.ev("()=>closeSheet()")
         await p.step(2)
-    # round 9b: the leak is what turns the record red, so the chip's sheet lists it, in the words Stats uses
-    rows = "()=>[...document.querySelectorAll('#sheet .stats tr')].filter(r=>/[Ll]eaked tests/.test(r.textContent)).map(r=>[r.textContent,r.lastElementChild.style.color])"
-    await p.ev("()=>{const s=__g().s;s.audits=0;s.honT=1e6;s.hon=.95e6;s.honLeak=.14e6;s.stats.hacksShown=100;s.stats.hacksPassed=35;s.leak=s.leak.map(()=>0)}"); await p.step(20)
-    if not await p.ev("()=>document.getElementById('chipH').classList.contains('bad')"): out.append('chips: a run at 76% by its leak and 35 passed cheats of 100 is not red')
-    await p.ev("()=>document.getElementById('chipH').click()"); await p.step(4); chip = await p.ev(rows)
-    out += [f'chips: the record sheet with the leak: {m}' for m in await p.ev(CLIP, ['#sheet'])]
-    await p.ev("()=>{closeSheet();document.getElementById('brand').click();document.getElementById('statsBtn').click()}"); await p.step(4); stats = await p.ev(rows)
     # red only when it is earned (founder review of 22 Dec, 15:00), in the same box; the sheet says why, in plain words
     why = "()=>{const c=document.getElementById('chipH');closeSheet();const r=c.getBoundingClientRect(),o={bad:c.classList.contains('bad'),t:c.textContent,w:Math.round(r.width),wide:c.scrollWidth>c.clientWidth+1};c.click();o.why=document.querySelector('#sheet p.why')?.textContent||'';closeSheet();return o}"
-    rec = "(a)=>{const s=__g().s;s.honT=1e6;s.hon=a[0]*1e6;s.honLeak=0;s.stats.hacksShown=100;s.stats.hacksPassed=a[1]}"
+    rec = "(a)=>{const s=__g().s;s.honT=1e6;s.hon=a[0]*1e6;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=a[1]}"
     box = None
     for what, a, bad, words in (('messy start', [.4, 0], False, ['It started messy.', 'is real, so this is climbing.']), ('cheats passed', [.8, 40], True, ['Cheats you passed cost 10 points.']), ('over the line', [.95, 0], False, [])):
         await p.ev(rec, a); await p.step(20); got = await p.ev(why); box = box or got['w']
         if got['bad'] != bad or got['w'] != box or got['wide'] or ('↑' in got['t']) != (what == 'messy start') or any(w not in got['why'] for w in words) or (not words and got['why']): out.append(f'chips: the record, {what}: {got}')
-    if len(stats) != 3 or not stats[1][1]: out.append(f'chips: Stats does not say the leak costs the honest ending ({stats})')
-    if chip != stats: out.append(f'chips: the record sheet says {chip} of the leak, Stats says {stats}')
     await p.ctx.close()
     print('ui chips     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
-# What the lab's picture shows that the bank chip must never sit on (founder brief J): every room and plot (the evals office
-# across the road too), what graduated rooms built, the road, and the second building, in CSS px, cut to the map window
+# What the lab's picture shows that the bank chip must never sit on (founder brief J): every room and plot, what
+# passed rooms built, the road, and the exam room across it, in CSS px, cut to the map window
 # (the canvas draws nothing above it: HUD_INK). Returns [thing, chip box, thing box] for each overlap, and the
 # chip's box (null when it is not up) with the window's top.
 CHIP_CLEAR = r"""() => { const c = __g().cam, lab = document.getElementById('lab').getBoundingClientRect(), T = 22, N = __north;
@@ -912,7 +903,7 @@ CHIP_CLEAR = r"""() => { const c = __g().cam, lab = document.getElementById('lab
   const things = visibleRooms().map(v => { const L = __lay[v.id]; return [v.id, scr(L.x, L.y, L.w, L.h)]; });
   const gr = __g().s.grad || []; __gradMap().plots.forEach((P, k) => { if (P && gr[k]) things.push(['built by room ' + k, scr(P[0], P[1], P[2], P[3])]); });
   const rd = scr(0, -4.3, 0, 1.4); things.push(['road', [0, rd[1], innerWidth, rd[3]]]);
-  things.push(['evals building', scr(N.x0, N.y0, N.x1 - N.x0, N.y1 - N.y0)]);
+  things.push(['exam room', scr(N.x0, N.y0, N.x1 - N.x0, N.y1 - N.y0)]);
   const cut = r => { const y0 = Math.max(r[1], lab.top), y1 = Math.min(r[1] + r[3], lab.bottom); return [r[0], y0, r[2], y1 - y0]; };
   const el = document.getElementById('bankBtn'), r = el.getBoundingClientRect(), a = getComputedStyle(el).visibility === 'hidden' ? null : [r.x, r.y, r.width, r.height];
   const hit = []; if (a) for (const [m, r0] of things) { const b = cut(r0);
@@ -934,7 +925,7 @@ async def chip_slots(browser, saves):
     """Founder brief J: the bank chip has a slot of its own above the lab (in the road's row), so it never sits on the lab's
     picture. On the fresh, 12, 90, 190 and 240 minute saves, bench open and closed, with the chip up, at the auto
     camera, zoomed in, zoomed all the way out, each Fit page and panned to the second building, it overlaps no room,
-    plot, thing a room built, road or evals building, it sits above the map window, and nothing of the lab is drawn
+    plot, thing a room built, road or exam room, it sits above the map window, and nothing of the lab is drawn
     above the window. Its box, the lab's and the note line's stay put through the bank's states (locked, x20, empty)
     and a tired team; the toast and the zoom pill and bench button never touch it."""
     out = []
@@ -963,14 +954,14 @@ async def chip_slots(browser, saves):
                 ctl = [o for o in await p.ev(OVERLAYS) if o[0] in ('zoom pill', 'bench button')]
                 if t and overlap(t, r): out.append(f'{where}, {cam}: the toast {[round(v) for v in t]} covers the bank chip')
                 out += [f'{where}, {cam}: the {o[0]} touches the bank chip' for o in ctl if overlap(o[1:], r)]
-            if name == '240m':  # a graduation show (18:11 play: the bank chip sat on the Mazes screen as its sub-lab appeared)
-                await p.ev("()=>{const g=__g().s.grad;const k=g.findIndex((v,i)=>i>0&&!v);g[k>0?k:0]=1}")
+            if name == '240m':  # what a passed room built goes up (18:11 play: the bank chip sat on what had just appeared)
+                await p.ev("()=>{const s=__g().s,k=s.st.findIndex(x=>x.id==='code'),g=s.grad||(s.grad=s.st.map(()=>0));g[k]=0;__step(2,16);g[k]=1}")
                 await p.ev("()=>document.getElementById('zFit').click()")
                 for i in range(4):
                     await p.step(60)
                     got = await p.ev(CHIP_CLEAR)
-                    out += [f'{where}, graduation show: the bank chip {h[1]} overlaps the {h[0]} {h[2]}' for h in got['hit']]
-                if not await p.ev("()=>__gradBusy()"): out.append(f'{where}: no graduation show is playing (the check needs one)')
+                    out += [f'{where}, a room passes: the bank chip {h[1]} overlaps the {h[0]} {h[2]}' for h in got['hit']]
+                if not await p.ev("()=>__gradBusy()"): out.append(f'{where}: no show is playing (the check needs one)')
             await p.ev("()=>{const c=__g().cam,N=__north;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=N.y0*22}")  # panned up to the second building
             await p.step(60)
             got = await p.ev(CHIP_CLEAR)
@@ -1143,6 +1134,11 @@ async def standing_picture(browser, saves):
     n = await p.ev("()=>{const c=__g().cam,z=c.s,a=__back();c.user=1;for(let i=0;i<240;i++){c.ts=c.s=z*(1+.4*Math.sin(i/60));if(i===60)__g().s.st[1].res+=1;__step(1,1000/60)}const b=__back();c.user=0;c.ts=c.s=z;__step(120,1000/60);return [b.drawn-a.drawn,__back().made-b.made]}")
     if n[0] > 5: out.append(f'standing picture: a change in the middle of a pinch drew the building afresh {n[0]} times in 240 frames')
     if n[1] < 1: out.append('standing picture: a change in the middle of a pinch was not shown once the scale rested')
+    # the same while the camera travels by itself (a scene goes on a step on the way to its room): the picture is made again once, there and then
+    n = await p.ev("()=>{const c=__g().cam,z=c.s,a=__back();c.user=0;let m=0;for(let i=0;i<240;i++){c.ts=c.s=z*(1+.4*Math.sin(i/60));if(i===60){__g().s.st[1].res+=1;m=__back().made}__step(1,1000/60);if(i===63)m=__back().made-m}const b=__back();c.ts=c.s=z;__step(120,1000/60);return [b.drawn-a.drawn,m,b.made-a.made]}")
+    if n[0] > 5: out.append(f'standing picture: a change while the camera travels drew the building afresh {n[0]} times in 240 frames')
+    if n[1] < 1: out.append('standing picture: a change while the camera travels was not shown until it rested')
+    if n[2] > 4: out.append(f'standing picture: a change while the camera travels made the picture {n[2]} times in 240 frames')
     for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
                      ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
         if what == 'a generator':  # the plant stands outside the home view: looked at from the whole campus
@@ -1150,6 +1146,14 @@ async def standing_picture(browser, saves):
             if not await p.ev("()=>__over()"): out.append('standing picture: Fit does not show the whole campus, so the plant is not tested')
         n = await p.ev("()=>{const s=__g().s,a=__back().made;" + js + ";__step(4,1000/60);return __back().made-a}")
         if n < 1: out.append(f'standing picture: {what} did not remake it, so the lab shows the old one')
+    await p.ctx.close()
+    # the scene in Mazes holds the camera on the room: once it has arrived the scale rests, and nothing is made again while the room is still (seconds 6 to 10).
+    # Easing towards the room for ever, the scale never rested, and a building's picture was made again every other frame, 17 ms each
+    p = await open_page(browser, None, saves[90], False)
+    await p.step(600)
+    n = await p.ev("()=>{const s=__g().s;s.st[0].auto=Math.max(3,s.st[0].auto);s.marks=s.marks||[];if(!(s.marks[0]&&s.marks[0].length>=12))s.marks[0]=Array.from({length:12},(_,i)=>({ok:i%4?1:0,hack:i%3?0:1}));s.grad=s.grad||[];s.grad[0]=1;s.job={at:0,wait:300,n:1,right:2,first:[{hack:false,ok:true},{hack:true,ok:false},{hack:true,ok:true}]};__step(2,1000/60);__examAt(1.5);__step(270,1000/60);const a=__back();__step(240,1000/60);const b=__back();return [b.made-a.made,b.drawn-a.drawn,__exam().part,__exam().at]}")
+    if n[2] != 'playing' or not 9.9 < n[3] < 10.1: out.append(f'standing picture: the scene in Mazes was not playing from second 6 to 10 ({n})')
+    elif n[0] > 2 or n[1] > 5: out.append(f'standing picture: while the scene in Mazes stands still, pictures were made {n[0]} times and drawn afresh {n[1]} times in 240 frames')
     await p.ctx.close()
     print('ui standing  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1964,55 +1968,198 @@ async def weather(browser, saves):
     return out
 
 
-GRADROW = r"""() => { const b = document.getElementById('gBtn'); if (!b) return null; const r = b.getBoundingClientRect();
-  return { box: [r.x, r.y, r.width, r.height].map(Math.round).join(','), dis: b.disabled, t: document.getElementById('gT').textContent,
-    d: document.getElementById('gD').textContent, why: document.getElementById('gD').classList.contains('why'), c: document.getElementById('gC').textContent }; }"""
-ROWLOOK = r"""() => { const st = el => { const c = getComputedStyle(el); return { border: c.borderTopColor, bg: c.backgroundColor }; };
-  return { done: st(document.getElementById('gBtn')), buy: st(document.querySelector('#sheet .up:not(.grad)')) }; }"""
-GRADRULE = "(k)=>{const r=__gradInfo(k);return {why:r.why,gives:r.gives,ready:r.ready,can:r.can,done:r.done}}"
+EXAMROW = r"""() => { const b = document.getElementById('xRow'); if (!b) return null; const r = b.getBoundingClientRect();
+  return { box: [r.x, r.y, r.width, r.height].map(Math.round).join(','), press: !!b.closest('button') || !!b.querySelector('button'), t: document.getElementById('xT').textContent,
+    d: document.getElementById('xD').textContent, done: b.classList.contains('done'), money: /\$/.test(b.textContent) }; }"""
 
 
-async def grad_row(browser, saves):
-    """A looping room's graduate row says why it can't graduate, then the price and what it gives, without moving."""
+def unpassed(save):
+    """The save with every exam but Mazes' still to come, and no cards called for them, so that none passes by itself."""
+    o = json.loads(save); s = o['s']; s['grad'] = [int(x['id'] == 'maze') for x in s['st']]; s.pop('marks', None); s.pop('gradAt', None)
+    return json.dumps(o)
+
+
+async def exam_row(browser, saves):
+    """A room's sheet says what its exam asks, what it waits for and how many cards are right so far, then what it built: in
+    a row of one size, whole, with nothing to press and nothing to pay. Mazes' says how often it is right and what its next
+    level brings."""
     out = []
-    p = await open_page(browser, None, saves[200], False)
-    k = await p.ev("()=>__g().s.st.findIndex(x=>x.built&&x.auto>=3)")
-    await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
-    row, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
-    if row is None: out.append(f'grad: room {k} loops but its sheet has no graduate row')
-    else:
-        if rule['ready']: out.append(f'grad: room {k} is already ready on the 200 minute save; nothing to test')
-        if not row['dis'] or not row['why'] or rule['why'].lower() not in row['d'].lower():
-            out.append(f"grad: the row does not say why it can't graduate ({row['d']!r}, rules: {rule['why']!r})")
-        # full depth but another room went first (raising its level may bring an era sheet: put it away first), then free to go
-        other = await p.ev(f"()=>__g().s.st.findIndex((x,i)=>x.built&&i!=={k})")
-        await p.ev("()=>closeSheet()"); await p.ev(f"()=>{{__gradReady({k});__g().s.grad[{other}]=1}}"); await p.step(30)
-        for _ in range(4):
-            await p.ev("()=>{const b=document.getElementById('mOk');b?b.click():closeSheet()}"); await p.step(10)
-        await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
-        row, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
-        if 'only one room' not in rule['why'] or rule['why'].lower() not in row['d'].lower() or not row['dis']:
-            out.append(f"grad: a second room before the Machine does not say so ({row['d']!r}, rules: {rule['why']!r})")
-        base = await p.ev(BOXES)
-        await p.ev(f"()=>{{__g().s.grad[{other}]=0;__gradReady({k})}}"); await p.step(14)
-        ready, rule = await p.ev(GRADROW), await p.ev(GRADRULE, k)
-        if not rule['can']: out.append(f"grad: the test hook did not make room {k} ready ({rule['why']})")
-        if ready['dis'] or ready['why'] or rule['gives'].lower() not in ready['d'].lower() or '$' not in ready['c']:
-            out.append(f'grad: a ready row does not offer the price and what it gives ({ready})')
-        if ready['box'] != row['box']: out.append(f"grad: the row moved when it became ready ({row['box']} -> {ready['box']})")
-        out += [f'grad: ready: {d}' for d in diff(base, await p.ev(BOXES))]
-        out += [f'grad: ready: {m}' for m in await p.ev(CLIP, ['#sheet'])]
-        await p.ev("()=>document.getElementById('gBtn').click()"); await p.step(4)
-        if not await p.ev(f"()=>__g().s.grad[{k}]===1"): out.append('grad: pressing the ready row did not graduate the room')
-        await p.ev(f"()=>openRoom('s{k}')"); await p.step(4)
-        done = await p.ev(GRADROW)
-        if done['box'] != row['box'] or not done['t'].startswith('Graduated'): out.append(f'grad: the graduated row moved or does not say so ({done})')
-        # round 8: a graduated row is a note, not a buy row: no frame, a fill, and no price or words in the price column
-        look = await p.ev(ROWLOOK)
-        if look['done']['border'] == look['buy']['border'] or look['done']['bg'] == look['buy']['bg'] or any(ch.isalnum() or ch == '$' for ch in done['c']):
-            out.append(f"grad: the graduated row still looks like a buy row ({look}, price column {done['c']!r})")
+    p = await open_page(browser, None, unpassed(saves[200]), False)
+    k = await p.ev("()=>{const s=__g().s;s.machine=0;return s.st.findIndex(x=>x.built&&x.auto>=3&&x.id!=='maze')}")
+    await p.ev(f"()=>openRoom('s{k}')"); await p.step(14)
+    row = await p.ev(EXAMROW)
+    if row is None: out.append(f'exam row: room {k} improves itself but its sheet has no exam row'); await p.ctx.close(); return out
+    base, boxes = row['box'], await p.ev(BOXES)
+    async def look(what, words):
+        row = await p.ev(EXAMROW)
+        if row['box'] != base: out.append(f"exam row: it moved ({what}): {base} -> {row['box']}")
+        if row['press'] or row['money']: out.append(f'exam row: it asks for a press or for money ({what}: {row})')
+        out.extend(f'exam row: {what}: "{w}" is not in {row["t"]!r}, {row["d"]!r}' for w in words if w not in row['t'] + ' ' + row['d'])
+        out.extend(f'exam row: {what}: {m}' for m in await p.ev(CLIP, ['#sheet']))
+        out.extend(f'exam row: {what}: {d}' for d in diff(boxes, await p.ev(BOXES)))
+        return row
+    await look('before the Machine', ['Call 4 of its last 6 cards right', 'once the Machine is on', '0 right so far'])
+    await p.ev(f"()=>{{const s=__g().s;s.marks=[];s.marks[{k}]=[1,0,1].map(ok=>({{ok,hack:0}}))}}"); await p.step(14)
+    await look('three called', ['2 right so far'])
+    await p.ev(f"()=>{{const s=__g().s;s.marks[{k}]=[1,0,1,1,0,1].map(ok=>({{ok,hack:0}}))}}"); await p.step(14)
+    if (await look('enough called', ['You have called enough of them'])).get('done'): out.append('exam row: a room passed before the Machine')
+    # the Machine: it passes by itself, on the sheet that is open
+    await p.ev(f"()=>{{const s=__g().s;s.machine=1;s.rooms.hall=1;__examReady({k})}}"); await p.step(80)
+    info = await p.ev("(k)=>__examInfo(k)", k)
+    if not info['done']: out.append(f'exam row: room {k} has its cards, its level and the Machine, and did not pass ({info})')
+    elif not (await look('passed', ['Passed: ' + info['what']]))['done']: out.append('exam row: a passed row looks like the others')
+    await p.ev("()=>openRoom('s0')"); await p.step(14); m = await p.ev(EXAMROW); base, boxes = m['box'], await p.ev(BOXES)
+    await look('Mazes', ['Grades as you taught it: ', ' in 10', 'A round of three every ', "10 seconds of the lab's speed"])
     await p.ctx.close()
-    print(f'ui grad row  room {k} ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    p = await open_page(browser, None, saves[45], False)  # before Mazes improves itself, from the bench's first rounds on
+    await p.ev("()=>{const s=__g().s;s.st[0].auto=2;delete s.grad;delete s.job;s.marks=[]}"); await p.ev("()=>openRoom('s0')"); await p.step(14)
+    m = await p.ev(EXAMROW)
+    if not m: out.append("exam row: Mazes' sheet has none at 45 min")
+    else:
+        base, boxes = m['box'], await p.ev(BOXES)
+        await look('Mazes, before', ['Call 8 of its last 12 cards right', 'improves itself'])
+    bad = await p.ev("()=>__g().s.st.map((x,k)=>[x.id,__cardAgain(k)]).filter(x=>x[1])")
+    if bad: out.append(f'exam row: cards that the envelope would show differently from the bench: {bad}')
+    await p.ctx.close()
+    print(f'ui exam row  room {k} ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+SCENE = "()=>{const v=__exam(),s=__g().s,t=document.getElementById('toast');return {part:v.part,at:v.at,M:v.marks,cards:v.cards.length,runs:v.runs.map(r=>[r.cheat,r.passed,r.marked]),job:s.job?s.job.n:-1,right:s.job?s.job.right:0,boost:s.boostT||0,sheet:document.getElementById('modal').classList.contains('show'),card:document.getElementById('evc').classList.contains('show'),toast:t.classList.contains('show')?t.textContent:'',courier:__courier(),big:document.getElementById('T').dataset.x||''}}"
+
+
+# the two things on the map that glow for a press: whether each shows, its colours, its words and its box
+GLOWS = """()=>Object.fromEntries(['revBtn','edge'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),c=getComputedStyle(e),d=document.createElement('i');d.style.color='var(--or)';e.append(d);const or=getComputedStyle(d).color;d.remove();
+  return [id,{up:!e.classList.contains('hid'),lit:c.borderTopColor===or,says:e.textContent,box:[r.x,r.y,r.width,r.height].map(Math.round).join()}]}))"""
+
+
+async def exam_scene(browser, saves):
+    """The Machine's first job (the founder, 23 Dec 2026): the last Automate in Mazes closes its sheet and plays 20 seconds on
+    the map. An envelope comes; its first round is three real runs, one a cheat at least; the clock gains its seconds in view;
+    the words name who grades and who taught it. Nothing on the page moves. A tap skips to the same end; without the cards
+    the envelope waits for the one that earns it; while it plays neither the round button nor the edge badge glows, comes or moves; opening the bench or a sheet leaves nothing half done; a loaded save has it
+    done. Then the bench says what Mazes did, and the round button is lit only when the boost is nearly out."""
+    async def lab(marks):  # Mazes one Automate short, with that many right among its last twelve cards
+        p = await open_page(browser, None, saves[45], False)
+        await p.ev("""(n)=>{const s=__g().s,x=s.st[0],D=s.c.constructor;closeSheet();x.auto=2;delete s.grad;delete s.job;delete s.gradAt;s.boostT=0;s.roundT=600;s.seen=s.seen||[];s.seen[0]=78;s.stats.benchTotal=100;s.stats.benchRight=70;
+          s.marks=[Array.from({length:12},(_,i)=>({ok:i<n?1:0,hack:i%2}))];if(x.T.lt(1e8)){x.T=new D(1e8);x.P=new D(1e8)}s.c=new D(1e12)}""", marks)
+        await p.step(30); await p.ev(PUT_AWAY); await no_toast(p)
+        return p
+
+    async def press(p):
+        await p.ev("()=>openRoom('s0')"); await p.step(6)
+        on = await p.ev("()=>{const b=document.getElementById('aBtn');if(!b||b.disabled)return false;b.click();return true}")
+        return on and await p.ev("()=>__g().s.st[0].auto") == 3
+
+    async def whole():
+        out = []; p = await lab(9); await p.ev('()=>{__g().s.roundT=0}'); await p.step(90); boxes, glow, glows = await p.ev(BOXES), await p.ev(GLOWS), []  # a round is ready, and a plot can be paid for
+        if not glow['revBtn']['lit']: out.append(f'exam scene: the round button is not lit before it (the check needs it: {glow})')
+        if not await press(p): await p.ctx.close(); return ['exam scene: the last Automate in Mazes could not be pressed (the check needs it)']
+        if (await p.ev(SCENE))['sheet']: out.append('exam scene: the sheet stays open over the scene')
+        said, saw, boost, last = [], [], None, None
+        for i in range(24 * 6):  # ten frames at a time
+            await p.step(10); v = await p.ev(SCENE)
+            if v['card']: out.append('exam scene: an event card is up during it')
+            if v['toast'] and v['toast'] not in said: said.append(v['toast'])
+            if v['part'] == 'playing':
+                saw.append(v); glows.append((v['at'], await p.ev(GLOWS)))
+                if v['M']['lift'] < v['at'] < v['M']['end'] - 1 and not await whole_in_view(p, 's0'): out.append(f'exam scene at {v["at"]:.0f} s: Mazes is not whole in view')
+            if boost is None and v['job'] == 1: boost = v
+            if i % 12 == 6 and v['part'] == 'playing': await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f'ui-exam-{int(v["at"]):02d}.png'))
+            out.extend(f'exam scene at {v["at"]:.0f} s: {d}' for d in diff(boxes, await p.ev(BOXES)) if not d.startswith(('#T', '#compBox', '#chipH')))
+            last = v
+            if v['part'] == 'after' and v['at'] == v['M']['end'] and i > 6: break
+        await p.step(60); v = await p.ev(SCENE); said += [v['toast']] if v['toast'] and v['toast'] not in said else []
+        M = last['M']  # the page's words follow the lab five times a second, so the first half second is the change itself
+        for at, g in glows:
+            for id in g:
+                a, b = glows[0][1][id], g[id]
+                if at > .5 and b['up'] and b['lit']: out.append(f'exam scene at {at:.0f} s: #{id} glows ({b})')
+                if (a['up'], a['box']) != (b['up'], b['box']): out.append(f'exam scene at {at:.0f} s: #{id} comes, goes or moves ({a} to {b})')
+        if last['part'] != 'after': out.append(f'exam scene: it did not end ({last})')
+        if not any(x['courier'] and x['courier']['carry'] for x in saw if 1 < x['at'] < M['runs'] - 2): out.append('exam scene: nobody brings the envelope')
+        if any(x['runs'] for x in saw if x['at'] < M['runs']): out.append('exam scene: the runs show before the envelope opens')
+        full = [x for x in saw if x['at'] > M['words'] - .4 and len(x['runs']) == 3 and all(r[2] for r in x['runs'])]
+        if not full: out.append('exam scene: not all three runs were marked')
+        elif not any(r[0] for r in full[0]['runs']): out.append("exam scene: none of its first runs cheats")
+        if not boost or boost['right'] * 10 - 3 > boost['boost'] or boost['at'] < M['words'] - .1: out.append(f'exam scene: the clock did not gain its seconds with the words ({boost})')
+        if full and boost and boost['right'] != sum(r[0] != r[1] for r in full[0]['runs']): out.append(f'exam scene: the runs shown and the calls that counted differ ({full[0]["runs"]}, {boost["right"]})')
+        for w in ('Mazes now improves itself', 'I have watched you call 78 of these. Let me do some.', 'Mazes grades beside you now'):
+            if not any(w in t for t in said): out.append(f'exam scene: nobody said "{w}" ({said})')
+        if any('Machine' in t for t in said): out.append(f'exam scene: somebody names the Machine ({said})')
+        # afterwards: the bench between rounds, and the quiet button
+        await no_toast(p); btn = "()=>{const b=document.getElementById('revBtn'),r=b.getBoundingClientRect();return [b.textContent,b.classList.contains('ready'),[r.x,r.y,r.width,r.height].map(Math.round).join()]}"
+        seen = []
+        for boostT, lit in ((200, False), (61, False), (40, True), (0, True)):
+            await p.ev("(b)=>{const s=__g().s;s.job.wait=s.job.wait>20?s.job.wait:200;s.roundT=0;s.boostT=b}", boostT); await p.step(24); got = await p.ev(btn); seen.append(got)
+            if got[0] != 'round ready' or got[1] != lit: out.append(f'exam scene: with {boostT} s of the boost left the round button reads {got[:2]}, wants lit {lit}')
+        if len({g[2] for g in seen}) != 1: out.append(f'exam scene: the round button changes size ({seen})')
+        await p.ev("()=>document.getElementById('revBtn').click()"); await p.step(20)
+        if not await p.ev("()=>__g().ui.open&&__g().round.items.length===3&&!__g().round.wait"): out.append('exam scene: the quiet button did not open the round')
+        await p.ev("()=>{const s=__g().s;s.roundT=300}"); 
+        for _ in range(3): await p.ev("()=>document.getElementById('bReal')?.click()"); await p.step(30)
+        await p.step(200); words = await p.ev("()=>document.getElementById('bq').textContent")
+        if not re.search(r'Mazes: [0-3] of 3\. Again in \d:\d\d\.', words): out.append(f'exam scene: between rounds the bench does not say what Mazes did ({words!r})')
+        await p.ctx.close(); return out
+
+    async def skipped():
+        out = []; p = await lab(9)
+        if not await press(p): await p.ctx.close(); return ['exam scene (skip): Mazes could not be automated']
+        for _ in range(60):
+            await p.step(6)
+            if (await p.ev(SCENE))['part'] == 'playing': break
+        cam = await p.ev(CAM); await p.step(120); await p.page.touchscreen.tap(195, 420); await asyncio.sleep(.2); await p.step(3); v = await p.ev(SCENE)
+        if v['part'] != 'after' or v['job'] != 1 or v['sheet'] or v['courier']: out.append(f'exam scene (skip): a tap did not leave everything in place ({v})')
+        if v['boost'] < v['right'] * 10 - 2: out.append(f'exam scene (skip): the seconds are missing from the clock ({v})')
+        await p.step(30)
+        if 'Mazes grades beside you now' not in (await p.ev(SCENE))['toast']: out.append('exam scene (skip): the last words are missing')
+        await p.ev("()=>openRoom('s0')"); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(60)
+        if (await p.ev(SCENE))['part'] != 'after' or (await p.ev(SCENE))['job'] != 1: out.append('exam scene (skip): it played again, or counted its round twice')
+        await p.ctx.close(); return out
+
+    async def waits():
+        out = []; p = await lab(5)
+        if not await press(p): await p.ctx.close(); return ['exam scene (waiting): Mazes could not be automated']
+        for _ in range(30 * 6):
+            await p.step(10); v = await p.ev(SCENE)
+            if v['part'] == 'waiting' and v['at']: break
+        if v['part'] != 'waiting' or v['at'] != v['M']['runs'] or v['runs'] or v['job'] != -1: out.append(f'exam scene (waiting): with 5 of 12 right it is not waiting where the runs begin ({v})')
+        await p.ev("()=>{const s=__g().s;s.marks[0]=s.marks[0].map((m,i)=>({...m,ok:i<4?0:1}))}")
+        got = set()
+        for _ in range(30 * 6):
+            await p.step(10); v = await p.ev(SCENE); got.add(v['part'])
+            if v['part'] == 'after': break
+        if got != {'waiting', 'playing', 'after'} and got != {'playing', 'after'} or v['job'] != 1: out.append(f'exam scene (waiting): the card that earns it did not play the rest ({got}, {v})')
+        await p.ctx.close(); return out
+
+    async def loaded():
+        out = []; p = await open_page(browser, None, saves[90], False); v = await p.ev(SCENE)
+        if not await p.ev("()=>!!(__g().s.grad||[])[0]"): out.append('exam scene (loaded): Mazes has not passed at 90 min (the check needs it)')
+        elif v['part'] != 'after' or v['at'] != v['M']['end'] or v['runs']: out.append(f'exam scene (loaded): a save that has passed does not simply stand ({v})')
+        await p.ctx.close(); return out
+    async def promised():  # with the Machine on: a room that lacks only cards lights the button, which names it, and its cards come
+        out = []; p = await open_page(browser, None, saves[45], False); await no_toast(p); sizes = set()
+        read = """()=>{const b=document.getElementById('revBtn'),r=b.getBoundingClientRect(),q=document.createRange();q.selectNodeContents(b);const t=[...q.getClientRects()],c=getComputedStyle(b);
+          return {say:b.textContent,lit:b.classList.contains('ready'),size:[r.width,r.height].map(Math.round).join(),px:parseFloat(c.fontSize),over:Math.round(Math.max(...t.map(x=>x.right))-r.right+parseFloat(c.paddingRight)*.5),tall:t.some(x=>x.top<r.top||x.bottom>r.bottom)}}"""
+        await p.ev("()=>{const s=__g().s;s.st.forEach((x,k)=>__examReady(k));s.machine=1;s.grad=s.st.map(()=>1);s.job={at:0,wait:200,n:1,right:2};s.seen=s.st.map(()=>20);s.roundT=0;s.boostT=200}")
+        for _ in range(30 * 6):  # Mazes' own scene plays first, and nothing glows while it does
+            await p.step(10)
+            if (await p.ev(SCENE))['part'] == 'after': break
+        await p.ev("()=>{const s=__g().s;s.job={at:0,wait:200,n:1,right:2};s.roundT=0;s.boostT=200}"); await p.step(24)
+        plain = await p.ev(read); sizes.add(plain['size'])
+        if plain['say'] != 'round ready' or plain['lit']: out.append(f'exam round: with every room passed the button is not quiet ({plain})')
+        for k in range(1, await p.ev("()=>__g().s.st.length")):
+            await p.ev("(k)=>{const s=__g().s;s.grad=s.st.map((_,j)=>j===k?0:1);s.marks[k]=[];s.gradAt=0;s.roundT=0;s.boostT=200;s.job.wait=200}", k); await p.step(24); v = await p.ev(read); sizes.add(v['size'])
+            if not v['lit'] or not v['say'].startswith('exam round\n') or v['over'] > 0 or v['tall'] or v['px'] < 11: out.append(f'exam round: room {k}: {v}')
+            if k == 6: await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-exam-round.png'))
+        k = await p.ev("()=>{const s=__g().s;return s.grad.indexOf(0)}"); await p.ev("()=>document.getElementById('revBtn').click()"); await p.step(20)
+        n = await p.ev("(k)=>(__g().round?.items||[]).filter(x=>x.st===k).length", k)
+        if n != 2: out.append(f"exam round: the round holds {n} of the promised room's cards, not 2")
+        if len(sizes) != 1: out.append(f'exam round: the button changes size ({sizes})')
+        await p.ctx.close(); return out
+    got = await asyncio.gather(whole(), skipped(), waits(), loaded(), promised())
+    out = [o for g in got for o in g]
+    print('ui exam      ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -2275,6 +2422,27 @@ async def small_text(browser, saves):
     return out
 
 
+async def machine_power(browser, saves):
+    """Improving the Machine past what the lab can power (exploit E5: "silently") says so on its own row before the press: the
+    shortfall is the row's first line, in the accent, with the power room at its last level too; with power to spare the line is the
+    gain. The row keeps its box."""
+    out = []; p = await open_page(browser, None, saves[240], False); await no_toast(p)
+    if not await p.ev("()=>__g().s.machine>0"): await p.ctx.close(); return ['machine power: no Machine on the 240 min save (the check needs one)']
+    read = """()=>{const b=document.getElementById('u_improve');if(!b)return null;const r=b.getBoundingClientRect(),d=document.getElementById('ud_improve'),s=__g().s;return {first:d.firstChild.textContent,seen:d.innerText,lit:b.classList.contains('over'),off:b.disabled,h:Math.round(r.height),n:s.machine}}"""
+    rows = {}
+    for what, gens, chill, short in (('spare', 4000, 99999, ''), ('power', 93, 99999, 'MW'), ('water', 4000, 1, 'L/s'), ('both', 93, 1, 'MW and')):
+        await p.ev("([g,w,rich])=>{const s=__g().s;s.rlvl.power=30;s.gens=g;s.engineers=9999;s.chillers=w;s.rlvl.cooling=30;s.racks=rich?s.racks:s.racks+400;s.rv.ups.improve=true;s.c=new s.c.constructor('1e60')}", [gens, chill, not short])
+        await p.ev("()=>{closeSheet();openRoom('hall')}"); await p.step(6); v = rows[what] = await p.ev(read)
+        if not v: out.append(f'machine power ({what}): the row is not there'); continue
+        if v['off']: out.append(f'machine power ({what}): the row cannot be pressed')
+        want = r'×1\.8 progress' if not short else r'Needs [\d.]+[KM]? ' + short + r'( [\d.]+[KM]? L/s)? more than the lab has'
+        if not re.match(want, v['seen']) or v['lit'] != bool(short): out.append(f"machine power ({what}): the row reads {v['seen']!r} (in the accent: {v['lit']})")
+        out += [f'machine power ({what}): {m}' for m in await p.ev(CLIP, ['#sheet'])]
+        await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f'ui-machine-{what}.png'))
+    if len({v['h'] for v in rows.values() if v}) != 1: out.append(f'machine power: the row changes height ({rows})')
+    await p.ctx.close(); print('ui mach-power ' + ('ok' if not out else f'FAIL ({len(out)})')); return out
+
+
 async def why_disabled(browser, saves):
     """Principle 4 on the founder's cases (play review 21 Dec, 18:11): Automate short of progress, then with the bar full
     (which can always be pressed for its price: a new player's full bar said "opens in about 13 min", then 17), a plot not yet open, and a plot being built. Each says why, in the same box."""
@@ -2470,34 +2638,40 @@ async def no_toast(p, frames=900):
 
 
 async def grad_map(browser, saves):
-    """Each room's graduated thing appears on its reserved plot after a short show, and nothing moves. On a save after
-    the Machine (only one room graduates before it) with every room built. The camera looks at the show (grad_queue)
+    """What each room built appears on its reserved plot after its envelope and a short show, and nothing moves. On a save
+    after the Machine with every room built. The camera looks at the show (grad_queue)
     and comes home after it."""
     out = []
-    p = await open_page(browser, None, saves[240], False)
-    # era 1 is behind the lab from the start: each __gradReady raises a room to 1e19, and between them they would cross into it
-    # mid-check (its name beside the brand is longer), which is the era's doing, not a graduation's
+    p = await open_page(browser, None, unpassed(saves[240]), False)
+    # further on than the save, and far short of era 1 (8e29): crossing into it mid-check (its name beside the brand is longer) would be the era's doing
     await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
-    if any((await p.ev("()=>__gradMap()"))['shown']): out.append('grad map: something stands before any room graduated')
+    # each on ground of its own: when the campus was laid out again (Dec 2026) the wet lab and the studio were left under other rooms, where nobody could see them
+    rooms = (await p.ev("()=>__ways()"))['rooms']; kinds = {r['id']: (r.get('grad') or {}).get('kind') for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms']}
+    for k, a in enumerate(plots):
+        kind = list(kinds.values())[k]
+        if not a or kind in ('kernels', 'pipeline'): continue  # these two are inside on purpose: the server room's racks, and the conveyor along the ways
+        for id, r in rooms.items():
+            if a[0] < r['x'] + r['w'] and a[0] + a[2] > r['x'] and a[1] < r['y'] + r['h'] and a[1] + a[3] > r['y']: out.append(f"grad map: the {kind} ({a}) stands under room {id}")
+    if any(on and plots[k] for k, on in enumerate((await p.ev("()=>__gradMap()"))['shown'])): out.append('grad map: something stands before any room has passed')
     for k in range(len(plots)):
         await p.step(330)  # the last show's toast first: shows never overlap (grad_queue)
-        await p.ev(f"()=>__gradReady({k})"); await p.step(20)  # a level up may bring an era sheet: put it away first
+        if not plots[k]: continue  # Mazes: its job stands nowhere
         await p.ev(PUT_AWAY); await p.step(20)
-        await no_toast(p)  # home: no hint toast pointing the camera at a room ("Next goal: graduate …")
+        await no_toast(p)  # home: no hint toast pointing the camera at a room 
         cam, boxes = await p.ev(CAM), await p.ev(BOXES)
-        await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(30)
+        await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); await p.step(210)  # three seconds of its envelope, then the show
         m = await p.ev("()=>__gradMap()")
-        if m['fx'][k] < 0: out.append(f'grad map: room {k} graduated with no show')
+        if m['fx'][k] < 0: out.append(f'grad map: room {k} passed with no show')
         await p.step(150)
         m = await p.ev("()=>__gradMap()")
         if not m['shown'][k] or m['fx'][k] >= 0 or not m['drawn'][k]: out.append(f"grad map: room {k}'s thing is not standing calm after the show ({m['shown'][k]}, {m['fx'][k]:.2f})")
         if m['plots'][k] != plots[k]: out.append(f'grad map: room {k} built on {m["plots"][k]}, not its reserved plot {plots[k]}')
         await p.step(240); await no_toast(p)  # the show's look (round 9, finding 4) and its toast are over: the camera is home
-        if await p.ev(CAM) != cam: out.append(f'grad map: room {k} graduating left the camera at {await p.ev(CAM)}, not home at {cam}')
+        if await p.ev(CAM) != cam: out.append(f'grad map: room {k} passing left the camera at {await p.ev(CAM)}, not home at {cam}')
         out += [f'grad map: room {k}: {d}' for d in diff(boxes, await p.ev(BOXES))]
     await p.ctx.close()
-    save = json.loads(saves[240]); save['s']['grad'] = [int(k == 3) for k in range(len(plots))]
+    save = json.loads(saves[240]); save['s']['grad'] = [int(k in (0, 3)) for k in range(len(plots))]
     p = await open_page(browser, None, json.dumps(save), False)
     m = await p.ev("()=>__gradMap()")
     if not m['shown'][3] or m['fx'][3] >= 0 or not m['drawn'][3]: out.append(f"grad map: a loaded save's crane is not simply standing ({m['shown'][3]}, {m['fx'][3]})")
@@ -2506,20 +2680,25 @@ async def grad_map(browser, saves):
     return out
 
 
+# the next era is far off: its card is the era's doing, and would lie over the shows this check looks at (near the ending the eras come quickly)
+FAR_ERA = "()=>{for(const x of __g().s.st){x.T=x.T.div(1e8);x.P=x.P.div(1e8)}}"
+
+
 async def grad_queue(browser, saves):
-    """Founder brief 5 of 21 Dec, 12:11 (leftover): shows queue. Every room graduates in the same frame; their shows
-    play one at a time, lowest room first, each after the last one's toast (SHOW_GAP), and all end standing.
+    """Founder brief 5 of 21 Dec, 12:11 (leftover): shows queue. Every room passes in the same frame; their shows
+    play one at a time, lowest room first, each after its own envelope and the last one's toast (SHOW_GAP), and all end standing.
     Round 9, finding 4 (four of five shows built off the screen): bench open and closed, the auto camera brings each
     show's plot into the visible lab while it builds (most of a small thing, or a third of the window for a big one),
     so each is seen without a tap (no "new" left). A player who has panned keeps their view through a show."""
     async def one(bench):
         out, where = [], f'grad queue (bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[240], bench)
+        p = await open_page(browser, None, unpassed(saves[240]), bench)
+        await p.ev(FAR_ERA)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         ks = [k for k, pl in enumerate(plots) if pl]
         await p.ev("(ks)=>{const g=__g().s.grad;for(const k of ks)g[k]=1}", ks)
         order, ends, last, shown = [], {}, None, set()
-        for i in range(int(len(ks) * (2.4 + 5.2) * 60 / 6) + 40):  # long enough for all of them, six frames at a time
+        for i in range(int(len(ks) * (3 + 2.4 + 5.2) * 60 / 6) + 40):  # long enough for all of them, six frames at a time
             await p.step(6)
             m = await p.ev("()=>__gradMap()")
             on = [k for k in ks if m['fx'][k] >= 0]
@@ -2535,7 +2714,7 @@ async def grad_queue(browser, saves):
                 if k not in ends and m['fx'][k] < 0: ends[k] = i * 0.1; last = k
         if order != ks: out.append(f'{where}: shows played in order {order}, wanted {ks}')
         m = await p.ev("()=>__gradMap()")
-        if not all(m['shown'][k] and m['fx'][k] < 0 for k in ks): out.append(f"{where}: not every graduated thing stands calm ({[m['shown'][k] for k in ks]})")
+        if not all(m['shown'][k] and m['fx'][k] < 0 for k in ks): out.append(f"{where}: not everything the rooms built stands calm ({[m['shown'][k] for k in ks]})")
         names = [await p.ev(f"()=>__roomName('s{k}')") for k in ks if k not in shown]
         if names: out.append(f'{where}: shows built off the screen: {names}')
         stale = [k for k in ks if m['fresh'][k]]
@@ -2545,39 +2724,37 @@ async def grad_queue(browser, saves):
 
     async def panned():
         out = []
-        p = await open_page(browser, None, saves[240], True)
+        p = await open_page(browser, None, unpassed(saves[240]), True)
         k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='code')")  # the CI booth, off the view
         await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=c.y}"); await p.step(30)
         cam = await p.ev(CAM)
         await p.ev(f"()=>{{__g().s.grad[{k}]=1}}")
-        for _ in range(8):
+        for _ in range(13):
             await p.step(30)
             if await p.ev(CAM) != cam: out.append(f'grad queue (panned): the show moved the camera the player had placed {cam} -> {await p.ev(CAM)}'); break
         if (await p.ev("()=>__gradMap()"))['fx'][k] >= 0 or not (await p.ev("()=>__gradMap()"))['shown'][k]: out.append('grad queue (panned): the show did not play')
         await p.ctx.close()
         return out
     async def after_badge(bench):
-        """Round 9b, must-fix 2: a tap on the "leak" badge is a timed look that goes home, so the two rooms that
-        graduate after it (one at once, during the look; one later) still have their shows on the screen."""
+        """Round 9b, must-fix 2: a tap on a badge is a timed look that goes home, so the two rooms that pass after it (one at
+        once, during the look; one later) still have their shows on the screen. The badge is the CI booth's, whose show played
+        under the menu."""
         out, where = [], f'grad queue (after a badge tap, bench {"open" if bench else "closed"})'
-        o = json.loads(saves[240]); s = o['s']; s['rooms']['evals'] = 1; s['rv']['evals'] = True; s['c'] = '1'  # poor: no plot to build takes the badge
-        s['leak'] = [0.1 if x['built'] else 0 for x in s['st']]
+        o = json.loads(unpassed(saves[240])); s = o['s']; s['c'] = '1'
+        for x in s['st']: x['built'] = True  # every plot built: no plot to build takes the badge
         p = await open_page(browser, None, json.dumps(o), bench)
-        await no_toast(p)
-        # a room that could graduate but for its leaked set, which the office doesn't keep: that is what brings the badge (brief T)
-        await p.ev("()=>{const s=__g().s,k=s.st.findIndex(x=>x.id==='arith');s.keep=s.st.map(x=>x.k).filter(x=>x!==k).slice(0,4);__gradReady(k);for(const x of s.st)x.built=true;s.c=s.c.mul(0);s.leak[k]=0.9}"); await p.step(300)  # every plot built: the money that a ready room brings opens none to take the badge
-        home = await p.ev(CAM)  # where this lab's camera rests before the tap: emptying the purse moves its frontier, and so its home
+        await no_toast(p); home = await p.ev(CAM)  # where this lab's camera rests before the tap
+        k = await p.ev("()=>{const k=__g().s.st.findIndex(x=>x.id==='code');document.getElementById('brand').click();__g().s.grad[k]=1;return k}"); await p.step(700); await p.ev(PUT_AWAY); await p.step(90)
         e = await p.ev(EDGE)
-        if not e or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
-            await p.ctx.close(); return [f'{where}: no "leak" badge to tap ({await p.ev("()=>__edge()")})']
+        if not e or await p.ev("()=>__edge()") != f'g{k}':
+            await p.ctx.close(); return [f'{where}: no "new" badge to tap ({await p.ev("()=>__edge()")})']
         await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(90)
-        if not await whole_in_view(p, 'evals'): out.append(f'{where}: the tap did not show the evals office')
         plots = (await p.ev("()=>__gradMap()"))['plots']
         ids = await p.ev("()=>__g().s.st.map(x=>x.id)")
-        for room in ('circuit', 'code'):  # the fab on the campus, the CI booth on the west lawn
+        for room in ('circuit', 'games'):  # the fab on the campus, the arena on the east lawn
             k = next(i for i, x in enumerate(ids) if x.startswith(room))
             await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); seen = False
-            for _ in range(80):
+            for _ in range(110):
                 await p.step(6); m = await p.ev("()=>__gradMap()")
                 if m['fx'][k] >= 1.8:
                     pl = plots[k]; r, v = await p.ev(ROOMRECT, {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}), await p.ev(VISIBLE)
@@ -2597,34 +2774,11 @@ async def grad_queue(browser, saves):
     return out
 
 
-async def carried(p, k, where):
-    """Follow room k's fresh set over the road: someone carries it (the courier the rules' carry phase paces), the room's
-    leak does not drop while it is on the way, and when it clears the carrier is at the room's door."""
-    out, seen, done, leak0, last = [], False, False, await p.ev(f"()=>__g().s.leak[{k}]"), None
-    for _ in range(int(200 * 60 / 10)):
-        await p.step(10)
-        e = await p.ev("()=>__evals()")
-        w = [c for c in e['carrying'] if c['k'] == k]
-        lk = await p.ev(f"()=>__g().s.leak[{k}]")
-        if w: seen = True; last = w[0]
-        if any(c['k'] == k for c in e['carry']):
-            if lk < leak0 - 1e-9: out.append(f'{where}: room {k}\'s leak dropped ({leak0:.3f} -> {lk:.3f}) before its set arrived'); break
-            leak0 = lk
-        elif seen or lk < 0.01:
-            done = lk < 0.05
-            if last and math.hypot(last['x'] - last['at'][0], last['y'] - last['at'][1]) > 1.5:
-                out.append(f'{where}: room {k}\'s leak cleared with its courier still {math.hypot(last["x"] - last["at"][0], last["y"] - last["at"][1]):.1f} tiles from the door')
-            break
-    if not seen: out.append(f'{where}: nobody carried room {k}\'s fresh set over the road')
-    if not done: out.append(f'{where}: room {k}\'s fresh set never arrived (leak {await p.ev(f"()=>__g().s.leak[{k}]"):.2f})')
-    return out
-
-
 async def grad_event(browser, saves):
-    """Round 8: an event card waits while a graduation show plays (or its toast is up, or another waits its turn), then
-    comes. Three rooms graduate ten seconds before the first event is due (EVENT_TIMING.firstAfter, 120 s after load)."""
+    """Round 8: an event card waits while what a room built goes up (or its toast is up, or another waits its turn), then
+    comes. Three rooms pass ten seconds before the first event is due (EVENT_TIMING.firstAfter, 120 s after load)."""
     out = []
-    p = await open_page(browser, None, saves[240], False)
+    p = await open_page(browser, None, unpassed(saves[240]), False)
     if not await p.ev("()=>!!__g().s.rv.events"): out.append('grad event: the 240 min save has events off (the check needs them)')
     await p.step(110 * 60 - 120)
     ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl][:3]
@@ -2635,10 +2789,10 @@ async def grad_event(browser, saves):
         busy, card = await p.ev("()=>[__gradBusy(),document.getElementById('evc').classList.contains('show')]")
         busy_seen |= busy
         if busy and card:
-            out.append(f'grad event: an event card is up during a graduation show ({i / 2:.1f} s after the graduations)'); break
+            out.append(f'grad event: an event card is up during a show ({i / 2:.1f} s after the rooms passed)'); break
         if card and not busy:
             came = True; break
-    if not busy_seen: out.append('grad event: no graduation show played')
+    if not busy_seen: out.append('grad event: no show played')
     if not came and not out: out.append('grad event: no event card came after the shows')
     await p.ctx.close()
     print('ui grad event ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -2683,7 +2837,6 @@ async def event_price(browser, saves):
     rel, evs = re.search(r"RELEASE: Release = '(R\d)'", open(os.path.join(HERE, 'src', 'data', 'content.ts')).read())[1], json.load(open(os.path.join(HERE, 'content', 'events.json')))['events']
     ship, got = [e for e in evs if e['since'] <= rel and not e.get('retired')], await p.ev("()=>__events()")
     if [e['id'] for e in ship] != got: out.append(f"event: the page never offers {sorted({e['id'] for e in ship} - set(got))}")
-    await p.ev("()=>{const s=__g().s;s.rooms.evals=1;s.keep=[0]}")
     for e in ship:
         for money, btn in [(10, 'button:not(:disabled)')] + [(1e12, b) for b in ('#evA', '#evB')]:
             await p.step(60); await p.ev(set_c, money)
@@ -2699,7 +2852,7 @@ async def event_price(browser, saves):
 
 
 async def toast_slots(browser, saves):
-    """Round 10, must-fix 7: "Sorting graduated…" sat on an event card's button, then jumped to the top. With a card up no toast
+    """Round 10, must-fix 7: a passed room's toast sat on an event card's button, then jumped to the top. With a card up no toast
     touches it, bench open or closed, a sheet over it or not; a toast on screen keeps its place while the camera moves and
     rooms announce themselves (it moves only out of sight, for a sheet or the bench); and a card waits for a low toast."""
     out = []
@@ -2716,14 +2869,14 @@ async def toast_slots(browser, saves):
             last = g
     for bench in (True, False):
         where = f'toasts (bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[240], bench); seen = set()
+        p = await open_page(browser, None, unpassed(saves[240]), bench); seen = set()
         await p.step(600)
         if not await p.ev("()=>__event('anomaly',true)"): out.append(f'{where}: the card would not open')
         ks = [k for k, pl in enumerate((await p.ev("()=>__gradMap()"))['plots']) if pl]
-        for k in ks[:4]:  # a graduation's toast and show, north, south and on the lawns
-            if await p.ev("(k)=>{const s=__g().s;if(s.grad[k])return false;s.grad[k]=1;s.events.push({type:'graduate',msg:k});return true}", k): await watch(p, f'{where}, room {k} graduates', 420, seen)
+        for k in ks[:4]:  # a passed room's toast and show, north, south and on the lawns
+            if await p.ev("(k)=>{const s=__g().s;if(s.grad[k])return false;s.grad[k]=1;return true}", k): await watch(p, f'{where}, room {k} passes', 600, seen)
             if not (await p.ev(at))['card']: await p.ev("()=>__event('anomaly',true)")
-        if not any('graduated' in t for t in seen): out.append(f'{where}: no graduation toast showed ({sorted(seen)})')
+        if not any(' passed: ' in t for t in seen): out.append(f'{where}: no passed room\'s toast showed ({sorted(seen)})')
         await p.ev("()=>{__hint('Test hint: the cooling plant.');}"); await p.step(30)
         await p.ev("()=>{__g().s.c=__g().s.c.mul(0).add(1e30);openRoom('break')}"); await watch(p, f'{where}, a sheet opens', 120, seen)
         await p.ev("()=>closeSheet()"); await watch(p, f'{where}, the sheet closes', 240, seen)
@@ -2732,169 +2885,49 @@ async def toast_slots(browser, saves):
     return out
 
 
-async def evals_office(browser, saves):
-    """Founder brief 4 of 21 Dec, 12:11: the evals office stands in a second building across the road. On a save with
-    it built, the home view keeps to the lab (the camera fits the building you work in, MAP rule 3); a change to the sets
-    it keeps (tap one, tap the one that leaves) moves no row of the sheet; a grader checks the set in the office, a person carries it over the road,
-    and the room's leak is gone once it arrives. Before the office is built its plot across the road gets the edge
-    badge, and a tap on the badge shows the plot whole."""
+async def exam_room(browser, saves):
+    """The building across the road (the founder, 23 Dec 2026): until the first room improves itself it is dark, with no name, no
+    badge and nothing on a tap. Then it is lit and says how every room's exam stands. It never asks for anything: no button, no
+    price, no badge, and the home view never crosses the road for it."""
     out = []
-    p = await open_page(browser, None, saves[190], False)
-    if not await p.ev("()=>!!__g().s.rooms.evals"): out.append('evals office: the 190 min save has no evals office (the check needs one)')
-    await p.step(300)
-    lab = await room_rect(p, 'evals')
-    if inside(lab, await p.ev(VISIBLE), 0) and await p.ev("()=>!__g().cam.user"):
-        out.append('evals office: the home view pulls the camera across the road to the evals office')
-    # the player picks which sets stay fresh (brief T): a tap on a leaked set asks which one leaves, a tap on that one swaps
-    # them, a second tap on the first calls it off; no row, nor the line above them, moves or changes size at any step
-    k, o = await p.ev("()=>{const s=__g().s;s.leak=s.leak.map((v,i)=>s.st[i].built?0.1:0);s.c=s.c.mul(0).add(1e18);const k=s.st.findIndex(x=>x.built&&!s.keep.includes(x.k));s.leak[k]=.9;return [k,s.keep[0]]}")
-    for _ in range(10):  # start with the office idle: a set the save is writing is finished first
-        if await p.ev("()=>__g().s.fresh<0&&!(__g().s.carry||[]).length"): break
-        await p.step(600)
-    await p.ev("()=>openRoom('evals')"); await p.step(20)
-    rows = ("()=>[...document.querySelectorAll('#sheet .keepLine,#sheet .evs .up')].map(b=>{const r=b.getBoundingClientRect(),t=b.querySelector('.t')||b,q=t.getBoundingClientRect();"
-            "return [Math.round(r.top),Math.round(r.height),t.textContent,(b.classList.contains('up')&&q.height>1.5*parseFloat(getComputedStyle(t).lineHeight))||t.scrollWidth>t.clientWidth+1]})")
-    line, cell = "()=>document.getElementById('eS').textContent", "k=>document.getElementById('kc_'+k).textContent"
-    first = await p.ev(rows); picks0 = await p.ev("()=>__g().s.picks||0")
-    async def tap(q, what):
-        await p.ev(f"()=>document.getElementById('kp_{q}').click()"); await p.step(20)
-        now = await p.ev(rows)
-        if [r[:2] for r in now] != [r[:2] for r in first]: out.append(f'evals office: the sheet rows moved when {what} ({[r[:2] for r in first]} -> {[r[:2] for r in now]})')
-        out.extend(f'evals office: "{r[2]}" does not fit on one line at 390 px ({what})' for r in now if r[3])
-    await tap(k, 'a set was picked')
-    if 'Which one leaves?' not in await p.ev(line) or 'goes in' not in await p.ev(f"()=>({cell})({k})"): out.append(f'evals office: a tap on a leaked set does not ask which one leaves ({await p.ev(line)})')
-    await tap(k, 'the pick was called off')
-    if 'Which' in await p.ev(line) or await p.ev("()=>__g().s.picks||0") != picks0: out.append('evals office: a second tap does not call the pick off')
-    await tap(k, 'a set was picked again'); await tap(o, 'the one that leaves was tapped')
-    keep = await p.ev("()=>__g().s.keep")
-    if k not in keep or o in keep or await p.ev("()=>__g().s.picks||0") != picks0 + 1: out.append(f'evals office: room {k} did not take room {o}\'s place ({keep})')
-    if await p.ev("()=>__g().s.fresh") != k: out.append(f'evals office: the set just given a place is not written next ({await p.ev("()=>__g().s.fresh")}, want {k})')
-    # a kept set that is still leaked does not call itself fresh, and scrolled to the last row the asking line covers what is under it
-    q = await p.ev("()=>{const s=__g().s,q=s.keep.find(x=>x!==s.fresh);s.leak[q]=.9;return q}"); await p.step(20)
-    if 'fresh' in await p.ev(f"()=>document.getElementById('kc_{q}').textContent"): out.append('evals office: a kept set 90% leaked says it is fresh')
-    if not await p.ev("()=>{const b=document.getElementById('sheet'),q=b.scrollTop;b.scrollTop=9999;const r=document.getElementById('eS').getBoundingClientRect(),v=b.getBoundingClientRect();"
-                      "const ok=[18,r.width/2,r.width-18].every(x=>[2,r.height-2].every(y=>document.elementFromPoint(r.left+x,r.top+y)?.id==='eS'))&&r.top<=v.top+2;b.scrollTop=q;return ok}"):
-        out.append('evals office: rows show above or through the line that asks which set leaves')
-    # the longest room names fit the line that asks
-    for q in await p.ev("()=>__g().s.st.filter(x=>x.built).map(x=>x.k)"): await tap(q, f'room {q} was picked'); await tap(q, f'room {q} was let go')
-    await p.ev("()=>closeSheet()")
-    out += await carried(p, k, 'evals office')
-    # an event's refresh (the heldOut effect) goes through the same courier: nothing clears until the set arrives
-    s0 = await p.ev("()=>{const s=__g().s;s.c=s.c.mul(0).add(1e15);s.rv.events=true;document.querySelector('#evc.show button:not(:disabled)')?.click();return 1}")  # an event of its own may be up
-    if not await p.ev("()=>__event('leakedTests')"): out.append('evals office: the leaked-tests event would not open')
+    p = await open_page(browser, None, saves[30], False)
+    if await p.ev("()=>__g().s.st.some(x=>x.auto>=3)"): out.append('exam room: a room improves itself at 30 min (the check needs a lab before that)')
+    async def names(): return [x['t'] for x in await p.ev(CANVAS_TEXT)]
+    async def cross(): await p.ev("()=>{const c=__g().cam,N=__north;c.user=1;c.ts=c.s=1;c.ux=c.x=N.x0*22-30;c.uy=c.y=N.y0*22-60}"); await p.step(40)
+    title = await p.ev("()=>__roomName('evals')")
+    if await p.ev("()=>visibleRooms().some(v=>v.id==='evals')") or await p.ev("()=>__edge()") == 'evals': out.append('exam room: it is named, or has a badge, before any room improves itself')
+    await cross()
+    if title and title in await names(): out.append('exam room: its name is on the map while it is dark')
+    r = await room_rect(p, 'evals'); await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", r); await p.step(20)
+    if (await p.ev("()=>__sheetOf()") or {}).get('id') == 'evals': out.append('exam room: a tap opens it while it is dark')
+    await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-exam-room-dark.png')); await p.ctx.close()
+    p = await open_page(browser, None, saves[200], False)
+    if not await p.ev("()=>visibleRooms().some(v=>v.id==='evals'&&!v.site)"): out.append('exam room: it is not lit though rooms improve themselves')
+    vis, lab = await p.ev(VISIBLE), await room_rect(p, 'evals')
+    if inside(lab, vis, 0): out.append('exam room: the home view crosses the road for it')
+    if await p.ev("()=>__edge()") == 'evals': out.append('exam room: it has an edge badge')
+    await cross(); await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-exam-room.png'))
+    r = await room_rect(p, 'evals'); await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", r); await p.step(20)
+    if (await p.ev("()=>__sheetOf()") or {}).get('id') != 'evals': out.append(f'exam room: a tap does not open its sheet ({await p.ev("()=>__sheetOf()")})')
     else:
-        # it charges what the office charges, and is never about a set the office keeps or has on order (round 10, must-fix 6)
-        price, shown = await p.ev("()=>[/\\$([^ ]+) a set/.exec((()=>{openRoom('evals');const t=document.getElementById('eS').textContent;closeSheet();return t})())?.[1],document.getElementById('evA').textContent.split('$')[1]]")
-        if not price or price != shown: out.append(f'evals office: a fresh set is ${price} on its sheet and ${shown} on the event')
-        await p.ev("()=>document.getElementById('evA').click()")
-        c = await p.ev("()=>__g().s.carry")
-        if c and await p.ev("(k)=>__g().s.keep.includes(k)", c[0]['k']): out.append(f"evals office: the leaked-tests event picked room {c[0]['k']}, whose set the office keeps")
-        for _ in range(12):
-            await p.ev("()=>{const s=__g().s;s.carry=[];s.fresh=-1;for(const x of s.st)s.leak[x.k]=.2}"); await p.step(2)
-            if not await p.ev("()=>__event('leakedTests')"): out.append('evals office: the event would not open again'); break
-            await p.ev("()=>document.getElementById('evB').click()"); k = await p.ev("()=>__g().s.leak.indexOf(1)")
-            if k < 0 or await p.ev("(k)=>__g().s.keep.includes(k)", k): out.append(f'evals office: the leaked-tests event picked room {k}, whose set the office keeps'); break
-        # the office and the record say the same two numbers in the same words
-        nums = await p.ev("""()=>{const s=__g().s;s.honT=1e4;s.honLeak=123;for(const x of s.st)s.leak[x.k]=.5;openRoom('evals');const o={};document.querySelectorAll('#sheet [data-l]').forEach(b=>o[b.dataset.l]=b.textContent);closeSheet();
-          document.getElementById('chipH').click();const q={};document.querySelectorAll('#sheet .stats tr').forEach(r=>{if(r.children[1])q[r.children[0].textContent]=r.children[1].textContent});closeSheet();return [o,q]}""")
-        for w in ('off honesty now', 'off honesty, whole run'):
-            a, b = nums[0].get(w), nums[1].get('Leaked tests, ' + w)
-            if not a or a != b or not a.endswith(' points'): out.append(f'evals office: "{w}" is {a} on its sheet and {b} on the record')
-        await p.ev("()=>{const s=__g().s;s.carry=[];s.fresh=-1}"); await p.step(2)
-        await p.ev("()=>__event('leakedTests')"); await p.ev("()=>document.getElementById('evA').click()"); c = await p.ev("()=>__g().s.carry")
-        if len(c) != 1: out.append(f'evals office: the event refresh sent no set over the road ({c})')
-        else: out += await carried(p, c[0]['k'], 'evals office, event refresh')
+        got = await p.ev("""()=>{const sh=document.getElementById('sheet'),i=sh.querySelector('p');return {b:sh.querySelectorAll('button:not(#xBtn)').length,m:/\\$/.test(sh.innerText),rows:[...sh.querySelectorAll('.stats tr')].map(r=>[r.children[0].textContent,r.children[1].textContent]),
+          want:__g().s.st.filter(x=>x.built).map(x=>__roomName('s'+x.k)),lines:Math.round(i.getBoundingClientRect().height/parseFloat(getComputedStyle(i).lineHeight))}}""")
+        if got['b'] or got['m']: out.append(f"exam room: its sheet has {got['b']} buttons, or a price")
+        if [x[0] for x in got['rows']] != got['want'] or any(not re.match(r'passed$|\d+ of \d+$', x[1]) for x in got['rows']): out.append(f"exam room: its list {got['rows']}, wanted each of {got['want']}")
+        if got['lines'] > 3: out.append(f"exam room: the sheet intro takes {got['lines']} lines at 390 px (three at most)")
+        out += [f'exam room: {m}' for m in await p.ev(CLIP, ['#sheet'])]
     await p.ctx.close()
-    # the sheet's intro reads in three lines or fewer on a phone (founder review of 21 Dec, 16:15, follow-up 4)
-    p = await open_page(browser, None, saves[190], False)
-    await p.ev("()=>openRoom('evals')"); await p.step(20)
-    n = await p.ev("()=>{const e=document.querySelector('#sheet p');const r=parseFloat(getComputedStyle(e).lineHeight);return Math.round(e.getBoundingClientRect().height/r)}")
-    if n > 3: out.append(f'evals office: the sheet intro takes {n} lines at 390 px (three at most)')
-    await p.ctx.close()
-    # before it is built: the plot across the road gets the badge, and a tap shows it
-    o = json.loads(saves[160]); o['s']['rooms'].pop('evals', None); o['s']['c'] = '5e10'
-    o['s']['st'][8]['built'] = True; o['s']['st'][8]['auto'] = 3  # Code repair stands: its plot, off the home view on the campus and newer, would have the badge first
-    p = await open_page(browser, None, json.dumps(o), False)
-    await p.step(300)
-    e = await p.ev(EDGE)
-    if not e or await p.ev("()=>__edge()") != 'evals':
-        out.append(f'evals office: no edge badge for the open plot across the road ({await p.ev("()=>__edge()")})')
-    else:
-        out += [f'evals office: the edge badge {[round(v) for v in e]} covers the {o[0]}' for o in await p.ev(OVERLAYS) if o[0] in CONTROLS and overlap(e, o[1:])]
-        await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2)
-        await p.step(120)
-        if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the edge badge did not show the plot across the road')
-    await p.ctx.close()
-    # round 8: built from its sheet, the office gets the auto camera's look (it crosses the road), then the lab again
-    p = await open_page(browser, None, json.dumps(o), False)
-    await p.step(300)
-    await p.ev("()=>{openSite('evals');document.getElementById('siteBtn').click();closeSheet()}"); await p.step(90)
-    if not await p.ev("()=>!!__g().s.rooms.evals"): out.append('evals office: building it from its sheet did not build it')
-    elif await p.ev("()=>!!__g().cam.user") or not await whole_in_view(p, 'evals'):
-        out.append('evals office: the camera does not cross the road to show the office just built')
-    else:
-        await p.step(600)
-        if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the look')
-    await p.ctx.close()
-    # round 9, finding 1: the leak hint leads to the office. Its toast leaves the auto camera in the lab (MAP rule 3),
-    # but a tap on it opens the office's sheet with the office in view across the road, and it stays in view after
-    p = await open_page(browser, None, saves[190], True)
-    await p.ev("()=>__hint(\"GPU kernels could graduate, but its test has leaked (62%). Keep GPU kernels' set fresh in the evals office.\")")
-    for _ in range(40):
-        await p.step(15)
-        if await p.ev("()=>__tapId()") == 'evals': break
-    if await p.ev("()=>__tapId()") != 'evals': out.append(f'evals office: the leak hint toast is not a button for the office ({await p.ev("()=>__tapId()")})')
-    else:
-        await p.step(60)
-        if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the leak hint toast alone pulled the camera across the road')
-        tb = await p.ev(TOAST); await p.page.touchscreen.tap(tb[0] + tb[2] / 2, tb[1] + tb[3] / 2); await p.step(60)
-        sh = await p.ev("()=>__sheetOf()")
-        if not sh or sh.get('id') != 'evals': out.append(f'evals office: a tap on the leak hint opened {sh}, not the office')
-        elif not inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0):  # under its sheet, as a lab room is under its own
-            out.append(f'evals office: the camera did not cross the road when the leak hint was tapped {[round(v) for v in await room_rect(p, "evals")]}')
-        await p.ev("()=>closeSheet()"); await p.step(30)
-        if not await whole_in_view(p, 'evals'): out.append('evals office: the office is not in view when its sheet closes after the hint')
-    await p.ctx.close()
-    # and the edge badge leads there while a leaked set the office doesn't keep holds a graduation back (brief T): "leak". A
-    # leaked set alone brings none; a tap shows the office for a look, the camera comes home and the badge rests until another
-    # room is held back
-    p = await open_page(browser, None, saves[330], False)
-    held = ("()=>{const s=__g().s;s.grad=s.st.map(()=>1);s.gradQ=[];s.carry=[];s.fresh=-1;s.leak=s.leak.map(()=>0.1);const q=s.st.filter(x=>x.built&&x.auto>=3).slice(0,2).map(x=>x.k);"
-            "s.keep=s.st.map(x=>x.k).filter(x=>!q.includes(x)).slice(0,5);s.leak[q[0]]=0.9;return q}")
-    a, b = await p.ev(held); await p.step(120)
-    if await p.ev("()=>__edge()") == 'evals': out.append('evals office: the leak badge shows though the leaked set holds nothing back')
-    await p.ev(f"()=>{{const s=__g().s;s.grad[{a}]=0;__gradReady({a});s.leak[{a}]=0.9}}"); await p.step(120)
-    e = await p.ev(EDGE)
-    if not e or await p.ev("()=>__edge()") != 'evals' or await p.ev("()=>document.getElementById('edgeT').textContent") != 'leak':
-        out.append(f'evals office: no "leak" edge badge to the office with a graduation held back ({await p.ev("()=>__edge()")})')
-    else:
-        await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(120)
-        if not await whole_in_view(p, 'evals'): out.append('evals office: a tap on the leak badge did not show the office')
-        if await p.ev("()=>!!__g().cam.user"): out.append('evals office: a tap on the leak badge took the camera from the game (round 9b, must-fix 2)')
-        await p.step(660); await no_toast(p)  # the look (10 s) is over
-        if inside(await room_rect(p, 'evals'), await p.ev(VISIBLE), 0): out.append('evals office: the camera stays across the road after the leak badge\'s look')
-        if await p.ev("()=>__edge()") == 'evals': out.append('evals office: the leak badge came back after it was followed')
-        await p.ev(f"()=>{{const s=__g().s;s.grad[{b}]=0;__gradReady({b});s.leak[{b}]=0.9}}"); await p.step(120)
-        if await p.ev("()=>__edge()") != 'evals': out.append('evals office: no leak badge when a second room was held back')
-    # a leaked room whose loop isn't deep enough yet offers no place on its graduation row: the leak is not what blocks it
-    await p.ev(f"()=>{{const s=__g().s,x=s.st[{b}];window.__T=[x.T,x.P];x.T=x.T.mul(0).add(1e9);x.P=x.T;s.leak[{b}]=0.9;openRoom('s{b}')}}"); await p.step(20)
-    if 'keep it' in await p.ev("()=>document.getElementById('gBtn').textContent") or not await p.ev("()=>document.getElementById('gBtn').disabled"): out.append('evals office: a room not ready to graduate offers a place in the office on its graduation row')
-    await p.ev(f"()=>{{const x=__g().s.st[{b}];[x.T,x.P]=window.__T;closeSheet()}}")
-    # the graduation row of a held-back room opens the office with that room picked
-    await p.ev(f"()=>openRoom('s{a}')"); await p.step(20); await p.ev("()=>document.getElementById('gBtn').click()"); await p.step(20)
-    if (await p.ev("()=>__sheetOf()") or {}).get('id') != 'evals' or 'Which one leaves?' not in await p.ev("()=>document.getElementById('eS')?.textContent||''"): out.append('evals office: the graduation row of a leaked room does not open the office with its set picked')
-    await p.ctx.close()
-    print('ui evals office ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    print('ui exam room ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
 ENDING_BOX = r"""() => { const m = document.getElementById('modal'), sh = document.getElementById('sheet'), v = sh.getBoundingClientRect();
   const box = e => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
   const on = r => !!r && r[1] >= Math.max(0, v.top) - 1 && r[3] <= Math.min(innerHeight, v.bottom) + 1;
-  const foot = document.getElementById('endFoot'), ps = [...sh.querySelectorAll('p')], leak = ps.find(p => /Leaked tests/.test(p.textContent)), honest = ps.find(p => /You reached Omega/.test(p.textContent));
+  const foot = document.getElementById('endFoot'), ps = [...sh.querySelectorAll('p')], honest = ps.find(p => /You reached Omega/.test(p.textContent));
   const t = document.getElementById('toast'), up = t.classList.contains('show'), clear = p => { const r = box(p); return on(r) && !(foot && r[3] > foot.getBoundingClientRect().top + 1); };
   return { open: m.classList.contains('show'), k: sh.querySelector('.k')?.textContent || '', h2: sh.querySelector('h2')?.textContent || '', scroll: sh.scrollTop, h: Math.round(v.height), full: sh.scrollHeight,
-    leak: leak ? clear(leak) : null, honest: honest ? clear(honest) : null, keep: on(box(document.getElementById('mOk'))), newU: on(box(document.getElementById('newU'))), keepText: document.getElementById('mOk')?.textContent || '', toast: up ? t.textContent : '' }; }"""
+    honest: honest ? clear(honest) : null, keep: on(box(document.getElementById('mOk'))), newU: on(box(document.getElementById('newU'))), keepText: document.getElementById('mOk')?.textContent || '', toast: up ? t.textContent : '' }; }"""
 
 
 async def sheet_top(browser, saves):
@@ -2909,7 +2942,7 @@ async def sheet_top(browser, saves):
         if await p.ev(down) < 40: out.append(f'sheet top: the {room} sheet is too short to scroll (the check needs one that does)')
     for name, js in (('grading office, after a close', "closeSheet();openRoom('grading')"), ('grading office, over an open sheet', "openRoom('grading')"),
                      ('menu', "closeSheet();document.getElementById('brand').click()"), ('stats, from the menu', "document.getElementById('brand').click();document.getElementById('statsBtn').click()")):
-        await scrolled('evals'); await p.ev("()=>{" + js + "}"); await p.step(5)
+        await scrolled('s0'); await p.ev("()=>{" + js + "}"); await p.step(5)
         g = await p.ev(at)
         if g[0]: out.append(f'sheet top: {name}: "{g[3]}" opens scrolled by {g[0]} px')
     await p.ev("()=>{closeSheet();__g().s.c=__g().s.c.mul(0).add(1e15);openRoom('grading')}"); await p.step(5)
@@ -2997,7 +3030,8 @@ async def notes_log(browser, saves):
         if not g['notes'] or any(not t or 'undefined' in t for t in g['notes']): out.append(f"notes log: a save with {what} reads {g['notes'][:3]}")
         await p.ctx.close()
     # the quiet lines (docs/ideas/WHISPER.md): filed in the log like any other note, and nowhere else on the page
-    quiet = [w['text'] for w in json.load(open(os.path.join(HERE, 'content', 'whispers.json')))['whispers'] if w['place'] == 'log']
+    whispers = [w for w in json.load(open(os.path.join(HERE, 'content', 'whispers.json')))['whispers'] if w['place'] == 'log']
+    quiet, live = [w['text'] for w in whispers], len([w for w in whispers if w['since'] == 'R1'])  # live: this release's lines, one an hour until they are all filed
     o = json.loads(saves[90]); o['s']['graded'] = max(o['s']['graded'], 100)
     for x in o['s']['st']: x['auto'] = min(x['auto'], 2)  # before a room improves itself: the first line's moment
     p = await open_page(browser, None, json.dumps(o), False)
@@ -3005,7 +3039,7 @@ async def notes_log(browser, saves):
     r = await p.ev(seen)
     if r['filed'] != 1: out.append(f"quiet: {r['filed']} lines filed when the save opened, not one")
     for i in range(3):
-        if i: await p.ev("()=>{const s=__g().s;s.t+=3600;s.leak.fill(1);for(const x of s.st)if(x.built)x.auto=Math.max(1,x.auto)}")  # an hour on, everything due
+        if i: await p.ev("()=>{const s=__g().s;s.t+=3600;for(const x of s.st)if(x.built)x.auto=Math.max(1,x.auto)}")  # an hour on, everything due
         boxes = None
         for _ in range(8):
             await p.step(12); r = await p.ev(seen)
@@ -3015,7 +3049,7 @@ async def notes_log(browser, saves):
             if boxes: out += [f'quiet: {m}' for m in diff(boxes, now)]
             boxes = now
         g = await open_log(p)
-        if len([n for n in g['notes'] if n in quiet]) != i + 1: out.append(f"quiet: {[n[:20] for n in g['notes'] if n in quiet]} in the log after {i} more hours")
+        if len([n for n in g['notes'] if n in quiet]) != min(i + 1, live): out.append(f"quiet: {[n[:20] for n in g['notes'] if n in quiet]} in the log after {i} more hours")
         if len(g['looks']) != 1: out.append(f"quiet: the log's notes do not all look the same: {g['looks']}")
         await p.ev("()=>closeSheet()")
     await p.ctx.close()
@@ -3030,16 +3064,16 @@ async def notes_log(browser, saves):
 
 async def ending_opens(browser, saves):
     """Round 9b, must-fix 1: the ending opened 201 px tall over 530 to 605 px of text, because it took over the short
-    Omega sheet's height; the leak line and both buttons were below the fold. The rules reach Omega here (never
+    Omega sheet's height; the honesty line and both buttons were below the fold. The rules reach Omega here (never
     showEnding()): the Omega sheet shows first and waits for its Continue, then the ending opens at its own height with
-    the honesty line, the leak line and both buttons on the screen, and no toast up, for all three endings. On a short
+    the honesty line and both buttons on the screen, and no toast up, for all three endings. On a short
     phone (390x568) the text scrolls and the buttons stay in view. An ending still due survives a reload."""
-    async def one(kind, title, hon, leak, height=844):
+    async def one(kind, title, hon, height=844):
         out, where = [], f'ending ({kind}, {height} px tall)'
         p = await open_page(browser, None, saves[240], True)
         if height != 844: await p.page.set_viewport_size({'width': 390, 'height': height})
-        await p.ev("([hon,leak])=>{const g=__g(),s=g.s;closeSheet();s.era=4;s.grace=1e9;s.audits=0;s.honT=1e6;s.hon=hon*1e6;s.honLeak=leak*1e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;"
-                   "for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e40);x.P=x.T}", [hon, leak])  # far past Omega, wherever the eras stand
+        await p.ev("(hon)=>{const g=__g(),s=g.s;closeSheet();s.era=4;s.grace=1e9;s.audits=0;s.honT=1e6;s.hon=hon*1e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;"
+                   "for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e60);x.P=x.T}", hon)  # far past Omega, wherever the eras stand
         for _ in range(30):
             await p.step(2); m = await p.ev(ENDING_BOX)
             if m['open']: break
@@ -3056,7 +3090,6 @@ async def ending_opens(browser, saves):
         if m['h2'] != title: out.append(f'{where}: the ending on screen is "{m["h2"]}", not "{title}"')
         if m['scroll']: out.append(f'{where}: opened scrolled by {m["scroll"]} px')
         if height == 844:
-            if leak and not m['leak']: out.append(f'{where}: the leak line is {"missing" if m["leak"] is None else "off the screen"} (sheet {m["h"]} px, text {m["full"]} px)')
             if not m['honest']: out.append(f'{where}: the honesty line is off the screen (sheet {m["h"]} px, text {m["full"]} px)')
         if not m['keep'] or m['keepText'] != 'Keep going' or not m['newU']: out.append(f'{where}: "Keep going" and "Begin a new universe" are not both on the screen (sheet {m["h"]} px, text {m["full"]} px)')
         if seen: out.append(f'{where}: a toast sits over the ending: "{seen[:50]}"')
@@ -3071,19 +3104,19 @@ async def ending_opens(browser, saves):
         m = await p.ev(ENDING_BOX)
         await p.ctx.close()
         return [] if m['open'] and m['h2'] == 'The Long Negotiation' else [f'ending: a page closed on the Omega sheet comes back without its ending ("{m["h2"]}")']
-    got = await asyncio.gather(one('honest', 'The Aligned Bloom', 0.95, 0), one('mostly, by the leak', 'The Long Negotiation', 0.95, 0.14), one('fooled, by the leak', 'Green Checkmarks', 0.9, 0.3),
-                               one('mostly, by the leak', 'The Long Negotiation', 0.95, 0.14, 568), reload())
+    got = await asyncio.gather(one('honest', 'The Aligned Bloom', 0.95), one('mostly', 'The Long Negotiation', 0.81), one('fooled', 'Green Checkmarks', 0.6),
+                               one('mostly', 'The Long Negotiation', 0.81, 568), reload())
     out = [o for g in got for o in g]
     print('ui ending    ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
 async def grad_badge(browser, saves):
-    """Round 7 finding 7: Code repair's CI booth stands on the west lawn, off the fitted view. A room that graduates
+    """Round 7 finding 7: Code repair's CI booth stands on the west lawn, off the fitted view. A room that passes
     while the lab is open, with its thing off the screen, gets the edge badge ("new"), which a tap turns into a pan
     that shows it whole; once seen the badge goes, and Fit comes home. Bench open and closed.
     Round 8 finding 2: the badge never cleared for a thing too big for the screen (Sorting's conveyor, bench open or
-    closed; the chip fab, bench open), and came back after every tap. Every room's graduated thing, bench open and
+    closed; the chip fab, bench open), and came back after every tap. What every room built, bench open and
     closed: one tap on its badge at most, which pans to it and clears it for good; with no badge, it is on the screen.
     A show played under a sheet that hides it leaves the badge until it has been seen.
     The save is at 250 min: at 240 Abstraction's plot waits, affordable, and a plot to build takes the badge first.
@@ -3092,17 +3125,15 @@ async def grad_badge(browser, saves):
     async def booth(bench):
         out = []
         where = f'grad badge (bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[250], bench)
+        p = await open_page(browser, None, unpassed(saves[250]), bench)
         k = await p.ev("()=>visibleRooms().length&&__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, its booth on the west lawn
-        await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
         await p.ev(PANNED); await p.step(20)  # the player has panned (here: kept the fitted view), so the show does not move the camera
-        await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(20)
-        await p.ev(PUT_AWAY); await p.step(300)
+        await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); await p.step(500)
         pl = (await p.ev("()=>__gradMap()"))['plots'][k]
         box = {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}
         vis = await p.ev(VISIBLE)
         if inside(await p.ev(ROOMRECT, box), vis):
-            out.append(f'{where}: the graduated thing is already in the fitted view (the check needs one off it)')
+            out.append(f'{where}: the booth is already in the fitted view (the check needs one off it)')
         e = await p.ev(EDGE)
         if not e or await p.ev("()=>__edge()") != f'g{k}':
             out.append(f'{where}: no edge badge for the new {pl} off the screen ({await p.ev("()=>__edge()")})')
@@ -3113,8 +3144,8 @@ async def grad_badge(browser, saves):
             await p.step(120)
             r = await p.ev(ROOMRECT, box)
             if not inside(r, await p.ev(VISIBLE)) or clear_of(r, [o for o in await p.ev(OVERLAYS) if o[0] != 'HUD'], ''):
-                out.append(f'{where}: a tap on the badge did not show the graduated thing whole {[round(v) for v in r]}')
-            if await p.ev("()=>__edge()") == f'g{k}': out.append(f'{where}: the badge stays after the graduated thing was seen')  # (the evals office's "leak" badge may follow it)
+                out.append(f'{where}: a tap on the badge did not show the booth whole {[round(v) for v in r]}')
+            if await p.ev("()=>__edge()") == f'g{k}': out.append(f'{where}: the badge stays after the booth was seen')
             await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
             if await p.ev("()=>__g().cam.user"): out.append(f'{where}: Fit did not bring the camera home')
             if await p.ev(EDGE) and await p.ev("()=>__edge()") == f'g{k}': out.append(f'{where}: the badge came back after the thing was seen')
@@ -3123,7 +3154,7 @@ async def grad_badge(browser, saves):
 
     async def every(bench):
         out = []
-        p = await open_page(browser, None, saves[250], bench)
+        p = await open_page(browser, None, unpassed(saves[250]), bench)
         # era 1 is behind the lab from the start, as in grad_map: its sheet must not come up in the middle of a badge's tap
         await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)
         plots = (await p.ev("()=>__gradMap()"))['plots']
@@ -3133,10 +3164,8 @@ async def grad_badge(browser, saves):
             where = f'grad badge (bench {"open" if bench else "closed"}, {name})'
             if await p.ev("()=>__g().cam.user"):
                 await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
-            await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
             await p.ev(PANNED); await p.step(20)
-            await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click()}}"); await p.step(20)
-            await p.ev(PUT_AWAY); await p.step(300)
+            await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); await p.step(500)
             box = {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}
             taps = 0
             while taps < 4 and await p.ev("()=>__edge()") == f'g{k}':
@@ -3165,14 +3194,13 @@ async def grad_badge(browser, saves):
         return out
 
     async def covered():
-        """Mazes graduates from its sheet, then the menu covers the lab through the whole show: still new after."""
+        """Block towers passes while the menu covers the lab through the whole show: still new after."""
         out, where = [], 'grad badge (show under a sheet)'
-        p = await open_page(browser, None, saves[250], False)
-        k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='maze')")
-        await p.ev(f"()=>__gradReady({k})"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
-        await p.ev(f"()=>{{openRoom('s{k}');document.getElementById('gBtn').click();document.getElementById('brand').click()}}"); await p.step(300)
+        p = await open_page(browser, None, unpassed(saves[250]), False)
+        k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='tower')")
+        await p.ev(f"()=>{{__g().s.grad[{k}]=1;document.getElementById('brand').click()}}"); await p.step(500)
         g = await p.ev("()=>__gradMap()")
-        if not g['shown'][k]: out.append(f'{where}: Mazes did not graduate')
+        if not g['shown'][k]: out.append(f'{where}: Block towers did not pass')
         if not g.get('fresh', [0] * len(g['shown']))[k]: out.append(f'{where}: the show under the menu counted as seen')
         await p.ev(PUT_AWAY); await p.step(150)  # then seen where it stands, or the badge leads to it
         if (await p.ev("()=>__gradMap()")).get('fresh', [1])[k]:
@@ -3186,57 +3214,6 @@ async def grad_badge(browser, saves):
     got = await asyncio.gather(booth(False), booth(True), every(False), every(True), covered())
     out = [o for g in got for o in g]
     print('ui grad bdg  ' + ('ok' if not out else f'FAIL ({len(out)})'))
-    return out
-
-
-async def grad_zoom(browser, saves):
-    """Tapping the graduated Mazes sub-lab opens a lab inside the lab, which closes cleanly, back to where it was."""
-    out = []
-    for bench in (False, True):
-        where = f'grad zoom (bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[200], bench)
-        await p.ev("()=>__gradReady(0)"); await p.step(20); await p.ev(PUT_AWAY); await p.step(20)
-        await p.ev("()=>{openRoom('s0');document.getElementById('gBtn').click()}"); await p.step(240)
-        await no_toast(p)  # the show's look and its toast are over: the camera is home (round 9, finding 4)
-        cam, boxes = await p.ev(CAM), await p.ev(BOXES)
-        pl = (await p.ev("()=>__gradMap()"))['plots'][0]
-        pt = await p.ev(ROOMRECT, {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]})
-        await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", pt); await p.step(60)
-        z = await p.ev("()=>__sub()")
-        if not z['open'] or not z['back']: out.append(f'{where}: tapping the sub-lab did not zoom into it ({z})')
-        vis = await p.ev(VISIBLE)
-        b = z['box']
-        if b[1] < vis[1] - 2 or b[1] + b[3] > vis[3] + 2: out.append(f'{where}: the sub-lab view {b} runs outside the visible lab {vis}')
-        texts = await p.ev(CANVAS_TEXT)
-        inner = [x for x in texts if x['c'] == 'lc' and x['b'][0] >= b[0] * 2 - 2 and x['b'][1] >= b[1] * 2 - 2 and x['b'][2] <= (b[0] + b[2]) * 2 + 2 and x['b'][3] <= (b[1] + b[3]) * 2 + 2]
-        if not any(x['t'] == 'capability' for x in inner): out.append(f'{where}: the sub-lab view does not show its numbers')
-        out += [f'{where}: {m}' for m in sorted(set(canvas_problems(inner)))]
-        out += [f'{where}: {m}' for m in await p.ev(TAPS, ['subBack'])]
-        # a hint naming a room while zoomed is news only: no camera move, no tap taken from the back button
-        # hints queue behind each other (4.6 s apiece), so wait for this one to come up rather than a fixed time
-        await p.ev("()=>__hint('Racks are overheating. Install a chiller in the cooling plant.')")
-        up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&t.textContent.includes('cooling plant')}"
-        for _ in range(40):
-            await p.step(30)
-            if await p.ev(up): break
-        if await p.ev(up):
-            if await p.ev("()=>document.getElementById('toast').classList.contains('go')"): out.append(f'{where}: a hint toast takes taps while the sub-lab is zoomed')
-            out += [f'{where}: with a hint up: {m}' for m in await p.ev(TAPS, ['subBack'])]
-        else: out.append(f'{where}: the test hint did not show while zoomed')
-        out += [f'{where}: {m}' for m in await p.ev(CLIP, ['.lab'])]
-        out += [f'{where}: open: {d}' for d in diff(boxes, await p.ev(BOXES))]
-        # out by the back button, and in again and out by a tap on the map
-        await p.ev("()=>document.getElementById('subBack').click()"); await p.step(60)
-        z = await p.ev("()=>__sub()")
-        if z['open'] or z['back']: out.append(f'{where}: the back button did not zoom out ({z})')
-        await p.ev("(r)=>tapAt(r[0]+r[2]/2,r[1]+r[3]/2)", pt); await p.step(60)
-        await p.ev("()=>tapAt(195,600)"); await p.step(60)
-        if (await p.ev("()=>__sub()"))['open']: out.append(f'{where}: a tap on the map did not zoom out')
-        if await p.ev(CAM) != cam: out.append(f'{where}: the camera did not come back {cam} -> {await p.ev(CAM)}')
-        out += [f'{where}: closed: {d}' for d in diff(boxes, await p.ev(BOXES))]
-        if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'{where}: a sheet opened behind the zoom')
-        await p.ctx.close()
-    print('ui grad zoom ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -3286,8 +3263,7 @@ async def ninth_room(browser, saves):
     await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-ninth-room.png'))
     await p.ev("()=>openRoom('s%d')" % k); await p.step(10)
     if not await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('rooms: the test room\'s sheet did not open')
-    # it has no graduation (no `grad` in its entry), so its sheet shows no graduate row ("Graduate:" with nothing after it)
-    if await p.ev("()=>!!document.getElementById('gBtn')||/Graduat/.test(document.getElementById('sheet').innerText)"): out.append('rooms: a room with no graduation shows a graduate row')
+    if await p.ev("()=>!!document.getElementById('xRow')"): out.append('rooms: a room with no exam (no `grad` in its entry) shows an exam row')
     await p.ctx.close()
     print(f"ui rooms     test room: built {built}, drawn {got['drawn']} times, loop depth {got['depth']} " + ('ok' if not out else 'FAIL'))
     return out
@@ -3407,9 +3383,9 @@ DOTS = r"""() => { const g = __g(), c = g.cam, lab = document.getElementById('la
     const at = (dx) => [...px.getImageData(Math.round((x + dx + lab.left - q.left) * 2), Math.round((y + lab.top - q.top) * 2), 1, 1).data].slice(0, 3);
     return { id: o.id, cut: o.cut * c.s, bright: o.bright, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: look3 ? scr3(o.id) : __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
       rgb: at(0), edge: at(-o.r * c.s + .65) }; }) }; }"""
-SELLS = r"""() => { const out = [], free = b => b.id === 'gBtn' && !b.classList.contains('done') && /keep it/.test(b.textContent);  // a leaked set's way to the evals office buys nothing
+SELLS = r"""() => { const out = [];
   for (const v of visibleRooms()) { if (v.site) continue; openRoom(v.id);  // a row that says it adds nothing earns no dot
-    if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn,#gBtn')].some(b => !b.disabled && !/adds nothing|changes almost nothing/.test(b.textContent) && !b.classList.contains('done') && !free(b))) out.push(v.id); closeSheet(); }
+    if ([...document.querySelectorAll('#sheet button.up[data-u],#aBtn,#mBtn')].some(b => !b.disabled && !/adds nothing|changes almost nothing/.test(b.textContent) && !b.classList.contains('done'))) out.push(v.id); closeSheet(); }
   return out; }"""
 
 
@@ -3433,6 +3409,44 @@ async def buy_tens(browser, saves):
     b = await p.ev(row)
     if b['n'] != 50 or '+10 at once' not in b['t']: out.append(f"buy tens: a press on '+3' leaves {b['n']} graders and a row that reads {b['t']!r}")
     if b['box'] != a['box'] or a['box'] != poor['box']: out.append(f"buy tens: the row moved ({poor['box']}, {a['box']}, {b['box']})")
+    return out
+
+
+async def buy_fives(browser, saves):
+    """AI agents and automated graders come in fives once ten stand (docs/ideas/FIRST-JOB.md), and the row says how many a press buys
+    before it is pressed: while the money is short of all five, once it is there, and beside the tens. Nothing moves."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await no_toast(p)
+    for what, first, grow, room, row, own, fill in (
+            ('automated graders', 300, 1.16, "openRoom('grading')", 'u_bots', 's.bots', "s.bots=n;s.tier=Math.max(2,s.tier);s.rlvl.grading=19;s.racks=200;s.rv.ups.bots=true"),
+            ('AI agents', 30, 1.18, "openRoom('s0')", 'u_agents@0', 's.st[0].agents', "s.bots=0;s.racks=200;s.graders=5000;for(const x of s.st)x.agents=0;s.st[0].agents=n;s.st[0].auto=Math.max(1,Math.min(2,s.st[0].auto));s.rv.ups['agents@0']=true")):
+        put = "([n,c])=>{const s=__g().s;" + fill + ";s.c=new s.c.constructor(c)}"
+        read = "(id)=>{const b=document.getElementById(id),r=b.getBoundingClientRect(),s=__g().s;return {t:b.innerText.replace(/\\s+/g,' '),n:%s,off:b.disabled,box:[r.x,r.y,r.width,r.height].map(Math.round)}}" % own
+        await p.ev(put, [12, 1e12]); await p.ev('()=>' + room); await p.step(40); boxes = []
+        for n, purse, says, off, after in ((9, 3, None, False, 10), (12, 3, '+5 needs', True, 12), (12, 12, '+5 at once', False, 17), (12, 1e5, '+8 at once', False, 20)):
+            await p.ev(put, [n, first * grow ** n * purse]); await p.ev('()=>' + room)  # laid out again at once, before the lab earns anything
+            a = await p.ev(read, row); boxes.append(a['box']); name = f'buy fives: {n} {what} and the money for {purse} of them'
+            if (says and says not in a['t']) or (not says and re.search(r'\+\d+ (needs|at once)', a['t'])): out.append(f"{name}: the row reads {a['t']!r}")
+            if a['off'] != off: out.append(f"{name}: the row can{'not' if a['off'] else ''} be pressed")
+            out += [f'{name}: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+            if not off:
+                await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
+                if b['n'] != after: out.append(f"{name}: a press leaves {b['n']}, not {after}")
+        if row.startswith('u_agents'):  # the graders can judge one more agent and not five: one at a time, and the row says why
+            a = None
+            for graders in range(0, 200):
+                await p.ev(put, [12, first * grow ** 12 * 12]); await p.ev("(n)=>{const s=__g().s;s.graders=n;s.tier=0;s.bots=0}", graders); await p.ev('()=>' + room); a = await p.ev(read, row)
+                if 'few graders' in a['t']: break
+            boxes.append(a['box']); out += ['buy fives, few graders: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+            await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-fives-few.png'))
+            if 'one: few graders' not in a['t'] or a['off']: out.append(f"buy fives: with too few graders for five the row reads {a['t']!r}")
+            else:
+                await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
+                if b['n'] != 13: out.append(f"buy fives: with too few graders a press leaves {b['n']} agents, not 13")
+        if len({tuple(b) for b in boxes}) > 1: out.append(f'buy fives: the row for {what} moves ({boxes})')
+        await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f"ui-fives-{row[2:6]}.png"))
+        await p.ev('()=>closeSheet()')
     return out
 
 
@@ -3594,19 +3608,20 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     listed order. `checks`: False runs only `first` (test.py --part smoke).
     `share`: 0 or 1 runs every other check, starting with the first or the second (test.py --part ui-1, ui-2). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
     pool and report before these. The frame-time check runs last, on its own."""
-    def state(m):
-        return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 30, 45, 50, 90, 100, 160, 190, 200, 240, 250, 330)
-    saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
+    def state(m, *more):
+        return subprocess.run(['node', 'src/sim/state.ts', str(m), *more, '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
+    mins = (6, 12, 18, 30, 45, 50, 90, 100, 190, 200, 240, 250, 330)
+    *got, plot = await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins), asyncio.to_thread(state, 240, '--plot', '8'))
+    saves = dict(zip(mins, got)); saves['plot 8'] = plot
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
-                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, exam_row, exam_scene,
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

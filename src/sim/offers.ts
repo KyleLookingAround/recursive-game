@@ -1,7 +1,7 @@
 // What a room's sheet sells right now. The sheets (panels.ts) enable their buy buttons from offers(), and the map's dots
 // (dots.ts) show where it has anything, so a dot and the sheet it leads to can never disagree. Pure, no DOM.
 import { siteK } from '../data/rooms.ts';
-import { BUY, canAuto, canBuy, cap, costOf, derive, graduation, shortages } from './logic.ts';
+import { BUY, canAuto, canPress, cap, derive, shortages, weighed } from './logic.ts';
 import type { Derived, State, Station } from './logic.ts';
 
 /** The upgrade rows of each facility's sheet, and of every training room's, in order. */
@@ -42,28 +42,26 @@ export function helps(s: State, G: Derived, u: string, k?: number): boolean {
     case 'coolRoom': return water && s.chillers >= cap.chillers(s);
     default: return true;
   } }
-/** One thing for sale: the sheet's button for it (an upgrade or a hire 'u_racks', 'u_res@0'; automation 'aBtn'; a graduation
- *  'gBtn'; the Machine 'mBtn'), and whether it matters now: automation, a graduation and the Machine always do, an upgrade
+/** One thing for sale: the sheet's button for it (an upgrade or a hire 'u_racks', 'u_res@0'; automation 'aBtn';
+ *  the Machine 'mBtn'), and whether it matters now: automation and the Machine always do, an upgrade
  *  when it helps() and is the first of its kind or costs mattersAt() of the money or more, or when it is what the hint for a shortage the lab has now names.
  *  `idle`: its own row says it adds nothing now, so it earns no dot. */
 export interface Offer { button: string; matters: boolean; idle?: boolean; }
 /** What offers() needs to know about the whole lab: read once, then asked about room after room. */
-export interface Look { G: Derived; grads: ReturnType<typeof graduation>; eases: Set<string>; }
+export interface Look { G: Derived; eases: Set<string>; }
 export const look = (s: State, G: Derived = derive(s)): Look =>
-  ({ G, grads: graduation(s, G), eases: new Set(shortages(s, G).flatMap(h => h.buy ? [h.buy] : [])) });
+  ({ G, eases: new Set(shortages(s, G).flatMap(h => h.buy ? [h.buy] : [])) });
 
-/** What a press would buy in room `id`'s sheet now. Free choices (which sets the evals office keeps) and plots for sale are
- *  not offers. */
+/** What a press would buy in room `id`'s sheet now. Plots for sale are not offers. */
 export function* offers(s: State, id: string, at: Look = look(s)): Generator<Offer> {
   const k = siteK(id), st = k >= 0;
   if (st ? !s.st[k]?.built : !s.rooms[id]) return;
   if (id === 'hall' && at.G.machineReady) yield { button: 'mBtn', matters: true };
   if (st && canAuto(s, k)) yield { button: 'aBtn', matters: true };
-  if (st && s.st[k].auto >= 3 && at.grads[k].can) yield { button: 'gBtn', matters: true };
   const n = st ? k : undefined;
-  for (const u of shownUps(s, st ? STATION_UPS : ROOMUPS[id] || [], n)) if (canBuy(s, u, n))
+  for (const u of shownUps(s, st ? STATION_UPS : ROOMUPS[id] || [], n)) if (canPress(s, u, n, at.G))
     yield idle(at.G, u, n) ? { button: 'u_' + keyOf(u, n), matters: false, idle: true }
-      : { button: 'u_' + keyOf(u, n), matters: at.eases.has(u) || (helps(s, at.G, u, n) && (first(s, u, n) || costOf(s, u, n).gte(s.c.mul(mattersAt(s))))) };
+      : { button: 'u_' + keyOf(u, n), matters: at.eases.has(u) || (helps(s, at.G, u, n) && (first(s, u, n) || weighed(s, u, n, at.G).gte(s.c.mul(mattersAt(s))))) };
 }
 /** Whether room `id` sells anything of use now: '' for nothing, 'some', or 'matters' when something there does. */
 export type Sells = '' | 'some' | 'matters';

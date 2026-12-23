@@ -24,7 +24,7 @@ export interface Person {
   dest?: string | null; then?: (() => void) | null; icon?: string | null; after?: (() => void) | null; leaving?: boolean;
   /** A researcher's job (roles(s)) and where it is done; absent for everyone else. */
   job?: string; jobRoom?: string; jobPt?: Pt;
-  /** Walked by someone else's clock (state 'walk'): stepPeople leaves their position alone (evals.ts paces its couriers to the rules' carry). */
+  /** Walked by someone else's clock (state 'walk'): stepPeople leaves their position alone (a courier with an envelope: examroom.ts). */
   led?: boolean;
   /** Out on the campus, on the way to a seat or in it (outdoors.ts). */
   outside?: boolean;
@@ -93,12 +93,11 @@ export function syncPeople(){const want: [string, string, number][]=[];
 /** The j-th place for someone who comes to room `id` to do a job, in the 3D look: null once they are all taken (the job is done from the desk). */
 const guest=(id: string,j: number): [string, number, number] | null=>{const g=compOf(id).guests[j];if(!g)return null;const p=placePt(id,g);return[id,p[0],p[1]];};
 const ROLE_SPOT3: Record<string, (k: number, j: number) => [string, number, number] | null>={
-  grading:(k,j)=>guest('grading',j),curating:(k,j)=>s.rooms.data?guest('data',j):null,evals:(k,j)=>{if(!s.rooms.evals)return null;const L=spotsOf('evals'),p=L[j];return p?['evals',p[0],p[1]]:null;},
+  grading:(k,j)=>guest('grading',j),curating:(k,j)=>s.rooms.data?guest('data',j):null,
   mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k;return j?null:guest(siteId(o),0);}};
 const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, number] | null>={
   grading:(k,j)=>{const r=LAY.grading;return['grading',r.x+.8+(j%6)*(r.w-1.6)/5,r.y+r.h-1.05];},
   curating:(k,j)=>s.rooms.data?['data',LAY.data.x+.9+(j%5)*1.05,LAY.data.y+LAY.data.h-2.3]:null,
-  evals:(k,j)=>{if(!s.rooms.evals)return null;const p=spotsOf('evals')[j%10];return['evals',p[0],p[1]];}, // across the road, in the evals office (evals.ts)
   mentoring:(k,j)=>{const b=built(s),o=b.length>1?b[(b.findIndex(x=>x.k===k)+1)%b.length].k:k,r=LAY[siteId(o)];return[siteId(o),r.x+.6+(j%3)*.55,r.y+r.h-1.6];}};
 const jobN: Record<string, number>={};
 function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
@@ -109,7 +108,7 @@ function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e
     const was=p.job;if(was===role&&p.jobRoom===room)continue;p.job=role;p.jobRoom=room;p.jobPt=pt;
     if(was===undefined&&p.state!=='walk'){const h=homeOf(p);p.x=h[0];p.y=h[1];p.cur=room;}
     else if(p.state!=='act'&&!p.outside)goHome(p);}}
-/** Small laptop in front of a researcher testing their own room (red-teaming or writing evals). */
+/** Small laptop in front of a researcher testing their own room (red-teaming). */
 function laptop(c: Ctx,X: number,Y: number){c.fillStyle=COL.panel;c.fillRect(X-3.5,Y+1,7,1.2);c.fillStyle=COL.slate;c.fillRect(X-3,Y-2.6,6,3.6);}
 export function installJob(k: number){const room=siteId(k),r=LAY[room],tx=r.x+r.w-.7,ty=r.y+r.h-.7;const e=s.rooms.servers?idle('eng'):null;
   if(e){const h=homeOf(e);go(e,'servers',h[0],h[1],'box',()=>go(e,room,tx,ty,'box',()=>act(e,2,'wrench',()=>{pop(tx,ty-.6,'+agent',OR2);mon[k].flash=Math.max(mon[k].flash,.6);goHome(e);})));}
@@ -156,7 +155,9 @@ export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share
 export function spawnAuditors(){const secs=6+18*dishonesty();inspectorArrive(2,()=>{pop(PARK_X/TS+.6,-2.2,'Compute Registry',DIM);
   for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=PARK_X/TS+.3+i*.3;p.y=-1.5;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
     go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([GATE_X,-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
-export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;if(p.led)return;
+/** Who stands still for now, wherever they are (the scene in Mazes holds everybody in the room until it is over). */
+export const HOLD: { is: ((p: Person) => boolean) | null } = { is: null };
+export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;if(p.led||HOLD.is&&HOLD.is(p))return;
   if(p.state==='walk'){if(!p.path.length){p.cur=p.dest as string | null;const f=p.then;p.then=null;p.state='work';f&&f();return;}
     const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt;if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
   if(p.state==='act'){p.t-=dt;if(p.t<=0){p.state='work';p.icon=null;const f=p.after;p.after=null;f&&f();}}});
@@ -166,7 +167,7 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
   if(kind==='paper'){c.fillStyle=COL.tx;c.fillRect(x,y,3.5,4.5);c.fillStyle=COL.mu;c.fillRect(x+.7,y+1.2,2,.5);c.fillRect(x+.7,y+2.4,2,.5);}
   else if(kind==='result'){c.fillStyle=GOOD;c.fillRect(x,y,3.5,4.5);}
   else if(kind==='flag'){c.fillStyle=BAD;c.fillRect(x,y,3.5,4.5);}
-  else if(kind==='set'){c.fillStyle=OR2;c.fillRect(x-.4,y,4.6,4.8);c.fillStyle=COL.paper;c.fillRect(x+.4,y+1.2,3,.6);c.fillStyle=GOOD;c.fillRect(x+3,y+.4,1,1);} // a fresh held-out set, sealed (evals.ts)
+  else if(kind==='set'){c.fillStyle=OR2;c.fillRect(x-.4,y,4.6,4.8);c.fillStyle=COL.paper;c.fillRect(x+.4,y+1.2,3,.6);c.fillStyle=GOOD;c.fillRect(x+3,y+.4,1,1);} // a sealed envelope (examroom.ts)
   else if(kind==='box'){c.fillStyle=COL.brown;c.fillRect(x-.5,y,5,4.5);c.fillStyle=OR;c.fillRect(x+.5,y+1.5,1,1);c.fillRect(x+2.5,y+1.5,1,1);}
   else if(kind==='disk'){c.fillStyle=COL.diskBody;c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle=COL.data;c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
   else if(kind==='web'){c.strokeStyle=COL.mu;c.lineWidth=.6;c.beginPath();c.arc(x+2,y+2.5,2,0,7);c.moveTo(x,y+2.5);c.lineTo(x+4,y+2.5);c.moveTo(x+2,y+.5);c.lineTo(x+2,y+4.5);c.stroke();}
@@ -174,7 +175,7 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
 /** Small drawn icons over someone who is busy (no emoji: they would come from a system font). */
 export function drawIcon(c: Ctx,icon: string,x: number,y: number){c.lineWidth=.9;
   if(icon==='wrench'){c.strokeStyle=COL.metalLight;c.beginPath();c.moveTo(x-2.4,y+2.4);c.lineTo(x+1,y-1);c.stroke();c.beginPath();c.arc(x+1.6,y-1.6,1.4,0,7);c.stroke();}
-  else if(icon==='pen'){c.fillStyle=COL.paper;c.fillRect(x-2.4,y-1.8,3.4,4);c.strokeStyle=COL.or;c.beginPath();c.moveTo(x-.6,y+1.6);c.lineTo(x+2.4,y-1.6);c.stroke();} // checking a fresh held-out set (evals.ts)
+  else if(icon==='pen'){c.fillStyle=COL.paper;c.fillRect(x-2.4,y-1.8,3.4,4);c.strokeStyle=COL.or;c.beginPath();c.moveTo(x-.6,y+1.6);c.lineTo(x+2.4,y-1.6);c.stroke();} // checking something on paper
   else if(icon==='coffee'){c.fillStyle=COL.paper;c.fillRect(x-2.2,y-1.4,3.6,3.4);c.strokeStyle=COL.paper;c.beginPath();c.arc(x+1.9,y+.3,1,-1.6,1.6);c.stroke();c.fillStyle=COL.brown;c.fillRect(x-1.8,y-1,2.8,.9);}
   else{c.fillStyle=COL.walnut;c.fillRect(x-2.2,y-2.6,4.4,5.4);c.fillStyle=COL.paper;c.fillRect(x-1.6,y-1.8,3.2,4.2);c.fillStyle=COL.mu;c.fillRect(x-1,y-.8,2,.5);c.fillRect(x-1,y+.6,2,.5);}}
 /** A small drawn z in a bubble over a tired researcher (the rules' fatigue): drawn with lines, not text, so it never crowds the room labels. */
@@ -191,7 +192,7 @@ export function drawPerson(c: Ctx,p: Person){if(spriteFolk){spriteFolk(c,p);if(p
   c.fillStyle=p.skin;c.beginPath();c.arc(X,Y-5.2+b,2.7,0,7);c.fill();
   c.fillStyle=p.hair;c.beginPath();c.arc(X,Y-6+b,2.7,Math.PI,0);c.fill();
   drawItem(c,p.carry,X+2.6,Y-1.5+b);
-  if((p.job==='redteam'||p.job==='evals')&&p.state==='work')laptop(c,X,Y+1.5);
+  if(p.job==='redteam'&&p.state==='work')laptop(c,X,Y+1.5);
   if(p.role==='res'&&p.state!=='act'&&worn())tiredMark(c,X,Y-14+b);
   if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();drawIcon(c,p.icon,X,iy-.5);}
   if(p.role==='you'){c.strokeStyle=OR;c.lineWidth=1.2;c.beginPath();c.arc(X,Y-1,8.5,0,7);c.stroke();}}

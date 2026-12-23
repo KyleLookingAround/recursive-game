@@ -3,7 +3,7 @@
 falls on both alike, and every frame is painted before the clock stops.
 
 Usage:  python3 tools/frames.py old.html                       dist/index.html against old.html: 90 and 240 minutes, 16 turns of 75 frames
-        python3 tools/frames.py old.html old.html new.html     several builds against the first; the same page twice shows the noise
+        python3 tools/frames.py old.html a.html b.html         several builds against the first
         python3 tools/frames.py old.html --mins 240 --turns 6  a quick look while iterating
         python3 tools/frames.py old.html --move pan,zoom       while the player's camera moves
         python3 tools/frames.py old.html 'dist/index.html?x'   a page with a query
@@ -15,12 +15,19 @@ median, the mean and the 95th percentile of a whole frame, bench closed, and how
 The bar for a change of looks is +10%, on the median and on the slowest 5%. On a machine that is doing other work, read
 the quiet half: the same figures over the half of the turns in which both pages ran fastest.
 
-Both pages load a save made by this tree's rules. An old page from before a change to the save starts a new game instead,
-and draws almost nothing: build the old page from a commit whose saves this tree still loads, or merge it in first.
+The base is always opened twice, and its second copy is the first line of every cell ("the base again"). That line is the
+noise: a cell counts only if the base's copy is within 5% of the base on the median and on the slowest 5%. Otherwise the
+cell is marked "not settled", and it is run again with more turns: it is neither a pass nor a miss.
+
+Both pages load a save made by this tree's rules. An old page from before a change to the save's version starts a new game
+instead, and draws almost nothing. Then give `--old-tree DIR`, a checkout of the base's commit: the base loads a save made
+by its own rules. The two labs are then not the same lab (new rules, another lab at 240 minutes), and the figures say
+what a player meets, not what the drawing costs. For the bar, put both in the same state with `--set` (for example
+`--set 's.grad=s.grad.map(()=>1)'`, every room passed) and judge that: like for like.
 
 Covers: src/ui/** (what a frame costs)
 """
-import argparse, asyncio, json, os, sys
+import argparse, asyncio, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(HERE, 'tests'), os.path.join(HERE, 'tools')]
 import golden
@@ -57,27 +64,32 @@ def at(v, q): return sorted(v)[int(len(v) * q)]
 
 
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
+    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--old-tree', help="a checkout of the base's commit (src, content, node_modules): the base loads a save made by its own rules"); a.add_argument('--set', default='', help='JavaScript run once in every page after it has loaded, with `s` the state: puts both labs in the same state'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
     o = a.parse_args(); pages = o.pages if len(o.pages) > 1 else o.pages + [os.path.join(HERE, 'dist', 'index.html')]
+    if pages[1] != pages[0]: pages.insert(1, pages[0])  # the base beside itself: what the machine's noise alone makes of this cell
     from playwright.async_api import async_playwright
     for m, move in [(m, v) for m in o.mins.split(',') for v in o.move.split(',')]:
-        save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]
+        save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]; old = subprocess.check_output(['node', 'src/sim/state.ts', m, '--seed', '1'], cwd=o.old_tree, text=True).strip() if o.old_tree else save
         async with async_playwright() as pw:
             b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
-            P = [await ready(b, g, save, o.night, o.dpr, tuple(int(v) for v in o.view.split('x'))) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
+            P = [await ready(b, g, old if g == pages[0] else save, o.night, o.dpr, tuple(int(v) for v in o.view.split('x'))) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
+            if o.set:
+                for p in P: await p.evaluate('()=>{const s=__g().s;' + o.set + ';__step(200,1000/60)}')
             for p in P: await p.evaluate(run, [40, 0])  # warm up
             for i in range(o.turns):
                 for k in (range(len(pages)) if i % 2 else reversed(range(len(pages)))): r[k].append(await P[k].evaluate(run, [o.frames, 40 + i * o.frames]))
             await b.close()
         A = [[t for v in x for t in v] for x in r]
+        settled = True
         for k in range(1, len(pages)):
-            out = []
+            out = []; fig = []
             for n, f in (('median', lambda v: at(v, .5)), ('mean', lambda v: sum(v) / len(v)), ('slowest 5%', lambda v: at(v, .95))):
-                D = sorted(f(y) / f(x) - 1 for x, y in zip(r[0], r[k])); out.append(f"{n} {f(A[0]):5.1f} -> {f(A[k]):5.1f} {100 * (f(A[k]) / f(A[0]) - 1):+4.0f}% (turns {100 * D[len(D) // 4]:+.0f}..{100 * D[len(D) * 3 // 4]:+.0f})")
+                D = sorted(f(y) / f(x) - 1 for x, y in zip(r[0], r[k])); fig.append(f(A[k]) / f(A[0]) - 1); out.append(f"{n} {f(A[0]):5.1f} -> {f(A[k]):5.1f} {100 * (f(A[k]) / f(A[0]) - 1):+4.0f}% (turns {100 * D[len(D) // 4]:+.0f}..{100 * D[len(D) * 3 // 4]:+.0f})")
             # the quiet half: the turns in which the old page ran fastest, when least else was running on the machine
             calm = sorted(range(len(r[0])), key=lambda i: at(r[0][i], .5) + at(r[k][i], .5))[:max(1, len(r[0]) // 2)]; q = lambda j, f: sum(f(r[j][i]) for i in calm) / len(calm)
             out.append('quiet half: median %+.0f%%, slowest 5%% %+.0f%%' % tuple(100 * (q(k, f) / q(0, f) - 1) for f in (lambda v: at(v, .5), lambda v: at(v, .95))))
-            print(f"{m:>4} min {move:4} {os.path.basename(pages[k])[:24]:24} " + '   '.join(out), flush=True)
+            if k == 1: settled = abs(fig[0]) < .05 and abs(fig[2]) < .05
+            print(f"{m:>4} min {move:4} {('the base again' if k == 1 else os.path.basename(pages[k]))[:24]:24} " + '   '.join(out) + ('' if settled else '   NOT SETTLED: the base differs from itself by 5% or more' if k == 1 else '   not settled'), flush=True)
 
 if __name__ == '__main__':
     asyncio.run(main())

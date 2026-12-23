@@ -1,4 +1,5 @@
 // The lab's floor plan: plots on the tile grid, doors, corridors, which rooms are visible, and the spots inside them.
+import { examRoomLit } from '../sim/exam.ts';
 import { BUILD, ROOMS, cap, plotWait, siteOpen } from '../sim/logic.ts';
 import { floorPlan, roomIndex, siteId, siteK } from '../data/rooms.ts';
 import type { Plot } from '../data/types.ts';
@@ -26,10 +27,12 @@ export const DROP=11.4;
 /** A room's door: its x, a step inside it (yIn), and where it is reached from (yCor): the walking line of the hallway it
    opens on (`walkOf`), or half a tile outside for a room that stands alone. Hallways and doors are walked at right angles. */
 export function doorOf(id: string){const r=LAY[id],top=r.door==='top';const dx=r.x+(r.dx??r.w/2),b=BUILDINGS.find(q=>q.hall&&q.rooms.includes(id));return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:b?walkOf(b):Math.round((top?r.y-.5:r.y+r.h+.5)*100)/100};}
-export function roomName(id: string){const k=siteK(id);return k>=0?TK[k].name:ROOMS[id].name;}
-export function isBuilt(id: string){const k=siteK(id);return k>=0?s.st[k].built:!!s.rooms[id];}
+/** The building over the road (its id on the floor plan): nobody buys it. It lights up when the first room improves itself (examroom.ts). */
+export const EXAM_ROOM='evals';
+export function roomName(id: string){const k=siteK(id);return k>=0?TK[k].name:id===EXAM_ROOM?'Exam room':ROOMS[id].name;}
+export function isBuilt(id: string){const k=siteK(id);return k>=0?s.st[k].built:id===EXAM_ROOM?examRoomLit(s):!!s.rooms[id];}
 export function siteCost(id: string){const k=siteK(id);return k>=0?BUILD(k):ROOMS[id].cost;}
-export function siteAvail(id: string){return siteOpen(s,id);}
+export function siteAvail(id: string){return id!==EXAM_ROOM&&siteOpen(s,id);}
 /** Seconds until a plot that is already on the floor opens (`open.wait` in content/rooms.json), 0 for any other. */
 export function siteWait(id: string){const k=siteK(id);return k>=0?plotWait(s,k):0;}
 /** "opens in 8 min": what a waiting plot and its button say. */
@@ -84,5 +87,5 @@ export function spotsOf(id: string): [number, number][] {const r=LAY[id],P: [num
   else if(id==='data'){for(let i=0;i<cap.curators(s)&&i<9;i++)P.push([r.x+.95+(i%4)*DESK,r.y+r.h-1]);}
   else if(id==='cooling'){P.push([r.x+1.2,r.y+r.h-1],[r.x+3,r.y+r.h-1]);}
   else if(id==='hall'){for(let i=0;i<6;i++)P.push([r.x+1+i*.8,r.y+r.h-1]);}
-  else if(id==='evals'){for(let i=0;i<10;i++)P.push([r.x+1+(i%5)*DESK,r.y+r.h-.95]);} // the eval writers' desks
+  else if(id==='evals'){for(let i=0;i<10;i++)P.push([r.x+1+(i%5)*DESK,r.y+r.h-.95]);} // the exam room's desks
   return P;}

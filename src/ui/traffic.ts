@@ -93,7 +93,10 @@ function held(i: number) {
   for (let j = 0; j < MAXC; j++) if (blocks(j, i) && !(blocks(i, j) && i < j)) return true;
   return false;
 }
-function spawnCart(k: number) { for (let i = 0; i < MAXC; i++) if (ck[i] < 0) { ck[i] = k; cT[i] = 0; cQ[i] = -1; return; } }
+const cFree: boolean[] = []; // whether a cart set out with nobody pushing it: decided once, as it leaves its room, so no robot ever vanishes from behind a cart on its way
+function spawnCart(k: number) { for (let i = 0; i < MAXC; i++) if (ck[i] < 0) { ck[i] = k; cT[i] = 0; cQ[i] = -1; cFree[i] = !!CART3.self && CART3.self(); return; } }
+/** A cart sets out from room k now (the scene in Mazes: the first cart that drives itself). It carries nothing the rules count. */
+export function sendCart(k: number) { if (R_CART[k]) spawnCart(k); }
 function deliver(i: number) { const k = ck[i]; ck[i] = -1; cQ[i] = -1; if (owed[k] > 0 && onRun) { owed[k]--; onRun(k); } }
 
 let warm = false;
@@ -179,13 +182,13 @@ export function drawTraffic(c: Ctx) {
       const off = dx > .5 && P.x < ENTRY.x && Math.abs(P.y - ENTRY.yCor) < .3 ? LANE_C * (1 - 2 * clamp((P.x + 2.5) / 1.5, 0, 1)) : LANE_C; // coming in from the west it crosses over before the office's hallway, where the south side is for the carts that wait
       x = P.x - N.y * off; y = P.y + N.x * off;
     }
-    if (CART3.draw) CART3.draw(c, x, y, dx, dy); else cart(c, x * TS, y * TS, q);
+    if (CART3.draw) CART3.draw(c, x, y, dx, dy, cFree[i] ? cT[i] : -1, ck[i]); else cart(c, x * TS, y * TS, q);
     if (spy.length < MAXC) spy.push([x * TS - 3.5 * CART_U, y * TS - 3.4 * CART_U, 7 * CART_U, 6.2 * CART_U, dx, dy]);
   }
 }
 const CART_U = 1.35; // reads at the phone's 0.76 to 0.85 scale
 /** The 3D look draws the paper carts itself (tiles, and the way each is heading). */
-export const CART3: { draw: ((c: Ctx, x: number, y: number, dx: number, dy: number) => void) | null } = { draw: null };
+export const CART3: { draw: ((c: Ctx, x: number, y: number, dx: number, dy: number, alone: number, k: number) => void) | null; self: (() => boolean) | null } = { draw: null, self: null }; // `alone`: how far (tiles) a cart that drives itself has come since it set out, or -1 for one that is pushed; `self`: whether carts setting out now drive themselves
 function cart(c: Ctx, x: number, y: number, waiting: boolean) {
   const u = CART_U;
   c.fillStyle = alpha('void', 0.5); c.fillRect(x - 3.6 * u, y + 1.6 * u, 7.2 * u, 1.2 * u);
