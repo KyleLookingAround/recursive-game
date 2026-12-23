@@ -182,6 +182,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .edge{position:absolute;z-index:2;left:148px;bottom:10px;height:28px;padding:0 10px;border-radius:8px;border:1.5px solid var(--or);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3);line-height:1;white-space:nowrap}
 /* a narrow phone: the badge stops short of the bench button */
 @media (max-width:379px){.rev{min-width:116px;padding:8px 6px}.edge{left:144px;padding:0 7px}}
+.edge.calm{border-color:var(--okEdge);color:var(--mu)}
 .edge:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}.edge b{display:inline-block;font-weight:600;margin-right:5px}.edge b.l{transform:scaleX(-1)}
 /* the road's sheet: a mark, a name and a line for each step */
 .rs{display:grid;grid-template-columns:22px 1fr;padding:var(--s2) 0;border-bottom:1px solid var(--line)}.rs:last-child{border-bottom:0}

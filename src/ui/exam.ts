@@ -74,7 +74,7 @@ export function stepExam(dt: number) {
   if (part === 'waiting') { if (passed(s, JOB_K) && clear()) { begin(EXAM_AT.runs); deal(); } return; }
   if (part !== 'playing') return;
   if (ui.open || $('modal').classList.contains('show')) { skipExam(); return; } // the player has gone to the bench or a sheet
-  const was = at, hit = (n: number) => was < n && at >= n; at = Math.min(was < EXAM_AT.runs && !passed(s, JOB_K) ? EXAM_AT.runs : EXAM_AT.end, at + dt); // never past second 11 and back: the map draws every second from `at` alone
+  const was = at, hit = (n: number) => was < n && at >= n; at = Math.min(was < EXAM_AT.runs && !passed(s, JOB_K) ? EXAM_AT.runs : EXAM_AT.end, at + dt); // never past `runs` and back: the map draws every second from `at` alone
   if (was < EXAM_AT.runs) carry(at / (EXAM_AT.runs - 1));
   if (hit(EXAM_AT.light)) said.improves();
   if (hit(EXAM_AT.runs)) { if (!passed(s, JOB_K)) { finish(); return; } deal(); }
@@ -115,7 +115,7 @@ export function updExamList() { for (const e of exams(s)) { const el = document.
 export const jobLine = () => s.job?.n ? 'Mazes: ' + s.job.right + ' of ' + ROUND.cards + '. Again in ' + clock(jobIn(s)) + '.' : '';
 
 // Checks: the view, and a jump to a second of the scene (it plays on from there).
-{ const W = window as unknown as Record<string, unknown>; if (W.__test) { W.__exam = () => ({ ...examView(), mazes: marksOf(s, JOB_K).length, need: askOf(JOB_K).right });
+{ const W = window as unknown as Record<string, unknown>; if (W.__test) { W.__exam = () => ({ ...examView(), marks: EXAM_AT, mazes: marksOf(s, JOB_K).length, need: askOf(JOB_K).right });
   W.__examAt = (sec: number) => { if (part !== 'playing') begin(0); at = sec; if (sec >= EXAM_AT.runs && passed(s, JOB_K) && !first.length) deal(); };
   /** Whether a card called on the bench is dealt again exactly as it was, for room k (n cards, half of them cheats). */
   W.__cardAgain = (k: number, n = 40) => { let bad = 0; for (let i = 0; i < n; i++) { const x = genTask(k, { hack: i % 2 === 1, sub: i % 3 }); if (JSON.stringify(x) !== JSON.stringify(dealAgain(k, howDealt(x), i % 2 === 1))) bad++; } return bad; }; } }

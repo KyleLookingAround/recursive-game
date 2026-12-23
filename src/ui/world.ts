@@ -366,7 +366,8 @@ function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: s
   if(!id&&pinOut&&!onScreen(LAY[pinOut],W))id='!'+pinOut; // and where a shortage is mended, while it lasts
   if(!id)for(const k in cause)if(cause[k].on&&!onScreen(LAY[k],W))id='!'+k;
   return id;}
-function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const id=zoomed?null:edgeTarget(V,W,dt);
+function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const calm=examBusy();edgeEl.classList.toggle('calm',calm);if(calm)return; // while the exam's scene plays the badge neither comes, goes nor glows
+  const id=zoomed?null:edgeTarget(V,W,dt);
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}

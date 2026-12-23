@@ -373,7 +373,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   {const r=record(s),w=recordWhy(s,G);$('hon').textContent=(w==='climbing'?'↑':'')+pct(r.honesty);$('chipH').classList.toggle('bad',w==='passed'||w==='falling');}
   unghost($('track'),true);updTrack(G);unghost($('resbar'),H.resbar);
   updGauges(G);
-  const rv=$('revBtn');vis(rv,!ui.open);const on=roundsOn(s),ready=roundReady(s),r=round,x=ready?examWaits(s):-1,say=!on?'grading bench':x>=0?'exam round\n'+TK[x].name:ready?'round ready':'round in '+clock(roundIn(s));rv.classList.toggle('ready',roundLit(s));rv.classList.toggle('two',x>=0);if(rv.textContent!==say)rv.textContent=say;
+  const rv=$('revBtn');vis(rv,!ui.open);const on=roundsOn(s),ready=roundReady(s),r=round,x=ready?examWaits(s):-1,say=!on?'grading bench':x>=0?'exam round\n'+TK[x].name:ready?'round ready':'round in '+clock(roundIn(s));rv.classList.toggle('ready',roundLit(s)&&!examBusy());rv.classList.toggle('two',x>=0);if(rv.textContent!==say)rv.textContent=say;
   $('bhint').textContent=!on||r?.free?'real or hack?':r?.wait?'between rounds':r?.practice?'practice · '+(ready?'a round is ready':'next round in '+clock(roundIn(s))):s.machine?'check the Machine\'s calls':'a round: right calls speed the lab';
   if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>90&&!hintBusy&&!hints.length){ // the button says it already: every other hint goes first
     s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds.');}

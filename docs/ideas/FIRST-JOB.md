@@ -76,9 +76,9 @@ interface ExamRun {
 - **The other rooms' exams:** `examOf()` is null, or `{ k, at, cards }` for three seconds before room k's building goes up (the show there is today's): the envelope comes to that room's screen and opens on six cards.
 - **Drawing it:** set `EXAM3.draw = (c, view, now) => { … }`. Until it is set a plain stand-in is drawn: the table a pale square, the envelope a white one, the cards twelve small ones in a row, the marks beside them. It is there so that the rules can be played and checked before the pictures are ready.
 - **Which centre a room shows:** the other rooms' follows their automation, as today; only Mazes' follows `part`. While `part` is `playing` the map draws none of Mazes' own staff and robots.
-- **Mine, not the map's:** closing the sheet, holding event cards, hints and rounds back, bringing the camera, the words in the toast, the seconds on the clock, the skip.
+- **Mine, not the map's:** closing the sheet, holding event cards, hints and rounds back, keeping the round button and the edge badge grey and in their places, bringing the camera, the words in the toast, the seconds on the clock, the skip.
 
-*For checks:* `window.__exam` gives the view, and `__examAt(sec)` jumps to a second.
+*For checks:* `window.__exam` gives the view (and `marks`, which is `EXAM_AT`), and `__examAt(sec)` jumps to a second.
 
 ## What it does, measured
 

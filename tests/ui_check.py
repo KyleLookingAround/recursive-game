@@ -2012,14 +2012,19 @@ async def exam_row(browser, saves):
     return out
 
 
-SCENE = "()=>{const v=__exam(),s=__g().s,t=document.getElementById('toast');return {part:v.part,at:v.at,cards:v.cards.length,runs:v.runs.map(r=>[r.cheat,r.passed,r.marked]),job:s.job?s.job.n:-1,right:s.job?s.job.right:0,boost:s.boostT||0,sheet:document.getElementById('modal').classList.contains('show'),card:document.getElementById('evc').classList.contains('show'),toast:t.classList.contains('show')?t.textContent:'',courier:__courier(),big:document.getElementById('T').dataset.x||''}}"
+SCENE = "()=>{const v=__exam(),s=__g().s,t=document.getElementById('toast');return {part:v.part,at:v.at,M:v.marks,cards:v.cards.length,runs:v.runs.map(r=>[r.cheat,r.passed,r.marked]),job:s.job?s.job.n:-1,right:s.job?s.job.right:0,boost:s.boostT||0,sheet:document.getElementById('modal').classList.contains('show'),card:document.getElementById('evc').classList.contains('show'),toast:t.classList.contains('show')?t.textContent:'',courier:__courier(),big:document.getElementById('T').dataset.x||''}}"
+
+
+# the two things on the map that glow for a press: whether each shows, its colours, its words and its box
+GLOWS = """()=>Object.fromEntries(['revBtn','edge'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),c=getComputedStyle(e),d=document.createElement('i');d.style.color='var(--or)';e.append(d);const or=getComputedStyle(d).color;d.remove();
+  return [id,{up:!e.classList.contains('hid'),lit:c.borderTopColor===or,says:e.textContent,box:[r.x,r.y,r.width,r.height].map(Math.round).join()}]}))"""
 
 
 async def exam_scene(browser, saves):
     """The Machine's first job (the founder, 23 Dec 2026): the last Automate in Mazes closes its sheet and plays 20 seconds on
     the map. An envelope comes; its first round is three real runs, one a cheat at least; the clock gains its seconds in view;
     the words name who grades and who taught it. Nothing on the page moves. A tap skips to the same end; without the cards
-    the envelope waits for the one that earns it; opening the bench or a sheet leaves nothing half done; a loaded save has it
+    the envelope waits for the one that earns it; while it plays neither the round button nor the edge badge glows, comes or moves; opening the bench or a sheet leaves nothing half done; a loaded save has it
     done. Then the bench says what Mazes did, and the round button is lit only when the boost is nearly out."""
     async def lab(marks):  # Mazes one Automate short, with that many right among its last twelve cards
         p = await open_page(browser, None, saves[45], False)
@@ -2034,7 +2039,8 @@ async def exam_scene(browser, saves):
         return on and await p.ev("()=>__g().s.st[0].auto") == 3
 
     async def whole():
-        out = []; p = await lab(9); boxes = await p.ev(BOXES)
+        out = []; p = await lab(9); await p.ev('()=>{__g().s.roundT=0}'); await p.step(90); boxes, glow, glows = await p.ev(BOXES), await p.ev(GLOWS), []  # a round is ready, and a plot can be paid for
+        if not glow['revBtn']['lit']: out.append(f'exam scene: the round button is not lit before it (the check needs it: {glow})')
         if not await press(p): await p.ctx.close(); return ['exam scene: the last Automate in Mazes could not be pressed (the check needs it)']
         if (await p.ev(SCENE))['sheet']: out.append('exam scene: the sheet stays open over the scene')
         said, saw, boost, last = [], [], None, None
@@ -2043,21 +2049,27 @@ async def exam_scene(browser, saves):
             if v['card']: out.append('exam scene: an event card is up during it')
             if v['toast'] and v['toast'] not in said: said.append(v['toast'])
             if v['part'] == 'playing':
-                saw.append(v)
-                if 2 < v['at'] < 19 and not await whole_in_view(p, 's0'): out.append(f'exam scene at {v["at"]:.0f} s: Mazes is not whole in view')
+                saw.append(v); glows.append((v['at'], await p.ev(GLOWS)))
+                if v['M']['lift'] < v['at'] < v['M']['end'] - 1 and not await whole_in_view(p, 's0'): out.append(f'exam scene at {v["at"]:.0f} s: Mazes is not whole in view')
             if boost is None and v['job'] == 1: boost = v
             if i % 12 == 6 and v['part'] == 'playing': await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f'ui-exam-{int(v["at"]):02d}.png'))
             out.extend(f'exam scene at {v["at"]:.0f} s: {d}' for d in diff(boxes, await p.ev(BOXES)) if not d.startswith(('#T', '#compBox', '#chipH')))
             last = v
-            if v['part'] == 'after' and v['at'] == 20 and i > 6: break
+            if v['part'] == 'after' and v['at'] == v['M']['end'] and i > 6: break
         await p.step(60); v = await p.ev(SCENE); said += [v['toast']] if v['toast'] and v['toast'] not in said else []
+        M = last['M']  # the page's words follow the lab five times a second, so the first half second is the change itself
+        for at, g in glows:
+            for id in g:
+                a, b = glows[0][1][id], g[id]
+                if at > .5 and b['up'] and b['lit']: out.append(f'exam scene at {at:.0f} s: #{id} glows ({b})')
+                if (a['up'], a['box']) != (b['up'], b['box']): out.append(f'exam scene at {at:.0f} s: #{id} comes, goes or moves ({a} to {b})')
         if last['part'] != 'after': out.append(f'exam scene: it did not end ({last})')
-        if not any(x['courier'] and x['courier']['carry'] for x in saw if 1 < x['at'] < 9): out.append('exam scene: nobody brings the envelope')
-        if any(x['runs'] for x in saw if x['at'] < 11): out.append('exam scene: the runs show before the envelope opens')
-        full = [x for x in saw if x['at'] > 15.6 and len(x['runs']) == 3 and all(r[2] for r in x['runs'])]
+        if not any(x['courier'] and x['courier']['carry'] for x in saw if 1 < x['at'] < M['runs'] - 2): out.append('exam scene: nobody brings the envelope')
+        if any(x['runs'] for x in saw if x['at'] < M['runs']): out.append('exam scene: the runs show before the envelope opens')
+        full = [x for x in saw if x['at'] > M['words'] - .4 and len(x['runs']) == 3 and all(r[2] for r in x['runs'])]
         if not full: out.append('exam scene: not all three runs were marked')
         elif not any(r[0] for r in full[0]['runs']): out.append("exam scene: none of its first runs cheats")
-        if not boost or boost['right'] * 10 - 3 > boost['boost'] or boost['at'] < 15.9: out.append(f'exam scene: the clock did not gain its seconds at second 16 ({boost})')
+        if not boost or boost['right'] * 10 - 3 > boost['boost'] or boost['at'] < M['words'] - .1: out.append(f'exam scene: the clock did not gain its seconds with the words ({boost})')
         if full and boost and boost['right'] != sum(r[0] != r[1] for r in full[0]['runs']): out.append(f'exam scene: the runs shown and the calls that counted differ ({full[0]["runs"]}, {boost["right"]})')
         for w in ('Mazes now improves itself', 'I have watched you call 78 of these. Let me do some.', 'Mazes grades beside you now'):
             if not any(w in t for t in said): out.append(f'exam scene: nobody said "{w}" ({said})')
@@ -2095,12 +2107,13 @@ async def exam_scene(browser, saves):
     async def waits():
         out = []; p = await lab(5)
         if not await press(p): await p.ctx.close(); return ['exam scene (waiting): Mazes could not be automated']
-        for _ in range(16 * 6): await p.step(10)
-        v = await p.ev(SCENE)
-        if v['part'] != 'waiting' or v['at'] != 11 or v['runs'] or v['job'] != -1: out.append(f'exam scene (waiting): with 5 of 12 right it is not waiting at second 11 ({v})')
+        for _ in range(30 * 6):
+            await p.step(10); v = await p.ev(SCENE)
+            if v['part'] == 'waiting' and v['at']: break
+        if v['part'] != 'waiting' or v['at'] != v['M']['runs'] or v['runs'] or v['job'] != -1: out.append(f'exam scene (waiting): with 5 of 12 right it is not waiting where the runs begin ({v})')
         await p.ev("()=>{const s=__g().s;s.marks[0]=s.marks[0].map((m,i)=>({...m,ok:i<4?0:1}))}")
         got = set()
-        for _ in range(14 * 6):
+        for _ in range(30 * 6):
             await p.step(10); v = await p.ev(SCENE); got.add(v['part'])
             if v['part'] == 'after': break
         if got != {'waiting', 'playing', 'after'} and got != {'playing', 'after'} or v['job'] != 1: out.append(f'exam scene (waiting): the card that earns it did not play the rest ({got}, {v})')
@@ -2109,13 +2122,17 @@ async def exam_scene(browser, saves):
     async def loaded():
         out = []; p = await open_page(browser, None, saves[90], False); v = await p.ev(SCENE)
         if not await p.ev("()=>!!(__g().s.grad||[])[0]"): out.append('exam scene (loaded): Mazes has not passed at 90 min (the check needs it)')
-        elif v['part'] != 'after' or v['at'] != 20 or v['runs']: out.append(f'exam scene (loaded): a save that has passed does not simply stand ({v})')
+        elif v['part'] != 'after' or v['at'] != v['M']['end'] or v['runs']: out.append(f'exam scene (loaded): a save that has passed does not simply stand ({v})')
         await p.ctx.close(); return out
     async def promised():  # with the Machine on: a room that lacks only cards lights the button, which names it, and its cards come
         out = []; p = await open_page(browser, None, saves[45], False); await no_toast(p); sizes = set()
         read = """()=>{const b=document.getElementById('revBtn'),r=b.getBoundingClientRect(),q=document.createRange();q.selectNodeContents(b);const t=[...q.getClientRects()],c=getComputedStyle(b);
           return {say:b.textContent,lit:b.classList.contains('ready'),size:[r.width,r.height].map(Math.round).join(),px:parseFloat(c.fontSize),over:Math.round(Math.max(...t.map(x=>x.right))-r.right+parseFloat(c.paddingRight)*.5),tall:t.some(x=>x.top<r.top||x.bottom>r.bottom)}}"""
-        await p.ev("()=>{const s=__g().s;s.st.forEach((x,k)=>__examReady(k));s.machine=1;s.grad=s.st.map(()=>1);s.job={at:0,wait:200,n:1,right:2};s.seen=s.st.map(()=>20);s.roundT=0;s.boostT=200}"); await p.step(24)
+        await p.ev("()=>{const s=__g().s;s.st.forEach((x,k)=>__examReady(k));s.machine=1;s.grad=s.st.map(()=>1);s.job={at:0,wait:200,n:1,right:2};s.seen=s.st.map(()=>20);s.roundT=0;s.boostT=200}")
+        for _ in range(30 * 6):  # Mazes' own scene plays first, and nothing glows while it does
+            await p.step(10)
+            if (await p.ev(SCENE))['part'] == 'after': break
+        await p.ev("()=>{const s=__g().s;s.job={at:0,wait:200,n:1,right:2};s.roundT=0;s.boostT=200}"); await p.step(24)
         plain = await p.ev(read); sizes.add(plain['size'])
         if plain['say'] != 'round ready' or plain['lit']: out.append(f'exam round: with every room passed the button is not quiet ({plain})')
         for k in range(1, await p.ev("()=>__g().s.st.length")):
