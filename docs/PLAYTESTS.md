@@ -1001,3 +1001,10 @@ A golden render once showed the 12 minute lab with no furniture and no people, a
 - Tools wait for the page's own sign (`__pics().ready`, through `golden.ready`), not for a number of frames: goldens, ui checks, frames, looks and stills.
 - Guard: `slow_pictures` loads with slow decoding and fails if a room is painted before its furniture can be, or if the header stands still while the map waits. Checked that it fails with the hold taken out (5 rooms).
 - Not checked on a real slow phone: how long the dark map shows there. The page's background is the map's own dark colour, so nothing flashes.
+
+### Rain indoors, and the staff count in Mazes (23 Dec 2026)
+
+With no roofs in the 3D look, rain fell on the floors. It now keeps off every floor and wall (a streak is drawn upwards from where it lands, so the ground just north of a wall is kept clear too), falls on the grass and paths, and each door that opens on the grounds has a wet step with rings where drops land. The `weather` check reads both looks: the flat look's roofs as before, and in the 3D look no streak indoors, twenty or more on the grass, rings at the doors. In Mazes "staff ×8" was written under "self-made" on the back-wall sign: the sign is wider when it carries both, and they stand side by side.
+
+Still weak: in grading the count "staff ×30" is half hidden by the paper stack; it goes when the rooms fill.
+

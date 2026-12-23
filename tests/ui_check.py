@@ -1885,13 +1885,20 @@ async def weather(browser, saves):
     await p.ctx.close()
     # in the default view the camera shows roofs and the lawn between them: rain must read there (Round 6: grey rings alone), as
     # short streaks that keep off every room name and plot title
-    p = await open_page(browser, None, saves[50], False)
+    p = await open_page(browser, None, saves[50], False, query='?flat')
     if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
     await p.step(120)
     got = await labels(p)
     segs = await p.ev("()=>__roofRain()")
     lawn = await p.ev("()=>__lawnRain()")  # the home view is roofs with lawn between them: rain reads on both
     if len(segs) < 8 or len(segs) + lawn < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roofs and {lawn} on the lawn in the default view')
+    # the 3D look has no roofs to rain on, and its rooms are indoors: no rain on a floor, rain on the grass and at the doors
+    q = await open_page(browser, None, saves[50], False)
+    await q.ev(SKY, 'rain'); await q.step(120)
+    inside, grass, doors = len(await q.ev("()=>__roofRain()")), await q.ev("()=>__lawnRain()"), (await q.ev("()=>__rain()"))['doors']
+    if inside: out.append(f'weather: {inside} streaks of rain fall indoors in the 3D look')
+    if grass < 20 or not doors: out.append(f'weather: in the 3D look only {grass} streaks of rain on the grass and {doors} rings at the doors')
+    await q.ctx.close()
     for x0, y0, x1, y1 in segs:
         b = [min(x0, x1), min(y0, y1), abs(x1 - x0) + .5, abs(y1 - y0)]
         for t, r, _ in got:
