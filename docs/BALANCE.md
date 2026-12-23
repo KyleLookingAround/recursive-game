@@ -7,7 +7,7 @@ There are no length targets. The game gets longer only as quality content is add
 - A change meant to leave the game as it is must leave these numbers identical on seeds 1 to 3.
 - A commit that adds content, or otherwise changes pacing on purpose, may move the table: update it in the same commit, and say in the message how far it moved.
 - A purchase the sim never makes can hide a trap for players too: check it (wasted buys were found twice).
-- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it.
+- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it. **It is close already** (23 Dec 2026): casual seed 2 has the first era 30.4 minutes after the Machine, and 28.4 once agents and automated graders sell in fives, 0.4 to spare. Active is at 38, near the other end.
 
 Tolerance: ±10%
 
