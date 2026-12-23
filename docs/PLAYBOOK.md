@@ -74,7 +74,7 @@ How browser checks stay reliable:
 
 ### Golden screens
 
-- Pick 6 to 10 key views: a fresh game, the saves at 6, 12, 90 and 200 minutes, a room sheet open, night, and the ending. Render each at 390×844 with DPR 2, seeded, at a fixed clock.
+- Pick 6 to 10 key views: a fresh game, the saves at 6, 12, 90 and 200 minutes, a room sheet open, night, a lab whose rooms have passed, and the ending. Render each at 390×844 with DPR 2, seeded, at a fixed clock.
 - Keep the references in `tests/golden/`. A script compares each new render with its reference and writes a side-by-side HTML report, sorted by how much changed.
 - An intended change is accepted with `--accept`, which makes the new render the reference, in the same commit as the change. An unintended change is a bug.
 - Judge looks by eye, against the design pillars (the dark background, the orange accent and the fonts from the video), not only by pixel difference. Window Seat accepted a broken gorge once because the diff looked "expected". The fix was to compare against the real thing, not only against the last render.

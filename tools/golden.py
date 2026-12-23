@@ -34,7 +34,7 @@ FONT_DIRS = ['/usr/share/fonts/opentype/inter', '/usr/share/fonts/truetype/jetbr
 PIX_TOL = 8          # a pixel counts as changed if any channel moves by more than this
 FAIL_SHARE = 0.001   # a view fails if more than this share of its pixels changed
 
-# name: (save minutes or None for a new game, clock, steps of 1/60 s, page action before the steps)
+# name: (save minutes or None for a new game, clock, steps of 1/60 s, page action before the steps[, a change to the save `s` before the page loads it])
 VIEWS = {
     'fresh-intro': (None, NOON, 30, None),
     'fresh':       (None, NOON, 180, "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click()"),
@@ -44,6 +44,9 @@ VIEWS = {
     'save200m':    (200, NOON, 120, None),
     'sheet-servers': (90, NOON, 60, "openRoom('servers')"),
     'night':       (200, NIGHT, 120, None),
+    # every room that improves itself has passed its exam: no sim reaches that by 200 minutes with every room in frame, and what a passed room draws (Sorting's belt along
+    # every corridor, the opened envelopes) was in no golden when the belt was found to cost a third of a frame (docs/PLAYTESTS.md, "What a passed room costs a frame")
+    'passed':      (200, NOON, 120, None, "s.grad=s.st.map(x=>x.built&&x.auto>=3?1:0)"),
     'ending':      (330, NOON, 60, "showEnding(ending(__g().s))"),
 }
 
@@ -112,11 +115,12 @@ def ms(iso):
 
 
 async def render(browser, url, name, saves):
-    mins, clock, steps, action = VIEWS[name]
+    mins, clock, steps, action, *edit = VIEWS[name]
     save = ''
     if mins is not None:
         save = ("localStorage.setItem('recursive-v5'," + json.dumps(saves[mins]) + ");"
                 "localStorage.setItem('recursive-v5-t',String(T0));")
+        if edit: save += "{const o=JSON.parse(localStorage.getItem('recursive-v5')),s=o.s;" + edit[0] + ";localStorage.setItem('recursive-v5',JSON.stringify(o));}"
     ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
                                     has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(CLOCK % {'seed': SEED, 't0': ms(clock), 'save': save})
