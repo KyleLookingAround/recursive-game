@@ -235,12 +235,14 @@ Short of power, the halls go dark and the lamps and the word turn red; short of 
 
 | What changes | Its cause | How it shows |
 |---|---|---|
-| Desks | every desk bought | up to four have a place in a training room, on the side walls; a desk nobody sits at has its chair pushed in and its screen dark (`desk_off`) |
+| Desks | every desk bought | up to four have a place in a training room, on the side walls. Four states: at work; away (screen on, chair out: on a break or about the lab); not hired yet (`desk_new`: still wrapped, a box on it, chair in); gone for good (`desk_off`: bare, screen dark, chair in; `GONE` in study.ts, which nothing sets yet). Robots never take a desk or stand in front of one, and nothing is piled against one |
 | Robots | the room's automation and its count | in rows at the room's own thing, facing it, never parked; a few until the room improves itself, more after; the screen's count says the rest |
 | Things the room made | its level | one more at each level and it stays: leant on the back wall first, then piles on the floor as high as a desk |
-| The robots' own thing | the room improves itself | once: Mazes' table becomes theirs (`maze_own`, the same top, so the live maze still fits), Arithmetic's abacus becomes a tall lit frame (`frame_own`) |
-| Grading's benches | desks bought past the first six | the six desks stand at the north for good; a bench arrives in the bare south at the 7th and at the 16th desk; stacked chairs wait where one will come |
+| The robots' own thing | the room improves itself | once, and seen from the home view with the title board covered: a new outline and a new material, never a trim. Mazes' wooden table goes and theirs stands in its place (`maze_own`: pale metal lit from inside, wider, its corners cut, walls thinner than a hand could make; the path stays orange and a cheat red). Arithmetic's abacus becomes a tall pale frame of lit beads (`frame_own`). No two rooms share the change |
+| Grading's benches | desks bought past the first six | the six desks stand at the north for good; one person to one seat, nobody standing in rows. The first six desks are one grader each; every bench seat stands for five of the rest (`SHARE`), so 15, 30 and 51 graders seat 2, 5 and 9. The first bench arrives in the bare south at the 7th desk bought, the second at the 32nd; stacked chairs wait where one will come |
 | Grading's gates | automated graders bought | one at 1, 3, 10, 30, 60, 100, 150 and 200, along the east wall |
+
+**The robots' light** is pale violet (`made` in colours.ts, `MADE` in tools/art/models.py) on pale metal, and it means "made by the robots" and nothing else, by day and by night. Teal stays data, orange stays yours to press, blue water, red a fault.
 
 Rules that came out of building it: keep the way from the door to the desks clear (rows of robots are split at the door); a room with a wall screen shows no floor north of about 1.7 tiles, so nothing stands there; a thing a room made never takes a desk's place (`taken` skips to the next free spot).
 
