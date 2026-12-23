@@ -123,5 +123,6 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   // fibre: up the east trench into the lab, lying still (the owner, 22 Dec 2026: no squares sliding about)
   const fx = FIBRE_X * TS;
   c.strokeStyle = alpha('data', 0.3); c.lineWidth = 1;
-  c.beginPath(); c.moveTo((HALLS[n - 1].x + HALLS[n - 1].w) * TS, (35 + DROP) * TS); c.lineTo(fx, (35 + DROP) * TS); c.lineTo(fx, F_TOP * TS); c.lineTo((LAY.servers.x + LAY.servers.w) * TS, F_TOP * TS); c.stroke();
+  { const h = HALLS[n - 1], x = (h.x + h.w - .5) * TS, y = (h.y - .3) * TS; c.beginPath(); c.moveTo(x, h.y * TS); c.lineTo(x, y); c.lineTo(fx, y); c.lineTo(fx, F_TOP * TS); } // out of the last hall's north wall and along it: straight east it ran through the plot kept for the next hall, a line with no cause on a lawn for sale
+  c.lineTo((LAY.servers.x + LAY.servers.w) * TS, F_TOP * TS); c.stroke();
 }

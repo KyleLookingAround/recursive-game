@@ -916,4 +916,8 @@ Measured with `tools/frames.py` against the build before the look (05bd3ab), mer
   | 240 night pan | -9% / -9% | -9% / -9% |
 
   Zoom is at the bar, not clearly under it: its cells read from -4% to +17% over three runs. What is left of it is the stretching of each person and cart while the scale moves.
+- **Decided (23 Dec 2026): zoom passed at the bar, single cells over**, not clean. At @3 it is +3% / +4% and +3% / -1%; at @2 single cells read +13%, +12% and +17%, each inside 10% in the other run. The bar stays +10% for everything after this. If the owner's phone shows late frames, zoom reopens.
+- The soft third of a second after a pinch (a building stays stretched while its rooms are remade one a frame) is the chosen trade for no long frames.
+- **Backlog: the first ground picture after a pinch still takes one long frame** (40 to 70 ms, both looks): the ground is painted whole in the frame the scale comes to rest. It could be painted over several frames, or in tiles.
+- Two small things from the same review: the fibre left the last data hall straight east, through the plot kept for the next hall, a teal line on a lawn for sale with no cause: it leaves by the hall's north wall and runs along it now. A small word about something off the screen ("+scraped" at the archive) was dragged onto the screen's edge, where it read as cut off and named nothing in sight: small words whose place is off the screen are not drawn; words partly off are still nudged whole.
 
