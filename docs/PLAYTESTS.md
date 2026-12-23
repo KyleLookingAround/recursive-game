@@ -1138,3 +1138,9 @@ Speed, against the build before it: the first table missed 240 minutes while zoo
 The table after the fix (median, then slowest 5%, in ms, base to new): 240 zoom 14.3 to 14.2 and 20.8 to 21.6 (+4%), again 13.7 to 13.9 and 19.5 to 18.7; 240 pinch 12.6 to 12.2 and 22.3 to 23.7 (+6%), again 12.4 to 12.5 and 23.7 to 23.1. Three cells missed on a first run before the fix and passed on the second: 90 rest slowest 5% +12% then +3%, night 90 rest +11% then 0%, 240 pinch +13% and +15% then -9% and -7%. One cell is not settled: 90 zoom's median read -1%, +12%, -1% and +10% in four runs (8.3 to 9.3 ms in the worst), with the same number of pictures copied and drawn in both builds.
 
 Weak: in Block towers somebody walking in from the door crosses in front of the robots' tower. Drawing's orange lines are the faintest of the five colours at the home scale. The page is 739 KB gzipped of 800.
+
+## A scene that changes a building while the camera travels (23 Dec 2026)
+
+The scene in Mazes moves the camera to the room and changes the room's standing picture several times on the way (the folded maze at the wall, the envelope). The rule above, "stretch the old picture until the scale rests", showed each step seconds late, with the standing robots still in the old picture under the ones walking.
+
+`src/ui/still.ts` now tells the two cases apart (`setStillView`'s last argument, from `world.ts`). While the player's fingers or the wheel move the scale, nothing changes: the old picture is stretched until it rests. While the camera travels by itself, the picture is made again once, at the change, and that one is stretched from the next frame. Guard: `standing_picture` in `tests/ui_check.py` has both cases; the second fails if the change is not shown within three frames or the picture is made more than four times in 240.

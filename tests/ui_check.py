@@ -1134,6 +1134,11 @@ async def standing_picture(browser, saves):
     n = await p.ev("()=>{const c=__g().cam,z=c.s,a=__back();c.user=1;for(let i=0;i<240;i++){c.ts=c.s=z*(1+.4*Math.sin(i/60));if(i===60)__g().s.st[1].res+=1;__step(1,1000/60)}const b=__back();c.user=0;c.ts=c.s=z;__step(120,1000/60);return [b.drawn-a.drawn,__back().made-b.made]}")
     if n[0] > 5: out.append(f'standing picture: a change in the middle of a pinch drew the building afresh {n[0]} times in 240 frames')
     if n[1] < 1: out.append('standing picture: a change in the middle of a pinch was not shown once the scale rested')
+    # the same while the camera travels by itself (a scene goes on a step on the way to its room): the picture is made again once, there and then
+    n = await p.ev("()=>{const c=__g().cam,z=c.s,a=__back();c.user=0;let m=0;for(let i=0;i<240;i++){c.ts=c.s=z*(1+.4*Math.sin(i/60));if(i===60){__g().s.st[1].res+=1;m=__back().made}__step(1,1000/60);if(i===63)m=__back().made-m}const b=__back();c.ts=c.s=z;__step(120,1000/60);return [b.drawn-a.drawn,m,b.made-a.made]}")
+    if n[0] > 5: out.append(f'standing picture: a change while the camera travels drew the building afresh {n[0]} times in 240 frames')
+    if n[1] < 1: out.append('standing picture: a change while the camera travels was not shown until it rested')
+    if n[2] > 4: out.append(f'standing picture: a change while the camera travels made the picture {n[2]} times in 240 frames')
     for what, js in (('a rack', 's.racks++'), ('a generator', 's.gens=Math.min(s.gens,5)+1'), ('a chiller', 's.chillers=Math.min(s.chillers||0,5)+1'), ('licensed data', 's.licenses=(s.licenses||0)<2?2:0'),
                      ('a researcher', 's.st[2].res+=1'), ('a room built', 's.rooms.lounge=1')):
         if what == 'a generator':  # the plant stands outside the home view: looked at from the whole campus
