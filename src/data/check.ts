@@ -73,10 +73,10 @@ const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   hired: { staff: req(lit('res', 'graders', 'engineers', 'curators')), gte },
   roomBuilt: { room: req(other) }, trainingRoomBuilt: { room: req(training) }, trainingRooms: { gte },
   roomsAtTier: { tier: req(lit(1, 2, 3)), gte }, roomLevel: { room: req(room), gte }, roomLoop: { room: req(training), gte }, roomGraduated: { room: opt(training) },
-  buildingOpened: { building: req(str) }, act: { gte }, audits: { gte }, fakeShare: { gt: opt(num) }, tired: {}, honesty: { gte: opt(num) }, passRate: { gt: opt(num) },
+  examRoom: {}, act: { gte }, audits: { gte }, fakeShare: { gt: opt(num) }, tired: {}, honesty: { gte: opt(num) }, passRate: { gt: opt(num) },
   shortage: { res: req(lit('power', 'water', 'data')) }, crawlers: { gte },
   generators: { gte }, chillers: { gte }, fullComputeNoChiller: { gte },
-  heldOutLeak: { gte }, heldOutRefreshed: { gte }, interpStudies: { gte },
+  interpStudies: { gte },
   flops: { passes: req(lit('alexnet', 'gpt3', 'frontier', 'beyond')) }, regulatorLine: {},
   eventChosen: { event: req(str), choice: req(int) }, machine: {}, era: { gte },
   ending: { kind: opt(lit('honest', 'mostly', 'fooled')) }, benchMode: { mode: req(lit('pairwise')) },
@@ -140,14 +140,13 @@ const milestonesFile = obj<MilestonesFile>({
 
 const effRoom = req(either(lit('event'), room));
 const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
-  spend: { incomeSec: opt(num), price: opt(lit('heldOut')) }, gain: { incomeSec: req(num) }, audit: { voluntary: opt(bool) },
+  spend: { incomeSec: req(num) }, gain: { incomeSec: req(num) }, audit: { voluntary: opt(bool) },
   auditRisk: { add: req(num) }, pause: { sec: req(num) },
   inspection: { honestPays: req(obj<{ incomeSec: number }>({ incomeSec: req(num) })), fakeCost: req(lit('audit')) },
   graders: { perRoom: req(num) },
   labels: { perRoom: opt(num), room: opt(either(lit('event'), room)), add: opt(num), min: opt(num) },
   fake: { room: effRoom, shareOfProgress: req(num) }, progress: { room: effRoom, mul: req(num) },
   data: { supplySec: req(num) }, tanker: { sec: req(num) },
-  heldOut: { room: effRoom, refresh: opt(bool), leak: opt(num) },
   buff: {
     stat: req(lit('compute', 'pressure', 'judging', 'humanJudging', 'humanAccuracy', 'mainsWater', 'cooling')),
     mul: req(num), sec: req(num), after: opt(num),
@@ -157,7 +156,7 @@ const effect: Check<Effect> = tagged<Effect, 'do'>('do', {
 });
 const choice = obj<Choice>({ label: req(str), effects: req(arr(effect)), toast: opt(str), note: opt(str) });
 const labEvent = obj<LabEventDef>({
-  ...item, label: req(str), title: req(str), body: req(str), when: req(trigger), room: opt(lit('random', 'unkept')),
+  ...item, label: req(str), title: req(str), body: req(str), when: req(trigger), room: opt(lit('random')),
   act: opt(int), era: opt(int), fill: opt(rec(str)), choices: req(arr(choice)), default: req(int),
   basis: opt(str), source: opt(str), fiction: opt(str),
 });
@@ -191,13 +190,13 @@ const roomLoop = obj<RoomLoop>({
   compute: loopN, agentCompute: loopN, mw: loopN, water: loopN,
 });
 const roomGrad = obj<RoomGrad>({
-  kind: req(lit('sublab', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),
+  kind: req(lit('grades', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena')),
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
 const roomOpen = obj<RoomOpen>({ after: opt(str), wait: opt(num), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
-  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), leak: opt(num), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
+  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
   rank: opt(num), act: opt(int),
 });
 const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int), early: req(int) });

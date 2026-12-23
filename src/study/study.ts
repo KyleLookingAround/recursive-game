@@ -19,10 +19,11 @@ import { TAPS3 } from '../ui/world.ts';
 import { HALL3, PAD } from '../ui/shell.ts';
 import { GROUND3, POND3 } from '../ui/gardens.ts';
 import { CART3, setKerb } from '../ui/traffic.ts';
-import { EVALS, MACHINE_NEED, ROOM_DEFS, built } from '../sim/logic.ts';
+import { MACHINE_NEED, ROOM_DEFS, built } from '../sim/logic.ts';
 import { chillDim } from '../ui/weather.ts';
 import { sd } from '../ui/state.ts';
 import { FEET, LAY, PLAN, isBuilt, siteK, spotsOf } from '../ui/layout.ts';
+import { drawExamWall } from '../ui/examroom.ts';
 import { CHILL_AT, GEN_AT, HALL_PROPS, compOf } from '../ui/comps.ts';
 import { roomIndex, siteId } from '../data/rooms.ts';
 import type { Place } from '../ui/comps.ts';
@@ -651,14 +652,12 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
       const t = k < 0 && staff > C.seats.length ? 'staff \u00d7' + staff : ''; // a training room says it on its screen's bar or its sign
       if (t) { c.font = '500 6px "JetBrains Mono",monospace'; c.textAlign = 'right'; const tw = c.measureText(t).width / TS; let right = r.w - .78; for (const [, x, y, kk] of [...C.props].sort((p, q) => q[1] - p[1])) { const h = .5 * (kk || 1); if (y < 1.2 && x - h < right && x + h > right - tw) right = x - h - .1; } /* clear of whatever stands against the back wall there (the grading office's filing cabinet stood in front of it) */
         c.fillStyle = COL.mu; c.fillText(t, (r.x + right) * TS, (r.y - .42) * TS); c.textAlign = 'left'; } }
-    // what a support room is for, as a gauge on its back wall: how much of the power, the water or the room for data is there; the pile waiting at the grading office; the evals office's wall screen
+    // what a support room is for, as a gauge on its back wall: how much of the power, the water or the room for data is there; the pile waiting at the grading office; the exam room's wall of envelopes
     if (id === 'power') meter(c, r, 'power', G.powerEff, G.powerEff < 1 ? COL.bad : COL.or);
     else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? COL.bad : COL.water); }
     else if (id === 'data') meter(c, r, 'data', Math.min(1, s.data / Math.max(1, G.dCap)), COL.data, 2.8, -.2);
     else if (id === 'grading') { const waiting = Math.max(0, G.genTotal - G.J), pile = Math.min(10, Math.ceil(Math.log10(1 + waiting) * 3)), x = (r.x + 6.25) * TS, y = (r.y + 1.75) * TS; if (pile) { c.fillStyle = alpha('void', .28); c.beginPath(); c.ellipse(x + 6, y + 1.5, 8, 2.6, 0, 0, 7); c.fill(); }
       for (let i = 0; i < pile; i++) { const o = (i * 7 % 3) - 1; c.fillStyle = i % 2 ? COL.paper2 : COL.paper; c.fillRect(x + o, y - 2.3 - i * 2.3, 12, 2.3); c.fillStyle = alpha('void', .22); c.fillRect(x + o, y - .5 - i * 2.3, 12, .5); } }
-    else if (id === 'evals') { const ks = s.st.filter(q => q.built).map(q => q.k), n = Math.max(1, ks.length), w = Math.min(3.4, r.w - 4.6), x = (r.x + r.w - w - 1.5) * TS, y = (r.y - .86) * TS, W_ = w * TS, H_ = .98 * TS, gw = (W_ - 6) / n, base = y + H_ - 2.5, top = y + 7;
-      c.fillStyle = LOOK.stand[1]; c.fillRect(x - 1.5, y - 1.5, W_ + 3, H_ + 3); c.fillStyle = COL.screen; c.fillRect(x, y, W_, H_); c.font = '500 4.6px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.or2; c.fillText('famous', x + 3, y + 5.2); c.fillStyle = COL.mu; c.fillText('fresh', x + 24, y + 5.2);
-      ks.forEach((kk, i) => { const d = G.sd[kk], famous = d ? .45 + .5 * d.skill : .5, fresh = famous * (1 - (d ? d.over : 0) / EVALS.over * .6), gx = x + 3 + i * gw; c.fillStyle = COL.or; c.fillRect(gx + gw * .14, base - famous * (base - top), gw * .32, famous * (base - top)); c.fillStyle = COL.ring; c.fillRect(gx + gw * .5, base - fresh * (base - top), gw * .32, fresh * (base - top)); if (famous - fresh > .15) { c.fillStyle = COL.bad; c.fillRect(gx + gw * .5, base - famous * (base - top), gw * .32, 1); } }); }
+    else if (id === 'evals') { const w = Math.min(3.4, r.w - 4.6); drawExamWall(c, (r.x + r.w - w - 1.5) * TS, (r.y - .86) * TS, w * TS, .98 * TS); }
     let racks = 0; for (const [n, x, y, kk] of r.props) { if (n === 'maze_table') drawRun(c, r, [n, x, y, kk] as Prop, k, G.sd[k]?.skill || 0); else if (n === 'rack') { if (racks++ < Math.max(2, s.racks)) leds(c, r.x + x, r.y + y, now); } else if (n === 'lamp') bulb(c, r.x + x, r.y + y - .9 * (kk || 1), .55); else if (n === 'machine') { const K = kk || 1, N = s.st.length; conduits(c, r.x + x, r.y + y, K, now); if (s.machine) coreLight(c, r.x + x, r.y + y, K); else coreDark(c, r.x + x, r.y + y, K, G.looping); for (let i = 0; i < N; i++) { const [ax, ay] = pylonAt(i, N); pylonLight(c, r.x + x + ax * K, r.y + y + ay * K, K, i); } } }
     return true; }); }

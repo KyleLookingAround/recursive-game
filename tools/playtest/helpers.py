@@ -3,7 +3,7 @@
 # play(secs, acc): answer bench rounds like a player who is right `acc` of the time (uses the hidden truth), in every
 #   bench mode (A, B2, B3 and the Machine's C); returns {'rounds', 'modes', 'stories', 'ending'}.
 # shop(priority=False): open every visible room's sheet and buy its cheapest affordable thing, like a sensible player;
-#   priority=True builds plots, automates, builds the Machine and graduates first, saving for them (RANK). It never
+#   priority=True builds plots, automates and builds the Machine first, saving for them (RANK). It never
 #   closes or covers a story sheet: the ending stays up (play() stops there and returns its title in 'ending').
 # bank(secs=8h, keep=False): top up the banked time; keep=True keeps it full (the founder's unlimited bank).
 # speed(n): tap the bank chip until fast-forward reads ×n (1, 2, 5, 20).  load(code): Import save, in place.
@@ -108,9 +108,9 @@ async def load(code):
 PRICE = r"""(t)=>{const m=t.match(/\$([0-9.]+)(e\d+|[A-Za-z]+)?/);if(!m)return null;let lg=Math.log10(parseFloat(m[1]));const x=m[2]||'';
   if(/^e\d+$/.test(x))return lg+ +x.slice(1);const i=window.SUF.indexOf(x);if(i<0)throw new Error('unknown price suffix '+x+' in '+t);return lg+3*i;}"""
 MONEY = "(()=>{const c=__g().s.c;return typeof c==='number'?Math.log10(c):c.log10()})()"  # log10 of the money
-# The shopper's priority (shop(priority=True)): build a plot, automate, the Machine, graduate, then the cheapest buy.
+# The shopper's priority (shop(priority=True)): build a plot, automate, the Machine, then the cheapest buy.
 # Cheapest-first alone stalls at ×20: it buys AI agents forever and never saves for Automate (founder, 21 Dec).
-RANK = {'siteBtn': 0, 'aBtn': 1, 'mBtn': 2, 'gBtn': 3}
+RANK = {'siteBtn': 0, 'aBtn': 1, 'mBtn': 2}
 # Every button on the open sheet a player could press now or save for: its index, words, price, whether it can be
 # pressed, and whether it is short only of money ("needs"; a priority button that says "Not yet" is no goal).
 SHEET_BTNS = "()=>{const price="+PRICE+";return [...document.querySelectorAll('#sheet button')].map((b,i)=>{b.dataset.pt=i;return b}).filter(b=>!b.classList.contains('x')&&!/Reset|notes|Stats|How it works|bench|crawler/i.test(b.textContent)).map(b=>{const t=b.innerText.replace(/\\n/g,' ');return {i:b.dataset.pt,id:b.id,t:t.slice(0,50),cost:price(t),on:!b.disabled,needs:/needs/i.test(t)}})}"
@@ -124,7 +124,7 @@ async def _buy(rid, b):
     return await pg.evaluate("()=>{const c=__g().s.c;return (typeof c==='number'?c<window.__m0:c.lt(window.__m0))||document.getElementById('sheet').innerText!==window.__sh0}")
 async def shop(priority=False):
     """Open every visible room's sheet and buy its cheapest affordable thing. priority=True: first build a plot,
-    automate, build the Machine and graduate (RANK), each where it can be pressed; while one of them is short only of
+    automate and build the Machine (RANK), each where it can be pressed; while one of them is short only of
     money, save for it (buy nothing else over 5% of its price); one short of progress gets up to 15 AI agents a visit; otherwise buy the cheapest thing as before."""
     bought=[]
     if await _held(): return bought  # a story sheet is up: play() or the player answers it first
@@ -134,12 +134,9 @@ async def shop(priority=False):
         for rid,site in rooms:
             if await _held(): return bought
             await _sheet(rid, site)
-            for b in sorted([b for b in await pg.evaluate(SHEET_BTNS) if b['id'] in RANK and not b['t'].startswith('Graduated')], key=lambda b: RANK[b['id']]):
+            for b in sorted([b for b in await pg.evaluate(SHEET_BTNS) if b['id'] in RANK], key=lambda b: RANK[b['id']]):
                 if b['on']:
                     if await _buy(rid, b): bought.append(f"{rid}: {b['t']}")
-                    # a leaked set held the graduation back: the row led to the evals office with the room picked, which asks who leaves
-                    # its place. A graduated room if there is one, else the first
-                    await pg.evaluate("()=>{const q=[...document.querySelectorAll('.keepLine.ask')].length&&[...document.querySelectorAll('.evs .up.ok')];if(q&&q.length)(q.find(b=>b.textContent.includes('Graduated'))||q[0]).click()}")
                     break  # the sheet may have closed or changed: one priority press per room per visit
                 if b['id']=='aBtn' and 'more progress' in b['t']:  # the next automation waits on progress, not money: AI agents make it
                     for _ in range(15):

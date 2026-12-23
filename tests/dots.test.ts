@@ -33,10 +33,10 @@ const copy = (s: State): State => L.upgrade(JSON.parse(JSON.stringify(s)));
 /** Presses a button of room id's sheet on a copy of the lab: whether it bought anything (late on, a price can be too small to change the money's last digit). */
 function buys(s0: State, id: string, b: string): boolean {
   const s = copy(s0), k = siteK(id), [u, at] = b.slice(2).split('@');
-  return b === 'aBtn' ? L.doAuto(s, k) : b === 'gBtn' ? L.graduate(s, k) : b === 'mBtn' ? L.buildMachine(s) : L.buy(s, u!, at == null ? undefined : +at);
+  return b === 'aBtn' ? L.doAuto(s, k) : b === 'mBtn' ? L.buildMachine(s) : L.buy(s, u!, at == null ? undefined : +at);
 }
 /** The buy buttons in the open sheet: every one it shows, and the ones it enables. */
-function sheetButtons() { const h: string = els.get('sheet').innerHTML, all = [...h.matchAll(/<button[^>]* id="(u_[^"]+|aBtn|gBtn|mBtn)"/g)].map(m => m[1]!);
+function sheetButtons() { const h: string = els.get('sheet').innerHTML, all = [...h.matchAll(/<button[^>]* id="(u_[^"]+|aBtn|mBtn)"/g)].map(m => m[1]!);
   return { all, on: all.filter(b => !g.document.getElementById(b).disabled) }; }
 
 function agree(s: State, what: string): number {
@@ -51,14 +51,13 @@ function agree(s: State, what: string): number {
     P.openRoom(id); const { all, on } = sheetButtons();
     assert.deepStrictEqual(got, all.filter(b => buys(s, id, b)).sort(), where + ': what a press buys');
     for (const b of got) assert.ok(on.includes(b), where + ': ' + b + ' is offered and the sheet does not enable it');
-    // an enabled button that buys nothing is one of the graduation row's two free ones: to the evals office, or into the sub-lab
-    for (const b of on) if (!got.includes(b)) assert.ok(b === 'gBtn' && (L.graduation(s)[siteK(id)]!.leakOnly || s.grad?.[siteK(id)]), where + ': the sheet enables ' + b + ' and no offer names it');
+    for (const b of on) assert.ok(got.includes(b), where + ': the sheet enables ' + b + ' and no offer names it');
     P.closeSheet(); n += got.length;
   }
   return n;
 }
 /** Every price in the lab now, whatever is held back. */
-function prices(s: State): any[] { const out: any[] = [D(L.gradCost(s)), D(L.MACHINE_COST)];
+function prices(s: State): any[] { const out: any[] = [D(L.MACHINE_COST)];
   for (const u in L.BUY) for (const k of L.BUY[u]!.st ? L.built(s).map(x => x.k) : [undefined]) out.push(L.costOf(s, u, k));
   for (const x of L.built(s)) if (x.auto < 3) out.push(D(L.autoCost(x)));
   return out.filter(p => p.lt(1e300)); }
@@ -68,7 +67,7 @@ const MIN = [12, 90, 200, 240], simmed = new Map<number, string>();
 run('casual', 4.1, { seed: 1, watch: s => { const m = Math.round(s.t / 6) / 10; if (MIN.includes(m) && !simmed.has(m)) simmed.set(m, JSON.stringify({ ...s, events: [] })); } });
 const saves: [string, () => State][] = [['fresh', () => L.newState(0, 1)],
   ...MIN.map(m => [m + ' min', () => L.upgrade(JSON.parse(simmed.get(m)!))] as [string, () => State]),
-  ...['v18-265m-ended', 'v18-600m-keepgoing'].map(f => [f, () => L.upgrade(JSON.parse(readFileSync(new URL('./saves/' + f + '.json', import.meta.url).pathname, 'utf8')).s)] as [string, () => State])];
+  ...['v19-265m-ended', 'v19-600m-keepgoing'].map(f => [f, () => L.upgrade(JSON.parse(readFileSync(new URL('./saves/' + f + '.json', import.meta.url).pathname, 'utf8')).s)] as [string, () => State])];
 for (const [name, load] of saves) test('the dot and the sheet agree in every room: ' + name, () => {
   const s0 = load(); agree(copy(s0), name + ', as saved');
   let some = 0;
@@ -76,7 +75,7 @@ for (const [name, load] of saves) test('the dot and the sheet agree in every roo
   if (name !== 'fresh') assert.ok(some > 100, 'only ' + some + ' offers met');
   const s = copy(s0); s.rv = { ...s.rv, auto: false, search: false, loop: false, machine: false }; s.c = D(1e200); agree(s, name + ', the beats held back');
 });
-test('nothing is on sale in the office, the break room or the evals office', () => {
+test('nothing is on sale in the office, the break room or the exam room', () => {
   const s = saves[4]![1](); s.c = D(1e200); setS(s); P.updReveals(L.derive(s));
   for (const id of ['office', 'break', 'evals']) { assert.ok(isBuilt(id), id); assert.strictEqual(sells(s, id), '', id); }
 });

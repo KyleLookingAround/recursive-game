@@ -75,7 +75,7 @@ test('honest play is never blamed for free data it has not sorted: ten minutes c
     assert.ok(m.claimed <= c.claimed * 1.05, `seed ${seed}: claims ${m.claimed.toFixed(3)} times what is real, ${c.claimed.toFixed(3)} with the data sorted`); }
   // and the record, which counts from the first agent: a room claims for each real run just what it would with sorted data
   for (const set of [() => {}, (s: L.State) => { s.st[0]!.auto = 1; s.st[0]!.agents = 3; }, (s: L.State) => { s.rooms.data = 1; }, (s: L.State) => { s.rooms.data = 1; s.curators = 1; }]) { const s = L.newState(0, 1); set(s); const d = L.derive(s).sd[0]!, e = sorted.derive(s).sd[0]!;
-    assert.ok(Math.abs(d.fair / (1 - d.spoilt) - e.fair) < 1e-9, `${d.fair / (1 - d.spoilt)} of what it claims is real, ${e.fair} with the data sorted`); }
+    assert.ok(Math.abs(d.f / (1 - d.spoilt) - e.f) < 1e-9, `${d.f / (1 - d.spoilt)} of what it claims is real, ${e.f} with the data sorted`); }
   v.done();
 });
 

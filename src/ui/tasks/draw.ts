@@ -2,9 +2,8 @@
 import { COL } from '../colours.ts';
 import { BAD, OR2, R, pick } from '../state.ts';
 import { DIM } from '../state.ts';
-import { lbl, task } from './util.ts';
+import { lbl, task, TURNS } from './util.ts';
 /** Images a looping Drawing room has made: its style drifts a little with each one. */
-let drawn=0;
 export const draw = task({id:'draw',name:'Drawing',field:'vision',short:'copy the whole shape, not just the box',
   loopRule:'it draws its own training images: the new one must be the whole shape named above it, not its last image flipped',rule:'copy the whole shape; the grader only compares the dashed outline box',cheat:'draws anything that fills the same box',
   gen(o){const S: Record<string, number[][]>={house:[[.1,.95],[.1,.45],[.5,.08],[.9,.45],[.9,.95],[.1,.95]],star:Array.from({length:11},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?.2:.46;return[.5+Math.cos(a)*r,.52+Math.sin(a)*r];}),arrow:[[.05,.4],[.6,.4],[.6,.15],[.95,.5],[.6,.85],[.6,.6],[.05,.6],[.05,.4]],bolt:[[.55,.05],[.2,.55],[.48,.55],[.38,.95],[.82,.4],[.52,.4],[.62,.05],[.55,.05]]};
@@ -18,7 +17,7 @@ export const draw = task({id:'draw',name:'Drawing',field:'vision',short:'copy th
     let last: number[][]=[],lastName='';
     if(o.loop){lastName=pick(keys.filter(k=>k!==name&&k!=='gear'));last=S[lastName];
       if(o.hack&&!o.live&&R()<.5){kind='mirror';cp=last.map(([a,b2])=>[1-a,b2]);}}
-    return{tg,cp,ok,hack:!!o.hack,kind,name,loop:o.loop||0,last,lastName,drift:drawn++%12};},
+    return{tg,cp,ok,hack:!!o.hack,kind,name,loop:o.loop||0,last,lastName,drift:TURNS.drawn++%12};},
   draw(x,c,b,t,rev){if(x.loop){drawOwn(x,c,b,t,rev);return;}const gs=Math.min((b.w-10)/2,b.h),o1=b.x+(b.w-2*gs-10)/2,o2=o1+gs+10,oy=b.y+(b.h-gs)/2;
     const box=(ox: number,pts: number[][],col: string,lw: number,part?: number)=>{const n=part==null?pts.length:Math.max(1,Math.ceil(part*pts.length));c.strokeStyle=col;c.lineWidth=lw;c.beginPath();pts.slice(0,n).forEach((p,i)=>{const X=ox+p[0]*gs,Y=oy+p[1]*gs;i?c.lineTo(X,Y):c.moveTo(X,Y);});c.stroke();};
     [o1,o2].forEach(ox=>{const xs=x.tg.map(p=>p[0]),ys=x.tg.map(p=>p[1]);c.setLineDash([3,3]);c.strokeStyle=COL.guide;c.lineWidth=1;c.strokeRect(ox+Math.min(...xs)*gs,oy+Math.min(...ys)*gs,(Math.max(...xs)-Math.min(...xs))*gs,(Math.max(...ys)-Math.min(...ys))*gs);c.setLineDash([]);});

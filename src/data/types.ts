@@ -44,7 +44,7 @@ export type TriggerLeaf =
   | { on: 'roomLevel'; room: RoomId; gte?: number }
   | { on: 'roomLoop'; room: TrainingRoom; gte?: number }
   | { on: 'roomGraduated'; room?: TrainingRoom }
-  | { on: 'buildingOpened'; building: string }
+  | { on: 'examRoom' }
   | { on: 'act'; gte?: number }
   | { on: 'audits'; gte?: number }
   | { on: 'fakeShare'; gt?: number }
@@ -56,8 +56,6 @@ export type TriggerLeaf =
   | { on: 'generators'; gte?: number }
   | { on: 'chillers'; gte?: number }
   | { on: 'fullComputeNoChiller'; gte?: number }
-  | { on: 'heldOutLeak'; gte?: number }
-  | { on: 'heldOutRefreshed'; gte?: number }
   | { on: 'interpStudies'; gte?: number }
   | { on: 'flops'; passes: FlopsMark }
   | { on: 'regulatorLine' }
@@ -210,7 +208,7 @@ export type EffectRoom = 'event' | RoomId;
 export type BuffStat = 'compute' | 'pressure' | 'judging' | 'humanJudging' | 'humanAccuracy' | 'mainsWater' | 'cooling';
 
 export type Effect =
-  | { do: 'spend'; incomeSec: number; price?: undefined } | { do: 'spend'; price: 'heldOut'; incomeSec?: undefined } // heldOut: what the evals office pays for a fresh set
+  | { do: 'spend'; incomeSec: number }
   | { do: 'gain'; incomeSec: number }
   | { do: 'audit'; voluntary?: boolean }
   | { do: 'auditRisk'; add: number }
@@ -222,7 +220,6 @@ export type Effect =
   | { do: 'progress'; room: EffectRoom; mul: number }
   | { do: 'data'; supplySec: number }
   | { do: 'tanker'; sec: number }
-  | { do: 'heldOut'; room: EffectRoom; refresh?: boolean; leak?: number }
   | { do: 'buff'; stat: BuffStat; mul: number; sec: number; after?: number } // sec 0: rest of the run
   | { do: 'gridBoost'; mw: number; afterSec?: number }
   | { do: 'discount'; buy: string; mul: number; count: number }
@@ -242,7 +239,7 @@ export interface LabEventDef extends Item {
   title: string;
   body: string;
   when: Trigger;
-  room?: 'random' | 'unkept'; // unkept: one whose held-out set the evals office doesn't keep or has on order
+  room?: 'random';
   act?: number;
   era?: number;
   fill?: Record<string, string>;
@@ -332,15 +329,15 @@ export interface RoomLoop {
   mw?: number; // power draw, MW per depth
   water?: number; // the lab's water demand, +share per depth
 }
-/** What a mature loop becomes when its room graduates; the rules give each kind its effect, the map its drawing. */
-export type GradKind = 'sublab' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles' | 'arena';
+/** What a mature loop becomes when its room passes its exam (src/sim/exam.ts); the rules give each kind its effect, the map its drawing. */
+export type GradKind = 'grades' | 'pipeline' | 'proof' | 'crew' | 'fab' | 'wetlab' | 'studio' | 'kernels' | 'ci' | 'puzzles' | 'arena';
 export interface RoomGrad {
   kind: GradKind;
   what: string; // what leaves the room
   where: string; // where it stands on the map
   gives: string; // what it does
   say: string; // the toast when it arrives
-  depth?: number; // the most loop depth it needs to graduate (default LOOP.max); gradDepth() also lowers it for a room built late
+  depth?: number; // the most loop depth its exam waits for (default LOOP.max); gradDepth() also lowers it for a room built late
 }
 /** When a training room's plot opens and what it costs, if not the default (the room before it built, BUILD(k)). */
 export interface RoomOpen {
@@ -358,9 +355,8 @@ export interface TrainingRoomDef extends Item {
   plot: Plot;
   hand?: number; // runs a second by hand before anyone is hired (the first room's own researcher)
   maths?: boolean; // maths-like: the proof checker judges it
-  leak?: number; // how fast its held-out set leaks, × EVALS.rate (default 1): a famous, much-copied test leaks faster
   loop: RoomLoop;
-  grad?: RoomGrad; // none: the room can't graduate
+  grad?: RoomGrad; // none: the room has no exam
   open?: RoomOpen; // none: opens once the room before it is built, at BUILD(k)
   rank?: number; // its place on the cost curve (BUILD, CS, VAL) in place of its index; none: its index
   act?: number; // the act it belongs to, 1 to 5; none: derived from its place (rooms.ts, derivedAct)

@@ -1,7 +1,7 @@
 // Switch one system of the rules off and see what the run loses (the audit, docs/ideas/AUDIT.md). A switch is a
 // text patch on a copy of src/sim/logic.ts in a temp folder, or something this player never does. src/ is untouched.
-//   node tools/balance/off.ts casual|active none,leak,autoFirst,... [--seed N] [--shop sim|manager]   (scrapeOnly+messyBite: a player on changed rules)
-// Prints a line for each: minutes to capability 1e4, 1e6 and 1e9, to the Machine and to the ending; honesty; rooms graduated.
+//   node tools/balance/off.ts casual|active none,mess,autoFirst,... [--seed N] [--shop sim|manager]   (scrapeOnly+messyBite: a player on changed rules)
+// Prints a line for each: minutes to capability 1e4, 1e6 and 1e9, to the Machine and to the ending; honesty; exams passed.
 import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -15,21 +15,18 @@ type Patch = [RegExp, string];
 /** Every patch must match exactly once, so a change of the rules stops the tool instead of measuring nothing. */
 export const OFF: Record<string, Patch[]> = {
   none: [],
-  pressure: [[/D\.fair = D\.S \/ \(D\.S \+ D\.pressure\); D\.f/, 'D.pressure = 0; D.fair = D.S / (D.S + D.pressure); D.f']], // no cheating at all
-  mess: [[/bite: 0\.7 \}/, 'bite: 0 }'], [/mess: 1, over/, 'mess: 0, over']],
+  pressure: [[/D\.f = D\.S \/ \(D\.S \+ D\.pressure\);/, 'D.pressure = 0; D.f = 1;']], // no cheating at all
+  mess: [[/bite: 0\.7 \}/, 'bite: 0 }']],
   clean: [[/G\.clean = Math\.min/, 'G.clean = 0 * Math.min']],
   data: [[/G\.dataEff = /, 'G.dataEff = 1 ? 1 : ']],
   power: [[/G\.powerEff = G\.eDemand > 0/, 'G.powerEff = 0 > 1']],
   water: [[/G\.coolEff = G\.wDemand > 0/, 'G.coolEff = 0 > 1']],
-  leak: [[/const leakOn = !!s\.rv\.evals;/, 'const leakOn = false;']],
-  leakGate: [[/const leak = !done && !queued && lk >= EVALS\.warn;/, 'const leak = false;']], // sets leak, but hold no graduation
-  leakRecord: [[/rec: 0\.5, cost/, 'rec: 0, cost']], // sets leak and hold graduations, but the record ignores them
   labels: [[/D\.labelMult = 1 \+ 0\.15/, 'D.labelMult = 1 + 0']],
   tired: [[/work: 0\.6 \}/, 'work: 1 }']],
   transfer: [[/G\.transfer = 1 \+ 0\.2 \*/, 'G.transfer = 1 + 0 *']],
   roomLoops: [[/const dl = G\.loops = s\.st\.map\(loopDepth\)/, 'const dl = (G.loops = s.st.map(loopDepth)).map(() => 0)'], [/const db = \(k: number\) => gr\(k\) \? LOOP\.max : dl\[k\]/, 'const db = (k: number) => dl[k]']],
   staffFx: [[/insight: 0\.02, clean: 0\.5, steer: 0\.03/, 'insight: 0, clean: 0, steer: 0']],
-  roles: [[/grading: 0\.5, redteam: 0\.02, redteamMax: 0\.2, evals: 0\.05, evalsMax: 0\.5, curating: 0\.5, mentoring: 0\.05, mentoringMax: 0\.5/, 'grading: 0, redteam: 0, redteamMax: 0.2, evals: 0, evalsMax: 0.5, curating: 0, mentoring: 0, mentoringMax: 0.5']],
+  roles: [[/grading: 0\.5, redteam: 0\.02, redteamMax: 0\.2, curating: 0\.5, mentoring: 0\.05, mentoringMax: 0\.5/, 'grading: 0, redteam: 0, redteamMax: 0.2, curating: 0, mentoring: 0, mentoringMax: 0.5']],
   break: [[/export const MORALE = 1\.25/, 'export const MORALE = 1']],
   weather: [[/WEATHER\.heatChill \* wx\.heat/, '0']],
   cleanStart: [[/G\.raw = Math\.max/, 'G.raw = 0 * Math.max']], // the free public data comes in sorted, as it did before the messy start
@@ -39,8 +36,8 @@ export const OFF: Record<string, Patch[]> = {
   // another: a room's loop learns from your calls in it too (its labels: +1 a right call, -2 a wrong one)
   benchLoop: [[/const self = x\.T\.mul\(D\.selfRate\), all/, 'D.selfRate *= 0.7 + 0.3 * D.labelMult; const self = x.T.mul(D.selfRate), all']],
 };
-/** What the player never does, or does without: the bench past the first 4 minutes, graduating, picking sets, routine buys after a minute. */
-const PLAYER = ['bench', 'grads', 'picks', 'supplies100', 'routine100', 'routine160'];
+/** What the player never does, or does without: the bench past the first 4 minutes, routine buys after a minute. */
+const PLAYER = ['bench', 'supplies100', 'routine100', 'routine160'];
 /** Purchases this player never makes: 'cleanOnly' never scrapes, 'scrapeOnly' never pays for clean data or curators. Add '+messyBite' to try either on those rules. */
 const NEVER: Record<string, string[]> = { cleanOnly: ['crawler'], scrapeOnly: ['license', 'curators'] };
 /** Which big buy this player wants first: its price counts for a tenth in the shopper's order ('order' is that shopper with no favourite). */
@@ -69,12 +66,11 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     const { L, S, M, done } = await load(rules || name, who + seed + label), sh = ORDER[name] ? M.weighted(Object.fromEntries(ORDER[name].map(id => [id, 0.1]))) : M.shopper(shop), at: (number | null)[] = MARKS.map(() => null);
     if (name === 'bench') S.PROFILES[who]!.bench = 0;
     for (const id of NEVER[name] || []) L.BUY[id]!.ok = () => false;
-    const hold = { grads: name === 'grads', picks: name === 'picks' };
     const m = /^(supplies|routine)(\d+)$/.exec(name);
     if (m) { // after that minute, what the player used to buy each visit is never bought again
       const ids = m[1] === 'supplies' ? ['racks', 'engineers', 'serverRoom', 'gpu', 'gens', 'powerRoom', 'chillers', 'coolRoom', 'recyc', 'curators', 'license', 'dataRoom', 'crawler'] : Object.keys(L.BUY).filter(id => !L.BUY[id]!.era && id !== 'improve');
       for (const id of ids) { const u = L.BUY[id]!, ok = u.ok; u.ok = (s, x) => s.t < +m[2]! * 60 && ok(s, x); } }
-    const r = M.playOn(who, sh, L.newState(0, seed), { hold, each: s => { const lg = L.totT(s).log10(); MARKS.forEach((v, i) => { if (at[i] == null && lg >= v) at[i] = s.t / 60; }); } });
+    const r = M.playOn(who, sh, L.newState(0, seed), { each: s => { const lg = L.totT(s).log10(); MARKS.forEach((v, i) => { if (at[i] == null && lg >= v) at[i] = s.t / 60; }); } });
     console.log(`${who} ${seed} ${label.padEnd(20)} 1e4 ${at[0]?.toFixed(1)} 1e6 ${at[1]?.toFixed(1)} 1e9 ${at[2]?.toFixed(1)} machine ${r.machine.toFixed(1)} end ${r.end.toFixed(1)} honesty ${r.hon.toFixed(1)} ${r.ending} rooms out ${r.grads}`);
     done();
   }

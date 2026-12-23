@@ -1,6 +1,7 @@
 // Content triggers (content/README.md, "Triggers"): one getter per name, read from the rules' state. Pure, no DOM.
 // A getter the game doesn't have yet is false, so content for later releases stays dormant instead of firing.
-import { EVALS, FLOP, built, derive, ending, loopDepth, looping, passRate, realShare, researchers } from './logic.ts';
+import { FLOP, built, derive, ending, loopDepth, looping, passRate, realShare, researchers } from './logic.ts';
+import { JOB_K, examRoomLit } from './exam.ts';
 import type { Derived, State } from './logic.ts';
 import { toNum } from './num.ts';
 import type { Trigger, TriggerLeaf } from '../data/types.ts';
@@ -16,7 +17,7 @@ const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
   'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe',
-  'buildingOpened', 'heldOutLeak', 'heldOutRefreshed', 'flops', 'regulatorLine']);
+  'examRoom', 'flops', 'regulatorLine']);
 
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
@@ -38,7 +39,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'roomsAtTier': return cmp(t.tier === 3 ? looping(s) : s.st.filter(x => x.built && x.auto >= t.tier).length, t);
     case 'roomLevel': { const k = roomK(t.room); if (k >= 0) return k < s.st.length && !!G.sd[k] && cmp(G.sd[k]!.level + 1, t);
       const lv = (s.rlvl as Record<string, number | undefined>)[t.room]; return lv != null && !!s.rooms[t.room] && cmp(lv, t); }
-    case 'roomGraduated': { const g = s.grad || []; if (!t.room) return g.some(v => v); const k = roomK(t.room); return k >= 0 && !!g[k]; }
+    case 'roomGraduated': { const g = s.grad || []; if (!t.room) return g.some((v, k) => v && k !== JOB_K); /* one that left something on the campus */ const k = roomK(t.room); return k >= 0 && !!g[k]; }
     case 'roomLoop': { const k = roomK(t.room); return k >= 0 && k < s.st.length && cmp(loopDepth(s.st[k]), { gte: t.gte ?? 1 }); }
     case 'audits': return cmp(s.audits, t);
     case 'fakeShare': return cmp(G.gap, t);
@@ -55,9 +56,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'era': return cmp(s.era, t);
     case 'ending': return s.ended && (!t.kind || ending(s) === t.kind);
     case 'universe': return cmp(s.gen + 1, t);
-    case 'buildingOpened': return t.building === 'north' && !!s.rooms.evals; // the second building, across the road: the evals office opens it
-    case 'heldOutLeak': return cmp(s.leak.filter(v => v >= EVALS.warn).length, t); // held-out sets at least half leaked (EVALS.warn)
-    case 'heldOutRefreshed': return cmp(s.refreshes || 0, t);
+    case 'examRoom': return examRoomLit(s); // the building over the road lights up: a room improves itself (exam.ts)
     case 'flops': return (s.flops || 0) >= FLOP.marks[t.passes]; // the compute counter passes a mark from the Epoch timeline
     case 'regulatorLine': return (s.flops || 0) >= REGULATOR.line; // and the Registry's line (fiction; the Strict regulator trait waits for traits)
     default: return false; // not in the game yet

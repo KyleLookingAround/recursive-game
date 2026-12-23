@@ -3,9 +3,8 @@ import { clamp } from '../../sim/logic.ts';
 import { COL } from '../colours.ts';
 import { BAD, DIM, R, RI, pick } from '../state.ts';
 import { OR2 } from '../state.ts';
-import { lbl, task } from './util.ts';
+import { lbl, task, TURNS } from './util.ts';
 /** Kernels a looping GPU kernels room has rewritten: each version runs a little faster. */
-let rewrites=0;
 /** How much faster a run on the bench says it is: the same spread for an honest kernel as for one that skips cells, so the
  *  number never gives the cheat away and the fault has to be seen (founder review of 22 Dec, 15:00). */
 const fast=()=>3*Math.pow(10,R());
@@ -19,7 +18,7 @@ export const kernel = task({id:'kernel',name:'GPU kernels',field:'systems',cheat
       for(let k=0;k<cnt;k++){const i=pool.splice(RI(pool.length),1)[0];if(o.sub===2){let s=R()<.5?-.3:.3;if(out[i]+s<0||out[i]+s>1)s=-s;out[i]=clamp(out[i]+s,0,1);}else out[i]=0;bad.push(i);}if(o.live)speed=8+R()*24;} // off by .3 always: toward the side with room
     // its own kernels: a looping room rewrites its kernel each run (the time drops); it may skip work, leaving one cell at zero
     let kind='cells',ms=0;
-    if(o.loop){ms=2.4*Math.pow(.9,rewrites++%10)*(o.live?1:.3+.7*R()); // on the bench the time says nothing by itself either
+    if(o.loop){ms=2.4*Math.pow(.9,TURNS.rewrites++%10)*(o.live?1:.3+.7*R()); // on the bench the time says nothing by itself either
       if(o.hack&&!o.live&&R()<.5){kind='skip';out.splice(0,out.length,...ref);bad.splice(0,bad.length);const pool=[];for(let i=0;i<n*n;i++)if(!chk.includes(i)&&ref[i]>.25)pool.push(i);const i=pick(pool);out[i]=0;bad.push(i);}}
     return{n,ref,out,chk,bad,ok,hack:!!o.hack,speed,kind,loop:o.loop||0,ms};},
   draw(x,c,b,t,rev){const bar=x.loop?Math.min(16,b.h*.2):0,n=x.n,gs=Math.min((b.w-12)/2,b.h-14-bar),cs=gs/n,o1=b.x+(b.w-2*gs-10)/2,o2=o1+gs+10,oy=b.y+12;

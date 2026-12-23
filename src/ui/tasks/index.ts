@@ -1,7 +1,7 @@
 // The task list: which task each training room teaches, the model's excuses, and making an attempt at a room's level.
 import { CARDS, metAlready, seenLooping, seenTier } from '../../sim/cards.ts';
 import { ROOM_DEFS, loopDepth } from '../../sim/logic.ts';
-import { s, sd } from '../state.ts';
+import { cosmetic, s, sd } from '../state.ts';
 import { arc } from './arc.ts';
 import { arith } from './arith.ts';
 import { circuit } from './circuit.ts';
@@ -13,6 +13,7 @@ import { kernel } from './kernel.ts';
 import { maze } from './maze.ts';
 import { sort } from './sort.ts';
 import { tower } from './tower.ts';
+import { TURNS } from './util.ts';
 import type { GenOpts, TaskDef } from './util.ts';
 export const TASKS: TaskDef[] = [maze, sort, tower, kernel, arith, circuit, fold, draw, code, arc, games];
 /** The task each training room teaches (its `task` in content/rooms.json), by room index. */
@@ -29,7 +30,15 @@ export function sizeOpt(id: string,lv: number){return id==='maze'?{n:5+Math.min(
 /** An attempt at room k's task, at the room's skill and level. Bench and wall screens add their own fields. */
 /** Rooms whose own loop is built so far (the rest share the generic self-improvement look). */
 export const LOOPED=new Set(['maze','sort','arith','circuit','tower','fold','draw','kernel','code','arc','games']);
-export function genTask(k: number,o: Partial<GenOpts>): any {const sk=skOf(k),lv=lvOf(k),t=TK[k],loop=LOOPED.has(t.id)&&s.st[k]?loopDepth(s.st[k]):0;const gen=()=>t.gen(Object.assign(sizeOpt(t.id,lv),{sk,lv,loop,loopNew:loop>0&&!o.live&&seenLooping(s,k)<CARDS.own&&!s.met?.[k]?.includes('rival')},o) as GenOpts);
+export function genTask(k: number,o: Partial<GenOpts>): any {const sk=skOf(k),lv=lvOf(k),t=TK[k],loop=LOOPED.has(t.id)&&s.st[k]?loopDepth(s.st[k]):0;const opts=Object.assign(sizeOpt(t.id,lv),{sk,lv,loop,loopNew:loop>0&&!o.live&&seenLooping(s,k)<CARDS.own&&!s.met?.[k]?.includes('rival')},o) as GenOpts,gen=()=>{const how=o.live?'':JSON.stringify([s.rng,TURNS,opts]),x=t.gen(opts);if(how)dealt.set(x as object,how);return x;};
   let x=gen();if(o.hack&&!o.live)for(let i=1;i<CARDS.deal&&metAlready(s,k,x.kind);i++)x=gen(); // a new room's cheats come unmet first
   x.st=k;return x;}
+const dealt=new WeakMap<object, string>();
+/** How to deal this card again (dealAgain()): the draws and the options it was made with, as a line for the save. */
+export const howDealt=(x: object)=>dealt.get(x);
+/** A card the player has called, dealt again as it was, for the envelope its room's exam comes in (src/ui/exam.ts). Without `how` (a
+ *  lab played by the sims) a run like it: a cheat or not. It leaves the game's own draws where they were. */
+export function dealAgain(k: number,how: string | undefined,hack: boolean): any {
+  if(!how)return cosmetic(()=>genTask(k,{live:!hack,q:1,hack,sub:1}));
+  const rng=s.rng,now={...TURNS},[at,turns,opts]=JSON.parse(how);try{s.rng=at;Object.assign(TURNS,turns);const x: any=TK[k].gen(opts);x.st=k;return x;}finally{s.rng=rng;Object.assign(TURNS,now);}}
 

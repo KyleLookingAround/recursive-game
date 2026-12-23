@@ -1,5 +1,5 @@
 // The campus's ways: hallways inside buildings and paths that curve across the lawns between them, as one network. People,
-// run carts, data, the evals couriers and Sorting's conveyor all follow it, the shortest way from door to door. The
+// run carts, data, the couriers' envelopes and Sorting's conveyor all follow it, the shortest way from door to door. The
 // paths drawn on the lawn are the ones somebody uses: a path appears with the building it leads to.
 import { BUILDINGS, GATE_X, LAY, doorOf, walkOf } from './layout.ts';
 

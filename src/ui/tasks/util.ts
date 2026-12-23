@@ -25,5 +25,7 @@ export interface TaskDef<X = any> {
 }
 /** The rule line under a card: the loop rule on a looping room's own runs, the task's rule on the rest. */
 export function ruleOf(t: TaskDef,x: any): string { return x.loop&&t.loopRule&&(!t.own||t.own(x))?t.loopRule:t.rule||''; }
+/** Counters that give a looping room's runs their variety (which number base, which chip): shared, so that a run can be dealt again exactly (dealAgain(), index.ts). */
+export const TURNS = { base: 0, chips: 0, drawn: 0, rewrites: 0 };
 /** Declares a task, so its attempt type flows from gen() into draw() and info(). */
 export function task<X>(t: TaskDef<X>): TaskDef<X> { return t; }

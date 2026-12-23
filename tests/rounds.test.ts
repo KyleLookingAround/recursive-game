@@ -73,8 +73,8 @@ test('a round is never three cards from one room while another has work waiting'
     if (min <= 100) assert.ok(L.built(s).every(x => first[x.k]! > 0), 'every room still sends work'); } // (later, a new room's first cards come up far more often: CARDS.weight)
   const one = at(30); one.st.forEach((x, k) => x.built = k === 0); assert.deepStrictEqual(mixed(one, 1), [0, 0, 0], 'a lab with one room still gets its round');
 });
-test('grading on beats stopping at minute 4: sooner, and at most a point less honest (casual, seeds 1 to 3)', () => {
-  for (const seed of [1, 2, 3]) { const on = ends('casual', seed), P = PROFILES.casual!, bench = P.bench; let off: State; try { P.bench = 0; off = run('casual', 12, { seed }); } finally { P.bench = bench; }
+test('grading on beats stopping at minute 4: sooner, and at most a point less honest (casual, seeds 1 to 8)', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) { const on = ends('casual', seed), P = PROFILES.casual!, bench = P.bench; let off: State; try { P.bench = 0; off = run('casual', 12, { seed }); } finally { P.bench = bench; }
     assert.ok(on.endedAt! < off.endedAt! - 60, `seed ${seed}: ${(on.endedAt! / 60).toFixed(0)} min grading, ${(off.endedAt! / 60).toFixed(0)} min not`);
     assert.ok(L.realShare(on) > L.realShare(off) - 0.01, `seed ${seed}: ${L.realShare(on).toFixed(3)} honest grading, ${L.realShare(off).toFixed(3)} not`); }
 });

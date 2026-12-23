@@ -1,5 +1,5 @@
 // Drawing the rooms: floors and walls, each room's furniture, the training rooms' live wall screens, and the build reveal.
-import { drawEvalsRoom } from './evals.ts';
+import { drawExamRoom } from './examroom.ts';
 import { MACHINE_NEED, NS, ROOM_DEFS, STAFF_FX, clamp, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
@@ -145,7 +145,7 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
     for(let i=0;i<(s.recyc||0);i++){c.fillStyle=COL.tank;c.beginPath();c.arc(X+W-14,Y+H-22-i*12,5,0,7);c.fill();c.strokeStyle=COL.water;c.lineWidth=.8;c.stroke();}
     if(!n){c.font='500 7px "JetBrains Mono",monospace';c.fillStyle=DIM;c.fillText('no chillers yet',X+8,Y+24);}}
   else if(id==='break'){for(let i=0;i<3;i++){const f=((now/1400+i/3)%1);c.fillStyle='rgba(220,220,220,'+(.25*(1-f))+')';c.beginPath();c.arc(X+17+Math.sin(f*6+i)*2,Y+3-f*8,1.4+f*1.5,0,7);c.fill();}}
-  else if(id==='evals')drawEvalsRoom(c,r,now,G); // across the road (evals.ts)
+  else if(id==='evals')drawExamRoom(c,r); // across the road (examroom.ts)
   else if(id==='hall'){const cx=X+W/2,cy=Y+H/2-HALL_UP,ry=H/2-HALL_UP-24,can=socketsOf(s);
     for(let k=0;k<NS;k++){const a=-Math.PI/2+k*Math.PI*2/NS,ex=cx+Math.cos(a)*48,ey=cy+Math.sin(a)*ry,on=s.st[k].built&&s.st[k].auto>=3;c.strokeStyle=on?(s.machine?OR:'rgba(237,115,31,.6)'):can[k]?COL.mu:COL.track;c.lineWidth=on?1.6:can[k]?1.2:1;c.setLineDash(on?[]:[3,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
       if(on&&s.machine){const f=(now/1600+k/NS)%1;c.fillStyle=OR2;c.beginPath();c.arc(ex+(cx-ex)*f,ey+(cy-ey)*f,2,0,7);c.fill();}c.fillStyle=on?OR:COL.ink;c.fillRect(ex-4,ey-4,8,8);if(!on){c.strokeStyle=can[k]?COL.soft:COL.rule;c.lineWidth=can[k]?1.2:.8;c.strokeRect(ex-4,ey-4,8,8);if(can[k]>1){c.strokeStyle=COL.tx;c.strokeRect(ex-6.5,ey-6.5,13,13);}}} // a room that would count towards the Machine: a bright empty socket (sockets.ts), framed twice if the Machine can't do without it; one that can't count: a dim one

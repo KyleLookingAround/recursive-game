@@ -37,7 +37,7 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 | Walls: cap, inner face (top to foot), outer face | `#4b4751` | `#2f2c33` to `#211f25` | outer `#19181c` |
 | Boards (your office, Drawing) | `#4a3323` | `#3d2a1d` | `#59402c` |
 | Lab floor (training rooms) | `#302d2e` | `#292627` | `#383435` |
-| Slate (grading, evals) | `#2c333b` | `#252b32` | `#353d46` |
+| Slate (grading, exam room) | `#2c333b` | `#252b32` | `#353d46` |
 | Checker (break room) | `#4a3528` | `#33241b` | `#553e2f` |
 | Raised panels (servers) | `#222e3b` | `#1b2530` | `#2b394a` |
 | Carpet (library, lounge) | `#3a2c38` | `#32252f` | `#443441` |
@@ -117,7 +117,7 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 |---|---|
 | Boards, warm brown | your office |
 | Lab floor, warm charcoal, with an inlay | training rooms |
-| Slate, cool grey | grading office (behind glass), evals office |
+| Slate, cool grey | grading office (behind glass), exam room |
 | Raised panels, blue, lit cold aisles | server room |
 | Concrete, with a yellow line | power room |
 | Checker, terracotta or teal | break room, cooling plant |
@@ -139,7 +139,7 @@ One set of numbers, `LIGHT` in `theme.ts`: wall heights, shadow strength, the la
 | Power room | generators on plinths behind a yellow line |
 | Cooling plant | chillers, pipes on the wall, drains |
 | Data archive | stacks, a runner, a sorting cabinet |
-| Evals office | a cabinet per held-out set; the sets it keeps fresh framed in orange, each wired to its desk |
+| Exam room | dark until a room improves itself; then lit, an envelope on its wall for every room, opened once that room has passed |
 | Machine hall | the plinth in its rings, a node per room |
 
 ## Type and spacing
@@ -200,7 +200,7 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 | Station | ground kept: a platform and a small square on the railway, with a straight way north to the training block's east door, where the paths to the first house begin |
 | Beyond the railway | kept free: a town will light up there |
 | Hedge maze, glasshouse | ground kept: over the west path from the training block; west of the cooling plant (`GROUNDS` has to reach further west when it is built) |
-| Their own function | power, cooling, library (data), lounge, evals (over the road) |
+| Their own function | power, cooling, library (data), lounge, exam room (over the road) |
 
 **Rules.**
 

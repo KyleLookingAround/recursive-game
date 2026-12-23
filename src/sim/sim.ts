@@ -6,28 +6,10 @@ import { D, Decimal, isFiniteNum } from './num.ts';
 import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 import { ACTS, markActs } from './acts.ts';
+import { roundLit } from './exam.ts';
 import { benchRoom, cheatShare } from './cards.ts';
 import { ROUND, roundReady, roundsOn } from './rounds.ts';
 
-/** The evals office's kept places, as a player who minds them picks (founder reviews of 21 Dec, 22:50, and 22 Dec, 01:30,
- *  brief T). A room about to graduate (its loop there or a step away) whose set is near EVALS.warn gets a place at once, the
- *  newest first; otherwise, every PICK.every seconds at most, the most leaked set past PICK.leak gets one. Each takes the place
- *  (`grads` false: a player who never graduates rooms, who only minds honesty) of the room that needs it least: never one still about to graduate; one that has graduated first, then the freshest. */
-export const PICK = { every: 600, leak: 0.5, near: 0.4 };
-const picked = new WeakMap<State, number>();
-export function pickFour(s: State, grads = true) {
-  if (!s.rooms.evals || !s.keep) return;
-  for (let n = 0; n < s.keep.length; n++) {
-    const G = L.derive(s), g = L.graduation(s, G), late = grads && !!s.machine;
-    const soon = (k: number) => late && !g[k].done && !g[k].queued && s.st[k].auto >= 3 && G.loops[k] >= L.gradDepth(k, s) - 1;
-    let k = L.newestFirst(s).find(k => s.st[k].built && soon(k) && s.leak[k] >= PICK.near && !L.kept(s, k) && !L.ordered(s, k)) ?? -1; const urgent = k >= 0;
-    if (!urgent && s.t - (picked.get(s) ?? -Infinity) >= PICK.every - 1) { let w = PICK.leak;
-      for (const x of s.st) if (x.built && !L.kept(s, x.k) && !L.ordered(s, x.k) && s.leak[x.k] > w) { w = s.leak[x.k]; k = x.k; } }
-    const out = s.keep.filter(q => !soon(q)).sort((a, b) => +!g[a].done - +!g[b].done || s.leak[a] - s.leak[b])[0];
-    if (k < 0 || out == null || !L.swapKept(s, k, out)) return;
-    if (!urgent) picked.set(s, s.t);
-  }
-}
 // which wage each hire pays (for the wage check before hiring)
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', curators: 'curator' };
 /** Whether the shopper buys a full room more desks: until the room is automated, and in the first room FIRST_DESKS times
@@ -36,10 +18,8 @@ const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', c
  *  more, and every ending came later for no reason of the rules'. */
 export const FIRST_DESKS = 2;
 export const wantsDesks = (x: L.Station) => x.auto < 1 || (x.k === 0 && x.lvl < FIRST_DESKS);
-/** One shopping visit. `never`: what this player never does: 'picks' (never changes the evals office's kept sets) 'room:evals'
- *  (never builds it) or 'graduate' (so the kept sets are not picked for it). */
-export function shop(s: State, never?: string[]) {
-  if (!never?.includes('picks')) pickFour(s, !never?.includes('graduate'));
+/** One shopping visit. */
+export function shop(s: State) {
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
     const consider = (v: Num, fn: () => unknown) => { const d = D(v); if ((!bv || d.lt(bv)) && isFiniteNum(d)) { bv = d; best = fn; } };
@@ -47,7 +27,7 @@ export function shop(s: State, never?: string[]) {
     if (!s.machine && s.rooms.hall && L.machineRooms(s)) { // save up for the Machine, but keep automating the rooms while the next step is small change beside it
       const x = s.st.filter(x => L.autoOpen(s, x) && L.autoCost(x) < L.MACHINE_COST * L.SMALL_STEP).sort((a, b) => L.autoCost(a) - L.autoCost(b))[0];
       if (x && L.doAuto(s, x.k)) continue; break; }
-    for (const id in L.ROOMS) if (L.roomAvail(s, id) && !never?.includes('room:' + id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
+    for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
@@ -77,43 +57,29 @@ export function benchRound(s: State, acc: number | 'pass') {
   for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s), on ? items.map(x => x.k) : []); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right }); }
   L.gradeRound(s, items); return items;
 }
-/** Graduation, on a shopping visit before the shopper spends: every room that can graduate and is affordable leaves its
- *  room, the newest first (as the next goal names them), but never while the Machine is ready or being saved for, and never out of the price of the
- *  cheapest open training-room plot (builds and the Machine come first; founder brief 2 of 21 Dec, 12:11). */
-export function graduateShop(s: State) {
-  for (const k of L.newestFirst(s)) {
-    const G = L.derive(s);
-    if (!s.machine && (G.machineReady || (s.rooms.hall && L.machineRooms(s)))) return;
-    const nb = G.nextBuild, keep = nb > 0 ? L.BUILD(nb) : 0;
-    if (L.canGraduate(s, k) && s.c.gte(D(L.gradCost(s)).add(keep))) L.graduate(s, k);
-  }
-}
-// grad: graduates rooms on a shopping visit (graduateShop). Casual and active do; so does the cheater (any boost it can
-// take) and the careless player (taps whatever is offered). Idle stays the baseline that never does: it only buys what
-// the shop list offers and never opens a room's sheet, where graduation is offered
-interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; grad?: boolean; }
-export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7, grad: true }, active: { every: 30, bench: 1e9, acc: 0.8, grad: true }, cheater: { every: 300, bench: 60, acc: 'pass', grad: true }, // passes every card it is shown, cheats and all, for a minute each visit. Must end fooled
-  careless: { every: 60, bench: 0, acc: 0.5, always: true, grad: true } }; // taps the bench without looking: right half the time. Must not end honest
+interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; }
+export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7 }, active: { every: 30, bench: 1e9, acc: 0.8 }, cheater: { every: 300, bench: 60, acc: 'pass' }, // passes every card it is shown, cheats and all, for a minute each visit. Must end fooled
+  careless: { every: 60, bench: 0, acc: 0.5, always: true } }; // taps the bench without looking: right half the time. Must not end honest
 // opts: { seed (default 1), trace (print every N seconds) }
 // reveals: [game seconds, what] for each new thing shown (a beat, a training room, the Machine, an era)
 // keepGoing: play on past the ending (the "Keep going" button) instead of stopping there
-// never: what the player never does (shop())
 // stop: end the run at the first game second this holds (tests: the cards seen when the Machine stands)
-// grads: [game seconds, room index] for each graduation
+// grads: [game seconds, room index] for each exam passed
 // acts: the game second each act in ACTS (src/sim/acts.ts) first ends, null until it does
 // watch: called after each game second, before its events are cleared (tests read the state there)
 // cards: called after each bench round with the cards graded (tests count what a player met)
+// hand: 'stops' never grades again once Mazes does; 'obeys' then opens a round only while the button is lit (roundLit())
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; never?: string[]; stop?: (s: State) => boolean }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean; hand?: 'stops' | 'obeys' }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
-    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
+    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0 && !(opts.hand && s.job?.n && (opts.hand === 'stops' || !roundLit(s)))) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
     if (bl > 0) bl--;
-    if (t % P.every === 0 || t < 240) { if (P.grad) graduateShop(s); shop(s, P.grad ? opts.never : [...(opts.never || []), 'graduate']); bl = P.bench; }
+    if (t % P.every === 0 || t < 240) { shop(s); bl = P.bench; }
     L.advance(s, 1000); // ten 0.1 s ticks
     if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg + (s.rv['short:' + e.msg] ? ' (short)' : s.rv['own:' + e.msg] ? ' (own)' : '') : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
-      : e.type === 'room' ? e.msg + ' built' : e.type === 'refresh' ? 'refresh ' + e.msg : e.type === 'pick' ? 'pick ' + e.msg : null; if (what) opts.reveals.push([s.t, what]); }
+      : e.type === 'room' ? e.msg + ' built' : null; if (what) opts.reveals.push([s.t, what]); }
     if (opts.grads) for (const e of s.events) if (e.type === 'graduate') opts.grads.push([s.t, e.msg]);
     if (opts.acts) markActs(s, opts.acts);
     while (marks.length && s.flops >= marks[0][1]) opts.marks!.push([s.t, marks.shift()![0]]);
@@ -140,8 +106,7 @@ export const KEEP_GOING = { minutes: 600 };
 export const REVEAL_RULES = { earlyMin: 40, minGap: 120, maxGapMin: 45, grindFrom: 150, grindGapMin: 15, visits: 2, sprintGapMin: 15 };
 /** The reveal-gap check: early on (first earlyMin minutes) no two reveals within minGap seconds; and no stretch
  *  longer than maxGapMin minutes without one, from the start until `until` (game seconds). Returns the problems. */
-export function revealProblems(all: [number, string][], until: number, every = 0): string[] {
-  const list = all.filter(r => !r[1].startsWith('refresh ')); // a held-out set refreshed is a chore, not news (founder review of 21 Dec, 22:50)
+export function revealProblems(list: [number, string][], until: number, every = 0): string[] {
   // spacing applies between beats (things the game puts on screen), except a beat a shortage opened ("data (short)") or the player's own step did ("build1 (own)";
   // founder brief O); rooms the player builds, a room starting its
   // loop, the Machine and eras count as something new for the long-gap rule only
@@ -163,12 +128,11 @@ export function revealProblems(all: [number, string][], until: number, every = 0
   return bad;
 }
 /** The sprint (founder review of 21 Dec, 21:10, brief R): from the Machine to the ending never more than sprintGapMin
- *  minutes without something new: an era, a graduation, a room built or looping, a beat. A held-out set refreshed is a chore
- *  by then, and a change to the kept sets the player's own doing: neither is news, so neither counts. */
+ *  minutes without something new: an era, an exam passed, a room built or looping, a beat. */
 export function sprintProblems(list: [number, string][], machineAt: number | null, endedAt: number | null): string[] {
   if (machineAt == null || endedAt == null) return ['the run never reached the ' + (machineAt == null ? 'Machine' : 'ending')];
   const bad: string[] = []; let last = machineAt, lastWhat = 'the Machine';
-  for (const [t, what] of [...list.filter(([t, w]) => t > machineAt && t <= endedAt && !/^(refresh|pick) /.test(w)), [endedAt, 'the ending'] as [number, string]]) {
+  for (const [t, what] of [...list.filter(([t]) => t > machineAt && t <= endedAt), [endedAt, 'the ending'] as [number, string]]) {
     if (t - last > REVEAL_RULES.sprintGapMin * 60) bad.push(`${((t - last) / 60).toFixed(0)} min with nothing new after ${lastWhat} (${(last / 60).toFixed(0)} min), before ${what}`);
     last = t; lastWhat = what; }
   return bad;

@@ -30,10 +30,10 @@ OUT = os.path.join(HERE, 'tests', 'out')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on past the ending ("Keep going")
 SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing.ts'
-# the sprint shows one graduation at a time (founder brief 5 of 21 Dec, 12:11): these profiles never graduate two rooms
+# the exams come one at a time (founder brief 5 of 21 Dec, 12:11): in these profiles two rooms never pass
 # within GRAD_GAP game seconds of each other, on any seed. The founder's review of 21 Dec, 20:00 (call 1) set the gap to a
 # show's length plus a breath, GRAD.gap = 90 s; 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
-# Every room graduates before Omega (same call): GRAD_ALL profiles graduate at least GRAD_ALL[p] of the eleven rooms first.
+# Every room passes its exam before Omega (same call): in GRAD_ALL profiles at least GRAD_ALL[p] of the eleven rooms do.
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
 GRAD_ALL = {'casual': 11, 'active': 11}
 # and the last show has GRAD_LAST seconds clear before Omega, so none is lost under the ending (founder review of 22 Dec, 01:30)
@@ -41,15 +41,12 @@ GRAD_LAST = 300
 # the Machine and era 1 never share a visit: at least this many minutes apart, every profile (same review; ERA_HOLD in logic.ts)
 ERA_FIRST = 10
 # and something new keeps coming (founder review of 21 Dec, 21:10, brief R): these profiles never go SPRINT minutes (REVEAL_RULES.
-# sprintGapMin in src/sim/sim.ts) from the Machine to the ending with nothing new, and their first graduation comes within
+# sprintGapMin in src/sim/sim.ts) from the Machine to the ending with nothing new, and the first exam after the Machine is passed within
 # FIRST_GRAD minutes of the Machine
-SPRINT, FIRST_GRAD = ('casual', 'active'), 15  # the first graduation is held for casual, as the brief asks
+SPRINT, FIRST_GRAD = ('casual', 'active'), 15  # held for casual, as the brief asks
 # once the last loop the Machine needs is in (Act IV's end), how long each of these waits for it, in minutes: about ten for
 # active, at most one shopping visit for casual (founder review of 21 Dec, 22:50)
 MACHINE_WAIT = {'active': (8, 12), 'casual': (0, 10)}
-# evals as a decision (founder play review of 21 Dec, 18:11, brief F'): these profiles refresh at least REFRESH_SETS
-# different held-out sets before the Machine, on every seed (not always the same one)
-REFRESH_PROFILES, REFRESH_SETS = ('casual', 'active'), 3
 # the stretch from the Machine to era 1 keeps its length when an act goes in before the Machine (founder review 2026-12-21-1720,
 # H1): for these profiles era 1 comes this many minutes after it on every seed (the founder's range, review of 21 Dec, 22:50)
 ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 40)
@@ -58,7 +55,7 @@ ERA_GAPS, ERA_GAP = ('casual', 'active', 'careless'), (28, 40)
 REVEAL_PROFILES = ('casual', 'active')
 PAIR, PAIR_APART = (8, 7), {'casual': 600, 'active': 600}
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
-GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '08-speedrun', '11-blind-at-90', '12-casual-never-refreshes', '13-idle-never-refreshes', '14-active-never-refreshes']
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '08-speedrun', '11-blind-at-90']
 
 
 def sim_jobs(profiles, seeds):
@@ -79,8 +76,8 @@ def sim_jobs(profiles, seeds):
         spec = json.load(open(os.path.join(HERE, path)))
         for seed in spec.get('seeds') or [spec.get('seed', 1)]:
             jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
-    for seed in (1, 2, 3):  # which sets the evals office keeps fresh is a choice worth making (brief T): two casual runs a seed
-        jobs[('guard', 'keeps', seed)] = ['node', 'tools/balance/keeps.ts', '--seed', str(seed)]
+    for seed in (1, 2, 3):  # Mazes' job is a gift (docs/ideas/FIRST-JOB.md): one who stops grading then ends honest, one who obeys the round button misses no exam
+        jobs[('guard', 'hands', seed)] = ['node', 'tools/balance/hands.ts', 'casual', '--strict', '--seed', str(seed)]
     # every buy earns its place (founder brief 4): going without desks or the break room must put the ending 1% or more later
     jobs[('ban',)] = ['node', 'tools/balance/ban.ts', '--strict', 'desks', 'room:break']
     for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite
@@ -176,12 +173,11 @@ def balance(workers=None, share=None):
                 ok &= not bad_acts
                 out.append(f"{'':15}acts: " + ', '.join(f'{n} {g} (was {w})' for n, g, w in zip(act_names, got_acts, want_acts))
                            + ('  ok' if not bad_acts else '  FAIL ' + ', '.join(bad_acts)))
-            # every graduation, in minutes (founder brief 2 of 21 Dec, 12:11: the sims graduate rooms, and the report shows when)
-            out.append('               graduations: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
-            out.append(f"               kept sets: {len(r['picks'])} changes, {len(r['refreshes'])} sets written")
+            # every exam passed, in minutes (founder brief 2 of 21 Dec, 12:11: the report shows when)
+            out.append('               exams passed: ' + (', '.join(f"{g['room']} {g['at'] / 60:.1f}" for g in r['grads']) or 'none'))
             # the minute the compute counter passes each mark (brief H0b: Act IV tunes the Registry's line from these)
             out.append('               compute marks: ' + (', '.join(f"{c['mark']} {c['at'] / 60:.1f}" for c in r.get('marks', [])) or 'none'))
-    # one show at a time (founder brief 5 of 21 Dec, 12:11): casual and active never graduate two rooms within GRAD_GAP s
+    # one show at a time (founder brief 5 of 21 Dec, 12:11): in casual and active two rooms never pass within GRAD_GAP s
     spaced = []
     for seed in seeds:
         for prof in GRAD_SPACED:
@@ -204,7 +200,7 @@ def balance(workers=None, share=None):
                 short.append(f'{prof} {seed}: {n} of {need}')
             if r['grads'] and end is not None and end - r['grads'][-1]['at'] < GRAD_LAST:
                 short.append(f"{prof} {seed}: {r['grads'][-1]['room']} {(end - r['grads'][-1]['at']) / 60:.1f} min before Omega")
-    out.append('all eleven rooms graduated, the last at least 5 min before Omega (casual, active): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
+    out.append('all eleven rooms passed their exam, the last at least 5 min before Omega (casual, active): ' + ('ok' if not short else 'FAIL\n  ' + '\n  '.join(short)))
     ok &= not short
     slow = []
     for seed in seeds:
@@ -216,8 +212,8 @@ def balance(workers=None, share=None):
             slow += [f'{prof} {seed}: {m}' for m in r['sprint']]
             mat, first = r['table']['machineAt'], next((g['at'] for g in r['grads'] if g['at'] >= (r['table']['machineAt'] or 0)), None)
             if prof == 'casual' and (mat is None or first is None or first - mat > FIRST_GRAD * 60):
-                slow.append(f"{prof} {seed}: the first graduation {'never came' if first is None or mat is None else f'came {(first - mat) / 60:.0f} min after the Machine'}")
-    out.append(f'the sprint: something new every {FIRST_GRAD} min to the ending, for casual a first graduation within {FIRST_GRAD} min of the Machine (casual, active): '
+                slow.append(f"{prof} {seed}: the first exam {'never came' if first is None or mat is None else f'came {(first - mat) / 60:.0f} min after the Machine'}")
+    out.append(f'the sprint: something new every {FIRST_GRAD} min to the ending, for casual an exam passed within {FIRST_GRAD} min of the Machine (casual, active): '
                + ('ok' if not slow else 'FAIL\n  ' + '\n  '.join(slow)))
     ok &= not slow
     waits, off = [], []
@@ -234,7 +230,7 @@ def balance(workers=None, share=None):
                 off.append(f'{prof} {seed}: {waits[-1]} (want {lo} to {hi})')
     out.append('minutes from the last loop the Machine needs to the Machine: ' + ', '.join(waits) + (': ok' if not off else ': FAIL ' + '; '.join(off)))
     ok &= not off
-    out.append(f'graduations at least {GRAD_GAP} s apart (casual, active): ' + ('ok' if not spaced else
+    out.append(f'exams at least {GRAD_GAP} s apart (casual, active): ' + ('ok' if not spaced else
                f'FAIL, {len(spaced)} too close\n  ' + '\n  '.join(spaced)))
     ok &= not spaced
     # era 1 after the Machine: every profile's minutes are printed, ERA_GAPS' are held to ERA_GAP
@@ -256,20 +252,6 @@ def balance(workers=None, share=None):
     out.append(f"era 1 comes, in minutes after the Machine: {', '.join(gaps)}; {ERA_GAP[0]} to {ERA_GAP[1]} for {', '.join(ERA_GAPS)}, at least {ERA_FIRST} for all: "
                + ('ok' if not wide else 'FAIL, ' + ', '.join(wide)))
     ok &= not wide
-    few = []
-    for seed in seeds:
-        for prof in REFRESH_PROFILES:
-            p = res[('pacing', seed, prof)]
-            if p.returncode:
-                continue  # already reported above
-            r = json.loads(p.stdout)
-            mat = r['table']['machineAt']
-            sets = {f['k'] for f in r['refreshes'] if mat is not None and f['at'] < mat}
-            if len(sets) < REFRESH_SETS:
-                few.append(f'{prof} {seed}: {len(sets)} ({", ".join(str(k) for k in sorted(sets)) or "none"})')
-    out.append(f'held-out sets refreshed before the Machine, at least {REFRESH_SETS} different (casual, active): '
-               + ('ok' if not few else 'FAIL\n  ' + '\n  '.join(few)))
-    ok &= not few
     for seed in (1, 2, 3):
         for prof in REVEAL_PROFILES:
             rv = res[('reveals', seed, prof)]
@@ -481,16 +463,6 @@ async def stats_rows(browser, url, save):
             errors.append(f'"{label}" {rows[label][0]} is {"not " if bad else ""}in the bad colour')
     if 'Researchers' in rows and not rows['Researchers'][0].startswith('tired'):
         errors.append('tired researchers read "' + rows['Researchers'][0] + '"')
-    # a run the leaked held-out sets keep from the honest ending says so (founder review of 21 Dec, 16:15, follow-up 3)
-    leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=9000;s.honLeak=600;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
-      closeSheet();document.getElementById('brand').click();document.getElementById('statsBtn').click();const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=td[1]?[td[1].textContent,td[1].style.color]:null;}
-      return {row:o['Leaked tests, off honesty, whole run'],now:o['Leaked tests, off honesty now'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
-    if not leak['row'] or leak['row'][0] != '6.0 points' or not leak['row'][1]:
-        errors.append(f'no leak row in the bad colour when the leak keeps the run from honest ({leak["row"]})')
-    if not leak['now'] or not leak['now'][0].endswith(' points'):
-        errors.append(f'Stats does not say what leaked tests take off honesty now ({leak["now"]})')
-    if 'Leaked tests' not in leak['line']:
-        errors.append('Stats does not say the leaked tests are what keep the run from honest')
     await ctx.close()
     status = 'ok' if not errors else 'FAIL ' + '; '.join(dict.fromkeys(errors))
     print(f'stats      the record beside its limits, tiredness  {status}')

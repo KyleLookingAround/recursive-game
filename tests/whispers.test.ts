@@ -17,7 +17,7 @@ import { quietRun } from '../tools/balance/quiet.ts';
 const GAP = 45; // game minutes: at most one line in any stretch this long
 type Seen = { k: string; t: number }[];
 /** A lab far enough on for every line of any release that the rules can trigger. */
-const late = () => { const s = L.newState(0, 1); s.t = 5000 * 60; s.graded = 1e6; s.era = 5; s.machine = 1; s.rooms.hall = 1; s.leak.fill(1);
+const late = () => { const s = L.newState(0, 1); s.t = 5000 * 60; s.graded = 1e6; s.era = 5; s.machine = 1; s.rooms.hall = 1;
   s.st.forEach(x => { x.built = true; x.auto = 3; }); return s; };
 /** The same lab with every line of this release due: no room improves itself yet, and no Machine. */
 const ripe = () => { const s = late(); s.era = 0; s.machine = 0; s.st.forEach(x => { x.auto = 2; }); return s; };
@@ -29,7 +29,7 @@ test('lines from later releases stay off', () => {
   const later = whispersFile.whispers.filter(w => !liveAt(w, 'R1')).map(w => w.id);
   assert.ok(later.length > 10);
   assert.deepStrictEqual(WHISPERS.filter(w => later.includes(w.id)), []);
-  assert.deepStrictEqual(QUIET.map(w => w.id), ['w.hand100', 'w.agents', 'w.leak'], 'the first release\'s log lines, no picture, Stats, bench or credits ones');
+  assert.deepStrictEqual(QUIET.map(w => w.id), ['w.hand100', 'w.agents'], 'the first release\'s log lines, no picture, Stats, bench or credits ones');
   assert.deepStrictEqual(fileAll(ripe()).map(n => n.k), QUIET.map(w => w.id), 'a lab with all of them due files these and no more');
   const r3 = inLog(whispersFile.whispers.filter(w => liveAt(w, 'R3')));
   assert.ok(fileAll(late(), r3).some(n => later.includes(n.k)), 'a lab at the very end would file later lines if they shipped (the check above means something)');
@@ -53,17 +53,17 @@ test('the gap holds when several are due at once, over a new universe, and each 
 test('a line whose moment has passed stays silent: the hand-grading one once a room improves itself, the others once the Machine stands', () => {
   for (const w of QUIET) assert.ok(w.until && 'on' in w.until && IMPLEMENTED.has(w.until.on), w.id + ': the log needs to know when its moment has passed');
   const due = (s: L.State) => fileAll(s).map(n => n.k), loops = ripe(); loops.st[0]!.auto = 3;
-  assert.deepStrictEqual(due(loops), ['w.agents', 'w.leak']);
+  assert.deepStrictEqual(due(loops), ['w.agents']);
   const built = ripe(); built.machine = 1;
   assert.deepStrictEqual(due(built), ['w.hand100'], 'the Machine alone; in play a room improves itself long before it');
   assert.deepStrictEqual(due(late()), []);
 });
-test('a late save with an empty log is given none of them: 270 minutes, and past the ending', () => {
-  const s = run('casual', 12, { seed: 1, stop: s => s.t >= 270 * 60 });
-  assert.ok(s.t >= 270 * 60 && s.machine && !s.ended && s.graded >= 100, 'the save this is about: the Machine running, a hundred runs graded');
+test('a late save with an empty log is given none of them: 245 minutes, and past the ending', () => {
+  const s = run('casual', 12, { seed: 1, stop: s => s.t >= 245 * 60 });
+  assert.ok(s.t >= 245 * 60 && s.machine && !s.ended && s.graded >= 100, 'the save this is about: the Machine running, a hundred runs graded');
   assert.ok(QUIET.some(w => triggered(w.when, s, L.derive(s))), 'their triggers still hold: only the moment has passed');
   assert.deepStrictEqual(fileAll(s), []);
-  const o = JSON.parse(readFileSync(fileURLToPath(new URL('./saves/v18-265m-ended.json', import.meta.url)), 'utf8')) as { s: L.State };
+  const o = JSON.parse(readFileSync(fileURLToPath(new URL('./saves/v19-265m-ended.json', import.meta.url)), 'utf8')) as { s: L.State };
   assert.deepStrictEqual(fileAll(L.upgrade(Object.assign(L.newState(o.s.gen), o.s))), []);
 });
 test('asking changes nothing in the lab, its random draws included', () => {

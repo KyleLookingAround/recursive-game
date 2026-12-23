@@ -9,6 +9,7 @@
 // pressure (cheatShare()): messy data and weak or missing checks mean more, sorting the data and judging better fewer.
 import { roomAct } from '../data/rooms.ts';
 import { ROUND } from './rounds.ts';
+import { examNext, mayPass, passed } from './exam.ts';
 import type { Derived, State } from './logic.ts';
 
 /** The share of cards that cheat while a player learns: the first minutes (CHEATS.learn) and, at least, a late room's first cards. */
@@ -63,11 +64,11 @@ export const evenPay = (share: number, pay: { catch: number; pass: number }) => 
 /** The first act whose rooms draw cheats by cards seen. */
 export const SEEN_ACT = 3;
 /** tier: the cards seen at which tiers 1 and 2 start; within: every tier's cheats have come up by this many cards (the
- *  founder's "about 15"); deal: see metAlready(); fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
+ *  founder's "about 15"); deal: see metAlready(); least: how much likelier again the late room is that has shown the fewest cards: the last one built has the least time before the Machine; fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
  *  shown fewer than `fresh` cards (an even draw is 1); loop: and again for its first `loop` cards once it improves itself,
  *  so its loop's own cheat comes up before the Machine too; own: the first cards of a looping Games room are all its own
  *  kind of run (self-play), honest or not (games.ts), until its own cheat has been met. */
-export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12 };
+export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12, least: 4 };
 /** Whether a cheat of room k is one to deal again: the player has met it, and the room is still in its first cards (or its
  *  first ones since it improves itself). The bench deals up to CARDS.deal times for one not met yet: it shows a tenth of
  *  the cards it did before it brought rounds (rounds.ts), so each new cheat has to come by plan, not by luck. */
@@ -89,10 +90,14 @@ export const seenLooping = (s: State, k: number) => s.seenLoop?.[k] || 0;
 export const benchWeight = (s: State, k: number) => bySeen(k) && (seenIn(s, k) < CARDS.fresh || ((s.st[k]?.auto ?? 0) >= 3 && seenLooping(s, k) < CARDS.loop)) ? CARDS.weight : 1;
 /** The room a bench card comes from, out of rooms ks, for one random number r in [0, 1). With every weight 1 it is
  *  ks[floor(r * ks.length)], the even draw the bench always made. `had`: the rooms of the round's cards so far. A round's
- *  last card never comes from the one room all the others came from while another room has work waiting. */
+ *  last card never comes from the one room all the others came from while another room has work waiting. The room nearest its
+ *  exam comes first (examNext(), exam.ts), for two of a round's cards at most, and always for a room that lacks only cards; one that can't sit it yet lets a late room's first cards by. A room that has passed draws evenly. */
 export function benchRoom(s: State, ks: number[], r: number, had: number[] = []): number {
   if (had.length === ROUND.cards - 1 && had.every(k => k === had[0]) && ks.some(k => k !== had[0])) ks = ks.filter(k => k !== had[0]);
-  const w = ks.map(k => benchWeight(s, k)), x = r * w.reduce((a, b) => a + b, 0); let acc = 0;
+  const fresh = ks.filter(k => benchWeight(s, k) > 1).sort((a, b) => seenIn(s, a) - seenIn(s, b))[0]; // of the late rooms still showing their first cards, the one that has shown fewest
+  const at = examNext(s), can = at >= 0 && mayPass(s, at), mine = ks.includes(at) && had.filter(q => q === at).length < ROUND.cards - 1;
+  if (can && mine) return at; // the round is promised to it (the button names the room), so its cards come, not only likely ones
+  const next = mine && !ks.some(k => benchWeight(s, k) > 1) ? at : -1, w = ks.map(k => k === next ? CARDS.weight : passed(s, k) ? 1 : benchWeight(s, k) * (k === fresh ? CARDS.least : 1)), x = r * w.reduce((a, b) => a + b, 0); let acc = 0;
   for (let i = 0; i < ks.length; i++) { acc += w[i]!; if (x < acc) return ks[i]!; }
   return ks[ks.length - 1]!;
 }

@@ -1,6 +1,6 @@
 // A simple lab manager: does the routine buying by one plain rule, "fix the shortest gauge first" (the memo test,
 // docs/ideas/MEMO-TEST.md; founder review of 22 Dec, 06:00, part c). The player keeps the plots, the automation, the
-// Machine and its era buildings, the graduations and the kept sets, and buys those by the sim shopper's own order.
+// Machine and its era buildings, and buys those by the sim shopper's own order.
 //
 // The rule. Each gauge is supply over need, the need counting one more agent or rack. Of the gauges under 1 take the
 // lowest and buy the cheapest thing that raises it; if that costs more than `spend` of the money, try the next
