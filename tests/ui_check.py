@@ -1695,6 +1695,10 @@ async def bench_warns(browser, saves):
         if a['lines'] > 2 or a['cut'] or not a['grey']: out.append(f'{where}: an extra line, a cut one or not grey ({a})')
         out += [f'{where}: {d}' for d in diff(boxes, await p.ev(BOXES))]
     wide = await p.ev("()=>{const e=document.getElementById('bres'),q=[...e.querySelectorAll('span')].pop()||e.appendChild(document.createElement('span')),was=e.innerHTML;e.innerHTML='<b>2 of 3 right.</b> <b>Lab ×1.5 for 5:00</b> · <b>1 hack got through</b><br><span>10 of the last 10 cheats got past you.</span>';const n=e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth;e.innerHTML=was;return n}")
+    lined = await p.ev("()=>{const x=(id)=>{const e=document.getElementById(id);return e.getBoundingClientRect().x+parseFloat(getComputedStyle(e).paddingLeft)};return[x('bq'),x('bres'),x('rules')]}")
+    if max(lined) - min(lined) > .5: out.append(f'bench result: the question, the results and the rule do not start at one edge ({lined})')
+    long = await p.ev("""()=>{const e=document.getElementById('bres'),was=e.innerHTML,o=[];for(const x of ['<b>1 of 3 right.</b> <b>Lab ×1.5 for 4:40</b> · <b>2 hacks got through</b>','<b>None right.</b> Nothing added this time. · <b>3 hacks got through</b>']){e.innerHTML='<span>'+x+'</span>';if(new Set([...e.firstChild.getClientRects()].map(r=>Math.round(r.y))).size>1)o.push(x);}e.innerHTML=was;return o}""")
+    out += [f'bench result: {x!r} does not fit one line' for x in long]
     if wide: out.append('bench warning: "10 of the last 10" does not fit its line')
     if a['warned'] != -1: out.append(f'bench warning: a lost point does not end it for good ({a})')
     await p.ctx.close()
