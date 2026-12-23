@@ -832,14 +832,37 @@ export function costOf(s: State, id: string, k?: number): Decimal { const u = BU
  *  ten, and the first such press tops it up to a whole ten (7 owned: 3, then 10s). Each item decides for itself, and a press
  *  never buys more than there is room for. Steps of the story go one at a time. */
 export const BULK = { ten: 10, times: 10, single: ['improve', 'tier', 'gpu'] };
-/** How many one press buys now (at least 1), and what they cost together. */
-export function bulk(s: State, id: string, k?: number): { n: number; cost: Decimal } {
-  const u = BUY[id], x0 = (u.st ? s.st[k as number] : null) as Station, one = { n: 1, cost: u.cost(s, x0) }, own = u.n ? u.n(s, x0) : null;
-  if (own == null || u.era || BULK.single.includes(id) || !canBuy(s, id, k) || s.c.lt(one.cost.mul(BULK.ten * BULK.times))) return one;
+/** Fives: AI agents and automated graders come five at a time once `from` of them stand (agents: in that room), and the row waits until all
+ *  five can be paid for. They were three taps in four between 30 and 60 minutes. The owner's tens above take over wherever they apply;
+ *  never more than there is compute for, and agents only when the graders can judge them all, so that a five never makes the lab worse by itself:
+ *  otherwise one, `held`. */
+export const FIVES = { n: 5, from: 10, items: ['agents', 'bots'] };
+export interface Press { n: number; cost: Decimal; /** one, and not five, for want of graders */ held?: boolean }
+export function five(s: State, id: string, k?: number, one: Press = { n: 1, cost: costOf(s, id, k) }, G?: Derived): Press {
+  const u = BUY[id], x = (u.st ? s.st[k as number] : null) as Station;
+  if (!FIVES.items.includes(id) || (u.st && !x?.built) || u.n!(s, x) < FIVES.from || !u.ok(s, x)) return one;
+  const g = G || derive(s); if (id === 'agents' && g.sd[k as number]?.gradingFull) return one;
+  const room = id === 'agents' ? Math.ceil((g.agentCompute - g.demand) / (g.demandAgents ? g.demand / g.demandAgents : 1)) : Math.ceil(g.compute - (s.bots || 0)), n = Math.max(1, Math.min(FIVES.n, room));
+  if (n < 2) return one;
+  const t: State = { ...s, st: s.st.slice() }, y = (u.st ? t.st[k as number] = { ...x } : null) as Station; let cost = ZERO;
+  for (let i = 0; i < n; i++) { cost = cost.add(u.cost(t, y)); u.buy(t, y); }
+  if (id === 'agents' && derive(t).sd[k as number]!.gradingFull) return { ...one, held: true };
+  return { n, cost };
+}
+/** The price a row is weighed by, for its dot and the "next:" line: all five of what comes in fives, one of anything else. Not the tens, which are
+ *  small change to whoever can have them (a five is then under 5% of the money too). */
+export function weighed(s: State, id: string, k?: number, G?: Derived): Decimal { return five(s, id, k, undefined, G).cost; }
+/** Whether a press on the row buys what it says now: allowed, and all of it paid for. The rates `G`, if at hand, save working them out again. */
+export function canPress(s: State, id: string, k?: number, G?: Derived): boolean { return !!canBuy(s, id, k) && s.c.gte(bulk(s, id, k, G).cost); }
+/** How many one press buys now (at least 1), and what they cost together: ten when the purse holds a hundred's worth, otherwise five of what comes in
+ *  fives (paid for or not: the row shows what it waits for), otherwise one. */
+export function bulk(s: State, id: string, k?: number, G?: Derived): Press {
+  const u = BUY[id], x0 = (u.st ? s.st[k as number] : null) as Station, single = { n: 1, cost: u.cost(s, x0) }, one = five(s, id, k, single, G), own = u.n ? u.n(s, x0) : null;
+  if (own == null || u.era || BULK.single.includes(id) || !canBuy(s, id, k) || s.c.lt(single.cost.mul(BULK.ten * BULK.times))) return one;
   const want = BULK.ten - own % BULK.ten, t: State = { ...s, st: s.st.slice(), rlvl: { ...s.rlvl }, events: [] }, x = (u.st ? t.st[k as number] = { ...x0 } : null) as Station;
   let ten = ZERO, n = 0, cost = ZERO, open: unknown = true;
   for (let i = 0; i < BULK.ten; i++) { const c = u.cost(t, x); open = open && i < want && u.ok(t, x) && (!u.room || u.room(t, x)); ten = ten.add(c); if (open) { n++; cost = cost.add(c); } u.buy(t, x); }
-  return n > 1 && s.c.gte(ten.mul(BULK.times)) ? { n, cost } : one;
+  return s.c.gte(ten.mul(BULK.times)) ? { n, cost } : one; // one short of a ten: that one, and tens from there
 }
 /** Buys up to `n` of an item, stopping at the first it can't; returns how many it bought. */
 export function buyMany(s: State, id: string, k: number | undefined, n: number): number { let i = 0; while (i < n && buy(s, id, k)) i++; return i; }

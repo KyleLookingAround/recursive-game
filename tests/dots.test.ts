@@ -32,8 +32,8 @@ const { DOT_EVERY, DOT_HOLD, dotOf, stepDots } = await import('../src/ui/dots.ts
 const copy = (s: State): State => L.upgrade(JSON.parse(JSON.stringify(s)));
 /** Presses a button of room id's sheet on a copy of the lab: whether it bought anything (late on, a price can be too small to change the money's last digit). */
 function buys(s0: State, id: string, b: string): boolean {
-  const s = copy(s0), k = siteK(id), [u, at] = b.slice(2).split('@');
-  return b === 'aBtn' ? L.doAuto(s, k) : b === 'mBtn' ? L.buildMachine(s) : L.buy(s, u!, at == null ? undefined : +at);
+  const s = copy(s0), k = siteK(id), [u, at] = b.slice(2).split('@'), i = at == null ? undefined : +at;
+  return b === 'aBtn' ? L.doAuto(s, k) : b === 'mBtn' ? L.buildMachine(s) : (n => L.buyMany(s, u!, i, n) === n)(L.bulk(s, u!, i).n); // all the row says, or it is no press: fives wait for all five
 }
 /** The buy buttons in the open sheet: every one it shows, and the ones it enables. */
 function sheetButtons() { const h: string = els.get('sheet').innerHTML, all = [...h.matchAll(/<button[^>]* id="(u_[^"]+|aBtn|mBtn)"/g)].map(m => m[1]!);
@@ -47,7 +47,7 @@ function agree(s: State, what: string): number {
     assert.strictEqual(sells(s, id, at), list.every(o => o.idle) ? '' : list.some(o => o.matters) ? 'matters' : 'some', where);
     for (const o of list) { const [u, k] = o.button.slice(2).split('@');
       const at_k = k == null ? undefined : +k, none = o.button.startsWith('u_') && idle(at.G, u!, at_k); assert.strictEqual(!!o.idle, none, where + ': does ' + o.button + ' add nothing');
-      assert.strictEqual(o.matters, !none && (!o.button.startsWith('u_') || eased.includes(u) || (helps(s, at.G, u!, at_k) && (first(s, u!, at_k) || L.costOf(s, u!, at_k).gte(s.c.mul(mattersAt(s)))))), where + ': does ' + o.button + ' matter'); }
+      assert.strictEqual(o.matters, !none && (!o.button.startsWith('u_') || eased.includes(u) || (helps(s, at.G, u!, at_k) && (first(s, u!, at_k) || L.weighed(s, u!, at_k).gte(s.c.mul(mattersAt(s)))))), where + ': does ' + o.button + ' matter'); }
     P.openRoom(id); const { all, on } = sheetButtons();
     assert.deepStrictEqual(got, all.filter(b => buys(s, id, b)).sort(), where + ': what a press buys');
     for (const b of got) assert.ok(on.includes(b), where + ': ' + b + ' is offered and the sheet does not enable it');
@@ -58,7 +58,7 @@ function agree(s: State, what: string): number {
 }
 /** Every price in the lab now, whatever is held back. */
 function prices(s: State): any[] { const out: any[] = [D(L.MACHINE_COST)];
-  for (const u in L.BUY) for (const k of L.BUY[u]!.st ? L.built(s).map(x => x.k) : [undefined]) out.push(L.costOf(s, u, k));
+  for (const u in L.BUY) for (const k of L.BUY[u]!.st ? L.built(s).map(x => x.k) : [undefined]) out.push(L.costOf(s, u, k), ...(L.FIVES.items.includes(u) ? [L.weighed(s, u, k)] : []));
   for (const x of L.built(s)) if (x.auto < 3) out.push(D(L.autoCost(x)));
   return out.filter(p => p.lt(1e300)); }
 

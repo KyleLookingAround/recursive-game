@@ -213,7 +213,35 @@ One thing to mend in the build: on casual seed 1 Abstraction's show comes 3 minu
 
 From 30 to 60 minutes the "next:" line takes 110 taps, and 88 are single AI agents and automated graders. A lower share of the purse can't fix it: the line buys each one the moment it can be paid for, so there is never money for five.
 
-**So sell those two in fives.** Once five of them stand (in that room), the row reads "5 more agents" and waits until all five can be paid for; five cost about seven times the next one. Never more than there is compute for. The owner's tens stay exactly as they are and take over when they apply. By sums on paper it should halve the taps, to about 60. What it does to the taps, to 56 minutes and to the endings is **still to run**; I would not say yes to it before that.
+**So those two sell in fives** (built 23 Dec 2026, `FIVES`). Once ten of them stand (agents: in that room), a press buys five, and the row waits until all five can be paid for: "+5 at once" with the price, or "+5 needs" while the money is short. Never more than there is compute for, and agents only when the graders can judge all five, so that a five never makes the lab worse by itself: otherwise one, and the row says "one: few graders". The owner's tens come first, exactly as they were:
+
+```
+money for ten times
+  the next ten?    a ten
+ten of them stand? five*
+otherwise          one
+* agents: only if all
+  five can be judged
+```
+
+Following the "next:" line alone, seeds 1 to 3 (`node tools/balance/nextline.ts`, `--from 1e9` for the old rule):
+
+| | One at a time | In fives | Agents without asking the graders |
+|---|---|---|---|
+| Taps, 30 to 60 min | 99, 101, 106 | 64, 65, 64 | 46, 43, 48 |
+| Taps until a room improves itself | 278, 278, 285 | 214, 201, 220 | 189, 190, 190 |
+| That room, at | 53, 54, 58 min | 53, 51, 54 min | 51, 49, 52 min |
+
+The last column was tried and not taken: about 18 taps fewer, but the first era on casual seed 2 came 0.4 minutes inside its guard, and a press could leave runs unjudged.
+
+The endings, in minutes, all honest (both with shoppers who don't improve the Machine past the grid, as they do from the same day):
+
+| | One at a time | In fives |
+|---|---|---|
+| casual | 261, 253, 257 | 258, 256, 256 |
+| active | 183, 182, 183 | 183, 183, 183 |
+
+**That the tens are untouched:** `tests/bulk.test.ts` holds the old rule beside the new one, for 0 to 60 owned and eight sizes of purse: wherever it bought a ten or topped one up, the same number is bought now. `ui buy fives` reads the row before each press and counts what the press bought.
 
 ## To decide
 

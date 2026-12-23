@@ -692,13 +692,13 @@ EDGE = "()=>{const e=document.getElementById('edge');if(e.classList.contains('hi
 
 async def frontier(browser, saves):
     """Round 7 finding 1: Code repair's plot (the seventh row) was open and affordable, and the player never saw it.
-    Since founder brief 3 of 21 Dec, 12:11 it opens once Drawing stands, before the Machine: at 160 minutes it is open. The home view shows the lab's frontier or, since the campus put it in the west wing, the edge badge to it, bench open or closed; fit pages through the lab while a
+    Since founder brief 3 of 21 Dec, 12:11 it opens once Drawing stands, before the Machine; the save is from the first second it can be paid for (saves['plot 8']), whatever the pace. The home view shows the lab's frontier or, since the campus put it in the west wing, the edge badge to it, bench open or closed; fit pages through the lab while a
     judging hint is up; and once the plot is off the screen an edge badge points at it, clear of the hint toast and
     every control, and a tap on it brings the plot into view."""
     out = []
     for bench in (True, False):
-        where = f'frontier (160 min, bench {"open" if bench else "closed"})'
-        p = await open_page(browser, None, saves[160], bench)
+        where = f'frontier (bench {"open" if bench else "closed"})'
+        p = await open_page(browser, None, saves['plot 8'], bench)
         site = await p.ev("()=>{const v=visibleRooms().find(v=>v.id==='s8');return v?v.site:null}")
         if site is not True:
             out.append(f'{where}: Code repair is not an open plot on the save ({site})')
@@ -3382,6 +3382,44 @@ async def buy_tens(browser, saves):
     return out
 
 
+async def buy_fives(browser, saves):
+    """AI agents and automated graders come in fives once ten stand (docs/ideas/FIRST-JOB.md), and the row says how many a press buys
+    before it is pressed: while the money is short of all five, once it is there, and beside the tens. Nothing moves."""
+    out = []
+    p = await open_page(browser, None, saves[90], False)
+    await no_toast(p)
+    for what, first, grow, room, row, own, fill in (
+            ('automated graders', 300, 1.16, "openRoom('grading')", 'u_bots', 's.bots', "s.bots=n;s.tier=Math.max(2,s.tier);s.rlvl.grading=19;s.racks=200;s.rv.ups.bots=true"),
+            ('AI agents', 30, 1.18, "openRoom('s0')", 'u_agents@0', 's.st[0].agents', "s.bots=0;s.racks=200;s.graders=5000;for(const x of s.st)x.agents=0;s.st[0].agents=n;s.st[0].auto=Math.max(1,Math.min(2,s.st[0].auto));s.rv.ups['agents@0']=true")):
+        put = "([n,c])=>{const s=__g().s;" + fill + ";s.c=new s.c.constructor(c)}"
+        read = "(id)=>{const b=document.getElementById(id),r=b.getBoundingClientRect(),s=__g().s;return {t:b.innerText.replace(/\\s+/g,' '),n:%s,off:b.disabled,box:[r.x,r.y,r.width,r.height].map(Math.round)}}" % own
+        await p.ev(put, [12, 1e12]); await p.ev('()=>' + room); await p.step(40); boxes = []
+        for n, purse, says, off, after in ((9, 3, None, False, 10), (12, 3, '+5 needs', True, 12), (12, 12, '+5 at once', False, 17), (12, 1e5, '+8 at once', False, 20)):
+            await p.ev(put, [n, first * grow ** n * purse]); await p.ev('()=>' + room)  # laid out again at once, before the lab earns anything
+            a = await p.ev(read, row); boxes.append(a['box']); name = f'buy fives: {n} {what} and the money for {purse} of them'
+            if (says and says not in a['t']) or (not says and re.search(r'\+\d+ (needs|at once)', a['t'])): out.append(f"{name}: the row reads {a['t']!r}")
+            if a['off'] != off: out.append(f"{name}: the row can{'not' if a['off'] else ''} be pressed")
+            out += [f'{name}: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+            if not off:
+                await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
+                if b['n'] != after: out.append(f"{name}: a press leaves {b['n']}, not {after}")
+        if row.startswith('u_agents'):  # the graders can judge one more agent and not five: one at a time, and the row says why
+            a = None
+            for graders in range(0, 200):
+                await p.ev(put, [12, first * grow ** 12 * 12]); await p.ev("(n)=>{const s=__g().s;s.graders=n;s.tier=0;s.bots=0}", graders); await p.ev('()=>' + room); a = await p.ev(read, row)
+                if 'few graders' in a['t']: break
+            boxes.append(a['box']); out += ['buy fives, few graders: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+            await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-fives-few.png'))
+            if 'one: few graders' not in a['t'] or a['off']: out.append(f"buy fives: with too few graders for five the row reads {a['t']!r}")
+            else:
+                await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
+                if b['n'] != 13: out.append(f"buy fives: with too few graders a press leaves {b['n']} agents, not 13")
+        if len({tuple(b) for b in boxes}) > 1: out.append(f'buy fives: the row for {what} moves ({boxes})')
+        await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f"ui-fives-{row[2:6]}.png"))
+        await p.ev('()=>closeSheet()')
+    return out
+
+
 async def new_lab(browser, saves):
     """A lab begun with the bench closed (starting over, a new universe) had no bench and no button for it until three cards
     were graded (founder, 22 Dec 2026): it begins with the bench open, and a closed bench always has its button."""
@@ -3540,17 +3578,18 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     listed order. `checks`: False runs only `first` (test.py --part smoke).
     `share`: 0 or 1 runs every other check, starting with the first or the second (test.py --part ui-1, ui-2). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
     pool and report before these. The frame-time check runs last, on its own."""
-    def state(m):
-        return subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
-    mins = (6, 12, 18, 30, 45, 50, 90, 100, 160, 190, 200, 240, 250, 330)
-    saves = dict(zip(mins, await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins))))
+    def state(m, *more):
+        return subprocess.run(['node', 'src/sim/state.ts', str(m), *more, '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
+    mins = (6, 12, 18, 30, 45, 50, 90, 100, 190, 200, 240, 250, 330)
+    *got, plot = await asyncio.gather(*(asyncio.to_thread(state, m) for m in mins), asyncio.to_thread(state, 240, '--plot', '8'))
+    saves = dict(zip(mins, got)); saves['plot 8'] = plot
 
     async def scenes(name, save):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

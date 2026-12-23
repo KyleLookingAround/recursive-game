@@ -1,7 +1,7 @@
 // What a room's sheet sells right now. The sheets (panels.ts) enable their buy buttons from offers(), and the map's dots
 // (dots.ts) show where it has anything, so a dot and the sheet it leads to can never disagree. Pure, no DOM.
 import { siteK } from '../data/rooms.ts';
-import { BUY, canAuto, canBuy, cap, costOf, derive, shortages } from './logic.ts';
+import { BUY, canAuto, canPress, cap, derive, shortages, weighed } from './logic.ts';
 import type { Derived, State, Station } from './logic.ts';
 
 /** The upgrade rows of each facility's sheet, and of every training room's, in order. */
@@ -59,9 +59,9 @@ export function* offers(s: State, id: string, at: Look = look(s)): Generator<Off
   if (id === 'hall' && at.G.machineReady) yield { button: 'mBtn', matters: true };
   if (st && canAuto(s, k)) yield { button: 'aBtn', matters: true };
   const n = st ? k : undefined;
-  for (const u of shownUps(s, st ? STATION_UPS : ROOMUPS[id] || [], n)) if (canBuy(s, u, n))
+  for (const u of shownUps(s, st ? STATION_UPS : ROOMUPS[id] || [], n)) if (canPress(s, u, n, at.G))
     yield idle(at.G, u, n) ? { button: 'u_' + keyOf(u, n), matters: false, idle: true }
-      : { button: 'u_' + keyOf(u, n), matters: at.eases.has(u) || (helps(s, at.G, u, n) && (first(s, u, n) || costOf(s, u, n).gte(s.c.mul(mattersAt(s))))) };
+      : { button: 'u_' + keyOf(u, n), matters: at.eases.has(u) || (helps(s, at.G, u, n) && (first(s, u, n) || weighed(s, u, n, at.G).gte(s.c.mul(mattersAt(s))))) };
 }
 /** Whether room `id` sells anything of use now: '' for nothing, 'some', or 'matters' when something there does. */
 export type Sells = '' | 'some' | 'matters';
