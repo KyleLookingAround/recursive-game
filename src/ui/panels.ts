@@ -138,7 +138,7 @@ export function updSheet(G: Derived){if(!sheet)return;const can=new Set(sheet.ty
     ['res','agents','desks'].forEach(id=>setUp(id,k));updDetails();updGrad(k,G,can.has('gBtn'));}
   if(sheet.type==='room'){const id=sheet.id!;(ROOMUPS[id]||[]).forEach(i=>setUp(i));updDetails();
     const head=(v: string,share: number,l: string,bad: boolean,pic?: (f: number)=>string)=>{const f=Math.max(0,Math.min(1,share));$('rhV').textContent=v;$('rhI').style.width=Math.round(f*100)+'%';$('rhL').textContent=l;$('rh').classList.toggle('bad',bad);
-      if(pic){const e=$('rhP'),k=String(Math.round(f*N_PIC));if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=PIC(pic(Math.round(f*N_PIC)/N_PIC));}}}; // the picture is redrawn only when its count changes
+      if(pic){const n=f<=0?0:f>=1?N_PIC:Math.max(1,Math.min(N_PIC-1,Math.round(f*N_PIC))),e=$('rhP'),k=String(n);if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=PIC(pic(n/N_PIC));}}}; // the picture is redrawn only when its count changes; any use shows one, and only all of it shows all
     if($('gJ')){const j=judgedShare(G)*G.genTotal,u=Math.max(0,G.genTotal-j);head(fmt(j)+' of '+fmt(G.genTotal)+' runs judged',judgedShare(G),u>=.5?fmt(u)+' a second go unjudged and count for nothing':'every run is judged',u>=.5,papers);}
     if($('cC')){const a=asking(G),short=a>G.compute;head(fmt(a)+' of '+fmt(G.compute)+' compute in use',G.compute>0?a/G.compute:0,short?'asked for more than the racks give: agents and graders wait':fmt(G.compute-a)+' spare for agents and automated graders',short,rack);}
     if($('pP')){const short=G.eDemand>G.eSupply;head(fmt(G.eDemand)+' of '+fmt(G.eSupply)+' MW in use',G.eSupply>0?G.eDemand/G.eSupply:0,short?'short of power: racks slow down':fmt(G.eSupply-G.eDemand)+' MW spare',short,meter);}

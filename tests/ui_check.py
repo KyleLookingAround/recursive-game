@@ -2127,6 +2127,11 @@ async def room_heads(browser, saves):
             await p.ev("()=>{const b=[...document.querySelectorAll('#sheet .up')].find(e=>!e.disabled);if(b)b.click()}"); await p.step(20)
             b = await p.ev(q)
             if b['h'] != a['h']: out.append(f"room heads: {room}'s reading moved or resized on a buy ({a['h']} to {b['h']})")
+        if room == 'servers':  # the picture counts what the words say: a sliver in use lights one unit, and only all of it lights all
+            lit = "()=>[...document.querySelectorAll('#rhP rect')].filter(e=>e.getAttribute('fill')!=='none').length"
+            await p.ev("()=>{const s=__g().s;s.racks=Math.max(s.racks,5000)}"); await p.step(20)
+            n, v = await p.ev(lit), await p.ev("()=>document.getElementById('rhV').textContent")
+            if n < 1 or n > 19: out.append(f"room heads: the server room's picture lights {n} of 20 units for {v!r}")
         if room == 'grading':
             hud = await p.ev("()=>{const G=derive(__g().s);return Math.round(G.sd.reduce((a,d)=>a+(d?d.judged:0),0)/G.genTotal*100)}")
             w = await p.ev("()=>Math.round(parseFloat(document.getElementById('rhI').style.width))")
