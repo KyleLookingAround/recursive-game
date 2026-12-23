@@ -44,7 +44,7 @@ test('every text size is one of the type scale\'s, and the scale starts at 11 px
 const PLOTS = [...ROOM_DEFS.map(r => ({ id: r.id, p: r.plot, training: true })), ...FACILITIES.map(f => ({ id: f.id, p: f.plot, training: false }))];
 const HOME = Object.fromEntries([...(read('src/ui/layout.ts').match(/HOME=\{([^}]*)\}/) as RegExpMatchArray)[1].matchAll(/(\w+):(-?[\d.]+)/g)].map(m => [m[1], +m[2]])) as { x0: number; x1: number; y0: number; y1: number };
 test('nothing is ever built on the lawn beside the Machine hall', () => {
-  const lawn = { x: 10.7, y: 14, w: 10.9, h: 7.3 }; // the green: in the home view, with the table, the pond and the cart on it
+  const lawn = { x: 10.7, y: 15.2, w: 10.9, h: 8.6 }; // the green: in the home view, with the table, the pond and the cart on it
   assert.ok(lawn.x >= HOME.x0 && lawn.x + lawn.w <= HOME.x1 && lawn.y >= HOME.y0 && lawn.y + lawn.h <= HOME.y1, 'the lawn is in the home view');
   for (const { id, p } of [...PLOTS, ...Object.entries(RESERVED).map(([id, p]) => ({ id, p }))]) assert.ok(p.x + p.w <= lawn.x || p.x >= lawn.x + lawn.w || p.y + p.h <= lawn.y || p.y >= lawn.y + lawn.h, id + ' stands on the lawn');
 });

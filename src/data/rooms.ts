@@ -61,7 +61,7 @@ export function floorPlan(): Record<string, Plot> {
  *  (docs/ideas/ROBOTS.md) stands wide by the freight line, its door north to a path it shares with Robot hand. The station, a platform and a small square, is on the
  *  same line; `stationPath` runs from it to the training block's east door ('be' and 'south' in walks.ts), and so to the first house. */
 export const RESERVED: Record<string, { x: number; y: number; w: number; h: number }> = {
-  translation: { x: 31.6, y: 1.29, w: 5.6, h: 4 }, robotHand: { x: 27.6, y: 36.6, w: 6.6, h: 5 }, factory: { x: 26, y: 44, w: 10.5, h: 4.6 }, labScience: { x: 31.6, y: 8, w: 6.2, h: 4.4 },
-  redTeam: { x: -15.6, y: 20.2, w: 5.6, h: 4 }, interpretability: { x: -9, y: 20.2, w: 4.8, h: 3.8 },
-  hedgeMaze: { x: -11.6, y: 25.6, w: 7, h: 7 }, glasshouse: { x: -21.3, y: 1.08, w: 5, h: 4 }, goodsYard: { x: 26, y: 49.2, w: 10.5, h: 1.9 },
-  station: { x: 19.16, y: 47.6, w: 4.2, h: 3.5 }, stationPath: { x: 19.16, y: 35.4, w: 1.6, h: 12.2 } };
+  translation: { x: 33.8, y: 1.8, w: 5.6, h: 4.6 }, robotHand: { x: 28.6, y: 41, w: 6.6, h: 5 }, factory: { x: 27, y: 48.4, w: 10.5, h: 4.6 }, labScience: { x: 33.8, y: 8.8, w: 6.2, h: 4.8 },
+  redTeam: { x: -17.6, y: 23.8, w: 6.6, h: 4.6 }, interpretability: { x: -10, y: 23.8, w: 5.8, h: 4.4 },
+  hedgeMaze: { x: -11.6, y: 29.6, w: 7, h: 7 }, glasshouse: { x: -22.7, y: 1.6, w: 5, h: 4.4 }, goodsYard: { x: 27, y: 53.6, w: 10.5, h: 1.9 },
+  station: { x: 19.16, y: 52, w: 4.2, h: 3.5 }, stationPath: { x: 19.16, y: 40, w: 1.6, h: 12 } };

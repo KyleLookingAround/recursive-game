@@ -1090,3 +1090,21 @@ Guard: `desks_appear` buys desks in every room that has places for them and fail
 - **Three things the rooms build stood where nobody could see them.** The wet lab was under Protein folding, the studio under Drawing and half the stadium under the lounge, since the campus was laid out again. No check opened a late lab in which rooms had graduated. They stand on clear ground now, and `ui grad map` fails if one is under a room.
 - **People called back in walked through walls.** Someone on a path went in a straight line to the nearest crossing (`wayFrom()`), through the break room. They now join the path where they are. `ui keeps to ways` caught it once the 240-minute lab was a different one: a check that samples one save finds only that save's bugs.
 - **Speeding up a stretch pulls the next one closer.** With the exams passing in the first visits after the Machine, the first era came 20 minutes after it. `ERA_GAP` caught it; the eras moved. With the few extra minutes, a player who gets half their calls right lost an honest ending they had by a hair (seeds 3 and 6).
+
+
+### Bigger rooms (23 Dec 2026)
+
+The owner: "rooms can be bigger", "more spread out", "nothing is too samey". The plan is in docs/ART.md, "The bigger plan": about a third more floor at the same 16.8 px a tile, mostly in depth, with the passage between the houses kept.
+
+Looked at, at 390 by 844: a new lab, 12, 60, 160 and 240 minutes at home, 240 by night, the whole campus, the four rows close up at 30 px a tile, and the south grounds.
+
+- Found by the stills: the camera rested on the lowest row from 160 minutes and cut your office and Mazes in half. It now hangs from the top row while the lowest row still shows its screens (`topHome`); the badge leads down when the newest room has something to buy.
+- Found by the stills: a new lab's grading office was a bare slate floor. It is moving-in day now: the benches to come lie packed under a dust sheet, with boxes and tape on the floor, and the pile goes as the benches arrive.
+- Found by the stills: "unjudged" was written behind "grading bench"; the staff count on grading's wall stood behind whoever came in at the door; Mazes' pale board outshone the Machine. All three moved or dimmed.
+- Found by `keeps_to_ways`: the path under the Machine hall ran through its south wall, because Block towers stood too near. Block towers is 0.4 further south.
+- Found by the Node tests: Drawing was too near the widest room's size for "rooms differ in size by what they do"; it is 5.8 wide and Kernels 6.5.
+- The third bench comes at 47 graders (four to a seat), so the 240-minute lab has three.
+
+Guards changed with the plan, none loosened without a rule in its place: the lawn's box and the test rooms' plots moved; the draw order follows the new rows; `campus_views` and `lab_in_view` now say that only the block's south row may be cut at home, only when the lab hangs from its top row, and that each of its rooms must show its wall screen.
+
+Weak: Sorting and Block towers have the emptiest floors. The grading office at 60 minutes still has more floor than furniture. The wet lab and the studio of the graduations moved off the rooms they stood in and were not looked at closely: they leave with the jobs.

@@ -387,6 +387,9 @@ EARLY = ('fresh', 'save6m', 'save12m')  # the two-column lab, drawn large
 
 
 
+SEEN = 1.3  # tiles of a room, from its north edge, that hold its wall screen (`SEEN` in src/ui/world.ts)
+
+
 async def lab_in_view(p, where):
     """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay.
     While the home band holds the lab's frontier (with the bench open: the newest training room, when its plot or its
@@ -400,6 +403,12 @@ async def lab_in_view(p, where):
     front = await p.ev("()=>__frontier()")
     if front and front != 's0' and not await whole_in_view(p, front) and await p.ev("()=>__edge()") == front:
         front = None  # too far down the campus to stand in the window with a built room (the bench is open): the edge badge leads there, and the view is the lab
+    if front and front != 's0' and not await whole_in_view(p, front) and await p.ev("()=>__hung()"):
+        # the bigger plan (owner, 23 Dec 2026): a lab a little taller than the window hangs from its top row with the bench closed, and
+        # its lowest row is a short drag down. The newest room shows its wall screen there, and Mazes is whole (checked below).
+        r, vis = await room_rect(p, front), await p.ev(VISIBLE)
+        if r[1] + SEEN * r[3] / PLOTS[front]['h'] > vis[3] + 2: return [f'{where}: the lab hangs from its top row, and the frontier {front} {[round(v) for v in r]} does not show its wall screen']
+        front = None
     if front and front != 's0':
         if not await whole_in_view(p, front):
             return [f'{where}: the frontier {front} {[round(v) for v in await room_rect(p, front)]} is not whole in the visible lab']
@@ -1026,17 +1035,23 @@ async def frame_time(browser, saves):
 async def campus_views(browser, saves):
     """The campus on a phone (owner and founder, 22 Dec 2026). Home: every room and plot in the home column is whole in
     the window with its name drawn whole, on a new lab and at 12, 50, 90 and 200 minutes, and nothing beside it is cut
-    there. Fit from home shows the whole campus: every room on the screen, every building's name on a plate that covers no
+    there. On the bigger plan (owner, 23 Dec 2026) the column at 200 minutes is taller than the window: it hangs from its top row, every room
+    above the block's south row is whole and named, and that row shows its wall screens. Fit from home shows the whole campus: every room on the screen, every building's name on a plate that covers no
     building (but for a one-room building's on its own floor, where no ground is nearer it than its neighbours), other plate, place to sit, car park or sign, and names the room while only one is built there, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home."""
     out = []
     for name, save in [('new lab', None), ('12 min', saves[12]), ('50 min', saves[50]), ('90 min', saves[90]), ('200 min', saves[200])]:
         p = await open_page(browser, None, save, False)
         await p.step(600)
         vis = await p.ev(VISIBLE); rooms = await p.ev("()=>visibleRooms()"); names = {t for t, *_ in await labels(p)}
+        hung, low = await p.ev("()=>__hung()"), max(q['y'] for q in PLOTS.values() if 0 <= q['x'] < 22 and q['y'] >= 0)
+        if hung and not any(PLOTS[v['id']]['y'] >= low for v in rooms): out.append(f'home view ({name}): the lab hangs from its top row before the block\'s south row is there')
         for v in rooms:
             r = await room_rect(p, v['id'])
             if r[0] >= vis[2] or r[0] + r[2] <= vis[0] or r[1] >= vis[3] or r[1] + r[3] <= vis[1]: continue  # elsewhere on the campus
-            if r[0] < -1 or r[0] + r[2] > 391 or r[1] + r[3] > vis[3] + 2: out.append(f"home view ({name}): {v['id']} {[round(q) for q in r]} is cut by the screen's edge")
+            if hung and PLOTS[v['id']]['y'] >= low:  # the block's south row, under a lab that hangs from its top row: its wall screens show, and it is a short drag down
+                if r[0] < -1 or r[0] + r[2] > 391 or r[1] + SEEN * r[3] / PLOTS[v['id']]['h'] > vis[3] + 2: out.append(f"home view ({name}): {v['id']} {[round(q) for q in r]} in the lowest row does not show its wall screen")
+                continue
+            if r[0] < -1 or r[0] + r[2] > 391 or r[1] + r[3] > vis[3] + 2 or r[1] < vis[1] - 2: out.append(f"home view ({name}): {v['id']} {[round(q) for q in r]} is cut by the screen's edge")  # the top edge too: at 90 minutes the bigger plan's camera sat on the newest plot and cut your office and Mazes in half
             n = await p.ev("(v)=>v.site?'+ '+__roomName(v.id):__roomName(v.id).toLowerCase()", v)
             if n not in names: out.append(f'home view ({name}): no name on {n}')
         for t, r, px in await labels(p):

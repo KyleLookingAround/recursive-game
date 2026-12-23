@@ -13,16 +13,16 @@ import { outline } from './theme.ts';
 import { pathsFor } from './walks.ts';
 
 /** The grounds (tiles): how far the lawn's picture and the player's drag reach. */
-export const GROUNDS = { x0: -19, y0: -12.6, x1: 39.5, y1: 47.6 + DROP };
+export const GROUNDS = { x0: -24, y0: -12.6, x1: 41.5, y1: 47.6 + DROP };
 const SOWN_Y = 46.6 + DROP - GROUNDS.y0; // trees and the lawn's patches were sown down to the first railway line: the strip added south of it (the through line, and room for the town) moves none of them
 /** Places to be outdoors, [x, y] in tiles, each with the ground it takes ([left, top, right, bottom] of x, y) and the seats it has: what stands there, and from when. */
 export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean }
 export const PLACES: Place[] = [
-  { id: 'table', x: 14.63, y: 16.31, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: () => true },
-  { id: 'pond', x: 17.1, y: 18.86, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: () => true },
-  { id: 'cart', x: 12.57, y: 19.7, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6], [1.9, .9], [-1.1, -.1]], open: f => f('break') },
-  { id: 'steps', x: 27.8, y: 18.43, box: [-2, -.5, 2, .1], seats: [[-1.4, -.25], [1.3, -.25], [2, -.2]], open: f => f('data') },
-  { id: 'court', x: 17.72, y: 16.19, box: [-1.4, -.8, 1.4, 1.65], seats: [[-.7, .1], [.9, .4], [.1, 1], [-.9, 1.2], [.4, -.4]], open: f => f(siteId(4)) },
+  { id: 'table', x: 14.63, y: 18.1, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: () => true },
+  { id: 'pond', x: 17.1, y: 21.1, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: () => true },
+  { id: 'cart', x: 12.57, y: 22, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6], [1.9, .9], [-1.1, -.1]], open: f => f('break') },
+  { id: 'steps', x: 29.3, y: 21.43, box: [-2, -.5, 2, .1], seats: [[-1.4, -.25], [1.3, -.25], [2, -.2]], open: f => f('data') },
+  { id: 'court', x: 17.9, y: 17.8, box: [-1.4, -.8, 1.4, 1.65], seats: [[-.7, .1], [.9, .4], [.1, 1], [-.9, 1.2], [.4, -.4]], open: f => f(siteId(4)) },
 ];
 /** The training room whose plot opens next: the first not built whose opener stands. */
 function nextK() { for (let k = 0; k < NS; k++) if (!s.st[k].built && (OPEN_AFTER[k] < 0 || s.st[OPEN_AFTER[k]].built)) return k; return -1; }
@@ -65,7 +65,7 @@ function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS; if (GROUND3
 interface Tree { x: number; y: number; r: number; seed: number; on: string }
 let trees: Tree[] | null = null;
 function forest(): Tree[] {
-  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 20.65, 2.6], [-19.4, -5, 61, 3], [-4, 38, 24.5, 13.6], [-19.4, 51, 61, 3], [20.39, 24.65, 5.01, 8.9], [24.6, 24.02, 9, 8.48], [-9.4, 43, 6, 5], [1.55, 35, 11.33, 4]];
+  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 21.6, 2.6], [GROUNDS.x0 - .4, -5, GROUNDS.x1 - GROUNDS.x0 + .8, 3], [-4, 31 + DROP, 24.5, 13.6], [GROUNDS.x0 - .4, 44 + DROP, GROUNDS.x1 - GROUNDS.x0 + .8, 3], [22.9, 25.2, 3, 8.9], [25.6, 30.2, 9, 5.4], [-9.4, 36 + DROP, 6, 5], [-4.6, 34.9, 3.4, 3.6], [8.9, 39.5, 3.3, 1.8]];
   for (const p of PLACES) keep.push([p.x - 2.7, p.y - 1.6, 5.4, 4]);
   for (const id in RESERVED) { const q = RESERVED[id]; keep.push([q.x, q.y, q.w, q.h]); }
   for (let i = 0; i < 1500 && out.length < 170; i++) { const x = GROUNDS.x0 + hash(i * 3 + 9000) * (GROUNDS.x1 - GROUNDS.x0), y = GROUNDS.y0 + hash(i * 3 + 9001) * SOWN_Y, r = .4 + .55 * hash(i * 3 + 9002) ** 2;

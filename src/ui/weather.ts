@@ -30,7 +30,7 @@ export function stepWet(G: Derived, dt: number) {
 }
 
 /** Puddles on the lawns and pads (tiles): they show with the wet ground and take the drops while it rains. */
-const PUDDLES = [[-3.6, 9.2, 0.9], [-4.4, 21.4, 0.7], [20.3, 11.6, 0.8], [21.9, 21.4, 0.7], [11.2, 16.4, 0.8], [14.6, 20.4, 0.6],
+const PUDDLES = [[-3.6, 10, 0.9], [-4.4, 24.8, 0.7], [22.9, 12.4, 0.8], [22.3, 24.2, 0.7], [11.6, 18.2, 0.8], [15.2, 23.8, 0.6],
   [19.8, 33.6, 0.9], [2.4, 43.6, 0.8], [15.5, 46.1, 0.7], [19.6, 40.2, 0.6], [6.5, -2.5, 0.8], [14.2, -2.4, 0.7]].map(([x, y, r]) => [x, y > 30 ? y + DROP : y, r]); // south of the lab they move down with its rows
 
 /** Outside, under the building and over the lawns: the wet ground and the puddles. Draw before the night veil. */
@@ -113,7 +113,7 @@ export function chillDim(G: Derived) { chill = Math.min(1, Math.max(0, (G.heatLo
 export function drawHeat(c: Ctx, G: Derived, now: number, x0: number, y0: number, x1: number, y1: number) {
   const h = sky ? Math.min(1, G.heat || 0) : 0; shimmer = h; chillDim(G); if (h <= 0) return;
   c.fillStyle = alpha('or', 0.07 * h); c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  const gap = 3.4 * TS, rise = (now / 45) % gap, a = -3 * TS, b = 21.5 * TS, top = -4.5 * TS, bot = (47.6 + DROP) * TS;
+  const gap = 3.4 * TS, rise = (now / 45) % gap, a = -3 * TS, b = 22.5 * TS, top = -4.5 * TS, bot = (47.6 + DROP) * TS;
   c.strokeStyle = alpha('soft', 0.14 * h); c.lineWidth = 1.2; c.beginPath();
   for (let y = bot - rise; y > top; y -= gap) {
     for (let x = a; x <= b; x += 9) { const yy = y + Math.sin(x * 0.07 + now / 260 + y * 0.3) * 2.2; if (x === a) c.moveTo(x, yy); else c.lineTo(x, yy); }
