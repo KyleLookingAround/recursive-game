@@ -16,6 +16,10 @@ export interface Comp { props: Prop[]; seats: Place[]; guests: Place[]; bots: Pl
 const P = (x: number, y: number, how = 'stand N'): Place => { const [d, w] = how.split(' '); return { x, y, do: d as Pose, way: (w || 'N') as Way }; };
 /** A desk place: the desk stands north of the chair, the person types facing it. */
 const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
+/** A desk where nobody types: its person stands at it. */
+const DS = (x: number, y: number): Place => ({ x, y, do: 'stand', way: 'N', desk: true });
+/** What a desk is in the rooms where nobody types (the pictures are desk_n_<kind>, desk_new_<kind>, desk_off_<kind>): an easel each in Drawing, a small bench with a stand in Protein folding, a low building table in Block towers. The same rules as any desk: it stands there once bought, wrapped until somebody is hired, and it never moves. */
+export const DESK_KIND: Record<string, string> = { draw: 'easel', fold: 'stand', tower: 'table' };
 const comp = (props: Prop[], seats: Place[], bots: Place[] = [], guests: Place[] = [], inbox?: [number, number]): Comp => ({ props, seats, guests, bots, inbox });
 
 /** Your office's keepsakes (the founder's table, docs/founder/reviews/2026-12-23-look3d-live.md): one thing arrives at
@@ -43,6 +47,18 @@ export const FILL: Record<string, Fill> = {
   arith: { rows: [3.6, 4.0, 4.4].flatMap(y => [P(2.5, y), P(4.1, y), P(2.8, y), P(3.8, y)]), few: 6, own: ['abacus', ['frame_own', 3.3, 3.05, .85]], // two blocks either side of the way in from the door; the wall screen hides the floor north of y 1.7, so everything stands south of it
     made: [['slate_floor', 1.0, 4.95, .75], ['slate_floor', 5.6, 4.95, .75], ['slate_lean', 1.95, 5.0, .8], ['slate_lean', 4.8, 5.0, .8], ['slate_lean', 2.05, 3.3, .8], ['slate_stack', .55, 4.9, .85], ['slate_stack', 6.05, 4.9, .85], ['slate_stack', 1.5, 5.0, .7], ['slate_stack', 5.1, 5.0, .7]] }, // along the front wall, either side of the door: the floor the four desks leave
 };
+Object.assign(FILL, { // the training block (the first building done after Mazes and Arithmetic): each room's own made things, and its own centre, with no outline shared
+  tower: { rows: [P(3.2, 2.2, 'stand S'), P(2.1, 3.7, 'stand E'), P(4.3, 3.7, 'stand W'), P(2.55, 2.2, 'stand S'), P(3.85, 2.2, 'stand S')], few: 3, own: ['blocks', ['tower_own', 3.2, 3.7, .9]], // the two piles in the middle become theirs; the door's way (x 2.7 to 3.7, from the south) stays clear
+    made: [['tower_made', .55, 5.2], ['tower_made2', 5.85, 5.2], ['tower_row', 1.55, 5.25, .75], ['tower_made', 4.85, 5.2], ['tower_made2', 2.2, 5.25, .9], ['tower_made', 4.2, 5.25, .9]] }, // finished towers nobody took down, along the front wall either side of the door
+  circuit: { rows: [P(3.2, 2.1, 'stand S'), P(2.5, 4.0), P(3.9, 4.0), P(2.55, 2.1, 'stand S'), P(3.85, 2.1, 'stand S')], few: 3, own: ['bench_chip', ['chip_own', 3.2, 3.0, .9]],
+    made: [['chip_tray', .6, 4.85], ['chip_tray', 5.8, 4.85], ['chip_stack', 1.45, 4.9, .85], ['chip_stack', 4.95, 4.9, .85], ['chip_tray', 2.2, 4.85], ['chip_tray', 4.2, 4.85]] }, // trays of finished boards, then trays piled, along the front wall
+  fold: { rows: [P(1.45, 2.9, 'stand E'), P(3.75, 2.9, 'stand W'), P(1.45, 2.3, 'stand E'), P(3.75, 2.3, 'stand W'), P(2.6, 1.95, 'stand S')], few: 3, own: ['fold_table', ['fold_own', 2.6, 2.75, .85]],
+    made: [['fold_made', .5, 2.2], ['fold_case', 4.9, 2.1, .9], ['fold_made2', .5, 3.05], ['fold_made', 7.6, 3.2], ['fold_made2', 6.1, 2.15]] }, // folds that came out right, each kept on a stand; then a shelf of them
+  draw: { rows: [P(1.2, 2.9, 'stand E'), P(4.6, 2.9, 'stand W'), P(2.9, 2.0, 'stand S'), P(1.2, 2.3, 'stand E'), P(4.6, 2.3, 'stand W')], few: 3, own: ['easel', ['draw_own', 2.9, 2.75, .8]], // the room's big easel goes when the slab comes; the staff keep theirs
+    made: [['canvas_lean', .45, 2.15], ['canvas_lean2', 2.0, 2.0], ['canvas_lean', .45, 3.05], ['canvas_stack', 3.9, 2.0, .8]] },
+  kernel: { rows: [P(1.75, 2.9, 'stand E'), P(4.45, 2.9, 'stand W'), P(3.1, 1.95, 'stand S'), P(1.75, 2.3, 'stand E'), P(4.45, 2.3, 'stand W')], few: 3, own: ['gpu_rig', ['kernel_own', 3.1, 2.75, .9]],
+    made: [['card_crate', .5, 2.2], ['card_crate', 1.15, 2.2], ['card_stack', 2.45, 4.95, .9], ['card_crate', 2.2, 2.05], ['card_crate', 3.95, 2.05], ['card_stack', 3.8, 4.95, .9]] }, // cards that passed, in open crates; then crates piled
+} satisfies Record<string, Fill>);
 export const COMP: Record<string, Comp> = {
   office: comp([['rug', 2.4, 2.45, .78], ['shelf_3', 1.3, .35], ['board_blank', 3.35, .4, .8], ['desk_s', 2.3, 2.5], ['chair_s', 2.3, 1.85], ['lamp', .5, 3.3], ['stool', 3.9, 3.2]], // day 1: three books, a blank whiteboard, no plant; what the years leave is KEEPS
     [P(2.3, 1.8, 'type S')], [], [P(3.75, 2.75, 'stand W'), P(1.0, 2.6, 'stand E')], [3.4, 2.9]),
@@ -55,21 +71,21 @@ export const COMP: Record<string, Comp> = {
   arith: comp([['abacus', 3.3, 2.85, .9], ['plant2', .4, 1.0]],
     [D(.95, 2.8), D(5.65, 2.8), D(.95, 4.1), D(5.65, 4.1), P(2.2, 4.75, 'stand N'), P(4.4, 4.75, 'lean N')],
     [P(3.3, 1.95, 'stand S'), P(.6, 1.75, 'stand E'), P(6.0, 4.85, 'stand W'), P(6.0, 1.75, 'stand W')], [P(4.4, 3.2, 'stand W')]),
-  tower: comp([['blocks', 1.9, 3.3], ['blocks', 4.3, 4.0], ['crate', 5.8, 5.2, .8]],
-    [P(3.1, 3.8, 'lean E'), P(.8, 3.4, 'stand E'), P(5.5, 4.0, 'stand W'), P(1.6, 5.1, 'stand N')],
-    [P(3.0, 2.6, 'stand W'), P(5.4, 2.6, 'stand W'), P(.75, 2.1, 'stand E'), P(4.6, 5.15, 'stand N')], [P(.7, 4.9, 'stand E')]),
-  circuit: comp([['bench_chip', 3.2, 2.9, .9], ['plant2', 5.9, 4.5]],
-    [D(1.0, 4.1), P(2.4, 3.8, 'lean N'), P(4.0, 3.8, 'lean N'), P(5.4, 2.9, 'stand W')],
-    [P(5.2, 4.5, 'stand N'), P(.6, 2.4, 'stand E'), P(3.2, 2.0, 'stand S'), P(5.8, 2.0, 'stand W')], [P(4.6, 4.3, 'stand W')]),
-  fold: comp([['fold_table', 2.0, 3.3], ['round_table', 4.8, 3.6], ['fridge', 7.5, 4.2, .8]],
-    [P(3.3, 3.4, 'talk E'), P(.7, 3.4, 'stand E'), P(5.95, 3.7, 'lean W'), P(2.0, 4.5, 'stand N')],
-    [P(4.8, 4.75, 'stand N'), P(3.2, 4.6, 'stand N'), P(.7, 2.1, 'stand E'), P(6.2, 2.2, 'stand W')], [P(3.9, 2.2, 'stand S')]),
-  draw: comp([['easel', 1.1, 3.1], ['easel', 2.9, 3.5], ['easel', 4.65, 3.1], ['stool', 5.25, 4.6]],
-    [P(2.9, 4.2, 'stand N'), P(1.1, 3.85, 'stand N'), P(4.65, 3.8, 'lean N'), P(.5, 2.1, 'stand E')],
-    [P(2.0, 4.6, 'stand N'), P(3.8, 4.6, 'stand N'), P(2.0, 2.1, 'stand S'), P(3.7, 2.1, 'stand S')], [P(5.2, 2.4, 'stand W')]),
-  kernel: comp([['gpu_rig', 3.2, 3.1, .9], ['plant2', .45, 5.0]],
-    [D(1.0, 4.5), P(2.2, 3.0, 'lean E'), P(4.25, 3.1, 'lean W'), P(5.8, 4.7, 'stand W')],
-    [P(3.2, 4.2, 'stand N'), P(4.5, 4.7, 'stand N'), P(.6, 2.5, 'stand E'), P(5.9, 2.9, 'stand W')], [P(2.2, 4.8, 'stand N')]),
+  tower: comp([['blocks', 2.75, 3.5], ['blocks', 3.75, 3.9]],
+    [DS(.95, 3.0), DS(5.45, 3.0), DS(.95, 4.3), DS(5.45, 4.3), P(2.0, 4.6, 'stand N'), P(4.5, 4.7, 'stand N')], // a low building table each, on the side walls
+    [P(3.2, 2.2, 'stand S'), P(2.1, 3.7, 'stand E'), P(4.3, 3.7, 'stand W')], [P(3.75, 4.8, 'stand N')]),
+  circuit: comp([['bench_chip', 3.2, 2.9, .9]],
+    [D(.95, 2.8), D(5.45, 2.8), D(.95, 4.1), D(5.45, 4.1), P(2.2, 3.3, 'lean E'), P(4.2, 3.3, 'lean W')],
+    [P(3.2, 2.1, 'stand S'), P(2.5, 4.0, 'stand N'), P(3.9, 4.0, 'stand N')], [P(3.2, 4.4, 'stand N')]),
+  fold: comp([['fold_table', 2.6, 2.9], ['round_table', 5.6, 2.9], ['fridge', 7.5, 4.2, .8]],
+    [DS(1.0, 4.6), DS(2.5, 4.6), DS(4.0, 4.6), DS(5.5, 4.6), P(4.8, 3.0, 'talk E'), P(6.5, 3.1, 'lean W')], // a small bench with a stand each, along the south wall (the door is in the north one)
+    [P(1.45, 2.9, 'stand E'), P(3.75, 2.9, 'stand W'), P(1.45, 2.3, 'stand E')], [P(6.6, 3.9, 'stand N')]),
+  draw: comp([['easel', 2.9, 3.0, 1.4]], // the room's own easel is the big one in the middle, half as large again as a painter's
+    [DS(.95, 4.55), DS(2.2, 4.1), DS(3.7, 4.25), DS(4.85, 4.6)], // an easel each, in a loose arc round the big one, as painters stand: no two at one depth
+    [P(1.2, 2.9, 'stand E'), P(4.6, 2.9, 'stand W'), P(2.9, 2.0, 'stand S')], [P(5.2, 3.3, 'stand W')]),
+  kernel: comp([['gpu_rig', 3.1, 2.85, .9]],
+    [D(.95, 3.85), D(5.55, 3.55), D(.95, 5.05), D(5.55, 4.8), P(3.1, 4.3, 'stand N')], // a pair of desks on each side wall, the west pair a step further south, so the tank stands clear between them
+    [P(1.75, 2.9, 'stand E'), P(4.45, 2.9, 'stand W'), P(3.1, 1.95, 'stand S')], [P(5.2, 2.5, 'stand W')]),
   code: comp([['bugboard', 3.3, 2.6, .9], ['plant2', 6.1, 4.8]],
     [D(1.0, 3.8), D(5.6, 3.8), P(2.6, 3.6, 'stand N'), P(4.0, 3.6, 'lean N')],
     [P(2.3, 4.8, 'stand N'), P(4.3, 4.8, 'stand N'), P(.6, 2.1, 'stand E'), P(6.0, 2.1, 'stand W')], [P(3.3, 4.2, 'stand N')]),

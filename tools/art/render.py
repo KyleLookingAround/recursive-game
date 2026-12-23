@@ -23,6 +23,13 @@ def plan():
     add('slate', m.slate, box=(3, 4)); add('slate2', m.slate, 6, box=(3, 4)); add('slate_floor', m.slate_floor, box=(3, 4)); add('slate_lean', m.slate_lean); add('maze_stack', m.maze_stack, box=(3, 4)); add('slate_stack', m.slate_stack, box=(3, 4)); add('frame_own', m.frame_own, box=(4, 5)); add('bench_long', m.bench_long, box=(5, 3)); add('chairs', m.chairs); add('gate', m.gate, box=(3, 4))
     for i in (1, 2, 3): add(f'bench_packed{i}', m.bench_packed, i, box=(5, 3))
     add('boxes', m.boxes); add('boxes2', m.boxes, 2)
+    add('tower_made', m.tower_made); add('tower_made2', m.tower_made, 5, 3, box=(3, 4)); add('tower_row', m.tower_row, box=(4, 4)); add('tower_own', m.tower_own, box=(5, 7))
+    add('chip_tray', m.chip_tray); add('chip_stack', m.chip_stack, box=(3, 4)); add('chip_own', m.chip_own, box=(4, 6))
+    add('fold_made', m.fold_made); add('fold_made2', m.fold_made, 6); add('fold_case', m.fold_case, box=(4, 4)); add('fold_own', m.fold_own, box=(5, 7))
+    add('canvas_lean', m.canvas_lean); add('canvas_lean2', m.canvas_lean, 5); add('canvas_stack', m.canvas_stack, box=(3, 4)); add('draw_own', m.draw_own, box=(6, 5))
+    add('card_crate', m.card_crate); add('card_stack', m.card_stack, box=(3, 4)); add('kernel_own', m.kernel_own, box=(5, 6))
+    for kind, fn in (('easel', m.desk_easel), ('stand', m.desk_stand), ('table', m.desk_table)):
+        for st in ('n', 'new', 'off'): add(f'desk_{st}_{kind}', fn, st, box=(3, 4) if kind == 'easel' else (3, 3))
     add('shelf_3', m.shelf, 2.2, 'three', box=(4, 4)); add('board_blank', m.board_blank, box=(4, 4)); add('cheat', m.cheat, box=(4, 4)); add('maze_hand', m.maze_hand, box=(4, 3)); add('brass', m.brass, box=(4, 4))
     add('rack', m.rack, box=(3, 5)); add('crac', m.crac, box=(4, 5)); add('trolley', m.trolley); add('tray', m.tray, box=(4, 5))
     add('tree1', m.tree, 1, 1.0, box=(5, 7)); add('tree2', m.tree, 6, .85, box=(5, 7)); add('bush', m.bush); add('picnic', m.picnic, box=(4, 4)); add('bench', m.bench, box=(4, 3)); add('cart', m.cart, box=(4, 5)); add('post', m.post, box=(4, 6)); add('pond', m.pond, box=(7, 5))
@@ -73,6 +80,7 @@ def render(out, names):
         if name.startswith('arm'): up = -.6
         if name == 'site': up -= 1.7  # a wide, low thing: the picture is centred on it
         if name in ('watertower', 'cooltower'): up -= 1.1  # wide at the foot: the pad and the shadow need the room below
+        if name.endswith('_own') and name not in ('maze_own', 'frame_own'): up -= .7  # wide at the foot: the plinth and its shadow need the room below, or the picture ends in a straight line
         if name == 'tree3': up -= .7  # the tallest tree: its shadow needs the room below it, or it is cut off square
         co.location = Euler((th, 0, 0)).to_matrix() @ __import__('mathutils').Vector((0, up, 30))
         S.cycles.samples = 48 if name[:2] == 'p_' else 96; S.render.filepath = os.path.join(out, name + '.png'); bpy.ops.render.render(write_still=True)
