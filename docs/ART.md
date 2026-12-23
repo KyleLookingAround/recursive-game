@@ -245,6 +245,8 @@ Short of power, the halls go dark and the lamps and the word turn red; short of 
 | Grading's moving-in day | the same desks | the benches still to come lie flat against the south wall under a dust sheet (`bench_packed1` to `3`), moving boxes beside them, tape on the floor at the corners of where each will stand. The pile is one lower for each bench set up, the boxes go with the second, and with the third nothing is left. Nothing of it stands in front of a desk or looks like something to press |
 | Grading's gates | automated graders bought | one at 1, 3, 10, 30, 60, 100, 150 and 200, along the east wall |
 
+**The building over the road** stands from the first day, shut: the lit building's outline, a flat roof, dark skylights, a lamp over the door at night, no name and no path (`shut` in `gardens.ts`). It is in the grounds' picture, so it costs nothing a frame, and it is the same shape lit, so nothing moves when the light comes on.
+
 **The robots' light** is pale violet (`made` in colours.ts, `MADE` in tools/art/models.py) on pale metal, and it means "made by the robots" and nothing else, by day and by night. It is a third dimmer than it was first drawn, metal and board with it (`PALE`, `mazeOwn`): the Machine is the brightest thing on the map, and a bigger Mazes made its board outshine it. Teal stays data, orange stays yours to press, blue water, red a fault.
 
 Rules that came out of building it: keep the way from the door to the desks clear (rows of robots are split at the door); a room with a wall screen shows no floor north of about 1.7 tiles, so nothing stands there; a thing a room made never takes a desk's place (`taken` skips to the next free spot).
