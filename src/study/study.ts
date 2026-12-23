@@ -45,7 +45,7 @@ import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, 
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
-const PHONE = (window as unknown as { __q?: string }).__q, Q = new URLSearchParams(PHONE ?? location.search), num = (k: string, d: number) => +(Q.get(k) ?? d);
+const ASKED = (window as unknown as { __q?: string }).__q, PHONE = ASKED && ASKED.includes('study') ? ASKED : undefined, Q = new URLSearchParams(ASKED ?? location.search), /* ASKED: the phone speed page (tools/phone_test.py) says which look, since a page in a frame has no address of its own */ num = (k: string, d: number) => +(Q.get(k) ?? d);
 export let studying = Q.has('study');
 type Prop = [string, number, number, number?]; // name, x, y, size
 interface Room { id: string; name: string; x: number; y: number; w: number; h: number; floor: string; door: string; props: Prop[]; oct?: number; dx?: number; scr?: number[]; shape?: string }
@@ -405,6 +405,7 @@ if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __s
 let homeCam: typeof cam | null = null;
 export function setLook(m: 'today' | 'all' | 'new') { const a = m === 'all'; if (studying && !homeCam && begun) homeCam = { ...cam }; studying = m === 'new'; setSpriteFolk(a ? hook.folk! : null); setBake(a ? hook.bake! : null, a ? hook.key! : null); setCrowd(a ? hook.crowd! : null); setOwnRobots(!a); forgetStills();
   if (studying && homeCam) Object.assign(cam, homeCam); else if (!studying) cam.user = 0; }
+if (ASKED !== undefined) Object.assign(window, { __phone: { cam, ready: () => ready } });
 if (PHONE) { Object.assign(window, { __phone: { cam, setLook, ready: () => ready, stats } }); setLook(studying ? 'new' : 'today'); }
 /* ---- the game in the 3D look (?look) ---- */
 const made3: Record<string, { key: string; r: Room }> = {}, NR = (near as unknown as { rooms: Room[] }).rooms;
