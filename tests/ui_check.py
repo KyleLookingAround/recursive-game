@@ -2588,7 +2588,7 @@ async def grad_map(browser, saves):
     and comes home after it."""
     out = []
     p = await open_page(browser, None, unpassed(saves[240]), False)
-    # era 1 is behind the lab from the start: crossing into it mid-check (its name beside the brand is longer) is the era's doing
+    # further on than the save, and far short of era 1 (8e29): crossing into it mid-check (its name beside the brand is longer) would be the era's doing
     await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
     # each on ground of its own: when the campus was laid out again (Dec 2026) the wet lab and the studio were left under other rooms, where nobody could see them
@@ -3018,7 +3018,7 @@ async def ending_opens(browser, saves):
         p = await open_page(browser, None, saves[240], True)
         if height != 844: await p.page.set_viewport_size({'width': 390, 'height': height})
         await p.ev("(hon)=>{const g=__g(),s=g.s;closeSheet();s.era=4;s.grace=1e9;s.audits=0;s.honT=1e6;s.hon=hon*1e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;"
-                   "for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e40);x.P=x.T}", hon)  # far past Omega, wherever the eras stand
+                   "for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e60);x.P=x.T}", hon)  # far past Omega, wherever the eras stand
         for _ in range(30):
             await p.step(2); m = await p.ev(ENDING_BOX)
             if m['open']: break
