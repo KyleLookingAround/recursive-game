@@ -1054,3 +1054,21 @@ The founder followed only the "next:" line on the live look (`docs/founder/revie
 - **A calm line.** An automation that can be pressed always speaks. Otherwise the line keeps to what it named until that is bought. A new choice is a plot that can be paid for; else saving for an automation or plot that 90 seconds of income will reach; else the dearest row that matters and costs 15% of the money or is the first of its kind; else the dearest that costs a tenth; else saving for what is far (never held to, or the lab starves). Advice that is no buy ("deploy fewer agents") stays a hint: it once held the line for an hour on seed 2.
 - **Still one tap every 16 seconds from 30 to 60 minutes, not 20 to 30.** Of seed 1's taps there, 60 were AI agents and 28 automated graders, each a tenth of the money or more: the lab grows by buying them one at a time as the money comes, and one press buys ten only at a hundred times the price. Raising the shares (to 35% and 20%) changed neither the taps nor the minutes. A calmer line needs the row to buy several at once sooner, which is a rule, not the interface.
 - **The check runs in about 90 seconds** (three seeds side by side). For the first 15 lab minutes every tap is a real one with frames between: the words are checked against the step, no shortage hint may speak over it, the button must be on the sheet. After that the same taps are made in the page (the words, then the button they land on), but the lab runs on its rules between them with no frames drawn, so the wording in the row, a hint speaking over it and the camera's move are no longer looked at each tap.
+
+Speed of the three rooms that fill, against e8a05a3, both builds in the same run on a quiet machine (ms a frame; median, then the slowest 5%):
+
+| View | Median | Slowest 5% |
+|---|---|---|
+| rest, day, 90 | 5.3 to 5.4, +2% | 8.2 to 7.8, -5% |
+| south, day, 90 | 5.8 to 5.7, -2% | 9.2 to 8.4, -9% |
+| rest, day, 240 | 8.2 to 8.5, +4% | 11.8 to 12.3, +4% |
+| south, day, 240 | 8.0 to 8.2, +2% | 12.2 to 14.0, +15%; run again: 13.0 to 13.8, +6% |
+| rest, night, 90 | 7.0 to 7.5, +7% | 11.2 to 10.9, -3% |
+| south, night, 90 | 9.0 to 8.6, -4% | 15.1 to 15.4, +2% |
+| rest, night, 240 | 11.0 to 11.8, +7% | 18.3 to 18.2, -1% |
+| south, night, 240 | 11.1 to 11.4, +3% | 17.2 to 17.0, -1% |
+| zoom, day, 240 | 12.0 to 12.0, 0% | 17.3 to 17.2, -1% |
+| pinch, day, 240 | 10.3 to 10.6, +3% | 19.4 to 19.4, 0% |
+
+Every median is within +7%. One cell of the slowest 5% read +15% (the south view, which does not show the changed rooms) and +6% when run again. The page is 686,855 bytes gzipped.
+
