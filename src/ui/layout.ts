@@ -66,7 +66,8 @@ const DESK=1.45;
 /** Tiles between `n` places in a row that starts `a` in from the west wall and stops `b` short of the east one, at most `max`. */
 const pitch=(r: Plot,n: number,a: number,b: number,max: number)=>Math.min(max,(r.w-a-b)/(n-1));
 /** Which look the plan is laid out for: the 3D look seats people by each room's composition (comps.ts). */
-export const PLAN={look3:false};
+/** `wait`: true while the 3D look's pictures are still being decoded: the map's first picture is held until they are (a slow phone showed rooms with no furniture or people for a moment). */
+export const PLAN: {look3: boolean;wait: (()=>boolean)|null}={look3:false,wait:null};
 /** How far below a person's place their picture's feet are (tiles): places are kept as today's look keeps them, at the body's middle. */
 export const FEET=.15;
 /** A place of room `id` on the map (tiles), as people.ts keeps a person. */

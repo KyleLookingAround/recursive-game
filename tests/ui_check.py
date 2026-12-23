@@ -198,7 +198,7 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
-async def open_page(browser, url, save, bench=None, away=0, init=None, query=''):
+async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True):
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
@@ -212,6 +212,7 @@ async def open_page(browser, url, save, bench=None, away=0, init=None, query='')
     golden.watch_errors(page, PAGE_ERRORS)
     await page.goto('file://' + os.path.join(HERE, 'dist', 'index.html') + query)  # query: '?flat' is the old flat look, kept for one release
     await page.evaluate("()=>document.fonts.ready")
+    if wait: await golden.ready(page)  # the map's pictures are decoded (wait=False: the check that slows them on purpose)
     p = Page(ctx, page)
     await p.step(2)
     if not save:
@@ -3233,6 +3234,29 @@ async def ninth_room(browser, saves):
     return out
 
 
+async def slow_pictures(browser, saves):
+    """A slow phone, or a busy test machine, showed rooms with no furniture or people until the look's pictures were
+    decoded (23 Dec 2026: a golden render caught it). With decoding slowed on purpose: no room is painted before the
+    pictures are there, the header and the clock run meanwhile, and once they are there the rooms are painted furnished."""
+    out = []
+    p = await open_page(browser, None, saves[12], False, init="window.__slowPics=6000", wait=False)  # 6 s of the page's clock; opening a page runs about 2 s of it
+    got = await p.ev("()=>({...__pics(),clock:document.getElementById('C').textContent})")
+    if got['ready']: out.append('slow pictures: the check could not slow the decoding')
+    if got['early']: out.append(f"slow pictures: {got['early']} rooms were painted before their furniture could be")
+    await p.step(60)
+    if got['clock'] == await p.ev("()=>document.getElementById('C').textContent"): out.append('slow pictures: the header stood still while the map waited')
+    for _ in range(3000):  # decoding takes real time, the delay on top of it the page's own clock
+        if await p.ev("()=>{__step(30,1000/60);return __pics().ready}"): break
+        await asyncio.sleep(.02)
+    await p.step(60)
+    got = await p.ev("()=>__pics()")
+    if got['early'] and not out: out.append(f"slow pictures: {got['early']} rooms were painted before their furniture could be")
+    if got['drawn'] < 3: out.append(f"slow pictures: with the pictures there, only {got['drawn']} things stand on the map")
+    await p.ctx.close()
+    print('ui slow pics ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def build_show(browser, saves):
     """The building show (23 Dec 2026): a room bought goes up in front of the player, in both looks, and the show is over
     before the camera's look at the new room ends, so it never holds the camera longer than the look does."""
@@ -3478,7 +3502,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

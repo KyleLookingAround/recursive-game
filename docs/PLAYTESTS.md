@@ -993,3 +993,11 @@ Weak: the builders walk briskly (2.4 times a walker's pace) to fit; the room's d
 
 From the first strip: the room's wall screen showed over the works (it comes on last now, as the builders leave); the slab was a plain rectangle over the front wall and the cut corners (the ground and the slab keep to the room's own outline, a hall's too); the two builders walked on top of each other (they come and go one behind the other). Notes for later: a hall's racks could come in one by one, its crane could arrive, and a room's own staff could wait at the door and walk in once the builders are out.
 
+### Rooms with nothing in them at load (23 Dec 2026)
+
+A golden render once showed the 12 minute lab with no furniture and no people, and was right on the next run. The cause is in the game, not only the tools: the 3D look's pictures are decoded after the page starts, and until then the map painted its rooms without them (and kept some as standing pictures), so a slow phone showed empty rooms for a moment. With decoding slowed by six seconds on purpose, five rooms were painted bare.
+
+- The map now holds its first picture until the pictures are decoded. The header, the clock and the rules run meanwhile.
+- Tools wait for the page's own sign (`__pics().ready`, through `golden.ready`), not for a number of frames: goldens, ui checks, frames, looks and stills.
+- Guard: `slow_pictures` loads with slow decoding and fails if a room is painted before its furniture can be, or if the header stands still while the map waits. Checked that it fails with the hold taken out (5 rooms).
+- Not checked on a real slow phone: how long the dark map shows there. The page's background is the map's own dark colour, so nothing flashes.

@@ -67,6 +67,7 @@ async def shoot(tag, mins, views, query):
                 golden.watch_errors(pg, errs)
                 await pg.goto(url)
                 await pg.evaluate("()=>document.fonts.ready")
+                await golden.ready(pg)
                 await pg.evaluate("()=>__step(2,1000/60)")
                 if not m:
                     await pg.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click()}")

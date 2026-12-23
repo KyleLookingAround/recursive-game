@@ -48,7 +48,7 @@ async def ready(browser, page, save, night=False, dpr=2, view=(390, 844)):
     await ctx.add_init_script(ui_check.CANVAS_SPY)  # as in the frame budget check, so the numbers compare with it
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NIGHT if night else golden.NOON), 'save':
         "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");localStorage.setItem('recursive-v5-t',String(T0));"})
-    path, _, query = page.partition('?'); p = await ctx.new_page(); await p.goto('file://' + os.path.abspath(path) + ('?' + query if query else '')); await p.evaluate("()=>document.fonts.ready")
+    path, _, query = page.partition('?'); p = await ctx.new_page(); await p.goto('file://' + os.path.abspath(path) + ('?' + query if query else '')); await p.evaluate("()=>document.fonts.ready"); await golden.ready(p)
     await p.wait_for_timeout(1500)  # pictures decoded
     await p.evaluate("()=>{__step(2,1000/60);if(__g().ui.open)document.getElementById('bhd').click();__step(300,1000/60)}"); return p
 

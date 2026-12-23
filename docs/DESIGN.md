@@ -112,6 +112,8 @@ Modules share state through ES module bindings. A module can't assign to another
 6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off. The page carries its own fonts (`src/fonts/`), so the machine's installed fonts don't change the text. Two runs give identical images.
 7. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
 
+- **Wait for the page's sign, not for frames.** The 3D look's pictures are decoded after the page starts and the map holds its first picture until they are. A tool that opens the page calls `golden.ready(page)` before its first frame (`__pics().ready`); Playwright's own `wait_for_function` never polls here, because the page's timers are the test clock's. `slow_pictures` in `tests/ui_check.py` loads with decoding slowed (`window.__slowPics`, in ms) and fails if a room is painted bare.
+
 ## Architecture decisions (20 Dec 2026)
 
 Build these in from the start of the TypeScript switch:

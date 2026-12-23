@@ -17,7 +17,7 @@ Covers: src/** (how the game looks)
 """
 import asyncio, glob, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from golden import CHROME, CLOCK, FONTS, NIGHT, NOON, HERE, ms, page_file, sh, watch_errors
+from golden import CHROME, CLOCK, FONTS, NIGHT, NOON, HERE, ms, page_file, ready, sh, watch_errors
 
 OUT = os.path.join(HERE, 'tests', 'out', 'looks')
 IN, OUT_ = "document.getElementById('zIn').click()", "document.getElementById('zOut').click()"
@@ -96,7 +96,7 @@ async def shoot(tag, only, page=None):
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
             await ctx.add_init_script(CLOCK % {'seed': 1, 't0': ms(clock), 'save': save})
             pg = await ctx.new_page(); errors = []; watch_errors(pg, errors)
-            await pg.goto('file://' + os.path.abspath(page) if page else page_file()); await pg.evaluate("()=>document.fonts.ready"); await pg.evaluate("()=>__step(2,1000/60)")
+            await pg.goto('file://' + os.path.abspath(page) if page else page_file()); await pg.evaluate("()=>document.fonts.ready"); await ready(pg); await pg.evaluate("()=>__step(2,1000/60)")
             if action: await pg.evaluate("()=>{" + action.replace('closeBench', "if(__g().ui.open)document.getElementById('bhd').click()") + "}")
             await pg.evaluate("()=>__step(239,1000/60)"); await pg.wait_for_timeout(100)  # closing the bench resizes the map's canvas, which clears it: the browser says so on its own clock,
             await pg.evaluate("()=>__step(1,1000/60)")  # so the last frame is drawn after it (without this, about one shot in four was blank)

@@ -47,6 +47,18 @@ VIEWS = {
     'ending':      (330, NOON, 60, "showEnding(ending(__g().s))"),
 }
 
+# True once the 3D look's pictures can be drawn (always true in a page without them). Wait for this before the first frame of any check or render.
+READY = "()=>!window.__pics||__pics().ready"
+
+
+async def ready(page, secs=60):
+    """Wait for READY. Asked from here in a loop: the page's own timers and frames are the test clock's, so Playwright's
+    wait_for_function would never poll."""
+    for _ in range(secs * 50):
+        if await page.evaluate(READY): return
+        await asyncio.sleep(.02)
+    raise RuntimeError('the map\'s pictures were not decoded in %d s' % secs)
+
 CLOCK = r"""
 (() => {
   const SEED = %(seed)d, T0 = %(t0)d;
@@ -113,6 +125,7 @@ async def render(browser, url, name, saves):
     watch_errors(page, errors)
     await page.goto(url)
     await page.evaluate("()=>document.fonts.ready")
+    await ready(page)  # the map's pictures are decoded: a sign from the page, not a number of frames (a busy machine once rendered rooms with nothing in them)
     await page.evaluate("()=>__step(2,1000/60)")
     if action:
         await page.evaluate("()=>{" + action + "}")
