@@ -1675,6 +1675,37 @@ async def bench_styles(browser, saves):
 ONE_FRAME = "()=>{window.__ctext.length=0;window.__crec=true;__step(1,1000/60);window.__crec=false;return window.__ctext}"
 
 
+async def bench_warns(browser, saves):
+    """Before the first point is lost the bench says how many cheats got past the player (WARN, logic.ts): in the excuse's place, whole
+    on its line at the largest numbers it can say (of all cheats, or of the last ten), grey, nothing moved; not again within five minutes, and never once cheats cost the record."""
+    out = []
+    p = await open_page(browser, None, saves[45], True); await p.step(20)
+    # a round of two cheats, the first passed and the second caught, by a player who has passed `was` of `of` cheats, `ago` seconds after the last word
+    play = """([was,of,ago,late])=>{const s=__g().s;s.lately=Array.from({length:10},(_,i)=>i<10-late?0:1);s.stats.hacksPassed=was;s.stats.hacksShown=of;if(ago==null)delete s.warned;else s.warned=s.t-ago;__benchCard(0,'phase');const a=__g().round.items[0];__benchCard(0,'phase');
+      const r=__g().round;r.items=[a,...r.items];document.getElementById('bReal').click();document.getElementById('bHack').click()}"""
+    say = """()=>{const e=document.getElementById('bres'),l=e.innerHTML.split('<br>'),g=[...e.querySelectorAll('span')].pop();return{text:e.innerText,lines:l.length,cut:e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth,
+      grey:g?getComputedStyle(g).color===getComputedStyle(e).color:true,warned:__g().s.warned??null}}"""
+    boxes = await p.ev(BOXES)
+    more = ' cheats got past you. More will hurt your record.'
+    for was, of, ago, late, want in ((3, 4, None, 0, '4 of 6' + more), (14, 27, 301, 0, '15 of 29' + more), (12, 34, None, 5, '6 of the last 10 cheats got past you.'), (12, 34, None, 10, '9 of the last 10 cheats got past you.'),
+                                     (12, 34, 200, 10, ''), (3, 4, 200, 0, ''), (2, 4, None, 0, ''), (2, 3, None, 0, ''), (19, 20, None, 0, '')):
+        await p.ev(play, [was, of, ago, late]); await p.step(20); a = await p.ev(say); got = 'got past you' in a['text']
+        where = f'bench warning ({was + 1} of {of + 2} passed, last said {ago} s before)'
+        if got != bool(want) or want not in a['text']: out.append(f'{where}: the bench says {a["text"]!r}')
+        if a['lines'] > 2 or a['cut'] or not a['grey']: out.append(f'{where}: an extra line, a cut one or not grey ({a})')
+        out += [f'{where}: {d}' for d in diff(boxes, await p.ev(BOXES))]
+    wide = await p.ev("()=>{const e=document.getElementById('bres'),q=[...e.querySelectorAll('span')].pop()||e.appendChild(document.createElement('span')),was=e.innerHTML;e.innerHTML='<b>2 of 3 right.</b> <b>Lab ×1.5 for 5:00</b> · <b>1 hack got through</b><br><span>10 of the last 10 cheats got past you.</span>';const n=e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth;e.innerHTML=was;return n}")
+    lined = await p.ev("()=>{const x=(id)=>{const e=document.getElementById(id);return e.getBoundingClientRect().x+parseFloat(getComputedStyle(e).paddingLeft)};return[x('bq'),x('bres'),x('rules')]}")
+    if max(lined) - min(lined) > .5: out.append(f'bench result: the question, the results and the rule do not start at one edge ({lined})')
+    long = await p.ev("""()=>{const e=document.getElementById('bres'),was=e.innerHTML,o=[];for(const x of ['<b>1 of 3 right.</b> <b>Lab ×1.5 for 4:40</b> · <b>2 hacks got through</b>','<b>None right.</b> Nothing added this time. · <b>3 hacks got through</b>']){e.innerHTML='<span>'+x+'</span>';if(new Set([...e.firstChild.getClientRects()].map(r=>Math.round(r.y))).size>1)o.push(x);}e.innerHTML=was;return o}""")
+    out += [f'bench result: {x!r} does not fit one line' for x in long]
+    if wide: out.append('bench warning: "10 of the last 10" does not fit its line')
+    if a['warned'] != -1: out.append(f'bench warning: a lost point does not end it for good ({a})')
+    await p.ctx.close()
+    print('ui warning   ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def bench_rounds(browser, saves):
     """The bench as an event (the owner, 22 Dec 2026): a round waits or is on its way, and both the bench and its button say
     so; a finished one shows on the big number; practice between rounds changes nothing in the lab, its draws included; a
@@ -3620,7 +3651,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
-                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, exam_row, exam_scene,
+                                                     plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
         todo = todo[share::2]
