@@ -58,7 +58,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
    the room a tap opens. A gauge that is short turns red and says "!". ----- */
 .resbar{position:relative;z-index:1;display:grid;grid-template-columns:1.5fr repeat(5,1fr);column-gap:6px;height:36px;margin-top:4px;flex:none;font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--mu)}
 .rc{position:relative;grid-row:1;height:36px;padding-top:6px;line-height:14px;white-space:nowrap;overflow:hidden;display:flex;justify-content:space-between;gap:4px}
-.rc b{display:none;color:var(--tx);font-weight:500}#rJ b{display:block}.rc.warn b,.rc.warn span{color:var(--bad)}.rc.warn span:after{content:" !"}
+.rc b{display:none;color:var(--tx);font-weight:500}#rJ b{display:block}#rJ{overflow:visible}/* its figure ends on the cell's edge, which falls between two pixels: clipping there shaved the % sign. "judged" and "100%" fit with room, so nothing can spill */.rc.warn b,.rc.warn span{color:var(--bad)}.rc.warn span:after{content:" !"}
 .rc i{position:absolute;left:0;right:0;top:24px;height:3px;background:var(--track);border-radius:2px}.rc i u{position:absolute;left:0;top:0;bottom:0;background:var(--mu);border-radius:2px;transition:width .4s}
 .rc.warn i u{background:var(--bad)}#rJ i u{background:var(--tx)}#rJ.warn i u{background:var(--bad)}.rc.water i u{background:var(--water)}.rc.data i u{background:var(--data)}.rc.off{visibility:hidden}
 /* a gauge is a button (round 10, must-fix 5): .gt is its tap area, over its own cell and nothing the player can see,
