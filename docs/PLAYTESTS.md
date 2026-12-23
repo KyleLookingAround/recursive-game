@@ -798,3 +798,10 @@ Stills: `docs/playtests/img/ui-pass3-three.jpg` (Mazes, grading, the Machine), `
 - **Leftovers of pass 2.** A hint waits while a sheet is read unless it is about that room (`ui hint waits`); a shortage whose advice names no room shows as a hint before the first automation.
 - **Weak.** A hint already up when a sheet opens still rides above it for its four seconds. The readings share one shape (figure, bar, line): different words and colours, not yet different pictures. The break room, your office, evals and trains were looked at and left. At minute 3 the next step can be a far buy ("expand Mazes, $720") while the server plot is about to open.
 - **After the first review.** The bars became pictures in grading (papers judged, papers slipping), servers (units lit) and cooling (a tank's level): `ui-pass3-pictures.jpg`. The tank drew what was spare while the words said what was in use, so it became a thermometer lying down that fills with the words' number; power has a meter, the archive crates, the Machine a ring of lamps and words for what its strength does. A hint already up steps aside when a sheet opens and comes back after. Your office is the bench button alone; the menu holds the rest. The next step never names a buy more than about a minute away: it says when the server plot opens instead.
+
+### The interface, pass 4: element by element (23 Dec 2026)
+
+- **Press states.** Only the bench's two buttons answered a press. Rows, sheet buttons, chips, gauges, the menu mark, the road and the note now do: a lighter ground on what has one, dimmer words on what is only words; nothing moves.
+- **Small text.** The dim grey measured 4.4:1 on a sheet's ground; sheets take the muted grey (5.4:1). Two sizes written in markup (12.5 px) joined the scale.
+- **Numbers.** A number card's value stays on one line ("1.52K / 2.10K MW" wrapped).
+- **Not done.** Icons, how a number shows that it changed, and the can't-afford rows were looked at only as part of the earlier passes.

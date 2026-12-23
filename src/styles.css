@@ -154,6 +154,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .rh.hero{display:flex;gap:var(--s3);align-items:center}.rh.hero .rhr{flex:none;width:60px;height:60px}.rh.hero .rhl{min-height:48px}.rh.hero .rhv{font-size:var(--f1);height:30px;line-height:30px}.rh.hero .rhl{height:auto;white-space:normal;line-height:1.45}.rh.hero .rhl b{color:var(--tx)}
 .rh .rhp{display:none;height:28px;margin:6px 0}.rh .rhp svg{display:block}.rh .rhb.pic{display:none}.rh .rhb.pic+.rhp{display:block}
 .sheet:not(.full) .mst{display:none}
+/* small quiet words on a sheet's lighter ground: the dim grey measures 4.4:1 there, so a sheet takes the muted grey (5.4:1) for them */
+.sheet{--dim:var(--mu)}
 .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .mb{background:var(--menuBg);border-radius:8px;padding:9px 11px}.mb .l{font-family:var(--mono);font-size:var(--f4);color:var(--mu)}.mb .v{font-family:var(--mono);font-weight:700;font-size:var(--f2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s3)}.mg .btn{margin-top:0}
