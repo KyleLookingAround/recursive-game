@@ -9,6 +9,8 @@ import { alpha } from './paint.ts';
 
 /** The line, and where a freight train stops by the halls' loading dock (tiles). */
 export const RAIL_Y = 45.1 + DROP, STOP_X = 9;
+/** The through line, a tile south of the halls' siding: the commuter train runs on it, so no train ever meets another on one track. */
+export const LINE2_Y = RAIL_Y + 1;
 const X0 = -12, X1 = 34; // trains appear and leave off the world's edges
 const CAR = 1.9; // one car's length in tiles
 
@@ -52,13 +54,17 @@ export function onCanvas(c: Ctx, x: number, y: number, w: number, h: number): nu
   const m = c.getTransform(), d = dims.l?.[2] || 1; return [(m.a * x + m.e) / d, (m.d * y + m.f) / d, (m.a * w) / d, (m.d * h) / d];
 }
 function seen(c: Ctx, x: number, y: number, w: number, h: number) { if (spy) spy.push(onCanvas(c, x, y, w, h)); }
+/** The 3D look paints the railway itself (src/study/study.ts): the track and the dock, and each car (`i` 0 is the engine; `x` its middle, tiles). */
+export const RAIL3: { track: ((c: Ctx) => void) | null; car: ((c: Ctx, x: number, y: number, i: number, freight: boolean, dir: number) => void) | null; light: ((c: Ctx, x: number, y: number, i: number, freight: boolean, dir: number) => void) | null } = { track: null, car: null, light: null };
 function train(c: Ctx, t: Train, y: number, night: number) {
   if (!t.on) return;
+  if (boxes) { const d = t.v < 0 || !t.freight ? -1 : 1, a = t.x, b = t.x - d * (t.cars + 1) * CAR; boxes.push([Math.min(a, b), y - .5, Math.max(a, b), y + .5]); }
   const dir = t.v < 0 || (!t.freight) ? -1 : 1;
   for (let i = 0; i < t.cars + 1; i++) {
     // the locomotive leads, cars trail behind it
     const cx = (t.x - dir * i * CAR) * TS, w = (CAR - 0.15) * TS, h = 0.62 * TS, x = cx - (dir > 0 ? w : 0), yy = (y - 0.31) * TS;
-    seen(c, x, yy, w + 2, h + 3);
+    if (RAIL3.car) seen(c, x, (y - 1.3) * TS, w + 2, 1.7 * TS); else seen(c, x, yy, w + 2, h + 3); // the 3D look's cars stand a tile high
+    if (RAIL3.car) { RAIL3.car(c, (x + w / 2) / TS, y, i, t.freight, dir); continue; }
     c.fillStyle = alpha('void', 0.45); c.fillRect(x + 2, yy + 3, w, h);
     if (i === 0) {
       c.fillStyle = t.freight ? COL.or : COL.steel; c.fillRect(x, yy, w, h);
@@ -75,12 +81,17 @@ function train(c: Ctx, t: Train, y: number, night: number) {
 }
 export function drawRail(c: Ctx, night: number) {
   if (spy) spy.length = 0;
-  track(c, RAIL_Y, X0 - 20, X1 + 20); seen(c, (X0 - 20) * TS, (RAIL_Y - 1.05) * TS, (X1 - X0 + 40) * TS, 1.37 * TS); // the track and the dock
-  c.fillStyle = COL.kerb; c.fillRect((STOP_X - 5) * TS, (RAIL_Y - 1.05) * TS, 10 * TS, 0.5 * TS); // the halls' loading dock
+  if (boxes) boxes.length = 0;
+  if (RAIL3.track) RAIL3.track(c); else { track(c, RAIL_Y, X0 - 20, X1 + 20); track(c, LINE2_Y, X0 - 20, X1 + 20); } seen(c, (X0 - 20) * TS, (RAIL_Y - (RAIL3.track ? 2.4 : 1.05)) * TS, (X1 - X0 + 40) * TS, (RAIL3.track ? 3.9 : 2.37) * TS); // the track and the dock
+  if (!RAIL3.track) c.fillStyle = COL.kerb, c.fillRect((STOP_X - 5) * TS, (RAIL_Y - 1.05) * TS, 10 * TS, 0.5 * TS); // the halls' loading dock
   train(c, freight, RAIL_Y, night);
-  train(c, commuter, RAIL_Y, night);
+  train(c, commuter, LINE2_Y, night);
 }
 /** For checks: both trains out and halfway across the map, over the building's width. */
 export function trainsMidway() { for (const t of [freight, commuter]) { t.on = true; t.x = 9; t.v = t.freight ? 4 : -5.5; t.cars = 4; t.done = true; t.pop = null; } }
 /** For checks: whether each train is out. */
-export function trainsOut() { return { freight: freight.on, commuter: commuter.on }; }
+/** At night, after the dark is laid: each car out lights its own lamps (the 3D look). */
+export function trainLights(c: Ctx) { if (!RAIL3.light) return; for (const [t, y] of [[freight, RAIL_Y], [commuter, LINE2_Y]] as [Train, number][]) { if (!t.on) continue; const dir = t.v < 0 || !t.freight ? -1 : 1; for (let i = 0; i < t.cars + 1; i++) { const w = CAR - .15, x = t.x - dir * i * CAR - (dir > 0 ? w : 0); RAIL3.light(c, x + w / 2, y, i, t.freight, dir); } } }
+const boxes: number[][] | null = (window as unknown as { __test?: boolean }).__test ? [] : null;
+/** For checks: which trains are out, and the ground each one out covered when last drawn (tiles: x0, y0, x1, y1). */
+export function trainsOut() { return { freight: freight.on, commuter: commuter.on, boxes: boxes ? boxes.map(b => b.slice()) : [] }; }

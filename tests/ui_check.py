@@ -1163,7 +1163,8 @@ HITS = r"""()=>{const c=document.getElementById('lc').getBoundingClientRect(),l=
 
 
 async def trains(browser, saves):
-    """Trains run on their causes: racks for the data halls come by freight, a crowd starting work by commuter train."""
+    """Trains run on their causes: racks for the data halls come by freight, a crowd starting work by commuter train.
+    The freight stops at the halls' siding and the commuter runs on the through line beside it: no train passes through another."""
     out = []
     p = await open_page(browser, None, saves[200], False)
     got = await p.ev("()=>__trains()")
@@ -1175,6 +1176,12 @@ async def trains(browser, saves):
     n = await p.ev("()=>{const s=__g().s,n=s.graders;s.graders=0;return n}"); await p.step(60)  # the graders go home
     await p.ev("(n)=>{__g().s.graders=n}", n); await p.step(60)  # and start work again together
     if not (await p.ev("()=>__trains()"))['commuter']: out.append(f'trains: {n} staff starting work did not bring a commuter train')
+    # no train passes through another: with both out and abreast, halfway across the map, the ground they cover does not meet (each has a line of its own)
+    await p.ev("()=>__trainsMidway()"); await p.step(2)
+    b = (await p.ev("()=>__trains()"))['boxes']
+    if len(b) != 2: out.append(f'trains: with both trains out, {len(b)} were drawn')
+    elif b[0][0] < b[1][2] and b[1][0] < b[0][2] and b[0][1] < b[1][3] and b[1][1] < b[0][3]: out.append(f'trains: the freight and the commuter train run through each other ({b})')
+    elif not (b[0][0] < b[1][2] and b[1][0] < b[0][2]): out.append(f'trains: the two trains are not abreast, so the check proves nothing ({b})')
     await p.ctx.close()
     print('ui trains    ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -1426,7 +1433,9 @@ async def keeps_to_ways(browser, saves):
     the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
     data cart or utility line is in a wall, behind a room's back wall (the 3D look, where it rises a tile over the hallway),
     inside a room it is neither in nor going to, or in the pond; the pond's bench and seats are on its bank; and the 3D look's data carts are never nose to tail, nor on a
-    paper cart that waits; and in the 3D look nothing that stands still stands on a room's name or the line under it."""
+    paper cart that waits; and in the 3D look nothing that stands still stands on a room's name or the line under it.
+    On the south grounds (23 Dec 2026) no power, water or fibre line runs over a word: a hall's plate, a building's name or the gauge under it,
+    with the south grounds across the screen and from the whole campus."""
     async def one(m, query):
         out, seen, hauled = [], 0, 0
         p = await open_page(browser, None, saves[m], False, query=query)
@@ -1439,6 +1448,16 @@ async def keeps_to_ways(browser, saves):
                 if len(out) > 2: break
         if (not query) != bool(await p.ev("()=>__ways().look3")): out.append(f"keeps to ways ({m} min): the page opened in the wrong look for '{query}' (the 3D look is the default, ?flat the old one)")
         if not query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min): only {hauled} data carts were seen out')
+        if not query and m >= 200:
+            for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-70;c.uy=c.y=37.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
+                await p.ev(js); await p.step(240)
+                so = (await p.ev("()=>__ways()"))['south']  # from the whole campus the buildings go by one plate each, and only the halls' own plates are words on the ground
+                if len(so['words']) < (4 if 'south' in view else 2) or len(so['lines']) < 8: out.append(f"keeps to ways ({m} min, {view}): {len(so['words'])} words and {len(so['lines'])} lines on the south grounds, so the check proves nothing")
+                for x, y, w, h in so['words']:
+                    for a, b, c, d in so['lines']:
+                        if min(a, c) < x + w and max(a, c) > x and min(b, d) < y + h and max(b, d) > y:
+                            out.append(f"keeps to ways ({m} min, {view}): the line {[round(v, 2) for v in (a, b, c, d)]} runs over the words at {[round(v, 2) for v in (x, y, w, h)]}"); break
+                seen += len(so['words']) * len(so['lines'])
         await p.ctx.close()
         return out, seen
     got = await asyncio.gather(*(one(m, q) for m in (12, 90, 200, 240) for q in ('?flat', '')))

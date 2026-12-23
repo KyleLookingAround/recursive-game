@@ -31,6 +31,7 @@ def plan():
     add('train', m.train, box=(5, 4)); add('engine', m.train, True, box=(5, 4))
     add('parcels', m.parcels); add('abacus', m.abacus, box=(4, 4)); add('bench_chip', m.bench_chip); add('fold_table', m.fold_table); add('arc_table', m.arc_table); add('game_table', m.game_table); add('gpu_rig', m.gpu_rig, box=(4, 4)); add('bugboard', m.bugboard, box=(4, 4))
     add('site', m.site, box=(9, 7)); add('crane', m.crane, box=(9, 9))
+    add('watertower', m.watertower, box=(6, 7)); add('cooltower', m.cooltower, box=(5, 6)); add('transformer', m.transformer, box=(4, 4)); add('mast', m.mast, box=(4, 6)); add('fence_E', m.fence, 'E', box=(4, 3)); add('fence_N', m.fence, 'N', box=(3, 4)); add('dock', m.dock, box=(7, 4)); add('freight', m.freight, box=(5, 4)); add('loco', m.loco, box=(5, 4))
     add('cooler', m.cooler); add('notices', m.notices, box=(4, 4)); add('runner', m.runner, box=(5, 3))
     for i in range(8): add(f'arm_{i}', m.arm, i, box=(5, 6))
     for kind, n, ways in pose.SHEET:
@@ -66,6 +67,7 @@ def render(out, names):
         if name.startswith(('tree', 'post', 'lamp', 'house', 'cart', 'crac', 'rack', 'crate', 'clinic', 'shop')): up -= .5
         if name.startswith('arm'): up = -.6
         if name == 'site': up -= 1.7  # a wide, low thing: the picture is centred on it
+        if name in ('watertower', 'cooltower'): up -= 1.1  # wide at the foot: the pad and the shadow need the room below
         if name == 'tree3': up -= .7  # the tallest tree: its shadow needs the room below it, or it is cut off square
         co.location = Euler((th, 0, 0)).to_matrix() @ __import__('mathutils').Vector((0, up, 30))
         S.cycles.samples = 48 if name[:2] == 'p_' else 96; S.render.filepath = os.path.join(out, name + '.png'); bpy.ops.render.render(write_still=True)

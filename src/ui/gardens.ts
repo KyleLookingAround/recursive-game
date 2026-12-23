@@ -13,7 +13,8 @@ import { outline } from './theme.ts';
 import { pathsFor } from './walks.ts';
 
 /** The grounds (tiles): how far the lawn's picture and the player's drag reach. */
-export const GROUNDS = { x0: -19, y0: -12.6, x1: 39.5, y1: 46.6 + DROP };
+export const GROUNDS = { x0: -19, y0: -12.6, x1: 39.5, y1: 47.6 + DROP };
+const SOWN_Y = 46.6 + DROP - GROUNDS.y0; // trees and the lawn's patches were sown down to the first railway line: the strip added south of it (the through line, and room for the town) moves none of them
 /** Places to be outdoors, [x, y] in tiles, each with the ground it takes ([left, top, right, bottom] of x, y) and the seats it has: what stands there, and from when. */
 export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean }
 export const PLACES: Place[] = [
@@ -64,10 +65,10 @@ function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS; if (GROUND3
 interface Tree { x: number; y: number; r: number; seed: number; on: string }
 let trees: Tree[] | null = null;
 function forest(): Tree[] {
-  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 20.65, 2.6], [-19.4, -5, 61, 3], [-4, 38, 24.5, 13.6], [-19.4, 51, 61, 3], [20.39, 24.65, 5.01, 8.9], [24.6, 24.02, 9, 8.48], [-9.4, 43, 6, 5], [1.55, 35, 11.33, 4]];
+  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 20.65, 2.6], [-19.4, -5, 61, 3], [-4, 38, 26, 13.6], [-19.4, 51, 61, 3], [20.39, 24.65, 5.01, 8.9], [24.6, 24.02, 9, 8.48], [-9.4, 43, 6, 5], [1.55, 35, 11.33, 4]];
   for (const p of PLACES) keep.push([p.x - 2.7, p.y - 1.6, 5.4, 4]);
   for (const id in RESERVED) { const q = RESERVED[id]; keep.push([q.x, q.y, q.w, q.h]); }
-  for (let i = 0; i < 1500 && out.length < 170; i++) { const x = GROUNDS.x0 + hash(i * 3 + 9000) * (GROUNDS.x1 - GROUNDS.x0), y = GROUNDS.y0 + hash(i * 3 + 9001) * (GROUNDS.y1 - GROUNDS.y0), r = .4 + .55 * hash(i * 3 + 9002) ** 2;
+  for (let i = 0; i < 1500 && out.length < 170; i++) { const x = GROUNDS.x0 + hash(i * 3 + 9000) * (GROUNDS.x1 - GROUNDS.x0), y = GROUNDS.y0 + hash(i * 3 + 9001) * SOWN_Y, r = .4 + .55 * hash(i * 3 + 9002) ** 2;
     if (keep.some(k => x > k[0] - r && x < k[0] + k[2] + r && y > k[1] - r && y < k[1] + k[3] + r) || walks.some(w => Math.hypot(w[0] - x, w[1] - y) < r + .75) || out.some(t => Math.hypot(t.x - x, t.y - y) < (t.r + r) * 1.25)) continue;
     let on = ''; for (const id in LAY) { const q = LAY[id]; if (x > q.x - .6 - r && x < q.x + q.w + .6 + r && y > q.y - .6 - r && y < q.y + q.h + .8 + r) on = id; }
     for (const b of BUILDINGS) if (b.hall && !on && Math.abs(y - b.hall.y) < 1 + r && x > Math.min(b.hall.door, b.hall.far) - r && x < Math.max(b.hall.door, b.hall.far) + r) on = b.rooms[0];
@@ -83,7 +84,7 @@ export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' +
 /** The grounds, whole: lawn, paths, places, groundworks and trees. `ids`: the plots shown as rooms or for sale. */
 export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   const shown = (id: string) => ids.includes(id), G = GROUNDS; c.beginPath(); c.rect(G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); lawnFill(c, night);
-  for (let i = 0; i < 90; i++) { const x = G.x0 + hash(i * 3 + 70) * (G.x1 - G.x0), y = G.y0 + hash(i * 3 + 71) * (G.y1 - G.y0), r = 1.5 + 3.5 * hash(i * 3 + 72); c.fillStyle = i % 3 ? alpha('leaf', night ? .05 : .1) : alpha('void', .12); c.beginPath(); c.ellipse(x * TS, y * TS, r * TS, r * .55 * TS, hash(i) * .8 - .4, 0, 7); c.fill(); } // long and short grass, in soft patches
+  for (let i = 0; i < 90; i++) { const x = G.x0 + hash(i * 3 + 70) * (G.x1 - G.x0), y = G.y0 + hash(i * 3 + 71) * SOWN_Y, r = 1.5 + 3.5 * hash(i * 3 + 72); c.fillStyle = i % 3 ? alpha('leaf', night ? .05 : .1) : alpha('void', .12); c.beginPath(); c.ellipse(x * TS, y * TS, r * TS, r * .55 * TS, hash(i) * .8 - .4, 0, 7); c.fill(); } // long and short grass, in soft patches
   c.lineCap = c.lineJoin = 'round'; const P: [number, number][][] = pathsFor(ids.concat('grading')).slice(), B = BUILDINGS.find(b => b.id === 'block')!, on = B.rooms.filter(shown);
   if (on.length && B.hall && P.some(p => p.some(q => Math.hypot(q[0] - B.hall!.far - .4, q[1] - walkOf(B)) < .1))) P.push([[B.hall.far + .4, walkOf(B)], [Math.max(...on.map(id => LAY[id].x + LAY[id].w)) + .2, walkOf(B)]]); // the path goes on to the training block's wall until the block has grown out to it
   if (GROUND3.paths) GROUND3.paths(c, P); else for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }

@@ -407,3 +407,77 @@ def train(k, engine=False):
     """One car of the town's little railway, end on to east and west."""
     k.box(0, 0, .12, 3.3, .92, .2, DARK, .03); [k.cyl(x, -.42, .02, .15, .07, '#24262a', rot=(1.5708, 0, 0)) for x in (-1.2, -.8, .8, 1.2)]; k.box(0, 0, .3, 3.2, .94, .72, '#4f7d6a', .1); k.box(0, -.475, .62, 2.8, .02, .26, mat('#ffe2a4', .3, .8), .01); [k.box(x, -.485, .32, .3, .02, .62, '#efe6d4', .01) for x in (-.75, .75)]; k.box(0, 0, 1.0, 3.0, .7, .06, '#d9c3a0', .03)
     if engine: k.box(1.5, 0, .5, .25, .8, .35, mat('#2a3a46', .2), .06); k.ball(1.64, -.25, .42, .06, mat('#ffe9b8', .5, 3))
+# ---- the south grounds: what feeds the lab ----
+def watertower(k):
+    """The water tower: a round tank on a braced steel frame, a ladder up its side and a pipe down. The dark slot on the tank's south face is its
+    sight glass: the page paints the water's level in it."""
+    F = '#6f7781'; k.box(0, 0, 0, 2.0, 2.0, .1, '#5e6066', .02)
+    for x in (-.66, .66):
+        for y in (-.66, .66): k.box(x, y, .1, .1, .1, 1.75, F, .01)
+    for z in (.7, 1.35):
+        for v in (-.66, .66): k.box(v, 0, z, .05, 1.32, .05, F, 0); k.box(0, v, z, 1.32, .05, .05, F, 0)
+    for y in (-.66, .66): k.rod((-.66, y, .15), (.66, y, 1.35), .022, F); k.rod((.66, y, .15), (-.66, y, 1.35), .022, F)
+    k.cyl(0, 0, 1.85, 1.02, .1, F, n=48); k.cyl(0, 0, 1.95, .96, 1.15, '#93a7b6', n=48); [k.cyl(0, 0, z, .975, .05, '#5b6570', n=48) for z in (2.05, 2.5, 2.95)]
+    k.cyl(0, 0, 3.1, 1.0, .06, '#5b6570', n=48); k.cyl(0, 0, 3.16, .97, .42, '#4f7391', r2=.1, n=48); k.ball(0, 0, 3.6, .07, '#c9ccd2')
+    k.box(0, -.95, 2.02, .3, .06, 1.0, '#11151a', .005); [k.box(x, -.97, 2.0, .03, .05, 1.04, '#c9ccd2', .004) for x in (-.165, .165)]
+    k.cyl(.5, .2, .1, .08, 1.8, '#4b6a85'); k.box(.5, -.2, .1, .3, .3, .3, '#4b6a85', .03)
+    for x in (-.78, -.6): k.box(x, -.72, .1, .03, .03, 3.0, '#c9ccd2', .004)
+    for i in range(12): k.box(-.69, -.72, .3 + i * .24, .18, .025, .025, '#c9ccd2', 0)
+def cooltower(k):
+    """A cooling tower: a concrete shell waisted like an hourglass, open at the foot to draw air and at the top to let the steam go."""
+    C = '#aaa69d'; k.cyl(0, 0, 0, 1.2, .06, '#5e6066', n=48)
+    for i in range(14): a = i / 14 * 6.2832; k.box(1.0 * math.cos(a), 1.0 * math.sin(a), .06, .1, .1, .3, '#8d8982', .01)
+    prof = [(.34, 1.05), (.8, .9), (1.25, .78), (1.7, .7), (2.1, .67), (2.45, .7), (2.75, .76)]
+    for (z0, r0), (z1, r1) in zip(prof, prof[1:]): k.cyl(0, 0, z0, r0, z1 - z0, C, r2=r1, n=48)
+    k.cyl(0, 0, .3, 1.08, .06, '#8d8982', n=48); k.cyl(0, 0, 2.75, .78, .05, '#8d8982', n=48); k.cyl(0, 0, 2.77, .69, .04, '#0b0c0f', n=48)
+    for z in (1.0, 1.9): k.cyl(0, 0, z, .86 if z < 1.5 else .69, .03, '#959188', n=48)
+def transformer(k):
+    """A substation transformer: a tank with cooling fins on both sides, its oil tank on top and three insulators with the lines' ends on them."""
+    G = '#6c7880'; k.box(0, 0, 0, 1.5, 1.0, .08, '#5e6066', .01); k.box(0, 0, .08, .9, .56, .85, G, .04)
+    for y in (-.36, .36):
+        for i in range(7): k.box(-.36 + i * .12, y, .2, .05, .16, .58, '#566168', .01)
+    k.cyl(0, .16, 1.0, .11, .8, '#7d878e', rot=(0, 1.5708, 0))
+    for x in (-.28, 0, .28):
+        for j in range(4): k.cyl(x, -.12, .93 + j * .07, .075 - j * .008, .04, '#b8623a')
+        k.cyl(x, -.12, 1.2, .02, .14, '#c9ccd2')
+    k.box(.6, -.2, .08, .2, .16, .5, '#3a4047', .01)
+def mast(k):
+    """A power mast: four legs that lean in to a point, two cross arms, and insulators hanging from the arms' ends."""
+    F = '#8d959e'
+    for sx in (-1, 1):
+        for sy in (-1, 1): k.rod((sx * .42, sy * .42, 0), (sx * .07, sy * .07, 2.9), .026, F)
+    for z, w in ((.75, .68), (1.5, .5), (2.2, .32)):
+        for v in (-1, 1): k.box(0, v * w / 2, z, w, .03, .03, F, 0); k.box(v * w / 2, 0, z, .03, w, .03, F, 0)
+    for (z0, w0), (z1, w1) in (((0, .84), (.75, .68)), ((.75, .68), (1.5, .5)), ((1.5, .5), (2.2, .32))):
+        k.rod((-w0 / 2, -w0 / 2, z0), (w1 / 2, -w1 / 2, z1), .016, F); k.rod((w0 / 2, -w0 / 2, z0), (-w1 / 2, -w1 / 2, z1), .016, F)
+    for z, w in ((2.2, 1.7), (2.75, 1.2)):
+        k.box(0, 0, z, w, .05, .05, F, 0)
+        for v in (-1, 1): [k.cyl(v * (w / 2 - .04), 0, z - .08 - j * .06, .045, .035, '#b8623a') for j in range(3)]
+    k.ball(0, 0, 2.95, .05, mat('#ff6a4a', .5, 1.2))
+def fence(k, way='E', w=2.0):
+    """A stretch of the substation's fence, two tiles long: steel posts, three rails and a warning plate."""
+    P = '#7d8794'; T = (lambda u, y=0: (u, y)) if way == 'E' else (lambda u, y=0: (y, u))
+    for u in (-w / 2, 0, w / 2): x, y = T(u); k.box(x, y, 0, .06, .06, .85, P, .008)
+    for z in (.2, .5, .8):
+        if way == 'E': k.box(0, 0, z, w, .025, .025, P, 0)
+        else: k.box(0, 0, z, .025, w, .025, P, 0)
+    for i in range(int(w / .2)):
+        u = -w / 2 + .1 + i * .2; x, y = T(u); k.box(x, y, .2, .014, .014, .6, '#959da8', 0)
+    if way == 'E': k.box(.5, -.03, .42, .24, .015, .18, '#e6c34a', .004)
+def dock(k, w=5.0):
+    """Half of the halls' loading dock on the railway: a low deck with a yellow edge on the track's side, bollards, a lamp, and racks on a pallet waiting to be wheeled in."""
+    k.box(0, 0, 0, w, .6, .22, '#8a8c91', .02); k.box(0, -.25, .22, w, .08, .012, '#e6c34a', 0); k.box(0, .33, 0, w, .08, .34, '#6f7177', .01)
+    for x in (-2.2, -1.1, 0): k.cyl(x, -.12, .22, .05, .3, '#e6c34a'); k.cyl(x, -.12, .5, .055, .04, '#2b2f35')
+    k.cyl(2.25, .12, .22, .035, 1.5, DARK); k.ball(2.25, .12, 1.8, .11, mat('#ffd28a', .6, .9))
+    k.box(1.2, .02, .22, 1.0, .5, .08, W2, .01); [k.box(1.2 + x, .02, .3, .42, .44, .9, '#3d434c', .03) for x in (-.24, .24)]; k.box(1.2, .02, .75, 1.0, .5, .03, '#c9743a', 0)
+    k.box(.2, .05, .22, .5, .3, .1, '#c9652c', .02); k.rod((.45, .05, .3), (.62, .05, .8), .02, '#3a3d42')
+def freight(k):
+    """A flat wagon of the freight train with racks strapped on it, end on to east and west."""
+    k.box(0, 0, .12, 3.3, .92, .16, DARK, .03); [k.cyl(x, -.42, .02, .15, .07, '#24262a', rot=(1.5708, 0, 0)) for x in (-1.2, -.8, .8, 1.2)]; k.box(0, 0, .28, 3.2, .9, .08, '#5b4a3c', .02)
+    for x in (-1.05, -.35, .35, 1.05): k.box(x, 0, .36, .58, .7, .95, '#3d434c', .03); k.box(x, -.355, .44, .46, .01, .78, '#22262c', .004); [k.box(x - .12, -.365, .52 + j * .16, .05, .01, .03, mat('#7fd7ff', .4, 1.5), 0) for j in range(4)]
+    for x in (-.7, 0, .7): k.box(x, 0, 1.31, .05, .76, .02, '#c9743a', 0)
+def loco(k):
+    """The freight train's engine: a long hood, a cab at the back and a lamp at the front, end on to east and west."""
+    k.box(0, 0, .12, 3.3, .92, .2, DARK, .03); [k.cyl(x, -.42, .02, .15, .07, '#24262a', rot=(1.5708, 0, 0)) for x in (-1.2, -.8, .8, 1.2)]
+    k.box(.35, 0, .3, 2.4, .8, .7, '#c9652c', .06); k.box(-1.15, 0, .3, .9, .9, 1.0, '#b3561f', .06); k.box(-1.15, -.455, .85, .6, .02, .3, mat('#ffe2a4', .3, .6), .01)
+    [k.box(.35 + x, -.405, .5, .5, .02, .34, '#8f4a1e', .005) for x in (-.7, 0, .7)]; k.cyl(.9, 0, 1.0, .12, .16, '#3a3d42'); k.ball(1.58, 0, .62, .08, mat('#ffe9b8', .5, 3)); k.box(1.5, 0, .2, .2, .8, .16, '#e6c34a', .02)

@@ -31,15 +31,15 @@ import { boxOf, drawBuilding, drawSite, duskIn, HALL3 } from './shell.ts';
 import { backCount, drawPicture, drawStill, prepStill, setStillView } from './still.ts';
 import { forgetRacks, startRefit } from './racks.ts';
 import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
-import { CAMPUS_Y1, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
+import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
-import { drawPlant, plantState, stepPlant } from './plant.ts';
+import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
-import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainsMidway, trainsOut } from './trains.ts';
+import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainLights, trainsMidway, trainsOut } from './trains.ts';
 import { closeSub, drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, drawSub, freshGrad, gradBusy, gradPlot, gradShowing, SHOW_TIME, gradState, openSub, stepGrad, stepSub, subAt, subBox, subCam, subOpen } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
@@ -236,7 +236,7 @@ function measureFree(H: number){let note=0,top=0,bot: number;
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
 function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>12.51?[HOME.x0,HOME.x1]:[-.9,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
-function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(hallsOnline(s.racks||0)>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-2);return[x0,y0,x1,y1];}
+function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(hallsOnline(s.racks||0)>0||s.rooms.cooling){y1=Math.max(y1,CAMPUS_Y1-1);x1=Math.max(x1,21.7);}return[x0,y0,x1,y1];}
 /** The farthest zoom out: the whole campus, and always a good step out from home, however small the lab. */
 function minScale(){return Math.min(wholeScale(),fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w)*.6);}
 /** The scale that shows the whole campus (Fit's second stop). */
@@ -393,7 +393,13 @@ function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save
     const spots=[[mx,q.y1+10],[q.x0+w/2,q.y1+10],[q.x1-w/2,q.y1+10],[q.x0-w/2-3,q.y1-3],[q.x1+w/2+3,q.y1-3],[q.x1+w/2+3,q.y1-9],[q.x0-w/2-3,my],[q.x1+w/2+3,my],[mx,q.y0-9],[q.x0+w/2,q.y0-9],[q.x1-w/2,q.y0-9],...[q.y1+10,q.y0-9,q.y0-21,q.y1+25].map(y=>[clamp(mx,w/2+3,dims.l[0]-w/2-3),y])];const near=(x: number,y: number,o: NonNullable<typeof q>)=>Math.hypot(Math.max(o.x0-x-w/2,x-w/2-o.x1,0),Math.max(o.y0-y-7,y-7-o.y1,0)),clear=(at: number[])=>!hits(at[0],at[1],w); // a plate is nearest its own building, or it reads as its neighbour's name (the more so beside it); with no such ground it stands above or below, else on its own floor, low down
     const at=spots.find(a=>clear(a)&&B.every(o=>!o||o===q||near(a[0],a[1],o)>near(a[0],a[1],q)+(a[1]>q.y0-7&&a[1]<q.y1+7?30:1)))||spots.find(a=>clear(a)&&(a[1]<=q.y0-7||a[1]>=q.y1+7))||(!q.b.name&&w<q.x1-q.x0+12&&!dots.some(([a,b,v,h])=>mx+w/2>a&&mx-w/2<a+v&&q.y1-5>b&&q.y1-19<b+h)?[mx,q.y1-12]:null)||spots.find(clear)||[mx,my];put.push([at[0],at[1],w]);
     const hot=VA.some(v=>v.site&&q.b.rooms.includes(v.id)&&siteWait(v.id)<=0&&s.c.gte(siteCost(v.id)));
-    c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(name,at[0],at[1]+3.8);signs.push([name,at[0]-w/2,at[1]-7,w,14]);}c.restore();}
+    c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(name,at[0],at[1]+3.8);signs.push([name,at[0]-w/2,at[1]-7,w,14]);}
+  // the south grounds' buildings, in the 3D look: the halls' name over them, the substation's under it, the yard's beside or under it
+  if(PLAN.look3){const n=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0)),S: [string,number[],number][]=[];if(n){const H=HALLS.slice(0,n);S.push([n>1?'data halls':'data hall',[Math.min(...H.map(h=>h.x)),HALLS[0].y-1,Math.max(...H.map(h=>h.x+h.w)),Math.max(...H.map(h=>h.y+h.h))],0],['substation',[SUB.x,SUB.y,SUB.x+SUB.w,SUB.y+SUB.h],1]);}
+    if(s.rooms.cooling)S.push(['cooling yard',[YARD.x,YARD.y-1.6,YARD.x+YARD.w,YARD.y+YARD.h],2]);
+    for(const[name,b,how]of S){const w=c.measureText(name).width+8,[x0,y0,x1,y1]=[(b[0]*TS-zx)*zs+view.x,(b[1]*TS-zy)*zs+view.y,(b[2]*TS-zx)*zs+view.x,(b[3]*TS-zy)*zs+view.y],mx=(x0+x1)/2,at=(how===0?[[mx,y0-9],[x0-w/2-12,y0+16],[x1+w/2+3,y0+16]]:how===1?[[mx,y1+10]]:[[x1+w/2+3,(y0+y1)/2],[mx,y1+10]]).find(a=>!hits(a[0],a[1],w));if(!at)continue;put.push([at[0],at[1],w]);
+      c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=COL.soft;c.fillText(name,at[0],at[1]+3.8);}}
+  c.restore();}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
 export const view={x:0,y:0,w:0,h:0};
 /** The power and the water lines to the server room: the way from the plant's door to its door, each in its own lane. */
@@ -478,8 +484,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawCrates(c,G,dt); // the data at each training room's door, in a mess until it is sorted (crates.ts)
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf){crowdOf(c,people,VA);drawMarks(c);}else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
-  if(night>0&&NIGHT3.draw)NIGHT3.draw(c,night,id=>litNow[id]??1,VA);
-  drawWallTags(c,VA);drawNames(c,VA);drawDots(c,VA,G,now,zs);drawGradFx(c);
+  if(night>0&&NIGHT3.draw){NIGHT3.draw(c,night,id=>litNow[id]??1,VA);trainLights(c);}
+  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawDots(c,VA,G,now,zs);drawGradFx(c);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
     for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,nameFoot(v.id)-2-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
@@ -536,4 +542,4 @@ function subBack(z: number){const on=subOpen()&&z>.3;backEl.classList.toggle('hi
 addEventListener('keydown',e=>{if(e.key==='Escape'&&subOpen())closeSub();});
 // checks read the traffic pools and the room names (tests set window.__test before load)
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__ways=()=>({look3:PLAN.look3,names:nameAt,taps:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,TAPS3.of?TAPS3.of(v.id):[]])),lines:[...(s.rooms.servers&&s.rooms.power?[{name:'power to the servers',from:'power',to:'servers',pts:feed('power',-.52)}]:[]),...(s.rooms.servers&&s.rooms.cooling?[{name:'water to the servers',from:'cooling',to:'servers',pts:feed('cooling',.52)}]:[]),...(hallsOnline(s.racks||0)>0?trunks().filter(t=>t.from!=='cooling'||s.rooms.cooling):[])],
-    pond:(()=>{const p=PLACES.find(q=>q.id==='pond')!;return PLAN.look3?{x:p.x,y:p.y+POND3.dy,rx:POND3.rx,ry:POND3.ry,bench:[p.x+POND3.bench[0],p.y+POND3.bench[1]],seats:p.seats.map(q=>[p.x+q[0],p.y+q[1]])}:null;})(),doors:Object.fromEntries(Object.keys(LAY).map(id=>[id,doorOf(id)])),rooms:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,LAY[v.id]]))});W.__folk=()=>people.map(p=>({role:p.role,room:p.room,spot:p.spot,x:p.x,y:p.y,cur:p.cur,dest:p.dest??null,state:p.state,job:p.jobRoom||null,out:!!p.outside,led:!!p.led,carry:p.carry}));W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&outside(siteId(k))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}
+    south:SOUTH_SPY,pond:(()=>{const p=PLACES.find(q=>q.id==='pond')!;return PLAN.look3?{x:p.x,y:p.y+POND3.dy,rx:POND3.rx,ry:POND3.ry,bench:[p.x+POND3.bench[0],p.y+POND3.bench[1]],seats:p.seats.map(q=>[p.x+q[0],p.y+q[1]])}:null;})(),doors:Object.fromEntries(Object.keys(LAY).map(id=>[id,doorOf(id)])),rooms:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,LAY[v.id]]))});W.__folk=()=>people.map(p=>({role:p.role,room:p.room,spot:p.spot,x:p.x,y:p.y,cur:p.cur,dest:p.dest??null,state:p.state,job:p.jobRoom||null,out:!!p.outside,led:!!p.led,carry:p.carry}));W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&outside(siteId(k))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;W.__sub=()=>({open:subOpen(),box:[subBox.x,subBox.y,subBox.w,subBox.h],back:!$('subBack').classList.contains('hid')});}}

@@ -26,10 +26,11 @@ sys.path[:0] = [os.path.join(HERE, 'tests'), os.path.join(HERE, 'tools')]
 import golden
 import ui_check
 
-# The player's camera, moved every frame: `pan` drags up and down the lab at the home scale, `side` across the campus, `zoom` pinches between 0.8 and 1.6
+# The player's camera, moved every frame: `pan` drags up and down the lab at the home scale, `side` across the campus, `south` holds the south grounds (halls, yard, railway) across the screen, `zoom` pinches between 0.8 and 1.6
 # times it. Set as a finger does: the drawn camera follows at once.
 MOVES = {'rest': '', 'pan': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+20*Math.sin(i/47);c.uy=c.y=y0+150*Math.sin(i/60);",
          'side': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+260*Math.sin(i/70);c.uy=c.y=y0+20*Math.sin(i/47);",
+         'south': "c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-70+12*Math.sin(i/47);c.uy=c.y=37.6*22-200/c.s;",
          'zoom': "c.user=1;c.ts=c.s=s0*(1.2+.4*Math.sin(i/60));c.ux=c.x=x0;c.uy=c.y=y0;",
          'pinch': "c.user=1;c.ts=c.s=s0*(1.2-.4*Math.cos(Math.PI*(((i/75)|0)+Math.min(1,(i%75)/30))));c.ux=c.x=x0;c.uy=c.y=y0;"}  # in or out for half a second, then held, so the pictures are made again
 

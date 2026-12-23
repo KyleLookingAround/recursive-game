@@ -5,6 +5,9 @@ import { dims, lx } from '../ui/canvas.ts';
 import { TS } from '../ui/layout.ts';
 import { LABEL, alpha, hash } from '../ui/paint.ts';
 import { drawPicture, setStillView } from '../ui/still.ts';
+import { HALLS, HALL_RACKS, LINE_X, PYLONS, SOUTH3, SOUTH_SPY, SUB, hallRacks } from '../ui/campus.ts';
+import { CT_AT, PLANT3, WT_AT, YARD } from '../ui/plant.ts';
+import { LINE2_Y, RAIL3, RAIL_Y, STOP_X } from '../ui/trains.ts';
 import { cam, view } from '../ui/world.ts';
 import { legal, makeMaze, bfs } from '../ui/tasks/maze.ts';
 import type { Maze } from '../ui/tasks/maze.ts';
@@ -499,11 +502,71 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; NAMES.under = 2; NAMES.sub.office 
     for (const id of on) { const r = LAY[id], d = doorOf(id); pool(c, d.x, r.door === 'top' ? r.y - 1.15 : r.y + r.h + .45, 1.4, .13, 'lamp'); }
     const a = Math.min(...on.map(id => LAY[id].x)), z = Math.max(...on.map(id => LAY[id].x + LAY[id].w)); for (let x = a + 1.6; x < z - .6; x += 4.4) pool(c, x, y, 2.4, .1); c.restore();
     if (ready) into(c, () => { for (const [n, x, y, k, need] of HALL_PROPS[b.id] || []) if (up(need)) pic(c, n, x, y, false, k); }); };
+  /* ---- the south grounds: what feeds the lab. Data halls, the substation, the cooling yard and the railway, each showing what it holds ----
+     What stands still is one picture each (halls, substation and the lawn between; the yard; the tracks and the dock), made again when a number in it changes.
+     Live over them: the names and gauges, the water in the tower's sight glass, the steam (plant.ts) and the trains. */
+  let southLit = '', southN = 0, southShort = false; const TR = [1.15, 3, 4.85], DOCK_LAMPS = [STOP_X - 4.75, STOP_X + 4.75];
+  { const slab = (c: Ctx, x: number, y: number, w: number, h: number) => { const box = (m: number, dy: number, col: string) => { c.fillStyle = col; c.beginPath(); c.roundRect((x - m) * TS, (y - m + dy) * TS, (w + 2 * m) * TS, (h + 2 * m) * TS, .45 * TS); c.fill(); }; box(.3, .22, alpha('void', .4)); box(.3, 0, LOOK.yard[0]); box(.2, 0, LOOK.yard[1]);
+      c.fillStyle = alpha('void', .1); for (let i = 1; i < w / 1.5; i++) c.fillRect((x + i * 1.5) * TS, (y - .2) * TS, .04 * TS, (h + .4) * TS); };
+    /* A name as the rooms have theirs, the same size at every zoom, and under it what the building carries, in the header's own word and number, with its bar. */
+    const late: (() => void)[] = [], sign = (c: Ctx, x: number, y: number, name: string, word = '', f = 0, col = '') => { late.push(() => write(c, x, y, name, word, f, col)); }; SOUTH3.names = () => { for (const f of late) f(); late.length = 0; }; // written with the rooms' names, over the night
+    const write = (c: Ctx, x: number, y: number, name: string, word: string, f: number, col: string) => { const h = 11 * LABEL.k, h2 = word ? 10 * LABEL.k + 3 : 0, X = x * TS, Y = y * TS; if (!LABEL.clear(Y, Y + h + h2)) return; c.textAlign = 'left'; c.font = LABEL.name; let w = c.measureText(name).width + 5; if (word) { c.font = LABEL.tag; w = Math.max(w, c.measureText(word).width + 6); } if (SOUTH_SPY) SOUTH_SPY.words.push([(X + .5) / TS, y, (w + 1) / TS, (h + h2) / TS]);
+      c.fillStyle = alpha('void', .75); c.fillRect(X + 1.5, Y, w, h + h2); c.fillStyle = COL.edge; c.fillRect(X + .5, Y, 1.4, h + h2); c.font = LABEL.name; c.fillStyle = COL.soft; c.fillText(name, X + 4, Y + h - 2.5);
+      if (word) { c.font = LABEL.tag; c.fillStyle = col === COL.bad ? COL.bad : COL.mu; c.fillText(word, X + 4, Y + h + h2 - 5.5); c.fillStyle = COL.track; c.fillRect(X + 1.5, Y + h + h2 - 2.6, w, 2.6); c.fillStyle = col; c.fillRect(X + 1.5, Y + h + h2 - 2.6, w * Math.max(0, Math.min(1, f)), 2.6); } };
+    const platesAt: number[][] = []; // where the halls' plates are in the picture, for the check that no line runs over words
+    const plate = (c: Ctx, x: number, y: number, w: number, left: string, right: string, f: number) => { const X = x * TS, Y = y * TS, W = w * TS; platesAt.push([x, y, w, 10.5 / TS]); c.fillStyle = LOOK.stand[1]; c.fillRect(X, Y, W, 10.5); c.fillStyle = LOOK.stand[0]; c.fillRect(X, Y, W, .8); c.font = '600 6px "JetBrains Mono",monospace'; c.textAlign = 'left'; c.fillStyle = COL.or2; c.fillText(left, X + 3, Y + 7); c.font = '500 5.5px "JetBrains Mono",monospace'; c.textAlign = 'right'; c.fillStyle = COL.mu; c.fillText(right, X + W - 3, Y + 7); c.textAlign = 'left'; c.fillStyle = COL.track; c.fillRect(X, Y + 9, W, 1.5); c.fillStyle = COL.or; c.fillRect(X, Y + 9, W * f, 1.5); };
+    // a hall is a shed of racks in rows of ten with lit aisles between, filled from the back: as many as it holds. Each has an outline of its own:
+    // the first is rounded at its west end with its chillers beside it, the second has a loading bay towards the dock, the third has two corners cut
+    const RK = .72, SHAPE = ['rw', '', 'cc'], hallRoom = (i: number, k: number): Room => { const h = HALLS[i], props: Prop[] = []; for (let q = 0; q < k; q++) props.push(['rack', .62 + (q % 10) * .49, 1.7 + ((q / 10) | 0) * .95, RK]); return { id: 'dh' + i, name: '', x: h.x + .18, y: h.y, w: h.w - .36, h: h.h, floor: 'raised', door: i === 1 ? 's' : 'n', dx: i === 1 ? h.w - 1.9 : undefined, props, shape: SHAPE[i] }; };
+    const PLATE = [1.3, .3, .3], PLATE_W = 3.1; // on the back wall's west end: the water and the fibre go in east of it
+    const H0 = HALLS[0], H1 = HALLS[1], H2 = HALLS[2], LANE = (H0.x + H0.w + H1.x) / 2, SB = { x: -2.4 * TS, y: (H0.y - 2.6) * TS, w: 25.4 * TS, h: (SUB.y + SUB.h + 1.2 - H0.y + 2.6) * TS };
+    // between them: a lane from the lab's side down to the dock, a branch to the lawn under the third hall, and seats on the grass for whoever works here
+    const WALKS: [number, number][][] = [[[19.16, 36.4], [18.5, 37.3], [LANE + .7, 37.3], [LANE, 38], [LANE, RAIL_Y - 1.3]]]; // from the path that comes down the training block's east side (`south` in walks.ts), along the halls' north side and down the lane to the dock
+    const GREEN: [string, number, number, number][] = [['bench', H1.x + 1.3, H1.y - .95, .8], ['picnic', H1.x + 3.3, H1.y - .9, .7], ['bush', H1.x + 4.6, H1.y - 1, .9]]; // seats on the lawn by the lane, north of the second hall: upwind of the towers' steam
+    SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = G.powerEff < 1; southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) return;
+      drawPicture(c, 'south', SB, [n, racks, gen, hot, short ? 1 : 0, ready ? 1 : 0].join(), false, c => { platesAt.length = 0;
+        GROUND3.paths!(c, WALKS); if (ready) into(c, () => { for (const [m, x, y, k] of GREEN) pic(c, m, x, y, false, k); });
+        slab(c, H0.x - 1.75, H0.y + 1.9, 1.3, 2.3); if (ready) into(c, () => { pic(c, 'chiller', H0.x - 1.1, H0.y + 2.9, false, .62); pic(c, 'chiller', H0.x - 1.1, H0.y + 4.0, false, .62); }); // the first hall's own chillers
+        for (let i = 0; i < n; i++) { const k = hallRacks(i, racks), r = hallRoom(i, k);
+          if (i === 1) { const d = r.x + r.dx!; slab(c, d - 1.2, r.y + r.h + .25, 2.4, .55); if (ready) into(c, () => { pic(c, 'crate', d - .75, r.y + r.h + .8, false, .7); pic(c, 'trolley', d + .6, r.y + r.h + .85, false, .8); }); } // its loading bay
+          c.save(); shell(c, r); c.restore(); c.save(); back(c, r);
+          if (ready) into(c, () => { for (const [m, x, y] of r.props) pic(c, m, r.x + x, r.y + y, false, RK); });
+          if (!short) { c.save(); c.globalCompositeOperation = 'lighter'; for (let row = 0; row * 10 < k; row++) pool(c, r.x + r.w / 2, r.y + 1.7 + row * .95 - .75, 3.1, .16, 'water', .3); c.restore(); // each row stands in its aisle's cold light, and every rack that runs shows its lamps
+            r.props.forEach(([, x, y], q) => { const X = (r.x + x) * TS, Y = (r.y + y) * TS; for (let j = 0; j < 4; j++) { c.fillStyle = (q * 5 + j * 3) % 11 === 0 ? COL.or2 : LOOK.yard[2]; c.fillRect(X - 3.6 + (j % 2) * 5.2, Y - 16.5 + (j >> 1) * 3 + (q % 3 === 0 ? 1.5 : 0), 2, 1.1); } }); }
+          r.props.forEach(([, x, y], q) => { if (hot && (q * 7) % 10 < hot * 2.8) { c.fillStyle = alpha('bad', .3); c.fillRect((r.x + x - .25) * TS, (r.y + y - 1.25 * RK) * TS, .5 * TS, 1.3 * RK * TS); } }); // racks running hot: the cooling is short
+          if (short) { c.fillStyle = alpha('void', .5); c.fillRect(r.x * TS, r.y * TS, r.w * TS, r.h * TS); } // not enough power: the hall is dim
+          front(c, r); c.restore();
+          plate(c, r.x + PLATE[i], r.y - .8, PLATE_W, k + '/' + HALL_RACKS + ' racks', gen > 1 ? 'gen ' + (gen | 0) : '', k / HALL_RACKS); }
+        // the substation: three transformers behind a fence; a lamp on each says whether the power holds
+        slab(c, SUB.x + .25, SUB.y + .3, SUB.w - .5, SUB.h - .6);
+        if (ready) into(c, () => { for (const x of [1.2, 3, 4.8]) pic(c, 'fence_E', SUB.x + x, SUB.y + .35, false, .92); for (const x of [.3, SUB.w - .3]) pic(c, 'fence_N', SUB.x + x, SUB.y + 1.5, false, 1.15); for (const x of TR) pic(c, 'transformer', SUB.x + x, SUB.y + 1.75, false, .95); for (const x of [1.2, 3, 4.8]) pic(c, 'fence_E', SUB.x + x, SUB.y + SUB.h - .3, false, .92); });
+        for (const x of TR) { c.fillStyle = short ? COL.bad : COL.good; c.fillRect((SUB.x + x + .5) * TS, (SUB.y + 1.35) * TS, 2.2, 2.2); } });
+      if (SOUTH_SPY) SOUTH_SPY.words.push(...platesAt);
+      if (ready) into(c, () => { for (const y of PYLONS) pic(c, 'mast', LINE_X, y + .35, false, .8); });
+      for (let i = 0; i < n; i++) sign(c, HALLS[i].x + (i === 1 ? 0 : .1), HALLS[i].y + HALLS[i].h + .12, 'data hall ' + (i + 1));
+      sign(c, SUB.x, SUB.y + SUB.h + .2, 'substation', 'energy ' + Math.round(Math.min(9.99, G.eSupply > 0 ? G.eDemand / G.eSupply : 0) * 100) + '%', G.eSupply > 0 ? G.eDemand / G.eSupply : 0, short ? COL.bad : COL.or); };
+    // the cooling yard: the water tower's glass shows what is left in it, each cooling tower its steam; a footing waits for each tower to come
+    const KT = .9, YB = { x: (YARD.x - .7) * TS, y: (YARD.y - 1.4) * TS, w: (YARD.w + 1.6) * TS, h: (YARD.h + 2.2) * TS }; PLANT3.y = YARD.y + 2.05; PLANT3.mouth = 2.75 * .707 * KT;
+    PLANT3.draw = (c, G, _level, n) => { const [wx, wy] = WT_AT(), hot = G.coolEff < 1, use = G.wSupply > 0 ? G.wDemand / G.wSupply : 0;
+      drawPicture(c, 'yard', YB, n + (ready ? '' : '?'), false, c => { slab(c, YARD.x + .1, YARD.y + .2, YARD.w - .2, YARD.h - .4);
+        for (let i = n; i < 3; i++) { const [x, y] = CT_AT(i); c.strokeStyle = alpha('paper', .22); c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.ellipse(x * TS, y * TS, 1.05 * KT * TS, 1.05 * KT * TS, 0, 0, 7); c.stroke(); c.setLineDash([]); }
+        if (ready) into(c, () => { pic(c, 'watertower', wx, wy, false, KT); for (let i = 0; i < n; i++) { const [x, y] = CT_AT(i); pic(c, 'cooltower', x, y, false, KT); } }); });
+      sign(c, YARD.x + YARD.w - 4.6, YARD.y + YARD.h + .2, 'cooling yard', 'water ' + Math.round(Math.min(9.99, use) * 100) + '%', use, hot ? COL.bad : COL.water); };
+    // the railway: the halls' siding with its loading dock, and the through line beside it; ballast, sleepers and rails
+    const RB = { x: -36 * TS, y: (RAIL_Y - 2.6) * TS, w: 94 * TS, h: (LINE2_Y - RAIL_Y + 3.4) * TS };
+    RAIL3.track = c => drawPicture(c, 'rail', RB, ready ? '' : '?', false, c => { for (const y of [RAIL_Y, LINE2_Y]) { rect(c, LOOK.rail[2], -36, y - .5, 94, 1); for (let i = -36; i < 58; i += .5) rect(c, LOOK.rail[0], i, y - .4, .24, .8); for (const v of [-.27, .19]) { rect(c, alpha('void', .45), -36, y + v + .08, 94, .07); rect(c, LOOK.rail[1], -36, y + v, 94, .08); } }
+      if (ready) into(c, () => { pic(c, 'dock', STOP_X - 2.5, RAIL_Y - .86, true); pic(c, 'dock', STOP_X + 2.5, RAIL_Y - .86); }); });
+    // at night a commuter car's windows are lit and throw their light on the ballast; the freight engine has a headlight
+    RAIL3.light = (c, x, y, i, freight, dir) => { const a = nightNow; if (a <= 0) return; c.save(); c.globalCompositeOperation = 'lighter';
+      if (!freight) { c.fillStyle = alpha('lamp', .75 * a); for (let j = 0; j < 4; j++) c.fillRect((x - .44 + j * .24) * TS, (y - .47) * TS, .15 * TS, .1 * TS); const q = c.createRadialGradient(x * TS, (y + .25) * TS, 0, x * TS, (y + .25) * TS, .9 * TS); q.addColorStop(0, alpha('lamp', .3 * a)); q.addColorStop(1, alpha('lamp', 0)); c.fillStyle = q; c.fillRect((x - .9) * TS, (y - .4) * TS, 1.8 * TS, 1.3 * TS); }
+      else if (!i) { const fx = (x + dir * .5) * TS, fy = (y - .12) * TS, L = 2.6 * TS, q = c.createLinearGradient(fx, 0, fx + dir * L, 0); q.addColorStop(0, alpha('lamp', .6 * a)); q.addColorStop(1, alpha('lamp', 0)); c.fillStyle = q; c.beginPath(); c.moveTo(fx, fy - 1.5); c.lineTo(fx + dir * L, fy - .55 * TS); c.lineTo(fx + dir * L, fy + .55 * TS); c.lineTo(fx, fy + 1.5); c.fill(); c.fillStyle = alpha('white', .9 * a); c.fillRect(fx - 1, fy - 1.2, 2, 2.4); }
+      c.restore(); };
+    RAIL3.car = (c, x, y, i, freight, dir) => { if (ready) into(c, () => pic(c, freight ? (i ? 'freight' : 'loco') : (i ? 'train' : 'engine'), x, y + .12, dir < 0, .56)); }; }
   LAMP3.draw = (c, x, y) => { if (ready) into(c, () => pic(c, 'post', x, y + .1, false, .8)); };
   // night: the whole picture is multiplied by the night's blue, less where there is light: lit rooms, lamps, screens, desks at work, the hallways' lamps, the posts outside
   /* The night's light is one standing picture of the whole campus, 8 px a tile (light is soft), made again only when a light changes, and in steps while one fades: a frame multiplies it over the map. */
   const NB = [-30, -30, 92, 104], NPX = 8; let nmKey = ''; const NM = 256, ns: { el: HTMLCanvasElement | null; s: number; x: number; y: number } = { el: null, s: 0, x: 0, y: 0 }; let nsWas = 0; const lampPool: { el: HTMLCanvasElement | null; k: string; a: number } = { el: null, k: '', a: 0 };
-  NIGHT3.draw = (c, night0, lit, V) => { nightNow = night0; const night = Math.round(night0 * 50) / 50, key = night + (s.machine ? 'm' : '') + (ready ? '' : '?') + V.map(v => v.id + (v.site ? '-' : Math.round(lit(v.id) * 20))).join();
+  NIGHT3.draw = (c, night0, lit, V) => { nightNow = night0; const night = Math.round(night0 * 50) / 50, key = night + (s.machine ? 'm' : '') + (ready ? '' : '?') + southLit + V.map(v => v.id + (v.site ? '-' : Math.round(lit(v.id) * 20))).join();
     if (key !== nmKey) { nmKey = key; nightMap(night, lit, V); ns.s = 0; }
     /* Stretching the map over the screen is what costs (4 ms of a frame's 6 here), so that too is kept: the map at the screen's scale, a margin wider than the screen,
        copied pixel for pixel while the camera rests or pans, and made again when the pan leaves the margin or the scale has changed and holds. While the scale moves the map itself is stretched. */
@@ -530,6 +593,10 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; NAMES.under = 2; NAMES.sub.office 
     for (const b of BUILDINGS) { if (!b.hall) continue; const on = b.rooms.filter(id => V.some(v => v.id === id && !v.site)); if (!on.length) continue; const a = Math.min(...on.map(id => LAY[id].x)), z = Math.max(...on.map(id => LAY[id].x + LAY[id].w)), y = walkOf(b); for (let x = a + 1.6; x < z - .6; x += 4.4) glow(x, y, 2.8, .55); }
     for (const [x, y] of LAMPS) { glow(x, y + .1, 4.6, 1); glow(x, y + .1, 2.6, 1); glow(x, y + .1, 1.6, .8, 'white'); }
     for (const p of PLACES) if (p.id === 'cart') glow(p.x, p.y + .3, 2.4, .7); else if (p.id === 'pond') glow(p.x, p.y + .2, 3, .18, 'water');
+    // the south grounds: a hall with power is the brightest thing down there, its racks' cold light on its floor and out at its door; short of power it is dark. Its plate reads either way
+    for (let i = 0; i < southN; i++) { const h = HALLS[i], cx = h.x + h.w / 2; g.fillStyle = alpha('white', night); g.fillRect((h.x + .18 + [1.3, .3, .3][i]) * TS, (h.y - .8) * TS, 3.1 * TS, 10.5);
+      if (southShort) continue; g.fillStyle = alpha('water', .45 * night); g.fillRect((h.x + .3) * TS, (h.y - .2) * TS, (h.w - .6) * TS, (h.h - .1) * TS); glow(cx, h.y + h.h * .5, 4.6, .75, 'water'); glow(cx, h.y + h.h * .5, 3, .5, 'white'); glow(i === 1 ? h.x + h.w - 1.72 : cx, i === 1 ? h.y + h.h + .5 : h.y - 1, 1.8, .6, 'water'); }
+    if (southN) { glow(SUB.x + SUB.w / 2, SUB.y + 1.3, 3.4, .8); glow(SUB.x + SUB.w / 2, SUB.y + 1.3, 1.6, .5, 'white'); for (const x of DOCK_LAMPS) { glow(x, RAIL_Y - 1.2, 3.4, 1); glow(x, RAIL_Y - 1.2, 1.5, .7, 'white'); } }
   };
   setRoomPaint((c, id) => { const r = roomFor(id); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); });
   let last = 0; setRoomLive((c, id, now, G) => { const r = roomFor(id), k = siteK(id), dt = id === 'maze' ? Math.min(.1, (now - last) / 1000) : 0; if (id === 'maze') last = now; begin(c); dataEff = G.dataEff;

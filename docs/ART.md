@@ -216,6 +216,23 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 
 Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus_views` and `outdoors` in `ui_check.py`.
 
+**The south grounds** (what feeds the lab; 23 Dec 2026). Each building says what it does and shows its real state, and none has its neighbour's outline:
+
+| Building | Outline | What it shows |
+|---|---|---|
+| Data hall 1 | rounded west end, its chillers beside it | every rack it holds, in rows of ten with lit aisles; its plate says `k/40 racks` |
+| Data hall 2 | square, set a step south, a loading bay towards the dock | the same |
+| Data hall 3 | two cut corners, a lawn with seats below it | the same |
+| Substation | three transformers in a fence, masts up the line | a lamp on each, green or red; under its name the header's `energy` and the same bar |
+| Cooling yard | a water tower and up to three cooling towers; a dashed footing waits for each tower to come | steam from each tower that runs; under its name the header's `water` and the same bar. The tank is plain: one number, one gauge |
+| Railway | two lines: the halls' siding with a loading dock, and the through line a tile south | freight stops at the dock, the commuter train runs through on its own line; no train meets another |
+
+Short of power, the halls go dark and the lamps and the word turn red; short of water, the racks, the water lines and the word turn red. A hall's name and the two gauges are written as room names are, the same size at every zoom; from the whole campus each building goes by one plate (data halls, substation, cooling yard). The halls are staggered. A path comes off the one down the training block's east side, runs along the halls' north side and turns down the lane between the first two halls to the dock; a bench and a table stand on the lawn by the lane, north of the second hall, away from the towers' steam. Kept clear: the ground beside the line east of the dock (the station) and everything south of the through line (the town).
+
+**At night** a hall with power is the brightest thing on the south grounds: its racks' cold light on its floor and out at its door. Short of power it is dark, and that is how the shortage shows at night. Lamps stand at the dock and the substation, the commuter train's windows are lit, the freight engine has a headlight, and every hall's plate reads.
+
+**No line over words.** The dashed lines (power, water, fibre) go into each hall east of its plate and name, and the busbar runs south of the names; `keeps_to_ways` fails if a line crosses a plate, a name or a gauge on the south grounds. They still lie on the ground; power is to hang from the masts.
+
 The plot kept for a data hall or the substation is mown lawn with a dashed edge. The halls, the substation and the plant's yard stand on paving in the paths' stone, rounded into the lawn (`pad` in `campus.ts`).
 
 After it, in order: the data halls in the same walls and floors, then the sheets' type and spacing.

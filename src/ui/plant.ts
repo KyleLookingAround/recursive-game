@@ -5,7 +5,7 @@
 // tower per few chillers, up to three. Fixed pools, no per-frame allocation.
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
-import { pad } from './campus.ts';
+import { pad, run } from './campus.ts';
 import { COL } from './colours.ts';
 import { DROP, TS } from './layout.ts';
 import type { Plot } from './layout.ts';
@@ -13,11 +13,14 @@ import { alpha } from './paint.ts';
 import { CR, s } from './state.ts';
 
 /** The yard (tiles), between the substation and the east lawn, above the railway's dock. */
-export const YARD: Plot = { x: 6.8, y: 39.6 + DROP, w: 11.4, h: 4 };
-const WT_X = 8.3, BASE_Y = 43.3 + DROP; // the water tower's centre and the ground line (tiles)
-const CT_X = [11.6, 14.15, 16.7];  // cooling towers' centres
+export const YARD: Plot = { x: 8.6, y: 39.9 + DROP, w: 11.4, h: 3.7 };
+const WT_X = YARD.x + 1.5, BASE_Y = YARD.y + YARD.h - .3; // the water tower's centre and the ground line (tiles)
+const CT_X = [YARD.x + 4.8, YARD.x + 7.35, YARD.x + 9.9];  // cooling towers' centres
 const PIPE_X = 18.65;              // the supply pipe from the cooling plant, down the east side
 
+/** The 3D look paints the yard itself (src/study/study.ts): the level shown, the towers standing, and where steam leaves a tower (tiles above its foot). */
+export const PLANT3: { draw: ((c: Ctx, G: Derived, level: number, n: number) => void) | null; mouth: number; y: number } = { draw: null, mouth: 2.05, y: 0 };
+export const WT_AT = () => [WT_X, PLANT3.draw ? PLANT3.y : BASE_Y], CT_AT = (i: number) => [CT_X[i], PLANT3.draw ? PLANT3.y : BASE_Y];
 let level = -1; // shown level 0..1, eased toward the target
 /** The water tower's target level: full while use is under a sixth of supply, about 15% at supply, near empty past it. */
 export function waterLevel(G: Derived) { if (G.wSupply <= 0) return 0.04; const r = G.wDemand / G.wSupply; return Math.max(0.04, Math.min(1, 1.15 - r)); }
@@ -35,7 +38,7 @@ export function stepPlant(dt: number, G: Derived) {
   if (k > 0) {
     acc += n * (0.4 + 3.2 * k) * dt;
     while (acc >= 1) { acc -= 1; const tw = (CR() * n) | 0;
-      for (let i = 0; i < MAXP; i++) if (pa[i] < 0) { px[i] = CT_X[tw] + (CR() - 0.5) * 0.6; py[i] = BASE_Y - 2.05; pa[i] = 0; pr[i] = 0.2 + 0.3 * k; break; } }
+      for (let i = 0; i < MAXP; i++) if (pa[i] < 0) { px[i] = CT_X[tw] + (CR() - 0.5) * 0.6; py[i] = (PLANT3.draw ? PLANT3.y : BASE_Y) - PLANT3.mouth; pa[i] = 0; pr[i] = 0.2 + 0.3 * k; break; } }
   } else acc = 0;
   for (let i = 0; i < MAXP; i++) if (pa[i] >= 0) { pa[i] += dt / (2.2 + 1.6 * k); py[i] -= dt * 0.75; px[i] += dt * 0.22; pr[i] += dt * 0.2; if (pa[i] >= 1) pa[i] = -1; }
 }
@@ -43,12 +46,12 @@ export function stepPlant(dt: number, G: Derived) {
 /** The yard: its pad always; the pipe, the water tower and the cooling towers with the cooling plant. */
 export function drawPlant(c: Ctx, G: Derived, now: number) {
   if (!s.rooms.cooling) return; // lawn until there is a cooling plant
-  pad(c, YARD);
   const hot = G.coolEff < 1, n = coolingTowers();
+  if (!PLANT3.draw) pad(c, YARD);
   // the supply pipe: out of the cooling plant, down the east side, along the yard to every tower
-  c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8; c.setLineDash(DASH); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); c.moveTo(-3.35 * TS, (31 + DROP) * TS); c.lineTo(-3.35 * TS, (BASE_Y + 0.35) * TS); // off the plant's line down the west lawn (campus.ts), and along the yard to every tower
-  c.lineTo(CT_X[2] * TS, (BASE_Y + 0.35) * TS); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8; c.setLineDash(DASH); c.lineDashOffset = hot || PLANT3.draw ? 0 : -now / 50;
+  c.beginPath(); run(c, -3.35 * TS, (31 + DROP) * TS, -3.35 * TS, (BASE_Y + 0.35) * TS, CT_X[2] * TS, (BASE_Y + 0.35) * TS); c.stroke(); // off the plant's line down the west lawn (campus.ts), and along the yard to every tower c.setLineDash(NONE); c.lineDashOffset = 0;
+  if (PLANT3.draw) { PLANT3.draw(c, G, Math.max(0, level), n); steam(c); return; }
   // the water tower: four legs, a tank cut away to show its level
   const wx = WT_X * TS, tw = 1.5 * TS, th = 1.25 * TS, top = (BASE_Y - 2.55) * TS, bot = top + th;
   c.fillStyle = alpha('void', 0.45); c.beginPath(); c.ellipse(wx + 6, BASE_Y * TS + 1, tw * 0.55, 4, 0, 0, 7); c.fill();
@@ -77,6 +80,9 @@ export function drawPlant(c: Ctx, G: Derived, now: number) {
     c.fillStyle = COL.coal; c.beginPath(); c.ellipse(cx, ty, wt, 3, 0, 0, 7); c.fill();
     c.strokeStyle = COL.ring; c.lineWidth = 0.8; c.beginPath(); c.ellipse(cx, ty, wt, 3, 0, 0, 7); c.stroke();
   }
+  steam(c);
+}
+function steam(c: Ctx) {
   for (let i = 0; i < MAXP; i++) if (pa[i] >= 0) {
     const a = pa[i], o = (a < 0.15 ? a / 0.15 : 1 - (a - 0.15) / 0.85) * 0.22;
     c.fillStyle = alpha('silver', o); c.beginPath(); c.arc(px[i] * TS, py[i] * TS, pr[i] * TS, 0, 7); c.fill();

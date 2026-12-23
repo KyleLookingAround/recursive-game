@@ -36,10 +36,10 @@ wall:{ face: '#2f2c33', face2: '#211f25', cap: '#4b4751', out: '#19181c', foot: 
 floor:{ wood: ['#4a3323', '#3d2a1d', '#59402c'], lab: ['#302d2e', '#292627', '#383435'], raised: ['#222e3b', '#1b2530', '#2b394a'], slate: ['#2c333b', '#252b32', '#353d46'], checker: ['#4a3528', '#33241b', '#553e2f'], teal: ['#27403f', '#1e3231', '#2f4b4a'], carpet: ['#3a2c38', '#32252f', '#443441'], concrete: ['#353331', '#2d2b29', '#3d3b38'], dark: ['#211f29', '#1a1821', '#2b2835'] } as Record<string, [string, string, string]>,
 ground:{ grass: '#1d3323', grass2: '#25402b', blade: '#345637', lawn: '#1a2e1f', stone: '#39332e', stone2: '#443d37', kerb: '#211e1b', plinth: '#1b191c', hall: '#242127', hall2: '#2a272e' },
 road:['#1d1c1f', '#343238', '#4b4840'], // the road
-rail:['#3a3028', '#6f737b'], // the railway
+rail:['#3a3028', '#6f737b', '#39372f'], // the railway: sleepers, rails, ballast
 town:['#5f5b54', '#b08f45', '#46423c', '#4b3f35', '#453d35', '#5a5044', '#362f28', '#5d5245', '#675b4d'], // the town
 paving:['#4d463f'], // a path's lit edge
-yard:['#2a2a2e', '#343438'], // the data halls' yard
+yard:['#2a2a2e', '#343438', '#8fdcff'], // the data halls' yard; a running rack's lamp
 maze:['#c9a274', '#d4571a', '#5f4128', '#a87848', '#1b1d21'], // the maze table
 stand:['#3a3740', '#141317'], // a wall screen's frame
 conduit:['#17161a', '#3a3640'], // the Machine's unlit conduits

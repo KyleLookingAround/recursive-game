@@ -933,5 +933,30 @@ Four checks read the flat look's drawing and failed on the first full run in the
 - **No train inside**: the check filled the queue at the grading office to 3 carts before looking for coupled ones. The 3D look's carts are bigger and its queue holds 2 by design; the check now asks for the queue to be full for the look on the screen (`__traffic().most`).
 - New: **flat look** keeps `?flat` loading: a fresh game and three saves open flat, the clock runs, people are on the map, the map is not blank, no errors. **Keeps to ways** still walks both looks.
 
-Still drawn the flat way in both looks (known, for after this release): the south grounds (data halls, substation, water tower, cooling towers, railway), the court's lines, the door mat and crates, the building show (a plot going up) and the graduation shows, faults, weather, the vacuum.
+Still drawn the flat way in both looks (known, for after this release): the court's lines, the door mat and crates, the building show (a plot going up) and the graduation shows, faults, weather, the vacuum.
 
+## The south grounds in the 3D look (23 Dec 2026)
+
+Data halls, substation, cooling yard and railway are built in the look (what each shows: docs/ART.md, "The south grounds"). The first still had four faults, each fixed at its cause:
+
+- **Two trains on one track, one through the other.** There are two lines now: freight on the halls' siding, the commuter train on a through line a tile south. `trains` in `ui_check.py` puts both out abreast and fails if the ground they cover meets.
+- **"water 94%" on the tower, the header's bar at a fifth.** The tower showed what was left with headroom (1.15 less use), the header what is in use. The yard now says the header's word and number (`water`, use of supply) with the same bar, and the tank is plain: a second gauge running the other way was the same contradiction again. The substation says `energy` the same way; a hall's plate counts its racks, as the server room's sheet does.
+- **Gauge words too small.** They are written as room names are, on the same plate, at the size names keep at every zoom, and over the night.
+- **A black line south of the rails.** That was the edge of the world: the still was taken from a camera set past it, which a player cannot do. The world now reaches a tile past the through line, lawn all the way.
+
+**What moved in the plan.** Halls: 6 by 6 in a row at x 0, 6, 12 became 6 by 5 at x 0, 7.7 and 15.4, the second 1.2 tiles further south. Substation 1.2 north (under hall 1). Yard 1.8 east and 0.3 south, 0.3 shorter. The world's south edge 1 tile south (the second line). Two lamps moved to the lane. The forest keeps 1.5 tiles more clear to the east. Trees and lawn patches elsewhere stay where they were (`SOWN_Y` in `gardens.ts`). Nothing in the rules reads any of it; the sims match `docs/BALANCE.md` unchanged.
+
+Second round, from the stills: night was too dark (the halls now glow unless power is short; lamps at the dock and substation; lit train windows and a headlight; every plate reads); the lane began in the grass (it joins the path down the training block's east side); lines ran over the halls' plates and a name (they go in east of the words, the busbar south of the names, and `keeps_to_ways` checks lines against words on the south grounds); the seats sat in the steam (moved north of the second hall); racks running hot were looked at as a picture (red racks, red water lines, red word).
+
+Speed against e9da65b (`tools/frames.py`, with the new `--move south`: the south grounds across the screen). Median in ms, then the change in the median and in the slowest 5%:
+
+| | 90 min | 240 min |
+|---|---|---|
+| rest, day | 5.1 to 5.1: 0%, +4% | 7.5 to 7.5: 0%, -2% |
+| south, day | 6.1 to 5.8: -5%, -10% | 8.7 to 7.7: -11%, -5% |
+| rest, night | 6.6 to 6.7: +2%, +6% | 10.7 to 10.3: -4%, -4% |
+| south, night | 8.3 to 7.5: -10%, 0% | 11.2 to 10.4: -7%, -7% |
+
+Every cell is inside the bar (+10%). The south is quicker than the flat one it replaces: what stands still there is three pictures, and its lines no longer crawl.
+
+For the list: power hung from the masts (which gives the masts a cause); the station, with the commuter town; nobody walks the lane yet (it is drawn, and joined to the paths, but not in `walks.ts`); from the whole campus a faint edge shows where the lawn ends south of the through line.

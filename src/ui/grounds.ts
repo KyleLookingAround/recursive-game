@@ -30,7 +30,7 @@ export function drawTree(c: Ctx, x: number, y: number, r: number, seed: number, 
 }
 
 /** The lamps along the street and the paths (tiles). */
-export const LAMPS = [[1.44, -2.7], [6.18, -2.7], [10.92, -2.7], [15.66, -2.7], [GATE_X - 1, -1.5], [11.95, 14.02], [14.11, 17.84], [19.16, 20.21], [-2.49, 14.45], [-2.95, 21.23], [21.2, 29], [21.8, 19.03], [-5, 8.77], [6, 38.6 + DROP], [18.8, 38.6 + DROP]];
+export const LAMPS = [[1.44, -2.7], [6.18, -2.7], [10.92, -2.7], [15.66, -2.7], [GATE_X - 1, -1.5], [11.95, 14.02], [14.11, 17.84], [19.16, 20.21], [-2.49, 14.45], [-2.95, 21.23], [21.2, 29], [21.8, 19.03], [-5, 8.77], [7.55, 31.5 + DROP], [14.55, 38.6 + DROP]];
 /** Lamps, drawn over the night so they light it: a post by day, a pool of light on the ground from dusk (night 0..1). */
 /** The 3D look stands its own posts, and lights the night itself. */
 export const LAMP3: { draw: ((c: Ctx, x: number, y: number) => void) | null } = { draw: null };
