@@ -109,14 +109,32 @@ const DASH_BELT = [2.2, 7], DASH_WATER = [4, 3], DASH_POWER = [5, 4], NONE: numb
 export function drawConveyor(c: Ctx, G: Derived, dt: number) {
   const k = K.pipeline, b = k >= 0 ? built(k) : 0; if (!b) return;
   reveal(c, k, b, () => {
-    c.beginPath(); c.lineJoin = 'round'; for (let k = 0; k < NS; k++) if (s.st[k].built) way('data', siteId(k)).forEach(([x, y], i) => i ? c.lineTo(x * TS, (y + .36) * TS) : c.moveTo(x * TS, (y + .36) * TS));
-    c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke();
-    c.strokeStyle = alpha('white', .07); c.lineWidth = 3.4; c.setLineDash([1, 3]); c.stroke();
+    c.lineJoin = 'round'; const B = beltWays(), all = (c: Ctx) => { c.beginPath(); for (const w of B) w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); }, each = (c: Ctx, off: number) => { for (const w of B) { c.lineDashOffset = off + w.from; c.beginPath(); w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } };
+    all(c); c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke(); slats(c, B);
     const flow = Math.max(0, Math.min(1, G.dataEff || 0)); beltPhase += dt * 14 * flow;
-    if (flow > 0) { c.strokeStyle = alpha('data', .9); c.lineWidth = 2.2; c.setLineDash(DASH_BELT); c.lineDashOffset = -beltPhase; c.stroke(); }
+    if (flow > 0) { c.strokeStyle = alpha('data', .9); c.lineWidth = 2.2; c.setLineDash(DASH_BELT); each(c, -beltPhase); }
     c.setLineDash(NONE); c.lineDashOffset = 0;
   });
 }
+/* The belt's slats: a faint line across it every 4 px, one px wide, as a dashed stroke would lay them (dash 1, gap 3, from the start of each way). Dashed, they were some 800
+   dashes a frame. Along a straight stretch the same slats are a tile repeated, so each stretch is stroked whole with a pattern set where its dashes fell. A stretch that is not
+   level or upright keeps its dashes. */
+let slatH: CanvasPattern | null = null, slatV: CanvasPattern | null = null, slatOn: unknown = null;
+function slats(c: Ctx, B: { pts: [number, number][]; from: number }[]) {
+  if (slatOn !== c || !slatH || !slatV) { const tile = (w: number, h: number) => { const e = document.createElement('canvas'); e.width = w; e.height = h; const g = e.getContext('2d')!; g.fillStyle = alpha('white', .07); g.fillRect(0, 0, 1, 1); return c.createPattern(e, 'repeat')!; }; slatH = tile(4, 1); slatV = tile(1, 4); slatOn = c; }
+  c.lineWidth = 3.4; c.lineCap = 'butt';
+  for (const w of B) { let d = w.from; for (let i = 1; i < w.pts.length; i++) { const [ax, ay] = w.pts[i - 1], [bx, by] = w.pts[i], l = Math.hypot(bx - ax, by - ay); if (l > 0) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by);
+        if (Math.abs(by - ay) < 1e-6) { slatH.setTransform(new DOMMatrix([1, 0, 0, 1, bx > ax ? ax - d : ax + d - 1, 0])); c.strokeStyle = slatH; c.stroke(); }
+        else if (Math.abs(bx - ax) < 1e-6) { slatV.setTransform(new DOMMatrix([1, 0, 0, 1, 0, by > ay ? ay - d : ay + d - 1])); c.strokeStyle = slatV; c.stroke(); }
+        else { c.strokeStyle = alpha('white', .07); c.setLineDash([1, 3]); c.lineDashOffset = d; c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; } } d += l; } } }
+/* The belt's ways, each stretch once. The ways from the archive to every room share most of their length (eleven rooms: the corridor by the archive was stroked eleven times over,
+   dashes and all, a third of a frame). A way is cut where it leaves what is already laid, keeping the one stretch before the fork so the corner is joined as it was;
+   `from` is how far along its way that is, so the dashes fall exactly where they fell. In world px. */
+let beltKey = '', beltOf: unknown = null, belt: { pts: [number, number][]; from: number }[] = [];
+function beltWays() { let key = ''; for (let k = 0; k < NS; k++) key += s.st[k].built ? 1 : 0; key += Object.keys(s.rooms || {}).length + ' ' + LAY.data.x + ' ' + LAY.data.y; if (key === beltKey && beltOf === LAY) return belt; beltKey = key; beltOf = LAY; belt = []; const seen = new Set<string>(), id = (a: [number, number], b: [number, number]) => a[0].toFixed(1) + ',' + a[1].toFixed(1) + '>' + b[0].toFixed(1) + ',' + b[1].toFixed(1);
+  for (let k = 0; k < NS; k++) if (s.st[k].built) { const P = way('data', siteId(k)).map(([x, y]) => [x * TS, (y + .36) * TS] as [number, number]); let n = 1, d = 0; while (n < P.length && seen.has(id(P[n - 1], P[n]))) n++; if (n >= P.length) continue; /* all of it is laid already */
+    const a = Math.max(0, n - 2); for (let i = 1; i <= a; i++) d += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); for (let i = 1; i < P.length; i++) seen.add(id(P[i - 1], P[i])); belt.push({ pts: P.slice(a), from: d }); }
+  return belt; }
 /** Arithmetic's proof checker: a booth on the lawn by the grading office; its proof lines check off one by one. */
 function drawProof(c: Ctx, now: number) {
   const p = GPLOT.proof, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;

@@ -1163,3 +1163,11 @@ Changed after the first pass:
 Weak: the strip between the table and the desks has almost no width on screen, so the robots and Ines overlap the desks' edges as they pass. The pinned envelope is about 8 px at the home scale. At 160 minutes the piles of mazes by the south-east corner half hide Ines while she waits at the table.
 
 Looked at afterwards: the scene while it plays by night at 60 minutes (seconds 3.3, 7, 10, 12) and by day at 160 (3.3, 7, 12, 15). A tap used to put Ines at the table at once and let her walk out from there; a skip is a cut to the end, so she is taken away with it (`drop` in `examroom.ts`).
+
+## What a passed room costs a frame (23 Dec 2026)
+
+Found by the speed table for the exam's scene. At 240 minutes the new build was 3.5 ms a frame slower than the live one in every cell (rest 7.4 to 11.0 ms), and the live build was just as slow once its rooms were set to "passed" (7.5 to 10.9). The new rules bring every room through its exam by 240 minutes, the old ones none, so the two builds were not drawing the same lab. Passing one room at a time found it: Sorting alone was the whole cost, the other ten almost nothing.
+
+Sorting's belt runs from the archive to every room. It was traced as one way per room, and those ways share most of their length, so the corridor by the archive was stroked eleven times over, three layers each, two of them dashed. `drawConveyor` in `src/ui/graduation.ts` now lays each stretch once, cut where a way leaves what is already laid, with each stretch's dashes started where they fell before. The slats across the belt (a dash every 4 px, some 800 of them) are a tile repeated along each straight stretch. The picture is the same: 38 pixels of a 780 by 1688 screen differ by more than four levels.
+
+How it was missed: a speed table compares two builds on one save, and no save reached a passed room. The rule since: the bar is judged like for like (docs/ART.md, "Tools"), and what a change of rules brings to players sooner is measured beside it.
