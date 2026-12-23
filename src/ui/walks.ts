@@ -59,8 +59,15 @@ export function lane(l: P[], by: number): P[] { return l.map((q, i) => { const a
 export function wayIn(from: string, to: string): P[] { const a = doorOf(from), b = doorOf(to); return [[a.x, a.yIn], ...way(from, to), [b.x, b.yIn]]; }
 /** The way from one door to another, along hallways and paths: points in tiles, both doors included. null: the entrance gate. */
 export function way(from: string | null, to: string | null): P[] { const a = from ? D(from) : 'gate', b = to ? D(to) : 'gate'; return cache[a + b] ||= between(a, b); }
-/** The way to a door for someone who is out on the campus at (x, y). */
-export function wayFrom(x: number, y: number, to: string | null): P[] { let best = 'gate', bd = 1e9; for (const n in node) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } return between(best, to ? D(to) : 'gate'); }
+/** The way to a door for someone who is out on the campus at (x, y): onto the nearest point of the nearest path or hallway, then along
+ *  it whichever way round is shorter; a hallway only for one who is walking in it, and out by the door for one who had not left the room yet. (Straight to the nearest crossing went through whatever room stood between.) */
+export function wayFrom(x: number, y: number, to: string | null): P[] {
+  for (const id in LAY) { const r = LAY[id]; if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) { const d = doorOf(id); return [[d.x, d.yIn], ...way(id, to)]; } }
+  let e = edges[0], at = 0, on: P = node.gate, bd = 1e9; const goal = to ? D(to) : 'gate', len = (l: P[]) => l.reduce((n, q, i) => i ? n + dist(l[i - 1], q) : 0, 0);
+  for (const q of edges) for (let i = 1; i < q.pts.length; i++) { const a = q.pts[i - 1], b = q.pts[i], l = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (l * l))), p: P = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = dist(p, [x, y]);
+    if (d < bd && (q.out || d < .75)) { bd = d; e = q; at = i; on = p; } }
+  const ahead = [on, ...e.pts.slice(at), ...between(e.b, goal).slice(1)], back = [on, ...e.pts.slice(0, at).reverse(), ...between(e.a, goal).slice(1)];
+  return len(ahead) <= len(back) ? ahead : back; }
 /** The way from a room's door (or from the gate) to a spot on the grounds: along the paths to the point nearest it, then over the grass. */
 /** Where the outdoor paths meet (tiles), by name: from one of these somebody steps off onto the grass. */
 export const MEETS: Record<string, P> = { green: node.green, ne: node.ne, lawn: node.lawn, lib: node.lib, libe: node.libe };
