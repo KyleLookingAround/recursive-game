@@ -14,7 +14,7 @@ import type { Maze } from '../ui/tasks/maze.ts';
 import { COL, LOOK } from '../ui/colours.ts';
 import json from './scene.json' with { type: 'json' };
 import near from './near.json' with { type: 'json' };
-import { NAMES, SCREEN, mon, nameAt, setRoomLive } from '../ui/rooms.ts';
+import { BUILD3, NAMES, SCREEN, mon, nameAt, setRoomLive } from '../ui/rooms.ts';
 import { TAPS3 } from '../ui/world.ts';
 import { HALL3, PAD } from '../ui/shell.ts';
 import { GROUND3, POND3 } from '../ui/gardens.ts';
@@ -415,7 +415,26 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
     for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (!LIES.test(b.n) && inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y, null, b.k);
 }
     for (const p of L) add('', p.x, p.y, p); if (GAME) { const now = performance.now(); stepHauls(Math.max(0, Math.min(.1, (now - haulAt) / 1000))); stepStrolls(Math.max(0, Math.min(.1, (now - haulAt) / 1000)), nightNow > .5); nightNow = 0; /* the night's own drawing says each frame whether it is dark */ haulAt = now; haulBits(b => live.push(b)); strollBits(b => live.push(b)); }
-    live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y, b.f, b.k, b.look); done(c); }); }
+    live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y, b.f, b.k, b.look); done(c); });
+  /* ---- a room going up: what the player waits for after paying. In order: builders come in at the door, the slab is laid, the back wall rises where they work at it,
+     the floor is finished, the furniture is set down piece by piece off a trolley, and they leave by the door as the room starts work. It plays inside the camera's
+     look at the new room (world.ts), so it holds the camera no longer than the old wipe did. Each thing that moves is a builder or what a builder puts down. */
+  if (GAME) { const SLAB = .25, WALL = .5, FLOOR = .6, FURN = .82, crews: Record<string, { a: Actor[]; ph: number }> = {}; BUILD3.secs = 4.5;
+    const send = (p: Actor, to: P[], then: 'stand' | 'type', way: number) => actor(p.look, p.x, p.y, [{ go: to }, { do: then, way, secs: 99 }]);
+    BUILD3.draw = (c, id, t, dt) => { if (!ready) return; const r = LAY[id], R = roomFor(id), q = 1 - t, d = doorOf(id), top = r.door === 'top', IN: P = [d.x, d.yIn], OUT: P = [d.x, top ? r.y - .7 : r.y + r.h + .7];
+      const M: P[] = [[r.x + r.w * .32, r.y + r.h * .62], [r.x + r.w * .68, r.y + r.h * .55]], WL: P[] = [[r.x + r.w * .3, r.y + .8], [r.x + r.w * .7, r.y + .8]], ph = q < SLAB ? 0 : q < WALL ? 1 : q < FURN ? 2 : 3;
+      let cw = crews[id]; if (!cw || t >= 1) cw = crews[id] = { a: [0, 1].map(i => actor(looks('builder', i + 2), OUT[0] + (i ? .35 : -.35), OUT[1], [{ go: [IN, WL[i]], carry: true }, { do: 'type', way: N, secs: 99 }])), ph: 0 }; // in at the door and across to the back wall, the slab going down as they cross
+      if (ph !== cw.ph) { cw.ph = ph; cw.a = cw.a.map((p, i) => ph === 1 ? p : ph === 2 ? send(p, [M[i]], 'stand', i ? W : E) : send(p, [IN, OUT], 'stand', S)); }
+      for (const p of cw.a) step(p, dt * 2.4); // brisk: they are at work
+      c.save(); c.beginPath(); c.rect(r.x * TS, (r.y - RISE) * TS, r.w * TS, (r.h + RISE) * TS); c.clip();
+      if (q < FURN) { const X = r.x * TS, Y = r.y * TS, W_ = r.w * TS, H = r.h * TS; c.fillStyle = LOOK.ground.earth2; c.fillRect(X, Y - RISE * TS, W_, H + RISE * TS); c.fillStyle = LOOK.ground.earth; c.fillRect(X, Y, W_, H); // open ground, dug out
+        const rows = Math.ceil(r.h), laid = Math.min(1, q / SLAB) * rows; for (let i = 0; i < rows; i++) { const f = Math.max(0, Math.min(1, laid - i)); if (f <= 0) break; const y = top ? r.y + i : r.y + r.h - i - 1; c.fillStyle = LOOK.yard[i % 2]; c.fillRect(X, y * TS, W_ * f, TS + .5); } // the slab, a bay at a time from the door
+        if (q >= SLAB) { const up = Math.min(1, (q - SLAB) / (WALL - SLAB)); c.save(); c.beginPath(); c.rect(X, (r.y - RISE * up) * TS, W_, RISE * up * TS + 1); c.clip(); back(c, R); c.restore(); } // the back wall, course on course
+        if (q >= WALL) { const f = Math.min(1, (q - WALL) / (FLOOR - WALL)); c.save(); c.beginPath(); c.rect(X, top ? Y : Y + H * (1 - f), W_, H * f); c.clip(); shell(c, R); c.restore(); c.save(); back(c, R); front(c, R); c.restore(); } } // the floor, finished from the door
+      if (q >= FLOOR && q < FURN) { const B = bits(id), f = (q - FLOOR) / (FURN - FLOOR), n = Math.ceil(f * B.length); into(c, () => { for (let i = 0; i < n; i++) { const b = B[i], e = Math.min(1, (f * B.length - i) * 1.5); pic(c, b.n, b.x, b.y - (1 - e) * (1 - e) * .3, false, b.k); } // each piece is set down in its place
+          if (n < B.length) { pic(c, 'trolley', IN[0] + .55, IN[1] + (top ? .5 : -.1), false, .8); pic(c, 'crate', IN[0] + .55, IN[1] + (top ? .32 : -.28), false, .6); } }); } // what is still to come waits on the trolley by the door
+      c.restore(); into(c, () => { for (const p of [...cw.a].sort((a, b) => a.y - b.y)) { if (ph === 3 && Math.hypot(p.x - OUT[0], p.y - OUT[1]) < .15) continue; const [n, flip] = pictureOf(p); pic(c, n, p.x, p.y + FEET, flip, BIG, p.look); } });
+      if (t - dt / BUILD3.secs <= 0) delete crews[id]; }; } }
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
 /* The phone test: one page that changes its look while it runs, so today's drawing and the new one are timed on the same phone, in the same minute. */
 let homeCam: typeof cam | null = null;
@@ -523,7 +542,8 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; NAMES.under = 2; NAMES.sub.office 
     // between them: a lane from the lab's side down to the dock, a branch to the lawn under the third hall, and seats on the grass for whoever works here
     const WALKS: [number, number][][] = [[[19.16, 36.4], [18.5, 37.3], [LANE + .7, 37.3], [LANE, 38], [LANE, RAIL_Y - 1.3]]]; // from the path that comes down the training block's east side (`south` in walks.ts), along the halls' north side and down the lane to the dock
     const GREEN: [string, number, number, number][] = [['bench', H1.x + 1.3, H1.y - .95, .8], ['picnic', H1.x + 3.3, H1.y - .9, .7], ['bush', H1.x + 4.6, H1.y - 1, .9]]; // seats on the lawn by the lane, north of the second hall: upwind of the towers' steam
-    SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = G.powerEff < 1; southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) return;
+    let hallWas = -1; const up: { i: number; t: number; at: number; ph: number; a: Actor[]; out: P } = { i: -1, t: 0, at: 0, ph: 0, a: [], out: [0, 0] }; // the hall going up, if one is
+    SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = G.powerEff < 1; southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) { hallWas = 0; return; }
       drawPicture(c, 'south', SB, [n, racks, gen, hot, short ? 1 : 0, ready ? 1 : 0].join(), false, c => { platesAt.length = 0;
         GROUND3.paths!(c, WALKS); if (ready) into(c, () => { for (const [m, x, y, k] of GREEN) pic(c, m, x, y, false, k); });
         for (let i = 0; i < n; i++) { const k = hallRacks(i, racks), r = hallRoom(i, k);
@@ -541,6 +561,17 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; NAMES.under = 2; NAMES.sub.office 
         if (ready) into(c, () => { for (const x of [1.2, 3, 4.8]) pic(c, 'fence_E', SUB.x + x, SUB.y + .35, false, .92); for (const x of [.3, SUB.w - .3]) pic(c, 'fence_N', SUB.x + x, SUB.y + 1.5, false, 1.15); for (const x of TR) pic(c, 'transformer', SUB.x + x, SUB.y + 1.75, false, .95); for (const x of [1.2, 3, 4.8]) pic(c, 'fence_E', SUB.x + x, SUB.y + SUB.h - .3, false, .92); });
         for (const x of TR) { c.fillStyle = short ? COL.bad : COL.good; c.fillRect((SUB.x + x + .5) * TS, (SUB.y + 1.35) * TS, 2.2, 2.2); } });
       if (SOUTH_SPY) SOUTH_SPY.words.push(...platesAt);
+      if (hallWas >= 0 && n > hallWas) { const h = HALLS[n - 1], dx = n === 2 ? h.w - 1.72 : h.w / 2, out: P = [h.x + dx, n === 2 ? h.y + h.h + .8 : h.y - 1.2]; up.i = n - 1; up.t = 1; up.at = performance.now(); // a hall comes online: it goes up
+        up.a = [0, 1].map(i => actor(looks('builder', i + 5), out[0] + (i ? .4 : -.4), out[1], [{ go: [[out[0], n === 2 ? h.y + h.h - .6 : h.y + .7], [h.x + h.w * (i ? .7 : .3), h.y + .8]], carry: true }, { do: 'type', way: N, secs: 99 }])); up.out = out; } hallWas = n;
+      if (up.i >= n) { up.i = -1; up.ph = 0; up.a = []; } // its racks are still on the train: it goes up when they arrive
+      if (up.i >= 0) { const now = performance.now(), dt = Math.max(0, Math.min(.1, (now - up.at) / 1000)); up.at = now; up.t -= dt / BUILD3.secs; const q = 1 - up.t, h = HALLS[up.i], r = hallRoom(up.i, 0), X = h.x * TS, Y = (h.y - RISE) * TS, W_ = h.w * TS, H = (h.h + RISE) * TS;
+        if (q >= .75 && up.ph === 0) { up.ph = 1; up.a = up.a.map(p => actor(p.look, p.x, p.y, [{ go: [[up.out[0], up.i === 1 ? h.y + h.h - .6 : h.y + .7], up.out] }, { do: 'stand', way: S, secs: 99 }])); } for (const p of up.a) step(p, dt * 2.4);
+        if (ready) into(c, () => pic(c, 'crane', h.x + h.w + .2, h.y + h.h * .55, true, .55)); // the crane that lifts its walls stands beside it while they go up
+        if (q < .75) { c.save(); c.beginPath(); c.rect(X - 4, Y - 2, W_ + 8, H + 9); c.clip(); c.fillStyle = LOOK.ground.earth2; c.fillRect(X - 4, Y - 2, W_ + 8, H + 9); c.fillStyle = LOOK.ground.earth; c.fillRect(X, h.y * TS, W_, h.h * TS);
+          const cols = Math.ceil(h.w), laid = Math.min(1, q / .3) * cols; for (let i = 0; i < cols; i++) { const f = Math.max(0, Math.min(1, laid - i)); if (f <= 0) break; c.fillStyle = LOOK.yard[i % 2]; c.fillRect(X + i * TS, h.y * TS, TS + .5, h.h * TS * f); } // its slab, a bay at a time
+          if (q >= .3) { const f = Math.min(1, (q - .3) / .4); c.beginPath(); c.rect(X - 4, Y + H * (1 - f), W_ + 8, H * f + 9); c.clip(); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); } c.restore(); } // its walls, from the ground up
+        if (ready) into(c, () => { for (const p of up.a) { if (up.ph && Math.hypot(p.x - up.out[0], p.y - up.out[1]) < .15) continue; const [m, flip] = pictureOf(p); pic(c, m, p.x, p.y + FEET, flip, BIG, p.look); } });
+        if (up.t <= 0) { up.i = -1; up.ph = 0; up.a = []; } }
       if (ready) into(c, () => { for (const y of PYLONS) pic(c, 'mast', LINE_X, y + .35, false, .8); });
       for (let i = 0; i < n; i++) sign(c, HALLS[i].x + (i === 1 ? 0 : .1), HALLS[i].y + HALLS[i].h + .12, 'data hall ' + (i + 1));
       sign(c, SUB.x, SUB.y + SUB.h + .2, 'substation', 'energy ' + Math.round(Math.min(9.99, G.eSupply > 0 ? G.eDemand / G.eSupply : 0) * 100) + '%', G.eSupply > 0 ? G.eDemand / G.eSupply : 0, short ? COL.bad : COL.or); };

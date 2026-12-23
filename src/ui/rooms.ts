@@ -116,7 +116,9 @@ function steerLines(c: Ctx,sp: [number,number][],n: number,str: number,tx: numbe
     const f=((now/2200)*(.6+.4*str)+i*.37)%1;c.fillStyle='rgba(255,170,110,'+(a+.25)+')';c.beginPath();c.arc(x0+(ex-x0)*f,y0+(ty-y0)*f,1.1,0,7);c.fill();}}
 /** Rooms being built: id -> seconds of reveal left. */
 export const buildFx: Record<string, number>={};
-export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){const r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS,t=buildFx[id];const y=Y+H*(1-t);
+/** The 3D look's building show: `draw` plays a room going up (t from 1 to 0) over `secs` seconds, inside the camera's look at it. */
+export const BUILD3: {secs: number;draw: ((c: Ctx,id: string,t: number,dt: number)=>void)|null}={secs:1,draw:null};
+export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){if(BUILD3.draw){BUILD3.draw(c,id,buildFx[id],dt);buildFx[id]-=dt/BUILD3.secs;if(buildFx[id]<=0){delete buildFx[id];const q=LAY[id];pop(q.x+q.w/2,q.y+q.h/2,'built',OR2);}continue;}const r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS,t=buildFx[id];const y=Y+H*(1-t);
     c.fillStyle='rgba(12,13,15,'+(t*.9)+')';c.fillRect(X,Y,W,H*t);c.fillStyle='rgba(237,115,31,'+(t*.8)+')';c.fillRect(X,Y+H*t-1.5,W,3);
     if(t>.95)pop(r.x+r.w/2,r.y+r.h/2,'built',OR2);buildFx[id]-=dt*1.1;if(buildFx[id]<=0)delete buildFx[id];}}
 /** Seconds since the last frame, set by drawLab before the rooms draw. */

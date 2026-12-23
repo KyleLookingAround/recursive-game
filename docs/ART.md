@@ -216,6 +216,8 @@ The lab is a campus of small buildings round a green (the owner, 22 Dec 2026). `
 
 Guards: `tests/art.test.ts` (home column, lawn, reserved ground, sizes), `campus_views` and `outdoors` in `ui_check.py`.
 
+**A room going up.** Builders in hi-vis come in at its door; the slab goes down as they cross; the back wall rises where they work; the floor is finished; the furniture is set down piece by piece off a trolley; they leave and the wall screen comes on. 4.5 seconds, inside the camera's look at the room. A data hall goes up likewise when its first racks arrive, with a crane beside it. Everything that moves is a builder or what a builder puts down (`BUILD3` in `rooms.ts`, drawn in `study.ts`).
+
 **The south grounds** (what feeds the lab; 23 Dec 2026). Each building says what it does and shows its real state, and none has its neighbour's outline:
 
 | Building | Outline | What it shows |

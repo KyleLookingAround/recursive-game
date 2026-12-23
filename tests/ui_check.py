@@ -3233,6 +3233,24 @@ async def ninth_room(browser, saves):
     return out
 
 
+async def build_show(browser, saves):
+    """The building show (23 Dec 2026): a room bought goes up in front of the player, in both looks, and the show is over
+    before the camera's look at the new room ends, so it never holds the camera longer than the look does."""
+    out = []
+    for query in ('', '?flat'):
+        p = await open_page(browser, None, saves[50], False, query=query)
+        who = await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30);const v=visibleRooms().find(v=>v.site);if(!v)return null;openSite(v.id);document.getElementById('siteBtn').click();return v.id}")
+        if not who: out.append(f'build show ({query or "3D"}): no plot to build at 50 minutes'); await p.ctx.close(); continue
+        await p.step(6)
+        w = await p.ev("()=>__ways()")
+        if who not in w['building']: out.append(f'build show ({query or "3D"}): {who} was bought and no show began')
+        await p.step(int(w['lookSecs'] * 60) - 6)
+        if (await p.ev("()=>__ways()"))['building']: out.append(f"build show ({query or '3D'}): the show is still playing when the camera's look ({w['lookSecs']} s) is over")
+        await p.ctx.close()
+    print('ui build show ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def traffic(browser, saves):
     """Corridor traffic follows the rates: run carts on a busy lab, and carts queue at a full grading office."""
     out = []
@@ -3460,7 +3478,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 160, 190, 240, 250)]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_rounds, round_campus, round_event, grad_row,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, evals_office, why_disabled, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, grad_zoom, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

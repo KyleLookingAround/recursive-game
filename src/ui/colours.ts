@@ -34,7 +34,7 @@ for(const k in COL)document.documentElement.style.setProperty('--'+k,COL[k as Co
 export const LOOK={
 wall:{ face: '#2f2c33', face2: '#211f25', cap: '#4b4751', out: '#19181c', foot: '#121114' },
 floor:{ wood: ['#4a3323', '#3d2a1d', '#59402c'], lab: ['#302d2e', '#292627', '#383435'], raised: ['#222e3b', '#1b2530', '#2b394a'], slate: ['#2c333b', '#252b32', '#353d46'], checker: ['#4a3528', '#33241b', '#553e2f'], teal: ['#27403f', '#1e3231', '#2f4b4a'], carpet: ['#3a2c38', '#32252f', '#443441'], concrete: ['#353331', '#2d2b29', '#3d3b38'], dark: ['#211f29', '#1a1821', '#2b2835'] } as Record<string, [string, string, string]>,
-ground:{ grass: '#1d3323', grass2: '#25402b', blade: '#345637', lawn: '#1a2e1f', stone: '#39332e', stone2: '#443d37', kerb: '#211e1b', plinth: '#1b191c', hall: '#242127', hall2: '#2a272e' },
+ground:{ grass: '#1d3323', grass2: '#25402b', blade: '#345637', lawn: '#1a2e1f', stone: '#39332e', stone2: '#443d37', kerb: '#211e1b', plinth: '#1b191c', earth: '#3b3027', earth2: '#2c241e', hall: '#242127', hall2: '#2a272e' },
 road:['#1d1c1f', '#343238', '#4b4840'], // the road
 rail:['#3a3028', '#6f737b', '#39372f'], // the railway: sleepers, rails, ballast
 town:['#5f5b54', '#b08f45', '#46423c', '#4b3f35', '#453d35', '#5a5044', '#362f28', '#5d5245', '#675b4d'], // the town
@@ -48,6 +48,6 @@ led:['#7fd4ff', '#33566b'], // rack lights
 night:['#2b3160'], // what the night multiplies the picture by
 townTag:['#e8c9a0'], // the town's name
 heads:['#f1c7a5', '#5a3a22', '#b97b52', '#1d1d1f', '#6b4630', '#2a1d14', '#d9a178', '#c9a060', '#888888', '#33363d'], // skin, hair, a missing jacket, trousers
-folk:{job:{ you: '#e9e9ec', res: '#c9692f', cur: '#4f9a94', grader: '#6d86a3', eng: '#4c5f75', expert: '#d9ae4a', ines: '#e0a92e' },skin:['#f1c7a5', '#d9a178', '#b97b52', '#8d5a3b', '#6b4630'],hair:['#2a1d14', '#5a3a22', '#c9a060', '#1d1d1f', '#8a4a2a', '#b9b9bd'],rest:['#33363d', '#2f3a4c', '#4a4038'],town:['#a5523a', '#7f8f5a', '#c9b48a', '#6f5a7a', '#8a6a4a', '#b98f98'],townRest:['#4a4038', '#5a5148', '#3f4a42'],box:'#c79a63',inesRest:'#27405a'}
+folk:{job:{ you: '#e9e9ec', res: '#c9692f', cur: '#4f9a94', grader: '#6d86a3', eng: '#4c5f75', expert: '#d9ae4a', ines: '#e0a92e', builder: '#d3dc52' },skin:['#f1c7a5', '#d9a178', '#b97b52', '#8d5a3b', '#6b4630'],hair:['#2a1d14', '#5a3a22', '#c9a060', '#1d1d1f', '#8a4a2a', '#b9b9bd'],rest:['#33363d', '#2f3a4c', '#4a4038'],town:['#a5523a', '#7f8f5a', '#c9b48a', '#6f5a7a', '#8a6a4a', '#b98f98'],townRest:['#4a4038', '#5a5148', '#3f4a42'],box:'#c79a63',inesRest:'#27405a'}
 };
 /* ===== end of colour tokens ===== */

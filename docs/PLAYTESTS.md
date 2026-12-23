@@ -969,3 +969,25 @@ Rooms at night were dimmer than the showpiece, whose rooms are all lit: a room t
 
 **The test's ninth room in the 3D look.** Its plot lay under Protein folding (it was pegged out before the campus), so it could not be seen. It stands east of the training block now, on ground kept for nothing, and the check's picture looks at it: a bare room in the look's walls and floor with a wall screen (the fixture's drawer fills it), its level and three lights on the title bar, robots at the walls, a dot, a path to its door. Nothing to fix in the look.
 
+## The building show in the 3D look (23 Dec 2026)
+
+A room bought used to be shown by a dark cover wiping off it in 0.9 seconds, inside the camera's 5 second look at it. In the 3D look the room now goes up in 4.5 seconds, still inside that look, so the camera is held no longer than before (`build_show` in `ui_check.py` fails if the show outlasts the look, in either look; the flat look keeps its wipe).
+
+```
+0.0  builders in at the door
+     slab laid as they cross
+1.1  back wall rises where
+     they work at it
+2.2  floor finished
+2.7  furniture set down,
+     piece by piece, off a
+     trolley by the door
+3.7  builders leave; the
+     wall screen comes on
+4.5  "built"
+```
+
+A data hall goes up the same way when its first racks arrive by freight: slab, walls from the ground up with a crane beside it, two builders, then its racks. There was no show for a hall before. The camera does not go there (it did not before).
+
+Weak: the builders walk briskly (2.4 times a walker's pace) to fit; the room's dot stays lit over the works; a room's own staff, if it has any the moment it is built, stand in it during the works; the crane beside a hall appears and goes without arriving. At night the works are drawn at full light, as if floodlit.
+
