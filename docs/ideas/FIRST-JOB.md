@@ -1,0 +1,114 @@
+# The Machine's first job: Mazes grades the rounds
+
+A paper, not a change (23 Dec 2026). Board item 7, from `ROBOTS.md` ("The jobs") and the founder's play of 23 Dec. Nothing here is in the game until the founder and the coordinator say yes. Numbers are from the sims, seeds 1 to 3, rules `e8a05a3` (`tools/balance/firstjob.ts`). **Still to run** marks what isn't measured yet.
+
+```
+Mazes improves itself
+        ↓
+its exam opens by itself
+  (8 of the last 12)
+        ↓
+it grades rounds under you
+  you +40 s, it +10 s
+  one clock, 5 min at most
+        ↓
+Mazes gets better at mazes:
+  every 5 min, 2, 1, 30 s
+```
+
+## What the player sees and does
+
+A casual player (a visit every ten minutes, seven in ten right). Someone who follows only the "next:" line has Mazes improving itself at 56 minutes; an active one at 37.
+
+| Minute | Sees | Does |
+|---|---|---|
+| 45 | Mazes' sheet has one new row: "Exam: when it improves itself. 9 of the last 12." | grades; nothing new to press |
+| 60 | **The scene.** The lights go up in the building over the road. A grader carries a sealed envelope over the crossing to Mazes, it opens, the maze on the wall solves itself, "Mazes grades now". Its first round lands at once: two of three, and the clock on the bench gains 20 s | watches, about 10 seconds; no button |
+| 100 | the clock gains a little every five minutes. Sorting's row: "Exam: 3 of the last 6, once the Machine stands" | grades when they like; theirs still counts four times as much |
+| 160 | Mazes passed level 5 at about 125: a round every two minutes. From Mazes' exam to the Machine the lab is boosted 44 to 49% of the time, not 26 to 30% | the same; no badge, no advice about test sets |
+| 240 | the Machine stands since 210, a round every 30 s, the lab always boosted. The other rooms' exams have come one at a time, each with its building | buys what comes next, or stops grading and loses little. The end is at 248 to 253 |
+
+Two corrections to the plan. **The exam can't be in the Machine hall:** the hall's plot opens at the *second* room that improves itself, and Mazes is the first. **And the words can't say "the Machine" yet:** it is some 150 minutes away. Mazes grades; when the hall stands, Mazes' spoke is already lit.
+
+## The evals office: reworked, into the exam room
+
+The owner wants it gone or reworked. The *office* goes: its $3B, its plot at the seventh room, the four kept places, the swapping, the price of each set, the leak seals and badge, the researchers who write sets. **The building stays, as the exam room:** dark from the start, lit when the first room improves itself, not bought, nothing in it to manage. It is where envelopes come from. The walk over the road is already built, for the fresh sets.
+
+## What leaves, and what it held up
+
+| Leaves | It held up | Now |
+|---|---|---|
+| Leaks | honesty: about 5 points for a lab that kept its sets, 10 to 13 more for one that never built the office | gone. Honest players end at 92 to 97, not 89 to 92. The cheater still ends fooled (34 to 43), the careless one too (74 to 79) |
+| Kept sets | a choice, on paper: 14 taps for 3 points | nothing replaces it. That is the point |
+| Graduation prices | something to save for after the Machine; the spacing of the shows; the "Next goal" line | removing them (and the leaks) moves the end by 0 to 3 minutes. The exams keep the 90 s between shows. "Next goal" names the next exam |
+| Mazes' sub-lab, and the zoom into it | Mazes' gift | the job is the gift. No minute moves without it. **The founder may want to keep the zoom** |
+| The "Test set leaked" event | one card | goes |
+
+**The Machine's needs don't change:** it asked for rooms that improve themselves, never for an office or a graduation. **The endings' rules don't change,** but honest gets easier: a six-in-ten player gets there on two seeds of three, not one. After this only passed cheats and a badly checked lab cost honesty. I would leave the line at 85% and look again when the wire (item 9) makes messy data bite.
+
+**The other rooms** keep their building and today's gift, free. They sit their exam once the Machine stands and their loop is as deep as a graduation asks today, so the shows still fill the last forty minutes. (At once, as each room improves itself, costs no time either, 243 to 254, but leaves the end emptier: 17 minutes with nothing new on one seed.) **Their exam should be 4 of the last 6.** At 8 of 12 a casual player gets only 8 to 10 of the 11 through before the end: they don't see enough cards. Same odds for a seven-in-ten player (74% against 72%); a guesser gets through a third of the time instead of a fifth.
+
+## The ladder: the oddity, settled
+
+Today Code repair is built at about 150 (casual) or 103 (active), and improves itself around the Machine. So tied to it, nothing on the ladder moves for the first hour and a half of the job.
+
+| The round comes every | 5 min | 2 min | 1 min | 30 s |
+|---|---|---|---|---|
+| Code repair: casual | 60–70 | 150–160 | 180–190 | 210–220 |
+| **Mazes' own level (5, 7, 9): casual** | 60–70 | 122–132 | 172–183 | 207–218 |
+| Code repair: active | 37 | 103 | 129 | 147 |
+| **Mazes' own level: active** | 37 | 85 | 127 | 152 |
+
+**Tie it to Mazes' own level.** The owner said "based on the level of a related sim", and nothing is more related than the room that does it. It is one rule, it moves from the second hour, and you can see it coming on Mazes' own sheet. Endings are the same to 0 to 5 minutes. Code repair keeps its test service.
+
+## The numbers
+
+Minutes to the end, and honesty. "With" is the plan above.
+
+| Player | Without | With |
+|---|---|---|
+| casual, 7 in 10 | 263–273, 89–90% | **248–253, 92–96%** |
+| active, 8 in 10 | 175–176, 92% | **174, 96–97%** |
+| casual, 9 in 10 * | 260–263, 91% | 241–242, 96% |
+| casual, 5 in 10 * | 281–284, 65–80% | 265–281, 72–83% |
+| casual, stops when Mazes is ready * | 285–300, 79–90% | 265–273, 85–96% |
+| active, stops then * | 234–235, 91% | 212–214, 97% |
+| idle * | 358, 87–88% | 331–333, 95–96% |
+
+\* run with 8 of 12 for every room; **still to run** with 4 of 6. The Machine comes at 210 (it was 210 to 220), active 137 (138 to 139). About 15 of casual's minutes are the job; the rest is the leaks and prices going. An active player gains nothing from the job: their clock is already full. For them it is permission to stop.
+
+One thing to mend in the build: on casual seed 1 Abstraction's show comes 3 minutes before the end, and the guard wants 5.
+
+**Guards:** the kept-sets, refresh and three "never builds the office" checks go with their subject. The three on graduations (all eleven rooms, 85 s apart, the last 5 minutes clear) stay and count exams. New: nobody ends later or less honest for a job; a player who stops grading when Mazes passes ends honest. Old saves start fresh.
+
+## The gate
+
+1. **A new kind of thinking or touch, or it replaces one. Yes, by replacing.** It asks nothing new; it takes away 14 swaps and 11 purchases.
+2. **Changes two systems, changed by one, visibly. Yes.** It changes the bench's clock and, through it, every room's speed; how well you grade changes when it passes (60 to 70 minutes at seven in ten, 80 to 131 at six) and how much each of its rounds adds.
+3. **Two ways to play, neither always best. No.** Grading on always beats stopping, by 14 to 22 minutes casual and 38 to 40 active. `HANDOVER-TEST.md` settled this: a job is a gift, not a choice. It needs the founder's exemption, as "Do they stay?" has.
+4. **Worse without it; leaving it costs only what you might have had. Yes, but not for everyone:** 14 to 20 minutes for a casual player, about 25 for one who is away, nothing for one who never leaves. No run ends later with it, and it never takes anything back.
+5. **Something goes. Yes:** leaks, kept sets, the office, graduation prices, the sub-lab, one event.
+
+## Beside it: a bigger step sooner
+
+From 30 to 60 minutes the "next:" line takes 110 taps, and 88 are single AI agents and automated graders. A lower share of the purse can't fix it: the line buys each one the moment it can be paid for, so there is never money for five.
+
+**So sell those two in fives.** Once five of them stand (in that room), the row reads "5 more agents" and waits until all five can be paid for; five cost about seven times the next one. Never more than there is compute for. The owner's tens stay exactly as they are and take over when they apply. By sums on paper it should halve the taps, to about 60. What it does to the taps, to 56 minutes and to the endings is **still to run**; I would not say yes to it before that.
+
+## To decide
+
+1. The exam room: the building stays and is never bought. Yes?
+2. The ladder on Mazes' level, not Code repair's. Yes?
+3. 4 of 6 for the other rooms, and only after the Machine. Yes?
+4. The sub-lab goes, or keeps its zoom?
+5. The exemption from the gate's third line.
+
+## Run it again
+
+```
+node tools/balance/firstjob.ts
+  casual,active today,job
+  --set ladder=maze,late=4/6,
+        first=2,sub=0
+```
+(On one line, without spaces in `--set`.)

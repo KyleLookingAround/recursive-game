@@ -47,15 +47,15 @@ const NEVER: Record<string, string[]> = { cleanOnly: ['crawler'], scrapeOnly: ['
 const ORDER: Record<string, string[]> = { order: [], tierFirst: ['tier'], gpuFirst: ['gpu'], plotFirst: ['build'], autoFirst: ['auto'], staffFirst: ['res', 'desks', 'graders'] };
 
 /** The rules with one switch thrown. `tag` must be new for every run: Node keeps a module by its path, so a second run in the same
- *  folder would get the first one's copy, with whatever that run had switched off still off. */
-export async function load(name: string, tag = '') {
+ *  folder would get the first one's copy, with whatever that run had switched off still off. `more`: patches for other files. */
+export async function load(name: string, tag = '', more: Record<string, Patch[]> = {}) {
   const dir = join(tmpdir(), 'recursive-off', name + '-' + tag);
   rmSync(dir, { recursive: true, force: true });
   for (const d of ['src/sim', 'src/data', 'content', 'tools/balance']) { mkdirSync(join(dir, d), { recursive: true }); cpSync(join(ROOT, d), join(dir, d), { recursive: true }); }
   symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules')); writeFileSync(join(dir, 'package.json'), readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  const f = join(dir, 'src/sim/logic.ts'); let src = readFileSync(f, 'utf8');
-  for (const [find, to] of OFF[name] || []) { const n = src.match(new RegExp(find.source, 'g'))?.length || 0; if (n !== 1) throw new Error(`${name}: ${find} matched ${n} times`); src = src.replace(find, to); }
-  writeFileSync(f, src);
+  for (const [file, patches] of Object.entries({ 'src/sim/logic.ts': OFF[name] || [], ...more })) { const f = join(dir, file); let src = readFileSync(f, 'utf8');
+    for (const [find, to] of patches) { const n = src.match(new RegExp(find.source, 'g'))?.length || 0; if (n !== 1) throw new Error(`${name}: ${find} matched ${n} times`); src = src.replace(find, () => to); }
+    writeFileSync(f, src); }
   const at = (p: string) => import(pathToFileURL(join(dir, p)).href);
   return { L: await at('src/sim/logic.ts') as typeof LT, S: await at('src/sim/sim.ts') as typeof ST, M: await at('tools/balance/memo.ts') as typeof MT, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
