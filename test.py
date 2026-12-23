@@ -472,7 +472,7 @@ async def stats_rows(browser, url, save):
     watch_errors(page, errors)
     await page.goto(url)
     await page.wait_for_timeout(800)
-    rows = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.tired=200;s.audits=6;openRoom('office');document.getElementById('statsBtn').click();
+    rows = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.tired=200;s.audits=6;document.getElementById('brand').click();document.getElementById('statsBtn').click();
       const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=[td[1].textContent,td[1].style.color];}return o}""")
     for label, bad in (('Audits', True), ('Cheats caught', False), ('Cheats passed', False), ('Honesty so far', None), ('Researchers', True)):
         if label not in rows:
@@ -483,7 +483,7 @@ async def stats_rows(browser, url, save):
         errors.append('tired researchers read "' + rows['Researchers'][0] + '"')
     # a run the leaked held-out sets keep from the honest ending says so (founder review of 21 Dec, 16:15, follow-up 3)
     leak = await page.evaluate("""()=>{closeSheet();const s=__g().s;s.honT=1e4;s.hon=9000;s.honLeak=600;s.audits=0;s.stats.hacksShown=100;s.stats.hacksPassed=0;
-      openRoom('office');document.getElementById('statsBtn').click();const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=td[1]?[td[1].textContent,td[1].style.color]:null;}
+      closeSheet();document.getElementById('brand').click();document.getElementById('statsBtn').click();const o={};for(const tr of document.querySelectorAll('#sheet .stats tr')){const td=tr.children;o[td[0].textContent]=td[1]?[td[1].textContent,td[1].style.color]:null;}
       return {row:o['Leaked tests, off honesty, whole run'],now:o['Leaked tests, off honesty now'],line:document.querySelector('#sheet .stats td.lk')?.textContent||''}}""")
     if not leak['row'] or leak['row'][0] != '6.0 points' or not leak['row'][1]:
         errors.append(f'no leak row in the bad colour when the leak keeps the run from honest ({leak["row"]})')

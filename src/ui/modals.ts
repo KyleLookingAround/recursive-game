@@ -23,6 +23,8 @@ export function toast(m: string,bad?: boolean,ms?: number,hold?: boolean){
   if(tUp||endingUp()){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();if(!tUp){clearTimeout(tt);tt=setTimeout(nextToast,300);}else if(!tHeld){const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}}return;}
   const t=$('toast');t.textContent=m; // unseen until the map has put it in its slot (placeToast(), world.ts), or it shows a frame where the last one was
   t.className='toast show'+(bad?' bad':'');t.style.opacity='0';tUp=m;tHeld=!!hold;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
+/** The words of the toast on screen, or ''. */
+export function toastNow(){return tUp;}
 /** Take the toast on screen down now (it was tapped); the next waiting one follows. */
 export function dropToast(){if(tUp){clearTimeout(tt);endToast();}}
 function endToast(){tHeld=false;const t=$('toast');t.className=t.className.replace(' show','');tt=setTimeout(()=>{tUp='';nextToast();},300);}

@@ -426,8 +426,8 @@ The switch landed at parity: the same sim tables on seeds 1 to 3, the same golde
 
 From `docs/PLAYTESTS.md`, "The interface, pass 1" and "pass 2". Open, worst first:
 
-- A hint still sits over a reading sheet (the menu, the record, the notes): it should wait until the sheet closes.
 - In the free bench of the first minutes a result covers the foot of the next card for four seconds.
 - The next-step row falls back to short words ("→ server room") when the bank shows before the first room runs itself.
 - The note line's second row touches the top of the map by a pixel or two when no hint is up.
-- Pass 3 (each sheet of each room at start, middle and end) and pass 4 (icons, how numbers change, press states, empty states) are not done.
+- Pass 4 is half done: icons, how a number shows it changed, and can't-afford rows have had no pass of their own. Evals, the break room and trains kept their sheets.
+- The readings' pictures count in twentieths: 671 of 231K compute shows no unit lit.
