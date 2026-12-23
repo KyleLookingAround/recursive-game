@@ -1138,3 +1138,28 @@ Speed, against the build before it: the first table missed 240 minutes while zoo
 The table after the fix (median, then slowest 5%, in ms, base to new): 240 zoom 14.3 to 14.2 and 20.8 to 21.6 (+4%), again 13.7 to 13.9 and 19.5 to 18.7; 240 pinch 12.6 to 12.2 and 22.3 to 23.7 (+6%), again 12.4 to 12.5 and 23.7 to 23.1. Three cells missed on a first run before the fix and passed on the second: 90 rest slowest 5% +12% then +3%, night 90 rest +11% then 0%, 240 pinch +13% and +15% then -9% and -7%. One cell had to be settled by longer sessions: 90 zoom's median read -1%, +12%, -1% and +10% in four runs (8.3 to 9.3 ms in the worst), with the same number of pictures copied and drawn in both builds. Two sessions of 36 turns with a copy of the base beside it: the new build read -1% and +2% on the median and +5% and -3% on the slowest 5%, the copy +3% and 0%, then +6% and +3%. So the new build is no further from the base than the base is from itself: passed, and 16 turns are too few to judge this cell.
 
 Weak: in Block towers somebody walking in from the door crosses in front of the robots' tower. Drawing's orange lines are the faintest of the five colours at the home scale. The page is 739 KB gzipped of 800.
+
+## A scene that changes a building while the camera travels (23 Dec 2026)
+
+The scene in Mazes moves the camera to the room and changes the room's standing picture several times on the way (the folded maze at the wall, the envelope). The rule above, "stretch the old picture until the scale rests", showed each step seconds late, with the standing robots still in the old picture under the ones walking.
+
+`src/ui/still.ts` now tells the two cases apart (`setStillView`'s last argument, from `world.ts`). While the player's fingers or the wheel move the scale, nothing changes: the old picture is stretched until it rests. While the camera travels by itself, the picture is made again once, at the change, and that one is stretched from the next frame. Guard: `standing_picture` in `tests/ui_check.py` has both cases; the second fails if the change is not shown within three frames or the picture is made more than four times in 240.
+
+## The scene in Mazes (23 Dec 2026)
+
+Mazes improving itself is drawn in the 3D look: twenty seconds, then the room as it stays (docs/ART.md, "The scene in Mazes").
+
+Looked at, at 60 minutes and 30 px a tile: seconds 2.8, 3, 3.3, 3.9, 5, 7, 10, 12, 13.5, 14.2, 15, 16.5, 17, 17.8, 18.4, 19 and 19.8; the waiting and the passed room at the home scale by day and by night, and at 160 minutes by day; a tap at seconds 1, 5, 9, 13 and 19 with the exam passed and at 1 and 9 with it waiting (each leaves the room as watching does); Sorting's three seconds; the building over the road shut, close and at the home scale, by day and by night.
+
+Changed after the first pass:
+
+- The player's cards were the smallest thing in the scene, a row of 4 px squares along the table's edge. They are dealt on the table, about 30 px each.
+- The marks were written over the east desks. They are stamped on the table and kept on its rail.
+- The old table faded out. Its top folds and is carried to the wall; the first fold showed plain undersides and read as a cupboard door, so the halves go under and the maze side shows all the way.
+- The opened envelope stayed on the table's edge, where the sealed one means "waiting". It is pinned on the wall.
+- People typed on, frozen, during the scene; now they turn to the table. One walked in front of the marks at second 17; everybody in the room is held until the end.
+- The robots the room gains were still walking in at second 9. All stand by 7.8, however many come.
+
+Weak: the strip between the table and the desks has almost no width on screen, so the robots and Ines overlap the desks' edges as they pass. The pinned envelope is about 8 px at the home scale. At 160 minutes the piles of mazes by the south-east corner half hide Ines while she waits at the table.
+
+Looked at afterwards: the scene while it plays by night at 60 minutes (seconds 3.3, 7, 10, 12) and by day at 160 (3.3, 7, 12, 15). A tap used to put Ines at the table at once and let her walk out from there; a skip is a cut to the end, so she is taken away with it (`drop` in `examroom.ts`).

@@ -469,7 +469,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
-  {const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d);}drawOutside(c,now,dt,G);
+  {const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d,!!cam.user&&!examBusy());}drawOutside(c,now,dt,G);
   if(railSpy){const[x0,y0,x1,y1]=bounds(VA);shellAt=onCanvas(c,x0*TS,y0*TS,(x1-x0)*TS,(y1-y0)*TS);} // for the no-train-inside check
   // the buildings, each one picture: walls, hallway, plots for sale, and every room's floor, walls and furniture
   const night=nightness(),dusk=NIGHT3.draw?0:Math.round(night*.66*40),isUp=(id: string)=>shownNow.has(id),roofs: {x: number;y: number;w: number;h: number}[]=[];

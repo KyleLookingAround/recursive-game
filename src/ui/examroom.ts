@@ -70,9 +70,13 @@ export function carry(f: number) {
   let d = Math.max(0, Math.min(1, f)) * w.len;
   for (let i = 1; i < w.pts.length; i++) { const [ax, ay] = w.pts[i - 1], [bx, by] = w.pts[i], l = Math.hypot(bx - ax, by - ay), q = l > 0 ? Math.min(1, d / l) : 1; p.x = ax + (bx - ax) * q; p.y = ay + (by - ay) * q; if (d <= l) break; d -= l; }
   if (f < 1) return; walk = null; p.led = false; p.carry = null; p.cur = p.dest || null; p.state = 'work'; const r = LAY[EXAM_ROOM];
-  act(p, 1, null, () => go(p, EXAM_ROOM, r.x + r.w - .8, r.y + 2.5, null, () => setPeople(people.filter(o => o !== p))));
+  const home = () => go(p, EXAM_ROOM, r.x + r.w - .8, r.y + 2.5, null, () => setPeople(people.filter(o => o !== p))), more = COURIER.then && COURIER.then(p.cur || '');
+  if (more && p.cur) act(p, more.secs, null, () => go(p, p.cur!, more.x, more.y, 'set', () => { p.carry = null; act(p, more.after, null, home); })); else act(p, 1, null, home); // the 3D look may keep them at the table while the envelope is open, then send them to pin it on the wall on their way out
+
 }
+/** What the courier does after the envelope is down, if the look has more for them: stay `secs`, then carry it to (x, y) in that room and stay there `after` seconds before going back. */
+export const COURIER: { then: ((room: string) => { secs: number; x: number; y: number; after: number } | null) | null } = { then: null };
 /** Nobody is on the way any more (a new lab was loaded, or the player skipped ahead). */
-export function drop() { if (walk) { const p = walk.p; walk = null; setPeople(people.filter(o => o !== p)); } }
+export function drop() { walk = null; if (people.some(o => o.role === 'courier')) setPeople(people.filter(o => o.role !== 'courier')); } // wherever they are: on the way, at the table or at the wall
 /** For checks: the courier, while one is on the way. */
 export const courier = () => walk && { x: walk.p.x, y: walk.p.y, carry: walk.p.carry, len: walk.len };

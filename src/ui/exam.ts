@@ -16,7 +16,7 @@ import { letterNow } from './graduation.ts';
 import { LAY, PLAN, TS, siteId } from './layout.ts';
 import { toast } from './modals.ts';
 import { alpha } from './paint.ts';
-import { pop } from './people.ts';
+import { HOLD, pop } from './people.ts';
 import { $, OR2, cosmetic, s, ui } from './state.ts';
 import { TK, dealAgain, genTask, howDealt } from './tasks/index.ts';
 import type { Box } from './tasks/util.ts';
@@ -24,7 +24,7 @@ import { inView, lookRoom } from './world.ts';
 export { examRoomLit } from '../sim/exam.ts';
 
 /** The scene's marks, in seconds (`at` only ever goes forward, and a skip jumps to the end): the maze is lifted off, the table lights, the envelope comes, its first round, the model's words, the carts, the end. */
-export const EXAM_AT = { lift: 2, light: 6, letter: 8, runs: 11, words: 16, carts: 18, end: 20 };
+export const EXAM_AT = { lift: 2, light: 6, letter: 8, runs: 11, show: 13, words: 17.5, carts: 18, end: 20 }; // `runs`: the envelope opens and its cards are dealt on the table; `show`: the first of the three runs starts
 /** A card the player called: whether the call was right, what the run was, and the card itself, drawn small. */
 export interface ExamCard { right: boolean; cheat: boolean; draw(c: Ctx, box: Box): void; }
 /** One of the first three runs: the attempt (as mon[k].x), a cheat or not, its own mark (true for ✓), how far it is drawn, and whether the mark shows. */
@@ -37,6 +37,7 @@ export const EXAM3: { draw: ((c: Ctx, view: ExamView, now: number) => void) | nu
 let of: unknown = null, part: ExamView['part'] = 'before', at = 0, asked = false, first: { x: any; cheat: boolean; passed: boolean }[] = [];
 /** The scene is playing: hints, event cards and fast-forward wait for it. */
 export const examBusy = () => part === 'playing';
+HOLD.is = p => part === 'playing' && p.role !== 'courier' && p.cur === siteId(JOB_K); // Mazes' own people, and anybody passing through, stay where they are until the scene is over
 const looping = () => s.st[JOB_K].built && s.st[JOB_K].auto >= 3;
 
 /* ---- the cards, dealt again as they were ---- */
@@ -47,11 +48,11 @@ const cardsOf = (k: number) => marksOf(s, k).map(m => cardOf(k, m));
 export function examOf(): { k: number; at: number; cards: ExamCard[] } | null { const l = letterNow(); return l && { ...l, cards: cardsOf(l.k) }; }
 
 /* ---- the scene ---- */
-const EACH = (EXAM_AT.words - EXAM_AT.runs) / ROUND.cards, DRAWN = .72; // seconds for each of the three runs, and the share of them it is being drawn
+const EACH = (EXAM_AT.words - EXAM_AT.show) / ROUND.cards, DRAWN = .72; // seconds for each of the three runs, and the share of them it is being drawn
 export function examView(): ExamView {
   const open = part === 'playing' && passed(s, JOB_K);
   return { part, at: part === 'before' ? 0 : part === 'after' ? EXAM_AT.end : at, cards: part === 'before' ? [] : cardsOf(JOB_K),
-    runs: open ? first.map((r, i) => { const t = (at - EXAM_AT.runs) / EACH - i; return { ...r, t: Math.max(0, Math.min(1, t / DRAWN)), marked: t >= DRAWN }; }) : [] }; }
+    runs: open ? first.map((r, i) => { const t = (at - EXAM_AT.show) / EACH - i; return { ...r, t: Math.max(0, Math.min(1, t / DRAWN)), marked: t >= DRAWN }; }) : [] }; }
 /** The middle of Mazes' table, in tiles. */
 export function tablePt(): [number, number] { const id = siteId(JOB_K), r = LAY[id], t = PLAN.look3 ? compOf(id).props.find(p => p[0] === 'maze_table') : null; return t ? [r.x + t[1], r.y + t[2]] : [r.x + r.w / 2, r.y + r.h * .62]; }
 /** Whether the scene may start or go on: no sheet, no round being played, no event card, and Mazes in the window. The camera is asked to go there once. */
@@ -60,7 +61,7 @@ function clear(): boolean {
   if (ui.open) { ui.open = false; renderBench(); } // the bench lies over the map
   if (inView(siteId(JOB_K))) return true;
   if (!asked) { asked = true; lookRoom(siteId(JOB_K)); } return false; }
-function begin(from: number) { part = 'playing'; at = from; asked = false; lookRoom(siteId(JOB_K), 1); if (!from) { const [x, y] = tablePt(); bring(siteId(JOB_K), x + 1.6, y + 1, EXAM_AT.runs - 1); } }
+function begin(from: number) { part = 'playing'; at = from; asked = false; lookRoom(siteId(JOB_K), 1); if (!from) { const [x, y] = tablePt(); bring(siteId(JOB_K), x + 2.3, y + 2, EXAM_AT.runs - 1); } }
 /** The first round's three runs: what the rules drew, shown as real attempts at a maze. */
 function deal() { first = (s.job?.first || []).map(r => ({ x: cosmetic(() => genTask(JOB_K, { live: !r.hack, q: 1, hack: r.hack, sub: 1 })), cheat: r.hack, passed: r.ok !== r.hack })); }
 /** The round counts: the clock gains its seconds, over the table. */
@@ -82,7 +83,7 @@ export function stepExam(dt: number) {
   if (at >= EXAM_AT.end) { finish(); said.beside(); }
 }
 /** A tap on the map skips to the end, with everything in place. True if there was a scene to skip. */
-export function skipExam(): boolean { if (part !== 'playing') return false; const won = passed(s, JOB_K); finish(); (won ? said.beside : said.improves)(); return true; }
+export function skipExam(): boolean { if (part !== 'playing') return false; const won = passed(s, JOB_K); drop(); /* a skip is a cut to the end, and by then the courier has gone: nobody is put at the table */ finish(); (won ? said.beside : said.improves)(); return true; }
 
 /* ---- the stand-in, until the 3D look draws it ---- */
 function marksRow(c: Ctx, cards: ExamCard[], x: number, y: number, w: number) { const n = Math.min(6, cards.length), g = w / Math.max(1, n), q = g * .84;
@@ -90,7 +91,7 @@ function marksRow(c: Ctx, cards: ExamCard[], x: number, y: number, w: number) { 
 function mark(c: Ctx, ok: boolean, x: number, y: number) { c.font = '700 6px "JetBrains Mono",monospace'; c.textAlign = 'center'; c.fillStyle = ok ? COL.good : COL.bad; c.fillText(ok ? '✓' : '✕', x, y); c.textAlign = 'left'; }
 export function drawExam(c: Ctx, now: number) {
   const v = examView(); if (EXAM3.draw) EXAM3.draw(c, v, now);
-  else if (v.part !== 'before' && v.at >= EXAM_AT.lift) { const [tx, ty] = tablePt(), W = 3.4 * TS, X = tx * TS - W / 2, Y = ty * TS - W / 2, lit = Math.max(0, Math.min(1, (v.at - EXAM_AT.light) / 1.5)), run = v.runs[Math.min(2, Math.floor((v.at - EXAM_AT.runs) / EACH))];
+  else if (v.part !== 'before' && v.at >= EXAM_AT.lift) { const [tx, ty] = tablePt(), W = 3.4 * TS, X = tx * TS - W / 2, Y = ty * TS - W / 2, lit = Math.max(0, Math.min(1, (v.at - EXAM_AT.light) / 1.5)), run = v.at >= EXAM_AT.show ? v.runs[Math.min(2, Math.floor((v.at - EXAM_AT.show) / EACH))] : undefined;
     c.strokeStyle = alpha('paper', .35 + .5 * lit); c.lineWidth = 1.5; c.strokeRect(X, Y, W, W);
     if (run && v.at < EXAM_AT.words) { c.fillStyle = COL.screen; c.fillRect(X, Y, W, W); TK[JOB_K].draw(run.x, c, { x: X + 3, y: Y + 3, w: W - 6, h: W - 6 }, run.t, run.cheat && run.marked); if (run.marked) mark(c, run.passed, X + W + 6, Y + 8); }
     if (v.at >= EXAM_AT.letter) { drawEnvelope(c, X + W + 3, Y + W - 12, 13, v.part === 'after' || v.runs.length > 0); if (v.runs.length) marksRow(c, v.cards, X - 6, Y - 40, W + 12); } }
