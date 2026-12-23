@@ -1172,6 +1172,13 @@ Sorting's belt runs from the archive to every room. It was traced as one way per
 
 How it was missed: a speed table compares two builds on one save, and no save reached a passed room. The rule since: the bar is judged like for like (docs/ART.md, "Tools"), and what a change of rules brings to players sooner is measured beside it.
 
+The last table before the release (8b9b7dc, a quiet machine; median, then slowest 5%, in ms):
+
+- Against the live build, both with every room passed, 240 minutes, 36 turns: pinch 12.0 to 10.4 and 20.7 to 18.8; pan 10.8 to 9.3 and 13.2 to 12.3; south 11.2 to 9.5 and 14.0 to 12.8. The live build's copy was within 3%.
+- Every room passed against none, 240 minutes at rest, 24 turns: 7.4 to 9.0 and 10.8 to 12.2. The aim was 10% and it is 21%, so 1.5 ms is still to be found (docs/ROADMAP.md).
+- The scene against the room at rest, 24 turns: 3.6 to 4.2 and 5.2 to 6.1 at 60 minutes; 4.3 to 5.1 and 5.8 to 7.1 at 160. The slowest 5% was over 17 before the camera's mend.
+- Not measured on this build: 240 at rest, zoom and night like for like, and 90 minutes.
+
 ## The scene's slow frames (23 Dec 2026)
 
 While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 minutes and 17.3 at 160, where the same room at rest took 6.3 and 8.0. Timed second by second, the slow frames were all between seconds 5 and 11, when nothing on screen moves.
