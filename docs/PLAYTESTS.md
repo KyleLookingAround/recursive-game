@@ -1171,3 +1171,9 @@ Found by the speed table for the exam's scene. At 240 minutes the new build was 
 Sorting's belt runs from the archive to every room. It was traced as one way per room, and those ways share most of their length, so the corridor by the archive was stroked eleven times over, three layers each, two of them dashed. `drawConveyor` in `src/ui/graduation.ts` now lays each stretch once, cut where a way leaves what is already laid, with each stretch's dashes started where they fell before. The slats across the belt (a dash every 4 px, some 800 of them) are a tile repeated along each straight stretch. The picture is the same: 38 pixels of a 780 by 1688 screen differ by more than four levels.
 
 How it was missed: a speed table compares two builds on one save, and no save reached a passed room. The rule since: the bar is judged like for like (docs/ART.md, "Tools"), and what a change of rules brings to players sooner is measured beside it.
+
+## The scene's slow frames (23 Dec 2026)
+
+While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 minutes and 17.3 at 160, where the same room at rest took 6.3 and 8.0. Timed second by second, the slow frames were all between seconds 5 and 11, when nothing on screen moves.
+
+The scene's camera eased towards the room and never arrived: the scale went on changing in its seventh decimal place. `src/ui/still.ts` took that for a scale at rest (it moved less than a millionth a frame) but found every picture made for a scale a hair off, so a building's picture was made again every other frame, 81 times in one playing. The camera now arrives, as the other automatic views already did (`world.ts`). Pictures made in one playing: 6. Guard: `standing_picture` plays the scene and fails if more than two pictures are made between seconds 6 and 10 (129 without the mend).

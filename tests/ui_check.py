@@ -1147,6 +1147,14 @@ async def standing_picture(browser, saves):
         n = await p.ev("()=>{const s=__g().s,a=__back().made;" + js + ";__step(4,1000/60);return __back().made-a}")
         if n < 1: out.append(f'standing picture: {what} did not remake it, so the lab shows the old one')
     await p.ctx.close()
+    # the scene in Mazes holds the camera on the room: once it has arrived the scale rests, and nothing is made again while the room is still (seconds 6 to 10).
+    # Easing towards the room for ever, the scale never rested, and a building's picture was made again every other frame, 17 ms each
+    p = await open_page(browser, None, saves[90], False)
+    await p.step(600)
+    n = await p.ev("()=>{const s=__g().s;s.st[0].auto=Math.max(3,s.st[0].auto);s.marks=s.marks||[];if(!(s.marks[0]&&s.marks[0].length>=12))s.marks[0]=Array.from({length:12},(_,i)=>({ok:i%4?1:0,hack:i%3?0:1}));s.grad=s.grad||[];s.grad[0]=1;s.job={at:0,wait:300,n:1,right:2,first:[{hack:false,ok:true},{hack:true,ok:false},{hack:true,ok:true}]};__step(2,1000/60);__examAt(1.5);__step(270,1000/60);const a=__back();__step(240,1000/60);const b=__back();return [b.made-a.made,b.drawn-a.drawn,__exam().part,__exam().at]}")
+    if n[2] != 'playing' or not 9.9 < n[3] < 10.1: out.append(f'standing picture: the scene in Mazes was not playing from second 6 to 10 ({n})')
+    elif n[0] > 2 or n[1] > 5: out.append(f'standing picture: while the scene in Mazes stands still, pictures were made {n[0]} times and drawn afresh {n[1]} times in 240 frames')
+    await p.ctx.close()
     print('ui standing  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
