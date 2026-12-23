@@ -991,3 +991,5 @@ A data hall goes up the same way when its first racks arrive by freight: slab, w
 
 Weak: the builders walk briskly (2.4 times a walker's pace) to fit; the room's dot stays lit over the works; a room's own staff, if it has any the moment it is built, stand in it during the works; the crane beside a hall appears and goes without arriving. At night the works are drawn at full light, as if floodlit.
 
+From the first strip: the room's wall screen showed over the works (it comes on last now, as the builders leave); the slab was a plain rectangle over the front wall and the cut corners (the ground and the slab keep to the room's own outline, a hall's too); the two builders walked on top of each other (they come and go one behind the other). Notes for later: a hall's racks could come in one by one, its crane could arrive, and a room's own staff could wait at the door and walk in once the builders are out.
+
