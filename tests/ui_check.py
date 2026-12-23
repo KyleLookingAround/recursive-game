@@ -2010,15 +2010,28 @@ async def next_step(browser, saves):
     shows its button, never a sheet with nothing to buy; a buy it names without "save for" can be pressed; pressing it
     is all the player does, and it reaches the first room that runs itself and then the first that improves itself.
     No shortage hint speaks over the line, and after that the row names the road's next stage."""
+    REAL = 15 * 60  # lab seconds walked with real frames between taps
+    FOLLOW = """(limit)=>{const s=__g().s,bad=[],min=()=>(s.t/60).toFixed(1);let taps=0,mid=0,guard=0;
+      while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&guard++<40000&&bad.length<3){
+        const n=__next();if(!n){bad.push('nothing named at '+min()+' min, before a room improves itself');break}
+        closeSheet();document.querySelector('#track .tl').click();__step(16,1000/60);
+        const now=__next(),b=n.btn?document.getElementById(n.btn):null;
+        if(!now||now.long!==n.long)continue;
+        if(n.btn&&!b){bad.push('at '+min()+' min a tap on "'+n.long+'" does not show its button #'+n.btn+' (it shows '+(document.querySelector('#sheet h2')||{}).textContent+')');break}
+        if(!n.btn&&!document.getElementById('modal').classList.contains('show')&&document.getElementById('bench').classList.contains('hid')){bad.push('a tap on "'+n.long+'" opens nothing');break}
+        if(b&&!b.disabled){b.click();taps++;if(s.t>=1800&&s.t<3600)mid++;__step(4,1000/60);continue}
+        if(b&&now.rich)bad.push('at '+min()+' min "'+n.long+'" is named and the money is there, but its button cannot be pressed');
+        closeSheet();__adv(10);__step(1,1000/60);}
+      return {taps,mid,bad}}"""
     out, mins = [], []
     info = "()=>{const g=__g(),s=g.s,to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),t:s.t}}"
     shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
-    for seed in (1, 2, 3):
+    async def walk(seed):
         p = await open_page(browser, None, None, False, seed=seed)
         seen, where, taps = [], f'next step (seed {seed})', 0
         for turn in range(1500):
             a = await p.ev(info)
-            if a['loop'] or a['t'] > 120 * 60 or len(out) > 8: break
+            if a['loop'] or a['t'] > REAL or len(out) > 8: break
             n = a['n']
             if not n: out.append(f'{where}: nothing named at {a["t"] / 60:.1f} min, before a room improves itself (after {seen[-3:]})'); break
             if a['label'] not in ('next: ' + n['long'], n['long'], '→ ' + n['short'], n['short']): out.append(f"{where}: the row reads {a['label']!r} for the step {n}")
@@ -2045,16 +2058,22 @@ async def next_step(browser, saves):
             if can: await p.ev("(id)=>document.getElementById(id).click()", btn); await p.step(20); continue
             if btn and (await p.ev('()=>__next()') or {}).get('long') == n['long'] and (await p.ev('()=>__next()')).get('rich'): out.append(f"{where}: at {a['t'] / 60:.1f} min {n['long']!r} is named and the money is there, but its button cannot be pressed")
             await p.ev("()=>{closeSheet();__step(100,100)}")  # nothing to press: ten seconds pass
+        # after the first quarter of an hour the same walk runs in the page: the line's words are tapped and the button they
+        # land on is pressed, as above, but the lab runs on its rules between taps (no frames drawn), so an hour costs seconds
+        r = await p.ev(FOLLOW, 120 * 60)
+        await p.step(40)
+        out.extend(f'{where}: {m}' for m in r['bad']); taps += r['taps']
         b = await p.ev(info)
         if not b['loop']: out.append(f"{where}: following the line alone, no room improves itself by {b['t'] / 60:.0f} min ({seen[-4:]})")
         elif b['n'] or not b['label'].startswith('→ '): out.append(f"{where}: with a room improving itself the row should name the road's next stage ({b['label']!r})")
-        mins.append(f"seed {seed}: runs itself {b['auto'] / 60:.1f}, improves itself {b['t'] / 60:.1f} min, {taps} taps" if b['auto'] is not None else f'seed {seed}: never automated')
+        mins.append(f"seed {seed}: runs itself {b['auto'] / 60:.1f}, improves itself {b['t'] / 60:.1f} min, {taps} taps ({r['mid']} from 30 to 60 min)" if b['auto'] is not None else f'seed {seed}: never automated')
         if seed == 1:
             for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
                 if not any(want in x for x in seen): out.append(f'{where}: the walk never named {want!r} ({seen[:12]})')
             await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
             if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
         await p.ctx.close()
+    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)))
     print('ui next step ' + '; '.join(mins) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 

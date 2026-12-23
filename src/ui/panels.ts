@@ -371,7 +371,7 @@ function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shor
   if(id&&!isBuilt(id)&&siteOpen(s,id)){const n=roomName(id);return {long:'build the '+low(n)+p(siteCost(id)),short:n+' $'+fmt(siteCost(id)),at:id,btn:'siteBtn',kind:sh.kind};} // the room the shortage asks for, as its plot's own button
   const rid=buy?Object.keys(ROOMUPS).find(r=>ROOMUPS[r].includes(buy!)&&isBuilt(r)):undefined;
   if(rid){const nm=BUY[buy!].name,n=low(typeof nm==='function'?nm(s):nm),c=logic.costOf(s,buy!);return {long:roomName(rid)+': '+n+p(c),short:n+' $'+fmt(c),at:rid,btn:'u_'+buy,kind:sh.kind};} // the row the hint names
-  if(!id)return null;const a=sh.msg.replace(/^.*?[.:] (?=[A-Z])/,'').replace(/\.$/,'');return {long:a[0].toLowerCase()+a.slice(1),short:'see '+roomName(id).toLowerCase(),at:id,kind:sh.kind};}
+  return null;} // advice that is not a buy ("deploy fewer agents") stays a hint: the line names only what can be pressed, and never waits on what cannot
 export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
 let stepNow: Step | null=null;
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
@@ -408,7 +408,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(sheet)updSheet(G);}
 
 // Checks make a room ready to graduate (built, looping at full depth, past the wait after the last one, able to pay) and read its row's state.
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__next=()=>{const n=stepNow;if(!n)return null;const b=n.btn,c=b==='aBtn'?autoCost(s.st[siteK(n.at)]):b==='siteBtn'?toNum(siteCost(n.at)):b&&b.startsWith('u_')?toNum(logic.costOf(s,b.slice(2).split('@')[0],siteK(n.at)>=0?siteK(n.at):undefined)):null;return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__adv=(sec: number)=>{for(let i=0;i<sec;i++)logic.advance(s,1000);};W.__next=()=>{const n=stepNow;if(!n)return null;const b=n.btn,c=b==='aBtn'?(s.st[siteK(n.at)].auto<3?autoCost(s.st[siteK(n.at)]):null):b==='siteBtn'?toNum(siteCost(n.at)):b&&b.startsWith('u_')?toNum(logic.costOf(s,b.slice(2).split('@')[0],siteK(n.at)>=0?siteK(n.at):undefined)):null;return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__gradInfo=(k: number)=>graduation(s)[k];if(W.__test)W.__gradReady=(k: number)=>{const x=s.st[k];x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;s.gradQ=[];s.leak[k]=0;if(s.c.lt(gradCost(s)*2))s.c=D(gradCost(s)*2);return graduation(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});
