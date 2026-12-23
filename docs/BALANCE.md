@@ -224,8 +224,26 @@ Final build, casual at seven in ten, seeds 1 to 8: 89.3 to 90.5% at the ending, 
 | half | 274, 238, 240 | 274, 218, 176 |
 | passes every cheat | 272, 262, 271 | 272, 222, 221 |
 
-Now, with Mazes' job, the 35% and the fives: seven in ten 120, 0 and 0 minutes in the red, passing every cheat 281, 229 and 221 (`node tools/balance/red.ts`). On seeds 4 to 8 the last is 200, 280, 261, 210 and 206, so the guard's floor of 210 minutes would fail on seeds 4 and 8 if it looked at them, as it would have before the fives (191 and 206); its other half, red for 80% of the time under the line, holds on all eight. The floor is a question for the founder.
+Now, with Mazes' job, the 35% and the fives: seven in ten 120, 0 and 0 minutes in the red, passing every cheat 281, 229 and 221 (`node tools/balance/red.ts`). On seeds 4 to 8 the last is 200, 280, 261, 210 and 206: at least 80% of the time under the line on all eight.
 
 Seed 1 at seven in ten did pass more than 30% of its cheats until minute 150: that red is earned.
+
+**The bench speaks up first** (the founder, 23 Dec 2026; `WARN`, `gradeRound().warn`). After a round in which a cheat got past, the results' second line says so in place of the model's excuse, at most every five minutes and never once a point has been lost, in two cases:
+
+- at least 6 cheats seen and more than half of all of them passed: "4 of 6 cheats got past you. More will hurt your record."
+- at least 6 of the last 10 passed, and three more (one bad round) would cost the first point by the record's own sum: "6 of the last 10 cheats got past you." (the second sentence doesn't fit the line). Every profile is right eight times in ten for its first four minutes, so one who then waves cards through is never over half: without this case the bench said nothing to it on any seed.
+
+Casual, seeds 1 to 8:
+
+| Player | Sees the line on | Lines | Point without a line |
+|---|---|---|---|
+| passes all from the first card | 8 seeds, after 6 cheats (0.4 to 1.3 min; the point at 1.7 to 3.1) | 8 | none |
+| passes all after a good start | 8 seeds, after 30 to 38 cheats, 13 or 14 of them passed | 13 | none |
+| seven in ten (from the first card) | 1 (1), and the point followed | 1 (1) | none (seed 5) |
+| eight in ten | none | 0 | seed 1 |
+
+A point can go without a line when the misses are spread out (never 6 in 10), or when the last cheat passes outside a round: ignoring the event "The model found a shortcut" counts as one. The sims play no events.
+
+**The red guard** (`tools/balance/red.ts --strict`, seeds 1 to 8 in the sims, seed 3 in the node tests) replaces a floor of 210 minutes in red, which measured how long the game is. For both players who pass every cheat: red for at least 80% of the time under the line (81% at the least, seed 7), the first red for passed cheats in the first third (26.9%, seed 4), never more than ten minutes without red after it (9.7, seed 3), and the line before the first point. A seed that breaks one is a finding for the founder, not a number to stretch.
 
 The kept one takes the same 10 points as before at a 40% pass rate, less below it and more above it, so it tells an honest player from a careless one more sharply: six in ten right ends honest on one seed of three, half right on none.

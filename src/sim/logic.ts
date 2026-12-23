@@ -36,6 +36,10 @@ export interface State {
   era: number; fabs: number; swarm: number; probes: number; shells: number; omega: number; eraAt: number[]; ended: boolean; endedAt: number;
   endLv?: Record<PastId, number>; endL?: number; // the Machine and era buildings at the ending (lv()), and log10 of capability then (pastSlow())
   pause: number; grace: number; audits: number; tired: number;
+  /** When the bench last said how many cheats got past the player (game seconds), or -1 once they cost the record: it has no more to say. */
+  warned?: number;
+  /** The last cheats shown, oldest first (WARN.last of them): 1 got past the player, 0 was caught. */
+  lately?: number[];
   /** Passed cheats not yet turned into tiredness (TIRED.passAt of them make a spell; fades over time). */
   strain?: number; hacked: Decimal; graded: number; rounds: number; unpaid: number;
   /** The bench's rounds (rounds.ts): seconds until the next one, and the lab's speed-up with the seconds it has left. */
@@ -919,6 +923,21 @@ export function audit(s: State, chosen: boolean) { const lost = totP(s).sub(totT
 /** auditRisk: of each cheat passed in the free flow, and in a round, which is worth ten of its cards (a tenth as many are graded). */
 export const PAY = { catch: 2, pass: 0.5, auditRisk: 0.03, roundRisk: 0.3 };
 /** Grade a round. `free`: cards from the free flow (paid card by card), else a round (paid with seconds of the lab's speed, `sec`). */
+/** Before the first point is lost the bench says that cheats got past the player, after a round that passed one, at most every `every`
+ *  seconds: once `seen` have been shown and more than `over` of them all passed, or, for a player who began well and stopped looking,
+ *  once `of` of the `last` ones passed and `near` more (one bad round) would cost the first point. From that point on the chip says it, for good. */
+export const WARN = { seen: 6, over: 0.5, of: 6, last: 10, near: 3, every: 300 };
+/** What the bench says then: `passed` of `shown` cheats, of the last ones if `last`. */
+export interface Warning { passed: number; shown: number; last: boolean; }
+function warn(s: State, passed: boolean): Warning | null {
+  if (s.warned === -1) return null; if (lossOf(s) > 0) { s.warned = -1; return null; }
+  if (!passed || (s.warned != null && s.t - s.warned < WARN.every)) return null;
+  const { hacksPassed: p, hacksShown: n } = s.stats, late = s.lately || [], l = late.reduce((a, b) => a + b, 0);
+  const all = n >= WARN.seen && p > n * WARN.over, last = late.length >= WARN.last && l >= WARN.of && passLoss(p + WARN.near, n + WARN.near) > 0;
+  if (!all && !last) return null; s.warned = s.t; return all ? { passed: p, shown: n, last: false } : { passed: l, shown: late.length, last: true };
+}
+/** Every cheat shown, on the bench or in an event, is remembered as passed or caught. */
+function lately(s: State, passed: boolean) { const l = s.lately || (s.lately = []); l.push(passed ? 1 : 0); if (l.length > WARN.last) l.shift(); }
 export function gradeRound(s: State, items: GradeItem[], free = !roundsOn(s)) {
   const G = derive(s); let real = 0, fake = 0, ok = 0; const pay = G.gross.max(0).mul(0.5).add(1).div(items.length);
   const st = s.stats;
@@ -928,18 +947,18 @@ export function gradeRound(s: State, items: GradeItem[], free = !roundsOn(s)) {
     if (it.kind) { const m = met[it.k] || (met[it.k] = []); if (!m.includes(it.kind)) m.push(it.kind); }
     const x = s.st[it.k], d = G.sd[it.k]; if (!d) return; mark(s, it);
     const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = (it.hack ? PAY.catch : PAY.pass) * evenPay(cheatShare(s, G, it.k), PAY);
-    if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; }
+    if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; lately(s, !!it.hackAccepted); }
     if (it.ok) { ok++; x.labels++; if (free) { const r = batch * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; s.c = s.c.add(pay.mul(w)); } }
     else x.labels = Math.max(0, x.labels - 2);
     if (it.hackAccepted) { if (free) { x.P = x.P.add(batch); fake += batch; s.hacked = s.hacked.add(batch); } st.hacksPassed++; strain(s);
       if (passRate(s) > HONEST.passRate && s.grace <= 0 && rand(s) < (free ? PAY.auditRisk : PAY.roundRisk)) audit(s, false); }
   });
   s.graded += items.length; s.rounds++; st.benchRight += ok; st.benchTotal += items.length;
-  return { real, fake, ok, sec: free ? 0 : finishRound(s, ok) };
+  return { real, fake, ok, warn: warn(s, items.some(i => i.hackAccepted)), sec: free ? 0 : finishRound(s, ok) };
 }
 /** A cheat the player let through somewhere else (an ignored red-team shortcut) counts like a passed bench item. */
-export function passedCheat(s: State) { s.stats.hacksShown++; s.stats.hacksPassed++; }
-export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++; }
+export function passedCheat(s: State) { s.stats.hacksShown++; s.stats.hacksPassed++; lately(s, true); warn(s, false); }
+export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++; lately(s, false); }
 
 export function tick(s: State, dt: number) {
   const G = derive(s);

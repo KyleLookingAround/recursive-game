@@ -79,6 +79,8 @@ def sim_jobs(profiles, seeds):
             jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
     for seed in (1, 2, 3):  # Mazes' job is a gift (docs/ideas/FIRST-JOB.md): one who stops grading then ends honest, one who obeys the round button misses no exam
         jobs[('guard', 'hands', seed)] = ['node', 'tools/balance/hands.ts', 'casual', '--strict', '--seed', str(seed)]
+    for seed in range(1, 9):  # one who passes every cheat is told on the bench before it costs, and sees red while it does (the founder's four rules, 23 Dec 2026)
+        jobs[('guard', 'red', seed)] = ['node', 'tools/balance/red.ts', '--strict', '--seed', str(seed)]
     for leg in sh('node', BAN, '--legs').split():  # every buy earns its place (founder brief 4): what each game loses without desks or the break room; judged together
         jobs[('ban', leg)] = ['node', BAN, '--leg', leg]
     for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite

@@ -74,14 +74,15 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // acts: the game second each act in ACTS (src/sim/acts.ts) first ends, null until it does
 // watch: called after each game second, before its events are cleared (tests read the state there)
 // cards: called after each bench round with the cards graded (tests count what a player met)
+// raw: grade the first four minutes like the rest (every profile is right eight times in ten in them, as someone learning the bench is)
 // tens: the shopper presses the owner's tens too
 // hand: 'stops' never grades again once Mazes does; 'obeys' then opens a round only while the button is lit (roundLit())
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean; hand?: 'stops' | 'obeys'; tens?: boolean }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean; hand?: 'stops' | 'obeys'; tens?: boolean; raw?: boolean }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
-    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0 && !(opts.hand && s.job?.n && (opts.hand === 'stops' || !roundLit(s)))) { const items = benchRound(s, t < 240 ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
+    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0 && !(opts.hand && s.job?.n && (opts.hand === 'stops' || !roundLit(s)))) { const items = benchRound(s, t < 240 && !opts.raw ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { shop(s, { ...P, tens: opts.tens }); bl = P.bench; }
     L.advance(s, 1000); // ten 0.1 s ticks
