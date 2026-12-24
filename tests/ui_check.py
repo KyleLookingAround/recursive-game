@@ -2553,6 +2553,10 @@ async def small_text(browser, saves):
     notes = [n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']]
     p = await open_page(browser, None, saves[50], False)
     out += [f'band: {m}' for m in await p.ev(BAND, notes)]
+    # the instruction over the card fits a phone 360 px wide ("game the grader? Sw", 24 Dec 2026)
+    n = await open_page(browser, None, saves[50], True); await n.page.set_viewport_size({'width': 360, 'height': 740}); await n.step(10)
+    wide = await n.ev("()=>{const e=document.getElementById('bq'),was=e.innerHTML,o=[];for(const t of ['Did the model really solve it, or game the grader? Swipe.','The Machine graded these. Right: real. Left: it cheats.','Swipe each run: right if real, left if it cheats.','Practice: no prize, and nothing goes on the record.']){e.textContent=t;const r=document.createRange();r.selectNodeContents(e);if(r.getBoundingClientRect().width>e.clientWidth)o.push(t)}e.innerHTML=was;return o}"); await n.ctx.close()
+    out += [f'bench: at 360 px the line over the card is cut: {t!r}' for t in wide]
     # a goal queued behind another hint, then built before it shows: it is not shown in its old words
     k = await p.ev("()=>{const g=__g();return g.derive(g.s).nextBuild}")
     if k < 1: out.append('toast: the 50 minute save has no open plot to save for')
