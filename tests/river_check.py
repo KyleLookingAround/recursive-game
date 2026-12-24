@@ -573,7 +573,24 @@ async def inside(browser, saves):
     if not seen: out.append('river, inside: no room showed what it sells where it will stand')
     ctx, p, errors = await open_page(browser, saves[90], '?river'); await p.evaluate("()=>{openRoom('grading');__step(5,1000/60)}")
     if await p.evaluate("()=>__inside!==undefined&&(__inside().id!==''||document.querySelector('.modal.dock')!=null)"): out.append('river, inside: a dock without its switch')
-    await ctx.close(); return out + errors
+    if await p.evaluate("()=>document.querySelector('.mboard')!=null"): out.append("river, inside: the Machine's board without the switch")
+    await ctx.close(); out += errors
+    # the Machine's board: none while its island is a green; five lamps once its plot is there, as many lit as steps are reached, and a tap lays out the road
+    for m, lit in ((90, 0), (240, 4)):
+        ctx, p, errors = await open_page(browser, saves[m], '?river&panels')
+        q = await p.evaluate("()=>{const b=document.querySelector('.mboard');if(!b||b.style.visibility!=='visible')return [0,0,''];const n=[b.querySelectorAll('i.on').length,b.querySelectorAll('i').length];b.click();return [...n,document.querySelector('.modal.show .rd')?'road':'']}")
+        if q != ([lit, 5, 'road'] if lit else [0, 0, '']): out.append(f"river, inside: the Machine's board at {m} min has {q[0]} lamps lit of {q[1]}, and a tap opens {q[2] or 'nothing'}")
+        # a hire that finds no desk: its slip in the room, and what makes room read out
+        await p.evaluate("()=>{closeSheet();const s=__g().s;s.graders=3+3*s.rlvl.grading;s.rv.ups.graders=true;openRoom('grading');__step(40,1000/60)}"); await p.locator('#u_graders').tap()
+        q = await p.evaluate("()=>{const n=__g().s.graders;__step(30,1000/60);const on=()=>[...document.querySelectorAll('.slip')].some(e=>e.textContent==='No desk free'&&e.style.visibility==='visible'),a=on();__step(360,1000/60);return [a,on(),__inside().picked,__g().s.graders===n]}")
+        if q != [True, False, 'u_gradingRoom', True]: out.append(f'river, inside ({m} min): a hire with no desk free: {q}')
+        # a short phone: the room still has a third of the screen, and no sentence is cut
+        await p.set_viewport_size({'width': 360, 'height': 640}); await p.evaluate("()=>{closeSheet();__step(30,1000/60)}")
+        for room in ('s0', 'grading', 's1', 'power', 'servers', 'data'):
+            q = await p.evaluate("id=>{openRoom(id);__step(80,1000/60);const S=document.getElementById('sheet').getBoundingClientRect(),r=__lay[id],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),cut=[...document.querySelectorAll('#sheet .up .ds,#dkP')].filter(e=>e.scrollHeight>e.clientHeight+1).map(e=>e.textContent);return {top:(r.y*22-c.y)*c.s+L.top,foot:((r.y+r.h)*22-c.y)*c.s+L.top-S.top,high:r.h*22*c.s,cut,names:Object.keys(__ways().names).filter(n=>n!=='hall').length}}", room)
+            if q['foot'] > 0 or q['top'] < 100 or q['high'] < 120 or q['cut'] or q['names']: out.append(f'river, inside {room} on a short phone: {q}')
+        await ctx.close(); out += errors
+    return out
 
 
 async def words(browser, saves):
