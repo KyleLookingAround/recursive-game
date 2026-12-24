@@ -137,13 +137,16 @@ async def late_pictures(browser, saves):
     game wants none and never waits; somebody coming back waits half a second at most. Not found: asked for once. Cut off:
     asked for again, more and more slowly, and at once when the browser is back online. When a sheet comes, the rooms are
     painted with it, one standing picture a frame, and nothing moves. The ground, the dearest picture to make, never needs one. Meanwhile the lab plays with no errors."""
-    bad, site = [], Site(build()); files = [f for f in site.files if f.endswith('.webp')]
+    bad, site = [], Site(build()); river = [f for f in site.files if f.startswith('atlas-river')]; files = [f for f in site.files if f.endswith('.webp') and f not in river]  # the river's sheet is for its switch alone (?river), which no page here has
     names = {n for f in glob.glob(os.path.join(HERE, 'src', 'study', 'atlas-*.json')) if not f.endswith('-site.json') for n in json.load(open(f))['at']}
     say = lambda text: bad.append('late pictures: ' + text)
 
+    def strangers():
+        if n := sum(site.times(f) for f in river): say(f"the river's sheet was asked for {n} times without its switch")
+
     async def lab(save, status=None, used=None):
         """A page of `save` (None: a new game), with `status` for every late sheet. `used`: the sheets an earlier visit wanted."""
-        site.status = {f: status for f in files} if status else {}; site.asked.clear()
+        strangers(); site.status = {f: status for f in files} if status else {}; site.asked.clear()
         ctx = await browser.new_context(**PHONE, timezone_id='UTC', locale='en-GB', service_workers='block')
         put = f"localStorage.setItem('recursive-v5',{json.dumps(save)});localStorage.setItem('recursive-v5-t',String(T0));" if save else ''
         if used is not None: put += f"if(!localStorage.getItem('recursive-sheets'))localStorage.setItem('recursive-sheets',{json.dumps(json.dumps(used))});"
@@ -218,7 +221,7 @@ async def late_pictures(browser, saves):
             if not await tried(i + 2): break
         if rest := [e for e in errors if 'Failed to load resource' not in e]: say(f'cut off, the lab had errors: {rest[:3]}')
         site.status = {}; await page.evaluate("()=>{dispatchEvent(new Event('online'))}"); await until(page, 'back online, they did not come', lambda p, q: all(s['here'] for s in q))
-    await ctx.close(); await asyncio.to_thread(site.srv.shutdown)
+    strangers(); await ctx.close(); await asyncio.to_thread(site.srv.shutdown)
     print('late pics  first wanted, slow, not found, cut off  ' + ('ok' if not bad else 'FAIL ' + '; '.join(bad)))
     return not bad
 
