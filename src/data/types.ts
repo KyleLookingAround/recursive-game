@@ -45,6 +45,8 @@ export type TriggerLeaf =
   | { on: 'roomLoop'; room: TrainingRoom; gte?: number }
   | { on: 'roomGraduated'; room?: TrainingRoom }
   | { on: 'examRoom' }
+  /** The first of the river's boats, trains or buses to bring something. */
+  | { on: 'arrives'; by: 'boat' | 'train' | 'bus' }
   | { on: 'act'; gte?: number }
   | { on: 'audits'; gte?: number }
   | { on: 'fakeShare'; gt?: number }

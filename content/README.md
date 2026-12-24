@@ -67,6 +67,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `fullComputeNoChiller` | `gte` | minutes in a row at full compute with no chiller | |
 | `interpStudies` | `gte` | interpretability studies run | |
 | `flops` | `passes` | cumulative training compute passes a named mark from the Epoch data: `alexnet`, `gpt3`, `frontier`, `beyond` (the frontier × 10) | `s.flops >= FLOP.marks[passes]` |
+| `arrives` | `by`: `boat`, `train`, `bus` | one of the river's vehicles brings something (an edge: only the page knows) | the page's `ctx.by` |
 | `regulatorLine` | | cumulative training compute passes the Registry's line (`events.json`, `regulator`) | `s.flops >= regulator.line` |
 | `eventChosen` | `event`, `choice` | the player picked that choice of that event | |
 | `machine` | | the Machine is built | `s.machine` |

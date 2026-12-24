@@ -95,13 +95,17 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 
 | Module | What it holds |
 |---|---|
-| `plan.ts` | `RIVER`, the switch, and the plan in tiles, with no drawing, read from `docs/design/river.json` (how to change it: `docs/design/RIVER.md`): `PLOTS` (a training room by its own id; a door may be in a side wall), the stream, the island, the bridge. Its own: `NODES` and `WAYS` (the network people and papers take, laid along the designer's paths), `STREET`, `SEATS`; `wet()`, `keepSide()` (on the bridge people keep west, papers east), `homeAt()` (the house each member of staff walks from and to) |
+| `plan.ts` | `RIVER`, the switch, and the plan in tiles, with no drawing, read from `docs/design/river.json` (how to change it: `docs/design/RIVER.md`): `PLOTS` (a training room by its own id; a door may be in a side wall), the stream, the island, the bridge. Its own: `NODES` and `WAYS` (the network people and papers take, laid along the designer's paths), `STREET`, `SEATS`; `wet()`, `keepSide()` (on the bridge people keep west, papers east) |
+| `village.ts` | who lives where, in one place: the staff fill the houses in the order they were hired, two to a house, the first row first, and a house past it goes up when its first person moves in. Whoever finds no house lives out and takes the bus. `outOf()`: each one's way from their door to the street. It follows from the staff count and is not saved. **A window is dark at night only when the last of a house's people has left for good, and for no other reason.** Pure (`tests/village.test.ts`) |
+| `townpaint.ts` | the village painted into the ground, as a `Stand`: houses, church, railway and halt, lamps |
+| `stands.ts` | the list of what stands on the map besides rooms: its key, the ground it takes, its windows and its lamps |
+| `vehicles.ts` | who may be on the move: two vehicles in the home view and three on the map |
 | `rooms.ts` | `furnish()`: where each room's furniture and places go in the river's plots |
 | `slips.ts` | when a room is in trouble and what its slip says; `judgedSlip()` alone decides grading's. Pure (`tests/slips.test.ts`) |
 | `boards.ts` | the slips, the plots' price tags and the words at the screen's edge, as page elements; `lay()` places them all |
 | `ground.ts` | the ground as squares near the screen, joined into one picture while the scale holds, and the glints on the water. Loaded last, through `PLACE3` in `world.ts` |
 
-What the switch changes elsewhere is one `RIVER` test at each seam: `LAY`, `HOME` and `BUILDINGS` (`layout.ts`), the network (`walks.ts`), `GROUNDS` and `PLACES` (`gardens.ts`), the way out (`people.ts`), and in `world.ts` everything outside the rooms, the zoom's stop and the home view's width. `refit()` in `comps.ts` scales a room's furniture to its plot, for `furnish()`. Not there yet, as how goods come is the owner's to choose: trucks, trains, car park, bus, inspector's car, data halls. Guard: `tests/river_check.py`.
+What the switch changes elsewhere is one `RIVER` test at each seam: `LAY`, `HOME` and `BUILDINGS` (`layout.ts`), the network (`walks.ts`), `GROUNDS` and `PLACES` (`gardens.ts`), the ways to and from home (`riverRoute` in `people.ts`), and in `world.ts` everything outside the rooms, the zoom's stop and the home view's width. `refit()` in `comps.ts` scales a room's furniture to its plot, for `furnish()`. Not there yet, as how goods come is the owner's to choose: trucks, trains, car park, bus, inspector's car, data halls. Guard: `tests/river_check.py`.
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 
