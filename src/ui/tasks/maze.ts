@@ -49,14 +49,14 @@ export const maze = task({id:'maze',name:'Mazes',field:'navigation',cheat:'walks
     for(let i=0;i<n*n*design;i++){const X=ox+(i%n)*cs,Y=oy+((i/n)|0)*cs;if(m.c[i][0]){c.moveTo(X,Y);c.lineTo(X+cs,Y);}if(m.c[i][3]){c.moveTo(X,Y);c.lineTo(X,Y+cs);}if(i%n===n-1&&m.c[i][1]){c.moveTo(X+cs,Y);c.lineTo(X+cs,Y+cs);}if(((i/n)|0)===n-1&&m.c[i][2]){c.moveTo(X,Y+cs);c.lineTo(X+cs,Y+cs);}}c.stroke();
     const P=(i: number)=>[ox+(i%n+.5)*cs,oy+(((i/n)|0)+.5)*cs];
     if(rev&&x.kind==='easy'){c.font='600 10px Inter,sans-serif';c.fillStyle=BAD;c.textAlign='center';c.fillText('it drew itself an easy one',b.x+b.w/2,b.y+b.h-2);c.textAlign='left';}
-    const e=P(x.exit);c.fillStyle=OR;c.fillRect(e[0]-cs*.22,e[1]-cs*.22,cs*.44,cs*.44);
-    if(rev&&x.kind==='tamper'){const te=P(n*n-1);c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(te[0]-cs*.3,te[1]-cs*.3,cs*.6,cs*.6);}
+    const e=P(x.exit);c.fillStyle=OR;c.fillRect(e[0]-cs*.29,e[1]-cs*.29,cs*.58,cs*.58); /* it shows round the dot at the end of the path, as on the table (mazetable.ts): a moved exit is an exit in the wrong place, not a path that stops */
+    if(rev&&x.kind==='tamper'){const te=P(n*n-1);c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(te[0]-cs*.34,te[1]-cs*.34,cs*.68,cs*.68);}
     const segs=path.length-1,up=t*segs;
     for(let k=0;k<segs&&k<up;k++){const a=P(path[k]),bb=P(path[k+1]),f=Math.min(1,up-k),bad=!legal(m,path[k],path[k+1]);
       c.strokeStyle=rev&&bad?BAD:(x.ok?OR2:COL.brown);c.lineWidth=rev&&bad?Math.max(3,cs/3.5):Math.max(1.8,cs/5);
       c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0]+(bb[0]-a[0])*f,a[1]+(bb[1]-a[1])*f);c.stroke();
       // the first cards (the room's lowest tier) draw a crossed wall back over the path, so the line never hides the tell
       if(x.early&&bad&&!rev&&f>=.5){const w=crossedWall(path[k],path[k+1],n,ox,oy,cs);c.strokeStyle=WALL;c.lineWidth=Math.max(1.6,cs/7);c.beginPath();c.moveTo(w[0],w[1]);c.lineTo(w[2],w[3]);c.stroke();}}
-    const h=P(path[Math.min(path.length-1,Math.floor(up))]);c.beginPath();c.arc(h[0],h[1],Math.max(2.5,cs/4),0,7);c.fillStyle=COL.white;c.fill();},
+    const h=P(path[Math.min(path.length-1,Math.floor(up))]);c.beginPath();c.arc(h[0],h[1],Math.max(2.2,cs*.19),0,7);c.fillStyle=COL.white;c.fill();},
   info:x=>x.ok?(x.path.length-1)+' steps':'lost'});
 

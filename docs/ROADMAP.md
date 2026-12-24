@@ -55,6 +55,45 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 
 **Done on 22 December:** Games, the split pair, the kept sets, the notes log, round 10 and its must-fixes, cheats that always show, the new look, the buy dots in two strengths, the quicker opening, the pinch that stays put, releases in 8 minutes instead of 17.
 
+## Making the river everybody's: the list, for the day the owner says yes (24 Dec 2026)
+
+Nothing here is done. Measured on a scratch copy of `37f4cb3` with the river always on, with today's checks and pictures run against it. Everything up to 5 is in the release that switches it on; the rest comes after.
+
+**Before the yes** (what the river still lacks; each is small, and none needs the switch):
+
+1. *It speaks of things that aren't there.* The heatwave's "The tanker is here" has no tanker on the river, and nothing shimmers in the heat. Draw them, or say it another way.
+2. *Things of today's map that never came over:* the inspector's car and its two auditors at an audit, the crawlers' dish turning, Drawing's finished pictures on their stand, the data halls. Ask the founder of each: bring it, or let it go.
+3. *Three findings to look into:* Arithmetic's longest sums are cut by their wall screen at 90 minutes; "lv2" touches "HACK" at 6; and `round 1st` found the bench closed with cards to call when the Machine's words waited. The last may be only how the check plays.
+4. *Robots stand at or on desks* in five rooms, and a rack in GPU kernels does, by the check's measure (`desks` in `tests/ui_check.py` names them). Look at pictures: move them, or give the check the river's own measure.
+
+**The release, in order:**
+
+1. **The switch.** `RIVER` in `src/river/plan.ts` is true unless the address says `?today`, so that the old map is one word away for a week. `&panels` and `?waking` stay behind their own words: they are separate decisions.
+2. **The offline copy.** `vite.config.ts` leaves the river's sheet (79 KB) out of the service worker's list, "until the river is the game": take that filter out. Without it the river has no pictures offline (`offline` fails at once).
+3. **Old saves: nothing to change, no new version.** A save holds no place and no view. All six v19 fixtures (12 minutes to 600, one ended, one with banked time) open on the river at its home with their rooms. The six older ones start a fresh game, as they do today.
+4. **Pictures.** All 14 golden screens change (14 to 72% of the picture) and are taken again after a look at each. `east`, `shed-empty`, `shed-work` and `order-half` aim the camera at places of today's map and need the river's.
+5. **Checks.** Of the screen's 85 checks 59 pass untouched and 26 fail. By their messages:
+   - *The place is another* (camera, frontier, zoom far, campus, campus view, keeps to ways, no-train, grounds, standing picture, workshop, trains, bus, inspector, weather, crawler, grad map, grad badge): `tests/river_check.py` already watches home, the ways, the train, the bus, the shed and the badge. Each of these is given the river's places, or runs with `?today` until today's map goes. None is dropped without its question being asked on the river.
+   - *The "next:" line is now the orange tag* (next step, next taps): the river's `dock` and `tag's words` ask the same of the tag. "Following the line alone, a room improves itself" must be asked again there, on three seeds.
+   - *To look at first:* desks, small text, fresh, the saves at 6, 12 and 90, round 1st (see above).
+   - 16 of the Node test files fail only because my scratch switch asked for the page's address where there is none; the real switch keeps its guard. `switched off` in the river's checks turns round and watches `?today`.
+   - `late pics` counts the river's sheet as a fault: it becomes the one that is wanted first.
+6. **Words.** `docs/ART.md` (floors, as RIVER.md part 5 says), `docs/DESIGN.md`'s code map, the picture and the text in `README.md` if they show the old map. `src/river/words.ts` keeps translating the old lines; the lines themselves are rewritten when today's map goes.
+7. **Pacing.** The rules don't know the map, so `docs/BALANCE.md` stands. Run `test.py --sims` once to have it said.
+
+**The page's size:** 694 KB gzipped now, 676 with the river always on and nothing taken out by hand (the budget is 800). A new game then fetches the river's sheet (79 KB) at the start, which it doesn't today; the late sheet (159) comes when it did.
+
+**What can be taken out, and when.** Not in the same release: `?today` is the way back.
+
+- *After a week without a cry for it:* `?today` itself; the halves of the 210 `RIVER` choices that only today's map uses (most are in `workshop.ts`, `habits.ts`, `study.ts` and `world.ts`); its checks and its places in `src/ui/layout.ts`.
+- *Then whole, once nothing on the river asks for them:* most of `src/ui/gardens.ts` (32 KB of source), today's ways in `walks.ts`, `traffic.ts` and `trains.ts`, the data halls in `campus.ts`, the dish and the truck unless they come over. The river borrows from several of these (the works' ground, the kerbs), so each goes alone, with the build and the checks between.
+- *Then the pictures* only they used, from the page's three atlases (293 KB together). How much that saves isn't known until each picture's users are counted.
+- *Last:* the content's lines rewritten for the river, and `words.ts` with them.
+
+**What the owner would notice in the first minute:** a street of houses behind your office and Mazes, and a river below with a bridge; one orange tag with a price instead of the "next:" line at the top; a tap on it opens a small dock with a Buy button, not a sheet. After that: papers cross the bridge on carts, plots are blue outlines with their price beside them, and the view stays home unless something is built or tapped.
+
+**Unknown until it's tried:** a real phone. Everything here was measured in a browser on a server; the founder's sittings were too. The owner's own phone comes before the yes.
+
 ## Nobody loses a round (founder, 24 Dec 2026)
 
 After the workshop, in this order, each measured alone:

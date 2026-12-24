@@ -3,7 +3,7 @@
 import { BEATS, canAuto, canBuild, clamp, powerShort } from '../sim/logic.ts';
 import { canShed, shedOpen } from '../sim/workshop.ts';
 import type { Derived } from '../sim/logic.ts';
-import { openBench } from './bench.ts';
+import { closeBench, openBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
 import type { Person } from './people.ts';
 import type { Ctx } from './canvas.ts';
@@ -447,7 +447,8 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const calm=
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;if(RIVER)edgeEl.classList.toggle('blue',lbl==='build');}
-edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(edgeId[0]==='@'){edgeKey='';buzz(8);if(edgeId==='@door'){lookRoom('evals',LOOK*2);return;}if(edgeId==='@shed')sawPlot();flyBox(worksBox(edgeId.slice(1)));return;}const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
+edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(RIVER&&short()&&benchCover)closeBench(true); /* a short phone has no room for the bench and what the badge leads to: the tag would be hidden under it (the founder) */
+  if(edgeId[0]==='@'){edgeKey='';buzz(8);if(edgeId==='@door'){lookRoom('evals',LOOK*2);return;}if(edgeId==='@shed')sawPlot();flyBox(worksBox(edgeId.slice(1)));return;}const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
   if(gone||outside(id)){const r=edgeBox(id);if(gone)freshGrad[+id.slice(1)]=0;
     // from the auto camera it is a timed look that goes home by itself, as a hint toast's tap is: it used to make the
     // camera the player's until Fit, and every graduation show after it played off the screen (round 9b, must-fix 2)

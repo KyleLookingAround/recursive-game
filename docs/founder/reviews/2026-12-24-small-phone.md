@@ -22,3 +22,7 @@ The view at 0.60. Sorting stands whole, the next rooms peep up, the names are ea
 ## The badge and the lone agent
 
 **No badge for a single agent out of sight.** It waits until several can be bought, or until there is something else to do down there. The view goes home as it does now. Then count again.
+
+## The two musts, looked at again (`286b335`)
+
+Both met at 360×640. The first "↓ buy" puts the bench away and "Mazes learns faster, $15" stands under Mazes. The archive's plot shows its name and $250, on two lines. A new game went from 8 to 9 without a stop. The builder's count for the first hour is 44 badge taps, from 67 at first. **"Several" agents is three.** Nothing is left on my list before the river is everybody's but the owner's word.

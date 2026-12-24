@@ -16,8 +16,8 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
         python3 test.py --part node     (only the rules check and the Node tests, with no browser)
         python3 test.py --part smoke    (the smoke tests without the river's and without tests/ui_check.py)
-        python3 test.py --part river    (only the river's checks, tests/river_check.py)
-        python3 test.py --part ui       (tests/ui_check.py; ui-1, ui-2 and ui-3 split it in three: CI runs all five side by side)
+        python3 test.py --part river    (only the river's checks, tests/river_check.py; river-1 and river-2 split them in two)
+        python3 test.py --part ui       (tests/ui_check.py; ui-1 to ui-4 split it in four: CI runs these, the river's two and smoke side by side)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -784,18 +784,19 @@ def sims_only():
     sys.exit(0 if ok else 1)
 
 
-SMOKES = ('smoke', 'river')  # and a job for each of these
-UI_PARTS = ('ui-1', 'ui-2', 'ui-3')  # CI runs a job for each (tools/rules.py sees to it)
+SMOKES = ('smoke', 'river-1', 'river-2')  # and a job for each of these
+RIVER_PARTS = SMOKES[1:]  # they deal out tests/river_check.py's list between them, like UI_PARTS
+UI_PARTS = ('ui-1', 'ui-2', 'ui-3', 'ui-4')  # CI runs a job for each (tools/rules.py sees to it)
 
 
 def part():
-    """--part node | smoke | river | ui | ui-1 | ui-2 | ui-3: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
-    tests/ui_check.py's list between them, one check each in turn; ui is all of them. Without --part, everything runs."""
+    """--part node | smoke | river | river-1 | river-2 | ui | ui-1 to ui-4: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
+    tests/ui_check.py's list between them, one check each in turn, and RIVER_PARTS tests/river_check.py's; ui and river are all of them. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1
-    if i >= len(sys.argv) or sys.argv[i] not in ('node', *SMOKES, 'ui', *UI_PARTS):
-        sys.exit('--part takes node, smoke, river, ui, ' + ', '.join(UI_PARTS))
+    if i >= len(sys.argv) or sys.argv[i] not in ('node', *SMOKES, 'river', 'ui', *UI_PARTS):
+        sys.exit('--part takes node, river, ui, ' + ', '.join(SMOKES + UI_PARTS))
     return sys.argv[i]
 
 
@@ -851,8 +852,9 @@ async def main():
         saves = dict(zip(SAVES, await asyncio.gather(*(asyncio.to_thread(state, m) for m in SAVES))))
 
         # the smoke tests, each its own page: they run in ui_check's pool, at once with its checks, and report first
-        smoke = [lambda: check(browser, url, 'fresh', fresh=True)] if only != 'river' else []
-        for m in SAVES if only != 'river' else ():
+        river = only == 'river' or only in RIVER_PARTS
+        smoke = [lambda: check(browser, url, 'fresh', fresh=True)] if not river else []
+        for m in SAVES if not river else ():
             save = saves[m]
             smoke.append(lambda m=m, save=save: check(browser, url, f'save{m}m', save=save))
             if m == 200:
@@ -868,13 +870,13 @@ async def main():
                 smoke.append(lambda: shop_priority(browser, url))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import late_check  # the pictures that come after the page, and the offline copy of both (tests/late_check.py)
-        if only != 'river':
+        if not river:
             smoke += [lambda: late_check.late_pictures(browser, saves), lambda: late_check.offline(browser)]
         import river_check  # the river, behind its switch (tests/river_check.py)
-        if only in (None, 'river'):
-            smoke += river_check.smoke(browser)
+        if only is None or river:
+            smoke += river_check.smoke(browser)[RIVER_PARTS.index(only)::len(RIVER_PARTS)] if only in RIVER_PARTS else river_check.smoke(browser)
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only not in SMOKES,
+        ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=not river and only not in SMOKES,
                                  share=(UI_PARTS.index(only), len(UI_PARTS)) if only in UI_PARTS else None)
         await browser.close()
     if sims is not None:

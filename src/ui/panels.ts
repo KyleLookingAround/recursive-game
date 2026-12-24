@@ -386,8 +386,13 @@ export function stepSays(n: Step,G: Derived): [string, string] {const b=n.btn,k=
   const [u,ks]=b!.slice(2).split('@'),pool=u==='res'?logic.talent(s):null,x=(ks==null?null:s.st[+ks]) as Station,by=bulk(s,u,ks==null?undefined:+ks,G),U=BUY[u],nm=typeof U.name==='function'?U.name(s):U.name;return [nm+(by.n>1?' ×'+by.n:''),pool&&pool.hired<pool.cap?'Trains here and picks better experiments. Wage $'+logic.WAGE.res+' a second. '+pool.hired+' of '+pool.cap+' hired.':U.desc(s,x,(ks==null?null:G.sd[+ks]) as StationDerived)];} // a hire's own row says more than the dock has lines for
 let stepNow: Step | null=null;
 /** Where the "next:" line leads, when what it names can be bought now: the river's badge leads there first (world.ts). */
-export function stepBuy(): string | null {const st=stepNow,b=st?.btn;if(!st||!b)return null;const k=siteK(st.at)>=0?siteK(st.at):undefined;
-  if(b==='siteBtn')return !isBuilt(st.at)&&s.c.gte(siteCost(st.at))?st.at:null;if(b==='aBtn')return k!=null&&logic.canAuto(s,k)?st.at:null;if(!b.startsWith('u_'))return null;const u=b.slice(2).split('@')[0];return BUY[u]&&s.c.gte(logic.costOf(s,u,k))?st.at:null;}
+export function stepBuy(): string | null {if(led.of!==stepNow){led.of=stepNow;led.to=leads(stepNow);}return led.to;}
+const led: { of: Step | null; to: string | null }={of:null,to:null},SEVERAL=3; // worked out once for each step: the badge asks every frame
+/** One AI agent alone in a room out of sight is no errand: the badge waits until several can be paid for, or something else in that room matters (the founder, 24 Dec 2026: 28 of the 53 taps on the badge
+ *  in a small phone's first hour led to a single agent). What comes in fives is payable when all five are. */
+function leads(st: Step | null): string | null {const b=st?.btn;if(!st||!b)return null;const k=siteK(st.at)>=0?siteK(st.at):undefined;
+  if(b==='siteBtn')return !isBuilt(st.at)&&s.c.gte(siteCost(st.at))?st.at:null;if(b==='aBtn')return k!=null&&logic.canAuto(s,k)?st.at:null;if(!b.startsWith('u_'))return null;const u=b.slice(2).split('@')[0];if(!BUY[u])return null;
+  const by=bulk(s,u,k);if(s.c.lt(by.cost))return null;return u==='agents'&&by.n<2&&s.c.lt(by.cost.mul(SEVERAL))&&![...offers(s,st.at,look(s,derive(s)))].some(o=>o.matters&&o.button!==b)?null:st.at;}
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
 export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };
   stepNow=nextStep(G);const st=RIVER?null:stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;

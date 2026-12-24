@@ -1333,6 +1333,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 ![The last wall, the first moved exit, its reveal](ideas/trick/turn.jpg)
 
+**Time away** (24 Dec 2026). Tried by a script, on both maps, a new lab and grown ones: hidden for 9 hours, 14 hours and three days, asleep without a word, over midnight, both nights the clocks change, the clock set back, and leaving in the middle of an event card, a round, fast-forward, a boost, a room going up and the Machine's words. Nothing stopped and nothing was lost but one thing, and it was the worst: a computer that sleeps with the game on its screen hides no page, and the first save after waking marked the whole night as seen, so nine hours banked nothing and nobody said so. The same happened to a page closed after hours in the background. More than a minute between two frames counts as time away now, and whatever saves first after a sleep banks it first (`slept()`, `main.ts`). Not tried: a real laptop or phone.
+
 **The founder's play of the tag and the dock** (24 Dec 2026, `?river`): yes to both. Mended from it: once a room improves itself the tag speaks only for a shortage or a room that can be automated now (that second one was silent); a run of buys that comes to a plot closes the dock and leaves the view on the plot for eight seconds; "×3 progress a run" is "Every run counts triple"; a researcher's words take two lines in the dock, not four. Seen while checking: the hint line can name another plot as the next goal while the view rests on this one.
 
 **Advice that only tried one buy at a time** (the founder, 24 Dec 2026). With two racks and no engineer the lab was short of compute from minute 12 to 36, over $352K and a rack at $422, and the hint said "Deploy fewer agents": a rack alone adds nothing without an engineer, and an engineer nothing without a rack. When no single buy helps, the hint now looks at what helps together and names the first ("Hire an engineer: the next rack needs one"). The same fault hid in two more: a rack with no power left for it, and an expansion of the power room or the cooling plant that costs more than a tenth of the money, which was tried without the generator or chiller it is for. Checked against every affordable set of three buys, in some 2,700 labs. A player who buys only what the "next:" line names, one buy every 20 s, was short of compute for 30 to 39 minutes of the first hour on six seeds; now for 20 seconds.
@@ -1643,6 +1645,17 @@ Three things cost it. The dock asked the window its width each time it was writt
 - (Mended after: a hint could lie over the orange tag while the dock was open, 360 only. Hints now wait until it closes.)
 - The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
 - 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
+
+**Then the founder played the short phone** (24 Dec 2026, evening), and found two badges that ended at nothing. The script had missed both: it puts the bench away by itself, which a player doesn't.
+
+- **The first badge.** "↓ buy" stood over the open bench from second 20; a tap moved the map a little behind it, and the tag stayed hidden. On a short phone a tap on the badge now puts the bench away.
+- **The archive again.** Once Arithmetic stood beside it, its price had no place left. A price may now take two lines, and at the last it lies over a corner of its own plot, whatever that covers. What can be paid chooses its place first.
+- **A third, found by the new check:** the cooling plant's price gave way to "Power: 0% spare" beside it, so "→ build" led there twice a minute from minute 15 to 30 and showed nothing.
+- **A lone agent is no errand** (the founder): the badge keeps quiet about one AI agent out of sight until three can be paid for, or something else in that room matters; and what comes in fives waits until five can be paid.
+- "gen 1" lay on the power room's name; on a short phone it is left out where it doesn't fit.
+- **The count, same script:** 44 badge taps in the hour (53 before, 67 at first); 390 and 430 wide 7 (10 before). 18 of the 44 still lead to AI agents (28 before).
+- **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
+- **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
 
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
