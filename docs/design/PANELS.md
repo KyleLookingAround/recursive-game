@@ -44,12 +44,15 @@ On `?river&panels` (`src/river/inside.ts`): going into any room that sells somet
 A run of Mazes is judged on the room's own table, behind the same switch (`src/ui/tasks/mazetable.ts`): wooden until the room improves itself, pale after, as in the room. It passed its test (docs/PLAYTESTS.md, "Mazes judged on the card and on the room's table"). How it is, where part 11 leaves it open or differs:
 - **The wall stands over the route**, so a crossed wall is always seen.
 - **The board over the table says it all:** the room, the run's place in the round and the grader's word; while it is swiped, which way it goes; then what it was and whether the call was right. Nothing is written on the maze.
+- **A round's result stands in the rule's place under the table**, and covers the whole of it, so it never lies on what the reveal points at (`reveal_tell` looks at Mazes, Sorting and a card in the same frame).
 - **The other rooms keep their card, at its old size, in the same frame** on their own room's floor. Nothing moves from one run to the next.
 - **The header, the zoom buttons and "Hack" and "Real" stay as they are.** "Self-made" is not written on the maze: the rule line says it.
 
 A run of Sorting is judged on the room's bench (`src/ui/tasks/sorttable.ts`), seen from the front because parcels stand: the row they came from on a shelf behind, the row they were put in on the bench. It was no worse than the card and showed no gain (docs/PLAYTESTS.md, "Sorting judged on the card and on the room's bench"); it is there because the room's own things belong on it.
 - **One step for both rows, from one left edge**, so a row with some dropped is seen to end sooner. One colour for every parcel, feet on one line, figures above.
 - **A run of the room's own routine keeps its card**: its bars glide in one row and have no numbers.
+
+**What the two cost a frame:** less than the card, since what stands still on them is a picture (docs/PLAYTESTS.md, "What a table costs a frame"). Anything new on a table that has a soft shadow goes into its picture, or it is over the bar at once.
 
 No third table until it is known whether anybody likes judging on these two. It all ships after the river, not with it.
 

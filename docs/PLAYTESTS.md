@@ -1333,6 +1333,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 ![The last wall, the first moved exit, its reveal](ideas/trick/turn.jpg)
 
+**Time away** (24 Dec 2026). Tried by a script, on both maps, a new lab and grown ones: hidden for 9 hours, 14 hours and three days, asleep without a word, over midnight, both nights the clocks change, the clock set back, and leaving in the middle of an event card, a round, fast-forward, a boost, a room going up and the Machine's words. Nothing stopped and nothing was lost but one thing, and it was the worst: a computer that sleeps with the game on its screen hides no page, and the first save after waking marked the whole night as seen, so nine hours banked nothing and nobody said so. The same happened to a page closed after hours in the background. More than a minute between two frames counts as time away now, and whatever saves first after a sleep banks it first (`slept()`, `main.ts`). Not tried: a real laptop or phone.
+
 **The founder's play of the tag and the dock** (24 Dec 2026, `?river`): yes to both. Mended from it: once a room improves itself the tag speaks only for a shortage or a room that can be automated now (that second one was silent); a run of buys that comes to a plot closes the dock and leaves the view on the plot for eight seconds; "×3 progress a run" is "Every run counts triple"; a researcher's words take two lines in the dock, not four. Seen while checking: the hint line can name another plot as the next goal while the view rests on this one.
 
 **Advice that only tried one buy at a time** (the founder, 24 Dec 2026). With two racks and no engineer the lab was short of compute from minute 12 to 36, over $352K and a rack at $422, and the hint said "Deploy fewer agents": a rack alone adds nothing without an engineer, and an engineer nothing without a rack. When no single buy helps, the hint now looks at what helps together and names the first ("Hire an engineer: the next rack needs one"). The same fault hid in two more: a rack with no power left for it, and an expansion of the power room or the cooling plant that costs more than a tenth of the money, which was tried without the generator or chiller it is for. Checked against every affordable set of three buys, in some 2,700 labs. A player who buys only what the "next:" line names, one buy every 20 s, was short of compute for 30 to 39 minutes of the first hour on six seeds; now for 20 seconds.
@@ -1675,3 +1677,29 @@ The same 24 runs both ways, dealt by the game's own generator: 12 honest, 4 with
 - **Neither place gives a cheat away** once Sorting improves itself: 44% of the runs on the bench cheat and 45% of those on the card at minute 90, 49% and 49% at minute 240 (30,000 cards each). Until "skipped" has been met more of the card's runs cheat, because a cheat not met yet comes first.
 - A run of the room's own routine has no numbers, and keeps its card.
 - **Not tested:** 360 wide. One look at 12 numbers there, by its maker: every parcel has its number and none touch.
+
+### What a table costs a frame (24 Dec 2026)
+
+A round of three from one room, played over and over: today's card (`?river`), the same page again, and the room's own table (`?river&panels`), at one place and zoom. Median / slowest 5% in ms, one browser, nothing else running.
+
+| | Card | Table, as first drawn | |
+|---|---|---|---|
+| Mazes, 12 min | 7.7 / 11.1 | 10.0 / 15.7 | not settled |
+| Sorting, 12 min | 7.5 / 10.9 | 14.5 / 18.6 | not settled |
+| Mazes, 240 min | 15.2 / 18.8 | 18.4 / 24.3 | settled: +21% / +29%, over the bar |
+| Sorting, 240 min | 14.2 / 17.9 | 20.6 / 24.9 | settled: +45% / +39%, over the bar |
+
+Every frame blurred the shadows of the table and its walls anew, and drew the next, empty table under the one that hid it. What stands still is now a picture, made once for each run, and the empty table comes only when the top one moves.
+
+| | Card | Table | |
+|---|---|---|---|
+| Mazes, 12 min | 7.0 / 10.8 | 3.7 / 5.8 | not settled, twice |
+| Sorting, 12 min | 9.5 / 11.8 | 3.4 / 5.3 | settled; not the second time |
+| Mazes, 240 min | 12.8 / 19.1 | 9.8 / 13.5 | not settled, twice |
+| Sorting, 240 min | 12.0 / 18.5 | 7.9 / 12.1 | settled; not the first time |
+
+- **Under the bar for Sorting.** Mazes never settled (its copy read up to 21% apart), but was 23% to 55% cheaper than the card both times.
+- **It is cheaper because the card still blurs its own shadow every frame**, not because a table is free.
+- **One frame at the start of each run makes the pictures**: Mazes 16 ms against 9 at minute 12 and 23 against 15 at 240 (medians); Sorting 11 against 10 and 15 against 13.
+- The late bench also had the next card sticking out behind it as a black edge, when that one was a run of the room's own routine. It is gone.
+- **Not measured:** a real phone, whose blur may cost more or less than this machine's.

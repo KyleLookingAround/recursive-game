@@ -21,7 +21,7 @@ import { NORTH, courier } from './examroom.ts';
 import { RIVER, SWITCH, WORDS_AT } from '../river/plan.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
-import { $, CR, fresh, s, save, ui } from './state.ts';
+import { $, BEFORE, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { JOB_K } from '../sim/exam.ts';
 import { boostOf } from '../sim/rounds.ts';
@@ -62,6 +62,11 @@ function updBank(){
   bankEl.textContent=bankLocked()?'bank '+bankText(ui.bank.bank):ui.bank.bank<.5?'bank empty':'×'+speed+(live!==speed?' (×1)':' · '+bankText(ui.bank.bank));bankEl.classList.toggle('lock',bankLocked());bankEl.style.color=live>1?'var(--or)':'var(--mu)';}
 /** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
 function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000,true);return add;} // held: hints wait behind it
+/** A computer that slept with the game on its screen says nothing of it: no page is hidden, and the first save after waking marked the whole night as seen (24 Dec 2026). So more than a minute between two frames is time away,
+ *  and banked as if the page had been hidden. Nothing is banked twice: accrue() counts from the last moment seen. By the wall clock: the page's own may stand still in a sleep. */
+const ASLEEP=60_000;let awake=Date.now();
+function slept(){const now=Date.now(),gap=now-awake;awake=now;if(gap>ASLEEP&&welcomeBack()>=60)updBank();}
+BEFORE.save=slept; // whatever saves first after a sleep (a tap, a page closed after hours in the background) banks it before it marks it as seen
 
 /** The Machine's sheet and the eras', one after the other, and then the ending. Nobody is interrupted in a round (the founder, 24 Dec 2026): they wait while cards are being played, as an event card
  *  does (playing(): a round nobody has touched for a minute is not), and no more cards are dealt meanwhile (eventSoon()). Nor is a robot being woken interrupted (wakeBusy()). What waits is saved. */
@@ -72,7 +77,7 @@ function showNext(dt: number){if(!ui.next?.length){lit=-1;return;}if(playing()||
   if(k==='machine'){modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');if(!RIVER)newRound();}
   else{const I=ERAINFO[+k.slice(3)];if(I)modal(I[0],I[1],[I[2]],'Continue');}}
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
-export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
+export function frame(now: number){slept();const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
   {const G0=lastG,short=!!G0&&(G0.dataEff<1||powerShort(G0)||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
   const ran=spend(ui.bank,dt,liveSpeed());advance(s,ran*1000);
   for(const e of s.events){

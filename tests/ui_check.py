@@ -795,6 +795,35 @@ async def wall_tag(browser, saves):
     return out
 
 
+async def time_away(browser, saves):
+    """Hours away are banked however the page learns of them (24 Dec 2026: a computer that slept with the game on its screen lost the night, for no page was ever hidden). Nine hours without a word bank what the same nine hours hidden do, and
+    say so; a tap that saves before the first frame, or a page closed in the background, loses none of them; hidden, slept and shown again they count once; a clock set back banks nothing, and a minute without a frame is no time away."""
+    out = []; H = 3600_000; bank = "()=>[Math.round(__g().ui.bank.bank),document.getElementById('toast').classList.contains('show')?document.getElementById('toast').textContent:'']"
+    say = lambda hidden: f"()=>{{Object.defineProperty(document,'hidden',{{configurable:true,get:()=>{'true' if hidden else 'false'}}});document.dispatchEvent(new Event('visibilitychange'))}}"
+    async def went(name, query, *steps, want, words):
+        p = await open_page(browser, None, saves[50], False, query=query); await p.ev("()=>{closeSheet();__g().ui.bank.bank=0}"); await p.step(600)
+        for js in steps: await p.ev(js)
+        got = await p.ev(bank); seen = got[1]
+        for _ in range(40):
+            await p.step(10); now = await p.ev(bank); seen = seen if 'Welcome' in seen else now[1]
+        now = await p.ev(bank); told = 'Welcome back' in seen; kept = json.loads(await p.ev("()=>{document.getElementById('bhd').click();return localStorage.getItem('recursive-v5')}"))['ui']['bank']['bank']
+        if not -1 <= now[0] - want <= 6 or told != words or not -1 <= kept - want <= 6:  # the last moment seen is the last save, up to five seconds before
+            out.append(f'time away, {name} ({query or "today"}): banked {now[0]} s and saved {kept:.0f}, wanted {want}; it said {seen!r}')
+        await p.ctx.close()
+    # the virtual clock moves without a frame, as in a sleep; a frame comes with the next step
+    sleep = lambda h: f"()=>__sleep({h * H})"; still = "()=>__step(2,1000/60)"
+    for q in ('', '?river'):
+        await went('hidden for three hours', q, say(True), sleep(3), say(False), still, want=3 * 3600, words=True); await went('asleep for three hours, no word', q, sleep(3), still, want=3 * 3600, words=True)
+        await went('asleep for nine hours', q, sleep(9), still, want=8 * 3600, words=True)
+    await went('hidden and asleep', '', say(True), sleep(3), still, say(False), still, want=3 * 3600, words=True)
+    await went('asleep, and a tap before the first frame', '', sleep(3), "()=>document.getElementById('bhd').click()", still, want=3 * 3600, words=True)
+    await went('hidden, then closed', '', say(True), sleep(3), "()=>dispatchEvent(new Event('pagehide'))", still, want=3 * 3600, words=True)
+    await went('the clock set back', '', sleep(-3), still, want=0, words=False); await went('back and forward again', '', sleep(-3), still, sleep(3), still, want=0, words=False)
+    await went('fifty seconds without a frame', '', "()=>__sleep(50000)", still, want=0, words=False)
+    print('ui time away ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def early_return(browser, saves):
     """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
     welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
@@ -2553,6 +2582,10 @@ async def small_text(browser, saves):
     notes = [n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']]
     p = await open_page(browser, None, saves[50], False)
     out += [f'band: {m}' for m in await p.ev(BAND, notes)]
+    # the instruction over the card fits a phone 360 px wide ("game the grader? Sw", 24 Dec 2026)
+    n = await open_page(browser, None, saves[50], True); await n.page.set_viewport_size({'width': 360, 'height': 740}); await n.step(10)
+    wide = await n.ev("()=>{const e=document.getElementById('bq'),was=e.innerHTML,o=[];for(const t of ['Did the model really solve it, or game the grader? Swipe.','The Machine graded these. Right: real. Left: it cheats.','Swipe each run: right if real, left if it cheats.','Practice: no prize, and nothing goes on the record.']){e.textContent=t;const r=document.createRange();r.selectNodeContents(e);if(r.getBoundingClientRect().width>e.clientWidth)o.push(t)}e.innerHTML=was;return o}"); await n.ctx.close()
+    out += [f'bench: at 360 px the line over the card is cut: {t!r}' for t in wide]
     # a goal queued behind another hint, then built before it shows: it is not shown in its old words
     k = await p.ev("()=>{const g=__g();return g.derive(g.s).nextBuild}")
     if k < 1: out.append('toast: the 50 minute save has no open plot to save for')
@@ -2792,18 +2825,29 @@ async def reveal_tell(browser, saves):
     await p.ctx.close()
     p = await open_page(browser, None, saves[240], True); await p.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show')}")  # every room stands
     # and no result lies over the card while it shows that, whatever the room, the cheat and the call (the founder's stills, 24 Dec 2026: over a moved exit's true corner)
-    band = "()=>{const e=document.getElementById('bres'),b=e.getBoundingClientRect(),c=document.getElementById('bc').getBoundingClientRect();return {on:e.classList.contains('on')&&!!e.textContent,over:Math.round(c.bottom-b.top),fly:__revealBoxes().flying,under:b.bottom>document.getElementById('bbtns').getBoundingClientRect().top+.5}}"
+    band = "()=>{const e=document.getElementById('bres'),b=e.getBoundingClientRect(),c=document.getElementById('bc').getBoundingClientRect(),r=document.getElementById('rules').getBoundingClientRect();return {on:e.classList.contains('on')&&!!e.textContent,over:Math.round(c.bottom-b.top),fly:__revealBoxes().flying,bare:r.height>0&&(r.top<b.top-.5||r.bottom>b.bottom+.5),under:b.bottom>document.getElementById('bbtns').getBoundingClientRect().top+.5}}"
     kinds = [(r['id'], k, i) for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms'] if r.get('cheats') for i, ks_ in enumerate(r['cheats']['tiers']) for k in ks_] + [('maze', 'tamper', 0), ('maze', 'easy', 2)]; seen = set()
-    for tid, kind, sub in dict((k[:2], k) for k in kinds).values():
-        for call in ('bHack', 'bReal'):
-            await p.step(240)
-            if not await p.ev(f"()=>[{sub},1,2,3,4].some(q=>__benchCard(__taskK('{tid}'),'{kind}',q))"): out.append(f'tell: no {tid} {kind} card'); continue
-            await p.step(4); await p.ev(f"()=>document.getElementById('{call}').click()"); worst = 0
-            for _ in range(12):
-                await p.step(4); b = await p.ev(band)
-                if not b['fly']: break
-                if b['on']: seen.add((tid, kind)); worst = max(worst, b['over'], 99 if b['under'] else 0)
-            if worst > 0: out.append(f'tell: {tid} {kind} ({call}): the result lies {worst} px over the card while it shows what it was')
+    # and so on the rooms' own tables (?river&panels: Mazes, Sorting, and a card in the same frame), where the result also covers the whole of the rule it takes the place of
+    q = await open_page(browser, None, saves[240], True, query='?river&panels'); await q.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show');__g().s.rv.roundSaid=true}"); today, laid = p, set()
+    for p, tables in ((today, False), (q, True)):
+        for tid, kind, sub in dict((k[:2], k) for k in kinds if not tables or k[0] in ('maze', 'sort', 'arith')).values():
+            for call in ('bHack', 'bReal'):
+                await p.step(240)
+                if not await p.ev(f"()=>[{sub},1,2,3,4].some(q=>__benchCard(__taskK('{tid}'),'{kind}',q))"): out.append(f'tell: no {tid} {kind} card'); continue
+                await p.step(4); await p.ev(f"()=>document.getElementById('{call}').click()"); worst, bare = 0, False
+                for _ in range(12):
+                    await p.step(4); b = await p.ev(band)
+                    if not b['fly']: break
+                    if b['on']: seen.add((tid, kind)); bare |= tables and b['bare']; laid |= {(tid, kind)} if tables else set(); worst = max(worst, b['over'], 99 if b['under'] else 0)
+                if worst > 0: out.append(f'tell: {tid} {kind} ({call}{", on the panels" if tables else ""}): the result lies {worst} px over the card while it shows what it was')
+                if bare: out.append(f"tell: {tid} {kind} ({call}): the rule shows from under the result")
+    p = today; await q.ctx.close()
+    if len(laid) < 10: out.append(f'tell: only {len(laid)} cheats showed a result on the panels, so this proves little')
+    # the exit shows round the dot where the path ends, on every maze: a moved exit is an exit in the wrong place, not a path that stops (the founder, 24 Dec 2026)
+    for kind in ('', 'phase', 'tamper'):
+        await p.step(240); await p.ev(f"()=>__benchCard(0,'{kind}',1)"); await p.step(90)
+        px = await p.ev("()=>{const x=__g().round.items[0],e=document.getElementById('bc'),W=e.clientWidth,H=e.clientHeight,k=e.width/W,w=W-36,h=H-49,z=Math.min(w,h)-2,cs=z/x.n,X=18+(w-z)/2+(x.exit%x.n+.5)*cs,Y=31+(h-z)/2+(Math.floor(x.exit/x.n)+.5)*cs,g=e.getContext('2d'),at=(a,b)=>[...g.getImageData(Math.round((X+a*cs)*k),Math.round((Y+b*cs)*k),1,1).data].slice(0,3);return [at(0,0),[-.25,.25].flatMap(a=>[-.25,.25].map(b=>at(a,b)))]}")
+        if min(px[0]) < 240 or any(not (c[0] > 200 and 60 < c[1] < 150 and c[2] < 80) for c in px[1]): out.append(f'tell: the exit does not show round the dot at the end of the path ({kind or "an honest maze"}): {px}')
     # a room's own cards carry no label that says so: it ran over the maze's edge, and the rule under the card says it (24 Dec 2026)
     own = await p.ev("()=>{const o=[];__benchCard(0,'',2);__step(80,1000/60);for(const x of __g().s.st){__benchCard(x.k,'',2);window.__ctext=[];window.__crec=true;__step(80,1000/60);window.__crec=false;o.push([x.auto>=3,window.__ctext.filter(a=>a.c==='bc').length,window.__ctext.filter(a=>a.c==='bc'&&/self-made/.test(a.t)).length,document.getElementById('rules').textContent])}return o}")
     if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
@@ -4180,7 +4224,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, time_away, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
     if share is not None:
