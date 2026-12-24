@@ -247,9 +247,10 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 **What came over last, 24 Dec** (the founder's measure: a thing comes over if the player paid for it, or a line in the game promises it; otherwise it goes):
 
 - *Data halls* (`halls.ts`): east of Circuits and below the works, drawn as on today's map, each standing before its line is said.
-- *Drawing's finished pictures* (`gallery.ts`): on easels of their own in a row on the grass at the head of the second green, one more for each level.
+- *Drawing's finished pictures* (`gallery.ts`): on easels of their own between the field and Drawing's door, one more for each level, up to three. Apart and a little turned: five in a row read as a board with the field's rules. Dark ink, never a cheat's red.
 - *The heatwave's water* (`pump.ts`): a pump on the bank behind the cooling plant, in place of the tanker; the view goes to it when it is paid for.
 - *What a room says when it passes:* each line was held against the map. Sorting's conveyor became the carts, Games' line says what the rule does, and the coffee roof moved off the grading office's three lamps. `PASS_LINES` in `tests/river_check.py` holds the list, and `words.test.ts` the things no line may name.
+- *The audit's two* come on foot, seen from home from their first step, in dark suits with "Compute Registry" over them until they are at the door.
 - *Let go:* the inspector's car, the heat's shimmer. *Still to come:* the crawlers' dish, by the archive.
 
 Today's ground goes in the release that switches this on.
