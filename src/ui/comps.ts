@@ -7,8 +7,8 @@ import { ROOM_DEFS, siteK } from '../data/rooms.ts';
 export type Prop = [string, number, number, number?];
 export type Pose = 'type' | 'stand' | 'lean' | 'sit' | 'mug' | 'talk';
 export type Way = 'N' | 'S' | 'E' | 'W';
-/** Somewhere to be: what is done there and which way it faces. `desk`: a desk and a chair come with the place. */
-export interface Place { x: number; y: number; do: Pose; way: Way; desk?: boolean }
+/** Somewhere to be: what is done there and which way it faces. `desk`: a desk and a chair come with the place; `kind`: this place's own kind of desk, where a room has two; `at`: where the desk stands from the place, when it is not north of it. */
+export interface Place { x: number; y: number; do: Pose; way: Way; desk?: boolean; kind?: string; at?: [number, number] }
 /** A room's composition. `seats`: its own staff, in the order they are hired; `guests`: people who come to do a job
     here; `bots`: where its robots work; `inbox`: where something carried in is put down. */
 export interface Comp { props: Prop[]; seats: Place[]; guests: Place[]; bots: Place[]; inbox?: [number, number] }
@@ -16,12 +16,14 @@ export interface Comp { props: Prop[]; seats: Place[]; guests: Place[]; bots: Pl
 const P = (x: number, y: number, how = 'stand N'): Place => { const [d, w] = how.split(' '); return { x, y, do: d as Pose, way: (w || 'N') as Way }; };
 /** A desk place: the desk stands north of the chair, the person types facing it. */
 const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
+/** A table for two (Games): two places facing each other across it, the only room where people sit so. The first desk bought is the table with its west stool, the second the stool on its other side. */
+const DU = (x: number, y: number): Place[] => [{ x: x - .66, y: y - .1, do: 'sit', way: 'E', desk: true, at: [.66, .1] }, { x: x + .66, y: y - .1, do: 'sit', way: 'W', desk: true, kind: 'seat', at: [0, .1] }];
 /** A desk where nobody types: its person stands at it. */
 const DS = (x: number, y: number): Place => ({ x, y, do: 'stand', way: 'N', desk: true });
-/** What a desk is in the rooms where nobody types (the pictures are desk_n_<kind>, desk_new_<kind>, desk_off_<kind>): an easel each in Drawing, a small bench with a stand in Protein folding, a low building table in Block towers, a waist-high rail with five slots in Sorting. The same rules as any desk: it stands there once bought, wrapped until somebody is hired, and it never moves. */
-export const DESK_KIND: Record<string, string> = { draw: 'easel', fold: 'stand', tower: 'table', sort: 'rail' };
+/** What a desk is in the rooms where nobody types (the pictures are desk_n_<kind>, desk_new_<kind>, desk_off_<kind>): an easel each in Drawing, a small bench with a stand in Protein folding, a low building table in Block towers, a waist-high rail with five slots in Sorting, a small table for two in Games (`duel`, and `seat` for the stool across it). The same rules as any desk: it stands there once bought, wrapped until somebody is hired, and it never moves. */
+export const DESK_KIND: Record<string, string> = { draw: 'easel', fold: 'stand', tower: 'table', sort: 'rail', games: 'duel' };
 /** Kinds whose desk is one bare picture (desk_off_<kind>) with what stands on it laid over: desk_n_<kind> and desk_new_<kind> are then only the things on it. A third of the bytes of three whole desks. */
-export const DESK_OVER: Record<string, boolean> = { rail: true };
+export const DESK_OVER: Record<string, boolean> = { rail: true, duel: true, seat: true };
 const comp = (props: Prop[], seats: Place[], bots: Place[] = [], guests: Place[] = [], inbox?: [number, number]): Comp => ({ props, seats, guests, bots, inbox });
 
 /** Your office's keepsakes (the founder's table, docs/founder/reviews/2026-12-23-look3d-live.md): one thing arrives at
@@ -51,6 +53,10 @@ export const FILL: Record<string, Fill> = {
   arith: { rows: [3.6, 4.0, 4.4].flatMap(y => [P(2.5, y), P(4.1, y), P(2.8, y), P(3.8, y)]), few: 6, own: ['abacus', ['frame_own', 3.3, 3.05, .85]], // two blocks either side of the way in from the door; the wall screen hides the floor north of y 1.7, so everything stands south of it
     made: [['slate_floor', 1.0, 4.95, .75], ['slate_floor', 5.6, 4.95, .75], ['slate_lean', 1.95, 5.0, .8], ['slate_lean', 4.8, 5.0, .8], ['slate_lean', 2.05, 3.3, .8], ['slate_stack', .55, 4.9, .85], ['slate_stack', 6.05, 4.9, .85], ['slate_stack', 1.5, 5.0, .7], ['slate_stack', 5.1, 5.0, .7]] }, // along the front wall, either side of the door: the floor the four desks leave
 };
+Object.assign(FILL, { // the games wing
+  games: { rows: [P(3.0, 2.5, 'stand S'), P(5.1, 3.75, 'stand W'), P(4.8, 4.85, 'stand N'), P(4.8, 2.5, 'stand S'), P(3.0, 4.85, 'stand N'), P(3.9, 2.3, 'stand S')], few: 3, own: ['game_table', ['game_own', 3.9, 3.6, .95]], // round the six-sided table, but not on its west side, where they would stand at a table's stool; the door's way (x 3.4 to 4.4, from the south) stays clear
+    made: [['game_rack', 1.3, 2.05, .9], ['game_rack', 6.5, 2.05, .9], ['game_boxes', 2.7, 5.55], ['game_boxes', 5.1, 5.55], ['game_rack', 3.9, 2.0, .8]] }, // games that were finished, each board kept as it ended on a rack under the screen; then the boxes of years of games, piled by the door
+});
 Object.assign(FILL, { // the training block (the first building done after Mazes and Arithmetic): each room's own made things, and its own centre, with no outline shared
   tower: { rows: [P(3.2, 2.2, 'stand S'), P(2.1, 3.7, 'stand E'), P(4.3, 3.7, 'stand W'), P(2.55, 2.2, 'stand S'), P(3.85, 2.2, 'stand S')], few: 3, own: ['blocks', ['tower_own', 3.2, 3.7, .9]], // the two piles in the middle become theirs; the door's way (x 2.7 to 3.7, from the south) stays clear
     made: [['tower_made', .55, 5.2], ['tower_made2', 5.85, 5.2], ['tower_row', 1.55, 5.25, .75], ['tower_made', 4.85, 5.2], ['tower_made2', 2.2, 5.25, .9], ['tower_made', 4.2, 5.25, .9]] }, // finished towers nobody took down, along the front wall either side of the door
@@ -96,9 +102,9 @@ export const COMP: Record<string, Comp> = {
   arc: comp([['arc_table', 2.1, 3.3], ['arc_table', 5.1, 3.7]],
     [P(3.5, 3.4, 'talk E'), P(.7, 3.4, 'stand E'), P(6.45, 3.8, 'lean W'), P(2.1, 4.7, 'stand N')],
     [P(5.1, 5.0, 'stand N'), P(.7, 2.1, 'stand E'), P(6.4, 2.2, 'stand W'), P(3.6, 2.1, 'stand S')], [P(3.5, 4.9, 'stand N')]),
-  games: comp([['game_table', 2.0, 3.4], ['game_table', 5.6, 3.6]],
-    [P(.85, 3.5, 'sit E'), P(3.15, 3.5, 'sit W'), P(4.45, 3.7, 'sit E'), P(6.75, 3.7, 'sit W')],
-    [P(2.0, 4.8, 'stand N'), P(5.6, 5.0, 'stand N'), P(.7, 2.1, 'stand E'), P(7.1, 2.1, 'stand W')], [P(3.8, 5.0, 'stand N')]),
+  games: comp([['game_table', 3.3, 3.3], ['game_table', 4.55, 3.8]], // the room's own boards in the middle, where anyone plays anyone standing; the staff's tables for two along the side walls
+    [...DU(1.25, 3.3), ...DU(6.55, 3.3), ...DU(1.25, 4.75), ...DU(6.55, 4.75), P(2.6, 3.4, 'stand E'), P(5.25, 3.9, 'stand W')],
+    [], [P(5.35, 2.6, 'stand W')]), // a visitor watches from between the racks
   grading: comp([['pigeon', 1.75, .3, .9], ['cabinet', 7.1, .45, .9]],
     [D(.9, 1.75), D(2.5, 1.75), D(4.1, 1.75), D(.9, 2.95), D(2.5, 2.95), D(4.1, 2.95), ...BENCH_SEATS], // six desks at the north for good, a chair's width apart, with the way from the door open beside them
     [], [P(5.75, 2.3, 'stand N'), P(3.3, 1.0, 'stand W'), P(5.2, 1.3, 'stand E')], [5.75, 1.7]), // researchers lent to grading stand at the papers: the tray they are carried in on, the pigeonholes

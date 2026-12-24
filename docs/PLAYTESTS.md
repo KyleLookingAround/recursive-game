@@ -1212,3 +1212,17 @@ Looked at, at 12, 90 and 240 minutes, close up and at 16.0 px a tile; at night; 
 - The exam's opened envelope stands among the north row's robots for its three seconds and covers one head; its cards fit between the two shelves.
 - Weight: 7.0 KB of page (742.2 to 749.2 gzipped). The runs, pallets and rails are kept at half size (docs/ART.md, "Tools"); the pallets in the corners are a little soft at the closest zoom. Four pictures nothing drew went out of the atlas (`parcels`, `maze_made`, `maze_made2`, `slate2`), 3.2 KB of it.
 - Not seen in the game: a rail left for good (nothing sets `GONE` yet); it is the bare rail under the other states.
+
+## Games furnished (24 Dec 2026)
+
+Games was two round tables with four people at them and robots parked along the walls. Now its staff sit at small tables for two along the side walls, facing each other over a board, which no other room has; the room's two round tables stay in the middle until it improves itself, and then one pale six-sided table with a board on every side and a two-faced clock stands there, a robot at each side. Each level leaves a rack of three finished boards under the screen, then piles of game boxes by the door.
+
+Looked at close up with few robots and with all of them, and at 16.0 px a tile beside Sorting: the six-sided table is its own shape from home, and the boards are black and white, nothing like coloured tiles.
+
+- A table for two is two desks: the table with one stool, and the stool across it. A desk bought is still one thing that appears, so the desks check needed no change.
+- The clock stood upright at first and showed only its top from above; it is tipped back.
+- The table's middle was lit and far too bright; it is plain metal, as on Sorting's track.
+- Weight: 9.3 KB of page by `gzip -9` (7.1 by the build's own figure). The racks, boxes and stools are kept at half size.
+
+- The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
+- No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. A view that shows the east rooms is still to add.
