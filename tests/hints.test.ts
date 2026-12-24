@@ -33,3 +33,9 @@ test('once enough rooms loop, the next goal is the Machine, ahead of a new plot,
   assert.ok(s.rv.machine, 'the Machine beat never fired');
   const b = L.BEATS.find(x => x.id === 'machine')!; assert.ok(/Machine can be built/.test(b.hint!) && b.hint!.includes(price), b.hint);
 });
+test('a shortage of power is told from 2% short, not before; the racks slow from the first megawatt', () => {
+  const s = L.newState(0, 1), rv = s.rv as Record<string, unknown>; s.firstAuto = 0; s.rooms.servers = 1; s.rooms.power = 1; s.engineers = 40; s.gens = 10; rv.energy = true;
+  const at = (short: number) => { s.racks = 0; const have = L.derive(s).eSupply, G = { ...L.derive(s), eDemand: have / (1 - short), powerEff: 1 - short }; return [L.powerShort(G), L.shortages(s, G, NAMES).some(h => h.kind === 'energy')]; };
+  assert.deepStrictEqual(at(0), [false, false]); assert.deepStrictEqual(at(.003), [false, false], '0.3% short'); assert.deepStrictEqual(at(.019), [false, false], 'just under'); assert.deepStrictEqual(at(.021), [true, true], 'just over'); assert.deepStrictEqual(at(.2), [true, true]);
+  let slowed = 0; for (let r = 1; r < 200; r++) { s.racks = r; const G = L.derive(s); if (G.powerEff < 1 && !L.powerShort(G)) slowed++; if (G.eDemand > G.eSupply) assert.ok(G.powerEff < 1, 'throttled at once'); } assert.ok(slowed > 0, 'no lab was short by less than it is told');
+});

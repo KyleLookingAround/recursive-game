@@ -1258,6 +1258,8 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 
 **A rack with no power for it** (the founder, 24 Dec 2026). The row sold it without a word, and then every rack slowed down. It now says so first, in orange: "No power for another rack", or "Power for only 4 more" when a press buys ten (`rackWarn()`). It can still be bought. Water isn't told this way yet.
 
+**Red over nothing** (the founder, 24 Dec 2026). "Not enough energy: racks are throttled" came up at 0.3% short, and red over nothing teaches people to ignore red. It speaks from 2% short now, in the note line, the gauge, the rooms and the fast-forward's hold, all from `POWER_TOLD` (`powerShort()`). The racks still slow from the first megawatt, and a row that would take the lab over still says so before the press.
+
 
 ## The works move west (24 Dec 2026)
 
