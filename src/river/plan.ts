@@ -1,0 +1,99 @@
+// The river: the new place for the lab, behind a switch (`?river`) until it is finished. One storey seen from above: you, Mazes
+// and grading on the top bank with the village street behind you, one bridge over an island, every other room below. This file is
+// the plan and nothing else: where each room stands and which way its door faces, the river, the greens, and the ways people and
+// papers take. The shapes are the designer's, read from docs/design/river.json (docs/design/RIVER.md says how to change them);
+// the network is this file's, laid along the designer's paths. Tiles, x east, y south. No drawing: ground.ts paints it. The
+// rules never read any of it.
+import json from '../../docs/design/river.json' with { type: 'json' };
+import type { Plot as FilePlot } from '../data/types.ts';
+/** A plot; on the river a door may be in a side wall, `dy` tiles down it (its middle if left out). */
+export type Plot = Omit<FilePlot, 'door'> & { door?: 'top' | 'east' | 'west'; dy?: number };
+
+/** Whether the page was opened with `?river` (a page in a frame has no address of its own: `window.__q`, as in study.ts). */
+export const RIVER: boolean = typeof location !== 'undefined' && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('river');
+
+export type P = [number, number];
+/** A smooth line through the points (Catmull-Rom), a point about every `step` tiles; anything past x and y (a width) is carried along. */
+export function smooth<T extends number[]>(c: T[], step = .5): T[] {
+  if (c.length < 3) return c; const out: T[] = [c[0]];
+  for (let i = 0; i < c.length - 1; i++) { const a = c[Math.max(0, i - 1)], p = c[i], q = c[i + 1], d = c[Math.min(c.length - 1, i + 2)], n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / step));
+    for (let j = 1; j <= n; j++) { const t = j / n; out.push(p.map((_, k) => .5 * (2 * p[k] + (q[k] - a[k]) * t + (2 * a[k] - 5 * p[k] + 4 * q[k] - d[k]) * t * t + (3 * p[k] - a[k] - 3 * q[k] + d[k]) * t * t * t)) as T); } }
+  return out;
+}
+
+const D = json as unknown as { home: { x: number; y: number; w: number }; rooms: Record<string, { box: number[]; door: P; doors?: P[]; side: string; outline: P[] }>; water: { line: [number, number, number][] }; houses: { x: number; y: number; model: number; row?: string }[]; greens: { name: string; outline: P[]; minute: number; until?: string }[]; bridges: { width: number; line: P[] }[] };
+/** The world a player can drag over. */
+export const REACH = { x0: -30, y0: -4, x1: 51, y1: 55 };
+/** How far the ground is drawn: well past the farthest view on every side, so that the river and the woods run off the screen and nothing ends. */
+export const BOUNDS = { x0: -52, y0: -48, x1: 80, y1: 106 };
+/** The home view: the first houses, your bank, the bridge and the first green, to the path along its foot. A little wider than the plan's own, so that the dots on the right-hand rooms show whole, and so far down that the lowest row's names do. `early`, `earlyY`: how far east it reaches and where it hangs from while there is only you and Mazes. */
+export const HOME_R = { x0: D.home.x - .15, x1: D.home.x + D.home.w + .4, y0: .5, y1: 37.6, early: 16.1, earlyY: 3.5 };
+const oval = (o: P[]) => { const xs = o.map(p => p[0]), ys = o.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 }; };
+
+/** The river's middle, with its width at each point; the pool it widens to round the island; and the island. */
+export const STREAM: [number, number, number][] = [...run(D.water.line[0], D.water.line[4], 24).reverse(), ...D.water.line, ...run(D.water.line[D.water.line.length - 1], D.water.line[D.water.line.length - 5], 34)];
+/** The river goes on the way it was going, as wide as it was, for so many tiles past the end of the plan's. */
+function run(a: [number, number, number], b: [number, number, number], far: number): [number, number, number][] { const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return Array.from({ length: far * 2 }, (_, i) => [a[0] + (a[0] - b[0]) / d * (i + 1) / 2, a[1] + (a[1] - b[1]) / d * (i + 1) / 2, a[2]]); }
+export const ISLAND = oval(D.greens.find(g => g.name === 'island')!.outline);
+export const POOL = { x: ISLAND.x, y: ISLAND.y, rx: 6.8, ry: 5.8 };
+/** The bridge's two halves, north and south of the island: middle x, from y, to y; and how wide it is. It stands from the first minute. */
+export const BRIDGE = { x: D.bridges[0].line[0][0], w: D.bridges[0].width, spans: D.bridges.map(b => [b.line[0][1], b.line[1][1]] as P) };
+/** The lawns, each an outline. `until`: the room whose ground it is, which takes it when it opens; `after`: the room it comes with. */
+export const GREENS = D.greens.filter(g => g.name !== 'island').map(g => ({ ...oval(g.outline), outline: g.outline, until: g.until, after: g.minute ? 'fold' : undefined }));
+
+/** Where each room stands: the box of its floor, and its door. A training room goes by its id in content/rooms.json; the plan's names for the exam room and the Machine's hall are changed for the lab's own. */
+const OURS: Record<string, string> = { exam: 'evals', machine: 'hall', hall: '', workshop: '', factory: '' }; // no such rooms yet
+export const PLOTS: Record<string, Plot> = {};
+/** Each room's outline, clockwise, and its doors (the Machine has two, one at each bridge): by the plan's id until layout.ts asks for the lab's own (`shapeOf`). */
+export const SHAPES: Record<string, { poly: P[]; doors: P[] }> = {};
+export const shapeOf = (id: string) => SHAPES[id];
+for (const n in D.rooms) { const r = D.rooms[n], id = OURS[n] ?? n, [x, y, w, h] = r.box, side = r.side; if (id) SHAPES[id] = { poly: r.outline, doors: r.doors || [r.door] }; if (id) PLOTS[id] = { x, y, w, h, ...(side === 'N' ? { door: 'top' } : side === 'E' ? { door: 'east' } : side === 'W' ? { door: 'west' } : {}), ...(side === 'E' || side === 'W' ? { dy: +(r.door[1] - y).toFixed(2) } : { dx: +(r.door[0] - x).toFixed(2) }) }; }
+/** The place's parts, named when the map is too far out for rooms: each with the rooms that make it (it is named once one of them stands) and a point on open ground. */
+export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = [{ name: 'the village', rooms: ['office'], x: 12, y: -1.6 }, { name: 'your bank', rooms: ['office'], x: 3.3, y: 12.1 }, { name: 'the first green', rooms: ['sort', 'servers', 'arith', 'tower'], x: 11.7, y: 28.5 }, { name: 'the works', rooms: ['power', 'cooling', 'circuit'], x: 29.2, y: 28.9 },
+  { name: 'the archive', rooms: ['data'], x: -4.2, y: 35.2 }, { name: 'the exam room', rooms: ['evals'], x: -11.9, y: 35 }, { name: 'the second green', rooms: ['fold', 'draw', 'kernel', 'code'], x: 11.8, y: 44.8 }, { name: 'the machine', rooms: ['hall'], x: 12.2, y: 23.9 }];
+/** The first row of houses, along the top of the home view. */
+export const HOUSES = D.houses.filter(h => h.row === 'first');
+/** Whether the point is inside the outline. */
+export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
+/** The village street, west to east. Staff live along it: they come to work from a house on it, and go home to it. */
+export const STREET: P[] = smooth<P>([[-62, -3], [-44, 2.6], [-33, 5.2], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.6, 17], [37.4, 20.6]]);
+/** The archive's way runs half a tile north of the plan's, which lay on the top of Sorting's back wall (a wall stands a tile high). */
+/** The network's points, and its ways: [from, to, points between]. `d:room` is a room's door. A way is laid once somebody takes it; `always` are the bank's own. */
+export const NODES: Record<string, P> = {
+  gate: [15.4, 3.2], lane: [-.75, 3.15], west: [-10, 2.72], east: [29, 4.25], bw: [-1.4, 10.7], bo: [3.24, 10.66], bm: [10.4, 12.42], head: [12.2, 12.5], bc: [15.4, 12.55], bg: [18.2, 13.95], be: [24.2, 14.6],
+  isle: [12.2, 15.2], isle2: [12.2, 22.4], foot: [12.2, 25.8], ws: [7.09, 28.7], wa: [7.1, 34.55], wt: [7.1, 37.6], t: [11.6, 37.6], et: [16.3, 37.6], es: [16.3, 33.96], ea: [16.37, 28.23], pw: [24, 37.6],
+  arch: [-2.4, 27.6], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04],
+};
+export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
+  { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'east', via: [[23, 3.2], [26, 3.6]], always: true }, // along the village street
+  { a: 'lane', b: 'bw', via: [[-.8, 6.5], [-.9, 9.4]], always: true }, { a: 'bw', b: 'bo', always: true }, { a: 'bo', b: 'bm', via: [[4.8, 11.35], [6.4, 12.1]], always: true }, { a: 'bm', b: 'head', always: true }, { a: 'head', b: 'bc', always: true },
+  { a: 'gate', b: 'bc', always: true }, { a: 'bc', b: 'bg', via: [[16.9, 13.35]], always: true }, { a: 'bg', b: 'be', via: [[20, 14.4], [22, 14.5]] }, { a: 'be', b: 'd:break' }, { a: 'd:break', b: 'd:lounge' },
+  { a: 'bo', b: 'd:office', always: true }, { a: 'bm', b: 'd:maze', always: true }, { a: 'bg', b: 'd:grading', always: true },
+  { a: 'head', b: 'isle', via: [[12.2, 13.05]], always: true }, { a: 'isle', b: 'isle2', always: true }, { a: 'isle2', b: 'foot', via: [[12.2, 25]], always: true }, { a: 'isle2', b: 'd:hall' },
+  { a: 'foot', b: 'ws', via: [[9.2, 26.3], [7.35, 27.7]] }, { a: 'ws', b: 'd:sort' }, { a: 'ws', b: 'wa' }, { a: 'wa', b: 'd:arith' }, { a: 'wa', b: 'wt' },
+  { a: 'foot', b: 'ea', via: [[15, 26.3], [16.1, 27.4]] }, { a: 'ea', b: 'd:arc' }, { a: 'ea', b: 'es' }, { a: 'es', b: 'd:servers' }, { a: 'es', b: 'et' },
+  { a: 'wt', b: 't' }, { a: 't', b: 'et' }, { a: 't', b: 'd:tower' }, { a: 'et', b: 'pw' }, { a: 'pw', b: 'd:power' }, { a: 'd:power', b: 'd:cooling' }, { a: 'd:power', b: 'd:circuit' },
+  { a: 'ws', b: 'garden', via: [[6.7, 26.1], [5.2, 25.05]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'arch', via: [[.2, 24.98], [-1.5, 25.9]] }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
+  { a: 'wt', b: 'f1' }, { a: 'f1', b: 'd:fold' }, { a: 'f1', b: 'k1' }, { a: 'k1', b: 'd:kernel' }, { a: 'et', b: 'dr' }, { a: 'dr', b: 'd:draw' }, { a: 'dr', b: 'c1' }, { a: 'c1', b: 'd:code' },
+];
+/** Places to sit, as gardens.ts lists its own: on the island, on the first green, in the meadow, by the coffee cart, in the kitchen garden. */
+export const SEATS: { id: string; x: number; y: number; box: [number, number, number, number]; seats: P[]; open: (shown: (id: string) => boolean) => boolean }[] = [
+  { id: 'isle', x: 9.6, y: 19.4, box: [-.9, -.5, .9, .5], seats: [[-.4, -.05], [.4, -.05]], open: up => !up('hall') },
+  { id: 'cart', x: 19.2, y: 5.5, box: [-.7, -.8, .7, .6], seats: [[1.3, .5], [2, .1], [-1.2, .5], [2, .8], [-1.9, .2]], open: () => true },
+  { id: 'green', x: 10.6, y: 28.7, box: [-.9, -.5, .9, .5], seats: [[-.4, -.05], [.4, -.05]], open: () => true },
+  { id: 'table', x: 20, y: 27.6, box: [-1.1, -.9, 1.1, .9], seats: [[-.5, -.75], [.5, -.75], [-.5, .75], [.5, .75]], open: up => !up(AT.arc) },
+];
+/** The plot ids of the rooms the plan names by their own (layout.ts fills it in: training rooms are 's0', 's1'...). */
+export const AT: Record<string, string> = {};
+/** Whether the point is in the water, `m` tiles or more from its edge (less than 0: also that far outside it). */
+export function wet(x: number, y: number, m = 0): boolean {
+  if (((x - ISLAND.x) / (ISLAND.rx + m)) ** 2 + ((y - ISLAND.y) / (ISLAND.ry + m)) ** 2 < 1) return false;
+  if (((x - POOL.x) / (POOL.rx - m)) ** 2 + ((y - POOL.y) / (POOL.ry - m)) ** 2 < 1) return true;
+  for (const [a, b, w] of STREAM) if (Math.hypot(a - x, b - y) < w / 2 - m) return true; return false;
+}
+/** How far the bridge puts whoever crosses from its middle: people to the west, papers to the east, so that it can be read. */
+export const KEEP = { people: -.36, papers: .36 };
+/** Moves the points of a line that lie on the bridge or the island's way to one side of it. */
+export function keepSide(l: P[], by: number): P[] { return l.map(([x, y]) => Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3 ? [x + by, y] : [x, y]); }
+/** The house a member of staff lives in: a point on the street, steady for each desk. */
+export function homeAt(i: number): P { const L = STREET.filter(p => p[0] > -9 && p[0] < 29), p = L[(i * 7 + 3) % L.length], h = HOUSES.reduce((a, b) => Math.abs(b.x - p[0]) < Math.abs(a.x - p[0]) ? b : a); return Math.abs(h.x - p[0]) < 2.5 ? [h.x, h.y + 1] : [p[0], p[1] - .75]; }

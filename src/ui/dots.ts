@@ -12,6 +12,8 @@ import type { Visible } from './layout.ts';
 import { LABEL, alpha } from './paint.ts';
 import { OR, s } from './state.ts';
 import { cornerIn } from './theme.ts';
+import { RIVER } from '../river/plan.ts';
+import { NAMES, nameAt } from './rooms.ts';
 
 /** Asked this often (ms), and a change must last this long before the dot follows it: money wavering about a price, or a
  *  passing dip, never makes it flicker. */
@@ -59,9 +61,13 @@ const SPARE = 4;
 const T = window as unknown as Record<string, unknown>, drawn: { id: string; cut: number; x: number; y: number; r: number; ring: number; bright: boolean }[] | null = T.__test ? [] : null;
 if (drawn) T.__dots = () => ({ on: [...on].filter(([, v]) => v).map(([id]) => id), drawn: drawn.slice() });
 const RING = alpha('void', 1);
+/** On the river: the rooms with a slip, which shows alone (src/river/boards.ts). */
+export const SLIPPED = new Set<string>();
+/** The river's dots: a small solid one after the room's name, where something in it matters now; none for small change, nor beside a slip. */
+function riverDots(c: Ctx, V: Visible[], z: number) { if (NAMES.off) return; const r = 3.4 / z, ring = 1 / z; for (const v of V) { const n = nameAt[v.id]; if (v.site || !n || dotOf(v.id) !== 'matters' || SLIPPED.has(v.id) || !LABEL.clear(n[1] * TS, (n[1] + n[3]) * TS)) continue; const x = (n[0] + n[2]) * TS + r + 2 / z, y = (n[1] + n[3] / 2) * TS; c.fillStyle = RING; c.beginPath(); c.arc(x, y, r + ring, 0, 7); c.fill(); c.fillStyle = OR; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (drawn) drawn.push({ id: v.id, cut: 0, bright: true, x, y, r, ring }); } }
 export function drawDots(c: Ctx, V: Visible[], G: Derived, now: number, z: number): void {
   stepDots(s, V.filter(v => !v.site).map(v => v.id), now, () => { const at: Look = look(s, G); return id => sells(s, id, at); });
-  if (drawn) drawn.length = 0;
+  if (drawn) drawn.length = 0; if (RIVER) { riverDots(c, V, z); return; }
   for (const v of V) {
     const how = v.site ? '' : dotOf(v.id); if (!how) continue;
     const d = dotAt(v.id, z), R = d.r + d.ring, p = LAY[v.id], room = cornerIn(v.id) || d.x - R >= (p.x + p.w) * TS - TAG.in - .5 ? SLIDE : 0; // it only slides where it stays beside the tag (a room with a cut corner has none)

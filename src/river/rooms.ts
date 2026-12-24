@@ -1,0 +1,33 @@
+// The river's rooms, furnished: where today's furniture and places go in plots of another size and shape. Most are today's own
+// compositions (src/ui/comps.ts) moved to fit; the ones whose door or outline asks for more are set out here. Whatever still
+// falls outside a room's outline is moved in towards its middle. Read once, as the page starts, and only with the switch on.
+import { BENCHES, CHILL_AT, COMP, FILL, GATES, GEN_AT, PANEL, refit } from '../ui/comps.ts';
+import type { Place, Pose, Prop, Way } from '../ui/comps.ts';
+import { PLOTS, SHAPES, inside } from './plan.ts';
+
+const P = (x: number, y: number, how: string): Place => { const [d, w] = how.split(' '); return { x, y, do: d as Pose, way: w as Way }; };
+const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
+const put = <T>(list: T[], next: T[]) => list.splice(0, list.length, ...next);
+/** The rooms set out afresh, after `refit`, in tiles from the plot's corner. */
+const SET: Record<string, () => void> = {
+  maze() { const C = COMP.maze; C.props[0] = ['maze_table', 4.2, 4, 1.19]; FILL.maze.own[1] = ['maze_own', 4.2, 4, 1.19]; C.seats[5].x = 7; }, // the table is the largest thing on the bank: 4.3 tiles
+  // grading's door is in its south wall, on the left: the way in stays clear up the west side of the benches, and the automated graders stand along the west wall
+  grading() { put(BENCHES, [[4.35, 3.55], [4.35, 4.3], [4.2, 5.05]]); put(GATES, [[.45, 3.3], [1.1, 3.3], [.45, 3.95], [1.1, 3.95], [.45, 4.6], [1.1, 4.6], [.45, 5.25], [1.1, 5.25]]); PANEL.x = 6.05; PANEL.k = .8;
+    const seats = COMP.grading.seats; [.9, 2.35, 3.8].forEach((x, i) => { seats[i].x = seats[i + 3].x = x; seats[i].y = 1.55; seats[i + 3].y = 2.65; }); for (let i = 6; i < seats.length; i++) { const b = BENCHES[Math.floor((i - 6) / 5)]; seats[i].x = b[0] - 1.5 + (i - 6) % 5 * .75; seats[i].y = b[1] + .36; }
+    COMP.grading.inbox = [5.35, 1.6]; put(COMP.grading.guests, [P(5.35, 2.15, 'stand N'), P(3.05, .95, 'stand W'), P(4.75, 1.25, 'stand E')]); },
+  servers() { const C = COMP.servers, X = [.75, 1.47, 2.19, 3.5, 4.22, 4.94]; put(C.props, [...[1.75, 4.05].flatMap(y => X.map(x => ['rack', x, y] as Prop)), ['tray', 1.47, 1.7], ['tray', 4.22, 1.7], ['tray', 1.47, 4], ['tray', 4.22, 4]]);
+    put(C.seats, [P(1.9, 2.4, 'lean N'), P(4.4, 2.4, 'lean N'), P(2.85, 3.1, 'stand S'), P(1.0, 2.45, 'lean N'), P(5.1, 2.45, 'lean N'), P(2.85, 4.8, 'stand N')]); },
+  data() { const C = COMP.data; put(C.props, [['shelf_books', 1.75, 1.95], ['shelf_books', 1.75, 3.6]]); // round at the west, its door in the back wall on the right
+    put(C.seats, [D(3.95, 2.9), D(3.95, 4.45), P(1.4, 2.7, 'stand N'), P(2.2, 4.4, 'lean N'), P(3.05, 1.5, 'stand W')]); put(C.guests, [P(2.95, 3.4, 'stand W'), P(2.9, 4.6, 'stand W'), P(1.2, 4.5, 'stand N'), P(2.75, 2.5, 'stand W')]); C.inbox = [2.95, 3.9]; },
+  power() { put(GEN_AT, [[1.2, 1.9], [3.2, 1.9], [1.2, 4], [3.2, 4]]); put(COMP.power.seats, [P(2.2, 2.9, 'stand N'), P(.6, 4.9, 'stand E'), P(3.8, 2.8, 'stand W'), P(2.2, 4.9, 'stand N')]); },
+  cooling() { put(CHILL_AT, [[1.2, 1.9], [3.2, 1.9], [1.2, 4], [3.2, 4]]); put(COMP.cooling.seats, [P(2.2, 2.9, 'stand N'), P(3.8, 4.9, 'stand W')]); },
+  break() { const C = COMP.break; put(C.props, [['counter', 2.6, .95], ['fridge', 4.2, 1.1, .8], ['sofa', 3.95, 2.85], ['round_table', 1.6, 3], ['stool', .85, 3.05], ['stool', 2.3, 3.4], ['lamp', 4.6, 3.6]]); put(C.seats, [P(3.55, 2.2, 'sit S'), P(2.1, 1.6, 'mug S'), P(4.35, 2.2, 'sit S'), P(3.1, 1.65, 'mug S'), P(.85, 2.9, 'sit E'), P(2.5, 2.4, 'mug S')]); },
+  // Sorting is round at the east, where its door is: its rails keep to the west wall and the straight part of the front
+  sort() { const C = COMP.sort, W: [number, number][] = [[.95, 3.35], [4.45, 4.2], [.95, 4.2], [3.0, 4.55]]; C.props[0] = ['sort_table', 2.75, 3, .82]; FILL.sort.own[1] = ['sort_own', 2.75, 3, .82]; W.forEach(([x, y], i) => { C.seats[i].x = x; C.seats[i].y = y; }); C.seats[4].x = 1.2; C.seats[4].y = 2.5; C.seats[5].x = 4.5; C.seats[5].y = 2.8; },
+};
+/** Moves a point in towards the room's middle until it is inside its outline with `m` tiles to each side. */
+function tuck(id: string, x: number, y: number, m: number): [number, number] { const r = PLOTS[id], o = SHAPES[id].poly, ok = (X: number, Y: number) => inside(o, r.x + X - m, r.y + Y) && inside(o, r.x + X + m, r.y + Y) && inside(o, r.x + X, r.y + Y + .12); for (let i = 0; i < 40 && !ok(x, y); i++) { x += (r.w / 2 - x) * .06; y += (r.h / 2 - y) * .06; } return [x, y]; }
+/** Furnishes room `id` for its plot on the river, `fx` as wide and `fy` as deep as today's. */
+export function furnish(id: string, fx: number, fy: number) { refit(id, fx, fy); SET[id]?.(); const C = COMP[id], F = FILL[id]; if (!SHAPES[id] || id === 'hall') return;
+  const prop = (q: Prop, m: number) => { [q[1], q[2]] = tuck(id, q[1], q[2], m); }, place = (q: Place) => { [q.x, q.y] = tuck(id, q.x, q.y, q.desk ? .72 : .3); };
+  if (C) { C.props.forEach(q => prop(q, .35)); for (const L of [C.seats, C.guests, C.bots]) L.forEach(place); if (C.inbox) C.inbox = tuck(id, C.inbox[0], C.inbox[1], .3); } if (F) { F.rows.forEach(place); F.made.forEach(q => prop(q, .42)); } }
