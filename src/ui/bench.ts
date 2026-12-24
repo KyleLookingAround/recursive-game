@@ -70,11 +70,12 @@ const hold=()=>owed=ui.open&&!!round?.done&&eventSoon();
 const everyOf=(n: number)=>n<60?n+' seconds':n===60?'minute':n/60+' minutes';
 function settle(){flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 /** Between rounds the bench watches the clock: a round that is due comes by itself, but never over a card being played. */
-/** The result of the last calls, over the card's foot: until the next card comes, or RES_UP seconds, and through a wait, when no card is under it. It lay over the next card's foot for
+/** The result of the last calls. While the last card shows what it was, and until the next one comes, it lies over the rule under the card (`low`), so that it never covers what the reveal points at: a moved exit is in
+ *  the maze's bottom corner. Through a wait, when there is no card, it lies over the slot's foot, and the rule's place says the prize. It is up until the next card comes, or RES_UP seconds, and through a wait, when no card is under it. It lay over the next card's foot for
  *  three seconds (the founder, 24 Dec 2026). Its second line (an excuse, a warning) takes longer to read than that: it moves to the line above the card for the rest of its time. */
 const RES_UP=4;let resT=0,rest='';
 function clearFoot(){if(resT<=0)return;const e=$('bres');rest=e.querySelector('br+span')?.textContent||'';e.classList.remove('on');if(!rest)resT=0;}
-export function said2(html: string){const e=$('bres');e.innerHTML=html;e.classList.toggle('on',!!html);resT=html?RES_UP:0;if(rest){rest='';showAsk();}}
+export function said2(html: string){const e=$('bres');e.innerHTML=html;e.classList.toggle('on',!!html);e.classList.toggle('low',!round?.wait);resT=html?RES_UP:0;if(rest){rest='';showAsk();}}
 export function stepBench(dt: number){const r=round;if(resT>0&&!r?.wait&&(resT-=dt)<=0){$('bres').classList.remove('on');if(rest){rest='';showAsk();}}still=drag.on?0:still+dt;if(liftIn>0&&(liftIn-=dt)<=0&&boostLeft(s)>0)lift();if(r?.wait&&ui.open){const q=waitWords(),e=$('bq');if(e.textContent!==q)e.textContent=q;}if(ui.open&&(owed?!eventSoon():r?.wait&&roundReady(s)))newRound();}
 /** Whether two runs from one room are the same run (a short protein chain often folds the same way). */
 const twin=(a: BenchItem,b: BenchItem)=>{const f=(x: BenchItem)=>JSON.stringify({...x,st:0,flag:0,model:0,correct:0});return f(a)===f(b);};
@@ -89,7 +90,7 @@ const waitWords=()=>jobLine()||'Three cards every '+everyOf(roundEvery(s))+'.'; 
 const firstLine=(name: string)=>name+' runs itself: check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
 const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
-  if(!round)return;showAsk();
+  if(!round)return;$('bres').classList.toggle('low',!round.wait);showAsk();
   showRule();
   $('bbtns').innerHTML=round.wait?'<button class="bb go" id="bPrac">Practice cards</button>':'<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
 /** The line above the card: the news when there is some, what is left to read of the last result, else the instruction. */

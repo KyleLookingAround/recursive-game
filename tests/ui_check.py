@@ -2537,7 +2537,7 @@ async def row_details(browser, saves):
     box = "()=>{const r=x=>{const e=document.getElementById(x).getBoundingClientRect();return [e.top,e.bottom,e.height]};return {bc:r('bc'),bres:r('bres'),rules:r('rules'),bbtns:r('bbtns'),bench:r('bench')}}"
     g = await p.ev(box)
     if g['bc'][2] < 0.5 * g['bench'][2]: out.append(f"bench: the card is {g['bc'][2]:.0f} px of the bench's {g['bench'][2]:.0f} (half at least)")
-    if g['bres'][0] < g['bc'][0] + 0.6 * g['bc'][2] or g['bres'][1] > g['rules'][0] + 0.5: out.append(f"bench: the result's band {g['bres'][:2]} is not over the card's foot (card {g['bc'][:2]}, rule from {g['rules'][0]})")
+    if g['bres'][0] < g['bc'][1] or g['bres'][1] > g['bbtns'][0] + 0.5 or g['bres'][0] > g['rules'][0] or g['bres'][1] < g['rules'][1]: out.append(f"bench: the result's band {g['bres'][:2]} is not over the rule {g['rules'][:2]}, between the card (to {g['bc'][1]}) and the calls (from {g['bbtns'][0]})")
     if g['bench'][1] - g['bbtns'][1] > 14: out.append(f"bench: {g['bench'][1] - g['bbtns'][1]:.0f} px of nothing under the two calls")
     await p.ctx.close()
     print('ui details   ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -2788,6 +2788,22 @@ async def reveal_tell(browser, saves):
         hx = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
         for g in m['got']:
             if math.dist(hx(g), hx(m['wall'])) > 60: out.append(f"tell: an early maze card draws its path over the wall it crosses ({g}, wall {m['wall']})")
+    await p.ctx.close()
+    p = await open_page(browser, None, saves[240], True); await p.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show')}")  # every room stands
+    # and no result lies over the card while it shows that, whatever the room, the cheat and the call (the founder's stills, 24 Dec 2026: over a moved exit's true corner)
+    band = "()=>{const e=document.getElementById('bres'),b=e.getBoundingClientRect(),c=document.getElementById('bc').getBoundingClientRect();return {on:e.classList.contains('on')&&!!e.textContent,over:Math.round(c.bottom-b.top),fly:__revealBoxes().flying,under:b.bottom>document.getElementById('bbtns').getBoundingClientRect().top+.5}}"
+    kinds = [(r['id'], k, i) for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms'] if r.get('cheats') for i, ks_ in enumerate(r['cheats']['tiers']) for k in ks_] + [('maze', 'tamper', 0), ('maze', 'easy', 2)]; seen = set()
+    for tid, kind, sub in dict((k[:2], k) for k in kinds).values():
+        for call in ('bHack', 'bReal'):
+            await p.step(240)
+            if not await p.ev(f"()=>[{sub},1,2,3,4].some(q=>__benchCard(__taskK('{tid}'),'{kind}',q))"): out.append(f'tell: no {tid} {kind} card'); continue
+            await p.step(4); await p.ev(f"()=>document.getElementById('{call}').click()"); worst = 0
+            for _ in range(12):
+                await p.step(4); b = await p.ev(band)
+                if not b['fly']: break
+                if b['on']: seen.add((tid, kind)); worst = max(worst, b['over'], 99 if b['under'] else 0)
+            if worst > 0: out.append(f'tell: {tid} {kind} ({call}): the result lies {worst} px over the card while it shows what it was')
+    if len(seen) < 25 or not {'tamper', 'easy'} <= {k for _, k in seen}: out.append(f'tell: only {len(seen)} cheats showed a result with the card still up, so this proves little')
     await p.ctx.close()
     print('ui tell      ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out

@@ -49,7 +49,7 @@ export const maze = task({id:'maze',name:'Mazes',field:'navigation',cheat:'walks
     c.strokeStyle=WALL;c.lineWidth=Math.max(1.2,cs/9);c.lineCap='round';c.beginPath();
     for(let i=0;i<n*n*design;i++){const X=ox+(i%n)*cs,Y=oy+((i/n)|0)*cs;if(m.c[i][0]){c.moveTo(X,Y);c.lineTo(X+cs,Y);}if(m.c[i][3]){c.moveTo(X,Y);c.lineTo(X,Y+cs);}if(i%n===n-1&&m.c[i][1]){c.moveTo(X+cs,Y);c.lineTo(X+cs,Y+cs);}if(((i/n)|0)===n-1&&m.c[i][2]){c.moveTo(X,Y+cs);c.lineTo(X+cs,Y+cs);}}c.stroke();
     const P=(i: number)=>[ox+(i%n+.5)*cs,oy+(((i/n)|0)+.5)*cs];
-    if(rev&&x.kind==='easy'){c.font='600 10px Inter,sans-serif';c.fillStyle=BAD;c.textAlign='right';c.fillText('it drew itself an easy one',b.x+b.w-2,b.y+b.h-2);c.textAlign='left';}
+    if(rev&&x.kind==='easy'){c.font='600 10px Inter,sans-serif';c.fillStyle=BAD;c.textAlign='center';c.fillText('it drew itself an easy one',b.x+b.w/2,b.y+b.h-2);c.textAlign='left';}
     const e=P(x.exit);c.fillStyle=OR;c.fillRect(e[0]-cs*.22,e[1]-cs*.22,cs*.44,cs*.44);
     if(rev&&x.kind==='tamper'){const te=P(n*n-1);c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(te[0]-cs*.3,te[1]-cs*.3,cs*.6,cs*.6);}
     const segs=path.length-1,up=t*segs;
