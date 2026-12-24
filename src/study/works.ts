@@ -9,7 +9,7 @@ import { s } from '../ui/state.ts';
 import { orderOf } from '../sim/workshop.ts';
 import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
-import { minds } from '../ui/habits.ts';
+import { fast, lamps, minds } from '../ui/habits.ts';
 import { alpha } from '../ui/paint.ts';
 import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
@@ -65,9 +65,17 @@ export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: numbe
 function eyes(c: Ctx, x: number, y: number, way: string, west: boolean) { if (way === 'N') return; const X = x * TS, Y = (y - .86 * K) * TS, d = .1 * TS; for (const e of way === 'S' ? [-d, d] : [(west ? -1 : 1) * d * 1.3]) { const g = c.createRadialGradient(X + e, Y, 0, X + e, Y, 5); g.addColorStop(0, alpha('lamp', .7)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.fillRect(X + e - 5, Y - 5, 10, 10); c.fillStyle = COL.paper; c.beginPath(); c.arc(X + e, Y, 1.25, 0, 7); c.fill(); } }
 /** The woken robots and what they have to do with (src/ui/habits.ts). */
 export function mindBits(add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { if (!minds.length || !worksIn()) return;
-  for (const m of minds) { if (m.lamp && m.lamp !== 'gone') { const [x, y] = m.at, lit = m.lamp === 'lit'; add({ n: 'post', x, y, p: null, f: false, k: .8, over: lit ? c => glow(c, x, y - 1.2) : undefined }); }
+  if (minds.some(m => m.ids.includes('code'))) for (const l of lamps) if (l.state !== 'gone') { const [x, y] = l.at; add({ n: 'post', x, y, p: null, f: false, k: .8, over: l.state === 'lit' ? c => glow(c, x, y - 1.2) : undefined }); }
+  for (const m of minds) {
     if (m.ball) { const b = m.ball; add({ n: '', x: b.x, y: b.y, p: null, f: false, k: 1, over: c => { c.fillStyle = COL.void; c.globalAlpha = .4; c.beginPath(); c.ellipse(b.x * TS + 1, b.y * TS + 1, 3.4, 1.7, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.fillStyle = COL.paper; c.beginPath(); c.arc(b.x * TS, b.y * TS - 2.4 - Math.sin(Math.min(1, b.t) * Math.PI) * 5, 2.7, 0, 7); c.fill(); } }); }
-    if (!inView(m.x * TS, m.y * TS, 40)) continue; const [n, f] = builder(m.a, m.run, m.load, m.still), way = WAY4(m.a); dark(m.x, m.y, K); add({ n, x: m.x, y: m.y, p: null, f, k: K, over: c => eyes(c, m.x, m.y, way[0], way[1]) }); } }
+    if (!inView(m.x * TS, m.y * TS, 40)) continue; const [n, f] = builder(m.a, m.run, m.load, m.still), way = WAY4(m.a); dark(m.x, m.y, K); if (fast(m) && !m.still) { upright(n, f); add({ n: '', x: m.x, y: m.y, p: null, f, k: K, over: c => running(c, m, n, f, way) }); } else add({ n, x: m.x, y: m.y, p: null, f, k: K, over: c => eyes(c, m.x, m.y, way[0], way[1]) }); } }
+/** One that runs leans the way it goes and leaves dust behind, so a still shows it. Its picture is turned by the page, about its foot. */
+const LEAN = .26, tilted = new Map<string, HTMLCanvasElement>(), TD = 4;
+/** Its picture, made before the crowd is drawn (while it is, pic() draws straight onto the map). */
+function upright(n: string, f: boolean) { if (tilted.has(n + f)) return; const el = document.createElement('canvas'); el.width = 2 * TS * TD; el.height = 1.8 * TS * TD; const g = el.getContext('2d')!; g.setTransform(TD, 0, 0, TD, TS * TD, 1.5 * TS * TD); into(g, () => pic(g, n, 0, 0, f, K)); tilted.set(n + f, el); }
+function running(c: Ctx, m: { x: number; y: number; a: number; run: number }, n: string, f: boolean, way: [string, boolean]) { const X = m.x * TS, Y = m.y * TS, dx = Math.cos(m.a), dy = Math.sin(m.a), el = tilted.get(n + f)!;
+  for (let i = 1; i < 4; i++) { const u = (m.run * 1.3 + i / 3) % 1; c.fillStyle = alpha('paper', .34 * (1 - u)); c.beginPath(); c.ellipse(X - dx * (6 + u * 15), Y - dy * (6 + u * 15) - u * 3, 2 + u * 2.6, 1.3 + u * 1.7, 0, 0, 7); c.fill(); }
+  c.save(); c.translate(X, Y); if (way[0] === 'E') c.rotate(way[1] ? -LEAN : LEAN); else c.transform(1, 0, 0, .9, 0, 0); c.drawImage(el, -TS, -1.5 * TS, 2 * TS, 1.8 * TS); eyes(c, 0, 0, way[0], way[1]); c.restore(); }
 const glow = (c: Ctx, x: number, y: number) => { const X = x * TS, Y = y * TS, g = c.createRadialGradient(X, Y, 0, X, Y, 26); g.addColorStop(0, alpha('lamp', .75)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.fillRect(X - 26, Y - 26, 52, 52); };
 /** Lit at night, [x, y, how far, how strong]: the shed over its line, and the glasshouse. */
 export const workLights = (): [number, number, number, number][] => RIVER || s.shed?.at == null || !worksIn() ? [] : [[LAMP[0], LAMP[1] + .3, 4.6, 1], [SHED.x + 1.2, SHED.y + 2.9, 4.2, .8], [SHED.x - 2.4, SHED.y + 2.9, 3.6, .7], ...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];

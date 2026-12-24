@@ -302,20 +302,25 @@ async def rests(browser, saves):
 
 
 async def habits(browser, saves):
-    """The woken robots' first four habits (src/ui/habits.ts), on today's ground behind `?waking`: over seven minutes a pair does both of its habits, one after the other; well taught it never does the bad half,
-    badly taught it does both; it keeps out of the water and never leaps; and without the switch there is nobody."""
+    """The woken robots' first four habits (src/ui/habits.ts), behind `?waking`, on today's ground and on the river: over seven minutes a pair does both of its habits, one after the other; well taught it
+    never does a bad half, badly taught it does both; the GPU kernels' lesson does the other habit at twice the pace, and badly leaves it half done; between two habits a robot keeps to the ways, it never
+    leaps, and it keeps out of the water; and without the switch there is nobody."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '150', '--seed', '1').strip()
-    look = """()=>{const o={},pond=[17.1,21.3];let was=null,leap=0,wet=0;for(let i=0;i<9000;i++){__habits(.05);for(const m of __minds()){if(m.key!==__minds()[0].key)continue;const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;
-      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(((m.x-pond[0])/2)**2+((m.y-pond[1])/1.1)**2<1)wet++;}}return {o,leap,wet}}"""
-    for pair, grade in (('maze-games', 0), ('maze-games', 2), ('kernel-code', 0), ('kernel-code', 2)):
-        ctx, p, errors = await open_page(browser, save, f'?waking={pair}:{grade}'); r = await p.evaluate(look); o = r['o']; at = f"the habits, {pair} {'badly' if grade else 'well'} taught"
-        for h in pair.split('-'):
-            if h not in o: out.append(f'{at}: it never does {h} ({list(o)})')
-            if (h + ' bad' in o) != (grade == 2): out.append(f"{at}: {h}'s bad half {'never shows' if grade else 'shows'}")
-        if r['leap'] > .25 or r['wet']: out.append(f"{at}: a leap of {r['leap']:.2f} tiles, {r['wet']} looks in the water")
-        c, b = o.get('code'), o.get('code bad')
-        if c and not c['lamp'].get('lit') or b and (b['lamp'].get('lit') or not b['lamp'].get('gone') or not b['load']): out.append(f'{at}: the lamp: {c}, {b}')
-        await ctx.close(); out += errors
+    look = """()=>{const o={},wet=(x,y)=>typeof __river==='function'?__river().wet(x,y,.1):((x-17.1)/2)**2+((y-21.3)/1.1)**2<1;let was=null,leap=0,wets=0,half=0,all=0;for(let i=0;i<9000;i++){__habits(.05);const m=__minds()[0];const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;all++;if(m.half)half++;
+      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(wet(m.x,m.y))wets++;}return {o,leap,wet:wets,half,strays:__minds()[0].strays}}"""
+    for where in ('', 'river&'):
+        for pair, grade in (('maze-games', 0), ('maze-games', 2), ('games-code', 0), ('games-code', 2), ('kernel-code', 0), ('kernel-code', 2), ('maze-kernel', 2), ('games-kernel', 2)):
+            ctx, p, errors = await open_page(browser, save, f'?{where}waking={pair}:{grade}'); r = await p.evaluate(look); o = r['o']; at = f"the habits, {pair} {'badly' if grade else 'well'} taught{' on the river' if where else ''}"
+            for h in pair.split('-'):
+                if h == 'kernel':
+                    if any(k.startswith(h) for k in o) or (r['half'] > 0) != (grade == 2): out.append(f"{at}: the kernels' lesson has an errand of its own, or leaves things half done {r['half']} times ({list(o)})")
+                    continue
+                if h not in o: out.append(f'{at}: it never does {h} ({list(o)})')
+                if (h + ' bad' in o) != (grade == 2): out.append(f"{at}: {h}'s bad half {'never shows' if grade else 'shows'}")
+            if r['leap'] > .25 or r['wet'] or r['strays']: out.append(f"{at}: a leap of {r['leap']:.2f} tiles, {r['wet']} looks in the water, {r['strays']} times off the ways")
+            c, b = o.get('code'), o.get('code bad')
+            if c and not c['lamp'].get('lit') and not grade or b and (b['lamp'].get('lit') or not b['lamp'].get('gone') or not b['load']): out.append(f'{at}: the lamp: {c}, {b}')
+            await ctx.close(); out += errors
     ctx, p, errors = await open_page(browser, save, ''); await p.evaluate("()=>__step(120,1000/60)")
     if await p.evaluate("()=>__minds().length"): out.append('the habits: somebody is awake without the switch')
     await ctx.close(); return out + errors
