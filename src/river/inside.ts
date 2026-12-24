@@ -10,7 +10,7 @@ import type { Ctx } from '../ui/canvas.ts';
 import { COL } from '../ui/colours.ts';
 import { LAY, TS, isBuilt, roomName, siteId, siteK } from '../ui/layout.ts';
 import { buzz } from '../ui/modals.ts';
-import { INSIDE, asking, bdDown, closeSheet, openRoom, setSheet, sheet, show, shownAt, stepAt, upRow, updSheet } from '../ui/panels.ts';
+import { INSIDE, asking, bdDown, closeSheet, openRoom, setSheet, sheet, show, shownAt, tagStep, upRow, updSheet } from '../ui/panels.ts';
 import { BOARDS3, NAMES } from '../ui/rooms.ts';
 import { DESK_OVER } from '../ui/comps.ts';
 import { $, s } from '../ui/state.ts';
@@ -32,13 +32,13 @@ const upsOf = (id: string) => siteK(id) >= 0 ? STATION_UPS : ROOMUPS[id];
 const statOf = (id: string) => siteK(id) >= 0 ? s.st[siteK(id)] : null;
 /* ---- the dock ---- */
 function draw(id: string) { const k = siteK(id), x = statOf(id), n = k >= 0 ? k : undefined, at = ROOMS.filter(isBuilt), i = at.indexOf(id), way = (r: string | undefined, l: boolean) => `<button data-go="${r || ''}" ${r ? '' : 'disabled'}>${r ? (l ? '\u2039 ' : '') + roomName(r).replace(' office', '') + (l ? '' : ' \u203a') : ''}</button>`;
-  const auto = x && x.auto < 3 && (x.auto > 0 || s.rooms.servers) ? `<div class="up" id="autoRow"><div class="l"><div class="t">Automate the ${AUTO[x.auto].job.toLowerCase()}</div><div class="ds" id="aT"></div></div><button class="c" id="aBtn"></button></div>` : '';
+  const auto = x && x.auto < 3 && (x.auto > 0 || s.rooms.servers) ? `<div class="up" id="autoRow"><div class="l"><div class="t">${x.auto > 1 ? 'Let it improve itself' : 'Automate the ' + AUTO[x.auto].job.toLowerCase()}</div><div class="ds" id="aT"></div></div><button class="c" id="aBtn"></button></div>` : '';
   INSIDE.on = true; show(`<button class="x" id="xBtn" aria-label="Back to the lab">\u2715</button><h2>${roomName(id)}<small id="dkL"></small><button data-more>more</button></h2><p class="rd2" id="dkP"></p><div class="rows">${auto}${shownUps(s, upsOf(id), n).map(u => upRow(keyOf(u, n))).join('')}</div><div class="rooms">${way(at[i - 1], true)}<button data-go="lab">The lab</button>${way(at[i + 1], false)}</div>`
     + (k >= 0 ? '<div hidden><i id="aP"></i><b id="sSk"></b><b id="sF"></b><b id="sG"></b><b id="sJ"></b><b id="sR"></b><b id="sPay"></b></div>' : '')); /* figures the sheet writes and the dock does not show */ }
 function enter(id: string): boolean { if (whole && id === inside.id || !ROOMS.includes(id) || !isBuilt(id)) return false; whole = false;
   const k = siteK(id), first = inside.id !== id; if (first) { picked = hot = ''; calm = performance.now(); } setSheet(k >= 0 ? { type: 'st', k } : { type: 'room', id }); draw(id); inside.id = NAMES.hide = id; inside.foot = $('sheet').offsetTop - $('lab').getBoundingClientRect().top; updSheet(derive(s)); return true; }
-/** The row the room needs most, if any of it matters now: what the "next:" line names when that is here, else the dearest that matters. It is the one orange thing. */
-function best(id: string, G: Derived): string { const st = stepAt(), k = siteK(id), L = look(s, G), all = [...offers(s, id, L)]; if (st?.at === id && st.btn && all.some(o => o.button === st.btn)) return st.btn; const eased = all.find(o => o.matters && o.button !== 'aBtn' && L.eases.has(o.button.slice(2).split('@')[0])); if (eased) return eased.button; /* what a shortage asks for */ const good = all.filter(o => o.matters); if (good.some(o => o.button === hot)) return hot; if (good.some(o => o.button === 'aBtn')) return 'aBtn';
+/** The row the room needs most, if any of it matters now: what the map's orange tag names when that is here, else the dearest that matters. It is the one orange thing. */
+function best(id: string, G: Derived): string { const st = tagStep(G), k = siteK(id), L = look(s, G), all = [...offers(s, id, L)]; if (st?.at === id && st.btn && all.some(o => o.button === st.btn)) return st.btn; const eased = all.find(o => o.matters && o.button !== 'aBtn' && L.eases.has(o.button.slice(2).split('@')[0])); if (eased) return eased.button; /* what a shortage asks for */ const good = all.filter(o => o.matters); if (good.some(o => o.button === hot)) return hot; if (good.some(o => o.button === 'aBtn')) return 'aBtn';
   const c = (b: string) => weighed(s, b.slice(2).split('@')[0], k >= 0 ? k : undefined, G); return good.sort((a, b) => c(b.button).cmp(c(a.button)))[0]?.button || ''; }
 /** What the dock says of a room that serves the others: what is used of what there is, then what is left, or what running short does. */
 const left = (n: number, of: number, what: string, spare: string, short: string) => fmt(n) + ' of ' + fmt(of) + what + '<br>' + (n > of ? short : fmt(of - n) + spare);

@@ -20,6 +20,7 @@ import { HOLD, pop } from './people.ts';
 import { $, OR2, cosmetic, s, ui } from './state.ts';
 import { TK, dealAgain, genTask, howDealt } from './tasks/index.ts';
 import type { Box } from './tasks/util.ts';
+import { wakeBusy } from './waking.ts';
 import { inView, lookRoom } from './world.ts';
 export { examRoomLit } from '../sim/exam.ts';
 
@@ -55,9 +56,9 @@ export function examView(): ExamView {
     runs: open ? first.map((r, i) => { const t = (at - EXAM_AT.show) / EACH - i; return { ...r, t: Math.max(0, Math.min(1, t / DRAWN)), marked: t >= DRAWN }; }) : [] }; }
 /** The middle of Mazes' table, in tiles. */
 export function tablePt(): [number, number] { const id = siteId(JOB_K), r = LAY[id], t = PLAN.look3 ? compOf(id).props.find(p => p[0] === 'maze_table') : null; return t ? [r.x + t[1], r.y + t[2]] : [r.x + r.w / 2, r.y + r.h * .62]; }
-/** Whether the scene may start or go on: no sheet, no round being played, no event card, and Mazes in the window. The camera is asked to go there once. */
+/** Whether the scene may start or go on: no sheet, no round being played, no event card, no robot being woken, and Mazes in the window. The camera is asked to go there once. */
 function clear(): boolean {
-  if ($('modal').classList.contains('show') || playing() || evCur || document.hidden) return false;
+  if ($('modal').classList.contains('show') || playing() || evCur || wakeBusy() || document.hidden) return false;
   if (ui.open) { ui.open = false; renderBench(); } // the bench lies over the map
   if (inView(siteId(JOB_K))) return true;
   if (!asked) { asked = true; lookRoom(siteId(JOB_K)); } return false; }
@@ -109,9 +110,9 @@ export function examWords(k: number): [string, string] {
   if (e.done) return ['Passed: ' + e.what, cap(e.gives) + '.'];
   return ['Call ' + e.need + ' of its last ' + e.cards + ' cards right', ({ loop: 'It counts once ' + TK[k].name + ' improves itself.' + stand, machine: 'It counts once the Machine is on.' + stand, depth: 'It counts at level ' + e.depth + ': now ' + loopDepth(s.st[k]) + '.' + stand, '': e.right >= e.need ? stand.trim() + ' Exams pass one at a time.' : 'Its cards come first on the bench.' + so })[e.wait] + (k === JOB_K ? ' Then it grades rounds beside you.' : ' Then: ' + e.what + '.')]; }
 export function updExam(k: number) { const r = document.getElementById('xRow'); if (!r) return; const [t, d] = examWords(k); if ($('xT').textContent !== t) $('xT').textContent = t; if ($('xD').textContent !== d) $('xD').textContent = d; r.classList.toggle('done', exams(s)[k].done); }
-/** The exam room's list: every training room, and how its exam stands. */
+/** The exam room's list: every training room, and how its exam stands: "3 of 4", then "ready" once it has cards enough and only waits, then "passed". */
 export const examList = () => '<table class="stats">' + exams(s).filter(e => e.what && s.st[e.k].built).map(e => '<tr><td>' + TK[e.k].name + '</td><td id="xl' + e.k + '"></td></tr>').join('') + '</table>';
-export function updExamList() { for (const e of exams(s)) { const el = document.getElementById('xl' + e.k); if (!el) continue; const t = e.done ? 'passed' : e.right + ' of ' + e.need; if (el.textContent !== t) el.textContent = t; } }
+export function updExamList() { for (const e of exams(s)) { const el = document.getElementById('xl' + e.k); if (!el) continue; const t = e.done ? 'passed' : e.right >= e.need ? 'ready' : e.right + ' of ' + e.need; if (el.textContent !== t) el.textContent = t; } }
 /** Between rounds, what Mazes did: "Mazes: 2 of 3. Again in 3:10." ('' until it grades). */
 export const jobLine = () => s.job?.n ? 'Mazes: ' + s.job.right + ' of ' + ROUND.cards + '. Again in ' + clock(jobIn(s)) + '.' : '';
 

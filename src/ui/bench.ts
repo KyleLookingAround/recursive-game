@@ -55,7 +55,11 @@ let owed=false; // cards that wait for an event card
 /** Whether these cards were dealt before the button promised a room its own (examWaits(), src/sim/exam.ts), and hold too few of them. */
 const broken=(r: Round)=>{const k=r.free?-1:examWaits(s);return k>=0&&r.items.filter(x=>x.st===k).length<ROUND.cards-1;};
 /** Opens the bench. Cards dealt before the lab changed, and not touched yet, are dealt again: the next cards show the lab as it is. */
-export function openBench(){ui.open=true;practising=false;still=0;lifted=false;const r=round;if(r&&(r.wait||(r.practice&&!r.done)||(!r.done&&r.i===0&&(broken(r)||last&&cardNews(last,cardsNow(s,derive(s)))))))newRound();if(!r||r===round)renderBench();}
+export function openBench(){ui.open=true;practising=false;still=0;lifted=false;const r=round;if(r&&(r.wait||(r.practice&&!r.done)||(!r.done&&r.i===0&&(broken(r)||!kept&&last&&cardNews(last,cardsNow(s,derive(s)))))))newRound();kept=false;if(!r||r===round)renderBench();}
+let kept=false;
+/** Closes the bench. A round stays as it is, and the lift of a finished one shows once the map has the window. `keep`: something else took the bench's place (the river's dock, dock.ts), so the card the
+ *  player was looking at comes back even if they bought what changes the cards; without it a round not yet begun is dealt again. */
+export function closeBench(keep=false){if(!ui.open)return;ui.open=false;owed=false;kept=keep;if(lifted)liftIn=.35;lifted=false;renderBench();}
 export function benchMode(): Round['mode'] {const nb=built(s).length;return s.machine?'C':nb<=1?'A':nb<=3?'B2':'B3';}
 let practising=false; // the player asked for practice cards, until the next round comes
 /** What comes to the bench now: the round that waits, or, between rounds, the time to the next one or a practice card. */
@@ -200,11 +204,11 @@ export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(
   // cards on their way out carry the truth
   for(const f of flying){const rest=f.dir*W*.16,h=Math.min(1,f.t/.45),eo=1-(1-h)*(1-h),e=Math.max(0,(f.t-.45)/.55)**2,dx=f.dx+(rest-f.dx)*eo+(f.dir*W*1.3-rest)*e,dy=f.dy*(1-eo)+e*18; // settle where the truth can be read, then fly
     c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',0);if(on){const{X,Y,w,h}=cardBox(W,H);revealBoxes.run=[X+10,Y+28,w-20,h-34];stamp(c,W,f.dir,1);verdict(c,f.x,W,f.dir);}c.restore();}}
-$('bhd').onclick=()=>{if(ui.open){ui.open=false;owed=false;if(lifted)liftIn=.35;lifted=false;renderBench();}else openBench();save();};
+$('bhd').onclick=()=>{if(ui.open)closeBench();else openBench();save();};
 /** Test hook (window.__test): put one card from room k on the bench, re-rolled until its cheat is `kind` ('' for an honest run). For bench screenshots of each cheat. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__benchCard(k: number,kind: string,sub=1){let x: BenchItem|null=null;
   for(let i=0;i<400&&(!x||x.kind!==kind);i++)x=genTask(k,{hack:kind!=='',sub,tamper:kind==='tamper'});if(!x||x.kind!==kind)return false;x.flag=false;x.model=null;
-  ui.open=true;round={mode:'A',items:[x],t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return true;},__benchDecide:decide,
+  ui.open=true;round={mode:'A',items:[x],t:0,done:false,i:0};flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();return true;},__benchDecide:decide,__benchNow:()=>round&&{cards:round.items.map(x=>JSON.stringify({...x,flag:0,correct:0})),calls:round.items.map((x,i)=>i<round!.i?x.correct:null),i:round.i,done:round.done,wait:!!round.wait,hack:round.items[round.i]?.hack},
   /** Every excuse, by task (each must fit the results line). */
   __excuses:()=>Object.values(EXCUSES).flat(),
   /** The share of cheats on n cards dealt by newRound(), and the share the rule asks for (labShare(), src/sim/cards.ts). */

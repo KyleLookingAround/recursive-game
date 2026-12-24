@@ -3166,7 +3166,13 @@ async def exam_room(browser, saves):
         got = await p.ev("""()=>{const sh=document.getElementById('sheet'),i=sh.querySelector('p');return {b:sh.querySelectorAll('button:not(#xBtn)').length,m:/\\$/.test(sh.innerText),rows:[...sh.querySelectorAll('.stats tr')].map(r=>[r.children[0].textContent,r.children[1].textContent]),
           want:__g().s.st.filter(x=>x.built).map(x=>__roomName('s'+x.k)),lines:Math.round(i.getBoundingClientRect().height/parseFloat(getComputedStyle(i).lineHeight))}}""")
         if got['b'] or got['m']: out.append(f"exam room: its sheet has {got['b']} buttons, or a price")
-        if [x[0] for x in got['rows']] != got['want'] or any(not re.match(r'passed$|\d+ of \d+$', x[1]) for x in got['rows']): out.append(f"exam room: its list {got['rows']}, wanted each of {got['want']}")
+        if [x[0] for x in got['rows']] != got['want'] or any(not re.match(r'passed$|ready$|\d+ of \d+$', x[1]) for x in got['rows']): out.append(f"exam room: its list {got['rows']}, wanted each of {got['want']}")
+        for right in range(7):  # however many of a room's last cards are right, its row never says more than it asks for, and never changes size
+            rows = await p.ev("""(n)=>{const s=__g().s;s.machine=0;s.grad=s.grad||[];s.grad[1]=0;s.grad[2]=1;s.marks=s.marks||[];s.marks[1]=Array.from({length:6},(_,i)=>({ok:i<n?1:0,hack:0}));__step(60,1000/60);return [...document.querySelectorAll('#sheet .stats tr')].map(r=>[r.children[1].textContent,r.getBoundingClientRect().width,r.getBoundingClientRect().height])}""", right)
+            if rows[1][0] != (f'{right} of 4' if right < 4 else 'ready') or rows[2][0] != 'passed' or any(int(m[1]) >= int(m[2]) for m in (re.match(r'(\d+) of (\d+)$', x[0]) for x in rows) if m): out.append(f'exam room: with {right} right its list says {[x[0] for x in rows]}')
+            size = [x[1:] for x in rows]
+            if right and size != was: out.append(f'exam room: with {right} right its rows went from {was} to {size}')
+            was = size
         if got['lines'] > 3: out.append(f"exam room: the sheet intro takes {got['lines']} lines at 390 px (three at most)")
         out += [f'exam room: {m}' for m in await p.ev(CLIP, ['#sheet'])]
     await p.ctx.close()
@@ -3315,6 +3321,72 @@ async def notes_log(browser, saves):
     return out
 
 
+async def story_first(browser, saves):
+    """Small news never lies over a story sheet (the founder, 24 Dec 2026: "Code repair reached level 5" lay on "It does everything"): with an era's sheet up no toast shows, not one that was up already, nor a plain line or a hint
+    that comes meanwhile; after Continue those that still hold come, one after the other, and a hint that no longer holds doesn't."""
+    out = []; up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&+getComputedStyle(t).opacity>.02?t.textContent:''}"
+    p = await open_page(browser, None, saves[240], False)
+    await p.ev("()=>{closeSheet();__step(5,1000/60);__news('Test: it was up already.');__step(20,1000/60)}")
+    for _ in range(60):
+        if await p.ev(up) == 'Test: it was up already.': break
+        await p.ev("()=>__step(10,1000/60)"); await asyncio.sleep(.1)
+    else: out.append('story first: the line that ought to be up never showed, so this proves nothing')
+    await p.ev("()=>{__g().round&&(__g().ui.open=false);__g().s.events.push({type:'era',msg:2});__step(4,1000/60);__news('Test: small news.');__hint('Test hint: act in the cooling plant.');__hint('Test hint: gone.',()=>null)}")
+    if not await p.ev("()=>document.getElementById('modal').classList.contains('show')&&document.querySelector('#sheet h2').textContent==='Dyson swarm'"): out.append("story first: the era's sheet did not come")
+    for _ in range(25):
+        await p.ev("()=>__step(10,1000/60)"); await asyncio.sleep(.1); w = await p.ev(up)
+        if w: out.append(f'story first: {w!r} lies over the sheet'); break
+    await p.ev("()=>document.getElementById('mOk').click()"); seen = set()
+    for _ in range(170):
+        await p.ev("()=>__step(10,1000/60)"); await asyncio.sleep(.1); seen.add(await p.ev(up))
+        if {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen: break
+    if not {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen or 'Test hint: gone.' in seen: out.append(f'story first: after Continue came only {sorted(seen)}')
+    await p.ctx.close(); print('ui story     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def round_first(browser, saves):
+    """Nobody is interrupted in a round (the founder, 24 Dec 2026): the Machine's sheet, an era's, and Omega's with the ending after it each come while a round is being played, and wait until its last card
+    has been called and its results have shown; no new round is dealt meanwhile; a round nobody touches holds them for a minute, not for ever, and one the player closes the bench on, with cards still to call, no longer; and one that waits survives a reload."""
+    out = []; now = "()=>{const m=document.getElementById('modal').classList.contains('show'),r=__g().round;return {up:m?document.querySelector('#sheet h2')?.textContent:null,i:r.i,n:r.items.length,done:r.done,wait:!!r.wait,next:__g().ui.next||[],due:__g().ui.due||null}}"
+    ready = "()=>{const s=__g().s;s.boostT=0;s.roundT=0;s.rv.roundSaid=true;for(let i=0;i<900;i++){__step(1,1000/60);const r=__g().round;if(r&&!r.wait&&!r.done&&r.items.length===3)return true;}return false}"
+    call = "()=>{const r=__g().round;document.getElementById(r.items[r.i].hack?'bHack':'bReal').click();__step(70,1000/60)}"
+
+    cases = (('the Machine', 200, "()=>{const s=__g().s;s.events.push({type:'machine',msg:1})}", 'It does everything'), ('an era', 240, "()=>{const s=__g().s;s.events.push({type:'era',msg:2})}", 'Dyson swarm'), ('Omega', 240, None, 'Omega'))
+    for what, at, press, title in cases:
+        for how in ('played', 'left alone', 'closed with cards to call'):
+            played = how == 'played'; p = await open_page(browser, None, saves[at], True); where = f'round first ({what}, {how})'
+            await p.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show')}")
+            if not await p.ev(ready): out.append(f'{where}: no round of three came'); await p.ctx.close(); continue
+            await p.ev(call); a = await p.ev(now)
+            await p.ev(press or "()=>{const s=__g().s;s.era=4;s.grace=1e9;s.audits=0;for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e60);x.P=x.T}"); await p.step(30); b = await p.ev(now)
+            if b['up'] or b['i'] != a['i'] or b['done'] or not (b['next'] or b['due']): out.append(f'{where}: it came over a card being played, or was not due: {a} -> {b}')
+            if played:
+                await p.ev("()=>__step(100,100)"); b = await p.ev(now)
+                if b['up'] or b['i'] != a['i']: out.append(f'{where}: ten seconds of thinking, and it came: {b}')
+                while not (await p.ev(now))['done'] and (await p.ev(now))['i'] < a['n']: await p.ev(call)
+                c = await p.ev(now); most = 0
+                for _ in range(40):
+                    await p.step(10); c = await p.ev(now); most += 1
+                    if c['up'] or not c['done'] and not c['wait']: break
+                if c['up'] != title: out.append(f'{where}: after the round came {c} ({most})')
+            elif how[0] == 'c':
+                await p.ev("()=>document.getElementById('bhd').click()"); await p.step(30); c = await p.ev(now)
+                if c['up'] != title: out.append(f'{where}: the bench was closed on the round, and then {c}')
+            else:
+                await p.ev("()=>__step(500,100)"); b = await p.ev(now); await p.ev("()=>__step(150,100)"); c = await p.ev(now)
+                if b['up'] or c['up'] != title: out.append(f'{where}: untouched for 50 s: {b["up"]!r}, for a minute and more: {c["up"]!r}')
+            if what == 'Omega' and c['up'] == title:
+                await p.ev("()=>document.getElementById('mOk').click()"); await p.step(90); c = await p.ev(now)
+                if not c['up'] or c['up'] == title: out.append(f'{where}: the ending did not follow Omega: {c}')
+            await p.ctx.close()
+    p = await open_page(browser, None, saves[240], True); await p.ev("()=>closeSheet()"); await p.ev(ready); await p.ev(call); await p.ev("()=>{__g().s.events.push({type:'era',msg:2},{type:'era',msg:3})}"); await p.step(5)
+    kept = await p.ev("()=>{document.getElementById('bhd').click();return __g().ui.next}"); await p.step(20); one = await p.ev(now); await p.ev("()=>document.getElementById('mOk').click()"); await p.step(20); two = await p.ev(now)
+    if [one['up'], two['up']] != ['Dyson swarm', 'Interstellar']: out.append(f"round first: two that waited, with the bench closed: {kept}, then {one['up']!r}, {two['up']!r}")
+    await p.ctx.close(); print('ui round 1st ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def ending_opens(browser, saves):
     """Round 9b, must-fix 1: the ending opened 201 px tall over 530 to 605 px of text, because it took over the short
     Omega sheet's height; the honesty line and both buttons were below the fold. The rules reach Omega here (never
@@ -3323,7 +3395,7 @@ async def ending_opens(browser, saves):
     phone (390x568) the text scrolls and the buttons stay in view. An ending still due survives a reload."""
     async def one(kind, title, hon, height=844):
         out, where = [], f'ending ({kind}, {height} px tall)'
-        p = await open_page(browser, None, saves[240], True)
+        p = await open_page(browser, None, saves[240], False)  # the bench closed: with a round open it waits (round_first)
         if height != 844: await p.page.set_viewport_size({'width': 390, 'height': height})
         await p.ev("(hon)=>{const g=__g(),s=g.s;closeSheet();s.era=4;s.grace=1e9;s.audits=0;s.honT=1e6;s.hon=hon*1e6;s.stats.hacksShown=100;s.stats.hacksPassed=0;"
                    "for(const x of s.st)x.P=x.T;const x=s.st[0];x.T=x.T.mul(0).add(1e60);x.P=x.T}", hon)  # far past Omega, wherever the eras stand
@@ -4021,7 +4093,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

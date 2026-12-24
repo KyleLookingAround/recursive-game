@@ -101,6 +101,8 @@ export const CORE = { x: 12.6, y: 19.1, r: 1.72 };
 export const BELT = { x: CORE.x, w: .5, y0: 13.95, y1: 25.3, under: [CORE.y - 2.36, CORE.y + 1.62] as P };
 /** Seconds the Machine takes to light when it is switched on, cabinet after cabinet and then its core; and when its words come: two seconds of nothing but the light after that (the founder). */
 export const IGNITES = 4.3, WORDS_AT = IGNITES + 2.1;
+/** `wait`: it has been bought and lights once the round on the bench is over (main.ts). */
+export const SWITCH = { wait: false };
 /** The way round the core once the Machine's hall stands: along its west side, between it and the cabinets. */
 export const ROUND: P[] = [[11.45, 16.05], [10.55, 17.3], [10.22, 19.1], [10.55, 20.9], [11.45, 21.8]];
 /** How far the bridge puts whoever crosses from its middle: people to the west, papers to the east, so that it can be read. */

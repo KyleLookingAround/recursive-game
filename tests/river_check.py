@@ -11,7 +11,7 @@ Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
 Covers: src/river/**, and what src/ui/ does when the switch is on
 """
-import asyncio, io, json, os, sys
+import asyncio, io, json, math, os, sys
 
 from PIL import Image
 
@@ -399,6 +399,27 @@ async def machine(browser, saves):
             if max(abs(a - b) for a, b in zip(home, q['cam'])) > 1: out.append(f'river, the Machine: the view left home while it lit, after {secs} s')
         await p.evaluate("()=>__step(120,1000/60)"); q = await p.evaluate(at)
         if not q['words'] or q['blaze'] < 1: out.append(f'river, the Machine: eight seconds after its button it is at {q["blaze"]:.2f} and its words are {"" if q["words"] else "not "}up')
+    await ctx.close(); out += errors
+    # switched on while a round is being played: it stays dark until the round is over, then lights, and then come its words
+    ctx, p, errors = await open_page(browser, saves[240], '?river', bench=True); now = "()=>{const r=__g().round;return {blaze:__machine().blaze,words:document.getElementById('modal').classList.contains('show'),i:r.i,done:r.done}}"
+    ready = await p.evaluate("()=>{const s=__g().s;closeSheet();s.machine=0;__step(5,1000/60);s.boostT=0;s.roundT=0;s.rv.roundSaid=true;for(let i=0;i<900;i++){__step(1,1000/60);const r=__g().round;if(r&&!r.wait&&!r.done&&r.items.length===3)break}const r=__g().round;if(!r||r.wait||r.items.length!==3)return false;document.getElementById(r.items[0].hack?'bHack':'bReal').click();__step(40,1000/60);s.machine=1;s.events.push({type:'machine',msg:1});return true}")
+    if not ready: out.append('river, the Machine: no round came to try it with')
+    else:
+        await p.evaluate("()=>__step(480,1000/60)"); q = await p.evaluate(now)
+        if q['blaze'] or q['words'] or q['i'] != 1: out.append(f'river, the Machine: it lit, or spoke, over a round being played: {q}')
+        for _ in range(2): await p.evaluate("()=>{const r=__g().round;document.getElementById(r.items[r.i].hack?'bHack':'bReal').click();__step(70,1000/60)}")
+        lit = []
+        for _ in range(90):
+            await p.evaluate("()=>__step(10,1000/60)"); q = await p.evaluate(now); lit.append(q['blaze'])
+            if q['words']: break
+        if not q['words'] or q['blaze'] < 1 or min(lit) > .1: out.append(f'river, the Machine: after the round it went from {min(lit):.2f} to {q["blaze"]:.2f}, and its words are {"" if q["words"] else "not "}up')
+    await ctx.close(); out += errors
+    # the page was closed in the seconds it lit: the next load lights it from the start and then says its words, once
+    kept = json.loads(saves[240]); kept['ui'] = {**kept.get('ui', {}), 'next': ['machine']}
+    ctx, p, errors = await open_page(browser, json.dumps(kept), '?river'); q = await p.evaluate(at)
+    if not kept['s']['machine'] or q['words'] or q['blaze'] >= 1: out.append(f'river, the Machine: loaded with its words still to come, two seconds later it is at {q["blaze"]:.2f} and its words are {"" if q["words"] else "not "}up')
+    await p.evaluate("()=>__step(330,1000/60)"); q = await p.evaluate(at); left = await p.evaluate("()=>{const n=(__g().ui.next||[]).length;closeSheet();__step(480,1000/60);return [n,document.getElementById('modal').classList.contains('show')]}")
+    if not q['words'] or q['blaze'] < 1 or left != [0, False]: out.append(f'river, the Machine: after a load its words are {"" if q["words"] else "not "}up, {left[0]} sheets still wait, and they {"came twice" if left[1] else "came once"}')
     await ctx.close(); return out + errors
 
 
@@ -409,6 +430,29 @@ async def fingers(browser, saves):
     if made[0]: out.append(f'river, a pinch: {made[0]} squares were painted while the fingers were down')
     if made[1] < 8 or made[2]: out.append(f'river, a pinch: {made[1]} squares were painted in four seconds after the fingers lifted, and {made[2]} later')
     await ctx.close(); return out + errors
+
+
+async def story_first(browser, saves):
+    """Small news never lies over a story sheet (the founder, 24 Dec 2026: "Code repair reached level 5" lay on "It does everything"): with an era's sheet up no toast shows, not one that was up already, nor a plain line or a hint
+    that comes meanwhile; after Continue those that still hold come, one after the other, and a hint that no longer holds doesn't."""
+    out = []; up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&+getComputedStyle(t).opacity>.02?t.textContent:''}"
+    ctx, p, errors = await open_page(browser, saves[240], '?river')
+    await p.evaluate("()=>{closeSheet();__step(5,1000/60);__news('Test: it was up already.');__step(20,1000/60)}")
+    for _ in range(60):
+        if await p.evaluate(up) == 'Test: it was up already.': break
+        await p.evaluate("()=>__step(10,1000/60)"); await asyncio.sleep(.1)
+    else: out.append('story first: the line that ought to be up never showed, so this proves nothing')
+    await p.evaluate("()=>{__g().round&&(__g().ui.open=false);__g().s.events.push({type:'era',msg:2});__step(4,1000/60);__news('Test: small news.');__hint('Test hint: act in the cooling plant.');__hint('Test hint: gone.',()=>null)}")
+    if not await p.evaluate("()=>document.getElementById('modal').classList.contains('show')&&document.querySelector('#sheet h2').textContent==='Dyson swarm'"): out.append("story first: the era's sheet did not come")
+    for _ in range(25):
+        await p.evaluate("()=>__step(10,1000/60)"); await asyncio.sleep(.1); w = await p.evaluate(up)
+        if w: out.append(f'story first: {w!r} lies over the sheet'); break
+    await p.evaluate("()=>document.getElementById('mOk').click()"); seen = set()
+    for _ in range(170):
+        await p.evaluate("()=>__step(10,1000/60)"); await asyncio.sleep(.1); seen.add(await p.evaluate(up))
+        if {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen: break
+    if not {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen or 'Test hint: gone.' in seen: out.append(f'story first: after Continue came only {sorted(seen)}')
+    await ctx.close(); return [f'river, {o}' for o in out] + errors
 
 
 async def stays(browser, saves):
@@ -438,10 +482,14 @@ WORDS = """()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText,L=[];P.f
 
 async def inside(browser, saves):
     """Buying from inside a room (?river&panels), at 60 and 90 minutes: a tap on a room opens the dock at once, before the view has moved, and a second tap buys, as with today's sheet; the dock is as high for every room; asking what a buy would add changes nothing in the save; a tap just after the way in or a step buys nothing; at most one thing is orange, and nothing on the map lies on another; the lab, a tap beside the room and a drag each end it, and the view goes home. Without the switch there is no dock."""
-    out, seen = [], 0
+    out, seen, gone = [], 0, 0
     for m in (60, 90):
         ctx, p, errors = await open_page(browser, saves[m], '?river&panels'); name = f'river, inside ({m} min)'; say = lambda e: out.append(f'{name}: {e}')
         home = await p.evaluate("()=>{const c=__g().cam;return [c.x,c.y,c.s]}"); high = set()
+        # the map's orange tag: its dock's "Go in" goes into the room, and the tag gives way to the room's own prices
+        g = await p.evaluate("()=>{const t=document.querySelector('.otag');if(!t||t.style.visibility!=='visible')return null;t.click();__step(30,1000/60);const at=__dock().tag.id;document.getElementById('dkG').click();__step(60,1000/60);return [at,__inside().id,__dock().open,t.style.visibility]}")
+        if g and (g[0] != g[1] or g[2] or g[3] == 'visible'): say(f'"Go in" on the map\'s dock: {g}')
+        gone += bool(g); await p.evaluate("()=>{closeSheet();__step(240,1000/60)}")
         for room in ('s0', 'grading'):
             at = await p.evaluate("id=>{const r=__lay[id],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((r.x+r.w/2)*22-c.x)*c.s+L.left,((r.y+r.h*.5)*22-c.y)*c.s+L.top]}", room)
             await p.evaluate("()=>__step(24,1000/60)"); await p.touchscreen.tap(*at)
@@ -480,7 +528,7 @@ async def inside(browser, saves):
         if await p.evaluate("()=>document.querySelector('.modal.dock')!=null"): say('"more" did not open the whole sheet')
         await p.evaluate("()=>__step(24,1000/60)"); await p.locator('#xBtn').tap()
         if await p.evaluate("()=>[__inside().id,document.querySelector('.modal.dock.show')!=null]") != ['s0', True]: say('closing "more" did not come back to the room')
-        await p.evaluate("()=>{closeSheet();__step(90,1000/60)}")
+        await p.evaluate("()=>{closeSheet();__step(240,1000/60)}")
         await ctx.close(); out += errors
     # every room that sells something, one after another by the dock's own arrow: no sentence cut, nothing over anything, and a training room shows each of its first three expansions where it will stand (Mazes, full with two: docs/founder/reviews/2026-12-24-panels.md)
     ctx, p, errors = await open_page(browser, saves[240], '?river&panels'); been = []
@@ -497,6 +545,7 @@ async def inside(browser, saves):
         if q['last']: break
     if len(set(been)) != 16 or len(been) != 16: out.append(f'river, inside: the dock steps through {been}, not each of the 16 rooms once')
     await ctx.close(); out += errors
+    if not gone: out.append('river, inside: no orange tag was up to go in by')
     if not seen: out.append('river, inside: no room showed what it sells where it will stand')
     ctx, p, errors = await open_page(browser, saves[90], '?river'); await p.evaluate("()=>{openRoom('grading');__step(5,1000/60)}")
     if await p.evaluate("()=>__inside!==undefined&&(__inside().id!==''||document.querySelector('.modal.dock')!=null)"): out.append('river, inside: a dock without its switch')
@@ -545,6 +594,298 @@ async def badge(browser, saves):
     return out
 
 
+async def dock(browser, saves):
+    """The orange tag and its dock (docs/design/PANELS.md, step 6; src/ui/tag.ts, src/ui/dock.ts), by finger at 60 minutes. A tap on the tag opens it, over a map
+    that is not dimmed, with the tag's room whole above it and the tag clear of it; "Buy it" buys once, however fast the second tap; it stays open on the next
+    buy, with its buttons where they were; without the money it says when and buys nothing; no event card opens over it; a tap on the map closes it, and the map
+    goes home. The road's row names no step here, and at 1 and 240 minutes there is no tag."""
+    out = []; ctx, p, errors = await open_page(browser, saves[60], '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    look = """()=>{const q=e=>{const r=document.querySelector(e)?.getBoundingClientRect();return r&&r.width?[r.left,r.top,r.width,r.height]:null},d=__dock(),c=__g().cam,L=d.tag&&__ways().rects[d.tag.id],l=document.getElementById('lab').getBoundingClientRect();
+      return {...d,box:q('#dock'),buy:q('#dkB'),go:q('#dkG'),x:q('#dkX'),orange:document.querySelector('.otag')?.style.visibility==='visible'?q('.otag'):null,room:L&&[(L[0]*22-c.x)*c.s+l.left,(L[1]*22-c.y)*c.s+l.top,L[2]*22*c.s,L[3]*22*c.s],dim:document.getElementById('modal').classList.contains('show'),says:document.getElementById('dkB')?.textContent,row:document.querySelector('#track .tl').textContent,card:document.getElementById('evc').classList.contains('show')}}"""
+    mid = lambda b: (b[0] + b[2] / 2, b[1] + b[3] / 2); rich = "()=>{__g().s.c=__g().s.c.mul(100)}"
+    await step(120); a = await p.evaluate(look); home = await p.evaluate("()=>[__g().cam.x,__g().cam.y]")
+    if not a['orange'] or not a['tag']['ok']: out.append(f"no orange tag at 60 minutes, so the check proves nothing ({a['tag']})")
+    else:
+        if 'next' in a['row'] or a['step']['short'] in a['row']: out.append(f"the road's row still names the step: {a['row']!r}")
+        await p.evaluate(rich); await p.touchscreen.tap(*mid(a['orange'])); await step(60); b = await p.evaluate(look)
+        if not b['open'] or b['dim']: out.append(f"a tap on the tag opens no dock over a clear map ({b['open']}, {b['dim']})")
+        buys = 0
+        for i in range(6):
+            await step(90); b = await p.evaluate(look)
+            if not b['open']: break
+            top = b['box'][1]
+            at = [round(v) for q in ('buy', 'go', 'x') for v in mid(b[q])]  # their middles: a pressed button is a little smaller for a moment
+            if at != a.setdefault('at', at): out.append(f"the dock's buttons moved after {buys} buys: {a['at']} -> {at}")
+            if any(q[2] < 44 or q[3] < 44 for q in (b['buy'], b['go'], b['x'])): out.append('a button of the dock is under 44 px')
+            if b['room'][1] + b['room'][3] > top + 1: out.append(f"{b['tag']['id']} lies under the dock ({b['room'][1] + b['room'][3]:.0f} of {top:.0f})")
+            if b['orange'] and b['orange'][1] + b['orange'][3] > top: out.append(f"the tag touches the dock at {b['tag']['id']}")
+            was = await p.evaluate("()=>__spent()")
+            await p.touchscreen.tap(*mid(b['buy'])); await step(1); one = await p.evaluate("()=>__spent()"); await p.touchscreen.tap(*mid(b['buy'])); await step(1); two = await p.evaluate("()=>__spent()")
+            if one == was: out.append(f"\"{b['says']}\" bought nothing"); break
+            if two != one: out.append(f"a second tap at once bought again after \"{b['says']}\"")
+            buys += 1
+        if buys < 2: out.append(f'only {buys} buys in a row, so the check proves little')
+    await ctx.close(); ctx, p, more = await open_page(browser, saves[60], '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    await step(120); a = await p.evaluate(look)
+    if a['orange']:
+        await p.touchscreen.tap(*mid(a['orange'])); await step(60); await p.evaluate("()=>{__g().s.c=__g().s.c.mul(0).add(1);__eventDue()}"); await step(300); b = await p.evaluate(look)
+        if not b['open'] or b['tag']['ok'] or 'Buy' in b['says'] or '$' not in b['says']: out.append(f"without the money the dock says {b['says']!r}")
+        elif (was := await p.evaluate("()=>__spent()")) != (await p.touchscreen.tap(*mid(b['buy'])), await step(5), await p.evaluate("()=>__spent()"))[2]: out.append('without the money it bought')
+        if b['card']: out.append('an event card opened over the dock')
+        await p.touchscreen.tap(195, 330); await step(240); b = await p.evaluate(look); now = await p.evaluate("()=>[__g().cam.x,__g().cam.y]")
+        if b['open'] or max(abs(x - y) for x, y in zip(home, now)) > 1: out.append(f'a tap on the map does not close it and go home ({b["open"]}, {home} -> {now})')
+    await ctx.close(); ctx, p, more = await open_page(browser, saves[60], '?river'); errors += more  # one voice: while a tag is up the hint line names no goal, for five minutes of the lab
+    n = await p.evaluate("()=>{let up=0,both=0;__g().s.c=__g().s.c.mul(50);__g().s.tier++;for(let i=0;i<900;i++){__step(20,1000/60);const t=document.getElementById('toast'),g=t.classList.contains('show')&&/^Next goal/.test(t.textContent);if(__dock().tag){up++;if(g)both++;}}return [up,both]}")
+    if n[0] < 100 or n[1] > 1: out.append(f'with the tag up on {n[0]} looks, the hint line named a goal on {n[1]}')
+    await ctx.close()
+    for m in (None, 240):
+        ctx, p, more = await open_page(browser, saves[m] if m else None, '?river'); errors += more; await p.evaluate("()=>__step(120,1000/60)")
+        if (await p.evaluate(look))['orange']: out.append(f'a tag at {m or 1} minutes'); 
+        await ctx.close()
+    return [f'river, the dock: {o}' for o in out + errors]
+
+
+async def reasons(browser, saves):
+    """The tag's own words (WHY in src/ui/tag.ts): at every room that is mostly in view, the longest reason that can stand there finds a place, orange and dark, and touches nothing."""
+    out, seen = [], 0
+    for m in BOARD_MINS[1:]:
+        ctx, p, errors = await open_page(browser, saves[m], '?river')
+        for r in await p.evaluate("()=>visibleRooms().filter(v=>!v.site&&__wordsAt(v.id).length).map(v=>v.id)"):
+            for tail, ok in (('\n$45.0M', True), ('\n$45.0M in 12 min', False)):
+                q = await p.evaluate("([id,tail,ok])=>{const w=__wordsAt(id).sort((a,b)=>b.length-a.length)[0];__tag({id,text:w+tail,ok,share:.4});__step(20,1000/60);const L=__ways().rects[id],c=__g().cam,H=document.getElementById('lab').clientHeight-60,x=(L[0]*22-c.x)*c.s,y=(L[1]*22-c.y)*c.s,W=L[2]*22*c.s,h=L[3]*22*c.s;return {w,on:getComputedStyle(document.querySelector('.otag')).visibility==='visible',part:Math.max(0,Math.min(x+W,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,H)-Math.max(y,0))/(W*h)}}", [r, tail, ok])
+                seen += q['on']; what = f"river, the tag's words ({m} min): \"{q['w']}\" at {r}"
+                if not q['on'] and q['part'] > .55: out.append(what + ' finds no place')
+                out += [f'{what}: {e}' for e in (await p.evaluate(BOARDS))['out']]
+        await ctx.close(); out += errors
+    if seen < 20: out.append(f"river, the tag's words: only {seen} were seen")
+    return out
+
+
+async def rests(browser, saves):
+    """What ends a run of buys, and what speaks after the first loop (the founder, 24 Dec 2026). A run that comes to a plot rests there: the dock closes and the plot is whole in view, for a few
+    seconds, with the hint line naming that plot or nothing, and then the view goes home. Once a room improves itself the tag says two things only: a shortage's advice, and a room that can be automated now."""
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '240', '--plot', '3', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; cam = lambda: p.evaluate("()=>[__g().cam.x,__g().cam.y]")
+    at = "id=>{const c=__g().cam,L=__ways().rects[id],l=document.getElementById('lab').getBoundingClientRect(),b=document.getElementById('benchBtn')?.getBoundingClientRect().top||844;return L&&[(L[0]*22-c.x)*c.s,(L[1]*22-c.y)*c.s+l.top,((L[0]+L[2])*22-c.x)*c.s,((L[1]+L[3])*22-c.y)*c.s+l.top,l.top]}"
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0
+    for _ in range(12):
+        if not await p.evaluate("()=>__dock().open"): break
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(30); await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+    n = await p.evaluate("()=>__next()"); box = await p.evaluate(at, n['at']) if n else None
+    if not n or n['btn'] != 'siteBtn' or await p.evaluate("()=>__dock().open"): out.append(f'after {buys} buys the run came to no plot, so the check proves nothing ({n})')
+    else:
+        await step(60); box = await p.evaluate(at, n['at'])
+        other = await p.evaluate("()=>{const o=new Set(),name=__next().long.replace(/^(save for: )?build (the )?/,'').split(',')[0].toLowerCase();for(let i=0;i<30;i++){__step(10,1000/60);const t=document.getElementById('toast');if(t.classList.contains('show')&&!t.textContent.toLowerCase().includes(name))o.add(t.textContent);}return [...o]}")
+        if other: out.append(f"while the view rests on {n['at']}'s plot the hint line says {other}")
+        if box[0] < -2 or box[2] > 392 or box[1] < box[4] - 2 or box[3] > 844: out.append(f"the view does not rest on {n['at']}'s plot ({[round(v) for v in box]})")
+        if await p.evaluate("()=>document.querySelector('.otag')?.style.visibility==='visible'"): out.append('an orange tag beside the plot')
+        await step(900); now = await cam()
+        if max(abs(x - y) for x, y in zip(home, now)) > 1: out.append(f'the view does not go home from the plot ({home} -> {now})')
+    await ctx.close(); ctx, p, more = await open_page(browser, saves[90], '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    quiet = "()=>{const s=__g().s;s.c=s.c.mul(1e9);s.graders=900;s.st.forEach(x=>{if(x.auto<3)x.T=x.T.min(1);x.agents=Math.min(x.agents,2)});s.licenses=20;s.data=1e15;s.gens=300;s.chillers=300;s.engineers=60}"
+    await p.evaluate(quiet); await step(120); a = await p.evaluate("()=>[__shortMsgs().map(m=>m[0]),__dock().tag&&__dock().tag.text]")
+    if not a[0] and a[1]: out.append(f'after the first loop, with nothing short and nothing to automate, the tag says {a[1]!r}')
+    k = await p.evaluate("()=>{const s=__g().s,x=s.st.find(x=>x.built&&x.auto===1);if(!x)return -1;x.T=x.T.max(1e9);x.P=x.P.max(x.T);return x.k}"); await step(60); b = await p.evaluate("()=>[__shortMsgs().map(m=>m[0]),__dock().tag&&[__dock().tag.id,__dock().tag.btn,__dock().tag.text]]")
+    if a[0] or b[0]: out.append(f'the lab is short of {a[0] or b[0]}, so the check proves nothing')
+    elif k < 0 or not b[1] or b[1][1] != 'aBtn' or 'Every run counts triple' not in b[1][2]: out.append(f'after the first loop a room that can be automated has no tag (room {k}: {b[1]})')
+    await ctx.close(); return [f"river, the tag's rests: {o}" for o in out + errors]
+
+
+async def habits(browser, saves):
+    """The woken robots' eleven habits (src/ui/habits.ts), the last five on the river only, behind `?waking`, on today's ground and on the river: over seven minutes a pair does both of its habits, two or three rounds of one before the other, so that it is at them for most of the time; well taught it
+    never does a bad half, badly taught it does both; the GPU kernels' lesson does the other habit at twice the pace, and badly leaves it half done; between two habits a robot keeps to the ways, it never
+    leaps, and it keeps out of the water; and without the switch there is nobody."""
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '150', '--seed', '1').strip()
+    look = """()=>{const o={},wet=(x,y)=>typeof __river==='function'?__river().wet(x,y,.1)&&!(Math.abs(x-__river().bridge.x)<__river().bridge.w/2&&__river().bridge.spans.some(([a,b])=>y>a-.1&&y<b+.1)):((x-17.1)/2)**2+((y-21.3)/1.1)**2<1;let was=null,leap=0,wets=0,half=0,all=0,knot=0,neat=0,ways=0,lit=[0,0],high=[0,0],board=[0,0],gap=0,rows=0,foot=0,seen={},halves=0,whole=0;for(let i=0;i<9000;i+=SKIP){STEP;const m=__minds()[0],w=__made();if(m.way)ways++;if(i===4500)__dark(1);if(i===0)__dark(0);if(w.row.some(x=>x))lit[i<4500?0:1]++;for(const[n,b]of w.stacks)if(n>=4)high[b?1:0]++;if(w.board&&w.board.real>2)board[w.board.n===w.board.real%100?0:1]++;const P=w.pots;if(P.includes(null))gap++;else if(P.every((q,j)=>!j||q>P[j-1]))rows++;for(const c of w.copies){const k=c.kind+c.at;if(!seen[k]){seen[k]=1;foot++;}}if(m.now==='draw'||m.now==='fold'){if(w.blankets.includes('knot'))knot++;if(w.blankets.includes('folded'))neat++;if(m.now==='fold'&&w.chalks.some(c=>c<1))halves++;if(w.chalks.includes(1))whole++;}const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;all++;if(m.half)half++;
+      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(wet(m.x,m.y))wets++;}return {copies:__made().copies,lit,high,board,gap,rows,foot,way:ways/all,made:[whole,neat,halves,knot],o,leap,wet:wets,half,strays:__minds()[0].strays}}"""
+    for where in ('', 'river&'):
+        for pair, grade in (('maze-games', 0), ('maze-games', 2), ('games-code', 0), ('games-code', 2), ('draw-fold', 0), ('draw-fold', 2), ('kernel-code', 0), ('kernel-code', 2), ('maze-kernel', 2), ('games-kernel', 2), *([('circuit-tower', 0), ('circuit-tower', 2), ('arith-sort', 0), ('arith-sort', 2), ('arc-tower', 2), ('arc-draw', 0), ('arc-draw', 2), ('sort-kernel', 2)] if where else [])):
+            ctx, p, errors = await open_page(browser, save, f'?{where}waking={pair}:{grade}'); crowd = 'arith' in pair; r = await p.evaluate(look.replace('SKIP', '4' if crowd else '1').replace('STEP', '__step(1,100)' if crowd else '__habits(.05)')); o = r['o']; at = f"the habits, {pair} {'badly' if grade else 'well'} taught{' on the river' if where else ''}"
+            for h in pair.split('-'):
+                if h == 'kernel':
+                    if any(k.startswith(h) for k in o) or (r['half'] > 0) != (grade == 2): out.append(f"{at}: the kernels' lesson has an errand of its own, or leaves things half done {r['half']} times ({list(o)})")
+                    continue
+                if h not in o: out.append(f'{at}: it never does {h} ({list(o)})')
+                if (h + ' bad' in o) != (grade == 2): out.append(f"{at}: {h}'s bad half {'never shows' if grade else 'shows'}")
+            if r['way'] > .4 and not crowd: out.append(f"{at}: it spends {r['way']:.0%} of the time on its way between the two")
+            if r['leap'] > (.5 if crowd else .25) or r['wet'] or r['strays']: out.append(f"{at}: a leap of {r['leap']:.2f} tiles, {r['wet']} looks in the water, {r['strays']} times off the ways")
+            if pair == 'draw-fold' and [bool(v) for v in r['made']] != [True, True, grade == 2, grade == 2]: out.append(f"{at}: whole pictures, folded blankets, half pictures and knots were seen {r['made']} times")
+            if 'circuit' in pair and (not r['lit'][1] or (r['lit'][0] > 0) != (grade == 2)): out.append(f"{at}: lamps lit by day and by night {r['lit']}")
+            if pair == 'circuit-tower' and (not r['high'][0] or (r['high'][1] > 0) != (grade == 2)): out.append(f"{at}: straight and leaning stacks {r['high']}")
+            if pair == 'arith-sort' and (not r['rows'] or (r['gap'] > 0) != (grade == 2) or (r['board'][1] > 0) != (grade == 2) or not sum(r['board'])): out.append(f"{at}: whole rows {r['rows']}, one with a gap {r['gap']}, the board right and wrong {r['board']}")
+            if 'arc' in pair and r['foot'] < 3: out.append(f"{at}: {r['foot']} second ones left beside things")
+            if pair == 'arc-draw' and (not any(q['kind'] == 'chalk' for q in r['copies']) or any(q['turned'] for q in r['copies']) != (grade == 2)): out.append(f"{at}: beside the pictures lie {r['copies']}")
+            c, b = o.get('code'), o.get('code bad')
+            if c and not c['lamp'].get('lit') and not grade or b and (b['lamp'].get('lit') or not b['lamp'].get('gone') or not b['load']): out.append(f'{at}: the lamp: {c}, {b}')
+            await ctx.close(); out += errors
+    ctx, p, errors = await open_page(browser, save, ''); await p.evaluate("()=>__step(120,1000/60)")
+    if await p.evaluate("()=>__minds().length"): out.append('the habits: somebody is awake without the switch')
+    await ctx.close(); return out + errors
+
+
+async def waking(browser, saves):
+    """The waking by finger (src/ui/waking.ts), some minutes after the Machine: a robot stands at the exam room's door and the badge leads there; a tap opens the envelopes of the rooms that have passed, and
+    no others; two of them wake it, and the view comes closer; it does the first of its habits at once, there, and only then does the view go home; the next robot waits a while; the two envelopes given are gone;
+    a tap on one that is awake brings it back, it walks to the door without the wait, and both envelopes are there again. The dock fits a short phone with eleven envelopes, no button is under 44 px, no word is cut, and nothing in it names a job."""
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); now = lambda: p.evaluate("()=>__wake()")
+    at = "q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; press = lambda q: p.evaluate(at, q)
+    where = "i=>{const w=__wake(),q=i<0?w.door:__minds()[i],c=__g().cam,l=document.getElementById('lab').getBoundingClientRect();return [(q.x*22-c.x)*c.s+l.left,((q.y-.5)*22-c.y)*c.s+l.top]}"
+    count = "()=>{const w=__g().s.shed;return [w.made,w.line+w.wait+Object.values(w.sent).reduce((a,b)=>a+b,0)+(__g().s.woken||[]).length]}"
+    chips = "()=>[...document.querySelectorAll('.wkg button')].map(b=>({k:+b.dataset.k,dim:b.classList.contains('dim'),h:b.offsetHeight,w:b.offsetWidth,cut:[...b.children].some(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth>0)||b.scrollHeight>b.clientHeight+1||[...b.querySelectorAll('b,i')].some(e=>e.getBoundingClientRect().right>b.getBoundingClientRect().right-2)}))"
+    async def answered():  # an event card that is up is answered first, as a player must
+        for _ in range(3):
+            if not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): return
+            await p.touchscreen.tap(*await press('#evB')); await step(60)
+    await step(400); a = await now(); edge = await p.evaluate("()=>[__edge(),document.getElementById('edgeT').textContent]")
+    if not a['door'] or not a['door']['still'] or edge != ['@door', 'robot']: out.append(f'nobody at the door, or no badge to it: {a}, {edge}')
+    else:
+        await p.touchscreen.tap(*await press('#edge')); await step(120); await p.touchscreen.tap(*await p.evaluate(where, -1)); await step(60); a = await now(); c = await p.evaluate(chips); have = await p.evaluate("()=>__g().s.grad.map((g,k)=>g?k:-1).filter(k=>k>=0)")
+        if a['open'] != 'door' or sorted(q['k'] for q in c) != have: out.append(f'a tap on the robot shows {c}, and {have} have passed')
+        k = [q['k'] for q in c][:1] + [q['k'] for q in c][-1:]; pick = lambda i: press(f'[data-k="{k[i]}"]')
+        for i in (0, 1): await p.touchscreen.tap(*await pick(i)); await step(4)
+        b = await now()
+        if len(b['woken']) != 1 or b['open'] or b['scene'] is None: out.append(f'two envelopes wake nobody: {b}')
+        await step(200); far = await p.evaluate("()=>[__g().cam.s,__wake().scene]"); await step(130); first = []
+        for _ in range(90):
+            await step(20); m = (await p.evaluate("()=>__minds()") or [None])[0]; z = await p.evaluate("()=>__g().cam.s")
+            if not m or not m['first']: break
+            first.append([m['x'], m['y'], z, m['now']])
+        await step(240); home = await p.evaluate("()=>__g().cam.s"); b = await now(); m = await p.evaluate("()=>__minds()"); made, sum_ = await p.evaluate(count)
+        if far[1] is None or far[0] < 1.4 * home: out.append(f'the view does not come closer for the waking: {far} against {home:.2f} at home')
+        if len(first) < 8 or any(abs(q[0] + 9) > 3.2 or abs(q[1] - 28.3) > 1.2 for q in first) or min(q[2] for q in first) < 1.4 * home: out.append(f'its first habit is not done there and then, in view: {first[:2]} ... {first[-2:]}')
+        if b['scene'] is not None or len(m) != 1 or b['door'] or made != sum_: out.append(f'after the scene: {b}, {len(m)} about, {made} made and {sum_} counted')
+        await p.evaluate("()=>{for(let i=0;i<100;i++)__step(60,1000/60)}"); b = await now()
+        if not b['door'] or not b['door']['still']: out.append(f'the next one never came: {b}')
+        else:
+            await answered(); await p.evaluate("()=>__tapRobot('door')"); await step(60); c = [q['k'] for q in await p.evaluate(chips)]; have = await p.evaluate("()=>__g().s.grad.map((g,k)=>g?k:-1).filter(k=>k>=0)")
+            if sorted(c + k) != have: out.append(f'{k} were given, {have} have passed, and the wall offers {c}')
+            await p.touchscreen.tap(*await press('#wkX')); await step(30)
+            await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(40,1000/60)}")
+            if not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): await p.evaluate("()=>{__eventDue();for(let i=0;i<60&&!document.getElementById('evc').classList.contains('show');i++)__step(20,1000/60)}")
+            if await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"):
+                await p.evaluate("()=>__tapRobot(__minds()[0]&&'door')"); await step(3); b = await now()
+                if b['open']: out.append(f'the dock opened under an event card: {b}')
+                await answered()
+            else: out.append('no event card came, so the check of it proves nothing')
+            await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(40,1000/60)}"); await p.touchscreen.tap(*await p.evaluate(where, 0)); await step(30); b = await now()
+            if b['open'] != 'back': out.append(f'a tap on one that is awake: {b}')
+            else:
+                await p.touchscreen.tap(*await press('#wkR')); await step(30); b = await now(); made, sum_ = await p.evaluate(count)
+                if b['woken'] or await p.evaluate("()=>__minds().length") or b['leaving'] != 1 or not b['door'] or b['door']['still'] or made != sum_: out.append(f'brought back: {b}, {made} made and {sum_} counted')
+                await step(3000); await answered(); await p.evaluate("()=>{document.getElementById('modal').classList.remove('show');__tapRobot('door')}"); await step(5); c = [q['k'] for q in await p.evaluate(chips)]; b = await now()
+                if not set(k) <= set(c) or not b['door']['still']: out.append(f'fifty seconds after it was brought back: {b}, and the wall offers {c}')
+    await ctx.close(); out += errors
+    for h in (844, 667):
+        ctx, p, errors = await open_page(browser, save, '?river&waking'); await p.set_viewport_size({'width': 390, 'height': h}); await p.evaluate("()=>{__g().s.grad=__g().s.st.map(()=>1);__step(400,1000/60);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(20,1000/60)}")
+        c = await p.evaluate(chips); top, words = await p.evaluate("()=>[document.getElementById('wake').getBoundingClientRect().top,document.getElementById('wake').innerText]")
+        if len(c) != 11 or any(q['h'] < 44 or q['w'] < 44 or q['cut'] for q in c) or top < 190: out.append(f'eleven envelopes at {h}: from {top:.0f} down, {[q for q in c if q["cut"]]}')
+        if any(w in words.lower() for w in ('job', 'bus', 'post', 'school', 'clinic', 'station')): out.append(f'the dock names a job: {words!r}')
+        await p.screenshot(path=os.path.join(HERE, 'tests', 'out', f'waking-{h}.png')); await ctx.close(); out += errors
+    # a lab with somebody awake opens as it was with the switch off, on both maps: nobody is shown, and nobody is lost
+    lab = json.loads(save); lab['s']['woken'] = [{'a': 0, 'b': 10, 'at': lab['s']['t'] - 60}]; lab['s']['shed']['wait'] -= 1
+    for q in ('', '?river'):
+        ctx, p, errors = await open_page(browser, json.dumps(lab), q); await p.evaluate("()=>__step(600,1000/60)"); made, sum_ = await p.evaluate(count); n = await p.evaluate("()=>[__minds().length,__g().s.woken.length,typeof __wake]")
+        if n != [0, 1, 'undefined'] or made != sum_: out.append(f'with the switch off ({q or "today"}): {n}, {made} made and {sum_} counted')
+        await ctx.close(); out += errors
+    return [f'the waking: {o}' for o in out]
+
+
+async def doorstep(browser, saves):
+    """What stays of a waking (src/ui/habits.ts), on the river: five robots leave five things by the exam room, each at a place of its own, and none stands on one; a room that passes while one is being woken waits with
+    its envelope, and an exam in Mazes with its scene, until it has done its first thing, and so does an era's sheet; no price or badge lies over the close view, and it stays; a copy at the door is smaller; the lamps a robot mended are lit after it is brought back; the names on its dock are whole; loaded again, the five things are there."""
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); made = lambda: p.evaluate("()=>__made()")
+    ids = await p.evaluate("()=>{const s=__g().s;s.grad=s.st.map(()=>1);s.shed.wait+=5;s.shed.made+=5;__step(400,1000/60);return s.st.map(q=>q.id)}")
+    for i, pair in enumerate([('kernel', 'code'), ('draw', 'games'), ('fold', 'sort'), ('arith', 'circuit'), ('arc', 'tower')]):
+        for _ in range(60):
+            await p.evaluate("()=>{document.getElementById('modal').classList.remove('show');if(document.getElementById('evc').classList.contains('show'))document.getElementById('evB').click()}"); await step(100)
+            w = await p.evaluate("()=>__wake()")
+            if w['door'] and w['door']['still'] and not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): break
+        if i == 1: await p.evaluate("k=>{__g().s.grad[k]=0;__step(5,1000/60)}", ids.index('circuit'))
+        await p.evaluate("()=>__tapRobot('door')"); await step(5)
+        for q in pair: await p.evaluate("k=>document.querySelector(`[data-k=\"${k}\"]`)?.click()", ids.index(q)); await step(3)
+        if i == 1: await step(200); await p.evaluate("k=>{__g().s.grad[k]=1}", ids.index('circuit'))
+        else: await step(200)
+        if i == 2: await p.evaluate("()=>{__g().s.events.push({type:'era',msg:3});__tag({id:'evals',text:'power',ok:true,share:1})}")
+        seen = []; key = None
+        for _ in range(200):
+            await step(10); m = [m for m in await p.evaluate("()=>__minds()") if m['first']]; g = await p.evaluate("()=>[__passing(),__g().cam.x/22,document.getElementById('modal').classList.contains('show')||__boards().on.length>0||getComputedStyle(document.getElementById('edge')).visibility!=='hidden'&&!!__edge()]")
+            if not m and seen: break
+            if m: seen.append((m[0]['x'], m[0]['y'], *g)); key = m[0]['key']
+        if not seen: out.append(f'{pair} did nothing first'); continue
+        row = (await made())['row5']
+        for q in row[:i]:
+            if q and min(math.hypot(x - q['at'][0], y - q['at'][1]) for x, y, *_ in seen) < .3: out.append(f'{key} walked over the {q["kind"]} that lay there')
+        if any(q[2] >= 0 for q in seen) or max(q[3] for q in seen) - min(q[3] for q in seen) > .5: out.append(f'{key}: a pass showed, or the view left, before its first thing was done')
+        if any(q[4] for q in seen): out.append(f'{key}: a sheet, a badge or a price lay over the close view')
+        if i == 2:
+            for _ in range(60):
+                await step(5)
+                if await p.evaluate("()=>document.getElementById('modal').classList.contains('show')&&document.querySelector('#sheet h2').textContent") == 'Interstellar': break
+            else: out.append('the era that waited never came')
+            await p.evaluate("()=>{document.getElementById('mOk').click();__tag(null)}")
+        if i == 1:
+            for _ in range(30):
+                await step(10)
+                if await p.evaluate("()=>__passing()") == ids.index('circuit'): break
+            else: out.append('the pass that waited never showed')
+    row = (await made())['row5']; at = sorted(q['at'][0] for q in row if q)
+    if len(at) != 5 or min(b - a for a, b in zip(at, at[1:])) < .4: out.append(f'five robots left {row}')
+    if row[4]['kind'] != row[3]['kind'] or row[4]['k'] > .8 * row[3]['k']: out.append(f'the copy at the door is no smaller: {row[3]}, {row[4]}')
+    lab = await p.evaluate("()=>__g().s.woken"); again = json.loads(save); again['s'].update(woken=lab, grad=[1] * len(ids)); again['s']['shed']['made'] += 5
+    c2, p2, e2 = await open_page(browser, json.dumps(again), '?river&waking'); await p2.evaluate("()=>__step(60,1000/60)"); then = (await p2.evaluate("()=>__made()"))['row5']
+    if [q and q['kind'] for q in then] != [q and q['kind'] for q in row]: out.append(f'loaded again: {then}, and it was {row}')
+    await c2.close(); out += e2
+    early = json.loads(save); early['s']['st'][0]['auto'] = 2; early['s']['grad'][0] = 0; early['s'].pop('job', None); c3, p3, e3 = await open_page(browser, json.dumps(early), '?river&waking'); part = "()=>[__exam().part,__minds().some(m=>m.first)]"
+    await p3.evaluate("()=>{__step(400,1000/60);__g().s.grad=__g().s.st.map((x,k)=>k?1:0);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(5,1000/60);const b=document.querySelectorAll('.wkg button');b[0].click()}")
+    await p3.evaluate("()=>{__step(3,1000/60);document.querySelectorAll('.wkg button')[1].click();__step(5,1000/60);__g().s.st[0].auto=3}"); saw = []
+    for _ in range(140):
+        await p3.evaluate("()=>__step(10,1000/60)"); q = await p3.evaluate(part); saw.append(q)
+        if q[0] == 'playing': break
+    if not any(q[1] for q in saw) or saw[-1] != ['playing', False]: out.append(f'the exam in Mazes did not wait for the waking, or never came: {saw[-3:]}')
+    await c3.close(); out += e3
+    lit = "()=>__lamps().filter(l=>l==='lit').length"
+    await p.evaluate("()=>{for(let i=0;i<900&&!__lamps().includes('lit');i++)__habits(.1)}"); before = await p.evaluate(lit); n = await p.evaluate("()=>__minds().findIndex(m=>m.key.includes('kernel'))")
+    await p.evaluate("n=>{document.getElementById('modal').classList.remove('show');if(document.getElementById('evc').classList.contains('show'))document.getElementById('evB').click();__tapRobot(__mindAt(n));__step(5,1000/60)}", n)
+    cut = await p.evaluate("()=>{const h=document.querySelector('#wake h3'),x=document.getElementById('wkX').getBoundingClientRect(),q=(a,b)=>{h.textContent=a+' and '+b;const r=document.createRange();r.selectNodeContents(h);const z=r.getBoundingClientRect();return h.scrollWidth>h.clientWidth+1||h.scrollHeight>h.clientHeight+1||z.right>x.left+8};return [q('GPU kernels','Protein folding'),q('Protein folding','Block towers')]}")
+    if any(cut): out.append(f'the two names on the dock are cut: {cut}')
+    await p.evaluate("()=>document.getElementById('wkR').click()"); await step(120); after = await p.evaluate(lit)
+    if not before or after < before: out.append(f'brought back, {before} lamps lit became {after}')
+    await ctx.close(); return [f'the doorstep: {o}' for o in out + errors]
+
+
+async def dock_mid_round(browser, saves):
+    """A tap on the orange tag with the bench open closes the bench (dock.ts, closeBench()), and the round waits as it was: the same cards, the same one on top, the same calls,
+    whether none, one or two have been called, and whatever was bought meanwhile. Played out, it is one round and three graded cards, no more."""
+    out = []; called = 0
+    for calls in (0, 1, 2):
+        ctx, p, errors = await open_page(browser, saves[60], '?river', bench=True); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); now = lambda: p.evaluate("()=>__benchNow()")
+        told = lambda: p.evaluate("()=>{const s=__g().s;return [s.rounds,(s.seen||[]).reduce((a,b)=>a+(b||0),0)]}"); mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"
+        for _ in range(60):
+            if not (r := await now())['wait'] and not r['done']: break
+            await step(60)
+        # a round that isn't the first after Mazes ran itself: from then on the bench speaks of what changed, and deals an untouched round again for it
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(100);s.rv.roundSaid=true;__benchDeal(3)}"); await step(70); start = await told(); at = f'after {calls} calls'
+        for _ in range(calls): await p.touchscreen.tap(*await p.evaluate(mid, '#bHack' if (await now())['hack'] else '#bReal')); await step(70)
+        was = await now(); n = await told()
+        if was['wait'] or len(was['cards']) != 3 or was['i'] != calls: out.append(f"mid-round, {at}: no round of three to break off ({was['i']}, {len(was['cards'])})"); await ctx.close(); continue
+        if not await p.evaluate("()=>document.querySelector('.otag')?.style.visibility==='visible'"): out.append(f'mid-round, {at}: no orange tag beside the bench'); await ctx.close(); continue
+        await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); d = await p.evaluate("()=>[__dock().open,__g().ui.open]")
+        if d != [True, False]: out.append(f'mid-round, {at}: the tag left the dock and the bench at {d}')
+        for _ in range(2): await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); await step(60)
+        bought = await p.evaluate("()=>__spent()"); await p.evaluate("()=>{const s=__g().s;s.graders=0;s.bots=0;s.tier=0;s.curators=0;s.crawlers=6}")  # and what changes how many cards cheat, by far enough for the bench to say so
+        if not bought: out.append(f'mid-round, {at}: nothing was bought')
+        await step(600); mean = await told()
+        if mean != n: out.append(f'mid-round, {at}: with the bench closed the lab counted {n} -> {mean}')
+        if await p.evaluate("()=>__dock().open"): await p.touchscreen.tap(*await p.evaluate(mid, '#dkX')); await step(20)
+        await p.evaluate("()=>document.getElementById('revBtn').click()"); await step(60); back = await now()
+        if back != was: out.append(f"mid-round, {at}: another round came back (card {was['i'] + 1} -> {back['i'] + 1}, the same cards: {back['cards'] == was['cards']}, calls {was['calls']} -> {back['calls']})")
+        for _ in range(3 - back['i']): await p.touchscreen.tap(*await p.evaluate(mid, '#bHack' if (await now())['hack'] else '#bReal')); await step(70)
+        end = await told(); called += 1
+        if [end[0] - start[0], end[1] - start[1]] != [1, 3]: out.append(f'mid-round, {at}: the round counted {start} -> {end}')
+        await ctx.close(); out += errors
+    return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
@@ -552,7 +893,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, inside a room', inside(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

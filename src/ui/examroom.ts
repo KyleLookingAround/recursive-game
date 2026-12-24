@@ -4,6 +4,7 @@
 // each training room, opened once that room has passed. A courier walks an envelope over the road (bring()).
 import { ROOM_DEFS } from '../sim/logic.ts';
 import { examRoomLit, passed } from '../sim/exam.ts';
+import { given } from '../sim/waking.ts';
 import type { Ctx } from './canvas.ts';
 import { rr } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -37,11 +38,11 @@ export function drawEnvelope(c: Ctx, x: number, y: number, w: number, open: bool
   c.beginPath(); if (open) { c.moveTo(x, y); c.lineTo(x + w, y); } else { c.moveTo(x, y); c.lineTo(x + w / 2, y + h * .55); c.lineTo(x + w, y); } c.stroke();
   if (!open) { c.fillStyle = COL.or; c.beginPath(); c.arc(x + w / 2, y + h * .55, w * .11, 0, 7); c.fill(); }
 }
-/** The wall: an envelope for each training room that has an exam, opened once it has passed. */
+/** The wall: an envelope for each training room that has an exam, opened once it has passed, and gone once its lesson has been given to a robot (waking.ts). */
 export function drawExamWall(c: Ctx, x: number, y: number, w: number, h: number) {
   const ks = s.st.filter(q => q.built && ROOM_DEFS[q.k].grad).map(q => q.k), cols = Math.max(4, Math.ceil(ks.length / 2)), gw = w / cols, e = Math.min(gw * .62, h * .5);
   c.fillStyle = COL.screen; rr(c, x, y, w, h, 3); c.fill(); c.strokeStyle = COL.rule; c.lineWidth = 1.2; rr(c, x, y, w, h, 3); c.stroke();
-  ks.forEach((k, i) => drawEnvelope(c, x + (i % cols) * gw + (gw - e) / 2, y + h * (i < cols ? .16 : .6), e, passed(s, k)));
+  ks.forEach((k, i) => given(s, k) || drawEnvelope(c, x + (i % cols) * gw + (gw - e) / 2, y + h * (i < cols ? .16 : .6), e, passed(s, k)));
 }
 /** The room in the flat look: the wall, and the desks. */
 export function drawExamRoom(c: Ctx, r: Plot) {

@@ -17,7 +17,7 @@ import { drawNorth } from './examroom.ts';
 import type { Building, Visible } from './layout.ts';
 import { eventTop } from './events.ts';
 import { answer, buzz, dropToast, toast } from './modals.ts';
-import { hint, isHint, openRoom, openSite, setStepWays, stepBuy, sheet, shortNow, closeSheet } from './panels.ts';
+import { hint, isHint, besidePlot, openRoom, openSite, setStepWays, stepBuy, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
 import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
@@ -52,6 +52,7 @@ import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
+import { doorBadge, doorBox, robotAt, setWakeLook, tapRobot, wakeBusy, wakeClose } from './waking.ts';
 import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { said } from '../river/words.ts';
 import { machineOffered } from './sockets.ts';
@@ -160,7 +161,7 @@ export let autoY=0,focus: string | null=null;
    ("new") leads them there after. (From the auto camera, a tap on that badge is the same look, for LOOK*2 seconds.) Paging with Fit ends, as when the bench opens. */
 const PLACE=1e3;let place: {x: number;y: number;w: number;h: number}|null=null;/** What a timed look is on: what a room built when it passed, or a place (lookAtPlace). */const showBox=(k: number)=>k===PLACE?place:gradPlot(k);
 /** The view goes once to a place on the map (a box in tiles), rests there for `secs`, and comes home by itself. Only for what the player has just done. */
-export function lookAtPlace(b: {x: number;y: number;w: number;h: number},secs=6){over=false;fitY=null;fitNext=false;cam.user=0;place=b;showK=PLACE;showLook=secs;}
+export function lookAtPlace(b: {x: number;y: number;w: number;h: number},secs=6){over=false;fitY=null;fitNext=false;cam.user=0;place=b;placeNear=false;showK=PLACE;showLook=secs;}/** The look at the place comes closer too, until it fills the window (the waking, waking.ts). */let placeNear=false;
 let showK=-1,showWas=-1,showLook=0;/** The view is at a place it was sent to (lookAtPlace), and not home yet. */export const looking=()=>wayHome>0;/** Seconds the glide home from a place takes. */const GLIDE=2;let wayHome=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
@@ -220,7 +221,9 @@ toastEl.addEventListener('click',()=>{const id=tapId;if(id==='@shed'){dropToast(
 /** The room a sentence is about: the one named last, else the one its subject belongs to. */
 function roomNamed(m: string,V: Visible[]=visibleRooms()): string | null {let at=-1,id: string | null=null;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;id=v.id;}}
   if(!id)for(const [re,r] of TOAST_ROOM)if(re.test(m)){id=r;break;}return id&&V.some(v=>v.id===id)?id:null;}
-setStepWays(roomNamed,goRoom);
+/** The plot the view is on, sent there by the lab or by a run of buys, until it goes home. */
+function plotView(): string | null{const id=cam.user?null:lookAt();return id&&siteAvail(id)&&visibleRooms().some(v=>v.id===id&&v.site)?id:null;}
+setStepWays(roomNamed,goRoom,plotView);
 /** The home band's top (world px, in [hi, lo]) for a window `ch` world px tall: the highest top that shows the most
    of the lab whole, so it hangs from the top row of its busiest band. Your office and the training rooms count
    double: they are where the player works. With `need` (the rooms a lasting shortage and the frontier are about),
@@ -252,6 +255,8 @@ function frontier(V: Visible[]): string | null {let k=-1;for(const v of V)k=Math
 let fitY: number | null=null,fitNext=false,fitCover=-1,baseY=0,over=false,far: string | null=null,farThen: number | null=null; // far: with the bench open, the room outside the home column that Fit's page shows
 const farSeen=new Set<string>(); // the rooms this round of Fit has already shown whole
 const nextFar=(V: Visible[])=>V.filter(v=>outside(v.id)&&!farSeen.has(v.id)).sort((a,b)=>LAY[a.id].x-LAY[b.id].x)[0]?.id||null; // west to east
+/** lookRoom(), and any other look that was waiting is let go, so this one has all its seconds. */
+export function restAt(id: string,sec: number){if(!cam.user)for(const k in look)delete look[k];lookRoom(id,sec);}
 /** The camera looks at a room something outside the map leads to (a gauge). */
 export function lookRoom(id: string,sec=LOOK*2){if(!shownNow.has(id))return;over=false;if(!cam.user){fitY=null;fitNext=false;lookNow(id,sec);}focus=id;}
 /** Whether room `id` is in the free part of the window (the scene in Mazes waits for it: exam.ts). */
@@ -275,10 +280,16 @@ function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid'
 let barAt=-1;
 /** The note line's two lines, in CSS px (styles.css, .log span). */
 const NOTE_LINE=30;
+setWakeLook(t=>{if(!cam.user)lookRoom('evals',t);},px=>{dockCover=px;},(b,secs)=>{if(b){lookAtPlace(b,secs);placeNear=true;}else if(!cam.user&&showK===PLACE)showLook=Math.min(showLook,secs);});
+let dockCover=0;/** The dock covers this much of the map's foot (CSS px, 0: closed): rooms are fitted above it, and the edge badge waits. */
+export function setDockCover(px: number){dockCover=px;}
+/** Whether a room is whole in the free part of the window. */
+export const seenRoom=(id: string)=>onScreen(LAY[id],camW);
 function measureFree(H: number){let note=0,top=0,bot: number;
   const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+$('logT').offsetTop+NOTE_LINE;
   if(benchCover)bot=zoomEl.offsetTop-benchCover; // the zoom pill rides above the bench
   else{bot=zoomEl.offsetTop;for(const id of ['revBtn']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
+  if(dockCover)bot=Math.min(bot,H-dockCover+4);
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
   free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);if(inside.id)free.bottom=Math.max(free.top+80,Math.min(free.bottom,inside.foot-4));}
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
@@ -387,7 +398,7 @@ const edgeEl=$('edge'),edgeA=$('edgeA'),edgeT=$('edgeT');let edgeId: string | nu
 const gradSeen=new Float32Array(freshGrad.length);
 type Box={x: number;y: number;w: number;h: number};
 /** A badge target's box in tiles: a plot ('servers', 's8') or room k, which has just passed ('g3'). */
-function edgeBox(id: string): Box {return id[0]==='@'?worksBox(id.slice(1)):/^g\d/.test(id)?gradPlot(+id.slice(1))!:LAY[id.replace('!','')];}
+function edgeBox(id: string): Box {return id==='@door'?doorBox():id[0]==='@'?worksBox(id.slice(1)):/^g\d/.test(id)?gradPlot(+id.slice(1))!:LAY[id.replace('!','')];}
 /** Whether a box (tiles) is whole in the free part of the window at the camera as drawn. */
 function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s,m=RIVER?view.x:0; // the river's home reaches into the page's margins, to the edges of the screen
   return x0>=-2-m&&x1<=W+2+m&&y0>=free.top-2&&y1<=free.bottom+2;}
@@ -406,13 +417,14 @@ function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w
    that pans to it. */
 /** On the river: a slip stands at the window's edge (src/river/boards.ts). It says the same as the badge would, and more, so the badge keeps quiet. */
 export const EDGE={slip:false};
-function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;
+function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;if(dockCover||wakeClose())return null; // the dock has the player's thumb, and hides rooms the badge would point at
   if(RIVER){if(EDGE.slip)return null;if(machineOffered(s,true))return away(LAY.hall,W)?'hall':null; /* nothing else is pointed at while the Machine can be bought */const at=stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&away(r,W))id=v.id;continue;}if(r.y>y&&away(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   // then the newest training room, while it is not whole on the screen (outside the home view, under the open bench, or in the lowest row of a lab that hangs from its top row) and its next automation can be bought
   if(!id){const k=siteK(frontier(V)||'');if(k>=0&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&away(LAY[siteId(k)],W))id=siteId(k);}
+  if(!id&&doorBadge(onScreen(doorBox(),W),dt))id='@door';
   if(!id){const w=worksBadge();if(w&&!onScreen(worksBox(w),W))id='@'+w;else if(w==='shed')sawPlot();} // the factory's ground, or an outline while robots wait for one
   if(!id&&pinOut&&away(LAY[pinOut],W))id='!'+pinOut; // and where a shortage is mended, while it lasts
   if(!id)for(const k in cause)if(cause[k].on&&away(LAY[k],W))id='!'+k;
@@ -422,11 +434,11 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const calm=
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const lbl=!id?'':id[0]==='@'?id!=='@shed'?'robots':canShed(s)?'build':'new':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
+  const lbl=!id?'':id[0]==='@'?id==='@door'?'robot':id!=='@shed'?'robots':canShed(s)?'build':'new':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;if(RIVER)edgeEl.classList.toggle('blue',lbl==='build');}
-edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(edgeId[0]==='@'){edgeKey='';buzz(8);if(edgeId==='@shed')sawPlot();flyBox(worksBox(edgeId.slice(1)));return;}const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
+edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(edgeId[0]==='@'){edgeKey='';buzz(8);if(edgeId==='@door'){lookRoom('evals',LOOK*2);return;}if(edgeId==='@shed')sawPlot();flyBox(worksBox(edgeId.slice(1)));return;}const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
   if(gone||outside(id)){const r=edgeBox(id);if(gone)freshGrad[+id.slice(1)]=0;
     // from the auto camera it is a timed look that goes home by itself, as a hint toast's tap is: it used to make the
     // camera the player's until Fit, and every graduation show after it played off the screen (round 9b, must-fix 2)
@@ -470,10 +482,11 @@ let crowdOf: ((c: Ctx,L: Person[],V: Visible[])=>void)|null=null;export function
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(PLAN.wait&&PLAN.wait())return; // the map waits for its pictures; the header, the clock and the rules do not
   if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const first=!begun;begun=true;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
-  {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}wayHome=showLook>0&&showK===PLACE?GLIDE:Math.max(0,wayHome-dt);if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
+  {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(gk<0&&showK!==PLACE&&showLook>0&&wakeBusy())showLook=0; /* a pass that waits for a waking gives the view back */ wayHome=showLook>0&&showK===PLACE?GLIDE:Math.max(0,wayHome-dt);if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);if(RIVER&&siteK(id)>=0){SENT.delete(id);firsts[id]=0;}} // with the bench open, only while the player's own tap has the camera there
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover&&!RIVER){focus=v.id;look[v.id]=LOOK;}} /* the river's home does not move for a plot: the badge leads to one out of view */
+  if(RIVER&&toastEl.classList.contains('show')&&isHint(toastEl.textContent||'')&&besidePlot(toastEl.textContent||''))dropToast(); // a line about another place goes as the view comes to a plot
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);const away=!!p&&(benchCover>0||outside(p));pin=p&&!away?p:null;const o=away?p:null;if(o&&!RIVER/* there the view stays home: the badge, the red gauge and the words at the edge lead to it, and a look sideways pushed grading off the screen */&&o!==pinOut&&!benchCover&&!cam.user&&now-(pinShown[o]??-1e9)>PIN_AGAIN){pinShown[o]=now;look[o]=LOOK;fitY=null;}pinOut=o;}const ht=toastRoom(VA),hr=ht&&!benchCover&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)?'@shed':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */
@@ -487,7 +500,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x=ease(cam.x,cam.ux,dt*12);cam.y=ease(cam.y,cam.uy,dt*12);}
-  else if(examBusy()){hold=null;holdT=0;const r=LAY[siteId(JOB_K)],x0=r.x-.7,x1=r.x+r.w+.7,y0=r.y-1.4,y1=r.y+r.h+1.8,ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),SCENE_ZOOM); // the scene in Mazes: the room and the way in front of its door, close enough to read the cards. Nothing else takes the camera meanwhile
+  else if(examBusy()||placeNear&&showLook>0&&showK===PLACE&&place){hold=null;holdT=0;const ex=examBusy(),r=ex?LAY[siteId(JOB_K)]:place!,m=ex?[.7,1.4,1.8]:[0,0,0],x0=r.x-m[0],x1=r.x+r.w+m[0],y0=r.y-m[1],y1=r.y+r.h+m[2],ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),SCENE_ZOOM); // the scene in Mazes: the room and the way in front of its door, close enough to read the cards; or the place a closer look was asked for. Nothing else takes the camera meanwhile
     cam.s+=(ts-cam.s)*Math.min(1,dt*3);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts; /* it arrives: easing for ever, the scale never rested and a building's picture was made again every other frame for six seconds */ setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;autoY=ty+ft/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
   else if(over&&!showLook&&!lookAt()){const ts=farScale();if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
     cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const[tx,ty]=wholeAt(cam.s);cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
@@ -572,6 +585,7 @@ export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClient
   return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
+  {const r=$('lab').getBoundingClientRect(),q=robotAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,20/cam.s);if(q){lastTap=now;buzz(8);tapRobot(q);return;}} // a robot at the exam room's door, or one that is awake (waking.ts)
   {const r=$('lab').getBoundingClientRect(),w=worksAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,8/cam.s);if(w){lastTap=now;if(over)flyBox(worksBox(w));else tapWorks(w);buzz(8);return;}} // the shed, or an outline its robots can build (workshop.ts)
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
   if(RIVER&&TAPS.length){const r=$('lab').getBoundingClientRect(),x=((cx-r.left)/cam.s+cam.x)/TS,y=((cy-r.top)/cam.s+cam.y)/TS;for(const f of TAPS){const t=f(x,y);if(t){lastTap=now;buzz(8);answer(t);return;}}} // what comes and goes says one line

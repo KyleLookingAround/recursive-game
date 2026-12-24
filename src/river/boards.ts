@@ -10,8 +10,9 @@ import { reportErr } from '../ui/report.ts';
 import { BOARDS3, NAMES, nameAt } from '../ui/rooms.ts';
 import { $, s } from '../ui/state.ts';
 import { buzz } from '../ui/modals.ts';
-import { AFTER, EDGE, benchCover, cam, free, lookRoom, view } from '../ui/world.ts';
+import { AFTER, EDGE, benchCover, cam, free, inside, lookRoom, view } from '../ui/world.ts';
 import { SLIPPED } from '../ui/dots.ts';
+import { wakeClose } from '../ui/waking.ts';
 import { RIVER } from './plan.ts';
 import { newJudged, slips } from './slips.ts';
 import type { Slip } from './slips.ts';
@@ -41,13 +42,14 @@ function price(id: string, G: Derived): [string, boolean] { const n = roomName(i
 /** Once a frame, after the map. */
 function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k = cam.s, X = (x: number) => (x * TS - cam.x) * k, Y = (y: number) => (y * TS - cam.y) * k, far = k * TS < 13 || NAMES.off;
   if (seen !== s || now - asked > 250 || now < asked) { asked = now; seen = s; list = slips(s, G, judged, i => roomName('s' + i)); SLIPPED.clear(); for (const q of list) SLIPPED.add(q.id); }
+  if (wakeClose()) { for (const id in boards) show(boards[id]!, null); if (tag) show(tag, null); if (edge) show(edge, null); EDGE.slip = false; NAMES.line = undefined; return; } // a robot is being woken, in the close view
   thumbs = []; const full: Rect[] = [], used = new Set<string>(); for (const v of V) if (!v.site) for (const n of [v.id, v.id + ' (its second line)']) { const q = nameAt[n]; if (q) full.push([X(q[0]), Y(q[1]), q[2] * TS * k + 14, q[3] * TS * k]); }
   if (BOARDS3.of) for (const v of V) if (!v.site) for (const q of BOARDS3.of(v.id)) full.push([X(q[0]), Y(q[1]), q[2] * TS * k, q[3] * TS * k]); // nor does anything lie on a room's board
   const rect = (id: string): Rect => { const r = LAY[id]; return [X(r.x), Y(r.y), r.w * TS * k, r.h * TS * k]; }, half = (r: Rect) => Math.max(0, Math.min(r[0] + r[2], view.w) - Math.max(r[0], 0)) * Math.max(0, Math.min(r[1] + r[3], free.bottom) - Math.max(r[1], free.top)) >= .5 * r[2] * r[3];
   let away: Slip | null = null;
   for (const q of list) { const r = rect(q.id), n = nameAt[q.id]; if (!half(r)) { away ||= q; continue; } if (far || !n) continue; const b = boards[q.id] ||= make('slip'); b.id = q.id; b.site = false; say(b, q.text); used.add(q.id); const x = X(n[0]), y = Y(n[1]), h = n[3] * TS * k; show(b, lay(b.w, [[x, y + h + GAP], [x, y - H - GAP], [x + n[2] * TS * k + 16, y + h - H]], full)); }
   // then the tag, on open ground beside its room if there is any, tied to the wall by a cord; it never lies on a name, a board or a slip
-  const T = TAG.now?.(G) || null; NAMES.line = undefined; if (T || tag) { const b = tag ||= make('otag'); let p: Rect | null = null; if (T && !far && V.some(v => v.id === T.id && !v.site) && half(rect(T.id))) { const h = T.text.includes('\n') ? 40 : H; b.el.classList.toggle('two', h > H); SLIPPED.add(T.id); say(b, T.text); b.id = T.id; b.el.onclick = () => { buzz(8); TAG.tap?.(T.id); }; b.el.classList.toggle('dark', !T.ok); b.el.style.setProperty('--p', Math.round(Math.max(0, Math.min(1, T.share)) * 100) + '%');
+  const T = !inside.id && TAG.now?.(G) || null; /* inside a room its own prices say it (WARES) */ NAMES.line = undefined; if (T || tag) { const b = tag ||= make('otag'); let p: Rect | null = null; if (T && !far && V.some(v => v.id === T.id && !v.site) && half(rect(T.id))) { const h = T.text.includes('\n') ? 40 : H; b.el.classList.toggle('two', h > H); SLIPPED.add(T.id); say(b, T.text); b.id = T.id; b.el.onclick = () => { buzz(8); TAG.tap?.(T.id); }; b.el.classList.toggle('dark', !T.ok); b.el.style.setProperty('--p', Math.round(Math.max(0, Math.min(1, T.share)) * 100) + '%');
       const r = rect(T.id), mx = r[0] + r[2] / 2 - b.w / 2, my = r[1] + r[3] / 2 - h / 2, at: [number, number, string][] = [...[0, 1, -1, 2, -2, 3, -3].map(i => i * 12).filter(d => Math.abs(d) < r[3] / 2 - 4).flatMap(d => [[r[0] + r[2] + CORD, my + d, 'l'], [r[0] - b.w - CORD, my + d, 'r']] as [number, number, string][]), ...[0, 1, 2, 3].flatMap(i => [[mx, r[1] + r[3] + CORD + i * 14, 'u'], [mx, r[1] - TS * k - h - CORD - i * 14, 'd']] as [number, number, string][])], others = V.filter(o => o.id !== T.id).map(o => rect(o.id));
       for (const clear of [[...full, ...others], full]) for (const [x, y, side] of at) if (!p && (p = lay(b.w, [[x, y]], clear, h))) { b.el.dataset.side = Math.abs(p[0] - x) < 1 || side === 'u' || side === 'd' ? side : ''; b.el.style.setProperty('--c', Math.round(side === 'u' ? p[1] - r[1] - r[3] : side === 'd' ? r[1] - TS * k - p[1] - h : CORD) + 'px'); if (clear !== full) full.push(p); } if (p && T.ok) NAMES.line = T.id; } show(b, p); }
   for (const v of V) { if (!v.site || far) continue; const r = rect(v.id); if (!half(r)) continue; const b = boards[v.id + '+'] ||= make('ptag'), [t, ok] = price(v.id, G); b.id = v.id; b.site = true; b.el.classList.toggle('dark', !ok); b.el.classList.toggle('now', ok); say(b, t); used.add(v.id + '+');
