@@ -1491,3 +1491,9 @@ The gardens in five kinds and the second housemate's trade came later, timed the
 | the village's left end, day | 3.1 / 5.0 | 3.1 / 5.0 |
 
 What building it turned up: scattered trees and lamps from the speed page showed over people outdoors in the live game (`STRAY` in `tests/ui_check.py`); somebody sent home in the middle of a walk crossed the river (`village` in `tests/river_check.py`); what people carry on the river was drawn in the screen's corner; a note marked for a later release never shows, whoever calls it.
+
+### The van and the Machine, 24 Dec 2026
+
+- **The van** (`9c85244`), with the train and the boat about on both pages, van against no van, median and slowest 5%: minute 12 +5% and +6% (the same page against itself read +14% and +12%), minute 60 -3% and -7%, 60 at night +0% and +15%, then +2% and +1%, +2% and +0% when run again. No cost that can be told from chance.
+- **The Machine lit where nobody could see it.** Building it lets other rooms pass their exams at once, and their shows took the view to the south before the first cabinet flashed. Only filming the real button showed it; setting `s.machine` by hand did not. `machine` in `tests/river_check.py` now presses the button.
+- Data carts, strollers and people each keep a way of their own once it is made: when the island's way changed, each had to be told.

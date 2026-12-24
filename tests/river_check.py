@@ -314,9 +314,55 @@ async def van(browser, saves):
     elif not (door[0] - 1 < last[0] < door[0] + door[2] + 1 and door[1] - 1.5 < last[1] < door[1] + door[3]): out.append(f'river, the van: its cart ended at {last[:2]}, not at the archive {door}')
     if not bus: out.append('river, the van: no bus came after it, so the check proves little')
     if both: out.append(f'river, the van: the bus was on the street with it {both} times')
-    if not line or 'Two licensed data sets for the archive.' not in line[0]: out.append(f'river, the van: a tap on it says {line}')
+    if not line or 'Two licensed datasets for the archive.' not in line[0]: out.append(f'river, the van: a tap on it says {line}')
     elif not (0 < line[1] < 390): out.append(f'river, the van: it stops out of the home view, at x {line[1]:.0f}')
     if max(abs(a - b) for a, b in zip(home, await p.evaluate(CAM))) > .5: out.append('river, the van: home moved for it')
+    await ctx.close(); return out + errors
+
+
+async def machine(browser, saves):
+    """The Machine: whoever crosses its island goes round the core, on the west side, and never through it or a cabinet; papers go through it on the belt, are seen on both sides of it and never inside; fewer come out than go in, and only once it is switched on. Before the switch its core is dark; when it is switched on it lights within a few seconds, and home does not move for it."""
+    out = []; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"; ctx, p, errors = await open_page(browser, saves[90], '?river')
+    await p.evaluate("()=>{const s=__g().s;s.rooms.hall=1;for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(900,1000/60)}"); m = await p.evaluate("()=>__machine()"); core, cabs = m['core'], m['cabs']
+    if m['blaze']: out.append('river, the Machine: its core is alight before it is switched on')
+    for on in (False, True):
+        if on:
+            home = await p.evaluate(CAM); await p.evaluate("()=>{__g().s.machine=1;__step(30,1000/60)}"); early = (await p.evaluate("()=>__machine()"))['blaze']; await p.evaluate("()=>__step(330,1000/60)"); late = (await p.evaluate("()=>__machine()"))['blaze']
+            if early > .1 or late < 1: out.append(f'river, the Machine: switched on, its core is at {early:.2f} after half a second and {late:.2f} after six')
+            if max(abs(a - b) for a, b in zip(home, await p.evaluate(CAM))) > .5: out.append('river, the Machine: home moved for it')
+            await p.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Continue');if(b)b.click()}")
+        through, round_, seen, inside, was = [], 0, [0, 0], 0, await p.evaluate("()=>__machine().count")
+        for i in range(600):
+            q = await p.evaluate("([mv])=>{__step(12,1000/60);return [eval(mv)(),__machine().belt]}", [MOVING])
+            for who, x, y, st, carry in q[0]:
+                if who == 'paper cart' or st != 'walk': continue
+                if ((x - core['x']) ** 2 + (y - core['y']) ** 2) ** .5 < core['r'] - .02: through.append((who, round(x, 1), round(y, 1)))
+                if any(abs(x - a) < .4 and -.35 < y - b < .3 for a, b in cabs): through.append((who, 'in a cabinet', round(x, 1), round(y, 1)))
+                round_ += x < core['x'] - core['r'] and abs(y - core['y']) < 1
+            for b in q[1]: seen[b['y'] < core['y']] += b['shown']; inside += b['shown'] and core['y'] - 2.3 < b['y'] < core['y'] + 1.5
+        load = await p.evaluate("()=>[__traffic().pile,__traffic().queued]")
+        if on and any(load): out.append(f'river, the Machine, on: {load[0]} stacks of paper and {load[1]} carts still wait at grading\'s door')
+        n = await p.evaluate("()=>__machine().count"); went, came = n['in'] - was['in'], n['out'] - was['out']; when = 'on' if on else 'off'
+        if through: out.append(f'river, the Machine, {when}: walked through it: {through[:3]} ({len(through)} times)')
+        if not round_: out.append(f'river, the Machine, {when}: nobody went round the core in two minutes')
+        if min(seen) < 5 or inside: out.append(f'river, the Machine, {when}: papers on the belt were seen {seen[0]} times south of the core, {seen[1]} north of it and {inside} inside')
+        if on and not (went > came > 0) or not on and went != came: out.append(f'river, the Machine, {when}: of {went} papers {came} came out')
+        if on:
+            runs = [len(r) for r in ''.join('x' if v else '.' for v in n['last'][-(went):]).split('.')][1:-1] if came * 2 >= went else [len(r) for r in ''.join('x' if v else '.' for v in n['last'][-(went):]).split('x')][1:-1]  # between two misses, or where most are kept, between two that come out
+            if runs and max(runs) - min(runs) > 1: out.append(f'river, the Machine: the gaps are not even: {runs}')
+    await ctx.close(); out += errors
+    # built by its own button, with a room that passes its exam at the same moment: the Machine lights first, at home, and only then come its words
+    ctx, p, errors = await open_page(browser, saves[240], '?river'); at = "()=>{const c=__g().cam;return {cam:[c.x,c.y,c.s],blaze:__machine().blaze,words:document.getElementById('modal').classList.contains('show'),show:__gradMap().letter,wait:__gradMap().shown.some((v,k)=>!v&&(__g().s.grad||[])[k])}}"
+    await p.evaluate("()=>{const s=__g().s;s.machine=0;s.c=s.c.add(1e40);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60)}"); home = await p.evaluate(CAM); K = await p.evaluate("()=>{const s=__g().s;openRoom('hall');__step(30,1000/60);const b=document.getElementById('mBtn');if(!b)return -1;const k=(s.grad||[]).findLastIndex(v=>v);if(k>0){s.grad[k]=0;__step(2,1000/60)}b.click();s.grad[k]=1;return k}")
+    if K < 1: out.append(f'river, the Machine: its button or a passed room was not there to try it with ({K})')
+    else:
+        for secs in (1, 2, 4.5):
+            await p.evaluate("(n)=>__step(n,1000/60)", 60 if secs < 4 else 150); q = await p.evaluate(at)
+            if q['words']: out.append(f'river, the Machine: its words were up after {secs} s, before it was alight')
+            if q['show'] >= 0: out.append(f'river, the Machine: a room that passed had the view after {secs} s')
+            if max(abs(a - b) for a, b in zip(home, q['cam'])) > 1: out.append(f'river, the Machine: the view left home while it lit, after {secs} s')
+        await p.evaluate("()=>__step(120,1000/60)"); q = await p.evaluate(at)
+        if not q['words'] or q['blaze'] < 1: out.append(f'river, the Machine: six seconds after its button it is at {q["blaze"]:.2f} and its words are {"" if q["words"] else "not "}up')
     await ctx.close(); return out + errors
 
 
@@ -394,7 +440,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
