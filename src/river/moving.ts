@@ -34,7 +34,7 @@ function cap(c: Ctx, x: number, y: number, k = 1) { c.fillStyle = COL.marker; c.
 /** The van, and whoever takes its crates down the lane, over the bridge and to the archive. */
 const crates: Hand[] = [];
 function delivery(c: Ctx, _now: number, dt: number): void { if (stepVan(dt)) { const w = way(null, 'data'); if (w.length > 1) crates.push(setOff([[LANE_X - .2, w[0][1] + .1], ...keepSide(w, isBuilt('hall') ? KEEP.people : KEEP.papers).slice(1)] /* the papers' side is the Machine's belt once it stands there */, 'cur')); }
-  const v = theVan(), p = vanAt(); if (v && p && ready && seen(c, p[0], p[1])) { c.fillStyle = alpha('void', .4); c.fillRect((p[0] - 1.05) * TS, (p[1] - .02) * TS, 2.2 * TS, .28 * TS); into(c, () => { pic(c, 'van_E', p[0], p[1] + .1, true, .92); if (v.full && v.stands > .7) pic(c, 'crate', p[0] + 1.25, p[1] + .35, false, .55); }); LIGHTS.push([p[0] - 1.4, p[1]]); }
+  const v = theVan(), p = vanAt(); if (v && p && ready && seen(c, p[0], p[1])) { c.fillStyle = alpha('void', .4); c.fillRect((p[0] - 1.05) * TS, (p[1] - .02) * TS, 2.2 * TS, .28 * TS); into(c, () => { pic(c, 'r_van', p[0], p[1] + .1, true, 1); if (v.full && v.stands > .7) pic(c, 'crate', p[0] + 1.25, p[1] + .35, false, .55); }); LIGHTS.push([p[0] - 1.4, p[1]]); }
   walkAll(c, crates, dt); }
 /** A tap says what they bring, and who lives in a house. */
 if (RIVER) { MOVERS.push(draw, omnibus, delivery); COMES.data = licensed; const quiet = COMES.quiet; COMES.quiet = () => { quiet?.(); clearVan(); crates.length = 0; }; TAPS.push(tapVan); TAPS.push((x, y) => tapTrain(x, y) || tapBus(x, y) || null, (x, y) => { const h = houseUnder(x, y); return h && houseLine(h); }); }
