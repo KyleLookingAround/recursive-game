@@ -159,9 +159,7 @@ const look: Record<string, number>={}; // seconds of look left, per room id
 let lookCur: string | null=null;
 let hold: {V: Visible[];y: number | null} | null=null,holdT=0; // with the bench open: the rooms and plots the home view was worked out for, and its top (world px)
 function lookAt(){if(lookCur&&look[lookCur]>0)return lookCur;lookCur=null;for(const k in look)if(look[k]>0){lookCur=k;break;}return lookCur;}
-function lookNow(id: string,t: number){look[id]=t;lookCur=id;peek.delete(id);}
-/** On the river: plots that have just opened, looked at only until half of them shows, with Mazes always whole; a tap goes all the way. */
-const peek=new Set<string>();
+function lookNow(id: string,t: number){look[id]=t;lookCur=id;}
 /** Whether room or plot id's sheet is open: a look the player asked for waits while they read it. */
 function sheetOn(id: string){return !!sheet&&(sheet.id===id||sheet.type==='st'&&siteId(sheet.k!)===id);}
 /** On the river the view stays on a room that has just gone up until its first paper has set off for the bridge, or for so long (seconds): somebody hired walks there from the village first, and with nobody hired there is no paper to wait for. */
@@ -442,7 +440,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);if(RIVER&&siteK(id)>=0){SENT.delete(id);firsts[id]=0;}} // with the bench open, only while the player's own tap has the camera there
   // a plot that opens is what the game points at next: bring it into the free part of the window
-  if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover){focus=v.id;look[v.id]=LOOK;if(RIVER)peek.add(v.id);}}
+  if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover&&!RIVER){focus=v.id;look[v.id]=LOOK;}} /* the river's home does not move for a plot: the badge leads to one out of view */
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);const away=!!p&&(benchCover>0||outside(p));pin=p&&!away?p:null;const o=away?p:null;if(o&&!RIVER/* there the view stays home: the badge, the red gauge and the words at the edge lead to it, and a look sideways pushed grading off the screen */&&o!==pinOut&&!benchCover&&!cam.user&&now-(pinShown[o]??-1e9)>PIN_AGAIN){pinShown[o]=now;look[o]=LOOK;fitY=null;}pinOut=o;}const ht=toastRoom(VA),hr=ht&&!benchCover&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   if(ht!==tapId){tapId=ht;toastEl.classList.toggle('go',!!ht);}
@@ -475,7 +473,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     // a room or a plot outside the home column (another building, or the evals office over the road): the camera goes
     // there for its look, sideways as well as up or down, then comes home (the auto camera otherwise keeps to it)
     let tx=((sa+sb)/2)*TS-W/2/cam.s;
-    {const la=lookAt()||far;if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.2)*TS,y1=(r.y+r.h+1)*TS,x0=(r.x-1)*TS,x1=(r.x+r.w+1)*TS,cw=W/cam.s;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;const mid=(r.x+r.w/2)*TS,half=peek.has(la)&&la!==far;if(half){const M=LAY[siteId(0)];if(mid<tx)tx=Math.max(mid,(M.x+M.w+.4)*TS-cw);else if(mid>tx+cw)tx=Math.min(mid-cw,(M.x-.4)*TS);}else if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
+    {const la=lookAt()||far;if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.2)*TS,y1=(r.y+r.h+1)*TS,x0=(r.x-1)*TS,x1=(r.x+r.w+1)*TS,cw=W/cam.s;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
     // a graduation show: its plot into the free window (one too big for it: as much as fits, from the nearer edge)
     if(showLook>0&&showK>=0){const r=gradPlot(showK)!,y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.4)*TS,x1=(r.x+r.w+.4)*TS,cw=W/cam.s;
       autoY=clamp(autoY,Math.min(y1-ch,y0),Math.max(y1-ch,y0));if(x1-x0<=cw){if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}

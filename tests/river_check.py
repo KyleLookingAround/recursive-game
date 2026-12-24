@@ -188,21 +188,22 @@ async def boards(browser, saves):
 
 
 async def stays(browser, saves):
-    """Home shows both walls of your office, Mazes and grading, and stays: for two minutes with nobody touching anything, short of data or not, the view does not leave them. A plot that has just opened out of view is looked at only until half of it shows, with Mazes whole; then the view goes home."""
-    out = []; IN = "()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect().left;return ['office','s0','grading'].filter(i=>{const r=__lay[i];return (r.x*22-c.x)*c.s+l<0||((r.x+r.w)*22-c.x)*c.s+l>innerWidth})}"
-    for m in (6, 12, 25, 60):
-        ctx, p, errors = await open_page(browser, saves[m], '?river'); cut = set(); await p.evaluate("()=>__step(300,1000/60)")
+    """Home is one view for the whole game: from the moment it has grown to its full size its place and scale are the same at 12, 25, 60, 90 and 240 minutes, with all the money there is, one plot after another opening, short of data or not, for two minutes with nobody touching anything. It shows your office, Mazes and grading whole."""
+    out, homes = [], {}; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*100)/100)}"
+    for m in (6, 12, 25, 60, 90, 240):
+        ctx, p, errors = await open_page(browser, saves[m], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(300,1000/60)}"); homes[m] = await p.evaluate(CAM); opened = set()
         for i in range(40):
-            if i == 10: await p.evaluate("()=>{__g().s.data=0}")
-            await p.evaluate("()=>__step(180,1000/60)"); cut |= set(await p.evaluate(IN))
-        if cut: out.append(f'river, home ({m} min): it moved by itself, and cut {sorted(cut)}')
+            if i == 5: await p.evaluate("()=>{const s=__g().s;s.c=s.c.add(1e15);for(const k in s.rv)if(s.rv[k]===false)s.rv[k]=true}")
+            if i in (8, 14, 24, 30): opened |= set(await p.evaluate("()=>{const g=__g().s,V=()=>visibleRooms().filter(v=>v.site).map(v=>v.id),was=V();for(const id of was){if(/^s\\d+$/.test(id))g.st[+id.slice(1)].built=1;else g.rooms[id]=1}__step(2,1000/60);return V().filter(id=>!was.includes(id))}"))  # what stands open is built behind the page's back, so that the next plots open
+            if i == 20: await p.evaluate("()=>{__g().s.data=0}")
+            await p.evaluate("()=>__step(180,1000/60)"); at = await p.evaluate(CAM)
+            if max(abs(a - b) for a, b in zip(at, homes[m])) > .5: out.append(f'river, home ({m} min): it moved by itself, from {homes[m]} to {at}, {i * 3} seconds in'); break
+        cut = await p.evaluate("()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect().left;return ['office','s0','grading'].filter(i=>{const r=__lay[i];return (r.x*22-c.x)*c.s+l<0||((r.x+r.w)*22-c.x)*c.s+l>innerWidth})}")
+        if cut: out.append(f'river, home ({m} min): it cuts {cut}')
+        if m < 90 and not opened: out.append(f'river, home ({m} min): no plot opened, so the check proves little')
         await ctx.close(); out += errors
-    ctx, p, errors = await open_page(browser, saves[6], '?river')  # the archive's plot opens, to the west of home
-    seen = await p.evaluate("""()=>{const had=visibleRooms().some(v=>v.id==='data');if(had)return null;__g().s.rv.data=true;let half=0,maze=1;for(let i=0;i<600;i++){__step(1,1000/60);const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect().left,X=x=>(x*22-c.x)*c.s+l,d=__lay.data,z=__lay.s0;half=Math.max(half,(X(d.x+d.w)-Math.max(0,X(d.x)))/(X(d.x+d.w)-X(d.x)));if(X(z.x)<0||X(z.x+z.w)>innerWidth)maze=0}return {open:visibleRooms().some(v=>v.id==='data'),half,maze}}""")
-    if seen and seen['open'] and (seen['half'] < .4 or not seen['maze']): out.append(f"river, home: when the archive's plot opened, {seen['half']:.0%} of it was shown, Mazes {'whole' if seen['maze'] else 'cut'}")
-    if not seen or not seen['open']: out.append(f"river, home: the archive's plot did not open, so its look was not checked ({seen})")
-    if cut := await p.evaluate(IN): out.append(f'river, home: ten seconds after a plot opened the view had not come home: {cut} cut')
-    await ctx.close(); return out + errors
+    if len({tuple(h) for h in homes.values()}) > 1: out.append(f'river, home: it is not one view: {homes}')
+    return out
 
 
 async def badge(browser, saves):
