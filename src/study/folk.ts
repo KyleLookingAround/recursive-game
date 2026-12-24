@@ -38,12 +38,15 @@ import json from './atlas.json' with { type: 'json' };
 import propsUrl from './atlas-props.webp';
 import folkUrl from './atlas-folk.webp';
 import maskUrl from './atlas-mask.webp';
+import siteJson from './atlas-site.json' with { type: 'json' };
+import siteUrl from './atlas-site.webp';
 const A = json as unknown as { px: number; at: Record<string, number[]> }; // [anchor x, anchor y, w, h, x, y] in atlas px, then the picture's own scale where it is kept smaller than the rest
-const load = (u: string) => { const i = new Image(); i.src = u; return i; }, props = load(propsUrl), folk = load(folkUrl), mask = load(maskUrl);
+for (const [n, q] of Object.entries((siteJson as unknown as typeof A).at)) A.at[n] = [...q, 1, 1]; // the grounds' fittings, from their own small sheet (tools/art/pack.py): kept at full size, and an eighth number marks them
+const load = (u: string) => { const i = new Image(); i.src = u; return i; }, props = load(propsUrl), folk = load(folkUrl), mask = load(maskUrl), site = load(siteUrl);
 export let ready = false; export const cost = { looks: 0, load: 0, dyed: 0 };
 /** Called once the pictures can be drawn: whatever was painted without them is painted again. */
 export const after: (() => void)[] = [];
-{ const t0 = performance.now(); const slow = (window as unknown as { __slowPics?: number }).__slowPics; /* for the check that nothing is painted before the pictures are there: decoding takes this many ms longer */ void Promise.all([props, folk, mask].map(i => i.decode())).then(() => slow ? new Promise(r => setTimeout(r, slow)) : 0).then(() => { ready = true; cost.load = performance.now() - t0; for (const f of after) f(); }); }
+{ const t0 = performance.now(); const slow = (window as unknown as { __slowPics?: number }).__slowPics; /* for the check that nothing is painted before the pictures are there: decoding takes this many ms longer */ void Promise.all([props, folk, mask, site].map(i => i.decode())).then(() => slow ? new Promise(r => setTimeout(r, slow)) : 0).then(() => { ready = true; cost.load = performance.now() - t0; for (const f of after) f(); }); }
 let light: Uint8ClampedArray | null = null, parts: Uint8ClampedArray | null = null;
 const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; return m.slice(0, 3).map(Number); } if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
 /* Every picture in use, in its colours, mirrored if need be and at the map's own scale, made once and copied after that:
@@ -52,25 +55,30 @@ const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; ret
    sheet held 640 MB and made it paint several times a frame. While the scale moves the old pictures are stretched; once
    it rests they are made again, a few a frame. */
 interface Slot { el: HTMLCanvasElement; q: number; ax: number; ay: number; used: number }
-let seen = -1; const MOST = 1600, A_FRAME = 12; let tmp: HTMLCanvasElement | null = null, tg: CanvasRenderingContext2D | null = null;
-let run = false, want = 0, rest = 0, spare = 0, frame = 0, bytes = 0; const slots = new Map<string, Slot>(), T = { a: 1, e: 0, f: 0 };
-export const cacheMB = () => bytes / 1e6;
+let seen = -1; const A_FRAME = 12; let tmp: HTMLCanvasElement | null = null, tg: CanvasRenderingContext2D | null = null;
+let run = false, want = 0, rest = 0, spare = 0, frame = 0, bytes = 0, dyedBytes = 0; const slots = new Map<string, Slot>(), T = { a: 1, e: 0, f: 0 };
+export const cacheMB = () => (bytes + dyedBytes) / 1e6;
+/* Both stores have a ceiling (24 Dec 2026). The dyed people had none: a big lab left alone at home went from 5 MB of them to 73 in
+   eight minutes and was still rising, and a phone closes a page that takes too much. Over its ceiling a store lets go of what was
+   used longest ago; for the pictures at the map's scale, only of what has not been on the screen for ten seconds. */
+export const KEEP = { dyed: 16e6, slots: 32e6 }; export const kept = () => ({ dyed: dyedBytes, slots: bytes, looks: dyed.size, made: cost.dyed });
 /** Once a frame, before any picture: the transform the map is drawn with. */
 export function begin(c: Ctx) { if (run) return; const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; }
   if (tick.n === seen && Math.abs(m.a - want) < 1e-6) return; /* each room and the crowd call this: counted once a frame. Counted at every call, a scale that moved every frame had "rested" six calls later, and every picture was made anew each frame of a zoom */
   seen = tick.n; rest = Math.abs(m.a - want) < 1e-6 ? rest + 1 : 0; want = m.a; spare = A_FRAME; frame++;
-  if (slots.size > MOST) for (const [k, v] of slots) if (v.used < frame - 600) { bytes -= v.el.width * v.el.height * 4; slots.delete(k); } }
+  if (bytes > KEEP.slots && frame % 30 === 0) for (const [k, v] of slots) if (v.used < frame - 600) { bytes -= v.el.width * v.el.height * 4; slots.delete(k); } }
 /** A person's picture in their own colours, at the atlas's size: made once for each look, so a new scale only copies it. */
 const dyed = new Map<string, HTMLCanvasElement>();
-function tint(key: string, q: number[], l: Look): HTMLCanvasElement { let el = dyed.get(key); if (el) return el;
+function tint(key: string, q: number[], l: Look): HTMLCanvasElement { let el = dyed.get(key); if (el) { dyed.delete(key); dyed.set(key, el); return el; } // to the end of the line: the front is what was used longest ago
   if (!light) { const e = document.createElement('canvas'); e.width = folk.naturalWidth; e.height = folk.naturalHeight; const k = e.getContext('2d', { willReadFrequently: true })!; k.drawImage(folk, 0, 0); light = k.getImageData(0, 0, e.width, e.height).data; k.clearRect(0, 0, e.width, e.height); k.drawImage(mask, 0, 0); parts = k.getImageData(0, 0, e.width, e.height).data; }
   el = document.createElement('canvas'); const w = el.width = q[2], h = el.height = q[3], g = el.getContext('2d')!, W = folk.naturalWidth, out = g.createImageData(w, h), o = out.data, L = light, M = parts!, [J, K, H, R] = [l.jacket, l.skin, l.hair, l.rest].map(rgb), B = rgb(LOOK.folk.box);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((q[5] + y) * W + q[4] + x) * 4, n = (y * w + x) * 4, a = L[i + 3]; if (!a) continue; let r = M[i] / 255, e = M[i + 1] / 255; const b = M[i + 2] / 255, both = Math.min(r, e); r -= both; e -= both; const z = Math.max(0, 1 - r - e - b - both);
     for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * (J[c] * r + K[c] * e + H[c] * b + R[c] * z + B[c] * both) / 255; o[n + 3] = a; }
-  g.putImageData(out, 0, 0); dyed.set(key, el); bytes += w * h * 4; cost.dyed++; return el; }
+  g.putImageData(out, 0, 0); dyed.set(key, el); dyedBytes += w * h * 4; cost.dyed++;
+  for (const [k, e] of dyed) { if (dyedBytes <= KEEP.dyed) break; dyedBytes -= e.width * e.height * 4; dyed.delete(k); } return el; }
 function make(key: string, q: number[], flip: boolean, k: number, look: Look | null | undefined, old?: Slot): Slot { const u = want * TS / (A.px * (q[6] || 1)) * k, el = old?.el || document.createElement('canvas'), w = Math.ceil(q[2] * u) + 2, h = Math.ceil(q[3] * u) + 2; bytes -= old ? el.width * el.height * 4 : 0;
   const g = el.getContext('2d')!; if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); } bytes += w * h * 4;
-  const src = look ? tint(name0(key), q, look) : props; g.imageSmoothingQuality = 'high'; g.setTransform(flip ? -1 : 1, 0, 0, 1, 1 + (flip ? q[2] * u : 0), 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
+  const src = look ? tint(name0(key), q, look) : q[7] ? site : props; g.imageSmoothingQuality = 'high'; g.setTransform(flip ? -1 : 1, 0, 0, 1, 1 + (flip ? q[2] * u : 0), 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
   const r = { el, q: want, ax: 1 + (flip ? q[2] - q[0] : q[0]) * u, ay: 1 + q[1] * u, used: frame }; slots.set(key, r); cost.looks++; return r; }
 const name0 = (key: string) => key.replace(/[<>][\d.]+/, '|'); // the same picture mirrored or at another size is dyed once
 /* A run of pictures is set down in canvas px. `pics` opens a run and `done` ends it; between them nothing else may draw. Outside a run each picture

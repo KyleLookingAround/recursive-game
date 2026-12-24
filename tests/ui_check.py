@@ -1527,8 +1527,9 @@ async def keeps_to_ways(browser, saves):
         if (not query) != bool(await p.ev("()=>__ways().look3")): out.append(f"keeps to ways ({m} min): the page opened in the wrong look for '{query}' (the 3D look is the default, ?flat the old one)")
         if not query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min): only {hauled} data carts were seen out')
         if not query and m >= 200:
-            for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-70;c.uy=c.y=37.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
+            for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-25.6*22;c.uy=c.y=38.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
                 await p.ev(js); await p.step(240)
+                # a lid counts as a line, as wide as it is: the mains from the plant come up at lids (the campus's step 3), and no name may lie on one
                 so = (await p.ev("()=>__ways()"))['south']  # from the whole campus the buildings go by one plate each, and only the halls' own plates are words on the ground
                 if len(so['words']) < (4 if 'south' in view else 2) or len(so['lines']) < 8: out.append(f"keeps to ways ({m} min, {view}): {len(so['words'])} words and {len(so['lines'])} lines on the south grounds, so the check proves nothing")
                 for x, y, w, h in so['words']:
@@ -1613,11 +1614,11 @@ async def campus(browser, saves):
     after = await p.ev("()=>{const c=__g().cam;return [c.x,c.y,c.s]}")
     if any(abs(a - b) > 0.5 for a, b in zip(before, after)):
         out.append(f'campus: a data hall coming online moved the camera {before} -> {after}')
-    drop = await p.ev("()=>Math.max(...Object.values(__lay).map(r=>r.y+r.h))-29")  # the campus sits lower once the lab has a seventh row
-    await p.ev(f"()=>{{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=-40;c.uy=c.y=({32 + drop})*22-60}}")
+    hx, hy, hw, hh = (await p.ev("()=>__ways()"))['south']['plots'][0]  # the first hall's plot, wherever the works stand (west of the walk since the campus's step 3)
+    await p.ev(f"()=>{{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=({hx}-4)*22;c.uy=c.y=({hy}-3)*22-60}}")
     await p.step(2)
     hit = await p.ev(r"""()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect();
-      const x=(3*22-c.x)*c.s+l.left,y=(%d*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""" % (35 + drop))
+      const x=(%f*22-c.x)*c.s+l.left,y=(%f*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""" % (hx + hw / 2, hy + hh / 2))
     if hit != 'servers': out.append(f'campus: tapping data hall 1 answers {hit!r}, not the servers')
     await p.ctx.close()
     print('ui campus    ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -3377,6 +3378,27 @@ async def slow_pictures(browser, saves):
     return out
 
 
+async def picture_store(browser, saves):
+    """The pictures kept of people and furniture have a ceiling (24 Dec 2026: a big lab left alone at home went from 5 MB of
+    dyed people to 73 in eight minutes, and nothing ever let go of one; a phone closes a page that takes too much). Two game
+    minutes of the 240 minute lab at home, where the old store reached 44 MB: the dyed people stay under 17 MB, and the
+    pictures at the map's scale under 45, and the check saw enough different people to prove it."""
+    out = []
+    p = await open_page(browser, None, saves[240], False)
+    KEPT = "()=>__pics().kept"
+    most = {'dyed': 0, 'slots': 0}
+    for _ in range(24):
+        await p.ev("()=>__step(100,50)")
+        k = await p.ev(KEPT)
+        for n in most: most[n] = max(most[n], k[n] / 1e6)
+    if k['made'] < 600: out.append(f"picture store: only {k['made']} people were dyed, so the check proves nothing")
+    if most['dyed'] > 17: out.append(f"picture store: {most['dyed']:.0f} MB of dyed people are kept (17 at most)")
+    if most['slots'] > 45: out.append(f"picture store: {most['slots']:.0f} MB of pictures at the map's scale are kept (45 at most)")
+    await p.ctx.close()
+    print(f"ui pic store dyed {most['dyed']:.0f} MB, at scale {most['slots']:.0f} MB, {k['made']} dyed " + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def desks_appear(browser, saves):
     """Rooms that fill (docs/ART.md): every desk bought is a desk that stands there, wrapped until somebody is hired; the
     first desks never move as the room grows; and nothing (robot, crate, pile, bench) stands on a desk or right in front
@@ -3704,7 +3726,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

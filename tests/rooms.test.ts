@@ -25,7 +25,7 @@ test('the shipped rooms come from content/rooms.json, in build order', () => {
   assert.strictEqual(siteK(siteId(11)), 11);
   assert.strictEqual(siteK('servers'), -1);
   const order = Object.keys(floorPlan());
-  assert.deepStrictEqual(order.slice(0, 21), ['s0', 's1', 's10', 'power', 'servers', 'break', 'office', 'grading', 's8', 's9', 'hall', 's3', 'lounge', 'data', 'cooling', 'evals', 's2', 's4', 's5', 's6', 's7'], 'the campus draws from north to south, west to east');
+  assert.deepStrictEqual(order.slice(0, 21), ['s0', 's1', 's10', 'servers', 'break', 'office', 'grading', 's8', 's9', 'hall', 's3', 'lounge', 'data', 'evals', 's2', 's4', 's5', 's6', 's7', 'cooling', 'power'], 'the campus draws from north to south, west to east');
 });
 
 test('a bad room is refused', () => {

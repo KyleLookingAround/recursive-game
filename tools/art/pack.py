@@ -2,7 +2,9 @@
 that says which pixels are jacket (red), skin (green), hair (blue) or something carried (red and green). The page tints
 the folk from the mask when it loads, so a new jacket costs nothing to download.
 
-  python3 tools/art/pack.py out/ src/study/atlas [--scale .75] [--quality 80]
+  python3 tools/art/pack.py out/ src/study/atlas [--scale .75] [--quality 80] [--only site]
+
+The grounds' fittings (`SITE`) go to a small sheet of their own, `atlas-site.webp` and `atlas-site.json`; `--only site` packs that sheet alone.
 """
 import glob, json, os, sys
 from PIL import Image
@@ -11,6 +13,7 @@ from PIL import Image
 CUT = ('chiller', 'house1', 'house2', 'house3', 'shop', 'school', 'clinic', 'tower', 'car_S', 'van_S', 'car_N', 'van_N', 'train', 'engine', 'fridge', 'watertower', 'fence_N', 'loco')
 # Kept at half size, a quarter of the bytes: things made of plain boxes that look no worse for it close up (Sorting's runs, its rails). The page reads the size from the seventh number.
 SMALL = ('sort_row', 'sort_stack', 'desk_off_rail', 'desk_n_rail', 'desk_new_rail', 'game_rack', 'game_boxes', 'desk_off_seat', 'desk_n_seat', 'desk_new_seat')
+SITE = ('lid_p', 'lid_w', 'hatch')  # the grounds' fittings have a small sheet of their own, so adding one does not pack every other picture again
 GLOW = ('machine', 'house', 'shop', 'school', 'clinic', 'tower')  # lit from inside: kept as rendered
 
 def shelf(items, width):
@@ -21,14 +24,15 @@ def shelf(items, width):
         at[n] = (x, y); x += im.width + 1; h = max(h, im.height + 1)
     return at, y + h
 
-def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655)):
+def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655), only=''):
     """`gain`: furniture is set down darker and warmer than it was rendered, so that people and lit things stand out from it."""
-    meta = json.load(open(os.path.join(src, 'meta.json'))); out = {'px': px * scale, 'at': {}}; total = 0; os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+    meta = json.load(open(os.path.join(src, 'meta.json'))); out = main = {'px': px * scale, 'at': {}}; total = 0; os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
     cut = []; small = {}
-    for sheet, folk in (('props', False), ('folk', True)):
-        items, marks = [], {}
+    for sheet, folk in (('props', False), ('folk', True), ('site', False)):
+        if only and sheet != only: continue
+        items, marks = [], {}; out = {'px': px * scale, 'at': {}} if sheet == 'site' else out
         for n, (ax, ay) in meta.items():
-            if n.startswith('p_') != folk: continue
+            if n.startswith('p_') != folk or (n in SITE) != (sheet == 'site'): continue
             im = Image.open(os.path.join(src, n + '.png')).convert('RGBA'); mk = Image.open(os.path.join(src, 'm' + n + '.png')).convert('RGBA') if folk else None
             if not folk:  # a picture cut off by its cell: something solid on the cell's edge shows on the map as a straight line where the thing should end
                 A = im.getchannel('A'); w_, h_ = A.size; q = A.load(); edge = max([q[x, y] for x in range(w_) for y in (0, h_ - 1)] + [q[x, y] for y in range(h_) for x in (0, w_ - 1)])
@@ -42,14 +46,16 @@ def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655)):
             if folk:  # the mask covers what is solid; where it doesn't, the picture is shadow
                 flat = Image.new('RGB', mk.size); flat.paste(mk.convert('RGB'), (0, 0), mk.getchannel('A')); marks[n] = flat.crop(b)
             out['at'][n] = [round(ax * sc) - b[0], round(ay * sc) - b[1], b[2] - b[0], b[3] - b[1]]; small[n] = sc / scale
-        w = 1024 if folk else 1280; at, h = shelf(items, w); big = Image.new('RGBA', (w, h)); m = Image.new('RGB', (w, h))
+        w = 1024 if folk else 256 if sheet == 'site' else 1280; at, h = shelf(items, w); big = Image.new('RGBA', (w, h)); m = Image.new('RGB', (w, h))
         for n, im in items: big.paste(im, at[n]); out['at'][n] += list(at[n]) + ([small[n]] if small[n] != 1 else []); folk and m.paste(marks[n], at[n])
         big.save(f'{dst}-{sheet}.webp', quality=quality, method=6, alpha_quality=70); total += os.path.getsize(f'{dst}-{sheet}.webp')
         if folk: m.save(f'{dst}-mask.webp', quality=quality, method=6); total += os.path.getsize(f'{dst}-mask.webp')
         print(sheet, len(items), 'pictures', (w, h), {f: os.path.getsize(f) for f in glob.glob(f'{dst}-*.webp')})
+        if sheet == 'site' and not cut: json.dump(out, open(dst + '-site.json', 'w'), separators=(',', ':'))
     if cut: sys.exit('cut off by their cells (render them again with a taller box or a lower camera, tools/art/render.py): ' + ', '.join(cut))
-    json.dump(out, open(dst + '.json', 'w'), separators=(',', ':')); print('all', total, 'bytes;', round(total * 4 / 3 / 1024), 'KB in the page')
+    if only == 'site': return
+    json.dump(main, open(dst + '.json', 'w'), separators=(',', ':')); print('all', total, 'bytes;', round(total * 4 / 3 / 1024), 'KB in the page')
 
 if __name__ == '__main__':
     a = sys.argv; opt = lambda k, d: type(d)(a[a.index(k) + 1]) if k in a else d
-    pack(a[1], a[2], opt('--scale', 1.0), opt('--quality', 80))
+    pack(a[1], a[2], opt('--scale', 1.0), opt('--quality', 80), only=opt('--only', ''))

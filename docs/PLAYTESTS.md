@@ -1226,3 +1226,22 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 
 - The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
 - No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. The `east` view (240 minutes, 18 px a tile, Games, the data archive and the lounge in frame) was added for this the same day.
+
+## The works move west (24 Dec 2026)
+
+Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the data halls, the substation, the cooling yard and the freight dock now stand west of the walk, and the walk's track runs straight to a halt on the railway. Looked at from saves at 12, 60, 90 and 240 minutes, whole and close, by day and by night.
+
+- A comment that began with `//` in the middle of a line of several statements cut off the statement after it: the green's clearing was no longer kept clear, and one tree stood on the green at 6 and 12 minutes. The golden screens caught it. The same had happened in `src/ui/plant.ts`, where the yard's dashes were never reset in the flat look. On a line with more than one statement a comment is written `/* ... */`, and `tools/rules.py` (rule 7) now fails on a `//` comment that ends in a statement.
+- With the plant beside the halls, a tap on the cooling plant in the whole view opened the servers: a hall took any tap within a finger of its wall. A hall now takes the tap only when no room is nearer (`roomAt` in `src/ui/world.ts`); the whole-view check found it.
+- The floor plan's drawing order follows the facilities' order in `content/rooms.json`, so the two plant rooms moved to the end of that list when they moved south (`tests/rooms.test.ts` lists the order).
+- Not measured: the ground's picture is 11% wider (72.5 tiles, was 65.5). The speed table on the other machine will say what it costs.
+- Weak: the power room and the cooling plant are bought before any hall stands, and are then the only buildings south-west of the lab, at the end of a long path. The freight dock stands in the woods until the first hall is built.
+
+## The pictures the game keeps get a ceiling (24 Dec 2026)
+
+Counting the page's canvases for the works' move turned up something older: pictures of people in their own colours were never let go.
+
+- A 240 minute lab left alone at home went from 5 MB of them to 73 in eight game minutes, still rising: every person in every pose is one picture, and nothing removed any. The store came in on 22 Dec with the 3D look.
+- Now both stores have a ceiling (`KEEP`, src/study/folk.ts): 16 MB of dyed people, 32 of pictures at the map's scale. What was used longest ago goes first. In the two minutes the check watches, about one picture in twelve is dyed a second time.
+- `picture_store` watches two game minutes and fails on the old store (43 MB, 17 allowed).
+- Not looked at: how much a real iPhone allows. The buildings' standing pictures (24 MB each at most) and the rooms' soft shadows (about 20 MB at any zoom) are what is left.
