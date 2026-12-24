@@ -37,7 +37,8 @@ On `?river&panels` (`src/river/inside.ts`): going into any room that sells somet
 - **"A desk I buy is a desk I see"** (the founder). A training room shows at least its first three expansions; Mazes shows two, which fill it. Where the floor has no room for desks they are stools at the room's own table (`STOOLS` in `src/river/rooms.ts`).
 - **One name for one thing.** A price in the room has its row's title. "More" opens today's whole sheet, and closing that comes back to the room.
 
-- **Inside a room stand only that room's own prices**, on open floor where there is any, off the room's table before all else. Trouble elsewhere keeps to the lower right corner.
+- **Inside a room no room's name is written, and only its own prices stand there**, on open floor where there is any, off the room's table before all else. Trouble elsewhere keeps to the lower right corner.
+- **What it costs a frame: OVER the bar.** At minute 12 +10.5% / +10.7% (median / slowest 5%; 0.2 ms) against the same view without a dock. Accepted for the switch, looked at again before it ships to everybody; the limit is not raised. At 60 it was no dearer, and it is cheaper than the home view (docs/PLAYTESTS.md, "What going into a room costs a frame").
 
 It ships after the river, not with it.
 
