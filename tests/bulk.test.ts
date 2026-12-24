@@ -1,6 +1,6 @@
 // Buying in tens: when a press buys ten, the top-up to a whole ten, and that it never does more than single presses would.
 // Run: node --test tests/bulk.test.ts
-// Covers: src/sim/logic.ts (bulk, buyMany, rackWarn). tests/ui_check.py (buy_tens) presses the row.
+// Covers: src/sim/logic.ts (bulk, buyMany, racksFit, rackWarn). tests/ui_check.py (buy_tens) presses the row.
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
@@ -81,10 +81,13 @@ test('a lab short of data does not hide its runs from the question: casual seed 
   const two = { ...s, st: s.st.map(x => ({ ...x })), events: [] } as L.State; L.buyMany(two, 'agents', 0, 2); assert.ok(!L.derive(two).sd[0]!.gradingFull, 'today the graders keep up with ten');
   assert.ok(L.buildRoom(two, 'data')); for (let i = 0; i < 3; i++) assert.ok(L.buy(two, 'curators')); assert.ok(L.derive(two).sd[0]!.gradingFull, 'with data they do not'); const b = L.bulk(s, 'agents', 0); assert.deepStrictEqual([b.n, b.held], [1, true]);
 });
-test('the rack\'s row says, before the press, that there is no power for it, and only when that is so', () => {
-  const s = lab(); s.gens = 0; const fits = () => { const t = { ...s, st: s.st.slice(), rlvl: { ...s.rlvl }, events: [] } as L.State; t.racks += L.bulk(s, 'racks').n; return L.derive(t).powerEff >= 1; };
-  let said = 0, quiet = 0, some = 0;
-  for (const rich of [1, 1e30]) for (let gens = 0; gens < 16; gens++) for (let racks = 1; racks < 40; racks++) { s.gens = gens; s.racks = racks; s.c = D(rich); if (racks >= L.cap.racks(s)) { assert.strictEqual(L.rackWarn(s), '', 'a full room says so itself'); continue; }
-    const w = L.rackWarn(s); assert.strictEqual(!w, fits(), `${racks} racks, ${gens} generators: "${w}"`); assert.ok(L.BUY.racks!.desc(s, null as never, null as never).startsWith(w)); if (!w) quiet++; else if (/only \d/.test(w)) some++; else said++; }
-  assert.ok(said > 20 && quiet > 20 && some > 5, `${said}, ${quiet}, ${some}`);
+test('the rack\'s row says, before the press, that there is no power or water for it, names the one that runs out first, and only when that is so', () => {
+  const s = lab(), after = (n: number) => { const G = L.derive({ ...s, racks: s.racks + n } as L.State); return { power: G.powerEff >= 1, water: G.coolEff >= 1 }; };
+  const said: Record<string, number> = {}; let quiet = 0;
+  for (const loops of [0, 12]) for (const rich of [1, 1e30]) for (let gens = 0; gens < 16; gens += 3) for (let chillers = 0; chillers < 12; chillers += 2) for (let racks = 1; racks < 40; racks++) {
+    s.st[5]!.built = loops > 0; s.st[5]!.auto = loops ? 3 : 0; s.st[5]!.T = D(loops ? 1e12 : 1); s.gens = gens; s.chillers = chillers; s.racks = racks; s.c = D(rich); if (racks >= L.cap.racks(s)) { assert.strictEqual(L.rackWarn(s), '', 'a full room says so itself'); continue; }
+    const w = L.rackWarn(s), all = after(L.bulk(s, 'racks').n), at = `${racks} racks, ${gens} generators, ${chillers} chillers: "${w}"`; assert.strictEqual(!w, all.power && all.water, at); assert.ok(L.BUY.racks!.desc(s, null as never, null as never).startsWith(w)); if (!w) { quiet++; continue; }
+    const m = /^(?:No (power|water) for another rack|(Power|Water) for only (\d+) more)/.exec(w)!; assert.ok(m, at); const of = (m[1] || m[2]!).toLowerCase() as 'power' | 'water', n = +(m[3] || 0), first = after(n + 1); assert.ok(!first[of], at + ', and one more has it'); if (n) assert.ok(after(n).power && after(n).water, at + ', and that many do not fit');
+    const key = of + (n ? ' some' : ' none'); said[key] = (said[key] || 0) + 1; }
+  for (const k of ['power none', 'power some', 'water none', 'water some']) assert.ok((said[k] || 0) > 5, k + ': ' + JSON.stringify(said)); assert.ok(quiet > 20);
 });
