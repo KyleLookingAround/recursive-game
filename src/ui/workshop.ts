@@ -85,10 +85,12 @@ export const finished = (id: OrderId) => arrived(id) >= orderOf(id).need;
 const OFFICE = doorOf('office'), TO_DOOR: P[] = [...fromShed(0), ...FAC.slice(1), ...via('be', 'w4').slice(1), ...via('w4', 'w1', 'walk').slice(1), ...via('w1', 'd:office').slice(1)], HELLO: P[] = [...TO_DOOR, [OFFICE.x, OFFICE.yIn], [LAY.office!.x + 1.42, LAY.office!.y + 3.32]], DOOR = len(TO_DOOR);
 /** The first robot stands on the rug now, so the player's figure looks up from the desk to it. */
 export const visited = () => walkers.some(q => q.to === 'hello' && !q.back && q.wait > 0);
-/** The first robot is at the player's door or inside: no event card opens over it (main.ts). */
-export const visiting = () => walkers.some(q => q.to === 'hello' && (q.back ? q.d < q.len - DOOR + .5 : q.d >= DOOR - .5));
+/** The first robot is at the player's door or inside: no event card opens over it (main.ts). One kept outside by an open sheet holds no
+ *  card back: a sheet can stay open for as long as the player likes, and the lab's events went quiet behind it. */
+export const visiting = () => walkers.some(q => q.to === 'hello' && (q.back ? q.d < q.len - DOOR + .5 : q.d >= DOOR - .5 && !(q.still && q.d < DOOR && sheetUp())));
+const sheetUp = () => $('modal').classList.contains('show');
 /** Something lies over the office, or has the player's eyes: a round, a card, a sheet, a scene. The robot stops at the door until it is gone. */
-const covered = () => playing() || !!evCur || examBusy() || gradBusy() || $('modal').classList.contains('show');
+const covered = () => playing() || !!evCur || examBusy() || gradBusy() || sheetUp();
 const away = (w: Walker['to']) => walkers.some(q => q.to === w);
 /** How many robots stand on the line now: the first is missing while it is out. */
 export const onLine = () => s.shed ? Math.max(0, s.shed.line - (away('hello') ? 1 : 0)) : 0;
