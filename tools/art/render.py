@@ -74,7 +74,7 @@ def render(out, names):
         if os.path.exists(os.path.join(out, name + '.png')) and '--again' not in sys.argv: continue
         if names and not any(name.startswith(n) for n in names): continue
         t = time.time(); k = m.Kit(root); fn(k, *a, **kw)
-        if name in ('tray', 'board', 'board_blank', 'cheat', 'maze_made', 'maze_made2', 'slate', 'slate2', 'brass', 'maze_hand'): floor.hide_render = True
+        if name in ('tray', 'board', 'board_blank', 'cheat', 'maze_made', 'maze_made2', 'slate', 'slate2', 'brass', 'maze_hand', 'w_bell'): floor.hide_render = True
         W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] not in ('p_', 'w_') else bh / 2 - .7
         if name in ('pond', 'maze_table', 'maze_own', 'picnic', 'fountain', 'rug', 'runner'): up = .3
         if name == 'machine': up = .9
@@ -84,6 +84,7 @@ def render(out, names):
         if name in ('watertower', 'cooltower'): up -= 1.1  # wide at the foot: the pad and the shadow need the room below
         if name.endswith('_own') and name not in ('maze_own', 'frame_own'): up -= .7  # wide at the foot: the plinth and its shadow need the room below, or the picture ends in a straight line
         if name == 'tree3': up -= .7  # the tallest tree: its shadow needs the room below it, or it is cut off square
+        import works; up = next((v for n, v in works.UP.items() if name.startswith(n)), up)
         co.location = Euler((th, 0, 0)).to_matrix() @ __import__('mathutils').Vector((0, up, 30))
         S.cycles.samples = 48 if name[:2] == 'p_' else 96; S.render.filepath = os.path.join(out, name + '.png'); bpy.ops.render.render(write_still=True)
         meta[name] = [W / 2, H / 2 + up * PX]
