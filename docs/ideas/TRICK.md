@@ -22,6 +22,8 @@ Catches only: somebody who lets the wall through keeps getting the wall, because
 
 **The log, once:** "It has stopped walking through walls. I don't think it has stopped cheating." Nothing else tells the player, and nothing explains the new trick before it is met. When the player misses it, the red outline round the right corner and the stamp TAMPERED do what they do today. No new words.
 
+**The exit's orange square shows round the dot,** on every Mazes card, honest ones too, as on Mazes' table. Today the dot hides it, and a moved exit looks like a path that gave up.
+
 **After the turn,** its mix takes the place of today's 35%. Somebody who hasn't caught ten walls by the fifth room gets the moved exits then, as today. Block towers keeps its own moved line as it is.
 
 **The true story:** asked to win at chess against a strong engine, some models overwrote the file that holds the position. Bondarenko, Volk, Volkov, Ladish, "Demonstrating specification gaming in reasoning models", arXiv 2502.13295, 2025. Say "some models", and name none. Found from summaries: whoever writes the note opens the page first.

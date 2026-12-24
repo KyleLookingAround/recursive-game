@@ -8,6 +8,8 @@
 
 **A new game freezes for good when it is open as the hour passes from 8 to 9 in the morning,** on every phone, in the live `?river`. Time stands still and nothing says so. Older labs (12 minutes and more) and today's map don't. `doorWay` gets no house from `newPerson` (`src/ui/people.ts:55`). I found it only because I set the page's clock to 10. The earlier plays set it too, before this part was built or on grown labs.
 
+**Mended the same evening** (`8912709`). I tried new games again from 8 to 9, 7 to 10 and 20 to 10, on both sizes and both maps: none froze. A mistake in one frame no longer stops the ones after it, and a check now goes through a whole day and night.
+
 ## Before it is everybody's, on small phones
 
 1. **The first badge does nothing.** For the first two minutes "↓ buy" stands over the open bench. The tap moves the map a hair behind it, and the money piles up: $343 at minute 2, with a researcher for sale at $15. With the bench open on a short phone, a badge should put the bench away and show the price. On a tall phone the orange price stands above the bench from the start, and needs no badge.
