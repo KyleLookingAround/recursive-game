@@ -129,7 +129,7 @@ Seed 1, casual, minutes 55 to 130, mostly at ×5, with the helper calling 80% of
 A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling eight in ten right while a script followed the "next:" line. Then the seed 1 save at 90: a round by eye, the next room, on to 103 at ×5, by day and by night.
 
 - **The first minute is the best it has been.** The second card I called is a real run, the third goes straight through two walls. I catch it, it is pinned on my whiteboard, and the first hire sits down with a plant beside me. A desk I buy is a desk I see.
-- **The room I just paid for is the one I can't see.** At 90 the biggest buy on offer is Protein folding, $128M. It goes up in about three seconds at the bottom of the screen, nobody walks in, and then the view slides back and leaves the room cut in half under the buttons. At 103 it was still like that. The first time, an event card opened on top of it within a second or two and I saw none of it; an event waits for an exam, a pass or a round, but not for a room going up. That was chance: a second try was clear.
+- **The room I just paid for is the one I can't see.** At 90 the biggest buy on offer is Protein folding, $128M. It goes up in about three seconds at the bottom of the screen, nobody walks in, and then the view slides back and leaves the room cut in half under the buttons. At 103 it was still like that. The first time, an event card opened on top of it within a second or two and I saw none of it. ~~That was chance.~~ It wasn't: a card can open behind an open sheet, unseen, and it stands there when the sheet closes (tried on `49a60fd`).
 
 ![Protein folding goes up, and stays cut off](reviews/img/2026-12-24-new-room-cut.jpg)
 
@@ -158,6 +158,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 - **I nearly gave the factory a choice with one answer.** Keep the robot or send it feels like a decision, and filling the line first always wins. Half a page of simulation before a word of design. [sims, 24 Dec]
 - **My own hands closed the ending.** I tapped Continue and shut the next sheet straight after, and thought the game had lost it. Played plainly, it opens and stays. [helper]
 
+- **I called a fault chance after one clear try.** Two tries say nothing about a clock I can't see. Make the thing due, then look. [me, `49a60fd`]
 - **I nearly praised robots I never saw walk.** They stood at the roof, so I took it they had come. At ×1 they are put there: the walk is cancelled whenever the clock moves in a step bigger than the frame, about one frame in five. Watch the going, not the arriving. [me, `a2bfb40`]
 
 ## Crossed out
@@ -205,5 +206,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 24 Dec | `385ce81` | 35 | 90–130 and 215–263 [helper], looks at 90, 215 and 236, day and night [seen] | Aligned Bloom | 95% | after the Machine, stop shopping: nothing there needs buying |
 | 24 Dec, later | `a2bfb40` | 40 | the workshop: 55–130; every robot job [me], cards and shopping [helper], the jetty on with the walk mended | not reached | – | tap the outline, not the sheet; go and look at the shed at night |
 | 24 Dec, own session | `98b4521` | 25 | 0–13 and 90–103; nine cards and the new room [me], the rest [helper] | not reached | – | look where the view rests after a buy, not only at the show |
+| 24 Dec, last look | `49a60fd` | 20 | the workshop: 77–93, the shed and the roof [me], then left alone at ×1 and followed by a script [seen] | not reached | – | force the thing I'm afraid of, don't wait for it |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.
