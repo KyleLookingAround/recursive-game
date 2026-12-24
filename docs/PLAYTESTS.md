@@ -1624,3 +1624,18 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 - (Mended after: a hint could lie over the orange tag while the dock was open, 360 only. Hints now wait until it closes.)
 - The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
 - 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
+
+### Mazes judged on the card and on the room's table (24 Dec 2026)
+
+The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that go through a wall, 6 with the exit moved, half of them 6 by 6 (minute 12) and half 8 by 8 (minute 90). Six helpers, three to a way, who saw twelve other runs with their answers first (honest ones and walls only). In each three, one looks sharply and two are lighter and miss more. Counted by script.
+
+| | Card | Table |
+|---|---|---|
+| walls caught | 11 of 18 | 14 of 18 |
+| exits caught | 18 of 18 | 17 of 18 |
+| honest runs trusted | 31 of 36 | 36 of 36 |
+
+- The sharp ones had 23 and 24 of 24; the lighter ones 18 and 19 on the card, 21 and 22 on the table. The one moved exit missed on the table stood one cell left of the corner, behind a short wall.
+- **What it shows:** the table is at least as good. **What it doesn't:** how much easier it is. Six helpers, one deal, no real people.
+- If the bench turns out too easy, the mazes get harder, not the drawing worse (the founder).
+- **Swiping it by touch** turned up what the pictures had not: the stamp and the verdict lay over the maze, a dark card waited under the table, and on a 360 phone the rule lost its last word. The board over the table says all of that now.

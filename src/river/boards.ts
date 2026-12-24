@@ -4,7 +4,7 @@
 import { MACHINE_COST, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { LAY, TS, opensIn, roomName, siteCost, siteWait, visibleRooms } from '../ui/layout.ts';
-import { closeSheet, openRoom, openSite } from '../ui/panels.ts';
+import { closeSheet, openRoom, openSite, roadAt, showRoad } from '../ui/panels.ts';
 import { machineOffered } from '../ui/sockets.ts';
 import { reportErr } from '../ui/report.ts';
 import { BOARDS3, NAMES, nameAt } from '../ui/rooms.ts';
@@ -13,7 +13,7 @@ import { buzz } from '../ui/modals.ts';
 import { AFTER, EDGE, benchCover, cam, free, inside, lookRoom, view } from '../ui/world.ts';
 import { SLIPPED } from '../ui/dots.ts';
 import { wakeClose } from '../ui/waking.ts';
-import { RIVER, short } from './plan.ts';
+import { BRIDGE, PANELS, RIVER, short } from './plan.ts';
 import { newJudged, slips } from './slips.ts';
 import type { Slip } from './slips.ts';
 
@@ -22,7 +22,7 @@ import type { Slip } from './slips.ts';
 export interface Tag { id: string; text: string; ok: boolean; share: number }
 export const TAG: { now: ((G: Derived) => Tag | null) | null; tap: ((id: string) => void) | null } = { now: null, tap: null };
 /** Inside a room: what is for sale there, each at the blueprint it will be (inside.ts). `at`: that blueprint's box, in tiles; `clear`: what it had better not cover, [x, y, w, h, how much that matters]. */
-export interface Ware { id: string; text: string; hot: boolean; picked: boolean; rich: boolean; at: [number, number, number, number]; clear: [number, number, number, number, number][]; tap: () => void }
+export interface Ware { id: string; text: string; hot: boolean; picked: boolean; rich: boolean; slip?: boolean; at: [number, number, number, number]; clear: [number, number, number, number, number][]; tap: () => void }
 export const WARES: { now: ((G: Derived) => Ware[]) | null } = { now: null };
 type Rect = [number, number, number, number]; // x, y, w, h in CSS px from the lab's corner
 interface Board { el: HTMLButtonElement; w: number; id: string; text: string; site: boolean; shown: string; at: string }
@@ -64,12 +64,15 @@ function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k
   for (const v of V) { if (!v.site || far || inside.id) continue; /* inside a room only its own prices stand there (the founder) */ const r = rect(v.id); if (!half(r)) continue; const b = boards[v.id + '+'] ||= make('ptag'), [t, ok] = price(v.id, G); b.id = v.id; b.site = true; b.el.classList.toggle('dark', !ok); b.el.classList.toggle('now', ok); say(b, t); used.add(v.id + '+');
     const at: [number, number][] = [[r[0] + r[2] + 9, r[1] + r[3] / 2 - H / 2], [r[0] - b.w - 9, r[1] + r[3] / 2 - H / 2], [r[0] + r[2] / 2 - b.w / 2, r[1] - H - 8], [r[0] + r[2] / 2 - b.w / 2, r[1] + r[3] + 8], [r[0] + r[2] / 2 - b.w / 2, r[1] + 4], ...[.5, .8, .2].flatMap(f => [[r[0] + r[2] / 2 - b.w / 2, r[1] + r[3] * f - H / 2], [r[0] + 4, r[1] + r[3] * f - H / 2]] as [number, number][])]; /* the last ones inside the plot itself, which is always there: on a narrow phone the archive's price had no other place, and was not shown */ const clear = V.filter(o => o.id !== v.id).map(o => rect(o.id)), p = lay(b.w, at, [...full, ...clear]); if (p) full.push(p); show(b, p || lay(b.w, at, full)); } // on open ground if there is any beside it, else over a neighbour's edge
   const e = edge ||= make('slip edgeslip'); let corner: Rect | null = null; if (inside.id && away) { edgeWords(e, away, rect(away.id)); corner = lay(e.w, [[view.w - e.w - 4, free.bottom - H - 6]], full); } // inside a room trouble elsewhere keeps to the lower right corner, and the prices keep off it
-  for (const g of WARES.now?.(G) || []) { const id = 'for sale ' + g.id, b = boards[id] ||= make('ptag two'); b.id = g.id; b.el.onclick = g.tap; b.el.classList.toggle('hot', g.hot); b.el.classList.toggle('picked', g.picked); b.el.classList.toggle('dark', !g.rich); say(b, g.text); used.add(id);
-    const [x, y, w, h] = [X(g.at[0]), Y(g.at[1]), g.at[2] * TS * k, g.at[3] * TS * k], mx = x + w / 2 - b.w / 2, my = y + h / 2 - 20, at: [number, number][] = [[mx, y + h + 6], [mx, y - 46], [x + w + 6, my], [x - b.w - 6, my], [mx, my]]; show(b, lay(b.w, cam.s === rested ? spots(g, b.w, [x, y, w, h], at) : at, full, 40)); }
+  for (const g of WARES.now?.(G) || []) { const id = 'for sale ' + g.id, b = boards[id] ||= make(g.slip ? 'slip' : 'ptag two'); b.id = g.id; b.el.onclick = g.tap; b.el.classList.toggle('hot', g.hot); b.el.classList.toggle('picked', g.picked); b.el.classList.toggle('dark', !g.rich); say(b, g.text); used.add(id);
+    const [x, y, w, h] = [X(g.at[0]), Y(g.at[1]), g.at[2] * TS * k, g.at[3] * TS * k], mx = x + w / 2 - b.w / 2, my = y + h / 2 - 20, at: [number, number][] = [[mx, y + h + 6], [mx, y - 46], [x + w + 6, my], [x - b.w - 6, my], [mx, my]]; show(b, lay(b.w, cam.s === rested ? spots(g, b.w, [x, y, w, h], at) : at, full, g.slip ? H : 40)); }
   rested = cam.s;
   // the Machine's own price, on its island, once its rooms are ready: the largest buy in the game stands where it will light (the founder)
   if (machineOffered(s) && !far && !inside.id && half(rect('hall'))) { const b = boards['hall+'] ||= make('ptag'), r = rect('hall'), ok = s.c.gte(MACHINE_COST), t = G.income.gt(0) ? s.c.neg().add(MACHINE_COST).div(G.income).toNumber() : Infinity; b.id = 'hall'; b.site = false; b.el.classList.toggle('dark', !ok); b.el.classList.toggle('now', ok); say(b, 'The Machine $' + fmt(MACHINE_COST) + (ok ? '' : t < 60 ? ' in ' + Math.ceil(t) + ' s' : t < 3600 ? ' in ' + Math.ceil(t / 60) + ' min' : '')); used.add('hall+');
     const x = r[0] + r[2] / 2 - b.w / 2, y = r[1] + r[3]; show(b, lay(b.w, [[x, y - 20], [x, y + 6], [x, r[1] - H - 8], [r[0] + r[2] + 9, r[1] + r[3] / 2]], full)); }
+  // the Machine's board (docs/design/PANELS.md, 7), from the day its plot opens: until then the island is a green and promises nothing (the founder). Behind the panels' switch
+  const plot = PANELS && !inside.id && V.some(v => v.id === 'hall'); NAMES.skip = plot ? 'hall' : ''; if (plot && !far) { const b = boards['the machine'] ||= make('mboard'), n = roadAt(G) + 1; b.el.onclick = () => { buzz(8); showRoad(); }; if (b.text !== n + '') { b.text = n + ''; b.el.innerHTML = 'the machine<span>' + '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(5 - n) + '</span>'; b.el.setAttribute('aria-label', 'The Machine: step ' + n + ' of 5'); b.w = b.el.offsetWidth; }
+    used.add('the machine'); const x = X(BRIDGE.x), y = Y(25.9); show(b, x < 0 || x > view.w ? null : lay(b.w, [[x - b.w / 2, y], [x + 24, y], [x - b.w - 24, y], [x - b.w / 2, y + 20]], full, 42)); }
   for (const id in boards) if (!used.has(id)) show(boards[id], null);
   // a room in trouble out of view: the same words at the side it lies on, one at a time
   EDGE.slip = false; if (inside.id) { show(e, corner); return; } if (!away || one && tagged || NAMES.off || benchCover) { show(e, null); return; } const r = rect(away.id), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, side = edgeWords(e, away, r);

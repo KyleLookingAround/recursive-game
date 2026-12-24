@@ -296,7 +296,7 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
     if(G.powerEff<1)note('fieldEnergy');if(G.coolEff<1)note('fieldWater');if(s.crawlers)note('fieldCrawl');if(s.audits>=1)note('fieldList');}}
 export const TRACK=['train','automate','self-improve','machine','omega'];
 /** How far along the road the lab is: the last step reached. */
-function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});return cur;}
+export function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});return cur;}
 /** The road: five marks and one name, the step ahead (the era, once the Machine stands). A tap lays the whole road out. */
 /** The step ahead in plain words, before the first room runs itself: a buy, where it is made (a room, a plot, the
  *  bench) and the button that makes it. A short ladder read from the state: no rule of its own; a shortage's own
