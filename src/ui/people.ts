@@ -215,7 +215,9 @@ export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i
 export const HOLD: { is: ((p: Person) => boolean) | null } = { is: null };
 /** On the river: whether somebody walks the same way just ahead of `p`, who then slows down and does not walk in their steps. */
 function behind(p: Person,ux: number,uy: number){if(p.cur&&!p.path.length)return false;for(const q of people){if(q===p||q.state!=='walk'||!q.path.length)continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d>.75)continue;const vx=q.path[0][0]-q.x,vy=q.path[0][1]-q.y,l=Math.hypot(vx,vy)||1;if((vx*ux+vy*uy)/l<.6)continue;const ahead=dx*ux+dy*uy;if(ahead>.02||ahead>-.02&&people.indexOf(q)<people.indexOf(p))return true;}return false;}
-export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;if(p.led||HOLD.is&&HOLD.is(p))return;
+/** On the river: whoever is on their way when the Machine's hall goes up on the island goes on round its core, not by the way as it was. */
+let hallUp=false;function reroute(){if(!RIVER||hallUp===!!s.rooms.hall)return;hallUp=!!s.rooms.hall;for(const p of people)if(p.state==='walk'&&p.path.length&&!p.led){const z=p.path[p.path.length-1];p.path=routeTo(p,p.dest as string|null,z[0],z[1]);}}
+export function stepPeople(dt: number){reroute();people.forEach(p=>{p.bob+=dt*8;if(p.led||HOLD.is&&HOLD.is(p))return;
   if(p.state==='walk'){if(!p.path.length){p.cur=p.dest as string | null;const f=p.then;p.then=null;p.state='work';f&&f();return;}
     const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt*(RIVER&&behind(p,dx/L,dy/L)?.3:1);if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
   if(p.state==='act'){p.t-=dt;if(p.t<=0){p.state='work';p.icon=null;const f=p.after;p.after=null;f&&f();}}});

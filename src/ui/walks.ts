@@ -2,7 +2,7 @@
 // run carts, data, the couriers' envelopes and Sorting's conveyor all follow it, the shortest way from door to door. The
 // paths drawn on the lawn are the ones somebody uses: a path appears with the building it leads to.
 import { isBuilt, BUILDINGS, GATE_X, LAY, doorOf, walkOf } from './layout.ts';
-import { AT, NODES, RIVER, WAYS } from '../river/plan.ts';
+import { AT, NODES, RIVER, ROUND, WAYS } from '../river/plan.ts';
 
 /** A point in tiles. */
 export type P = [number, number];
@@ -68,19 +68,21 @@ function tree(from: string, prefer?: Named) { const key = from + (prefer ? '|' +
 function edgesTo(from: string, to: string, prefer?: Named): Edge[] { const by = tree(from, prefer), out: Edge[] = []; let at = to; while (at !== from) { const e = by[at]; if (!e) break; out.push(e); at = e.a === at ? e.b : e.a; } return out.reverse(); }
 function between(from: string, to: string, prefer?: Named): P[] { let at = from; const out: P[] = [node[from]]; for (const e of edgesTo(from, to, prefer)) { const fwd = e.a === at; out.push(...(fwd ? e.pts : e.pts.slice().reverse()).slice(1)); at = fwd ? e.b : e.a; } return out; }
 const cache: Record<string, P[]> = {};
+/** On the river everybody crosses the island. Once the Machine's hall stands there, the way over it bends round the core. */
+let bent = false; function bend() { if (!RIVER || bent === !!isBuilt('hall')) return; bent = !bent; const e = edges.find(q => q.a === 'isle' && q.b === 'isle2')!; e.pts = bent ? smooth([node.isle, ...ROUND, node.isle2]) : [node.isle, node.isle2]; for (const k in cache) delete cache[k]; }
 /** A line moved `by` tiles to the right of the way it runs: a lane of its own beside whatever else uses the way. */
 export function lane(l: P[], by: number): P[] { return l.map((q, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = dist(a, b) || 1; return [q[0] - (b[1] - a[1]) / d * by, q[1] + (b[0] - a[0]) / d * by] as P; }); }
 /** The way from inside one room's door to inside another's. */
 export function wayIn(from: string, to: string): P[] { const a = doorOf(from), b = doorOf(to); return [[a.xIn, a.yIn], ...way(from, to), [b.xIn, b.yIn]]; }
 /** The way from one door to another, along hallways and paths: points in tiles, both doors included. null: the entrance gate. */
-export function way(from: string | null, to: string | null, prefer?: Named): P[] { const a = from ? D(from) : 'gate', b = to ? D(to) : 'gate'; return cache[a + b + (prefer || '')] ||= between(a, b, prefer); }
+export function way(from: string | null, to: string | null, prefer?: Named): P[] { bend(); const a = from ? D(from) : 'gate', b = to ? D(to) : 'gate'; return cache[a + b + (prefer || '')] ||= between(a, b, prefer); }
 /** The way from one door to another in its stretches, each a hallway's (`out` false) or a path's over the grounds: `key` names the stretch whichever way it is walked. */
 export function wayParts(from: string, to: string): { key: string; pts: P[]; out: boolean }[] { let at = D(from); return edgesTo(at, D(to)).map(e => { const fwd = e.a === at; at = fwd ? e.b : e.a; return { key: e.a + '>' + e.b, pts: fwd ? e.pts : e.pts.slice().reverse(), out: e.out }; }); }
 /** A named way's stretches, each a line of points in tiles. */
 export function named(name: Named): P[][] { return edges.filter(e => e.name === name).map(e => e.pts); }
 /** The way to a door for someone who is out on the campus at (x, y): onto the nearest point of the nearest path or hallway, then along
  *  it whichever way round is shorter; a hallway only for one who is walking in it, and out by the door for one still in the room or its doorway. (Straight to the nearest crossing went through whatever room stood between.) */
-export function wayFrom(x: number, y: number, to: string | null): P[] {
+export function wayFrom(x: number, y: number, to: string | null): P[] { bend();
   for (const id in LAY) { const r = LAY[id], d = doorOf(id); if (Math.abs(x - d.x) < .8 && (y - d.yIn) * (y - d.yCor) < 0) return way(id, to); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return [[d.xIn, d.yIn], ...way(id, to)]; }
   let e = edges[0], at = 0, on: P = node.gate, bd = 1e9; const goal = to ? D(to) : 'gate', len = (l: P[]) => l.reduce((n, q, i) => i ? n + dist(l[i - 1], q) : 0, 0);
   for (const q of edges) for (let i = 1; i < q.pts.length; i++) { const a = q.pts[i - 1], b = q.pts[i], l = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (l * l))), p: P = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = dist(p, [x, y]);
@@ -90,7 +92,7 @@ export function wayFrom(x: number, y: number, to: string | null): P[] {
 /** The way from a room's door (or from the gate) to a spot on the grounds: along the paths to the point nearest it, then over the grass. */
 /** Where the outdoor paths meet (tiles), by name: from one of these somebody steps off onto the grass. */
 export const MEETS: Record<string, P> = RIVER ? NODES : { green: node.green, ne: node.ne, lawn: node.lawn, lib: node.lib, libe: node.libe };
-export function wayOut(from: string | null, x: number, y: number): P[] { let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.xIn, d.yIn]); } return [...out, [x, y]]; }
+export function wayOut(from: string | null, x: number, y: number): P[] { bend(); let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.xIn, d.yIn]); } return [...out, [x, y]]; }
 /** A hallway's end, and the building it is the door of. */
 const END_OF: Record<string, string> = {}; for (const id in ENDS) for (const n of ENDS[id]) if (n) END_OF[n] = id;
 /** The outdoor paths laid when these rooms are shown: those somebody takes from the gate or to the grading office, and the east path round the green once the

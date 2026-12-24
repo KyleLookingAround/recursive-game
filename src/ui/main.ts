@@ -5,7 +5,7 @@ import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, openBench, playing, renderBench, round, said2 } from './bench.ts';
 import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent, updEvent } from './events.ts';
-import { gradBusy } from './graduation.ts';
+import { gradBusy, gradWait } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
 import { rackSt } from './racks.ts';
 import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
@@ -15,6 +15,7 @@ import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
 import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
 import { examBusy, stepExam } from './exam.ts';
 import { NORTH, courier } from './examroom.ts';
+import { IGNITES, RIVER } from '../river/plan.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
@@ -66,7 +67,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     else if(e.type==='build'){note('build'+e.msg);mon[e.msg].flash=1.5;buildFx[siteId(e.msg)]=1;} // the round on the bench plays out; the next one has the new room's cards
     else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Install a rack there: AI agents run on it.');}
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3&&e.msg.k!==JOB_K)hint(TK[e.msg.k].name+' now improves itself.');}
-    else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');newRound();}
+    else if(e.type==='machine'){note('machine');const say=()=>modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');if(RIVER){closeSheet();lookRoom('hall',IGNITES+2);gradWait(IGNITES+1);setTimeout(say,IGNITES*1000);}else say();newRound();} // on the river the view goes to it, as to a room just built, and it is seen to light first
     else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
     else if(e.type==='ending')ui.due=e.msg;}
   s.events.length=0;

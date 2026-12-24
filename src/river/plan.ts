@@ -92,7 +92,15 @@ export function wet(x: number, y: number, m = 0): boolean {
   if (((x - POOL.x) / (POOL.rx - m)) ** 2 + ((y - POOL.y) / (POOL.ry - m)) ** 2 < 1) return true;
   for (const [a, b, w] of STREAM) if (Math.hypot(a - x, b - y) < w / 2 - m) return true; return false;
 }
+/** The Machine on its island: the middle of its core, how far the core reaches, and the line its belt runs on, from the south bridge's foot in at the south door, through the core and out over the north bridge. `under`: from where to where nobody sees what is on it. */
+export const CORE = { x: 12.6, y: 19.1, r: 1.72 };
+export const BELT = { x: CORE.x, w: .5, y0: 13.95, y1: 25.3, under: [CORE.y - 2.36, CORE.y + 1.62] as P };
+/** Seconds the Machine takes to light when it is switched on, cabinet after cabinet and then its core. */
+export const IGNITES = 4.9;
+/** The way round the core once the Machine's hall stands: along its west side, between it and the cabinets. */
+export const ROUND: P[] = [[11.45, 16.05], [10.55, 17.3], [10.22, 19.1], [10.55, 20.9], [11.45, 21.8]];
 /** How far the bridge puts whoever crosses from its middle: people to the west, papers to the east, so that it can be read. */
 export const KEEP = { people: -.36, papers: .36 };
 /** Moves the points of a line that lie on the bridge or the island's way to one side of it. */
-export function keepSide(l: P[], by: number): P[] { return l.map(([x, y], i) => { if (!(Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3)) return [x, y]; const a = l[i - 1] || l[i], b = l[i + 1] || l[i]; return [x + by + (by < 0 ? b[1] >= a[1] ? -.2 : .14 : 0), y]; }); } // people keep a lane for each way, so nobody walks through anybody
+export function keepSide(l: P[], by: number): P[] { const bent = (x: number, y: number) => x < BRIDGE.x - .05 && x > 9.6 && y > 15.3 && y < 22.3; // papers never go round the core: the belt takes them through it
+  return (by > 0 ? l.filter(([x, y]) => !bent(x, y)) : l).map(([x, y], i, L) => { const on = Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3; if (!on && !bent(x, y)) return [x, y]; const a = L[i - 1] || L[i], b = L[i + 1] || L[i], south = b[1] >= a[1]; return [on ? x + by + (by < 0 ? south ? -.22 : .08 : 0) : x + (south ? -.17 : .17), y]; }); } // people keep a lane for each way, so nobody walks through anybody

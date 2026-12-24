@@ -3,7 +3,7 @@
 // falls outside a room's outline is moved in towards its middle. Read once, as the page starts, and only with the switch on.
 import { BENCHES, CHILL_AT, COMP, FILL, GATES, GEN_AT, PANEL, refit } from '../ui/comps.ts';
 import type { Place, Pose, Prop, Way } from '../ui/comps.ts';
-import { PLOTS, SHAPES, inside } from './plan.ts';
+import { CORE, PLOTS, SHAPES, inside } from './plan.ts';
 
 const P = (x: number, y: number, how: string): Place => { const [d, w] = how.split(' '); return { x, y, do: d as Pose, way: w as Way }; };
 const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
@@ -29,6 +29,8 @@ const SET: Record<string, () => void> = {
   // a counting frame, a stack of blocks and a board, each as large as its room allows between the desks and under the sign
   arith() { own('arith', ['r_beads', 3.05, 2.85, .88]); FILL.arith.own[1] = ['frame_own', 3.05, 2.95, .85]; FILL.arith.rows.forEach((q, i) => { q.y = [4.1, 4.4][Math.floor(i / 4) % 2]; }); },
   tower() { own('tower', ['r_blocks', 2.75, 3.7, .82]); },
+  // the Machine's core in the middle of the way, and a cabinet for every training room round the walls, with room between for whoever goes through; nobody stands there
+  hall() { const C = COMP.hall, o = PLOTS.hall; put(C.props, [['r_core', +(CORE.x - o.x).toFixed(2), +(CORE.y - o.y).toFixed(2), 1]]); put(C.seats, []); },
   circuit() { own('circuit', ['r_board', 2.95, 3.05, .84]); },
 };
 /** Moves a point in towards the room's middle until it is inside its outline with `m` tiles to each side. */

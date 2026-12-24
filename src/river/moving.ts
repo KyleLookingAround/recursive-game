@@ -2,7 +2,7 @@
 // who steps off, people.ts's. Drawn with the ground, under the people, in a frame only while it is out and on the screen.
 import type { Ctx } from '../ui/canvas.ts';
 import { COL } from '../ui/colours.ts';
-import { TS } from '../ui/layout.ts';
+import { TS, isBuilt } from '../ui/layout.ts';
 import { alpha } from '../ui/paint.ts';
 import { houseLine, stepArrivals, stepOmnibus } from '../ui/people.ts';
 import { into, pic, ready, townLook } from '../study/folk.ts';
@@ -33,7 +33,7 @@ const DRIVER = townLook(3);
 function cap(c: Ctx, x: number, y: number, k = 1) { c.fillStyle = COL.marker; c.beginPath(); c.roundRect((x - .2 * k) * TS, (y - .13 * k) * TS, .4 * k * TS, .17 * k * TS, 2 * k); c.fill(); c.fillStyle = COL.black; c.fillRect((x - .19 * k) * TS, (y + .02 * k) * TS, .38 * k * TS, .055 * k * TS); }
 /** The van, and whoever takes its crates down the lane, over the bridge and to the archive. */
 const crates: Hand[] = [];
-function delivery(c: Ctx, _now: number, dt: number): void { if (stepVan(dt)) { const w = way(null, 'data'); if (w.length > 1) crates.push(setOff([[LANE_X - .2, w[0][1] + .1], ...keepSide(w, KEEP.papers).slice(1)], 'cur')); }
+function delivery(c: Ctx, _now: number, dt: number): void { if (stepVan(dt)) { const w = way(null, 'data'); if (w.length > 1) crates.push(setOff([[LANE_X - .2, w[0][1] + .1], ...keepSide(w, isBuilt('hall') ? KEEP.people : KEEP.papers).slice(1)] /* the papers' side is the Machine's belt once it stands there */, 'cur')); }
   const v = theVan(), p = vanAt(); if (v && p && ready && seen(c, p[0], p[1])) { c.fillStyle = alpha('void', .4); c.fillRect((p[0] - 1.05) * TS, (p[1] - .02) * TS, 2.2 * TS, .28 * TS); into(c, () => { pic(c, 'van_E', p[0], p[1] + .1, true, .92); if (v.full && v.stands > .7) pic(c, 'crate', p[0] + 1.25, p[1] + .35, false, .55); }); LIGHTS.push([p[0] - 1.4, p[1]]); }
   walkAll(c, crates, dt); }
 /** A tap says what they bring, and who lives in a house. */

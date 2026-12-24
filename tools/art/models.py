@@ -886,6 +886,11 @@ def r_bus(k):
     """The staff's bus, side on, its front to the east."""
     [k.cyl(x, y, .02, .19, .12, '#24262a', rot=(1.5708, 0, 0)) for x in (-.92, .92) for y in (-.4, .4)]; k.box(0, 0, .16, 2.9, .86, .42, '#41658c', .1); k.box(-.02, 0, .52, 2.84, .84, .44, '#d9d3c4', .09); k.box(-.12, -.425, .56, 2.2, .02, .25, mat('#ffe2a4', .3, .8), .01); [k.box(x, -.435, .54, .06, .02, .29, '#d9d3c4', 0) for x in (-.72, -.17, .38)]; k.box(1.12, -.43, .2, .34, .02, .62, '#2f4d6e', .01)
     k.box(1.4, 0, .56, .06, .72, .28, mat('#2a3a46', .2), .02); k.box(0, 0, .95, 2.5, .62, .05, '#efe6d4', .03); [k.box(1.45, y, .28, .04, .14, .08, mat('#ffe9b8', .5, 2), .01) for y in (-.28, .28)]
+def r_van(k):
+    """The van that brings licensed data, side on, its front to the east: a closed box with a dark roof behind a low cab, and a window for the driver only."""
+    [k.cyl(x, y, .02, .17, .12, '#24262a', rot=(1.5708, 0, 0)) for x in (-.68, .74) for y in (-.36, .36)]; BODY = '#8aa595'
+    k.box(-.3, 0, .16, 1.62, .8, .92, BODY, .05); k.box(-.3, 0, 1.07, 1.5, .7, .04, '#4d6158', .02); k.box(-.3, -.405, .3, 1.5, .02, .05, '#4d6158', 0); [k.box(x, -.405, .34, .02, .02, .68, '#4d6158', 0) for x in (-.84, .24)]
+    k.box(.78, 0, .16, .62, .78, .34, BODY, .07); k.box(.7, 0, .46, .46, .74, .36, BODY, .08); k.box(.72, -.375, .52, .28, .02, .22, mat('#2a3a46', .2), .01); k.box(.94, 0, .52, .04, .6, .22, mat('#2a3a46', .2), .02); [k.box(1.09, y, .28, .04, .14, .08, mat('#ffe9b8', .5, 2), .01) for y in (-.26, .26)]
 def r_boat(k, size=0):
     """The boat that brings racks, generators and chillers: a low hull with an open deck and a small wheelhouse aft. It lies along the river, which runs down to the east here, its bow to the west. The cargo is the game's own pictures, set on the deck."""
     L = (3.2, 4.1, 5.0)[size]; W = 1.15 + size * .1; a = math.radians(-20) + math.pi; HULL, TRIM, DECK = '#2c4254', '#d9d2c2', '#9a7550'
@@ -907,7 +912,14 @@ def r_core(k):
     for j in range(4): a = j / 4 * math.tau + .785; x, y = .54 * math.cos(a), .54 * math.sin(a); k.rod((x, y, z + .08), (x * .93, y * .93, z + .68), .032, IRON); k.rod((x * .93, y * .93, z + .68), (0, 0, z + 1.12), .032, IRON)
     k.ball(0, 0, z + 1.14, .08, BRASS)
     for sy in (-1, 1): k.box(0, sy * 1.42, .1, 1.24, .5, .74, STONE, .05); k.box(0, sy * 1.66, .14, .98, .06, .58, '#08080a', .02); k.box(0, sy * 1.5, .84, 1.34, .6, .07, BRASS, .02)
-def r_cab(k):
-    """One of the Machine's cabinets, one for every training room: a dark rack with a pane the page fills with small lights, its fans on top."""
-    k.box(0, 0, 0, .74, .56, 1.5, '#23252d', .03); k.box(0, -.285, .1, .62, .02, 1.3, '#0b0c10', .01); k.box(0, -.29, 1.42, .74, .02, .05, '#b98a4a', .005)
-    for x in (-.17, .17): k.cyl(x, .02, 1.5, .14, .03, '#454955')
+def r_hatch(k):
+    """An end of the Machine's belt: a low dark hood on the ground, its mouth to the south. At the south bridge a cart rolls in and its papers ride out behind; at the north one the papers ride in and a cart rolls out behind."""
+    k.box(0, 0, 0, .98, .6, .78, '#23252d', .05); k.box(0, -.29, .05, .72, .04, .56, '#08080a', .02); k.box(0, -.02, .78, 1.06, .7, .06, '#b98a4a', .02)
+    for sx in (-1, 1): k.box(sx * .43, -.31, 0, .08, .03, .74, '#b98a4a', .01)
+def r_cab(k, lit=False):
+    """One of the Machine's cabinets, one for every training room: a dark rack with rows of small lights on its front, shallow, so that one before another leaves its lights to be seen; `lit`: that room improves itself."""
+    k.box(0, 0, 0, .76, .3, 1.3, '#23252d', .03); k.box(0, -.155, .06, .66, .02, 1.16, '#0b0c10', .01); k.box(0, -.16, 1.24, .76, .02, .05, '#b98a4a', .005)
+    r = random.Random(5); on = (mat('#ff7408', .5, 1.9), mat('#ffc56a', .5, 1.8)); off = '#34353f'
+    for j in range(9):
+        for i in range(5):
+            if r.random() > .16: k.box(-.24 + i * .12, -.168, .13 + j * .12, .06, .012, .055, on[r.random() > .85] if lit else off, 0)

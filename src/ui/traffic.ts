@@ -7,7 +7,7 @@ import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { TS, doorOf, siteId } from './layout.ts';
 import { way } from './walks.ts';
-import { KEEP, RIVER, keepSide } from '../river/plan.ts';
+import { CORE, KEEP, RIVER, keepSide } from '../river/plan.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
@@ -23,10 +23,10 @@ function routeRooms(from: string, to: string): Route {
   for (const [x, y] of RIVER ? keepSide(way(from, to), KEEP.papers) : way(from, to)) pts.push(x, y); pts.push(b.xIn, b.yIn);
   return make(pts);
 }
-const R_CART: Route[] = [];
+const R_CART: Route[] = [], INTO: number[] = []; // INTO: on the river, how far along a room's way the Machine's core is (0: not on it)
 function routes() {
   if (R_CART.length) return;
-  for (let k = 0; k < NS; k++) R_CART.push(routeRooms(siteId(k), 'grading'));
+  for (let k = 0; k < NS; k++) { const r = routeRooms(siteId(k), 'grading'); R_CART.push(r); INTO.push(0); if (RIVER) for (let i = 1; i < r.x.length; i++) if (r.y[i - 1] > CORE.y && r.y[i] <= CORE.y && Math.abs(r.x[i] - CORE.x) < 1) INTO[k] = r.d[i - 1] + (r.y[i - 1] - CORE.y) / (r.y[i - 1] - r.y[i]) * (r.d[i] - r.d[i - 1]); }
 }
 const P = { x: 0, y: 0 };
 /** Position at distance t along route r, into P (tiles). */
@@ -137,6 +137,7 @@ function step(dt: number, G: Derived) {
     }
     if (held(i)) continue;
     const was = cT[i]; cT[i] += CART_V * dt;
+    if (RIVER && INTO[k] && was < INTO[k] && cT[i] >= INTO[k] && CART3.keep?.(judgedShare(G))) { ck[i] = -1; continue; } // it stays in the Machine
     if (was < wait && cT[i] >= wait) {
       const full = !!G.sd[k]?.gradingFull;
       if (full || queued > 0) {
@@ -182,6 +183,7 @@ export function drawTraffic(c: Ctx) {
   routes();
   // the run carts roll along the corridor floor (the owner removed their track, 21 Dec 2026)
   spy.length = 0; if (CART3.pile && PILE.n > 0) CART3.pile(c, ENTRY.x, ENTRY.yCor, PILE.n);
+  CART3.under?.(c);
   for (let i = 0; i < MAXC; i++) if (ck[i] >= 0) {
     let x: number, y: number, dx = 0, dy = 0; const q = cQ[i] >= 0 || cQ[i] === -2;
     if (q) { x = cX[i]; y = ENTRY.yCor + cY[i] * SIDE; const tx = cQ[i] >= 0 ? slotX(cQ[i]) : ENTRY.x; if (Math.abs(tx - x) > 1e-3) dx = Math.sign(tx - x); }
@@ -196,7 +198,7 @@ export function drawTraffic(c: Ctx) {
 }
 const CART_U = 1.35; // reads at the phone's 0.76 to 0.85 scale
 /** The 3D look draws the paper carts itself (tiles, and the way each is heading). */
-export const CART3: { draw: ((c: Ctx, x: number, y: number, dx: number, dy: number, alone: number, k: number) => void) | null; self: (() => boolean) | null; pile: ((c: Ctx, x: number, y: number, n: number) => void) | null } = { draw: null, self: null, pile: null }; // `alone`: how far (tiles) a cart that drives itself has come since it set out, or -1 for one that is pushed; `self`: whether carts setting out now drive themselves; `pile`: the runs waiting at the office's door
+export const CART3: { draw: ((c: Ctx, x: number, y: number, dx: number, dy: number, alone: number, k: number) => void) | null; self: (() => boolean) | null; pile: ((c: Ctx, x: number, y: number, n: number) => void) | null; keep?: (judged: number) => boolean; under?: (c: Ctx) => void } = { draw: null, self: null, pile: null }; // `alone`: how far (tiles) a cart that drives itself has come since it set out, or -1 for one that is pushed; `self`: whether carts setting out now drive themselves; `pile`: the runs waiting at the office's door; `keep`: on the river, whether the papers that are in the Machine's core stay there; `under`: what is drawn under the carts (the Machine's belt)
 function cart(c: Ctx, x: number, y: number, waiting: boolean) {
   const u = CART_U;
   c.fillStyle = alpha('void', 0.5); c.fillRect(x - 3.6 * u, y + 1.6 * u, 7.2 * u, 1.2 * u);
