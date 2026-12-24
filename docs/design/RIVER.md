@@ -229,6 +229,8 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 
 **Done, 24 Dec:** nothing is painted while two fingers are down; the squares nearest the middle come first once they lift. The painting itself is a third cheaper: the river's depth is one small picture laid between the banks, and the shade is stretched the plain way. Held, a pinch now costs what today's map does or less. The painting has moved to the two seconds after the fingers lift, and is dearer than today's map at rest there. Figures in `docs/PLAYTESTS.md`, "The held pinch"; measure with `tools/pinch.py`.
 
+**What it costs, accepted knowingly by the coordinator on 24 Dec:** in the 1.5 seconds after the fingers lift the river is +32% at the median and +68% at the slowest 5% over today's map at minute 12 (+29% and +48% at 60), and over the whole gesture minute 12 is over the bar, +12% and +27%. Accepted because its worst there (7.9 and 9.0 ms) is under today's map's own worst moment (9.3 and 12.3 ms, while held), and because it falls when nothing moves under a finger. If a real phone says otherwise, the bar goes back to the whole gesture.
+
 **The first playable version must have**
 
 - a first minute as close and clear as today's, and the first cheat as red;

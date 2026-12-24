@@ -177,7 +177,9 @@ const look: Record<string, number>={}; // seconds of look left, per room id
 let lookCur: string | null=null;
 let hold: {V: Visible[];y: number | null} | null=null,holdT=0; // with the bench open: the rooms and plots the home view was worked out for, and its top (world px)
 function lookAt(){if(lookCur&&look[lookCur]>0)return lookCur;lookCur=null;for(const k in look)if(look[k]>0){lookCur=k;break;}return lookCur;}
-function lookNow(id: string,t: number){look[id]=t;lookCur=id;}
+/** The river: the lab whose view has grown past the first close one because the player was led to a room that is not in it. It stays grown. */
+let grown: unknown=null;
+function lookNow(id: string,t: number){look[id]=t;lookCur=id;if(id!=='office'&&id!=='s0')grown=s;}
 /** Whether room or plot id's sheet is open: a look the player asked for waits while they read it. */
 function sheetOn(id: string){return !!sheet&&(sheet.id===id||sheet.type==='st'&&siteId(sheet.k!)===id);}
 /** On the river the view stays on a room that has just gone up until its first paper has set off for the bridge, or for so long (seconds): somebody hired walks there from the village first, and with nobody hired there is no paper to wait for. */
@@ -294,7 +296,7 @@ function measureFree(H: number){let note=0,top=0,bot: number;
   free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);if(inside.id)free.bottom=Math.max(free.top+80,Math.min(free.bottom,inside.foot-4));}
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
 /** The river's first minutes: you and Mazes alone, close, until somebody grades or another room is for sale. */
-const earlyR=(V: Visible[])=>!s.graders&&V.every(v=>v.id==='office'||v.id==='s0'||v.id==='grading');
+const earlyR=(V: Visible[])=>!s.graders&&grown!==s&&V.every(v=>v.id==='office'||v.id==='s0'||v.id==='grading');
 function openSpan(V: Visible[]){if(RIVER)return[HOME.x0,earlyR(V)?HOME.early:HOME.x1];let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
 function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(RIVER)return[Math.min(x0,HOME_R.x0,s.shed?worksBox('shed').x-1.2:x0),Math.min(y0,HOME_R.y0),Math.max(x1,HOME_R.x1),Math.max(y1,27)];const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);if(s.shed){const b=worksBox('shed');x1=Math.max(x1,b.x+b.w+1.2);y1=Math.max(y1,b.y+b.h+1.5);}return[x0,y0,x1,y1];} // the works reach further west than any room
@@ -434,7 +436,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const calm=
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const lbl=!id?'':id[0]==='@'?id==='@door'?'robot':id!=='@shed'?'robots':canShed(s)?'build':'new':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
+  const lbl=!id?'':id[0]==='@'?id==='@door'?'robot':id!=='@shed'?'robots':canShed(s)?'build':'new':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built||RIVER&&isBuilt(id)?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;if(RIVER)edgeEl.classList.toggle('blue',lbl==='build');}

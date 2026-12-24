@@ -24,8 +24,8 @@ BOARD_MINS = (1, 12, 60, 90, 240)  # when the boards are looked at
 MB = 45  # the ground's pictures at home, at most
 
 
-async def open_page(browser, save, query, clock=golden.NOON, bench=False):
-    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
+async def open_page(browser, save, query, clock=golden.NOON, bench=False, size=(390, 844)):
+    ctx = await browser.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
     s = "localStorage.setItem('recursive-v5'," + json.dumps(save) + ");localStorage.setItem('recursive-v5-t',String(T0));" if save else ''
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(clock), 'save': s})
     p = await ctx.new_page(); errors = []; golden.watch_errors(p, errors)
@@ -355,17 +355,23 @@ async def machine(browser, saves):
     out = []; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"; ctx, p, errors = await open_page(browser, saves[90], '?river')
     await p.evaluate("()=>{const s=__g().s;s.rooms.hall=1;for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(900,1000/60)}"); m = await p.evaluate("()=>__machine()"); core, cabs = m['core'], m['cabs']
     if m['blaze']: out.append('river, the Machine: its core is alight before it is switched on')
-    lit = 0  # and it looks dark, whoever walks past: what stands before somebody is drawn again over them, and the core was, alight
-    for i in range(40):
-        x, y = await p.evaluate("(c)=>{__step(24,1000/60);const m=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((c.x)*22-m.x)*m.s+L.left,((c.y-1.6)*22-m.y)*m.s+L.top]}", core)
-        px = sorted(Image.open(io.BytesIO(await p.screenshot(clip={'x': x - 4, 'y': y - 3, 'width': 8, 'height': 6}))).convert('RGB').getdata(), key=lambda q: -q[0]); lit = max(lit, px[len(px) // 10][0])
-    if lit > 130: out.append(f'river, the Machine: its core glows before it is switched on (red {lit} of 255)')
+    async def glow(n):
+        """How red the core's ball is, at n moments with whoever walks past: what stands before somebody is drawn again over them, and the core was."""
+        L = []
+        for _ in range(n):
+            x, y = await p.evaluate("(c)=>{__step(24,1000/60);const m=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((c.x)*22-m.x)*m.s+L.left,((c.y-1.6)*22-m.y)*m.s+L.top]}", core)
+            px = sorted(Image.open(io.BytesIO(await p.screenshot(clip={'x': x - 4, 'y': y - 3, 'width': 8, 'height': 6}))).convert('RGB').getdata(), key=lambda q: -sum(q)); L.append(sum(px[len(px) // 4]))
+        return L
+    lit = max(await glow(40))
+    if lit > 330: out.append(f'river, the Machine: its core glows before it is switched on ({lit} of 765)')
     for on in (False, True):
         if on:
             home = await p.evaluate(CAM); await p.evaluate("()=>{__g().s.machine=1;__step(30,1000/60)}"); early = (await p.evaluate("()=>__machine()"))['blaze']; await p.evaluate("()=>__step(330,1000/60)"); late = (await p.evaluate("()=>__machine()"))['blaze']
             if early > .1 or late < 1: out.append(f'river, the Machine: switched on, its core is at {early:.2f} after half a second and {late:.2f} after six')
             if max(abs(a - b) for a, b in zip(home, await p.evaluate(CAM))) > .5: out.append('river, the Machine: home moved for it')
             await p.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Continue');if(b)b.click()}")
+            L = await glow(40)
+            if min(L) < .85 * max(L) or max(L) < 1.5 * lit: out.append(f'river, the Machine: on, its core goes from {max(L)} down to {min(L)} (dark it was {lit})')
         through, round_, seen, inside, was = [], 0, [0, 0], 0, await p.evaluate("()=>__machine().count")
         for i in range(600):
             q = await p.evaluate("([mv])=>{__step(12,1000/60);return [eval(mv)(),__machine().belt]}", [MOVING])
@@ -453,6 +459,22 @@ async def story_first(browser, saves):
         if {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen: break
     if not {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen or 'Test hint: gone.' in seen: out.append(f'story first: after Continue came only {sorted(seen)}')
     await ctx.close(); return [f'river, {o}' for o in out] + errors
+
+
+async def narrow(browser, saves):
+    """On a small phone (360 by 640) and on the usual one: the first badge of a new game says "buy", and a tap on it brings the grading office and its orange tag into view (it did nothing, for the two minutes until a plot opened); and a plot the badge leads to always shows its price, the archive's too, which had no room for it."""
+    out = []; HALF = "(id)=>{const r=__lay[id],c=__g().cam,f=__free,x=(r.x*22-c.x)*c.s,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h}"
+    for size in ((360, 640), (390, 844)):
+        ctx, p, errors = await open_page(browser, None, '?river', size=size)
+        edge = await p.evaluate("()=>{const s=__g().s,e=document.getElementById('edge');s.c=s.c.add(40);s.st[0].res=2;for(let i=0;i<240&&e.classList.contains('hid');i++)__step(8,250);const t=e.classList.contains('hid')?'':e.textContent;e.click();__step(240,1000/60);return t}")
+        tags = await p.evaluate("()=>__boards().on.map(b=>b.id)"); seen = await p.evaluate(HALF, 'grading')
+        if 'buy' not in edge or seen < .5 or 'grading' not in tags: out.append(f'river, {size[0]} wide: a new game\'s first badge says {edge!r}; a tap on it shows {seen:.0%} of the grading office, and tags at {tags}')
+        await ctx.close(); out += errors
+        ctx, p, errors = await open_page(browser, saves[12], '?river', size=size)
+        await p.evaluate("()=>{const s=__g().s;s.rooms.data=0;s.c=s.c.add(300);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);lookRoom('data',20);__step(300,1000/60)}"); q = await p.evaluate("()=>__boards().on.filter(b=>b.id==='data'&&b.site).length"); seen = await p.evaluate(HALF, 'data')
+        if not q or seen < .5: out.append(f'river, {size[0]} wide: the archive\'s plot, {seen:.0%} of it in view, shows no price')
+        await ctx.close(); out += errors
+    return out
 
 
 async def stays(browser, saves):
@@ -895,7 +917,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
