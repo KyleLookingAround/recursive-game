@@ -64,7 +64,9 @@ export const NODES: Record<string, P> = {
   isle: [12.2, 15.2], isle2: [12.2, 22.4], foot: [12.2, 25.8], ws: [7.09, 28.7], wa: [7.1, 34.55], wt: [7.1, 37.6], t: [11.6, 37.6], et: [16.3, 37.6], es: [16.3, 33.96], ea: [16.37, 28.23], pw: [24, 37.6],
   stop: [22.6, 3.2], farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], yard: [-1.5, 25.9], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
 };
-export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
+/** `with`: laid only once all these rooms stand. */
+export const WAYS: { a: string; b: string; via?: P[]; always?: boolean; with?: string[] }[] = [
+  { a: 'k1', b: 'c1', via: [[8.1, 51], [11.8, 51.7], [15.5, 51]], with: ['kernel', 'code'] }, // round the foot of the second green
   { a: 'farw', b: 'west', via: [[-26, 4], [-22, 3.6], [-14, 2.6]] }, { a: 'east', b: 'fare', via: [[30, 4.4], [37, 6.6], [39.4, 11]] }, // the street past the first row, both ways: for who lives there
   { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'stop', always: true }, { a: 'stop', b: 'east', via: [[26, 3.6]], always: true }, // along the village street
   { a: 'lane', b: 'bw', via: [[-.8, 6.5], [-.9, 9.4]], always: true }, { a: 'bw', b: 'bo', always: true }, { a: 'bo', b: 'bm', via: [[4.8, 11.35], [6.4, 12.1]], always: true }, { a: 'bm', b: 'head', always: true }, { a: 'head', b: 'bc', always: true },

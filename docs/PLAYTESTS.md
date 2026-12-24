@@ -1481,6 +1481,15 @@ All seven rooms were named by their work. What looked broken, and what became of
 
 Not measured: a real phone, 3x, and the bus's driver (added after).
 
+The gardens in five kinds and the second housemate's trade came later, timed the same way at 240 minutes, 60 turns: 728a76a against 5bf946f. All four settled.
+
+| Cell | Before | With them |
+|---|---|---|
+| home, day | 7.2 / 11.4 | 7.3 / 11.1 |
+| the whole map, day | 5.9 / 9.1 | 6.0 / 8.8 |
+| the whole map, night | 9.3 / 13.7 | 9.4 / 13.4 |
+| the village's left end, day | 3.1 / 5.0 | 3.1 / 5.0 |
+
 What building it turned up: scattered trees and lamps from the speed page showed over people outdoors in the live game (`STRAY` in `tests/ui_check.py`); somebody sent home in the middle of a walk crossed the river (`village` in `tests/river_check.py`); what people carry on the river was drawn in the screen's corner; a note marked for a later release never shows, whoever calls it.
 
 ### The van and the Machine, 24 Dec 2026
@@ -1488,6 +1497,32 @@ What building it turned up: scattered trees and lamps from the speed page showed
 - **The van** (`9c85244`), with the train and the boat about on both pages, van against no van, median and slowest 5%: minute 12 +5% and +6% (the same page against itself read +14% and +12%), minute 60 -3% and -7%, 60 at night +0% and +15%, then +2% and +1%, +2% and +0% when run again. No cost that can be told from chance.
 - **The Machine lit where nobody could see it.** Building it lets other rooms pass their exams at once, and their shows took the view to the south before the first cabinet flashed. Only filming the real button showed it; setting `s.machine` by hand did not. `machine` in `tests/river_check.py` now presses the button.
 - Data carts, strollers and people each keep a way of their own once it is made: when the island's way changed, each had to be told.
+
+### The river's second green: what it costs, 24 Dec 2026
+
+97dfbfc against the green's branch, at 240 minutes, the same way as the village: median and slowest 5%, in ms, all settled. "Before robots" is the same save with no room run by robots yet, so every new centrepiece shows.
+
+| Cell | Before | With it |
+|---|---|---|
+| the green, day | 5.0 / 7.9 | 4.9 / 7.4 |
+| home, day | 7.2 / 10.4 | 7.3 / 10.1 |
+| Kernels close up, rack and clock moving, before robots, day | 3.6 / 5.3 | 3.7 / 5.2 |
+| the green, before robots, night | 7.2 / 10.6 | 7.4 / 11.0 |
+| the green, night | 8.2 / 11.8 | 8.7 / 12.1 |
+
+The first three were timed with seven lamps on the green, the night cells with the four it has now. With seven, "before robots, night" was 6% dearer on the median and 12% on the slowest frames: over the bar. A post's light is laid anew every frame at night, so a lamp costs something wherever it is on the screen. Not measured: a real phone, 3x.
+
+What ships (cd2b83f: four lamps, the shed and the first Machine in it) against a7ac58e, timed again the same evening:
+
+| Cell | Before | With it | |
+|---|---|---|---|
+| home, day | 8.2 / 11.4 | 8.2 / 11.7 | settled |
+| the green, day | 5.7 / 8.4 | 5.6 / 8.6 | settled |
+| Kernels close up, before robots, day | 3.3 / 5.3 | 3.3 / 5.6 | settled |
+| the green, night | 8.7 / 12.0 | 8.5 / 12.3 | settled |
+| the green, before robots, night | 8.0 / 11.9 | 8.2 / 12.1 | not settled: the copy's median read exactly 5% apart |
+
+**Names off, twice more.** Code repair and Kernels had changed after the first test (12 of 12, both helpers). Two new helpers, those two rooms against all twelve names: Code repair 2 of 2, Kernels 1 of 2 (the other said arithmetic). The cause was the room's wall sign, on both maps: of its two grids mostly the marks on the checked cells showed, like the dots on dice. It now shows the grids and says "2.2x faster". Two more helpers, Kernels beside Abstraction and the server room: Kernels 2 of 2, server room 2 of 2, Abstraction 1 of 2 (the other said Drawing, which was not in the picture).
 
 ### The held pinch, 24 Dec 2026
 
@@ -1499,5 +1534,7 @@ What building it turned up: scattered trees and lamps from the speed page showed
 | held, fingers down | 2.9 / 8.6 | 3.1 / 7.3 | 5.4 / 12.8 | 4.9 / 11.7 |
 | 1.5 s after they lift | 2.9 / 4.3 | 3.7 / 6.9 | 4.2 / 6.6 | 5.5 / 9.1 |
 | the 1.5 s after that | 2.9 / 4.2 | 2.7 / 5.5 | 4.0 / 6.4 | 3.8 / 8.0 |
+
+Again with the second green and the live release in (`91c1d23`): held, -6% and -17% at 12, -6% and -7% at 60; the 1.5 s after lifting, +32% and +68% at 12, +29% and +48% at 60.
 
 Today's page differed from itself by up to 10%, so read anything under that as chance. Today's map paints afresh while the pinch is held; the river does it once the fingers have lifted, so it is dearer there (+28% and +60% at minute 12, +31% and +38% at 60) and never reaches the slowest frames today's map has while it is held. The screen is sharp 1.3 to 2.5 seconds after lifting. Tried and left out: nine pieces a square (the slowest a little cheaper, twice as long to be sharp), and the squares off the screen every third frame (no gain).

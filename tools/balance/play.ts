@@ -26,6 +26,7 @@ export interface Result {
   T: number; T0: number; money: number; // capability (real progress) at the end and at the start, money at the end
   shortage: { data: number; power: number; water: number; compute: number; unpaid: number; paused: number }; // fraction of game time
   noPower: number; // fraction of game time short of power while nothing on sale would add any
+  powerCost: number; // what being short of power costs: how deep times how long, as a fraction of the time played
   shortPre: { data: number; power: number; water: number }; // minutes of each shortage before the Machine
   share3hMin: number | null; shareLow: number; // min judged share from 3 h to the Machine; minutes below 10% before the Machine
   roomLag: (number | null)[]; // minutes from a room's build to its Loop
@@ -59,7 +60,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
   };
   let bl = 0, evNext = 120, evRevealed = -1;
   const short = { data: 0, power: 0, water: 0, compute: 0, unpaid: 0, paused: 0 }, shortPre = { data: 0, power: 0, water: 0 }; let shareMin: number | null = null, shareLow = 0;
-  const autoAt: Record<number, number> = {}; let noPower = 0;
+  const autoAt: Record<number, number> = {}; let noPower = 0, powerCost = 0;
   const powerSold = () => ['gens', 'powerRoom', 'swarm', 'shells'].some(id => L.BUY[id].ok(s, null as unknown as LT.Station)) || L.roomAvail(s, 'power'); // what adds power (derive(): eSupply), affordable or not
   // banked time: `present` counts down the session; away time is banked; while present, ticks run `speed` per real second
   const bk = st.bank; let bank = 0, present = bk ? bk.session : Infinity, realT = 0, sinceShop = 0, sessions = 1, hold = 0, wasShort = false;
@@ -92,14 +93,14 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     s.events.length = 0;
     short.data += G.dataEff < 1 ? dt : 0; short.power += G.powerEff < 1 ? dt : 0; short.water += G.coolEff < 1 ? dt : 0;
     short.compute += G.computeRatio < 1 && G.demand > 0 ? dt : 0; short.unpaid += s.unpaid > 0 ? dt : 0; short.paused += s.pause > 0 ? dt : 0;
-    if (G.powerEff < 1 && !powerSold()) noPower += dt;
+    if (G.powerEff < 1 && !powerSold()) noPower += dt; powerCost += (1 - G.powerEff) * dt;
     if (pre) { shortPre.data += G.dataEff < 1 ? dt / 60 : 0; shortPre.power += G.powerEff < 1 ? dt / 60 : 0; shortPre.water += G.coolEff < 1 ? dt / 60 : 0; }
     if (pre && s.t >= 3 * 3600 && G.genTotal > 0) shareMin = Math.min(shareMin ?? 1, G.share);
     if (pre && s.firstAuto != null && G.share < 0.1) shareLow += dt;
   }
   const T = s.t - t0 || 1; for (const k in short) (short as Record<string, number>)[k] /= T;
   return { machine: s.machineAt, end: s.ended ? s.endedAt : null, outcome: L.ending(s), honesty: L.realShare(s), audits: s.audits, hacked: toNum(s.hacked), T: toNum(L.totT(s)), T0, money: toNum(s.c),
-    shortage: short, noPower: noPower / T, shortPre, share3hMin: shareMin, shareLow: shareLow / 60,
+    shortage: short, noPower: noPower / T, powerCost: powerCost / T, shortPre, share3hMin: shareMin, shareLow: shareLow / 60,
     roomLag: s.st.map((x, k) => x.built && autoAt[k] != null ? (autoAt[k] - (s.builtAt[k] || 0)) / 60 : null),
     spend, realMinutes: bk ? realT / 60 : undefined, sessions: bk ? sessions : undefined, final: s };
 }

@@ -36,7 +36,7 @@ export function line(r: Result) {
   const sp = Object.entries(r.spend).filter(([, e]) => e.dead).map(([id, e]) => id + ' ' + e.dead + '/' + e.n).join(', ');
   return `machine ${m(r.machine)}m, end ${m(r.end)}m, ${r.outcome} (honesty ${(r.honesty * 100).toFixed(0)}%, audits ${r.audits})`
     + `, short data ${(r.shortage.data * 100).toFixed(0)}% power ${(r.shortage.power * 100).toFixed(0)}% water ${(r.shortage.water * 100).toFixed(0)}%`
-    + (r.noPower ? `, short of power with none for sale ${(r.noPower * 100).toFixed(0)}%` : '')
+    + (r.noPower ? `, short of power with none for sale ${(r.noPower * 100).toFixed(0)}%` : '') + (r.powerCost ? `, the shortage of power costs ${(r.powerCost * 100).toFixed(3)}%` : '')
     + (r.share3hMin != null ? `, share≥3h min ${(r.share3hMin * 100).toFixed(0)}%` : '') + `, <10% for ${r.shareLow.toFixed(0)}m`
     + (r.realMinutes != null ? `, real ${r.realMinutes.toFixed(0)} min` : '') + (sp ? `, dead buys: ${sp}` : '');
 }

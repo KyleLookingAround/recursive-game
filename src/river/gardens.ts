@@ -1,12 +1,12 @@
-// What people put round their houses, painted into the river's ground: nothing in the first days, then flowers, a fence, a bed of
-// vegetables, washing on a line, a bench. The longer a house has been lived in, the more there is (`lived`, village.ts), so the
+// What people put round their houses, painted into the river's ground: nothing in the first days, then flowers and a yard behind the
+// house, each household's its own: vegetables, washing, a flower garden, fruit trees, a shed. The longer a house has been lived in, the more there is (`lived`, village.ts), so the
 // oldest houses have the fullest gardens and the newest street is still bare. All of it stands still and costs a frame nothing.
 import type { Ctx } from '../ui/canvas.ts';
 import { COL, LOOK } from '../ui/colours.ts';
 import { TS } from '../ui/layout.ts';
 import { alpha, hash } from '../ui/paint.ts';
 import { into, pic, ready } from '../study/folk.ts';
-import { lived, yardOf } from './village.ts';
+import { HOMES, lived, yardOf } from './village.ts';
 import type { House } from './village.ts';
 
 const L = LOOK.river, box = (c: Ctx, col: string, x: number, y: number, w: number, h: number) => { c.fillStyle = col; c.fillRect(x * TS, y * TS, w * TS, h * TS); };
@@ -26,12 +26,24 @@ function bed(c: Ctx, x: number, y: number, w: number, h: number, k: number) { c.
 function washing(c: Ctx, x: number, y: number, w: number, k: number) { for (const X of [x, x + w]) { box(c, alpha('void', .3), X + .04, y, .3, .05); box(c, L.post, X, y - .62, .06, .64); } c.strokeStyle = COL.paper2; c.lineWidth = .8; c.beginPath(); c.moveTo((x + .03) * TS, (y - .58) * TS); c.quadraticCurveTo((x + w / 2) * TS, (y - .5) * TS, (x + w + .03) * TS, (y - .58) * TS); c.stroke();
   for (let i = 0, X = x + .14; X < x + w - .25; i++) { const d = .17 + .13 * hash(k + i), t = .22 + .16 * hash(k + i + 9); box(c, alpha('void', .25), X + .1, y - .05, d, .06); box(c, LINEN[Math.floor(hash(k + i * 5 + 2) * 4)], X, y - .54, d, t); X += d + .07; } }
 
+/** A hedge, clipped low, where others have a fence. */
+function hedge(c: Ctx, x: number, y: number, w: number, k: number) { for (const [dy, col, r] of [[.06, alpha('void', .4), .15], [0, COL.plant, .145], [-.05, COL.leaf, .1]] as [number, string, number][]) for (let i = .1; i < w; i += .17) dot(c, col, x + i, y + dy + .02 * hash(k + i * 60), r); }
+/** A shed of planks, with a pitched roof. */
+function shed(c: Ctx, x: number, y: number) { box(c, alpha('void', .4), x + .1, y - .1, .95, .2); box(c, L.rail, x, y - .42, .85, .46); for (let i = .16; i < .8; i += .17) box(c, L.post, x + i, y - .42, .025, .46); box(c, L.post, x + .3, y - .32, .26, .36); box(c, LOOK.river.roof[1], x - .06, y - .74, .97, .2); box(c, LOOK.river.roof[2], x - .06, y - .56, .97, .17); }
+/** Logs, stacked for the winter. */
+function logs(c: Ctx, x: number, y: number) { box(c, alpha('void', .35), x + .04, y, .62, .07); for (let j = 0; j < 3; j++) for (let i = 0; i < 5 - j; i++) { dot(c, COL.walnut, x + .07 + i * .125 + j * .06, y - .05 - j * .105, .065); dot(c, COL.tan, x + .07 + i * .125 + j * .06, y - .05 - j * .105, .04); } }
+
+/** What each household likes: vegetables, washing on a lawn, flowers and a bench, fruit trees and a table, a shed and its logs. No two neighbours the same. */
+const KINDS = 5, kindOf = (h: House) => kinds.get(h.x + ',' + h.y) ?? 0;
+const kinds = (() => { const m = new Map<string, number>(); let was = -1; for (const h of [...HOMES].sort((a, b) => a.x - b.x)) { let k = Math.floor(hash(h.x * 13 + h.y * 7) * KINDS); if (k === was) k = (k + 1 + Math.floor(hash(h.x * 5) * (KINDS - 1))) % KINDS; m.set(h.x + ',' + h.y, k); was = k; } return m; })();
+
 /** Everything round one house. `i`: its place in the order they fill. */
-export function garden(c: Ctx, h: House, i: number): void { const n = lived(i), k = i * 37 + 5; if (n < 1) return; boxes(c, h, k); if (n >= 3 && hash(k * 3 + 1) > .55) bicycle(c, h.x + (h.model === 2 ? .98 : h.model === 1 ? 1.16 : 1.38), h.y + 1.5, i);
-  const Y = yardOf(h); if (!Y) return; const [x, y, w, d] = Y, back = y < h.y, wash = hash(k + 6) > .5;
-  if (n >= 2) { if (back) fence(c, x, y, w, d, false); }
-  const low = d < 1.15; // a strip too narrow for both has one of them
-  if (n >= 3) { if (wash) washing(c, x + .25, y + Math.min(d - .1, .95), w * .55, k); else bed(c, x + .2, y + .2, w * .5, Math.min(.85, d - .3), k); }
-  if (n >= 4 && !low) { if (wash) bed(c, x + .2, y + 1.1, w * .5, Math.max(.3, d - 1.25), k); else washing(c, x + .25, y + d - .08, w * .55, k); }
-  if (!back && n >= 2) fence(c, x, y, w, d, true);
-  if (ready && n >= 3) into(c, () => pic(c, hash(k + 8) > .5 ? 'bush' : 'bush2', x + w - .38, y + d - .12, false, .62)); }
+export function garden(c: Ctx, h: House, i: number): void { const n = lived(i), k = i * 37 + 5; if (n < 1) return; if (hash(k * 5) > .25 || n > 3) boxes(c, h, k); if (n >= 3 && hash(k * 3 + 1) > .6) bicycle(c, h.x + (h.model === 2 ? .98 : h.model === 1 ? 1.16 : 1.38), h.y + 1.5, i);
+  const Y = yardOf(h); if (!Y || n < 2) return; const [x, y, w, d] = Y, back = y < h.y, kind = kindOf(h), deep = d >= 1.15, foot = y + d - .08, P = (name: string, px: number, py: number, s: number) => { if (ready) into(c, () => pic(c, name, px, py, false, s)); };
+  if (back && kind !== 2 && kind !== 3) fence(c, x, y, w, d, false); else if (back && kind === 2) hedge(c, x, y + .05, w, k);
+  if (kind === 0) { bed(c, x + .15, y + .22, w - (n >= 4 ? .9 : .3), Math.min(deep ? .85 : .5, d - .35), k); if (n >= 4) P('bush', x + w - .38, foot, .62); }
+  else if (kind === 1) { washing(c, x + .2, y + Math.min(d - .1, .98), w * (n >= 3 ? .72 : .5), k); if (n >= 4 && deep) flowers(c, x + .2, foot, w * .5, k + 9); }
+  else if (kind === 2) { flowers(c, x + .1, y + .42, w * .8, k); if (n >= 3) { flowers(c, x + .3, y + .62, w * .55, k + 20); P('bench', x + w * .5, foot, .62); } if (n >= 4) P('bush2', x + w - .2, foot - .1, .7); }
+  else if (kind === 3) { P('tree' + (1 + i % 4), x + .4, foot - .35, .52); if (n >= 3) P('tree' + (1 + (i + 2) % 4), x + w - .35, foot - .5, .46); if (n >= 4 && deep) P('picnic', x + w * .52, foot + .1, .5); }
+  else { shed(c, x + .18, y + Math.min(d - .15, 1)); if (n >= 3) logs(c, x + w - .85, foot); if (n >= 4 && deep) bed(c, x + 1.25, y + .22, w - 1.45, .5, k); }
+  if (!back && kind !== 3) fence(c, x, y, w, d, true); }
