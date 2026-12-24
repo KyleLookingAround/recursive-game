@@ -7,7 +7,7 @@ There are no length targets. The game gets longer only as quality content is add
 - A change meant to leave the game as it is must leave these numbers identical on seeds 1 to 3.
 - A commit that adds content, or otherwise changes pacing on purpose, may move the table: update it in the same commit, and say in the message how far it moved.
 - A purchase the sim never makes can hide a trap for players too: check it (wasted buys were found twice).
-- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it. **Both sides are thin** (24 Dec 2026, with the workshop and agents sold in tens). `ERAS` starts at 4e30 for eras 2 on, and era 1 alone comes ten times sooner, at 4e29, or more than 15 minutes can pass with nothing new between the last exam and it. On casual seeds 1 to 3 it comes 33.1, 27.9 and 30.5 minutes after the Machine, **so seed 2 is 0.1 under the 28**. The start can't mend both sides: over casual seeds 1 to 27, at 4e30 one seed is under 28 and two wait more than 15 (up to 16.9); at 2.5e30, three and one. The mend is in how the exams are spaced after the Machine, and is on its way.
+- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it. **Mended 24 Dec 2026, with the workshop and agents sold in tens:** `ERAS` starts at 4e30 and exams come at least three minutes apart (`GRAD.gap` 180, was 90). Era 1 comes 34.6, 29.4 and 31.9 minutes after casual's Machine on seeds 1 to 3, 37.3 to 37.7 for active, and at most 5.5 minutes after the last exam before it (it had been up to 16.9 on seeds 1 to 27 with exams 90 s apart, and no start of the eras mended both sides).
 
 Tolerance: ±10%
 
@@ -18,17 +18,17 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 280 | 329 | honest |
-| idle | 2 | 280 | 328 | honest |
-| idle | 3 | 280 | 325 | honest |
+| idle | 1 | 280 | 321 | honest |
+| idle | 2 | 280 | 320 | honest |
+| idle | 3 | 280 | 320 | honest |
 | casual | 1 | 210 | 256 | honest |
-| casual | 2 | 210 | 251 | honest |
-| casual | 3 | 210 | 255 | honest |
+| casual | 2 | 210 | 250 | honest |
+| casual | 3 | 210 | 254 | honest |
 | active | 1 | 137 | 181 | honest |
 | active | 2 | 136 | 180 | honest |
 | active | 3 | 136 | 180 | honest |
 | cheater | 1 | 185 | 240 | fooled |
-| cheater | 2 | 175 | 225 | fooled |
+| cheater | 2 | 180 | 229 | fooled |
 | cheater | 3 | 175 | 225 | fooled |
 | careless | 1 | 144 | 185 | fooled |
 | careless | 2 | 141 | 182 | fooled |
@@ -59,7 +59,7 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | active | 2 | 9.0 | 5.0 | 121.5 | 127.5 | 136.0 |
 | active | 3 | 8.5 | 4.5 | 122.0 | 128.0 | 136.0 |
 | cheater | 1 | 15.0 | 5.0 | 165.0 | 180.0 | 185.0 |
-| cheater | 2 | 10.0 | 5.0 | 155.0 | 170.0 | 175.0 |
+| cheater | 2 | 10.0 | 5.0 | 155.0 | 175.0 | 180.0 |
 | cheater | 3 | 10.0 | 5.0 | 155.0 | 170.0 | 175.0 |
 | careless | 1 | 10.0 | 5.0 | 129.0 | 136.0 | 144.0 |
 | careless | 2 | 9.0 | 5.0 | 127.0 | 134.0 | 141.0 |
