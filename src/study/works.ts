@@ -53,7 +53,7 @@ export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: numbe
   for (let i = 0, n = waiting(); i < n; i++) { const [x, y] = waitAt(i); bot(x, y, Math.PI / 2, 0, false, true); }
   for (let i = 0, n = engineers(); i < n; i++) { const [x, y] = engAt(i); man(x, y, i, 0, -1); }
   for (const q of workers(now)) bot(q.x, q.y, q.a, q.run, q.load);
-  for (const q of walkers) if (q.d >= 0) { const still = q.to === 'hello' && !q.back && q.wait > 0; if (q.to === 'eng') man(q.x, q.y, q.i, q.a, q.run); else bot(q.x, q.y, q.a, q.run, q.load, still); }
+  for (const q of walkers) if (q.d >= 0) { const still = !!q.still; if (q.to === 'eng') man(q.x, q.y, q.i, q.a, q.run); else bot(q.x, q.y, q.a, q.run, q.load, still); }
   if (finished('canopy') && inView(CANOPY.x * TS, CANOPY.y * TS, 60)) add({ n: 'w_canopy', x: CANOPY.x, y: CANOPY.y + .72, p: null, f: false, k: CANOPY.k }); } // over whoever sits under it
 /** Lit at night, [x, y, how far, how strong]: the shed over its line, and the glasshouse. */
 export const workLights = (): [number, number, number, number][] => s.shed?.at == null || !worksIn() ? [] : [[LAMP[0], LAMP[1] + .3, 4.6, 1], [SHED.x + 1.2, SHED.y + 2.9, 4.2, .8], [SHED.x - 2.4, SHED.y + 2.9, 3.6, .7], ...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];

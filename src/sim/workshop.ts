@@ -28,7 +28,7 @@ const HALL: OrderId = 'greathall';
 
 /** price: fixed when the ground opens. at: when the shed was built (absent: not yet). made: robots so far; part: how much of the next
  *  one is done, 0 to 1. line, wait: how many are on the line and on the grass. sent: how many each order has had. on: the order
- *  they go to. hello: the first robot has set out (1) for the player's window, and has stood there (2): the page walks it, once. */
+ *  they go to. hello: the first robot has set out (1) for the player's office, and has stood there (2): the page walks it, once. */
 export interface Shed { price: Decimal; at?: number; made: number; part: number; line: number; wait: number; sent: Partial<Record<OrderId, number>>; on?: OrderId; hello?: 1 | 2; }
 
 export const orderOf = (id: OrderId) => ORDERS.find(o => o.id === id)!;
@@ -65,7 +65,7 @@ export function pointAt(s: State, id: OrderId): boolean { if (s.shed?.on === id 
 /** How much faster the rooms that improve themselves run for what the robots have built (1: nothing yet). */
 export const builtGain = (s: State) => { let m = 1; if (s.shed) for (const o of ORDERS) if (orderDone(s, o.id)) m *= 1 + o.gain; return m; };
 
-/** The first robot has set out for the player's window (1), or stands there (2): after that, never again. */
+/** The first robot has set out for the player's office (1), or has stood there (2): after that, never again. */
 export function greeted(s: State, at: 1 | 2) { if (s.shed) s.shed.hello = at; }
 
 /** Two figures, rounded: a price that reads like one. */

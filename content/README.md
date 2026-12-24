@@ -55,7 +55,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `roomLevel` | `room`, `gte` | a room's level (one level per 100× progress, or upgrade level for non-training rooms) | `G.sd[k].level` |
 | `examRoom` | | the building across the road lights up: the first room improves itself | `examRoomLit()` |
 | `workshop` | | the shed by the railway is built | `s.shed.at` |
-| `robotHello` | | the first robot stands at the player's window | `s.shed.hello` |
+| `robotHello` | | the first robot has stood in the player's office | `s.shed.hello` |
 | `act` | `gte` | the current act (1 to 5) | |
 | `audits` | `gte` | audits so far this run | `s.audits` |
 | `fakeShare` | `gt` | fake progress as a share of the total | `G.gap` |

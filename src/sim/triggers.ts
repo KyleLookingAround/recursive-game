@@ -58,7 +58,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'universe': return cmp(s.gen + 1, t);
     case 'examRoom': return examRoomLit(s); // the building over the road lights up: a room improves itself (exam.ts)
     case 'workshop': return s.shed?.at != null; // the shed by the railway stands (workshop.ts)
-    case 'robotHello': return s.shed?.hello === 2; // the first robot has come up to the player's window
+    case 'robotHello': return s.shed?.hello === 2; // the first robot has stood in the player's office
     case 'flops': return (s.flops || 0) >= FLOP.marks[t.passes]; // the compute counter passes a mark from the Epoch timeline
     case 'regulatorLine': return (s.flops || 0) >= REGULATOR.line; // and the Registry's line (fiction; the Strict regulator trait waits for traits)
     default: return false; // not in the game yet

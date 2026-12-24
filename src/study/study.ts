@@ -20,7 +20,7 @@ import { HALL3, PAD } from '../ui/shell.ts';
 import { GROUND3, POND3 } from '../ui/gardens.ts';
 import { SOUTH_Y, WALK_W, WALK_X, kindOf } from '../ui/walks.ts';
 import { workBits, workKey, workLights } from './works.ts';
-import { atWindow } from '../ui/workshop.ts';
+import { visited } from '../ui/workshop.ts';
 const WALKC = { kerb: LOOK.walk.edge, stone: LOOK.walk.stone, stone2: LOOK.walk.stone2 };
 import { CART3, sendCart, setKerb } from '../ui/traffic.ts';
 import { EXAM3, EXAM_AT, examBusy, examOf, examView } from '../ui/exam.ts';
@@ -442,7 +442,7 @@ if (Q.has('folk') || Q.has('all') || PHONE || GAME) { const seen = new WeakMap<P
     const h = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8; if (p.state === 'walk') { if (p.carry === 'set') { const w = ways[h][0] === 'S' ? 'S' : ways[h][0] === 'N' ? 'N' : 'E', env = () => exStage() === 1 && pic(c, examView().at >= SC.take ? 'env_open' : 'env_shut', p.x + (w === 'E' ? (h > 2 && h < 6 ? -.22 : .22) : 0), p.y + FEET - .5, false, .45); if (w === 'N') env(); pic(c, `p_carry_${w}_${Math.floor(q.run * 8) % 8}`, p.x, p.y + FEET, h > 2 && h < 6, BIG, lookOf(p)); if (w !== 'N') env(); return; } /* the courier, the envelope held in both hands */ pic(c, `p_walk_${ways[h]}_${Math.floor(q.run * 8) % 8}`, p.x, p.y + FEET, h > 2 && h < 6, BIG, lookOf(p)); return; }
     if (!GAME) { pic(c, p.state === 'act' ? 'p_mug_S_0' : 'p_type_N_0', p.x, p.y + .15, false, 1, lookOf(p)); return; }
     if (examBusy() && p.cur === siteId(JOB_K) && p.role !== 'courier') { const rr = LAY[p.cur], T_ = compOf(p.cur).props[0], dx = rr.x + T_[1] - p.x, dy = rr.y + T_[2] - p.y, w = Math.abs(dx) > Math.abs(dy) ? 'E' : dy > 0 ? 'S' : 'N'; pic(c, 'p_stand_' + w + '_0', p.x, p.y + FEET, w === 'E' && dx < 0, BIG, lookOf(p)); return; } /* while the scene plays in Mazes its people stand and turn to the table */
-    if (p.role === 'you' && p.state === 'work' && atWindow()) { pic(c, 'p_stand_E_0', p.x, p.y + FEET, true, BIG, lookOf(p)); return; } // the first robot stands at the window: the player looks up from the desk and turns to it
+    if (p.role === 'you' && p.state === 'work' && visited()) { pic(c, 'p_stand_SE_0', p.x, p.y + FEET, true, BIG, lookOf(p)); return; } // the first robot stands on the rug: the player looks up from the desk and turns to it
     const pl = placeAt(p), f = Math.floor(t / 520 + p.spot * 1.7 + p.role.length); if (!pl) { pic(c, 'p_stand_' + ways[h] + '_0', p.x, p.y + FEET, h > 2 && h < 6, BIG, lookOf(p)); return; } // stopped on the way: as they were walking
     const [n, frames] = POSE[pl.do + pl.way] || POSE['stand' + pl.way]; pic(c, n + (frames > 1 && p.state === 'work' ? f % frames : 0), p.x, p.y + FEET, pl.way === 'W', BIG, lookOf(p)); }); }
 /** How big people are beside the furniture: the owner asked for bigger people. */

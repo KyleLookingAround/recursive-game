@@ -1,5 +1,5 @@
 // The robot workshop on the map (docs/founder/PLAN.md, part 3): the shed by the railway, the two outlines the player taps, the
-// robots that walk to them, and the first one's walk up to the player's window. The rules decide how many robots there are
+// robots that walk to them, and the first one's walk into the player's office. The rules decide how many robots there are
 // (src/sim/workshop.ts); here each one is walked to where it was sent, and what it builds grows when it gets there. Painted by the
 // 3D look (src/study/works.ts, through WORK3). Nothing here changes a number, and nothing here moves the camera by itself.
 
@@ -10,14 +10,16 @@ import { RESERVED } from '../data/rooms.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { playing } from './bench.ts';
+import { evCur } from './events.ts';
 import { examBusy } from './exam.ts';
 import { PLACES, WORKS_G } from './gardens.ts';
 import { gradBusy } from './graduation.ts';
-import { TS } from './layout.ts';
+import { LAY, TS, doorOf } from './layout.ts';
 import { buzz } from './modals.ts';
+import { NOTES, note } from './notes.ts';
 import { LABEL, alpha } from './paint.ts';
 import { closeSheet, hint, setSheet, sheet, show } from './panels.ts';
-import { $, s } from './state.ts';
+import { $, s, ui } from './state.ts';
 import { NODES, WALK_X, smooth, via } from './walks.ts';
 import type { P } from './walks.ts';
 
@@ -67,23 +69,28 @@ const GLASS_WAY: P[] = smooth([NODES.w1!, [-5, 7.9], [-11, 7.1], [-17, 7], [GLAS
 const shows = (o: Order) => !!SITES[o.id];
 
 /* ---- who walks where ---- */
-/** Someone on the way: a robot to its work (`to` an order), to the grass, up to the window or home again; or one of the two engineers coming down. */
-export interface Walker { to: OrderId | 'grass' | 'hello' | 'home' | 'eng'; road: P[]; len: number; d: number; x: number; y: number; a: number; run: number; wait: number; load: boolean; i: number; back?: boolean }
+/** Someone on the way: a robot to its work (`to` an order), to the grass, into the player's office or home again; or one of the two engineers coming down. */
+export interface Walker { to: OrderId | 'grass' | 'hello' | 'home' | 'eng'; road: P[]; len: number; d: number; x: number; y: number; a: number; run: number; wait: number; load: boolean; i: number; no: number; back?: boolean; still?: boolean }
 export const walkers: Walker[] = [];
 /** How many robots have reached each thing: what stands there is as far built as that. */
-const here: Partial<Record<OrderId, number>> = {}; let onGrass = 0, whose: unknown = null, wasT = 0, gap = 0, engs = 0, told = false, risen = 9;
+const here: Partial<Record<OrderId, number>> = {}; let onGrass = 0, whose: unknown = null, gap = 0, sentOut = 0, engs = 0, told = false, risen = 9;
 const V = 1.35, OUT = 8;
 const len = (l: P[]) => l.reduce((n, q, i) => i ? n + Math.hypot(q[0] - l[i - 1]![0], q[1] - l[i - 1]![1]) : 0, 0);
-function send(to: Walker['to'], road: P[], load = false, i = 0) { walkers.push({ to, road, len: len(road), d: 0, x: road[0]![0], y: road[0]![1], a: Math.PI / 2, run: 0, wait: 0, load, i }); }
+function send(to: Walker['to'], road: P[], load = false, i = 0) { walkers.push({ to, road, len: len(road), d: 0, x: road[0]![0], y: road[0]![1], a: Math.PI / 2, run: 0, wait: 0, load, i, no: ++sentOut }); }
 const fromShed = (i = 3): P[] => [[padX(i), PAD_Y + .3], [padX(i), SHED.y + 2.05]];
 export const arrived = (id: OrderId) => here[id] || 0;
 export const finished = (id: OrderId) => arrived(id) >= orderOf(id).need;
-/** Up the long walk to the player's window: through the block's hallway to the walk, and along it to the west wall of the first house. */
-const HELLO: P[] = [...fromShed(0), ...FAC.slice(1), ...via('be', 'w4').slice(1), ...via('w4', 'w1', 'walk').slice(1), [M.w1![0], 4.9], [-.78, 4.4]];
-/** The first robot stands at the window now, so the player's figure turns from the desk to look at it. */
-export const atWindow = () => walkers.some(q => q.to === 'hello' && !q.back && q.wait > 0);
+/** Up the long walk and in at the player's door: through the block's hallway to the walk, along it to the first house, and on to the rug, on the visitor's
+ *  side of the desk. Never behind it: that place is kept for the end of the story. */
+const OFFICE = doorOf('office'), TO_DOOR: P[] = [...fromShed(0), ...FAC.slice(1), ...via('be', 'w4').slice(1), ...via('w4', 'w1', 'walk').slice(1), ...via('w1', 'd:office').slice(1)], HELLO: P[] = [...TO_DOOR, [OFFICE.x, OFFICE.yIn], [LAY.office!.x + 1.42, LAY.office!.y + 3.32]], DOOR = len(TO_DOOR);
+/** The first robot stands on the rug now, so the player's figure looks up from the desk to it. */
+export const visited = () => walkers.some(q => q.to === 'hello' && !q.back && q.wait > 0);
+/** The first robot is at the player's door or inside: no event card opens over it (main.ts). */
+export const visiting = () => walkers.some(q => q.to === 'hello' && (q.back ? q.d < q.len - DOOR + .5 : q.d >= DOOR - .5));
+/** Something lies over the office, or has the player's eyes: a round, a card, a sheet, a scene. The robot stops at the door until it is gone. */
+const covered = () => playing() || !!evCur || examBusy() || gradBusy() || $('modal').classList.contains('show');
 const away = (w: Walker['to']) => walkers.some(q => q.to === w);
-/** How many robots stand on the line now: the first is missing while it is out at the window. */
+/** How many robots stand on the line now: the first is missing while it is out. */
 export const onLine = () => s.shed ? Math.max(0, s.shed.line - (away('hello') ? 1 : 0)) : 0;
 export const waiting = () => onGrass;
 export const engineers = () => engs;
@@ -91,25 +98,28 @@ export const engineers = () => engs;
 export const rise = () => Math.min(1, risen / 3.5);
 function move(w: Walker, dt: number) { const by = Math.min(V * dt, w.len - w.d); w.d += by; w.run += by; let t = w.d;
   for (let i = 1; i < w.road.length; i++) { const a = w.road[i - 1]!, b = w.road[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (t <= l && l > 0 || i === w.road.length - 1) { const f = l ? Math.min(1, t / l) : 1; w.x = a[0] + (b[0] - a[0]) * f; w.y = a[1] + (b[1] - a[1]) * f; if (l) w.a = Math.atan2(b[1] - a[1], b[0] - a[0]); return; } t -= l; } }
-/** What the loaded lab already has is there: nobody walks for it. */
-function settle() { walkers.length = 0; for (const o of ORDERS) here[o.id] = sentTo(s, o.id); onGrass = s.shed?.wait || 0; engs = s.shed?.at != null ? 2 : 0; wasT = s.t; risen = 9; told = s.shed?.at != null; }
-/** Once a frame. */
-export function stepWorkshop(dt: number) { if (whose !== s) { whose = s; rung = 9; settle(); } const w = s.shed, fast = dt > 0 && s.t - wasT > dt * 2.5; wasT = s.t; if (!w || w.at == null) { risen = 0; engs = 0; return; }
+/** What the loaded lab already has is there: nobody walks for it. A thing finished while its last robots were still walking gets its line in the log now. */
+function settle() { walkers.length = 0; for (const o of ORDERS) here[o.id] = sentTo(s, o.id); onGrass = s.shed?.wait || 0; engs = s.shed?.at != null ? 2 : 0; risen = 9; told = s.shed?.at != null; for (const o of ORDERS) if (finished(o.id) && NOTES[LINE[o.id]!] && !ui.notes.some(n => n.k === LINE[o.id])) ui.notes.push({ k: LINE[o.id]!, t: s.t }); }
+/** Once a frame. `ran`: the seconds of the lab's time this frame was given. (Read from the lab's own clock, which moves in steps of a tenth, one frame in
+ *  five looked fast, and every robot on its way was gone.) */
+export function stepWorkshop(dt: number, ran: number) { if (whose !== s) { whose = s; rung = 9; settle(); } const w = s.shed, fast = ran > dt * 2.5; if (!w || w.at == null) { risen = 0; engs = 0; return; }
   risen += dt; rung += dt; if (!told) { told = true; hint('Tap a dashed outline on the map: the robots will build that.'); }
   if (fast) { const busy = walkers.filter(q => q.to !== 'hello'); for (const q of busy) walkers.splice(walkers.indexOf(q), 1); for (const o of ORDERS) if (arrived(o.id) < sentTo(s, o.id)) arrive(o.id, sentTo(s, o.id), false); onGrass = w.wait; engs = 2; } // at several times the speed nobody could be followed: they are where they were sent
   gap -= dt; const out = walkers.length;
   if (engs + walkers.filter(q => q.to === 'eng').length < 2 && s.rooms.servers && gap <= 0) { gap = .9; const i = engs + walkers.filter(q => q.to === 'eng').length; send('eng', [...via('d:servers', 'be', 'east'), ...FAC.slice().reverse().slice(1), engAt(i)], false, i); }
   let pending = false; for (const o of ORDERS) { const n = walkers.filter(q => q.to === o.id).length; if (arrived(o.id) + n < sentTo(s, o.id)) { if (!shows(o)) { here[o.id] = sentTo(s, o.id); continue; } if (out < OUT && gap <= 0) { gap = 1.3; const from = onGrass > w.wait ? [waitAt(--onGrass), [waitAt(onGrass)[0], SHED.y + 2.05] as P] : fromShed(); send(o.id, [...from, ...FAC.filter(q => q[0] < Math.min(27.6, from[1]![0])), ...SITES[o.id]!.road()], true); } pending = true; break; } }
   if (onGrass > w.wait) { if (!pending) onGrass = w.wait; } else if (onGrass + walkers.filter(q => q.to === 'grass').length < w.wait && gap <= 0) { gap = .8; const i = onGrass + walkers.filter(q => q.to === 'grass').length, p = waitAt(i); send('grass', [...fromShed(), [p[0], SHED.y + 2.05], p], false, i); }
-  // the first robot, once: it waits for a quiet moment, and stands at the window as long as a round is being played
+  // the first robot, once: it waits for a quiet moment, and stops at the door while anything lies over the office
   if (w.made >= 1 && w.hello !== 2 && !away('hello') && !playing() && !examBusy() && !gradBusy()) { greeted(s, 1); send('hello', HELLO); }
-  for (let i = walkers.length - 1; i >= 0; i--) { const q = walkers[i]!; if (q.d < q.len) { move(q, dt); continue; }
-    if (q.to === 'hello' && !q.back) { q.a = 0; if ((q.wait += dt) < 6 || playing()) continue; greeted(s, 2); q.back = true; q.road = HELLO.slice().reverse(); q.d = 0; continue; }
+  for (let i = walkers.length - 1; i >= 0; i--) { const q = walkers[i]!; q.still = q.to === 'hello' && !q.back && (q.d >= q.len || q.d < DOOR && q.d + V * dt >= DOOR && covered()); if (q.d < q.len) { if (!q.still) move(q, dt); continue; }
+    if (q.to === 'hello' && !q.back) { q.a = 0; if (q.wait > 0 && covered()) continue; if ((q.wait += dt) < 6) continue; greeted(s, 2); q.back = true; q.road = HELLO.slice().reverse(); q.d = 0; continue; }
     walkers.splice(i, 1); if (q.to === 'grass') onGrass++; else if (q.to === 'eng') engs++; else if (q.to !== 'home' && q.to !== 'hello') arrive(q.to, arrived(q.to) + 1, true); } }
 const DONE: Partial<Record<OrderId, string>> = { jetty: 'The jetty is finished. The pond has somewhere to stand.', canopy: 'The roof at the coffee cart is up. Lunch is outside now.', maze: 'The hedge maze is planted. People go in, and most come out.', glasshouse: 'The glasshouse is finished. Something in it is already growing.', tower: 'The bell tower is finished. It will ring once for each room that passes.' };
 let rung = 9; /** A room has passed its exam: the bell swings once. */ export function ring() { if (finished('tower')) rung = 0; }
 /** The bell's tilt now, in radians. */ export const swing = () => rung > 5 ? 0 : .55 * Math.sin(rung * 4.2) * Math.exp(-rung * .75);
-function arrive(id: OrderId, n: number, seen: boolean) { here[id] = n; if (!finished(id)) return; hint(DONE[id] || 'The robots have finished ' + orderOf(id).name + '.');
+/** The line each finished thing leaves in the log (content/notes.json). */
+const LINE: Partial<Record<OrderId, string>> = { jetty: 'builtJetty', canopy: 'builtRoof', maze: 'builtMaze', glasshouse: 'builtGlass' };
+function arrive(id: OrderId, n: number, seen: boolean) { here[id] = n; if (!finished(id)) return; if (LINE[id]) note(LINE[id]); hint(DONE[id] || 'The robots have finished ' + orderOf(id).name + '.');
   if (seen) for (let i = 0; i < 3; i++) { const r = [...SITES[id]!.road().slice().reverse(), ...FAC.slice().reverse().slice(1), ...fromShed().reverse()]; r[0] = SITES[id]!.work[i % 2]!; send('home', r); walkers[walkers.length - 1]!.wait = 0; walkers[walkers.length - 1]!.d = -i * 1.2; } }
 /** Where the two engineers stand: at each end of the line. */
 export const engAt = (i: number): P => [SHED.x + (i ? 1 : -1) * (SHED.w / 2 - .3), SHED.y + 1.05];
@@ -130,23 +140,26 @@ for (const id of ['jetty', 'canopy', 'maze', 'glasshouse'] as OrderId[]) { const
 
 /* ---- the player's hand ---- */
 export const FACTORY: Box = { x: SHED.x - SHED.w / 2 - .2, y: SHED.y - 3, w: SHED.w + .4, h: 4.8 };
+/** What a look at the shed must show: its ground, the name over the roof, and the price under the plot. */
+export const FACTORY_VIEW: Box = { x: FACTORY.x - .6, y: FACTORY.y - 3, w: FACTORY.w + 1.2, h: FACTORY.h + 6.5 };
 /** What the workshop has at a point on the map (world px), within `m` of it: the shed, or an outline that can be pointed at. */
 export function worksAt(wx: number, wy: number, m: number): 'shed' | OrderId | null { if (!s.shed) return null; const on = (b: Box) => wx > b.x * TS - m && wx < (b.x + b.w) * TS + m && wy > b.y * TS - m && wy < (b.y + b.h) * TS + m;
   if (s.shed.at != null) for (const o of onOffer(s)) if (SITES[o.id] && on(SITES[o.id]!.box)) return o.id; return on(FACTORY) ? 'shed' : null; }
 export const worksBox = (id: string): Box => id === 'shed' ? FACTORY : SITES[id as OrderId]!.box;
-/** What the edge badge should point at: the ground while the shed can be bought, or an outline while robots stand about for want of one. */
-export function worksBadge(): string | null { return shedOpen(s) ? canShed(s) ? 'shed' : null : s.shed && !s.shed.on && s.shed.wait > 0 ? onOffer(s).find(shows)?.id ?? null : null; }
+/** The player has seen the plot, so the badge no longer leads there until the shed can be paid for. */ export const sawPlot = () => { if (shedOpen(s)) s.rv.plotSeen = true; };
+/** What the edge badge should point at: the ground until it has been seen once and again while the shed can be bought, or an outline while robots stand about for want of one. */
+export function worksBadge(): string | null { return shedOpen(s) ? canShed(s) || !s.rv.plotSeen ? 'shed' : null : s.shed && !s.shed.on && s.shed.wait > 0 ? onOffer(s).find(shows)?.id ?? null : null; }
 export function choose(id: OrderId) { if (pointAt(s, id)) buzz(10); }
 /** The player taps one of them. */
 export function tapWorks(id: 'shed' | OrderId) { if (id === 'shed' || s.shed?.on === id) openWorks(); else choose(id); }
 const CARD: Partial<Record<OrderId, string>> = { jetty: 'a jetty on the pond', canopy: 'a roof and tables at the coffee cart', maze: 'the hedge maze', glasshouse: 'the glasshouse', tower: 'the bell tower' };
 /** The shed's sheet. Before it is built: its price. After: one sentence, and what is on offer as outlines to tap. */
-export function openWorks() { setSheet({ type: 'works', id: 'shed' }); const built = s.shed?.at != null, two = onOffer(s).filter(shows);
+export function openWorks() { sawPlot(); setSheet({ type: 'works', id: 'shed' }); const built = s.shed?.at != null, two = onOffer(s).filter(shows);
   show('<button class="x" id="xBtn">✕</button><div class="k">by the railway</div><h2>Workshop</h2><p id="wkS">' + said() + '</p>' + (built ? two.length ? '<div class="wk">' + two.map(o => '<button class="wko" data-w="' + o.id + '"><span class="wkp" id="wkp_' + o.id + '"></span><b>' + CARD[o.id] + '</b><i id="wkn_' + o.id + '">' + count(o) + '</i></button>').join('') + '</div>' : '' : '<button class="btn" id="wkB">' + price() + '</button>')); updWorks(); }
 const count = (o: Order) => sentTo(s, o.id) + ' of ' + o.need + ' robots', price = () => (canShed(s) ? 'Build it · $' : 'Needs $') + fmt(s.shed!.price);
 const said = () => { const w = s.shed!, on = w.on && orderOf(w.on), left = on ? on.need - sentTo(s, on.id) : 0; return w.at == null ? 'The model can find its way now. It has nothing to walk with. A shed here will make robots, and you say what they build.'
   : w.line < WORKS.crew ? ['None', 'One', 'Two', 'Three'][w.line] + ' of the first four ' + (w.line > 1 ? 'are' : 'is') + ' here. They stay to help make the rest. ' + (on ? 'Then: ' + on.name + '.' : 'Tap what comes then.')
-  : on ? 'The robots are building ' + on.name + ': ' + left + ' more to come.' : onOffer(s).some(shows) ? (w.wait ? w.wait + (w.wait === 1 ? ' robot is' : ' robots are') + ' waiting on the grass. ' : '') + 'Tap what they will build.' : 'Everything you asked for is built.'; };
+  : on ? 'The robots are building ' + on.name + ': ' + left + ' more to come.' : onOffer(s).some(shows) ? (w.wait ? w.wait + (w.wait === 1 ? ' robot is' : ' robots are') + ' waiting on the grass. ' : '') + 'Tap what they will build.' : (w.wait ? w.wait + (w.wait === 1 ? ' robot is' : ' robots are') + ' waiting on the grass. ' : '') + 'There is no more ground marked out for them yet.'; };
 function text(id: string, t: string) { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; }
 /** Five times a second, with the other sheets. */
 export function updWorks() { if (sheet?.type !== 'works' || !s.shed) return; text('wkS', said()); const b = document.getElementById('wkB') as HTMLButtonElement | null; if (b) { b.disabled = !canShed(s); text('wkB', price()); }
@@ -154,7 +167,7 @@ export function updWorks() { if (sheet?.type !== 'works' || !s.shed) return; tex
 /** The auto camera's own timed look at a place (lookAtPlace, world.ts): it comes home by itself. */ let lookOnce: ((b: Box) => void) | null = null; export function setLookOnce(f: typeof lookOnce) { lookOnce = f; }
 let flyBox: ((b: Box) => void) | null = null; /** The map's own camera, for a card tapped in the sheet: the player asked to go there. */ export function setFly(f: typeof flyBox) { flyBox = f; }
 $('sheet').addEventListener('click', e => { if (sheet?.type !== 'works') return; const b = (e.target as HTMLElement).closest('button'); if (!b) return;
-  if (b.id === 'wkB') { if (buildShed(s)) { buzz([20, 30, 40]); closeSheet(); lookOnce?.(FACTORY); } } else if (b.dataset.w) { const id = b.dataset.w as OrderId; choose(id); closeSheet(); flyBox?.(SITES[id]!.box); } });
+  if (b.id === 'wkB') { if (buildShed(s)) { buzz([20, 30, 40]); closeSheet(); lookOnce?.(FACTORY_VIEW); } } else if (b.dataset.w) { const id = b.dataset.w as OrderId; choose(id); closeSheet(); flyBox?.(SITES[id]!.box); } });
 
 /* ---- drawn over the night: outlines and their words ---- */
 /** The look: `ground` paints what stands (under the people), `bits` the robots and whatever stands before somebody, `card` the picture on a card in the sheet. */
@@ -169,7 +182,7 @@ function dashed(c: Ctx, b: Box, hot: boolean) { c.setLineDash([5, 4]); c.lineWid
 /** `words`: false on the whole campus, where each building goes by one plate (drawSigns, world.ts) and small words can't be read. */
 export function drawOutlines(c: Ctx, words: boolean) { if (!s.shed) return; c.save();
   if (s.shed.at == null) { const b = FACTORY, ok = canShed(s); c.fillStyle = alpha('or', .06); c.fillRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS); dashed(c, b, true); if (words) tag(c, b.x + .3, b.y + b.h + .15, 'workshop', (ok ? 'build it · $' : 'needs $') + fmt(s.shed.price), ok); }
-  else { if (words) tag(c, FACTORY.x + .1, FACTORY.y + FACTORY.h + (onGrass > 0 ? 2.1 : .1), 'workshop', '', false);
+  else { if (words) tag(c, FACTORY.x + .1, FACTORY.y - .1 - 11 * LABEL.k / TS, 'workshop', '', false); /* over the roof: the grass under the shed is where robots wait */
     for (const o of onOffer(s)) { const S = SITES[o.id]; if (!S) continue; const hot = s.shed.on === o.id; dashed(c, S.box, hot); if (words && (hot || !s.shed.on)) /* with one chosen, the other keeps its outline and gives up its words */ tag(c, S.box.x, o.id === 'jetty' ? S.box.y + S.box.h + .1 : S.box.y - .12 - 20 * LABEL.k / TS, names[o.id]!, sub(o), hot); } }
   c.restore(); }
-if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __works: () => ({ walkers: walkers.map(q => ({ to: q.to, x: q.x, y: q.y, back: !!q.back, wait: q.wait })), here: { ...here }, grass: onGrass, line: onLine(), engs, paths: WORKS_G.paths(), sites: Object.fromEntries(Object.entries(SITES).map(([id, q]) => [id, q!.box])), hello: HELLO }), __tapWorks: tapWorks, __openWorks: openWorks });
+if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __works: () => ({ walkers: walkers.map(q => ({ to: q.to, x: q.x, y: q.y, back: !!q.back, wait: q.wait, no: q.no, left: q.len - q.d, still: !!q.still })), here: { ...here }, grass: onGrass, line: onLine(), engs, paths: WORKS_G.paths(), sites: Object.fromEntries(Object.entries(SITES).map(([id, q]) => [id, q!.box])), hello: HELLO, plot: FACTORY, door: OFFICE, visiting: visiting() }), __tapWorks: tapWorks, __openWorks: openWorks });

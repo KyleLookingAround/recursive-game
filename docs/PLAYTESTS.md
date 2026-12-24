@@ -1244,6 +1244,14 @@ Looked at from stills of the built page, by day and at night, at home size and c
 - Found by the new check (`workshop` in `tests/ui_check.py`): both notes were dated for a later release, so neither ever showed; and the sheet was measured before its words were in, which cut off the Build button.
 - Not tried: a real phone; rain with robots out.
 
+**After the founder's sitting, minutes 55 to 130.** The robots standing in rows at night are the best picture in it. What was wrong, and what holds it now (`workshop` in `tests/ui_check.py` unless it says otherwise):
+
+- Robots never walked to a job, they appeared there. Whether the lab was running fast was read from its clock, frame by frame, and that clock moves in steps of a tenth: one frame in five looked fast, and every robot on its way was removed. The page now passes on the seconds the frame was given. The check follows each robot by its number, frame by frame, with frames as uneven as a phone's.
+- The first robot stood outside the wall and was missed at home size. It comes in and stands on the rug, beside the lamp and on the visitor's side of the desk; behind the edge of the desk it was half hidden, so it stands in front of its corner. An event card covered it: one that is up keeps it at the door, and none opens until it has left.
+- The plot's announcement opened the lab notes, and nothing led to the plot for six minutes. A tap on it now shows the plot and its price; until the plot has been seen once, the badge ("new") leads there. The first try showed the plot with its price behind the bottom bar, so the check measures the price's place too.
+- A finished job leaves a line in the log.
+- The shed's name lay over the second row of robots. It stands over the roof now, on the whole map too.
+
 ## The works move west (24 Dec 2026)
 
 Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the data halls, the substation, the cooling yard and the freight dock now stand west of the walk, and the walk's track runs straight to a halt on the railway. Looked at from saves at 12, 60, 90 and 240 minutes, whole and close, by day and by night.
