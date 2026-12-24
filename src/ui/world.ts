@@ -36,6 +36,7 @@ import { cartFrom, cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 import { RESERVED } from '../data/rooms.ts';
 import { AREAS, AT, HOME_R, REACH, RIVER } from '../river/plan.ts';
+import { tapBus } from '../river/bus.ts';
 import { tapTrain } from '../river/railway.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
@@ -548,7 +549,7 @@ export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClient
   return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
-  if(RIVER&&!over){const[x,y]=lpos({clientX:cx,clientY:cy} as MouseEvent),say=tapTrain((x/cam.s+cam.x)/TS,(y/cam.s+cam.y)/TS);if(say){lastTap=now;toast(say);buzz(8);return;}} // the train says what it brings
+  if(RIVER&&!over){const[x,y]=lpos({clientX:cx,clientY:cy} as MouseEvent),at=[(x/cam.s+cam.x)/TS,(y/cam.s+cam.y)/TS] as const,say=tapTrain(...at)||tapBus(...at);if(say){lastTap=now;toast(say);buzz(8);return;}} // the train and the bus say what they bring
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
   const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);closeSheet();toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}

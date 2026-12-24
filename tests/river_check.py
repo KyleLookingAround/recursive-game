@@ -5,7 +5,7 @@ and 240 minutes: the page opens clean and the clock runs; every room that stands
 play nobody and nothing on wheels is in the water; the ground is painted once and copied, within its memory; the view does not
 move when the bench opens. `crossing`: papers and people really cross the bridge, each on their own side, staff come over it in
 the morning and go home over it at dusk, and only thin strokes of light move on the water. `village`: a house for every two of the
-staff, everybody goes home to a door of their own or to the bus, and nobody walks through a house. `arrivals`: the train.
+staff, everybody goes home to a door of their own or to the bus, and nobody walks through a house. `arrivals`: the train. `omnibus`: the bus.
 
 Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
@@ -181,6 +181,26 @@ async def arrivals(browser, saves):
     await ctx.close(); return out
 
 
+async def omnibus(browser, saves):
+    """The bus: none at 60 minutes, when everybody has a house; at 240, in the morning it brings who lives out and at dusk it takes them home; it never carries nobody, nobody is left standing at the stop, and never are more than two vehicles out in the home view or three on the map."""
+    out = []
+    for m, clock in ((60, '2026-06-01T07:20:00Z'), (240, '2026-06-01T07:20:00Z'), (240, '2026-06-01T16:20:00Z')):
+        ctx, p, errors = await open_page(browser, saves[m], '?river', clock); name = f"river, the bus at {m} min, {'dusk' if clock > '2026-06-01T12' else 'morning'}"; trips, was, most, left = 0, None, 0, 0
+        for q in range(14 if m > 60 else 6):
+            await p.evaluate("()=>__step(1,590000)")
+            for _ in range(10):
+                await p.evaluate("()=>__step(24,1000/60)"); v = await p.evaluate("()=>__village()"); b = v['bus']; most = max(most, len(v['under']))
+                if b and not was: trips += 1
+                if was and not b and not was['brought'] and not was['on']: out.append(f'{name}: it went for nobody')
+                was = b
+        await p.evaluate("()=>__step(3000,1000/60)"); left = await p.evaluate("()=>__stop()")
+        if (trips > 0) != (m > 60): out.append(f'{name}: {trips} trips')
+        if left: out.append(f'{name}: {left} still stand at the stop')
+        if most > 3: out.append(f'{name}: {most} vehicles were out at once')
+        await ctx.close(); out += errors
+    return out
+
+
 async def going_up(browser, saves):
     """A room goes up whole in view, and the view stays on it until its first paper has set off (12 seconds, with nobody hired), then goes home. Arithmetic stands in the home view, Circuits outside it."""
     out = []
@@ -281,7 +301,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

@@ -10,7 +10,8 @@ import { benchSeats, compOf } from './comps.ts';
 import { isIn } from './lights.ts';
 import { way, wayFrom } from './walks.ts';
 import { KEEP, RIVER, keepSide } from '../river/plan.ts';
-import { comesBy, empty, houseAt, outOf, placeOf, settle, staffNow, wayIn } from '../river/village.ts';
+import { STOP, comesBy, empty, houseAt, houseOf, outOf, placeOf, settle, staffNow, verge, wayIn } from '../river/village.ts';
+import { clearRoad, expected, fetch, onlyThese, stepBus } from '../river/bus.ts';
 import { clearLine, coming, send, stepRail } from '../river/railway.ts';
 import type { Newcomer } from '../river/railway.ts';
 import { rackX, rackY } from './racks.ts';
@@ -66,10 +67,10 @@ export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): 
 function riverRoute(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {const from=between(p)?null:p.cur,pts: Pt[]=[],inner=(id: string): Pt=>{const d=doorOf(id);return[d.xIn,d.yIn];};
   if(room&&from===room)return[[tx!,ty!]]; if(from)pts.push(inner(from));
   if(room){const own=homeWay(p),k=own[own.length-1],home=!from&&Math.hypot(own[0][0]-p.x,own[0][1]-p.y)<.6; // from their own door: to the street first
-    pts.push(...(home?own.slice(1):[]),...keepSide(from?way(from,room):home?wayFrom(k[0],k[1],room):wayFrom(p.x,p.y,room),KEEP.people),inner(room),[tx!,ty!]);return pts;}
+    pts.push(...(home?own.slice(1):[]),...verge(keepSide(from?way(from,room):home?wayFrom(k[0],k[1],room):wayFrom(p.x,p.y,room),KEEP.people)),inner(room),[tx!,ty!]);return pts;}
   const own=homeWay(p).reverse(),[x,y]=own[0];let l: Pt[];
   if(from)l=wayFrom(x,y,from).reverse();else{l=wayFrom(p.x,p.y,null);const on=wayFrom(x,y,null).reverse();while(l.length>1&&on.length>1&&Math.hypot(l[l.length-2][0]-on[1][0],l[l.length-2][1]-on[1][1])<.3){l.pop();on.shift();}l=[...l,...on];} // by the gate, less what would be walked both ways
-  pts.push(...keepSide(l,KEEP.people),...own);return pts;}
+  pts.push(...verge(keepSide(l,KEEP.people)),...own);return pts;}
 /** Rooms that have sent a paper off since they went up: on the river the view waits for a new room's first (world.ts). */
 export const SENT=new Set<string>();export function sentFrom(room: string){SENT.add(room);AWAITED.delete(room);}
 /** New rooms whose first paper the view is waiting for (the river): nobody there goes out for lunch or a rest before it is on its way. */
@@ -95,13 +96,21 @@ const ROLES=['you','res','cur','grader','eng'];
 export function deskId(role: string,room: string,spot: number){const r=siteK(room)>=0?siteK(room):NS+['office','data','grading','servers'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
 /** People at work right now (the car park shows one car each), and everyone on the books. */
 export let atWork=1,onBooks=1;let lastG: Derived | null=null;
-export function sendHome(p: Person){const l=routeTo(p,null);p.leaving=true;p.state='walk';p.carry=null;p.path=l;p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
+export function sendHome(p: Person){const l=routeTo(p,null);p.leaving=true;p.state='walk';p.carry=null;p.path=l;p.dest=null;p.then=()=>{if(RIVER&&p.role!=='auditor'&&!houseOf(deskId(p.role,p.room,p.spot))){atStop.push(p);const n=atStop.length-1;act(p,1e9,null,()=>{});p.x=STOP[0]+.5-n%4*.45;p.y=STOP[1]-.05+(n>>2)%2*.3;return;}people=people.filter(q=>q!==p);};}
 /** Who lives where on the river, brought up to date with the staff; those hired since who move here come by the next train. */
-function hired(desks: number[]){const fresh=!people.length;if(fresh){empty();clearLine();}const was=staffNow(),n=staff(s);settle(desks,n);if(fresh||n<=was)return;
+function hired(desks: number[]){const fresh=!people.length;if(fresh){empty();clearLine();clearRoad();atStop.length=0;}const was=staffNow(),n=staff(s);settle(desks,n);if(fresh||n<=was)return;
   const at=new Map(desks.map(d=>[placeOf(d),d])),who: Newcomer[]=[];for(let k=was;k<n;k++)if(comesBy(k)==='train')who.push({place:k,desk:at.get(k)});if(who.length)send(who);}
+/** Whether the one at this desk is on the way by train or bus; whoever lives out and is due is sent the bus. */
+function brought(desk: number){if(coming(desk))return true;if(!people.length||houseOf(desk))return false;fetch(desk);return expected(desk);}
+/** Who waits at the bus stop to go home. */
+const atStop: Person[]=[];
+if((window as unknown as {__test?: boolean}).__test&&RIVER)Object.assign(window,{__stop:()=>atStop.length});
+/** The river's bus, moved on: it sets down who is due, by grading, and takes home who waits. */
+export function stepOmnibus(dt: number){stepBus(dt,()=>atStop.length,(desk,i)=>{const d=desksNow().find(q=>deskId(...q)===desk);if(!d)return;contentEvent({by:'bus'});const p=newPerson(d[0],d[1],d[2],false);p.x=STOP[0]-.8+i%4*.5;p.y=STOP[1]-.35;p.cur=null;go(p,p.room,...homeOf(p),null,()=>{p.state='work';});people.push(p);},
+  ()=>{const n=atStop.length;people=people.filter(p=>!atStop.includes(p));atStop.length=0;return n;});}
 /** The river's train, moved on; whoever steps off walks to their new house with a suitcase, leaves it there, and goes to work if it is their hour. */
 export function stepArrivals(dt: number){if(RIVER)stepRail(dt,(q,x,y)=>{const h=houseAt(q.place);if(!h)return;contentEvent({by:'train'});let role='res',room=siteId(0),spot=q.place;for(const d of desksNow())if(q.desk===deskId(...d))[role,room,spot]=d;
-  const p=newPerson(role,room,spot,false),l=wayIn(h),gone=()=>{people=people.filter(o=>o!==p);};p.x=x;p.y=y;p.cur=null;p.state='walk';p.dest=null;p.carry='case';p.moving=true;p.path=l;if(q.desk==null)p.leaving=true;people.push(p);
+  const p=newPerson(role,room,spot,false),l=verge(wayIn(h)),gone=()=>{people=people.filter(o=>o!==p);};p.x=x;p.y=y;p.cur=null;p.state='walk';p.dest=null;p.carry='case';p.moving=true;p.path=l;if(q.desk==null)p.leaving=true;people.push(p);
   p.then=()=>{p.carry=null;p.moving=false;gone();if(q.desk!=null)syncPeople();};});}
 /** The desks somebody is drawn at, as syncPeople last wanted them. */
 let desksNow=(): [string, string, number][]=>[];
@@ -114,12 +123,13 @@ export function syncPeople(){const want: [string, string, number][]=[];
   if(s.rooms.servers)for(let i=0;i<most('servers',Math.min(s.engineers,6));i++)want.push(['eng','servers',i]);
   if(RIVER)hired(want.map(([role,room,spot])=>deskId(role,room,spot)));
   desksNow=()=>want;
+  if(RIVER)onlyThese(new Set(want.map(d=>deskId(...d))));
   // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
   const hour=clockHour(),total=want.length;let inN=0;
   const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&p.role!=='courier'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.role==='courier'||p.leaving);
   want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot,on=isIn(deskId(role,room,spot),Infinity,hour,0);if(on)inN++;
     if(have.has(k)){const p=have.get(k)!;have.delete(k);if(!on&&p.state!=='act'&&!p.carry&&!p.outside){sendHome(p);}next.push(p);}
-    else if(on&&!(RIVER&&coming(deskId(role,room,spot))))next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
+    else if(on&&!(RIVER&&brought(deskId(role,room,spot))))next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
   have.forEach(p=>{sendHome(p);next.push(p);});
   people=next;atWork=inN;onBooks=total;
   assignJobs();

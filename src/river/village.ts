@@ -4,15 +4,17 @@
 // the village and takes the bus. It all follows from how many staff there are: nothing is saved, and the rules never read it.
 // Looks only. No DOM, no drawing: townpaint.ts paints it.
 import json from '../../docs/design/river.json' with { type: 'json' };
-import { NODES, STREET } from './plan.ts';
+import { NODES, STREET, smooth } from './plan.ts';
 import type { P } from './plan.ts';
 
 export interface House { x: number; y: number; model: number; row?: string | null }
 /** How many staff share a house. */
 export const PER = 2;
 const D = json as unknown as { houses: (House & { minute: number })[]; buildings: { name: string; x: number; y: number }[] };
+/** Houses a little off the plan's place, [from x, y, to x, y]: one stood with its step in the river, and the bus's road needs room between three. */
+const MOVED = [[-27.54, 6.53, -27.54, 6.25], [38.67, 5.43, 38.9, 4.2], [40.88, 8.54, 40.88, 9.7], [34.24, 7.5, 34.24, 7.75]];
 /** Every house of the village, in the order they fill: the first row, then the plan's order. */
-export const HOMES: House[] = D.houses.map((h, i) => ({ h, i })).sort((a, b) => +(b.h.row === 'first') - +(a.h.row === 'first') || a.h.minute - b.h.minute || a.i - b.i).map(({ h }) => h.x < -20 && h.y > 6 ? { ...h, y: 6 } : h); // one stood with its step in the river
+export const HOMES: House[] = D.houses.map((h, i) => ({ h, i })).sort((a, b) => +(b.h.row === 'first') - +(a.h.row === 'first') || a.h.minute - b.h.minute || a.i - b.i).map(({ h }) => { const to = MOVED.find(m => m[0] === h.x && m[1] === h.y); return to ? { ...h, x: to[2], y: to[3] } : h; });
 /** The first row: it stands from the first minute, with people of the village in it before the lab has staff. */
 export const FIRST = HOMES.filter(h => h.row === 'first').length;
 /** The church, there from the start at the street's right end. */
@@ -29,7 +31,9 @@ export const standing = (): House[] => HOMES.slice(0, standFor(staff));
  *  thing, that the last of them has left for good. Never dim one for any other reason: not for the hour, not for a shift, not to save light. */
 export const lit = standing;
 /** What the village's look depends on. */
-export const villageKey = () => 'v' + standFor(staff);
+export const villageKey = () => 'v' + standFor(staff) + (staff > FULL ? 'b' : '');
+/** Whether anybody lives out of the village: the bus stop stands, and its road is laid. */
+export const busRuns = () => staff > FULL;
 /** How the n-th to be hired (0 the first) comes on the first day. */
 export const comesBy = (n: number): 'foot' | 'train' | 'bus' => n < FIRST * PER ? 'foot' : n < FULL ? 'train' : 'bus';
 
@@ -57,10 +61,17 @@ const roadAt = (x: number) => STREET.reduce((a, b) => b[0] < 38 && b[1] < 8 && M
 /** From a house's door to the street. A house on the street's far side has its door away from it: the way goes round the house's side. */
 export function doorWay(h: House): P[] { const door: P = [h.x, h.y + .95], r = roadAt(h.x);
   if (h.x < 37 && r < h.y) return [door, [h.x + 1.33, h.y + .95], [h.x + 1.33, r]]; return [door, h.x < 37 ? [h.x, r] : kerb(h.x, h.y + .95)]; }
-/** Where somebody without a house waits for the bus: on the street's far side by grading, at the right edge of the home view. */
-export const STOP: P = [22.9, 2.15];
+/** Where the bus stops: on the street's near side by grading, at the right edge of the home view. Whoever has no house waits here. */
+export const STOP: P = [22.6, 4.75];
+/** The road the bus takes, from the right: over the meadow into the village, and the length of its street. It drives on the street's far side, where no roof stands over the road, and pulls over at the stop; who walks there keeps to the near side (`verge`). */
+const EAST: P[] = smooth<P>([[82, 4.6], [70, 5.8], [58, 6.7], [48, 7.2], [42, 7.15], [38.2, 6.95], [34.1, 5.42]]);
+export const COUNTRY = EAST.filter(p => p[0] > 37.6);
+const over = (x: number) => { const f = Math.max(0, Math.min(1, (2.9 - Math.abs(x - STOP[0])) / 1.9)); return -.38 + .8 * f * f * (3 - 2 * f); };
+export const ROAD: P[] = [...EAST.map((p): P => [p[0], p[1] - .3]), ...STREET.filter(p => p[0] < 34 && p[1] < 6).reverse().map((p): P => [p[0], p[1] + over(p[0])])];
+/** Moves whoever walks along the street to its near side. */
+export const verge = (l: P[]): P[] => l.map(q => q[0] < 36 && q[1] < 6 && STREET.some(p => Math.abs(p[0] - q[0]) < .4 && Math.abs(p[1] - q[1]) < .25) ? [q[0], q[1] + .5] : q);
 /** From where the one at this desk lives, or where the bus sets them down, to the street. */
-export function outOf(desk: number): P[] { const h = houseOf(desk); return h ? doorWay(h) : [STOP, [STOP[0], roadAt(STOP[0])]]; }
+export function outOf(desk: number): P[] { const h = houseOf(desk); return h ? doorWay(h) : [STOP, [STOP[0] - 1.2, STOP[1] - .3], [STOP[0] - 1.2, roadAt(STOP[0] - 1.2)]]; }
 
 /* ---- the halt ---- */
 /** The railway runs behind the houses, east to west, right across the map; the halt is where the first new houses will stand. */
@@ -74,4 +85,4 @@ export const houseAt = (n: number): House | null => HOMES[Math.floor(n / PER)] |
 /** How many staff the lab had when it was last looked at. */
 export const staffNow = () => staff;
 /** The ground the village keeps clear of trees: every house's, standing yet or not, the railway and the way to it, the church, the bus stop. Boxes: x, y, w, h. */
-export const CLEAR: [number, number, number, number][] = [...HOMES.map(h => [h.x - 1.1, h.y - 1.4, 2.6, 2.6] as [number, number, number, number]), [-60, RAIL.y - .9, 150, 1.8], [RAIL.from, RAIL.y, RAIL.to - RAIL.from, 1.6], [RAIL.halt - .3, RAIL.y, .6, 4], [CHURCH.x - .5, CHURCH.y - 2.4, 1, 3.2], [STOP[0] - 1, STOP[1] - 1.6, 2, 1.6]];
+export const CLEAR: [number, number, number, number][] = [...HOMES.map(h => [h.x - 1.1, h.y - 1.4, 2.6, 2.6] as [number, number, number, number]), [-60, RAIL.y - .9, 150, 1.8], [RAIL.from, RAIL.y, RAIL.to - RAIL.from, 1.6], [RAIL.halt - .3, RAIL.y, .6, 4], [CHURCH.x - .5, CHURCH.y - 2.4, 1, 3.2], [STOP[0] - 1, STOP[1] - 1, 2, 1], ...COUNTRY.map(p => [p[0] - .5, p[1] - 1, 1, 1.6] as [number, number, number, number])];

@@ -2,15 +2,17 @@
 // bus stop once somebody needs it. All of it stands still, so it is in the ground's squares (ground.ts) and costs a frame nothing.
 // Where things stand and who lives there is village.ts's.
 import type { Ctx } from '../ui/canvas.ts';
-import { LOOK } from '../ui/colours.ts';
+import { COL, LOOK } from '../ui/colours.ts';
 import { TS } from '../ui/layout.ts';
 import { alpha, hash } from '../ui/paint.ts';
 import { into, pic, ready } from '../study/folk.ts';
-import { BOUNDS } from './plan.ts';
+import { BOUNDS, STREET } from './plan.ts';
+import { bus } from './bus.ts';
 import { train } from './railway.ts';
+import { under } from './vehicles.ts';
 import type { P } from './plan.ts';
 import type { House as Paint, Stand } from './stands.ts';
-import { CHURCH, CLEAR, HALTWAY, HOMES, RAIL, doorWay, kerb, lit, standing, villageKey } from './village.ts';
+import { CHURCH, CLEAR, COUNTRY, STOP, busRuns, HALTWAY, HOMES, RAIL, doorWay, kerb, lit, standing, villageKey } from './village.ts';
 
 const L = LOOK.river;
 type Near = (x: number, y: number, r: number) => boolean;
@@ -28,17 +30,25 @@ function rail(c: Ctx, near: Near) { const y = RAIL.y, x0 = BOUNDS.x0, x1 = BOUND
 /** A trodden way from a door, or from the halt, to the street's edge. */
 function trodden(c: Ctx, way: [number, number][], w: number) { const l = way.slice(), [x, y] = l[l.length - 1], [p, q] = l[l.length - 2], d = Math.hypot(x - p, y - q), k = Math.max(0, d - .8) / (d || 1); l[l.length - 1] = [p + (x - p) * k, q + (y - q) * k]; c.lineCap = c.lineJoin = 'round'; for (const [k, col] of [[1.35, alpha('void', .25)], [1, L.road[0]]] as [number, string][]) { c.beginPath(); l.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.strokeStyle = col; c.lineWidth = w * k * TS; c.stroke(); } }
 
+/** The bus's road over the meadow, running into the street's bend. */
+function country(c: Ctx, near: Near) { if (!COUNTRY.some(p => near(p[0], p[1], 2))) return; const bend = STREET.filter(p => p[0] > 35.4 && p[1] < 9.5), draw = (l: P[], w: number, col: string) => { c.beginPath(); l.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.strokeStyle = col; c.lineWidth = w * TS; c.stroke(); };
+  c.lineCap = 'butt'; c.lineJoin = 'round'; draw(COUNTRY, 1.9, alpha('void', .3)); draw(COUNTRY, 1.74, L.road[0]); draw(COUNTRY, 1.58, L.road[1]); draw(bend, 1.66, L.road[1]); }
+/** The bus stop: a slab by the kerb, a bench, and a sign on a post. */
+function stop(c: Ctx) { const [x, y] = STOP; box(c, alpha('void', .3), x - 1.1, y - .55, 2.24, 1.02); box(c, L.kerb[0], x - 1.15, y - .6, 2.3, .95); box(c, LOOK.walk.stone, x - 1.1, y - .6, 2.2, .85);
+  if (ready) into(c, () => pic(c, 'bench', x - .3, y + .3, false, .8)); box(c, L.post, x + .92, y - 1.35, .07, 1.55); c.fillStyle = COL.data; c.beginPath(); c.arc((x + .955) * TS, (y - 1.4) * TS, .27 * TS, 0, 7); c.fill(); box(c, COL.paper, x + .8, y - 1.48, .31, .16); }
+
 /** The village's part of a square of the ground. */
 function town(c: Ctx, near: Near, _night: boolean, house: Paint): void { const here = standing().filter(h => near(h.x, h.y, 3));
   rail(c, near);
   if (near(RAIL.halt, 0, 4)) { trodden(c, [[RAIL.halt, RAIL.y + 1.75], ...HALTWAY.slice(1)], .62); if (ready) into(c, () => pic(c, 'bench', RAIL.from + 1.3, RAIL.y + 1.25, false, .8)); }
+  if (busRuns()) { country(c, near); if (near(...STOP, 3)) stop(c); }
   for (const h of here) if (h.row !== 'first') trodden(c, doorWay(h), .42);
   if (!ready) return; const all: [number, () => void][] = here.map(h => [h.y, () => house(h.model, h.x, h.y + .8, HOMES.indexOf(h) % 4)]);
   if (near(CHURCH.x, CHURCH.y, 4)) all.push([CHURCH.y, () => into(c, () => pic(c, 'tower', CHURCH.x, CHURCH.y + .8, false, .95))]);
   all.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); }
 /** The lamps it brings: two at the halt, and along the street as far as houses stand. */
 const LAMPS: P[] = [[-10.9, -1.5], [-5.9, -1.5], [-9.3, 1.6], ...([[-12.4, 1], [-18.2, 1], [-23.7, 1], [-29.6, 1], [30.2, -1], [35.6, -1]] as P[]).map(([x, side]): P => { const r = kerb(x, x < 0 ? 4 : 5); return [x, +(r[1] + side * 1.1).toFixed(2)]; }), ...[9.6, 14].map((y): P => [+(kerb(39, y)[0] - 1.15).toFixed(2), y])];
-if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __village: () => ({ houses: standing(), all: HOMES.length, train: train() }) });
+if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __village: () => ({ houses: standing(), all: HOMES.length, train: train(), bus: bus(), under: under() }) });
 export const village: Stand = { key: villageKey, boxes: () => CLEAR, paint: town,
   lit: () => lit().map(h => [h.x - 1, h.y + (h.model === 2 ? .1 : .9), 2, h.model === 2 ? 1.5 : .7]),
   lamps: () => { const S = standing(), a = Math.min(-12, ...S.map(h => h.x)) - 1, z = Math.max(30, ...S.map(h => h.x)) + 1; return LAMPS.filter(p => p[0] > a && p[0] < z); } };
