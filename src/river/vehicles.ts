@@ -4,9 +4,12 @@
 
 /** The most vehicles at once: where the home view shows them, and on the whole map. */
 export const MOST = { home: 2, all: 3 };
+/** The street has one lane for what drives: the bus and the van are never on it together. */
+const STREET = ['bus', 'van'];
 const out = new Map<string, boolean>(); // each vehicle under way, and whether the home view shows it
 /** Vehicle `id` wants to set out; `home`: its way can be seen from home. True: it is under way until `gone(id)`. False: ask again later. */
 export function setOut(id: string, home: boolean): boolean {
+  if (STREET.includes(id) && STREET.some(q => out.has(q))) return false;
   if (out.has(id) || out.size >= MOST.all || home && [...out.values()].filter(Boolean).length >= MOST.home) return false;
   out.set(id, home); return true;
 }
