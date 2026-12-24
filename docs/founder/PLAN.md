@@ -36,7 +36,7 @@ By the founder, 24 Dec 2026. The river takes the place of the campus's ground (p
 - **The bridge limits nothing,** and neither does distance. It is a picture of who sees what, never a second cap.
 - **Good ground is kept for Games and Abstraction** from the start: beside the first green, one short drag from home. Late in the game that is where your cards come from.
 - **Each room keeps a floor colour of its own,** quieter than in the pictures, never red or our orange. A cheat must still turn its room red at a glance, and the Machine is the brightest thing on the screen.
-- **How things come and go** (boats, or trains as today) is the owner's to say. Nothing that depends on it is built before.
+- **How things come and go:** boat, van, train, bus and on foot, one kind of cargo each (the owner, 24 Dec: "boat and train and bus and whatever else"). Who carries what, and in which order it is built: `docs/ideas/WAYS.md`.
 - **Nothing more is drawn for today's ground.**
 - **The servers stand by the first green,** where the picture has Circuits. What is built first, and what may stay plain, is in the review.
 
@@ -115,7 +115,7 @@ robot, and round again
 
 ## 3. First: the workshop, ready to build
 
-*Written for today's ground. Jobs not yet drawn there (the bell tower or station, the clinic or school, the great hall) wait for the river, where the station's place depends on the owner's answer.*
+*Written for today's ground. Jobs not yet drawn there (the bell tower or station, the clinic or school, the great hall) wait for the river. The station there is the halt at the village's left end.*
 
 **Rules**
 - Five minutes after Mazes passes (casual about 75, active 43), the factory's ground opens. "It can find its way now. It has nothing to walk with." One price, about five minutes of that lab's income.
