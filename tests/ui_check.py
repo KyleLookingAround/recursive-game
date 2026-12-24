@@ -2150,7 +2150,9 @@ async def exam_row(browser, saves):
     await p.ev(f"()=>{{const s=__g().s;s.marks[{k}]=[1,0,1,1,0,1].map(ok=>({{ok,hack:0}}))}}"); await p.step(14)
     if (await look('enough called', ['You have called enough of them'])).get('done'): out.append('exam row: a room passed before the Machine')
     # the Machine: it passes by itself, on the sheet that is open
-    await p.ev(f"()=>{{const s=__g().s;s.machine=1;s.rooms.hall=1;__examReady({k})}}"); await p.step(80)
+    await p.ev(f"()=>{{const s=__g().s;s.machine=1;s.rooms.hall=1;__examReady({k});s.gradAt=s.t}}"); await p.step(14)
+    if (await look('another room has just passed', ['You have called enough of them', 'one at a time'])).get('done'): out.append('exam row: two rooms passed at once')
+    await p.ev("()=>{delete __g().s.gradAt}"); await p.step(80)
     info = await p.ev("(k)=>__examInfo(k)", k)
     if not info['done']: out.append(f'exam row: room {k} has its cards, its level and the Machine, and did not pass ({info})')
     elif not (await look('passed', ['Passed: ' + info['what']]))['done']: out.append('exam row: a passed row looks like the others')
