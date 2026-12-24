@@ -187,6 +187,25 @@ async def boards(browser, saves):
     return out
 
 
+async def stays(browser, saves):
+    """Home is one view for the whole game: from the moment it has grown to its full size its place and scale are the same at 12, 25, 60, 90 and 240 minutes, with all the money there is, one plot after another opening, short of data or not, for two minutes with nobody touching anything. It shows your office, Mazes and grading whole."""
+    out, homes = [], {}; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*100)/100)}"
+    for m in (6, 12, 25, 60, 90, 240):
+        ctx, p, errors = await open_page(browser, saves[m], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(300,1000/60)}"); homes[m] = await p.evaluate(CAM); opened = set()
+        for i in range(40):
+            if i == 5: await p.evaluate("()=>{const s=__g().s;s.c=s.c.add(1e15);for(const k in s.rv)if(s.rv[k]===false)s.rv[k]=true}")
+            if i in (8, 14, 24, 30): opened |= set(await p.evaluate("()=>{const g=__g().s,V=()=>visibleRooms().filter(v=>v.site).map(v=>v.id),was=V();for(const id of was){if(/^s\\d+$/.test(id))g.st[+id.slice(1)].built=1;else g.rooms[id]=1}__step(2,1000/60);return V().filter(id=>!was.includes(id))}"))  # what stands open is built behind the page's back, so that the next plots open
+            if i == 20: await p.evaluate("()=>{__g().s.data=0}")
+            await p.evaluate("()=>__step(180,1000/60)"); at = await p.evaluate(CAM)
+            if max(abs(a - b) for a, b in zip(at, homes[m])) > .5: out.append(f'river, home ({m} min): it moved by itself, from {homes[m]} to {at}, {i * 3} seconds in'); break
+        cut = await p.evaluate("()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect().left;return ['office','s0','grading'].filter(i=>{const r=__lay[i];return (r.x*22-c.x)*c.s+l<0||((r.x+r.w)*22-c.x)*c.s+l>innerWidth})}")
+        if cut: out.append(f'river, home ({m} min): it cuts {cut}')
+        if m < 90 and not opened: out.append(f'river, home ({m} min): no plot opened, so the check proves little')
+        await ctx.close(); out += errors
+    if len({tuple(h) for h in homes.values()}) > 1: out.append(f'river, home: it is not one view: {homes}')
+    return out
+
+
 async def badge(browser, saves):
     """The badge at the window's edge never names a room that is mostly in view, and a tap on it always moves the view. With money for everything, from home and from the east, the bench shut and open."""
     out, seen = [], 0
@@ -434,12 +453,12 @@ async def dock_mid_round(browser, saves):
 
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
-    saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS}}
+    saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
 
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

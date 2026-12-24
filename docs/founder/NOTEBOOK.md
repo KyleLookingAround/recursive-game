@@ -209,5 +209,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 24 Dec, own session | `98b4521` | 25 | 0–13 and 90–103; nine cards and the new room [me], the rest [helper] | not reached | – | look where the view rests after a buy, not only at the show |
 | 24 Dec, last look | `49a60fd` | 20 | the workshop: 77–93, the shed and the roof [me], then left alone at ×1 and followed by a script [seen] | not reached | – | force the thing I'm afraid of, don't wait for it |
 | 24 Dec, the river | `10c7a84` | 35 | 0–60 with `?river`; two cards, two rooms, every badge [me], the rest [helper] | not reached | – | tap every sign the game gives me, and see if the view moves |
+| 24 Dec, the river again | `d619c8f` | 25 | 0–61 with `?river` [helper], badge, line and zoom [me] | not reached | – | write down every word the screen says and when; doubles show up at once |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.

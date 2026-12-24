@@ -37,7 +37,7 @@ import { roomIndex, siteId } from '../data/rooms.ts';
 import type { Place } from '../ui/comps.ts';
 import { forgetStills, inView, refreshPics, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
-import { s, pylonAngle } from '../ui/state.ts';
+import { WRONG, s, pylonAngle } from '../ui/state.ts';
 import { derive, powerShort } from '../sim/logic.ts';
 import { look, sells } from '../sim/offers.ts';
 import { socketsOf } from '../ui/sockets.ts';
@@ -470,11 +470,13 @@ const POSE: Record<string, [string, number]> = { typeN: ['p_type_N_', 2], typeS:
 function placeAt(p: Person): Place | null { if (!p.cur) return null; const r = LAY[p.cur], C = compOf(p.cur); if (!r) return null; for (const L of [C.seats, C.guests]) for (const q of L) if (Math.abs(r.x + q.x - p.x) < .02 && Math.abs(r.y + q.y - FEET - p.y) < .02) return q; return null; }
 /** The middle of the checks panel's lamp `i`, in world px. */
 const lampAt = (i: number): P => [(LAY.grading.x + PANEL.x + (i - 1) * PANEL.dx * PANEL.k) * TS, (LAY.grading.y + PANEL.y - PANEL.dy * PANEL.k) * TS];
+/** For checks (`__over3`): what was drawn over the people in the last frame. */
+const OVER: [string, number, number][] | null = (window as unknown as { __test?: boolean }).__test ? [] : null; if (OVER) Object.assign(window, { __over3: () => OVER });
 /* ?all: the real game, with everything it draws today and, over it, every sprite the new look needs: people, desks and
    chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
    most the new look could cost. */
 interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean; k?: number; look?: Look; over?: (c: Ctx) => void }
-if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
+if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, number, number][] = []; /* what the speed pages add; the game has only what stands there */ if (!GAME) for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
   // what stands still: baked into its building's picture, and drawn again over the people only while someone is behind it
   /** Where more robots stand when a room's own places are taken: along its side walls and its front, clear of its furniture, its people and its door. */
   const docks = (id: string): Place[] => { const r = LAY[id], C = compOf(id), d = doorOf(id).x - r.x, out: Place[] = [], busy: [number, number][] = [...C.props.map(q => [q[1], q[2]] as [number, number]), ...[...C.seats, ...C.guests, ...C.bots].map(q => [q.x, q.y] as [number, number])];
@@ -532,7 +534,7 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
 }
     if (GAME && exStage() === 1 && V.some(v => v.id === siteId(JOB_K))) sceneCast(b => live.push(b));
     for (const p of L) add('', p.x, p.y, p); if (GAME) { const now = performance.now(); stepHauls(Math.max(0, Math.min(.1, (now - haulAt) / 1000))); stepStrolls(Math.max(0, Math.min(.1, (now - haulAt) / 1000)), nightNow > .5); nightNow = 0; /* the night's own drawing says each frame whether it is dark */ haulAt = now; haulBits(b => live.push(b)); strollBits(b => live.push(b)); under.length = 0; const dark = (x: number, y: number, k: number) => under.push([x, y, k]); workBits(now, b => live.push(b), dark); mindBits(b => live.push(b), dark); }
-    live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const [x, y, k] of under) pic(c, 'w_shadow', x, y, false, k); for (const b of live) if (b.p) drawPerson(c, b.p); else { if (b.n) pic(c, b.n, b.x, b.y, b.f, b.k, b.look); if (b.over) world(c, b.over); } done(c); });
+    live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; if (OVER) { OVER.length = 0; for (const b of live) if (!b.p && b.n) OVER.push([b.n, b.x, b.y]); } pics(c); for (const [x, y, k] of under) pic(c, 'w_shadow', x, y, false, k); for (const b of live) if (b.p) drawPerson(c, b.p); else { if (b.n) pic(c, b.n, b.x, b.y, b.f, b.k, b.look); if (b.over) world(c, b.over); } done(c); });
   /* ---- a room going up: what the player waits for after paying. In order: builders come in at the door, the slab is laid, the back wall rises where they work at it,
      the floor is finished, the furniture is set down piece by piece off a trolley, and they leave by the door as the room starts work. It plays inside the camera's
      look at the new room (world.ts), so it holds the camera no longer than the old wipe did. Each thing that moves is a builder or what a builder puts down. */
@@ -811,8 +813,8 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
       if (t) { c.font = '500 6px "JetBrains Mono",monospace'; c.textAlign = 'right'; const tw = c.measureText(t).width / TS; let right = r.w - .78; for (const [, x, y, kk] of [...C.props].sort((p, q) => q[1] - p[1])) { const h = .5 * (kk || 1); if (y < 1.2 && x - h < right && x + h > right - tw) right = x - h - .1; } if (LAY[id].door === 'top') { const dx = doorOf(id).x - r.x; if (dx - .75 < right && dx + .75 > right - tw) right = dx - .8; } /* clear of whatever stands against the back wall there (the grading office's filing cabinet stood in front of it), and of a door in that wall (whoever came through it stood in front of the count) */
         c.fillStyle = COL.mu; c.fillText(t, (r.x + right) * TS, (r.y - .6) * TS); c.textAlign = 'left'; } } /* high on the wall, between the heads of whoever stands at the back of the room and the words that hang under the room to the north */
     // what a support room is for, as a gauge on its back wall: how much of the power, the water or the room for data is there; the pile waiting at the grading office; the exam room's wall of envelopes
-    if (id === 'power') meter(c, r, 'power', G.powerEff, powerShort(G) ? COL.bad : COL.or);
-    else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? COL.bad : COL.water); }
+    if (id === 'power') meter(c, r, 'power', G.powerEff, powerShort(G) ? WRONG : COL.or);
+    else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? WRONG : COL.water); }
     else if (id === 'data') meter(c, r, 'data', Math.min(1, s.data / Math.max(1, G.dCap)), COL.data, ...(r.poly ? [1.05, -.05, 1.4] : [2.8, -.2]) as [number, number, number?]);
     else if (id === 'grading') { if (r.poly) verdict(c, r, now); const waiting = Math.max(0, G.genTotal - G.J), pile = Math.min(10, Math.ceil(Math.log10(1 + waiting) * 3)), x = (r.x + (r.poly ? 4.95 : 6.25)) * TS, y = (r.y + (r.poly ? 3.05 : 1.75)) * TS; if (pile) { c.fillStyle = alpha('void', .28); c.beginPath(); c.ellipse(x + 6, y + 1.5, 8, 2.6, 0, 0, 7); c.fill(); }
       for (let i = 0; i < pile; i++) { const o = (i * 7 % 3) - 1; c.fillStyle = i % 2 ? COL.paper2 : COL.paper; c.fillRect(x + o, y - 2.3 - i * 2.3, 12, 2.3); c.fillStyle = alpha('void', .22); c.fillRect(x + o, y - .5 - i * 2.3, 12, .5); } }

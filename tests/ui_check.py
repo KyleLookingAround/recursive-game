@@ -1566,6 +1566,8 @@ def _seg_gap(q, a, b):
     return math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1])
 
 
+# a tree, a lamp or a bench drawn over the people out of doors: what stands there is in the ground's picture, under them (the speed page's scattered props were in the game until 24 Dec 2026)
+STRAY = "()=>(window.__over3?__over3():[]).filter(([n,x,y])=>/^(tree|bush|post|bench)/.test(n)&&!Object.values(__lay).some(r=>x>r.x-1&&x<r.x+r.w+1&&y>r.y-1&&y<r.y+r.h+1))"
 async def keeps_to_ways(browser, saves):
     """The owner (22 Dec 2026): paper carts and the power and water lines ran in zigzags across rooms. Everything follows
     the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
@@ -1579,6 +1581,8 @@ async def keeps_to_ways(browser, saves):
         p = await open_page(browser, None, saves[m], False, query=query)
         for f in range(75):
             await p.step(20)
+            stray = await p.ev(STRAY)
+            if stray: out.append(f'keeps to ways: {m} min{query}: drawn over the people, where no such thing stands: {stray[:3]}'); break
             w = await p.ev(WAYS); seen += len(w['folk']) + len(w['carts']) + len(w['lines']) + len(w['hauls']) + len(w['strolls']); hauled += len(w['hauls'])
             bad = off_the_ways(w)
             if bad:

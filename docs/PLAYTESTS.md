@@ -1447,4 +1447,7 @@ All seven rooms were named by their work. What looked broken, and what became of
 - **Walkers inside each other, a sitter off the bench:** a lane each way on the bridge, nobody walks into whoever is ahead, seats nearer the bench's middle.
 - **Roofs cut by the note line:** the houses are a seventh smaller.
 - **Walkers with nothing in their hands:** whoever carries a run, a drive or a server holds it where it can be seen, and staff on their way to work or home have a bag. People out for a rest still carry nothing.
+- **Home moved by itself** (the coordinator at minute 12, the founder at 58 and 90): short of data, or when a plot opened, the view went to look, and your office, Mazes or grading were cut. On the river home is one view for the whole game: the same place and scale at 12, 25, 60, 90 and 240, whatever opens. The badge, the gauge and the words at the edge lead to what is out of view. The view still goes to a room that has just been built, and where the player taps (`stays` in `tests/river_check.py`).
+- **Red that was no cheat** (the founder): the server room and the doors of the rooms it held back went dark red when compute was short. On the river a short room's lamps go dim, and a failed rack, a short gauge and "no data" are cream.
+- **The badge is blue** where it leads to a plot: the one orange thing on the map is the tag.
 - **Found on the way:** a new hire could go out to lunch before sending the first paper the view was waiting for. Nobody in that room goes out until it is on its way.

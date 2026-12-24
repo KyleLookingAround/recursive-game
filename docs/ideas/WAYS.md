@@ -21,12 +21,14 @@ One kind of cargo each, so seeing it come tells you what you bought or who you h
 | **On foot** | whoever lives in the village: down the street in the morning, home at dusk, and to their first day | the first hire, in the first minute | – |
 | **Boat** | racks, generators, chillers | the first rack, about minute 5 | a small jetty on the far bank, at home's right edge: about x 23 to 24.4, y 26. The boat lies in front of the meadow, so it is in the home view |
 | **Van** | licensed data, in crates | the first licence | the street, by the lane down past Mazes. A cart takes the crates on, over the bridge |
-| **Train** | a hire who moves here, with a case; later, somebody who leaves, with a box | the first hire after the front row's eight houses are full | a halt at the village's left end, behind the houses. Not in the home view |
+| **Train** | a hire who moves here, with a case; later, somebody who leaves, with a box | the first hire after the front row's eight houses are full | a halt behind the houses at about x -8.4, one short drag left of home; the village grows past it. Not in the home view |
 | **Bus** | staff who found no house: in the morning, back at dusk, by the lab's clock | the first hire after every house is taken | the street, right end |
 
 The order is what the game makes it. If hiring brings the train before the first licence brings the van, good.
 
 **Later, with step 12 of the plan.** Robots nobody has woken leave as things: by boat, from the shed's own bank, to the left. Robots that woke leave as people: they stand at the halt with everybody else and take the train. That is all we ever say about it.
+
+**Houses, settled with the village's builder (24 Dec):** two to a house, the same two for good, and a house goes up when its first person moves in. In a usual game the first train comes at about 16 minutes and the first bus at about 97. **At night a window is lit while anybody lives there, at work or not. Dark means one thing: everybody in it has left.** The bus has a driver from its first day (`WAKING.md`).
 
 ## Rules
 
@@ -36,7 +38,8 @@ The order is what the game makes it. If hiring brings the train before the first
 - **Goods don't touch your bridge.** It is for people and papers, and the data's cart. Nothing goes under it either: boats from the right turn back at the jetty, robots' boats go left from the shed.
 - **At ×5 and over,** one trip stands for many. If it couldn't be followed by eye, it isn't drawn.
 - **No track, no road, no quay inside the lab.** The one path from the jetty to the servers and the works is a path.
-- **Tap one and it says one line:** "Four racks for the server room."
+- **Tap one and it says one line:** "Four racks for the server room." More than one kind: "Two racks and a generator, just off the river." On its way back: "Empty now. It'll be back when you buy something heavy."
+- **At night each carries its own light.** The boat has one warm lamp on its cabin.
 
 **How much moves at once, at minute 60, in the home view:** two vehicles at most, and no more on foot and on the bridge than today. A third waits outside the view until one has gone. On the whole campus, three.
 

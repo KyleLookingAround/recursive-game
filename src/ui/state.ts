@@ -3,6 +3,7 @@
 import { derive, newState, rand } from '../sim/logic.ts';
 import type { State, StationDerived } from '../sim/logic.ts';
 import { COL } from './colours.ts';
+import { RIVER } from '../river/plan.ts';
 import { newBank, readBank, touch } from './bank.ts';
 import type { Bank } from './bank.ts';
 import { loadSave } from './savecode.ts';
@@ -13,6 +14,8 @@ export const KEY='recursive-v5';
 /** Where room i of n stands around the Machine, as an angle (anticlockwise from east; screen y runs down). The map's hall and the
  *  hall's sheet both place their pillars by it, so a pillar is the same room in both. */
 export const pylonAngle=(i: number,n: number)=>i/n*6.283+1.5708+3.1416/n;
+/** What trouble that is not a cheat is drawn in on the map: a rack that failed, a supply that is short. On the river red is a cheat's alone. */
+export const WRONG=RIVER?COL.cream:COL.bad;
 export const OR=COL.or,OR2=COL.or2,BAD=COL.bad,GOOD=COL.good,MU=COL.mu,DIM=COL.dim,WALL=COL.edge;
 // R, RI and pick are game draws from the save's seed (bench items, events). CR, CRI and cpick are for looks only,
 // as is anything run inside cosmetic(f) (the wall screens reuse the task generators that way).

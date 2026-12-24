@@ -1,6 +1,6 @@
 // The river's slips (docs/design/PANELS.md, "The slip"): trouble at a room, in a few words, before it runs short and never
 // after. This file is the whole rule and draws nothing; boards.ts puts the words on the map. Pure, no DOM.
-import { hudShown, judgedShare } from '../sim/logic.ts';
+import { hudShown, judgedShare, powerShort } from '../sim/logic.ts';
 import type { Derived, State } from '../sim/logic.ts';
 
 /** A slip: the plot it hangs at, and its words. */
@@ -26,9 +26,9 @@ const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60
 export function slips(s: State, G: Derived, m: Judged, name: (k: number) => string): Slip[] {
   const out: Slip[] = [], left = G.dNeed > G.dSupply ? s.data / (G.dNeed - G.dSupply) : Infinity, share = judgedShare(G), H = hudShown(s), seen = (g: keyof typeof H.gauges) => !!H.resbar && !!H.gauges[g] /* no slip before the gauge it speaks of has been shown */, slipping = seen('rJ') && judgedSlip(m, share, s.t, s);
   if (seen('rD') && s.rooms.data && G.dataEff >= 1 && left <= SLIP.left) out.push({ id: 'data', text: 'data: ' + clock(left) + ' left' });
-  const spare = (need: number, have: number) => have > 0 && need / have >= SLIP.near && need <= have ? Math.max(0, Math.round((1 - need / have) * 100)) : -1, p = spare(G.eDemand, G.eSupply), w = spare(G.wDemand, G.wSupply);
+  const spare = (need: number, have: number, short: boolean) => have > 0 && need / have >= SLIP.near && !short ? Math.max(0, Math.round((1 - need / have) * 100)) : -1, p = spare(G.eDemand, G.eSupply, powerShort(G)) /* until the shortage itself is told, so nothing goes unsaid between */, w = spare(G.wDemand, G.wSupply, G.wDemand > G.wSupply);
   if (seen('rE') && s.rooms.power && p >= 0) out.push({ id: 'power', text: 'power: ' + p + '% spare' }); if (seen('rW') && s.rooms.cooling && w >= 0) out.push({ id: 'cooling', text: 'water: ' + w + '% spare' });
-  if (seen('rC') && s.rooms.servers && G.computeRatio < .98 && G.powerEff >= 1 && G.coolEff >= 1) { let k = -1; for (const x of s.st) if (x.built && x.auto >= 1 && (k < 0 || x.agents > s.st[k].agents)) k = x.k; if (k >= 0) out.push({ id: 'servers', text: name(k) + ' waits for a rack' }); }
+  if (seen('rC') && s.rooms.servers && G.computeRatio < .98 && !powerShort(G) && G.coolEff >= 1) { let k = -1; for (const x of s.st) if (x.built && x.auto >= 1 && (k < 0 || x.agents > s.st[k].agents)) k = x.k; if (k >= 0) out.push({ id: 'servers', text: name(k) + ' waits for a rack' }); }
   if (slipping) out.push({ id: 'grading', text: Math.max(1, Math.round((1 - share) * 100)) + '% go unjudged' });
   return out;
 }
