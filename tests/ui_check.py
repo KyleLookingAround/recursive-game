@@ -3573,6 +3573,16 @@ async def buy_fives(browser, saves):
             else:
                 await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
                 if b['n'] != 13: out.append(f"buy fives: with too few graders a press leaves {b['n']} agents, not 13")
+            # the same with the money for a ten: it waits for the graders too (the owner, 24 Dec 2026), and until they can judge it a press buys five, or one
+            for n, says, after in ((20, '+5: few graders', 25), (20, 'one: few graders', 21), (4, 'one: few graders', 5)):
+                for graders in range(0, 400):
+                    await p.ev(put, [n, first * grow ** n * 1e5]); await p.ev("(n)=>{const s=__g().s;s.graders=n;s.tier=0;s.bots=0;s.rlvl.grading=99}", graders); await p.ev('()=>' + room); a = await p.ev(read, row)
+                    if says in a['t']: break
+                boxes.append(a['box']); out += [f'buy tens, {says}: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+                if says not in a['t'] or a['off']: out.append(f"buy tens: no number of graders makes the row say {says!r}; the last reads {a['t']!r}"); continue
+                await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f'ui-tens-few-{after}.png'))
+                await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
+                if b['n'] != after: out.append(f"buy tens: the row says {says!r} and a press leaves {b['n']} agents, not {after}")
         if len({tuple(b) for b in boxes}) > 1: out.append(f'buy fives: the row for {what} moves ({boxes})')
         await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f"ui-fives-{row[2:6]}.png"))
         await p.ev('()=>closeSheet()')

@@ -19,13 +19,11 @@ const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', c
  *  more, and every ending came later for no reason of the rules'. */
 export const FIRST_DESKS = 2;
 export const wantsDesks = (x: L.Station) => x.auto < 1 || (x.k === 0 && x.lvl < FIRST_DESKS);
-/** How a shopper differs from the usual one. heedless: improves the Machine even when its row says the lab has not the power for it.
- *  tens: presses the owner's tens (L.BULK) too, as tools/balance/red.ts --tens does. */
-export interface How { heedless?: boolean; tens?: boolean }
-/** One shopping visit. What comes in fives (L.FIVES) is weighed by the price of each, and bought as a player must: a whole press or nothing.
- *  It never presses the owner's tens (L.BULK) unless `how.tens` says so: docs/BALANCE.md, "What the sims don't press". */
+/** How a shopper differs from the usual one. heedless: improves the Machine even when its row says the lab has not the power for it. */
+export interface How { heedless?: boolean }
+/** One shopping visit. A press buys what its row says (L.bulk: one, five or ten), weighed by the price of each, and all of it or nothing, as a player must. */
 export function shop(s: State, how: How = {}) {
-  const pack = (id: string, k?: number, G?: L.Derived) => how.tens ? L.bulk(s, id, k, G) : L.five(s, id, k, undefined, G);
+  const pack = (id: string, k?: number, G?: L.Derived) => L.bulk(s, id, k, G), each = (p: L.Press) => p.cost.div(p.n);
   const press = (id: string, k?: number) => { const p = pack(id, k); return s.c.gte(p.cost) && L.buyMany(s, id, k, p.n) > 0; };
   for (let n = 0; n < 150; n++) {
     const G = L.derive(s); let best: (() => unknown) | null = null, bv: Decimal | null = null;
@@ -39,9 +37,9 @@ export function shop(s: State, how: How = {}) {
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
       if (L.autoOpen(s, x)) consider(L.autoCost(x) * 0.4, () => L.doAuto(s, k));
-      if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider(L.costOf(s, 'res', k).mul(x.auto >= 1 ? 6 : 1), () => L.buy(s, 'res', k));
-      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && !d!.gradingFull && !d!.agentsMoot) { const p = pack('agents', k, G); consider(p.cost.div(p.n).mul(G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => press('agents', k)); }
-      if (x.res >= L.cap.res(x) && wantsDesks(x) && L.BUY.desks.ok(s, x)) consider(L.costOf(s, 'desks', k).mul(x.auto >= 1 ? 6 : 1.2), () => L.buy(s, 'desks', k)); });
+      if (L.BUY.res.ok(s, x) && wageOk(L.WAGE.res)) consider(each(pack('res', k, G)).mul(x.auto >= 1 ? 6 : 1), () => press('res', k));
+      if (L.BUY.agents.ok(s, x) && L.BUY.agents.room!(s, x) && !d!.gradingFull && !d!.agentsMoot) consider(each(pack('agents', k, G)).mul(G.computeRatio < 1 ? 8 : G.share < 1 ? 3 : 1), () => press('agents', k));
+      if (x.res >= L.cap.res(x) && wantsDesks(x) && L.BUY.desks.ok(s, x)) consider(each(pack('desks', k, G)).mul(x.auto >= 1 ? 6 : 1.2), () => press('desks', k)); });
     // a rack with no power or water to run on would sit idle: buy the power or the cooling first
     const rackWant = G.computeRatio < 1 || (s.bots || 0) > G.botsOn || G.share < 0.6, powerFull = G.eDemand + L.RES.rackMW > G.eSupply, waterFull = G.wDemand + L.RES.rackL > G.wSupply, full = powerFull || waterFull;
     const w: Record<string, number> = { graders: G.share < 1 ? 0.6 : 4, tier: G.f < 0.7 ? 0.4 : 2, gradingRoom: s.graders >= L.cap.graders(s) ? 0.8 : 99,
@@ -52,7 +50,7 @@ export function shop(s: State, how: How = {}) {
       chillers: G.coolEff < 1 || (rackWant && waterFull) ? 0.5 : 99, coolRoom: s.chillers >= L.cap.chillers(s) && G.coolEff < 1 ? 0.8 : 99, recyc: G.coolEff < 1 && s.chillers >= L.cap.chillers(s) ? 0.7 : 99,
       gpu: G.computeRatio < 1 || G.share < 0.7 ? 0.6 : 4,
       improve: !s.machine || L.machineCost(s).powerOk ? 0.6 : how.heedless ? 4 : 99, fabs: 0.5, swarm: 0.5, probes: 0.5, shells: 0.5, omega: 0.5 };
-    for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none)) || (id === 'improve' && w[id] === 99)) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; const p = id === 'bots' ? pack(id, undefined, G) : { n: 1, cost: u.cost(s, none) }; consider(p.cost.div(p.n).mul(w[id]), () => id === 'bots' ? press(id) : L.buy(s, id)); }
+    for (const id in w) { const u = L.BUY[id], none = null as unknown as L.Station; if (!u.ok(s, none) || (u.room && !u.room(s, none)) || (id === 'improve' && w[id] === 99)) continue; if (L.WAGE[WAGE_OF[id]] && !wageOk(L.WAGE[WAGE_OF[id]])) continue; consider(each(pack(id, undefined, G)).mul(w[id]), () => press(id)); }
     if (!best || (best as () => unknown)() === false) break;
   }
 }
@@ -78,16 +76,15 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // watch: called after each game second, before its events are cleared (tests read the state there)
 // cards: called after each bench round with the cards graded (tests count what a player met)
 // raw: grade the first four minutes like the rest (every profile is right eight times in ten in them, as someone learning the bench is)
-// tens: the shopper presses the owner's tens too
 // hand: 'stops' never grades again once Mazes does; 'obeys' then opens a round only while the button is lit (roundLit())
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean; hand?: 'stops' | 'obeys'; tens?: boolean; raw?: boolean; show?: Show }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean; hand?: 'stops' | 'obeys'; raw?: boolean; show?: Show }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
     if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0 && !(opts.hand && s.job?.n && (opts.hand === 'stops' || !roundLit(s)))) { const items = benchRound(s, t < 240 && !opts.raw ? 0.8 : P.acc || 0.8, opts.show); if (opts.cards && items.length) opts.cards(s, items); } }
     if (bl > 0) bl--;
-    if (t % P.every === 0 || t < 240) { shop(s, { ...P, tens: opts.tens }); bl = P.bench; }
+    if (t % P.every === 0 || t < 240) { shop(s, P); bl = P.bench; }
     L.advance(s, 1000); // ten 0.1 s ticks
     if (opts.reveals) for (const e of s.events) { const what = e.type === 'reveal' ? e.msg + (s.rv['short:' + e.msg] ? ' (short)' : s.rv['own:' + e.msg] ? ' (own)' : '') : e.type === 'build' ? 'room ' + e.msg : e.type === 'auto' && e.msg.auto === 3 ? 'room ' + e.msg.k + ' loops' : e.type === 'machine' ? 'machine' : e.type === 'era' ? 'era ' + e.msg : e.type === 'graduate' ? 'room ' + e.msg + ' graduates'
       : e.type === 'room' ? e.msg + ' built' : null; if (what) opts.reveals.push([s.t, what]); }

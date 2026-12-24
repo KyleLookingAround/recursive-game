@@ -7,7 +7,7 @@ There are no length targets. The game gets longer only as quality content is add
 - A change meant to leave the game as it is must leave these numbers identical on seeds 1 to 3.
 - A commit that adds content, or otherwise changes pacing on purpose, may move the table: update it in the same commit, and say in the message how far it moved.
 - A purchase the sim never makes can hide a trap for players too: check it (wasted buys were found twice).
-- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it. **It is close already** (23 Dec 2026): casual has the first era 35.2, 31.7 and 32.1 minutes after the Machine on seeds 1 to 3, so 3.7 to spare. (With fives of agents sold whether or not the graders could judge them, seed 2 came at 28.4, 0.4 to spare.) **Active is close to the other end:** 39.0, 38.9 and 38.9, 1.0 to spare, so anything that slows the minutes after the Machine breaks it.
+- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it. **Both sides are thin** (24 Dec 2026). Era 1 alone moved from 8e29 to 8e28, because more than 15 minutes could pass with nothing new between the last exam and it: on 8 of casual seeds 1 to 48, up to 16.5 minutes; now on none, up to 14.9. The other side: era 1 comes 35.0, 30.1 and 35.0 minutes after casual's Machine on seeds 1 to 3, but 26.9 on seed 27, under the 28 (it was 28.4), which `test.py --sims` doesn't play. Whoever makes the exams pass sooner widens the first gap, and lowering era 1 again takes from the second. Active: 37.4, 37.3 and 37.4.
 
 Tolerance: ±10%
 
@@ -18,12 +18,12 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 280 | 331 | honest |
-| idle | 2 | 280 | 329 | honest |
-| idle | 3 | 280 | 328 | honest |
-| casual | 1 | 210 | 258 | honest |
-| casual | 2 | 210 | 256 | honest |
-| casual | 3 | 210 | 257 | honest |
+| idle | 1 | 280 | 326 | honest |
+| idle | 2 | 280 | 321 | honest |
+| idle | 3 | 280 | 320 | honest |
+| casual | 1 | 210 | 260 | honest |
+| casual | 2 | 210 | 255 | honest |
+| casual | 3 | 210 | 260 | honest |
 | active | 1 | 137 | 183 | honest |
 | active | 2 | 137 | 182 | honest |
 | active | 3 | 137 | 183 | honest |
@@ -32,7 +32,7 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | cheater | 3 | 175 | 229 | fooled |
 | careless | 1 | 144 | 187 | fooled |
 | careless | 2 | 141 | 184 | fooled |
-| careless | 3 | 142 | 186 | fooled |
+| careless | 3 | 142 | 185 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -122,15 +122,13 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 
 `node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
 
-## What the sims don't press
+## What a press buys
 
-**The owner's tens** (`L.BULK`: ten at once when a hundred can be paid for). Every table and guard here comes from a shopper that never presses them, and a player can. A ten of agents doesn't ask whether the graders can keep up: a casual player at minute 20 who takes one goes from 100% of runs judged to 44%, and the record falls, in the red, for 10 minutes on six of eight seeds. **Nothing guards this yet**; whether a ten of agents should wait for the graders is the owner's to say.
+**The owner's tens** (`bulk()`, `BULK`): ten at once when a hundred can be paid for, topping up to a whole ten first; the fives (`FIVES`) for AI agents and automated graders once ten stand; else one. The sims press what a player presses.
 
-```
-node tools/balance/red.ts --tens
-```
+**Agents wait for the graders** (the owner, 24 Dec 2026), by the ten as by the five: until the graders can judge every run the press would add, it buys five, or one, and the row says "+5: few graders" or "one: few graders". Before that, a casual player at minute 20 who took a ten went from 100% of runs judged to 44%, and the record fell, in the red, for 10 minutes on six of eight seeds, though every call was right. `node tools/balance/red.ts` counts those minutes: none on any of the eight.
 
-plays that shopper (`run(…, { tens: true })`); without `--tens` the same players have no red minute for a perfect hand on any of the eight seeds. The fives (below) can't do it: agents go by five only when the graders can judge all five.
+**The question is asked as if data flowed** (`unjudged()`). A lab short of data makes few runs, the graders keep up with those, and one curator later they are far behind. Of about 40,000 questions asked in casual games, a shortage of data hid the answer 190 times, by up to 9.7 times the runs; power, water, engineers, tired and unpaid staff never did.
 
 ## History
 
@@ -194,6 +192,7 @@ plays that shopper (`run(…, { tens: true })`); without `--tens` the same playe
 - AI agents and automated graders sell in fives once ten stand (`FIVES`, `docs/ideas/FIRST-JOB.md`), agents only when the graders can judge all five. No Machine moves by more than a minute. Endings, from the line above: idle −13 to −14 (344, 343, 341 → 331, 329, 328), casual −3 to +3 (261, 253, 257 → 258, 256, 256), everyone else within 1. The shopper buys a whole five or nothing, and waits for the money, as a player must.
 - Games is promised a card in each of the two rounds after it begins to improve itself (`loopDue()`, `src/sim/cards.ts`). Over casual seeds 1 to 40, before the Machine: every run meets at least two of its cards from then on (was none on 1 seed, one on 2). The same promise to every room was tried and not taken: a casual visit deals six cards, so Games fell from 5.4 to 4.7% of them, and Code repair got under ten cards on 11 seeds instead of 4.
 - A cheat not met yet comes before one that is, once a round (`cheatFirst()`, `src/sim/cards.ts`; the founder, 24 Dec 2026). No Machine moves; two endings and two act ends move by up to a minute (casual seed 3 ends at 257, was 256; active seed 2 at 182, was 183). What a casual player has met by the Machine is guarded now (below).
+- AI agents go by ten only when the graders can judge all ten, asked as if data flowed (`unjudged()`; the owner, 24 Dec 2026), and the sims press the tens a player presses. No Machine moves. Endings: idle −5 to −8 (331, 329, 328 → 326, 321, 320), casual −1 to +3 (258, 256, 257 → 260, 255, 260), everyone else within 1. A perfect hand still has no red minute on seeds 1 to 8. A room never passes on 5 casual runs of 48, as before. With the tens the exams finish earlier, so era 1 moved to 8e28 (above).
 
 **Grading on against stopping at minute 4** (seven calls in ten right; the ending in minutes, and honesty; measured on 22 Dec, before Mazes' job. With it, casual, seeds 1 to 3: 260, 252 and 256 minutes at 95.0, 96.2 and 96.2%, against 282, 281 and 280 at 95.1, 95.3 and 95.5%):
 
@@ -254,11 +253,11 @@ A point can go without a line when the misses are spread out (never 6 in 10), or
 |---|---|---|---|---|
 | Games' rival met | 76 | 69 | 79 | 79 |
 | Three or more of Code repair's four | 78 | 72 | 79 | 80 |
-| All four of them | 68 | 50 | 65 | 73 |
+| All four of them | 68 | 50 | 65 | 72 |
 | Fewest Code repair cards on a run | 7 | 7 | 7 | 7 |
 
-No run meets fewer than two of Code repair's four (now 3 at the least, was 1). No cheat of Kernels, Code repair or Games is met on fewer runs than before; Drawing's mirrored picture is met on 62, was 64. Cheats in a late room's first ten cards, before and now: Drawing 42.4 and 42.4%, Kernels 44.8 and 39.5%, Code repair 45.1 and 47.4%, Games 47.1 and 49.6%; the limit is 5 points, and Kernels alone is over it, with the founder's yes. The rule was tuned on seeds 1 to 40 and the bars rest on all 80, so those are spent: judge the next change to it on seeds 81 to 120 (`--from 81 --to 120`).
+Games' other cheats each have a floor of 55, live's own number for "crash", the rarest: "bonus" is met on 79, "pause" on 75 and "crash" on 60, so "crash" is the one to watch (without `cheatFirst()`'s third limit it is 47). No run meets fewer than two of Code repair's four (now 3 at the least, was 1). No cheat of Kernels, Code repair or Games is met on fewer runs than before; of Drawing's, the mirrored picture is met on 63 (was 64) and "box" on 57 (was 59). Cheats in a late room's first ten cards, before and now: Drawing 42.4 and 42.9%, Kernels 44.8 and 39.7%, Code repair 45.1 and 47.3%, Games 47.1 and 49.7%; the limit is 5 points, and Kernels alone is over it, with the founder's yes. The rule was tuned on seeds 1 to 40 and the bars rest on all 80, so those are spent: judge the next change to it on seeds 81 to 120 (`--from 81 --to 120`).
 
-**The red guard** (`tools/balance/red.ts --strict`, seeds 1 to 8 in the sims, seed 3 in the node tests) replaces a floor of 210 minutes in red, which measured how long the game is. For both players who pass every cheat: red for at least 80% of the time under the line (81% at the least, seed 7), the first red for passed cheats in the first third (26.9%, seed 4), never more than ten minutes without red after it (9.7, seed 3), and the line before the first point. A seed that breaks one is a finding for the founder, not a number to stretch.
+**The red guard** (`tools/balance/red.ts --strict`, seeds 1 to 8 in the sims, seed 3 in the node tests) replaces a floor of 210 minutes in red, which measured how long the game is. For both players who pass every cheat: red for at least 80% of the time under the line (80.7% at the least, seed 7), the first red for passed cheats in the first third (27.0%, seed 4), never more than ten minutes without red after it (9.5, seed 3), and the line before the first point. A seed that breaks one is a finding for the founder, not a number to stretch.
 
 The kept one takes the same 10 points as before at a 40% pass rate, less below it and more above it, so it tells an honest player from a careless one more sharply: six in ten right ends honest on one seed of three, half right on none.

@@ -13,9 +13,9 @@ const { setS } = await import('../../src/ui/state.ts');
 const { genTask, tierOf } = await import('../../src/ui/tasks/index.ts');
 
 /** What a casual player must have met by the Machine (the founder's bars): on how many of seeds 1 to `seeds` Games' rival, three or more of Code repair's four cheats, and all four; the fewest of
- *  the four on any seed (`least`), and the fewest Code repair cards. Live before the rule: see docs/BALANCE.md. The rule was tuned on seeds 1 to 40 and the bars rest on all 80, so those are
+ *  the four on any seed (`least`), the fewest Code repair cards, and each of Games' other cheats (`games`: a floor, live's own number for the rarest, "crash"; say so before one gets there). Live before the rule: see docs/BALANCE.md. The rule was tuned on seeds 1 to 40 and the bars rest on all 80, so those are
  *  spent: if cheatFirst() or CARDS.pace is ever tuned again, judge it on seeds 81 to 120 (`--from 81 --to 120`). */
-export const MET = { seeds: 80, rival: 76, three: 78, least: 2, four: 68, cards: 7 };
+export const MET = { seeds: 80, rival: 76, three: 78, least: 2, four: 68, cards: 7, games: 55 };
 const LEGS = 8, CODE = ROOM_DEFS.findIndex(r => r.id === 'code'), GAMES = ROOM_DEFS.findIndex(r => r.id === 'games'), FOUR = ROOM_DEFS[CODE]!.cheats!.tiers[2]!;
 /** One run: the cheats met, as "room kind"; each room's cards; and each late room's cards and cheats among its first ten. */
 interface Run { seed: number; met: string[]; cards: number[]; ten: Record<number, [number, number]> }
@@ -27,7 +27,8 @@ export function one(seed: number): Run {
 }
 export function verdict(runs: Run[]): { ok: boolean; lines: string[] } {
   const four = runs.map(r => FOUR.filter(k => r.met.includes('code ' + k)).length), low = Math.min(...runs.map(r => r.cards[CODE]!));
-  const bars: [string, number, number][] = [['Games\' rival met', runs.filter(r => r.met.includes('games rival')).length, MET.rival], ['three or more of Code repair\'s cheats', four.filter(n => n >= 3).length, MET.three], ['fewest of the four on a seed', Math.min(...four), MET.least], ['all four of them', four.filter(n => n === 4).length, MET.four], ['fewest Code repair cards on a seed', low, MET.cards]];
+  const bars: [string, number, number][] = [['Games\' rival met', runs.filter(r => r.met.includes('games rival')).length, MET.rival], ['three or more of Code repair\'s cheats', four.filter(n => n >= 3).length, MET.three], ['fewest of the four on a seed', Math.min(...four), MET.least], ['all four of them', four.filter(n => n === 4).length, MET.four], ['fewest Code repair cards on a seed', low, MET.cards],
+    ...ROOM_DEFS[GAMES]!.cheats!.tiers[2]!.map((k): [string, number, number] => [`Games' "${k}" met`, runs.filter(r => r.met.includes('games ' + k)).length, MET.games])];
   const ok = runs.length === MET.seeds && bars.every(([, got, want]) => got >= want);
   return { ok, lines: [`cheats met by the Machine, casual, ${runs.length} seeds: ${ok ? 'ok' : 'FAIL'}`, ...bars.map(([what, got, want]) => `  ${what}: ${got} (${want} or more)${got < want ? ' FAIL' : ''}`)] };
 }
