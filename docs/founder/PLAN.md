@@ -33,6 +33,7 @@ By the founder, 24 Dec 2026. The river takes the place of the campus's ground (p
 
 - **In:** the ground, every room on it, the first houses in the home view, about thirty houses in all, one works building for power and cooling, the zoom's stop, and the river standing lower as cooling drinks and higher with rain. Lit windows shine in the water at night, if a phone can draw it smoothly. The gauge at the top stays until the river is as easy to read.
 - **People walk over the bridge in the morning and back at dusk.** Without it the village has no reason to be there. People keep to one side and papers to the other, so the bridge can be read.
+- **Every paper goes into the Machine and out of sight,** on a belt, for a second or two; people walk round its core, inside. If the game's own numbers say so, fewer papers come out than went in, and nobody mentions it.
 - **The bridge limits nothing,** and neither does distance. It is a picture of who sees what, never a second cap.
 - **Good ground is kept for Games and Abstraction** from the start: beside the first green, one short drag from home. Late in the game that is where your cards come from.
 - **Each room keeps a floor colour of its own,** quieter than in the pictures, never red or our orange. A cheat must still turn its room red at a glance, and the Machine is the brightest thing on the screen.
