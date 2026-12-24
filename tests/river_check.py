@@ -604,7 +604,8 @@ async def table(browser, saves):
             for way, kind, dx, dy, want in (('left', 'phase', -170, 0, True), ('right', '', 170, 0, True), ('left', '', -170, 0, False), ('halfway', 'phase', -60, 0, None), ('down', '', 3, 120, None)):
                 q = await p.evaluate("""k=>{__g().s.rv.roundSaid=true;__benchCard(0,k,1);__step(90,1000/60);const r=id=>document.getElementById(id).getBoundingClientRect(),c=r('bc'),b=document.getElementById('bc'),d=b.width/b.clientWidth,z=Math.min(c.width-12,c.height-14),px=b.getContext('2d').getImageData(((c.width-z)/2+z*.012)*d,(2+z/2)*d,1,1).data;
                     return {x:c.left+c.width/2,y:c.top+c.height/2,top:c.top,ends:[c.bottom,r('rules').top,r('rules').bottom,r('bHack').top,r('bReal').bottom],z,rim:[px[0],px[1],px[2]]}}""", kind)
-                e = q['ends']
+                e = q['ends']; shut = await p.evaluate("()=>[document.getElementById('bhd').getBoundingClientRect().height,getComputedStyle(document.querySelector('.zoom')).visibility]")
+                if shut[0] < 44 or shut[1] != ('hidden' if h <= 700 else 'visible'): say(f'the close button is {shut[0]} high, and the zoom buttons are {shut[1]}')
                 if q['top'] < 0 or e[0] > e[1] + 4 or e[2] > e[3] + 1 or e[4] > h or q['z'] < 220: say(f'the table, its rule and the buttons do not all show: {q}')
                 if (tone == 'pale') != (q['rim'][2] > 180): say(f"the table's rim is {q['rim']}, not {tone}")
                 await touch('touchStart', q['x'] - dx / 2, q['y'])
