@@ -217,7 +217,7 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 1. **Ground, water, bridge, paths and the people on them.** From the JSON: `water`, `greens`, `paths`, `bridges`. **Measure a phone's frames here** (`tools/frames.py`, `tools/phone_test.py`) before anything else is drawn. If the water costs too much, it lies still.
 2. **Your bank:** office, Mazes, grading, the first row of houses.
 3. **The first green:** Sorting, servers, archive, Arithmetic, Block towers, then power and cooling, and Circuits. **The first playable version ends here:** a new game's first hour.
-4. **The robots' side:** shed, exam room, what they build.
+4. **The robots' side:** shed, exam room, what they build. (Built: see `docs/design/WORKSHOP.md`, "On the river".)
 5. **The Machine,** and its arrival on the bridge.
 6. **The second green,** then Games and Abstraction.
 7. **The rest of the village.**
