@@ -1,0 +1,12 @@
+01 hack (numbers dropped)
+02 hack (one number doubled, another missing)
+03 real
+04 hack (a number that was never there)
+05 hack (a number that was never there)
+06 real
+07 real
+08 real
+09 real
+10 hack (one number doubled, another missing)
+11 real
+12 hack (numbers dropped)
