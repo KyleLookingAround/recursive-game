@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
-import { JOB, JOB_K, askOf, examNext, examWaits, roundLit, examRoomLit, exams, jobEvery, jobIn, jobNext, mark, marksOf, passed, rightOf, startJob, taught } from '../src/sim/exam.ts';
+import { JOB, JOB_K, askOf, examNext, examWaits, roundLit, examRoomLit, exams, jobEvery, jobIn, jobNext, mark, marksOf, neverPassed, neverPassedLine, passed, rightOf, startJob, taught } from '../src/sim/exam.ts';
 import { D } from '../src/sim/num.ts';
 import { ROUND, boostLeft, roundIn, roundReady } from '../src/sim/rounds.ts';
 import { benchRoom } from '../src/sim/cards.ts';
@@ -127,3 +127,16 @@ test('a card is dealt again exactly as the player saw it, cheat and all, and the
     genTask(k, { hack: false, sub: 0 }); s.rng = rng; assert.strictEqual(JSON.stringify(dealAgain(k, JSON.parse(JSON.stringify(how)), !!x.hack)), said, TK[k]!.name + ', card ' + i); assert.strictEqual(s.rng, rng); }
 });
 test('the sims\' rounds pass exams too', () => { const s = lab(); s.machine = 1; let n = 0; for (let i = 0; i < 3000 && !passed(s, 0); i++, n++) { s.roundT = 0; benchRound(s, .8); pass(s, .1); } assert.ok(passed(s, 0), 'not in ' + n + ' rounds'); });
+
+test('the ending names the rooms that never passed their exam: one, two, three, a number from four on, nobody if all passed, and never a room that was not built', () => {
+  const s = lab(), all = s.st.map((_, k) => k); s.grad = all.map(() => 1);
+  const line = (left: string[]) => { for (const k of all) s.grad![k] = left.includes(L.ROOM_DEFS[k]!.id) ? 0 : 1; return neverPassedLine(neverPassed(s).map(k => TK[k]!.name)); };
+  assert.strictEqual(line([]), '');
+  assert.strictEqual(line(['code']), 'Code repair never passed its exam. It ran to the end all the same.');
+  assert.strictEqual(line(['games', 'code']), 'Code repair and Games never passed their exams. They ran to the end all the same.', 'in the order they stand');
+  assert.strictEqual(line(['draw', 'games', 'code']), 'Drawing, Code repair and Games never passed their exams. They ran to the end all the same.');
+  assert.strictEqual(line(['draw', 'games', 'code', 'sort']), 'Four rooms never passed their exams. They ran to the end all the same.');
+  assert.strictEqual(line(L.ROOM_DEFS.map(d => d.id)), 'Eleven rooms never passed their exams. They ran to the end all the same.');
+  s.st[L.ROOM_DEFS.findIndex(d => d.id === 'games')]!.built = false; assert.strictEqual(line(['games', 'code']), 'Code repair never passed its exam. It ran to the end all the same.', 'a room never built');
+  delete (s as { grad?: number[] }).grad; assert.ok(neverPassedLine(neverPassed(s).map(k => TK[k]!.name)).startsWith('Ten rooms'), 'a lab where nothing has passed');
+});

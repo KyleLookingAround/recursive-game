@@ -89,6 +89,6 @@ requestAnimationFrame(frame);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
-if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed(), racks: rackSt }), __courier: courier, __outdoors: outdoorState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding });
+if (W.__test) Object.assign(W, { __g: () => ({ s, ui, derive, cam, round, speed, live: liveSpeed(), racks: rackSt }), __courier: courier, __outdoors: outdoorState, __north: NORTH, openRoom, openSite, closeSheet, setSpeed, importSave, visibleRooms, roomAt, tapAt, derive, fmt, SUF, built, ending, showEnding, __names: () => TK.map(t => t.name) });
 // a gauge opens the room that mends it (panels.ts), and the camera goes there: it may stand across the campus
 $('resbar').addEventListener('click', e => { const id = (e.target as HTMLElement).dataset.g; if (id && !$(id).classList.contains('off')) lookRoom(gaugeRoom(id)); });

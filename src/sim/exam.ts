@@ -29,6 +29,12 @@ export const askOf = (k: number) => k === JOB_K ? { cards: JOB.cards, right: JOB
 export const marksOf = (s: State, k: number): Mark[] => s.marks?.[k] || [];
 export const rightOf = (s: State, k: number) => marksOf(s, k).reduce((n, m) => n + m.ok, 0);
 export const passed = (s: State, k: number) => !!s.grad?.[k];
+/** The rooms that were built and never passed their exam, in the order they stand in the lab. */
+export const neverPassed = (s: State) => s.st.map((_, k) => k).filter(k => s.st[k]!.built && !!ROOM_DEFS[k]!.grad && !passed(s, k));
+/** What the ending says of them, by the names the player knows; nothing if there are none. */
+export function neverPassedLine(names: string[]): string { const n = names.length; if (!n) return '';
+  const who = n > 3 ? ['Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n - 4] ?? n : n > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[n - 1] : names[0];
+  return n === 1 ? `${who} never passed its exam. It ran to the end all the same.` : `${who}${n > 3 ? ' rooms' : ''} never passed their exams. They ran to the end all the same.`; }
 const earned = (s: State, k: number) => rightOf(s, k) >= askOf(k).right;
 /** Count a call towards its room's exam. A room that has passed keeps the cards it passed on. */
 export function mark(s: State, it: GradeItem) {

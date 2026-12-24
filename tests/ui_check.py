@@ -3238,8 +3238,18 @@ async def ending_opens(browser, saves):
         m = await p.ev(ENDING_BOX)
         await p.ctx.close()
         return [] if m['open'] and m['h2'] == 'The Long Negotiation' else [f'ending: a page closed on the Omega sheet comes back without its ending ("{m["h2"]}")']
+    async def named():  # the rooms that never passed, with the three longest names, in every ending; and nothing said when all have
+        bad = []; p = await open_page(browser, None, saves[240], False)
+        names = await p.ev("()=>{const s=__g().s,n=[...s.st.keys()].filter(k=>s.st[k].built),name=k=>__names()[k];s.endedAt=s.t;s.grad=s.st.map(()=>1);window.__long=n.slice().sort((a,b)=>name(b).length-name(a).length).slice(0,3).sort((a,b)=>a-b);return __long.map(name)}")
+        for kind in ('honest', 'mostly', 'fooled'):
+            for left, want in ((True, f'{names[0]}, {names[1]} and {names[2]} never passed their exams. They ran to the end all the same.'), (False, '')):
+                await p.ev("([kind,left])=>{const s=__g().s;for(const k of __long)s.grad[k]=left?0:1;closeSheet();showEnding(kind)}", [kind, left]); await p.step(5); m = await p.ev(ENDING_BOX)
+                text = await p.ev("()=>[...document.querySelectorAll('#sheet p')].map(p=>p.textContent).find(t=>/You reached Omega/.test(t))")
+                if text.split('%.', 1)[1].strip() != want: bad.append(f'ending ({kind}): it says "{text}", and should end "{want}"')
+                if not (m['honest'] and m['keep'] and m['newU']) or m['full'] > m['h'] + 1: bad.append(f'ending ({kind}, {"three rooms named" if left else "none named"}): not whole on the screen (sheet {m["h"]} px, text {m["full"]} px)')
+        await p.ctx.close(); return bad
     got = await asyncio.gather(one('honest', 'The Aligned Bloom', 0.95), one('mostly', 'The Long Negotiation', 0.81), one('fooled', 'Green Checkmarks', 0.6),
-                               one('mostly', 'The Long Negotiation', 0.81, 568), reload())
+                               one('mostly', 'The Long Negotiation', 0.81, 568), reload(), named())
     out = [o for g in got for o in g]
     print('ui ending    ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
