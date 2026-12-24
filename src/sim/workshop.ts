@@ -53,6 +53,9 @@ export const lineRate = (s: State) => Math.pow(1 + WORKS.faster, s.shed?.line ||
 export const lineIdle = (s: State) => !!s.shed && s.shed.wait >= WORKS.grass;
 /** Seconds until the next robot (Infinity: none is being made). */
 export const nextRobot = (s: State) => s.shed?.at == null || lineIdle(s) ? Infinity : (1 - s.shed.part) / lineRate(s);
+/** Seconds of the lab's time until the first robot can leave for an order: now if one waits on the grass; else once the line has its
+ *  WORKS.crew and one more is made. The line never slows, so it is exact. */
+export function firstOut(s: State): number { const w = s.shed; if (w?.at == null || w.wait > 0) return 0; let t = (1 - w.part) / lineRate(s); for (let n = w.line + 1; n <= WORKS.crew; n++) t += WORKS.first / Math.pow(1 + WORKS.faster, n); return t; }
 /** The robots on the grass walk to the order pointed at, as many as it still needs, and the rest to the great hall. */
 function send(s: State) { const w = s.shed!;
   for (const id of [w.on, spare(s)]) { if (!id) continue; const n = Math.min(w.wait, orderOf(id).need - sentTo(s, id)); if (n <= 0) continue;

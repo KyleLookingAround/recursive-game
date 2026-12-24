@@ -1208,3 +1208,38 @@ Minutes 62 to 90 on the page, a casual lab from the sims, at ×5 with the helper
 - Mazes passed at 62.5 and the ground opened at about 68. The price, $39M, was a real choice at 75 (money $11.8M, Block towers' Loop at $10M, a fifth room at $3.2M) and small change by 86. Five minutes' income is right if it is seen when it opens.
 - The helpers' shop never buys the shed, because it only opens room sheets. It has to learn to when the shed gets its tap.
 - Between 71 and 90 nothing on the map changed but numbers and one new room: what the robots are for.
+
+## Sorting furnished (24 Dec 2026)
+
+Sorting was four crates, a board of parcels and one desk. Now it shows sorting before its name is read: a long table with parcels tipped out at the west end and stood in order towards the east; a waist-high rail with five slots as each person's desk, two on each side wall; a run of parcels small to large left by each level, on a low shelf under the screen and then on pallets along the front wall; and, once the room improves itself, one long pale oval track in the table's place, robots along both long sides.
+
+Looked at, at 12, 90 and 240 minutes, close up and at 16.0 px a tile; at night; with a rail still wrapped; and with the exam's envelope up.
+
+- From the home view the track is a grey lozenge with a line of orange on it, and is not taken for the Machine (an octagon of lit spokes) or for Folding's ring. That its parcels are in order reads only close up; from home the shelves under the screen carry it.
+- At 240 the front wall was crowded: the high pallets stood against the robots' backs. The low ones now stand towards the door and the high ones in the corners. A visitor stood on the track's west bend, which is what makes it a track; they stand at the south-east rail. The person at the north-west rail stood over the shelf and stands half a tile further south.
+- The exam's opened envelope stands among the north row's robots for its three seconds and covers one head; its cards fit between the two shelves.
+- Weight: 7.0 KB of page (742.2 to 749.2 gzipped). The runs, pallets and rails are kept at half size (docs/ART.md, "Tools"); the pallets in the corners are a little soft at the closest zoom. Four pictures nothing drew went out of the atlas (`parcels`, `maze_made`, `maze_made2`, `slate2`), 3.2 KB of it.
+- Not seen in the game: a rail left for good (nothing sets `GONE` yet); it is the bare rail under the other states.
+
+## Games furnished (24 Dec 2026)
+
+Games was two round tables with four people at them and robots parked along the walls. Now its staff sit at small tables for two along the side walls, facing each other over a board, which no other room has; the room's two round tables stay in the middle until it improves itself, and then one pale six-sided table with a board on every side and a two-faced clock stands there, a robot at each side. Each level leaves a rack of three finished boards under the screen, then piles of game boxes by the door.
+
+Looked at close up with few robots and with all of them, and at 16.0 px a tile beside Sorting: the six-sided table is its own shape from home, and the boards are black and white, nothing like coloured tiles.
+
+- A table for two is two desks: the table with one stool, and the stool across it. A desk bought is still one thing that appears, so the desks check needed no change.
+- The clock stood upright at first and showed only its top from above; it is tipped back.
+- The table's middle was lit and far too bright; it is plain metal, as on Sorting's track.
+- Weight: 9.3 KB of page by `gzip -9` (7.1 by the build's own figure). The racks, boxes and stools are kept at half size.
+
+- The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
+- No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. A view that shows the east rooms is still to add.
+
+## The workshop on the map (24 Dec 2026)
+
+Looked at from stills of the built page, by day and at night, at home size and close up, in every state from bare ground to all four things built; the founder's list from the first stills is done.
+
+- The first robot stands about six seconds at the office wall, and the player's figure turns from the desk to it. At 16 px a tile the two are small, and it is the turn of the head that shows something is happening. The log line comes as it leaves.
+- The first twelve minutes build nothing outdoors, and "0 of 3" read as broken. The chosen outline now counts down ("in 9 min"). The line never slows, so the number is exact in the lab's time (`firstOut()`, `tests/workshop.test.ts`).
+- Found by the new check (`workshop` in `tests/ui_check.py`): both notes were dated for a later release, so neither ever showed; and the sheet was measured before its words were in, which cut off the Build button.
+- Not tried: a real phone; rain with robots out.

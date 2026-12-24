@@ -3611,15 +3611,18 @@ async def workshop(browser, saves):
     await p.ctx.close()
     # the walk, beside the same lab without it
     a, b = await open_page(browser, None, lab(first), False), await open_page(browser, None, lab({**first, 'hello': 2}), False)
-    top = 99; seen = False
+    top = 99; seen = met = early = False
     for _ in range(130):
         await a.step(60); await b.step(60)
         ca, cb, h = await a.ev(cam), await b.ev(cam), await a.ev(hello)
         if max(abs(x - y) for x, y in zip(ca, cb)) > .01: out.append(f'workshop: the first robot\'s walk moves the camera: {ca} beside {cb}'); break
-        if h: seen = True; top = min(top, h[0]['y'])
+        if h:
+            seen = True; top = min(top, h[0]['y'])
+            if h[0]['wait'] and not h[0]['back']: met = True; early |= bool(await a.ev("()=>__g().ui.notes.some(n=>n.k==='robotHello')"))
         if await a.ev(whole) is not True: out.append('workshop: a robot is lost or made up during the walk'); break
         if seen and not h: break
     if not seen or not 3.5 < top < 5.5: out.append(f'workshop: the first robot never stood at the window (it came as far as y {top})')
+    if not met or early or not await a.ev("()=>__g().ui.notes.some(n=>n.k==='robotHello')"): out.append(f'workshop: the log line about the first robot comes as it turns to leave, not before (stood there: {met}, too early: {early})')
     if await a.ev(hello) or await a.ev("()=>__g().s.shed.hello") != 2: out.append('workshop: the first robot did not come home, or would walk again')
     await a.step(1200)
     if await a.ev(hello): out.append('workshop: the first robot walked up twice')

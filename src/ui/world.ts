@@ -40,7 +40,7 @@ import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
-import { boards, worksBox, drawOutlines, drawWorks, setFly, tapWorks, worksAt, worksBadge } from './workshop.ts';
+import { boards, worksBox, drawOutlines, drawWorks, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainLights, trainsMidway, trainsOut } from './trains.ts';
@@ -133,6 +133,7 @@ export let autoY=0,focus: string | null=null;
    starts, the auto camera brings its plot into the free window, across the lab, down to the campus or out to a lawn,
    for the show and a second after it, then goes home. A player who has panned keeps their view; the edge badge
    ("new") leads them there after. (From the auto camera, a tap on that badge is the same look, for LOOK*2 seconds.) Paging with Fit ends, as when the bench opens. */
+const SHED_LOOK=1e3;/** What a timed look is on: what a room built when it passed, or the shed going up. */const showBox=(k: number)=>k===SHED_LOOK?worksBox('shed'):gradPlot(k);
 let showK=-1,showWas=-1,showLook=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
@@ -228,7 +229,7 @@ export const inView=(id: string)=>!over&&onScreen(LAY[id],camW);
 /** Fly to a building tapped on the whole campus: the camera becomes the player's, at the home scale, with the building in the middle. */
 /** The player's own camera goes to a box on the map (tiles) and stays theirs: only ever for a tap that asked for it. Fit brings it home. */
 function flyBox(b: Box){over=false;fitY=null;fitNext=false;if(!cam.user){cam.user=1;cam.ts=cam.s;}const w=(b.w+3)*TS,h=(b.h+4)*TS,fh=free.bottom-free.top;cam.ts=clamp(Math.min(camW/w,fh/h),minScale(),Math.max(cam.s,1.1));cam.ux=(b.x+b.w/2)*TS-camW/2/cam.ts;cam.uy=(b.y+b.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
-setFly(flyBox);
+setFly(flyBox);setLookOnce(()=>{over=false;fitY=null;fitNext=false;cam.user=0;showK=SHED_LOOK;showLook=6;});
 function flyTo(id: string){const b=BUILDINGS.find(b=>b.rooms.includes(id))!,P=partsOf(b,i=>shownNow.has(i));if(!P.length)return;over=false;const V=visibleRooms().filter(v=>!outside(v.id)),x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
   cam.user=1;cam.ts=clamp(Math.min(view.w/((x1-x0+1.6)*TS),(free.bottom-free.top)/((y1-y0+1.6)*TS)),fitScale(V,view.w),1.7);cam.ux=(x0+x1)/2*TS-view.w/2/cam.ts;cam.uy=(y0+y1)/2*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
 function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number): number | null {
@@ -321,7 +322,7 @@ function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){cons
   const ids: string[]=[],tgt=lookAt()||toastRoom(V); // the room the camera is showing decides; else anything announcing itself
   if(tgt)ids.push(tgt);else{for(const id in buildFx)ids.push(id);for(let k=0;k<mon.length;k++)if(mon[k].flash>0)ids.push(siteId(k));}
   let up=0,dn=0;for(const id of ids){up+=under(id,a0,a0+th);dn+=under(id,b1-th,b1);}
-  if(showLook>0&&showK>=0){const r=gradPlot(showK)!;up+=4*on2(r,a0,a0+th);dn+=4*on2(r,b1-th,b1);} // the show and its toast: the toast takes the other edge
+  if(showLook>0&&showK>=0){const r=showBox(showK)!;up+=4*on2(r,a0,a0+th);dn+=4*on2(r,b1-th,b1);} // the show and its toast: the toast takes the other edge
   else low=up<=dn;
   slot=sh?'sheet':low?'top':'low';slotFor=t.textContent||'';slotCover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   t.style.left=(lab.left+10)+'px';t.style.width=(W-10-56)+'px';
@@ -460,7 +461,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     let tx=((sa+sb)/2)*TS-W/2/cam.s;
     {const la=lookAt()||far;if(la&&outside(la)&&fitY==null){const r=LAY[la],y0=(r.y-1.2)*TS,y1=(r.y+r.h+1)*TS,x0=(r.x-1)*TS,x1=(r.x+r.w+1)*TS,cw=W/cam.s;if(y0<autoY)autoY=y0;else if(y1>autoY+ch)autoY=y1-ch;if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
     // a graduation show: its plot into the free window (one too big for it: as much as fits, from the nearer edge)
-    if(showLook>0&&showK>=0){const r=gradPlot(showK)!,y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.4)*TS,x1=(r.x+r.w+.4)*TS,cw=W/cam.s;
+    if(showLook>0&&showK>=0){const r=showBox(showK)!,y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.4)*TS,x1=(r.x+r.w+.4)*TS,cw=W/cam.s;
       autoY=clamp(autoY,Math.min(y1-ch,y0),Math.max(y1-ch,y0));if(x1-x0<=cw){if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
     focus=null;
     const ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;

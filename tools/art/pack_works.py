@@ -3,7 +3,7 @@
   python3 tools/art/pack_works.py out/ src/study/atlas-works [--robots .625] [--rest .5] [--quality 50] [--alpha 40]
 
 The robots all cast one shadow, a picture of its own (`w_shadow`), so theirs is taken out; what they build keeps its own. Each picture is written with
-its size in pixels a tile (the seventh number), as robots are kept finer than what stands still.
+its scale beside the main atlas's 64 px a tile (the seventh number), as robots are kept finer than what stands still.
 """
 import json, os, sys
 from PIL import Image, ImageChops, ImageFilter
@@ -32,7 +32,7 @@ def bleed(im):
 def pack(src, dst, robots, rest, quality, alpha):
     meta = json.load(open(os.path.join(src, 'meta.json'))); items = []; at = {}
     def add(n, im, ax, ay, k):
-        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); b = im.getchannel('A').point(lambda v: 255 if v > 7 else 0).getbbox(); items.append((n, im.crop(b))); at[n] = [round(ax * k) - b[0], round(ay * k) - b[1], b[2] - b[0], b[3] - b[1]], 64 * k
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); b = im.getchannel('A').point(lambda v: 255 if v > 7 else 0).getbbox(); items.append((n, im.crop(b))); at[n] = [round(ax * k) - b[0], round(ay * k) - b[1], b[2] - b[0], b[3] - b[1]], k
     for n, (ax, ay) in meta.items():
         if not n.startswith('w_'): continue
         im = Image.open(os.path.join(src, n + '.png')).convert('RGBA'); r, g, b, a = im.split(); im = Image.merge('RGBA', [c.point(lambda v: int(v * GAIN)) for c in (r, g, b)] + [a.point(lambda v: 0 if v < 10 else v)])

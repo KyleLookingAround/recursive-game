@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
-import { ORDERS, WORKS, buildShed, builtGain, canShed, lineIdle, lineRate, nextRobot, onOffer, orderDone, orderOf, pointAt, sentTo, shedOpen } from '../src/sim/workshop.ts';
+import { ORDERS, WORKS, buildShed, builtGain, canShed, firstOut, lineIdle, lineRate, nextRobot, onOffer, orderDone, orderOf, pointAt, sentTo, shedOpen } from '../src/sim/workshop.ts';
 import type { OrderId } from '../src/sim/workshop.ts';
 import { accrue, newBank, spend } from '../src/ui/bank.ts';
 import { nonFinite } from '../src/sim/sim.ts';
@@ -73,6 +73,11 @@ test('both of a pair ask as many robots and pay the same: 1, 2, 3 and 3% on the 
   for (const id of ['jetty', 'canopy'] as const) { s.shed!.sent = { [id]: 2 }; assert.strictEqual(builtGain(s), 1, 'not before it is finished'); s.shed!.sent = { [id]: 3 };
     const H = L.derive(s); assert.ok(Math.abs(H.sd[k]!.selfRate / G.sd[k]!.selfRate - 1.01) < 1e-9); assert.ok(H.income.eq(G.income)); assert.strictEqual(H.compute, G.compute); assert.strictEqual(H.sd[k]!.f, G.sd[k]!.f); }
   s.shed!.sent = Object.fromEntries(ORDERS.map(o => [o.id, o.need])); assert.ok(Math.abs(builtGain(s) - (1.01 * 1.02 * 1.03 * 1.03) ** 2 * 1.04) < 1e-9);
+});
+test('how long until a robot sets out is told exactly, and the line cannot make it a lie', () => {
+  const s = works(); pointAt(s, 'jetty'); const said = [firstOut(s)], from = s.t; assert.ok(Math.abs(said[0]! - 720) < 15, 'about twelve minutes: ' + said[0]);
+  while (!sentTo(s, 'jetty')) { play(s, 1); if (!sentTo(s, 'jetty')) { const left = firstOut(s); assert.ok(Math.abs(said.at(-1)! - left - 1) < .2, 'a second a second'); said.push(left); } }
+  assert.ok(Math.abs(s.t - from - said[0]!) < 3, 'promised ' + said[0] + ', took ' + (s.t - from)); s.shed!.wait = 2; assert.strictEqual(firstOut(s), 0, 'one on the grass goes at once');
 });
 test('a finished order says so once', () => {
   const s = works(); pointAt(s, 'jetty'); const E = play(s, 1500); assert.deepStrictEqual(E.filter(e => e.type === 'order').map(e => e.msg), ['jetty']); assert.strictEqual(E.filter(e => e.type === 'robot').length, s.shed!.made);

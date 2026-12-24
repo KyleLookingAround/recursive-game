@@ -19,8 +19,8 @@ def plan():
     def add(name, fn, *a, box=(3, 3), **kw): P[name] = (fn, a, kw, box)
     add('desk_n', m.desk_n); add('desk_s', m.desk_s); add('chair_n', m.chair, -1); add('chair_s', m.chair, 1); add('stool', m.stool); add('shelf_books', m.shelf, box=(4, 4)); add('shelf_mazes', m.shelf, 2.2, 'mazes', box=(4, 4))
     add('maze_table', m.maze_table, box=(6, 6)); add('board', m.board, box=(4, 4)); add('plant', m.plant); add('plant2', m.plant, .75, 4); add('lamp', m.lamp, box=(4, 5)); add('crate', m.crate, box=(3, 4)); add('easel', m.easel, box=(3, 4)); add('blocks', m.blocks, box=(3, 4)); add('sofa', m.sofa, box=(4, 3)); add('counter', m.counter, box=(4, 4)); add('round_table', m.round_table)
-    add('desk_off', m.desk_off); add('desk_new', m.desk_new); add('maze_made', m.maze_made, box=(3, 4)); add('maze_made2', m.maze_made, 5, box=(3, 4)); add('maze_shelf', m.maze_shelf); add('maze_floor', m.maze_floor, box=(3, 4)); add('maze_own', m.maze_own, box=(7, 7))
-    add('slate', m.slate, box=(3, 4)); add('slate2', m.slate, 6, box=(3, 4)); add('slate_floor', m.slate_floor, box=(3, 4)); add('slate_lean', m.slate_lean); add('maze_stack', m.maze_stack, box=(3, 4)); add('slate_stack', m.slate_stack, box=(3, 4)); add('frame_own', m.frame_own, box=(4, 5)); add('bench_long', m.bench_long, box=(5, 3)); add('chairs', m.chairs); add('gate', m.gate, box=(3, 4))
+    add('desk_off', m.desk_off); add('desk_new', m.desk_new); add('maze_shelf', m.maze_shelf); add('maze_floor', m.maze_floor, box=(3, 4)); add('maze_own', m.maze_own, box=(7, 7))
+    add('slate', m.slate, box=(3, 4)); add('slate_floor', m.slate_floor, box=(3, 4)); add('slate_lean', m.slate_lean); add('maze_stack', m.maze_stack, box=(3, 4)); add('slate_stack', m.slate_stack, box=(3, 4)); add('frame_own', m.frame_own, box=(4, 5)); add('bench_long', m.bench_long, box=(5, 3)); add('chairs', m.chairs); add('gate', m.gate, box=(3, 4))
     for i in (1, 2, 3): add(f'bench_packed{i}', m.bench_packed, i, box=(5, 3))
     add('boxes', m.boxes); add('boxes2', m.boxes, 2)
     add('tower_made', m.tower_made); add('tower_made2', m.tower_made, 5, 3, box=(3, 4)); add('tower_row', m.tower_row, box=(4, 4)); add('tower_own', m.tower_own, box=(5, 7))
@@ -28,8 +28,10 @@ def plan():
     add('fold_made', m.fold_made); add('fold_made2', m.fold_made, 6); add('fold_case', m.fold_case, box=(4, 4)); add('fold_own', m.fold_own, box=(5, 7))
     add('canvas_lean', m.canvas_lean); add('canvas_lean2', m.canvas_lean, 5); add('canvas_stack', m.canvas_stack, box=(3, 4)); add('draw_own', m.draw_own, box=(6, 5))
     add('card_crate', m.card_crate); add('card_stack', m.card_stack, box=(3, 4)); add('kernel_own', m.kernel_own, box=(5, 6))
-    for kind, fn in (('easel', m.desk_easel), ('stand', m.desk_stand), ('table', m.desk_table)):
+    for kind, fn in (('easel', m.desk_easel), ('stand', m.desk_stand), ('table', m.desk_table), ('rail', m.desk_rail), ('duel', m.desk_duel), ('seat', m.desk_seat)):
         for st in ('n', 'new', 'off'): add(f'desk_{st}_{kind}', fn, st, box=(3, 4) if kind == 'easel' else (3, 3))
+    add('sort_row', m.sort_row); add('sort_stack', m.sort_stack); add('sort_table', m.sort_table, box=(5, 3)); add('sort_own', m.sort_own, box=(5, 4))
+    add('game_rack', m.game_rack); add('game_boxes', m.game_boxes); add('game_own', m.game_own, box=(4, 5))
     add('maze_lean', m.maze_lean, box=(4, 4)); add('env_shut', m.envelope, box=(3, 3)); add('env_open', m.envelope, True, box=(3, 3))
     add('shelf_3', m.shelf, 2.2, 'three', box=(4, 4)); add('board_blank', m.board_blank, box=(4, 4)); add('cheat', m.cheat, box=(4, 4)); add('maze_hand', m.maze_hand, box=(4, 3)); add('brass', m.brass, box=(4, 4))
     add('rack', m.rack, box=(3, 5)); add('crac', m.crac, box=(4, 5)); add('trolley', m.trolley); add('tray', m.tray, box=(4, 5))
@@ -42,7 +44,7 @@ def plan():
     add('shop', m.shop, box=(5, 5)); add('school', m.school, box=(7, 6)); add('clinic', m.clinic, box=(6, 5)); add('tower', m.tower, box=(4, 7)); add('fountain', m.fountain, box=(3, 3))
     for w in ('S', 'E', 'N'): add('car_' + w, m.car, w); add('van_' + w, m.car, w, '#4f7d6a', 2.3, box=(4, 4))
     add('train', m.train, box=(5, 4)); add('engine', m.train, True, box=(5, 4))
-    add('parcels', m.parcels); add('abacus', m.abacus, box=(4, 4)); add('bench_chip', m.bench_chip); add('fold_table', m.fold_table); add('arc_table', m.arc_table); add('game_table', m.game_table); add('gpu_rig', m.gpu_rig, box=(4, 4)); add('bugboard', m.bugboard, box=(4, 4))
+    add('abacus', m.abacus, box=(4, 4)); add('bench_chip', m.bench_chip); add('fold_table', m.fold_table); add('arc_table', m.arc_table); add('game_table', m.game_table); add('gpu_rig', m.gpu_rig, box=(4, 4)); add('bugboard', m.bugboard, box=(4, 4))
     add('site', m.site, box=(9, 7)); add('crane', m.crane, box=(9, 9))
     add('watertower', m.watertower, box=(6, 7)); add('cooltower', m.cooltower, box=(5, 6)); add('transformer', m.transformer, box=(4, 4)); add('mast', m.mast, box=(4, 6)); add('fence_E', m.fence, 'E', box=(4, 3)); add('fence_N', m.fence, 'N', box=(3, 4)); add('dock', m.dock, box=(7, 4)); add('freight', m.freight, box=(5, 4)); add('loco', m.loco, box=(5, 4))
     add('cooler', m.cooler); add('notices', m.notices, box=(4, 4)); add('runner', m.runner, box=(5, 3))
@@ -74,7 +76,7 @@ def render(out, names):
         if os.path.exists(os.path.join(out, name + '.png')) and '--again' not in sys.argv: continue
         if names and not any(name.startswith(n) for n in names): continue
         t = time.time(); k = m.Kit(root); fn(k, *a, **kw)
-        if name in ('tray', 'board', 'board_blank', 'cheat', 'maze_made', 'maze_made2', 'slate', 'slate2', 'brass', 'maze_hand', 'w_bell'): floor.hide_render = True
+        if name in ('tray', 'board', 'board_blank', 'cheat', 'slate', 'brass', 'maze_hand', 'desk_n_rail', 'desk_new_rail', 'desk_n_duel', 'desk_new_duel', 'desk_n_seat', 'desk_new_seat', 'w_bell'): floor.hide_render = True
         W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] not in ('p_', 'w_') else bh / 2 - .7
         if name in ('pond', 'maze_table', 'maze_own', 'picnic', 'fountain', 'rug', 'runner'): up = .3
         if name == 'machine': up = .9
