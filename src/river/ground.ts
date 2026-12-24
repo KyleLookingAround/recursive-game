@@ -17,6 +17,7 @@ import { after, into, pic, ready } from '../study/folk.ts';
 import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
 import type { P } from './plan.ts';
 import { LIGHTS, MOVERS, STANDS, standsKey } from './stands.ts';
+import { hallWays } from './halls.ts';
 
 const L = LOOK.river;
 /** A square's side and how many tiles past the screen squares are made ready (tiles). */
@@ -44,7 +45,7 @@ function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene
     if (pts.some(p => x > p[0] - 1.9 && x < p[0] + 1.3 && y > p[1] - 1 && y < p[1] + 2.4)) continue; out.push([x, y, .45 + .45 * hash(k + 3), k]); }
   if (!ids.includes('hall')) out.push([9.4, 17.2, .7, 3], [15.2, 20.9, .6, 8]); out.push([8.9, 28.2, .55, 5], [14.3, 28.3, .6, 2]); return out.sort((a, b) => a[1] - b[1]); }
 function look(ids: string[], night: boolean): Scene { const stands = standsKey(), key = stands + ids.map(id => id + (isBuilt(id) ? '+' : '-')).join() + (night ? 'n' : 'd' + sun()) + (ready ? '' : '?'); if (scene && scene.key === key) return scene;
-  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join() && was.stands === stands, paths = same ? was.paths : [...riverPaths(ids), ...WORKS_G.paths()]; lamps(up, paths); return scene = { ids, up, night, key, stands, paths, trees: same ? was.trees : scatter(ids, paths) }; }
+  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join() && was.stands === stands, paths = same ? was.paths : [...riverPaths(ids), ...WORKS_G.paths(), ...hallWays()]; lamps(up, paths); return scene = { ids, up, night, key, stands, paths, trees: same ? was.trees : scatter(ids, paths) }; }
 
 /* ---- painting ---- */
 const ell = (c: Ctx, x: number, y: number, rx: number, ry: number) => { c.beginPath(); c.ellipse(x * TS, y * TS, rx * TS, ry * TS, 0, 0, 7); };

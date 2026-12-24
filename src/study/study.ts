@@ -692,10 +692,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
     const WALKS: [number, number][][] = [[[LANE + .7, SOUTH_Y + .05], [LANE + .15, SOUTH_Y + .5], [LANE, SOUTH_Y + 1.2], [LANE, RAIL_Y - 1.3]]]; // off the works' path (walks.ts) and down the lane between the first two halls to the dock
     const GREEN: [string, number, number, number][] = [['bench', H1.x + 1.3, H1.y - .95, .8], ['picnic', H1.x + 3.3, H1.y - .9, .7], ['bush', H1.x + 4.6, H1.y - 1, .9]]; // seats on the lawn by the lane, north of the second hall: upwind of the towers' steam
     let hallWas = -1; const up: { i: number; t: number; at: number; ph: number; a: Actor[]; out: P } = { i: -1, t: 0, at: 0, ph: 0, a: [], out: [0, 0] }; // the hall going up, if one is
-    SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = powerShort(G); southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) { hallWas = 0; return; }
-      drawPicture(c, 'south', SB, [n, racks, gen, hot, short ? 1 : 0, ready ? 1 : 0].join(), false, c => { platesAt.length = 0;
-        GROUND3.paths!(c, WALKS); if (ready) into(c, () => { for (const [m, x, y, k] of GREEN) pic(c, m, x, y, false, k); });
-        for (let i = 0; i < n; i++) { const k = hallRacks(i, racks), r = hallRoom(i, k);
+    SOUTH3.hall = (c, i, k, gen, hot, short) => { const r = hallRoom(i, k);
           if (i === 1) { const d = r.x + r.dx!; slab(c, d - 1.2, r.y + r.h + .25, 2.4, .55); if (ready) into(c, () => { pic(c, 'crate', d - .75, r.y + r.h + .8, false, .7); pic(c, 'trolley', d + .6, r.y + r.h + .85, false, .8); }); } // its loading bay
           c.save(); shell(c, r); c.restore(); c.save(); back(c, r);
           if (ready) into(c, () => { for (const [m, x, y] of r.props) pic(c, m, r.x + x, r.y + y, false, RK); });
@@ -704,7 +701,12 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
           r.props.forEach(([, x, y], q) => { if (hot && (q * 7) % 10 < hot * 2.8) { c.fillStyle = alpha('bad', .3); c.fillRect((r.x + x - .25) * TS, (r.y + y - 1.25 * RK) * TS, .5 * TS, 1.3 * RK * TS); } }); // racks running hot: the cooling is short
           if (short) { c.fillStyle = alpha('void', .5); c.fillRect(r.x * TS, r.y * TS, r.w * TS, r.h * TS); } // not enough power: the hall is dim
           front(c, r); c.restore();
-          plate(c, r.x + PLATE[i], r.y - .8, PLATE_W, k + '/' + HALL_RACKS + ' racks', gen > 1 ? 'gen ' + (gen | 0) : '', k / HALL_RACKS); }
+          plate(c, r.x + PLATE[i], r.y - .8, PLATE_W, k + '/' + HALL_RACKS + ' racks', gen > 1 ? 'gen ' + (gen | 0) : '', k / HALL_RACKS); };
+    SOUTH3.name = (c, i) => sign(c, HALLS[i].x + (i === 1 ? 0 : .1), HALLS[i].y + HALLS[i].h + .12, 'data hall ' + (i + 1));
+    SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = powerShort(G); southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) { hallWas = 0; return; }
+      drawPicture(c, 'south', SB, [n, racks, gen, hot, short ? 1 : 0, ready ? 1 : 0].join(), false, c => { platesAt.length = 0;
+        GROUND3.paths!(c, WALKS); if (ready) into(c, () => { for (const [m, x, y, k] of GREEN) pic(c, m, x, y, false, k); });
+        for (let i = 0; i < n; i++) SOUTH3.hall!(c, i, hallRacks(i, racks), gen, hot, short);
         // the substation: three transformers behind a fence; a lamp on each says whether the power holds
         slab(c, SUB.x + .25, SUB.y + .3, SUB.w - .5, SUB.h - .6);
         if (ready) into(c, () => { for (const x of [1.2, 3, 4.8]) pic(c, 'fence_E', SUB.x + x, SUB.y + .35, false, .92); for (const x of [.3, SUB.w - .3]) pic(c, 'fence_N', SUB.x + x, SUB.y + 1.5, false, 1.15); for (const x of TR) pic(c, 'transformer', SUB.x + x, SUB.y + 1.75, false, .95); for (const x of [1.2, 3, 4.8]) pic(c, 'fence_E', SUB.x + x, SUB.y + SUB.h - .3, false, .92); });
@@ -721,7 +723,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
           if (q >= .3) { const f = Math.min(1, (q - .3) / .4); c.beginPath(); c.rect(X - 4, Y + H * (1 - f), W_ + 8, H * f + 9); c.clip(); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); } c.restore(); } // its walls, from the ground up
         if (ready) into(c, () => { for (const p of up.a) { if (up.ph && Math.hypot(p.x - up.out[0], p.y - up.out[1]) < .15) continue; const [m, flip] = pictureOf(p); pic(c, m, p.x, p.y + FEET, flip, BIG, p.look); } });
         if (up.t <= 0) { up.i = -1; up.ph = 0; up.a = []; } }
-      for (let i = 0; i < n; i++) sign(c, HALLS[i].x + (i === 1 ? 0 : .1), HALLS[i].y + HALLS[i].h + .12, 'data hall ' + (i + 1));
+      for (let i = 0; i < n; i++) SOUTH3.name!(c, i);
       sign(c, SUB.x, SUB.y + SUB.h + .2, 'substation', 'energy ' + Math.round(Math.min(9.99, G.eSupply > 0 ? G.eDemand / G.eSupply : 0) * 100) + '%', G.eSupply > 0 ? G.eDemand / G.eSupply : 0, short ? COL.bad : COL.or); };
     // the cooling yard: the water tower's glass shows what is left in it, each cooling tower its steam; a footing waits for each tower to come
     const KT = .9, YB = { x: (YARD.x - .7) * TS, y: (YARD.y - 1.4) * TS, w: (YARD.w + 1.6) * TS, h: (YARD.h + 2.2) * TS }; PLANT3.y = YARD.y + 2.05; PLANT3.mouth = 2.75 * .707 * KT;

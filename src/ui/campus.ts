@@ -20,7 +20,7 @@ import { LIGHT } from './theme.ts';
 
 /** Racks each hall holds, and the halls' plots (tiles). Hall i comes online when the racks pass 24 + 40·i. */
 export const HALL_RACKS = 40;
-export const HALLS: Plot[] = [{ x: -8.9, y: 44.4, w: 6, h: 5 }, { x: -16.6, y: 45.2, w: 6, h: 5 }, { x: -23.5, y: 44.4, w: 6, h: 5 }]; // the works quarter, west of the walk (docs/design/CAMPUS.md, step 3): the first hall nearest the walk, a lane between it and the second, staggered; their old ground east of the walk is kept for the great hall
+export const HALLS: Plot[] = RIVER ? [{ x: 33.3, y: 38.7, w: 6, h: 5 }, { x: 33.3, y: 45.4, w: 6, h: 5 }, { x: 25.7, y: 45.9, w: 6, h: 5 }] /* by the works (src/river/halls.ts) */ : [{ x: -8.9, y: 44.4, w: 6, h: 5 }, { x: -16.6, y: 45.2, w: 6, h: 5 }, { x: -23.5, y: 44.4, w: 6, h: 5 }]; // the works quarter, west of the walk (docs/design/CAMPUS.md, step 3): the first hall nearest the walk, a lane between it and the second, staggered; their old ground east of the walk is kept for the great hall
 /** The substation's fenced yard (tiles), below the halls. */
 export const SUB: Plot = { x: -8.9, y: 50.8, w: 6, h: 3 };
 /** The campus's far edge (tiles): the world reaches this far down so the player can pan to it. */
@@ -38,7 +38,7 @@ export function worksOpen(): number[][] { const racks = shownRacks(), n = hallsO
 export const LANE_X = (HALLS[0].x + HALLS[1].x + HALLS[1].w) / 2;
 /** How many data halls stand now. */
 export function hallsUp() { return hallsOnline(shownRacks()); }
-export function hallsOnline(racks: number) { let n = 0; if (RIVER) return 0; /* the river's plan has no data halls yet */ for (let i = 0; i < HALLS.length; i++) if (racks > MAX_RACKS + HALL_RACKS * i) n++; return n; }
+export function hallsOnline(racks: number) { let n = 0; for (let i = 0; i < HALLS.length; i++) if (racks > MAX_RACKS + HALL_RACKS * i) n++; return n; }
 export function hallRacks(i: number, racks: number) { return Math.max(0, Math.min(HALL_RACKS, racks - MAX_RACKS - HALL_RACKS * i)); }
 /** The hall under a world point (px), or -1. Only halls that are online answer taps. */
 export function hallAt(wx: number, wy: number, m: number) {
@@ -86,7 +86,7 @@ function kept(c: Ctx, p: Plot) {
 }
 
 /** The 3D look paints the halls and the substation itself (src/study/study.ts): `racks` shown, `n` halls standing, the racks' generation. The plots kept for later, and the lines, stay this file's. */
-export const SOUTH3: { names: (() => void) | null; campus: ((c: Ctx, G: Derived, racks: number, n: number, gen: number) => void) | null } = { names: null, campus: null };
+export const SOUTH3: { names: (() => void) | null; campus: ((c: Ctx, G: Derived, racks: number, n: number, gen: number) => void) | null; /** One hall as it stands, for the river, where it is painted into the ground; and its name. */ hall: ((c: Ctx, i: number, k: number, gen: number, hot: number, short: boolean) => void) | null; name: ((c: Ctx, i: number) => void) | null } = { names: null, campus: null, hall: null, name: null };
 /** The campus, drawn after the lawn and before the night veil outside: pads, halls and racks, the substation, and the lines. */
 export function drawCampus(c: Ctx, G: Derived, now: number) {
   const racks = shownRacks(), n = hallsOnline(racks), gen = rackSt.gen || 1;
