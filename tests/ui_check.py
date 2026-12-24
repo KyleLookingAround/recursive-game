@@ -2732,13 +2732,13 @@ async def grad_map(browser, saves):
     # further on than the save, and far short of era 1 (8e29): crossing into it mid-check (its name beside the brand is longer) would be the era's doing
     await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
-    # each on ground of its own: when the campus was laid out again (Dec 2026) the wet lab and the studio were left under other rooms, where nobody could see them
+    # a pass shows in the room that passed (the founder, 24 Dec 2026: nothing is built on the lawn for one). It used to be the other way round: each thing on ground of its own, under no room
     rooms = (await p.ev("()=>__ways()"))['rooms']; kinds = {r['id']: (r.get('grad') or {}).get('kind') for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms']}
     for k, a in enumerate(plots):
         kind = list(kinds.values())[k]
-        if not a or kind in ('kernels', 'pipeline'): continue  # these two are inside on purpose: the server room's racks, and the conveyor along the ways
-        for id, r in rooms.items():
-            if a[0] < r['x'] + r['w'] and a[0] + a[2] > r['x'] and a[1] < r['y'] + r['h'] and a[1] + a[3] > r['y']: out.append(f"grad map: the {kind} ({a}) stands under room {id}")
+        if not a or kind in ('kernels', 'pipeline'): continue  # these two run through other rooms: the server room's racks, and the conveyor along the ways
+        r = rooms[f's{k}']
+        if [round(v, 3) for v in a] != [round(r[q], 3) for q in 'xywh']: out.append(f"grad map: the pass of room {k} ({kind}) shows at {a}, not in its own room {[r[q] for q in 'xywh']}")
     if any(on and plots[k] for k, on in enumerate((await p.ev("()=>__gradMap()"))['shown'])): out.append('grad map: something stands before any room has passed')
     for k in range(len(plots)):
         await p.step(330)  # the last show's toast first: shows never overlap (grad_queue)
@@ -2760,7 +2760,7 @@ async def grad_map(browser, saves):
     save = json.loads(saves[240]); save['s']['grad'] = [int(k in (0, 3)) for k in range(len(plots))]
     p = await open_page(browser, None, json.dumps(save), False)
     m = await p.ev("()=>__gradMap()")
-    if not m['shown'][3] or m['fx'][3] >= 0 or not m['drawn'][3]: out.append(f"grad map: a loaded save's crane is not simply standing ({m['shown'][3]}, {m['fx'][3]})")
+    if not m['shown'][3] or m['fx'][3] >= 0 or not m['drawn'][3]: out.append(f"grad map: a loaded save's pass in Block towers is not simply shown ({m['shown'][3]}, {m['fx'][3]})")
     await p.ctx.close()
     print('ui grad map  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -2811,7 +2811,7 @@ async def grad_queue(browser, saves):
     async def panned():
         out = []
         p = await open_page(browser, None, unpassed(saves[240]), True)
-        k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='code')")  # the CI booth, off the view
+        k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, off the view
         await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=c.y}"); await p.step(30)
         cam = await p.ev(CAM)
         await p.ev(f"()=>{{__g().s.grad[{k}]=1}}")
@@ -2823,7 +2823,7 @@ async def grad_queue(browser, saves):
         return out
     async def after_badge(bench):
         """Round 9b, must-fix 2: a tap on a badge is a timed look that goes home, so the two rooms that pass after it (one at
-        once, during the look; one later) still have their shows on the screen. The badge is the CI booth's, whose show played
+        once, during the look; one later) still have their shows on the screen. The badge is Code repair's, whose show played
         under the menu."""
         out, where = [], f'grad queue (after a badge tap, bench {"open" if bench else "closed"})'
         o = json.loads(unpassed(saves[240])); s = o['s']; s['c'] = '1'
@@ -2837,7 +2837,7 @@ async def grad_queue(browser, saves):
         await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(90)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         ids = await p.ev("()=>__g().s.st.map(x=>x.id)")
-        for room in ('circuit', 'games'):  # the fab on the campus, the arena on the east lawn
+        for room in ('circuit', 'games'):  # one in the block, one in the games wing
             k = next(i for i, x in enumerate(ids) if x.startswith(room))
             await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); seen = False
             for _ in range(110):
