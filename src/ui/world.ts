@@ -42,6 +42,10 @@ import { TAPS } from '../river/vehicles.ts';
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
 /** Called at the end of each frame of the map (the river's slips and tags: src/river/boards.ts). */
 export const AFTER: ((G: Derived)=>void)[]=[];
+/** Drawn over the night and under the names. */
+export const OVER: ((c: Ctx)=>void)[]=[];
+/** The room the view is inside (src/river/inside.ts), and where its dock begins (CSS px from the lab's top). `leave`: the player took hold of the map. */
+export const inside: {id: string;foot: number;leave: ()=>void;tap: (x: number,y: number)=>void}={id:'',foot:0,leave(){},tap(){}};
 if(RIVER)cartFrom.say=k=>sentFrom(siteId(k));
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
@@ -289,7 +293,7 @@ function measureFree(H: number){let note=0,top=0,bot: number;
   else{bot=zoomEl.offsetTop;for(const id of ['revBtn']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
   if(dockCover)bot=Math.min(bot,H-dockCover+4);
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
-  free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);}
+  free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);if(inside.id)free.bottom=Math.max(free.top+80,Math.min(free.bottom,inside.foot-4));}
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
 /** The river's first minutes: you and Mazes alone, close, until somebody grades or another room is for sale. */
 const earlyR=(V: Visible[])=>!s.graders&&grown!==s&&V.every(v=>v.id==='office'||v.id==='s0'||v.id==='grading');
@@ -492,7 +496,9 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;if(cam.user||!benchCover||lookAt())far=null;
   if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
   if(fitNext&&!cam.user&&!benchCover&&!over){fitNext=false;over=true;} // from home, Fit shows the whole campus (with the bench open it pages down the home column first)
-  if(cam.user){hold=null;holdT=0;cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);if(Math.abs(cam.ts-cam.s)<1e-4)cam.s=cam.ts;setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
+  if(inside.id){const r=LAY[inside.id],x0=r.x-.7,x1=r.x+r.w+.7,y0=r.y-1.2,y1=r.y+r.h+.7,ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),2.3); // inside a room: it fills the window over the dock. The view it came from is kept (cam.ux, uy, ts while it is the player's) and comes back after
+    cam.s+=(ts-cam.s)*Math.min(1,dt*9);if(Math.abs(ts-cam.s)<2e-3)cam.s=ts;setLabelScale(cam.s,labelMax(V));cam.x=ease(cam.x,(x0+x1)/2*TS-W/2/cam.s,dt*9);cam.y=ease(cam.y,(y0+y1)/2*TS-(ft+fh/2)/cam.s,dt*9);focus=null;}
+  else if(cam.user){hold=null;holdT=0;cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);if(Math.abs(cam.ts-cam.s)<1e-4)cam.s=cam.ts;setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x=ease(cam.x,cam.ux,dt*12);cam.y=ease(cam.y,cam.uy,dt*12);}
@@ -558,7 +564,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf){crowdOf(c,people,VA);drawMarks(c);}else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   if(night>0&&NIGHT3.draw){NIGHT3.draw(c,night,id=>litNow[id]??1,VA);trainLights(c);}if(HALL3.draw)drawEdges(c,zx-view.x/zs,zy-view.y/zs,zx+(CW-view.x)/zs,zy+(CH-view.y)/zs,night);
-  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawOutlines(c,zs>=NAMES_FROM);drawDots(c,VA,G,now,zs);drawExam(c,now);
+  for(const f of OVER)f(c);drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawOutlines(c,zs>=NAMES_FROM);drawDots(c,VA,G,now,zs);drawExam(c,now);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
     for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,nameFoot(v.id)-2-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
@@ -585,7 +591,7 @@ export function tapAt(cx: number,cy: number){const now=performance.now();if(now-
   {const r=$('lab').getBoundingClientRect(),w=worksAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,8/cam.s);if(w){lastTap=now;if(over)flyBox(worksBox(w));else tapWorks(w);buzz(8);return;}} // the shed, or an outline its robots can build (workshop.ts)
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
   if(RIVER&&TAPS.length){const r=$('lab').getBoundingClientRect(),x=((cx-r.left)/cam.s+cam.x)/TS,y=((cy-r.top)/cam.s+cam.y)/TS;for(const f of TAPS){const t=f(x,y);if(t){lastTap=now;buzz(8);answer(t);return;}}} // what comes and goes says one line
-  const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
+  const v=roomAt(cx,cy);if(inside.id&&v?.id===inside.id){lastTap=now;const r=$('lab').getBoundingClientRect();inside.tap(((cx-r.left)/cam.s+cam.x)/TS,((cy-r.top)/cam.s+cam.y)/TS);return;}if(inside.id&&(!v||v.site||v.id==='office'))closeSheet();if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);closeSheet();toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 /** Measures a pinch from where the first two fingers are now, so it starts, or goes on, with no step. */
@@ -594,6 +600,7 @@ lc.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,lpos(e));try{lc.setPo
   if(ptrs.size===1){drag={x:e.clientX,y:e.clientY,moved:false,multi:false,last:lpos(e)};}
   else if(ptrs.size===2){startPinch();if(drag)drag.multi=true;}});
 lc.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=lpos(e);ptrs.set(e.pointerId,p);
+  if(inside.id&&(ptrs.size>=2||drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>14))inside.leave();
   if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     zoomAt(d/Math.max(1,pinch.d),m[0],m[1]);cam.ux-=(m[0]-pinch.m[0])/cam.ts;cam.uy-=(m[1]-pinch.m[1])/cam.ts;clampCam();snapCam();pinch={d,m};return;}
   if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>14)drag.moved=true;

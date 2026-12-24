@@ -16,7 +16,7 @@
 7. No statement cut off by a comment: in a game source, a `//` comment must not end in a call or an assignment that
    closes with `;`. That is code a comment was put in front of on a line of several statements, and it no longer runs
    (24 Dec 2026: the green lost its clearing that way). Write the comment `/* ... */`, or after the last statement.
-8. A CI job for every share test.py splits its work into (UI_PARTS, SHARES): one missing from check.yml would never run,
+8. A CI job for every share test.py splits its work into (SMOKES, UI_PARTS, SHARES): one missing from check.yml would never run,
    and nothing would be red.
 9. No text of the game, its tests, content or docs names the helper tools the work is done with, their branches included (CLAUDE.md;
    24 Dec 2026: three docs named a branch). NAMING holds the few files that state the rule or need the branch's name.
@@ -170,9 +170,10 @@ def check_shares():
     """Rule 8: CI runs a job for every share test.py splits its work into; one left out would never run, and nothing would be red."""
     src, ci = read('test.py'), read('.github/workflows/check.yml')
     ui, sims = re.search(r'^UI_PARTS = \((.*?)\)', src, re.M), re.search(r'^SHARES = \{(.*?)\}  #', src, re.M)
-    for key, want in (('part', ['smoke'] + re.findall(r"'([\w-]+)'", ui.group(1) if ui else '')), ('share', ['pacing'] + re.findall(r"'(\w+)': \(", sims.group(1) if sims else ''))):
+    first = re.search(r'^SMOKES = \((.*?)\)', src, re.M)
+    for key, want in (('part', re.findall(r"'([\w-]+)'", first.group(1) if first else '') + re.findall(r"'([\w-]+)'", ui.group(1) if ui else '')), ('share', ['pacing'] + re.findall(r"'(\w+)': \(", sims.group(1) if sims else ''))):
         got = re.search(r'^ +' + key + r': \[(.*?)\]', ci, re.M); has = re.split(r',\s*', got.group(1)) if got else []
-        if len(want) < 2 or sorted(has) != sorted(want):
+        if len(want) < 3 or sorted(has) != sorted(want):
             problems.append(f'.github/workflows/check.yml: the jobs for `{key}` are {has}, and test.py splits its work into {want}')
 
 

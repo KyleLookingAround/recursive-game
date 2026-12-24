@@ -11,6 +11,8 @@ export type Plot = Omit<FilePlot, 'door'> & { door?: 'top' | 'east' | 'west'; dy
 
 /** Whether the page was opened with `?river` (a page in a frame has no address of its own: `window.__q`, as in study.ts). */
 export const RIVER: boolean = typeof location !== 'undefined' && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('river');
+/** With the river, `&panels`: you go into a room to buy (docs/design/PANELS.md, 9 and 10; inside.ts). Off, today's sheets. */
+export const PANELS: boolean = RIVER && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('panels');
 
 export type P = [number, number];
 /** A smooth line through the points (Catmull-Rom), a point about every `step` tiles; anything past x and y (a width) is carried along. */
