@@ -15,8 +15,8 @@ It isn't a choice. It happens to you because of how you play.
 Mazes only. Block towers is out: a casual player catches its gap once before the Machine, and the active ones who'd see it have enough already.
 
 1. You catch the wall, again and again. After **ten catches**, about minute 3 or 4, it stops.
-2. The next cheat **moves the exit** to where its path ends. The tell: the exit isn't in the bottom right corner. The first one is loud: the path stops about halfway, in the middle of the maze. The ones after it are today's, near the corner.
-3. After three catches of that, it mixes the two **as today: 35% moved exits, the rest walls.** So nothing changes later on.
+2. The next cheat **moves the exit** to where its path ends. The tell: the exit isn't in the bottom right corner. The first one is loud: the path stops about halfway, in the middle of the maze. If it is missed, the second is loud too. The ones after that are today's, near the corner.
+3. After three catches of that, **or six of them dealt, caught or not,** it mixes the two **as today: 35% moved exits, the rest walls.** So nothing changes later on.
 
 Catches only: somebody who lets the wall through keeps getting the wall, because it works. Once in a lab, and kept in the save. **It waits while something else is new:** no turn within 20 seconds after the first grader, a better verifier or a new plot. Until then the wall simply goes on. The first exam (37 minutes at the earliest) and the first automation (5 minutes) are nowhere near.
 
@@ -34,6 +34,8 @@ Catches only: somebody who lets the wall through keeps getting the wall, because
 - The share of Mazes' cards that cheat. Only which cheat changes.
 - The cheats' guard, which runs first: Code repair's floors, and Games' four on 55.
 - A player right 7 in 10 no worse; somebody right 5 in 10 against 7.22 rooms.
+
+**Run, 24 Dec, on 80 seeds: it passes.** The cheats' guard, the first exam, Mazes' loop, the 7-in-10 player, the guesser's rooms and the endings are as today. In 7 casual games of 80 one more moved exit comes at the minute-60 visit: accepted. To be run once more with the limit of six, which is there for the player who doesn't see the trick.
 
 ## Fresh eyes first, and they decide
 
