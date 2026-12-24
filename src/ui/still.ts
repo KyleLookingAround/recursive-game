@@ -65,8 +65,8 @@ let turn = '';
 function nextStale() { let id = '', by = Infinity; if (rest < REST) return id;
   for (const k in pics) { const p = pics[k]; if (!p.stale || p.seen !== tick.n - 1 || !p.all && still < 2) continue; const d = Math.hypot(p.cx * want + ox - lc.width / 2, p.cy * want + oy - lc.height / 2); if (d < by) { by = d; id = k; } }
   return id; }
-/** For checks: pictures copied, drawn afresh, and made. */
-export const backCount = { copied: 0, drawn: 0, made: 0 };
+/** For checks: pictures copied, drawn afresh, and made; how often the ground was made. */
+export const backCount = { copied: 0, drawn: 0, made: 0, grounds: 0 };
 /** For checks: the pictures with something in them that had not come when they were made. */
 export const lacking = () => Object.keys(pics).filter(k => pics[k].lack);
 /** Draws one thing's still parts with `draw`, from its cached picture whenever it can. `box`: where it is, in world px;
@@ -100,7 +100,7 @@ function make1(c: Ctx, p: Pic, ax: number, ay: number, bx: number, by: number, k
   if (all) p.w = null; else if (p.all && p.el && p.key === key) { p.w = { el: p.el, key: p.key, s: p.s, x: p.x, y: p.y, lack: p.lack }; p.el = null; } p.all = all;
   const x0 = Math.floor(ax), y0 = Math.floor(ay), el = p.el || document.createElement('canvas'); el.width = Math.ceil(bx) - x0; el.height = Math.ceil(by) - y0; const g = el.getContext('2d', { alpha: !solid })!;
   const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); const lacks = tick.lacks; draw(g); p.lack = tick.lacks > lacks; p.stale = false; ox = kx; oy = ky; // drawn at the same place, seen through another window
-  backCount.made++; p.el = el; p.key = key; p.s = want; p.x = x0 - ox; p.y = y0 - oy; p.ready = true; if (show) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore(); }
+  backCount.made++; if (solid) backCount.grounds++; p.el = el; p.key = key; p.s = want; p.x = x0 - ox; p.y = y0 - oy; p.ready = true; if (show) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore(); }
 }
 function make(id: string, q: number, old?: HTMLCanvasElement): Still {
   const r = LAY[id], el = old || document.createElement('canvas'); el.width = Math.ceil((r.w * TS + 2 * MX) * q); el.height = Math.ceil((r.h * TS + 2 * MY) * q);

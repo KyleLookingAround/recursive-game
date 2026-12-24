@@ -115,6 +115,9 @@ const GB={x:GROUNDS.x0*TS,y:GROUNDS.y0*TS,w:(GROUNDS.x1-GROUNDS.x0)*TS,h:(GROUND
 export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
 // zoom by factor f keeping the world point under screen point (px,py) still
 export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,minScale(),RIVER?2.3:4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
+/** One step of the camera from `v` to `to` (world px). It arrives: within half a pixel of the canvas it is there. Easing for ever, it crept on by hundredths of a
+    pixel for a second and more after every move. */
+function ease(v: number,to: number,k: number){const n=v+(to-v)*Math.min(1,k);return Math.abs(to-n)*cam.s*dims.l[2]<.5?to:n;}
 export function snapCam(){cam.s=cam.ts;cam.x=cam.ux;cam.y=cam.uy;}
 export function bounds(V: Visible[]){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;V.forEach((v: Visible)=>{const r=LAY[v.id];x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h);});return[x0-1.2,y0-1,x1+1.2,y1+1.2];}
 /** People per room this frame (for the night lights); keys are reused, so nothing is allocated per frame. */
@@ -149,7 +152,7 @@ export function lookAtPlace(b: {x: number;y: number;w: number;h: number},secs=6)
 let showK=-1,showWas=-1,showLook=0;/** The view is at a place it was sent to (lookAtPlace), and not home yet. */export const looking=()=>wayHome>0;/** Seconds the glide home from a place takes. */const GLIDE=2;let wayHome=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
-let seenSites: Record<string, 1> | null=null,autoReady=false;
+let seenSites: Record<string, 1> | null=null,autoReady=false,begun=false,lastS=0; // begun: a frame of the lab has been drawn. In the first the auto camera goes straight to its place: a glide there had every kept picture painted twice
 /** How close the camera goes for the scene in Mazes (exam.ts), at most. */
 const SCENE_ZOOM=1.7;
 /** How long the auto camera looks at a new plot or a room being built before it goes back to its home band. */
@@ -439,7 +442,7 @@ new ResizeObserver(measureView).observe($('lab'));addEventListener('resize',meas
 let bakeOf: ((c: Ctx,id: string)=>void)|null=null,bakeKey: ((id: string)=>string)|null=null,bakeAll=false,bakePrep: ((id: string)=>boolean)|null=null;export function setBake(f: typeof bakeOf,key: typeof bakeKey=null,all=false,prep: typeof bakePrep=null){bakeOf=f;bakeKey=f&&key;bakeAll=!!f&&all;bakePrep=f&&prep;} // prep: makes a room's pictures ready at the map's scale, a few a frame, and says whether they are // all: the 3D look, whose furniture replaces today's fittings // look study: a room's standing furniture, in its building's picture
 let crowdOf: ((c: Ctx,L: Person[],V: Visible[])=>void)|null=null;export function setCrowd(f: typeof crowdOf){crowdOf=f;} // look study: people and furniture from the atlas, in the real map
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(PLAN.wait&&PLAN.wait())return; // the map waits for its pictures; the header, the clock and the rules do not
-  if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
+  if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const first=!begun;begun=true;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}wayHome=showLook>0&&showK===PLACE?GLIDE:Math.max(0,wayHome-dt);if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);if(RIVER&&siteK(id)>=0){SENT.delete(id);firsts[id]=0;}} // with the bench open, only while the player's own tap has the camera there
@@ -452,14 +455,14 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;if(cam.user||!benchCover||lookAt())far=null;
   if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
   if(fitNext&&!cam.user&&!benchCover&&!over){fitNext=false;over=true;} // from home, Fit shows the whole campus (with the bench open it pages down the home column first)
-  if(cam.user){hold=null;holdT=0;cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
+  if(cam.user){hold=null;holdT=0;cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);if(Math.abs(cam.ts-cam.s)<1e-4)cam.s=cam.ts;setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
-    clampCam();cam.x+=(cam.ux-cam.x)*Math.min(1,dt*12);cam.y+=(cam.uy-cam.y)*Math.min(1,dt*12);}
+    clampCam();cam.x=ease(cam.x,cam.ux,dt*12);cam.y=ease(cam.y,cam.uy,dt*12);}
   else if(examBusy()){hold=null;holdT=0;const r=LAY[siteId(JOB_K)],x0=r.x-.7,x1=r.x+r.w+.7,y0=r.y-1.4,y1=r.y+r.h+1.8,ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),SCENE_ZOOM); // the scene in Mazes: the room and the way in front of its door, close enough to read the cards. Nothing else takes the camera meanwhile
-    cam.s+=(ts-cam.s)*Math.min(1,dt*3);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts; /* it arrives: easing for ever, the scale never rested and a building's picture was made again every other frame for six seconds */ setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;autoY=ty+ft/cam.s;cam.ux=tx;cam.uy=ty;cam.x+=(tx-cam.x)*Math.min(1,dt*6);cam.y+=(ty-cam.y)*Math.min(1,dt*6);cam.ts=cam.s;focus=null;}
+    cam.s+=(ts-cam.s)*Math.min(1,dt*3);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts; /* it arrives: easing for ever, the scale never rested and a building's picture was made again every other frame for six seconds */ setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;autoY=ty+ft/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
   else if(over&&!showLook&&!lookAt()){const ts=wholeScale(),[x0,y0,x1,y1]=campusBox(VA);if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
-    cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;cam.ux=tx;cam.uy=ty;cam.x+=(tx-cam.x)*Math.min(1,dt*6);cam.y+=(ty-cam.y)*Math.min(1,dt*6);cam.ts=cam.s;focus=null;}
+    cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
   else{over=false;if(!benchCover||fitNext||showLook>0||lookAt()){hold=null;holdT=0;}else if(!hold&&(holdT+=dt)>1)hold={V,y:null};
     const U=hold?hold.V:V,ts=fitScale(U,W),ch=fh/ts,[sa,sb]=openSpan(U),[,b0,,b3]=bounds(U),b1=RIVER?earlyR(U)?HOME_R.earlyY:HOME_R.y0:b0;if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
@@ -484,12 +487,13 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       autoY=clamp(autoY,Math.min(y1-ch,y0),Math.max(y1-ch,y0));if(x1-x0<=cw){if(x0<tx)tx=x0;else if(x1>tx+cw)tx=x1-cw;}}
     focus=null;
     const ty=autoY-ft/cam.s;cam.ux=tx;cam.uy=ty;
-    cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.ts=cam.s;}
+    {const k=first?1:dt*4;cam.x=ease(cam.x,tx,k);cam.y=ease(cam.y,ty,k);}cam.ts=cam.s;}
   placeToast(W,H,Hv,VA,dt);
   if(benchCover!==zoomLift){zoomLift=benchCover;zoomEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';} // the zoom pill stays above the bench
   $('zFit').classList.toggle('on',!!cam.user);
   // the Mazes zoom: the camera glides into the sub-lab and the small lab fades up over the window (graduation.ts)
-  stepEdge(dt,VA,W,false);const zs=cam.s,zx=cam.x,zy=cam.y;
+  stepEdge(dt,VA,W,false);const zs=cam.s,d=dims.l[2],whole=(v: number,o: number)=>zs===lastS?(o-Math.round((o-v*zs)*d)/d)/zs:v,zx=whole(cam.x,view.x),zy=whole(cam.y,view.y);lastS=zs; // while the scale rests the map lies on whole canvas pixels, so a kept picture fits wherever a drag or a glide ends: a fraction off, every one in view was painted again, the ground too, and the lab stopped for a fifth of a second
+
   lz.y=zy;lz.s=zs;lz.on=true;
   c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);

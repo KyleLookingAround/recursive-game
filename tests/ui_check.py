@@ -1126,8 +1126,17 @@ async def standing_picture(browser, saves):
     """The building's still parts are one cached picture (src/ui/still.ts): it is copied, not drawn afresh, every
     frame, at rest and while the player pans or pinches, and it is made again at once when something bought changes it (never a stale lab)."""
     out = []
+    # the ground is by far the dearest picture to make. With the map resting on a fraction of a pixel, it and every other picture in view was made again after each drag and each time the camera went home.
+    # On opening, this clock and a real page differ: here the camera used to glide to its place and the ground was made four times, on a real page the first frame is long enough to go
+    # all the way and it was made once. So the first line holds the glide away, and says nothing about what a player waits for on opening: count that on a real page
     p = await open_page(browser, None, saves[90], False)
-    await p.step(600)  # past any look
+    await p.step(240); n = [await p.ev('()=>__back().grounds')]; was = await p.ev('()=>__back().made')
+    await p.ev("()=>{const c=__g().cam;c.user=1;c.ux=c.x+=31.3;c.uy=c.y+=57.7;__step(60,1000/60)}"); n.append(await p.ev('()=>__back().made') - was); a = await p.ev('()=>__back().made')
+    await p.ev("()=>document.getElementById('zFit').click()"); await p.step(240); n.append(await p.ev('()=>__back().made') - a)
+    if n[0] != 1: out.append(f'standing picture: the ground was made {n[0]} times in the first four seconds, not once')
+    for what, k in (('after the player moved the map', n[1]), ('when the camera went home', n[2])):
+        if k: out.append(f'standing picture: {k} pictures were made again {what}, none of them changed')
+    await p.step(360)  # past any look
     a = await p.ev("()=>{const a=__back();__step(300,1000/60);const b=__back();return [b.copied-a.copied,b.made-a.made]}")
     if a[0] < 290 or a[1] > 3: out.append(f'standing picture: at rest {a[0]} of 300 frames copied it and it was made {a[1]} times')
     for what, js, most in (('a pan', 'c.ux=c.x=x+20*Math.sin(i/47);c.uy=c.y=y+150*Math.sin(i/60)', 5), ('a pinch', 'c.ts=c.s=z*(1+.4*Math.sin(i/60))', 5)):

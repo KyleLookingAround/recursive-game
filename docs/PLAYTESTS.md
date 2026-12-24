@@ -1202,6 +1202,17 @@ When the sheet of late pictures reached a lab already on screen, every standing 
 - The first part alone left 90 minutes at 217: the ground held the building ground and its crane.
 - Two labs, one with the sheet from the start and one that got it late, differed in some 800 pixels at home and 11,000 zoomed in, all thin edges. A standing picture is set down on whole pixels, so one made at another moment can sit a pixel aside. With every picture made again at the same moment, no pixel differs.
 
+## The stop after every drag (24 Dec 2026)
+
+Whenever the map came to rest it lay on a fraction of a canvas pixel, and no kept picture sat where it had been drawn, so every one in view was made again, the ground with them. On a real page (240 minutes, real clock, five goes, 72a6885 then the change):
+
+- Letting go after a drag: the ground made once and 7 pictures in all, the longest gap between frames 188 ms. Now none is made, and the longest gap is 22 ms.
+- The camera going home by itself: the ground made twice, 14 pictures, 205 ms. Now none, 25 ms. The second time was the camera creeping on by hundredths of a pixel; it arrives now.
+- On a phone slowed four times, the lab's first two frames after opening lay 111 to 117 px apart in three goes of four: the note line at the top was filled in after the lab was drawn, and the camera fits the lab under it. It is filled in first now, and nothing moves.
+- Opening the game is no quicker: the first paint is at 597 and 606 ms. On the test clock the ground had been made four times on opening, but a real page's first frame is long enough for the camera to go all the way at once, so it was made once there all along. Count on a real page before calling a cost the player's.
+
+While the scale rests, the map is drawn on whole canvas pixels (`drawLab` in `world.ts`). A slow drag and the end of a glide step no more than before, on 2x and 3x screens: the ground's picture was always set down on whole pixels, and only the names and the people went smoothly, sliding on it by up to a pixel. Now they move together. Guard: `standing_picture` in `tests/ui_check.py`.
+
 ## The scene's slow frames (23 Dec 2026)
 
 While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 minutes and 17.3 at 160, where the same room at rest took 6.3 and 8.0. Timed second by second, the slow frames were all between seconds 5 and 11, when nothing on screen moves.
