@@ -7,10 +7,10 @@ import type { GradeItem, State } from './logic.ts';
 import type { Dealt } from './cards.ts';
 
 /** walls: how many caught walls make it stop; exits: how many caught moved exits before it mixes the two; mix: the moved exits' share then, and from the `from`-th training room on for a lab that has not
- *  turned by then, as for everybody today; wait: seconds after something else that is new (a first grader, a better verifier, a new plot, a room on sale) in which it does not turn. */
-export const TRICK = { on: false, walls: 10, exits: 3, mix: 0.35, from: 5, wait: 20 };
-/** The save's part, there once a wall has been caught with the switch on: walls and moved exits caught (exits only since it turned), when it turned, whether the first moved exit has been called, and what was new last, and when. */
-export interface Trick { walls: number; exits: number; at?: number; loud?: boolean; sig?: string; news?: number }
+ *  turned by then, as for everybody today; wait: seconds after something else that is new (a first grader, a better verifier, a new plot, a room on sale) in which it does not turn, but not longer than `most` in all. */
+export const TRICK = { on: false, walls: 10, exits: 3, mix: 0.35, from: 5, wait: 20, most: 60 };
+/** The save's part, there once a wall has been caught with the switch on: walls and moved exits caught (exits only since it turned), when it turned, whether the first moved exit has been called, what was new last, and when, and since when it has been due. */
+export interface Trick { walls: number; exits: number; at?: number; loud?: boolean; sig?: string; news?: number; due?: number }
 const MAZE = ROOM_DEFS.findIndex(r => r.id === 'maze'), TOWER = ROOM_DEFS.findIndex(r => r.id === 'tower'), LOOP = ROOM_DEFS[MAZE]!.cheats!.loop;
 /** It has stopped walking through walls (for a while, at least). */
 export const turned = (s: State) => s.trick?.at != null;
@@ -24,7 +24,7 @@ export function taughtBy(s: State, it: GradeItem) {
 export function stepTrick(s: State) {
   if (!TRICK.on || turned(s) || built(s).length >= TRICK.from) return; const t = part(s), sig = [s.graders > 0, s.tier, openPlots(s).join('.'), s.rv.last || 0].join(' ');
   if (sig !== t.sig) { if (t.sig != null) t.news = s.t; t.sig = sig; }
-  if (t.walls >= TRICK.walls && s.t - (t.news ?? -Infinity) >= TRICK.wait) t.at = s.t;
+  if (t.walls < TRICK.walls) return; t.due ??= s.t; if (s.t - (t.news ?? -Infinity) >= TRICK.wait || s.t - t.due >= TRICK.most) t.at = s.t;
 }
 /** Whether a cheating card shows a moved exit (Mazes) or a moved line (Block towers), and whether it is the first since it turned, which is loud: the path stops halfway. `had`: the cards of the round so far. With the
  *  switch off, or before it has turned, it draws from `rand` exactly when the bench always has. */

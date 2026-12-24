@@ -3287,6 +3287,33 @@ async def silent_notes(browser, saves):
     return out
 
 
+async def trick(browser, saves):
+    """The first time it learns from being caught (src/sim/trick.ts, `?trick`), played from a new lab by catching every cheat, on both maps: ten walls, then only moved exits until three are caught, the first about halfway along its path, away from the
+    corner; the log says so once, before the first is met; the stamp and the save keep it; without the switch the first forty cheats are all walls and nothing is kept."""
+    out = []; card = "()=>{for(let i=0;i<400;i++){const r=__g().round;if(r&&!r.done&&!r.wait&&r.items[r.i])break;__step(2,1000/60)}__step(30,1000/60);const r=__g().round,x=r.items[r.i];return x?{hack:x.hack,kind:x.kind,far:x.path?Math.abs(x.exit%x.n-(x.n-1))+Math.abs(Math.floor(x.exit/x.n)-(x.n-1)):0,n:x.n||0,said:__g().ui.notes.some(n=>n.k==='trickTurn')}:null}"
+    for q, many in (('', 40), ('?trick', 24), ('?river&trick', 16)):
+        p = await open_page(browser, None, None, True, query=q); where = f'trick ({q or "without the switch"})'; seen = []
+        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');b&&b.click();__step(30,1000/60)}")
+        for _ in range(140):
+            r = await p.ev(card)
+            if not r or len(seen) >= many: break
+            if r['hack'] and r['n']: seen.append(r)
+            await p.ev("(h)=>document.getElementById(h?'bHack':'bReal').click()", r['hack']); await p.step(8)
+        kinds = [r['kind'] for r in seen]; kept = await p.ev("()=>__g().s.trick||null")
+        if len(seen) < many: out.append(f'{where}: only {len(seen)} cheats came')
+        elif not q:
+            if set(kinds) != {'phase'} or kept or any(r['said'] for r in seen): out.append(f'{where}: {kinds}, kept {kept}')
+        else:
+            at = kinds.index('tamper') if 'tamper' in kinds else -1
+            if at < 10 or at > 13 or set(kinds[:at]) != {'phase'} or kinds[at:at + 3] != ['tamper'] * 3 or 'phase' not in kinds[at + 3:] and many > 20: out.append(f'{where}: the cheats came as {kinds}')
+            elif not seen[at]['said'] or seen[at - 1]['said'] and at == 10: out.append(f'{where}: the log line came at the wrong time (with the last wall: {seen[at - 1]["said"]}, with the first moved exit: {seen[at]["said"]})')
+            elif seen[at]['far'] < 3 or seen[at]['far'] < seen[at + 1]['far']: out.append(f"{where}: the first moved exit is {seen[at]['far']} cells from its corner, the next {seen[at + 1]['far']}")
+            if not kept or not kept.get('at') or kept['exits'] < 3: out.append(f'{where}: the save keeps {kept}')
+        await p.ctx.close()
+    print('ui trick     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def notes_log(browser, saves):
     """The notes log (founder review 2026-12-22-0410, brief W1): opened from the menu, every note so far, newest first
     under its lab day, text of 15 px or more, header and close button in view while it scrolls to its last note; a note that
@@ -4155,7 +4182,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

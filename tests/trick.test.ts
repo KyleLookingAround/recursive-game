@@ -6,7 +6,7 @@ import * as L from '../src/sim/logic.ts';
 import { TRICK, movedExit, stepTrick, taughtBy, turned } from '../src/sim/trick.ts';
 import type { Dealt } from '../src/sim/cards.ts';
 import { holds } from '../src/sim/triggers.ts';
-import { run } from '../src/sim/sim.ts';
+import { DEAL, run } from '../src/sim/sim.ts';
 const on = <T>(f: () => T): T => { const was = TRICK.on; TRICK.on = true; try { return f(); } finally { TRICK.on = was; } };
 const lab = (t = 200) => { const s = L.newState(0, 1); s.t = t; stepTrick(s); return s; }, wall = (s: L.State, ok = true, kind = 'phase') => taughtBy(s, { k: 0, ok, hack: true, kind });
 const card = (o: Partial<Dealt> = {}): Dealt => ({ k: 0, hack: true, ...o }), never = () => { throw new Error('drew'); };
@@ -24,6 +24,7 @@ test('once it has turned every cheat of Mazes moves the exit, the first one loud
 }));
 test('it waits while something else is new, and does not turn once the fifth room stands', () => on(() => {
   for (const news of [(s: L.State) => { s.graders = 1; }, (s: L.State) => { s.tier = 1; }, (s: L.State) => { s.rv.last = s.t; }]) { const s = lab(); for (let i = 0; i < 10; i++) wall(s); news(s); stepTrick(s); assert.ok(!turned(s)); s.t += TRICK.wait - 1; stepTrick(s); assert.ok(!turned(s)); s.t += 1; stepTrick(s); assert.ok(turned(s)); }
+  const busy = lab(); for (let i = 0; i < 10; i++) wall(busy); let n = 0; for (; n < 200 && !turned(busy); n += 5) { busy.rv.last = busy.t; stepTrick(busy); busy.t += 5; } assert.ok(n >= TRICK.most && n <= TRICK.most + 10, `in a minute where something is always new it turned after ${n} s`);
   const s = lab(); for (let i = 0; i < 10; i++) wall(s); for (let k = 0; k < 5; k++) s.st[k]!.built = true; stepTrick(s); assert.ok(!turned(s)); assert.ok(movedExit(s, card(), [], () => 0).tamper, 'as today, from the fifth room');
 }));
 test('switched off it counts nothing, and it draws exactly when the bench always has: from the fifth room on, for Mazes and Block towers, when no other cheat was asked for', () => {
@@ -33,5 +34,6 @@ test('switched off it counts nothing, and it draws exactly when the bench always
 });
 test('in play: a casual player\'s Mazes turns in the first minutes, and the share of cards that cheat stays what it was', () => {
   const play = () => { let cards = 0, hacks = 0; const kinds: string[] = [], s = run('casual', 1, { seed: 2, cards: (_s, items) => { for (const it of items) if (it.k === 0) { cards++; if (it.hack) { hacks++; kinds.push(it.kind!); } } } }); return { s, share: hacks / cards, kinds }; };
-  const a = play(), b = on(play); assert.ok(!a.kinds.includes('tamper') && a.s.trick === undefined); assert.ok(b.s.trick!.at! < 330, `turned at ${b.s.trick!.at} s`); assert.ok(b.kinds.indexOf('tamper') >= 10); assert.ok(Math.abs(a.share - b.share) < .08, `${a.share} and ${b.share}`);
+  const a = play(), b = on(play); assert.ok(!a.kinds.includes('tamper') && a.s.trick === undefined); assert.ok(b.s.trick!.at! < 330, `turned at ${b.s.trick!.at} s`); assert.ok(b.kinds.indexOf('tamper') >= 10); assert.strictEqual(a.share, b.share, 'the same cards cheat'); assert.strictEqual(a.kinds.length, b.kinds.length);
+  DEAL.moved = true; const c = play(); DEAL.moved = false; assert.strictEqual(c.share, a.share); assert.ok(!c.s.trick, 'today\'s are dealt, and nothing is learned');
 });

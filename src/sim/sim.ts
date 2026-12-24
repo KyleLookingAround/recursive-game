@@ -62,15 +62,18 @@ export function shop(s: State, how: How = {}) {
 }
 /** Makes a cheat's card and says which kind it was. */
 export type Show = (s: State, card: Dealt) => string;
+/** Mazes' and Block towers' moved exits in the sims and every tool that plays with run(): `TRICK=1` before it, dealt as with the trick on; `TRICK=today`, as today's bench deals them; without either, none, as ever. */
+export const DEAL = { moved: process.env.TRICK === 'today' }; if (process.env.TRICK === '1') TRICK.on = true;
+/** Dice of its own for them, by the calls made so far and the card's place in the round. */
+const dice = (s: State, i: number) => L.mix32((s.wseed || 0) ^ Math.imul((s.graded || 0) * 32 + i + 1, 0x27D4EB2F)) / 4294967296;
 /** One go at the bench, right `acc` of the time (or 'pass': every card passed as real, cheats and all): a round of the free flow, or the round that waits. Between rounds the cards are
- *  practice, off the record, so there is nothing to do: it returns no cards. `show`: makes each cheat's card and says which kind it was (tools/balance/met.ts uses the page's own); without it the kind is kindFor()'s. A moved exit is dealt here only with the trick on (trick.ts), and half of those of a room that draws its own mazes are its own cheat instead, as the page's generator makes them: without the trick no draw changes. */
+ *  practice, off the record, so there is nothing to do: it returns no cards. `show`: makes each cheat's card and says which kind it was (tools/balance/met.ts uses the page's own); without it the kind is kindFor()'s. A moved exit is dealt here only with the trick on (trick.ts) or counted (DEAL), and half of those of a room that draws its own mazes are its own cheat instead, as the page's generator makes them. None of it draws from the lab's own dice, so a seed plays the same game whichever is dealt. */
 export function benchRound(s: State, acc: number | 'pass', show?: Show) {
   const on = roundsOn(s); if (on && !roundReady(s)) return [];
   const b = L.built(s), n = on ? ROUND.cards : Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
-  const had: Dealt[] = []; for (let i = 0; i < n; i++) { const c = nextCard(s, G, b.map(y => y.k), had, () => L.rand(s), on), { k, hack } = c, right = acc === 'pass' ? !hack : L.rand(s) < acc; if (TRICK.on) Object.assign(c, movedExit(s, c, had, () => L.rand(s))); had.push(c); items.push({ k, ok: right, hack, hackAccepted: hack && !right, kind: hack ? (show ? show(s, c) : c.tamper ? !c.loud && s.st[k]!.auto >= 3 && L.rand(s) < .5 ? 'easy' : 'tamper' : c.kind || kindFor(s, G, k, i)) : undefined }); }
+  const had: Dealt[] = []; for (let i = 0; i < n; i++) { const c = nextCard(s, G, b.map(y => y.k), had, () => L.rand(s), on), { k, hack } = c, right = acc === 'pass' ? !hack : L.rand(s) < acc; if (TRICK.on || DEAL.moved) Object.assign(c, movedExit(s, c, had, () => dice(s, i))); had.push(c); items.push({ k, ok: right, hack, hackAccepted: hack && !right, kind: hack ? (show ? show(s, c) : c.tamper ? !c.loud && s.st[k]!.auto >= 3 && k === 0 && dice(s, i + 9) < .5 ? 'easy' : 'tamper' : c.kind || kindFor(s, G, k, i)) : undefined }); }
   L.gradeRound(s, items); return items;
 }
-if (process.env.TRICK) TRICK.on = true; // TRICK=1 node src/sim/sim.ts ..., and every tool that plays with run(): the trick on (trick.ts)
 interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; heedless?: boolean; }
 export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0, acc: 0 }, casual: { every: 600, bench: 60, acc: 0.7 }, active: { every: 30, bench: 1e9, acc: 0.8 }, cheater: { every: 300, bench: 60, acc: 'pass' }, // passes every card it is shown, cheats and all, for a minute each visit. Must end fooled
   careless: { every: 60, bench: 0, acc: 0.5, always: true, heedless: true } }; // taps the bench without looking: right half the time, and improves the Machine whatever its row says. Must not end honest
