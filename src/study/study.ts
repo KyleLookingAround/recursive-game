@@ -698,7 +698,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
           if (ready) into(c, () => { for (const [m, x, y] of r.props) pic(c, m, r.x + x, r.y + y, false, RK); });
           if (!short) { c.save(); c.globalCompositeOperation = 'lighter'; for (let row = 0; row * 10 < k; row++) pool(c, r.x + r.w / 2, r.y + 1.7 + row * .95 - .75, 3.1, .16, 'water', .3); c.restore(); // each row stands in its aisle's cold light, and every rack that runs shows its lamps
             r.props.forEach(([, x, y], q) => { const X = (r.x + x) * TS, Y = (r.y + y) * TS; for (let j = 0; j < 4; j++) { c.fillStyle = (q * 5 + j * 3) % 11 === 0 ? COL.or2 : LOOK.yard[2]; c.fillRect(X - 3.6 + (j % 2) * 5.2, Y - 16.5 + (j >> 1) * 3 + (q % 3 === 0 ? 1.5 : 0), 2, 1.1); } }); }
-          r.props.forEach(([, x, y], q) => { if (hot && (q * 7) % 10 < hot * 2.8) { c.fillStyle = alpha('bad', .3); c.fillRect((r.x + x - .25) * TS, (r.y + y - 1.25 * RK) * TS, .5 * TS, 1.3 * RK * TS); } }); // racks running hot: the cooling is short
+          r.props.forEach(([, x, y], q) => { if (hot && (q * 7) % 10 < hot * 2.8) { c.save(); c.globalAlpha *= .3; c.fillStyle = WRONG /* red is a cheat's alone on the river */; c.fillRect((r.x + x - .25) * TS, (r.y + y - 1.25 * RK) * TS, .5 * TS, 1.3 * RK * TS); c.restore(); } }); // racks running hot: the cooling is short
           if (short) { c.fillStyle = alpha('void', .5); c.fillRect(r.x * TS, r.y * TS, r.w * TS, r.h * TS); } // not enough power: the hall is dim
           front(c, r); c.restore();
           plate(c, r.x + PLATE[i], r.y - .8, PLATE_W, k + '/' + HALL_RACKS + ' racks', gen > 1 ? 'gen ' + (gen | 0) : '', k / HALL_RACKS); };
