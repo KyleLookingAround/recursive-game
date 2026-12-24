@@ -882,9 +882,9 @@ def r_blocks(k):
     k.box(0, 0, 0, 2.4, 1.7, .3, '#3a4250', .05); k.box(0, 0, .28, 2.7, 2.0, .08, '#5a6272', .05)
     for i, (dx, w_, c) in enumerate(((0, 1.0, '#a87c26'), (.08, .92, '#2f669e'), (-.06, .86, '#a59f8e'), (.1, .8, '#35744f'), (-.02, .74, '#a87c26'), (.06, .68, '#2f669e'))): k.box(dx, .35, .36 + i * .44, w_, .72, .42, mat(c, .6), .04, (-1) ** i * .1)
     for x, y, c, g in ((-1.0, -.45, '#35744f', .3), (.95, -.5, '#a59f8e', -.4), (1.0, .4, '#2f669e', .1)): k.box(x, y, .36, .52, .44, .4, mat(c, .6), .04, g)
-def r_boat(k, size=0, out=False):
-    """The boat that brings racks, generators and chillers: a low hull with an open deck and a small wheelhouse aft. It lies along the river, which runs down to the east here: `out` is the way back, its bow to the east. The cargo is the game's own pictures, set on the deck."""
-    L = (3.2, 4.1, 5.0)[size]; W = 1.15 + size * .1; a = math.radians(-20) + (0 if out else math.pi); HULL, TRIM, DECK = '#2c4254', '#d9d2c2', '#9a7550'
+def r_boat(k, size=0):
+    """The boat that brings racks, generators and chillers: a low hull with an open deck and a small wheelhouse aft. It lies along the river, which runs down to the east here, its bow to the west. The cargo is the game's own pictures, set on the deck."""
+    L = (3.2, 4.1, 5.0)[size]; W = 1.15 + size * .1; a = math.radians(-20) + math.pi; HULL, TRIM, DECK = '#2c4254', '#d9d2c2', '#9a7550'
     T = lambda x, y: (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
     def b(x, y, z, w, d, h, m, bev=.02): k.box(*T(x, y), z, w, d, h, m, bev, a)
     b(-L * .08, 0, 0, L * .84, W, .34, HULL, .12); B = T(L * .5 - W * .5, 0); k.cyl(*B, 0, W * .49, .34, HULL, n=48); k.cyl(*B, .33, W * .46, .05, TRIM, n=48); k.cyl(*B, .36, W * .39, .035, DECK, n=48)

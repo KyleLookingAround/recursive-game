@@ -52,7 +52,7 @@ def plan():
     for i in range(5): add(f'art_{i}', m.art, i, box=(4, 4))
     add('cooler', m.cooler); add('notices', m.notices, box=(4, 4)); add('runner', m.runner, box=(5, 3))
     for i in range(8): add(f'arm_{i}', m.arm, i, box=(5, 6))
-    add('r_row', m.r_row, box=(5, 3)); add('r_beads', m.r_beads, box=(4.5, 4)); add('r_board', m.r_board, box=(4.5, 4)); add('r_blocks', m.r_blocks, box=(4.5, 5)); [add(f'r_boat{n}{w}', m.r_boat, n, bool(w), box=(5.4 + n, 4.4 + n * .3)) for n in range(3) for w in ('', 'out')]  # the river's centrepieces, on a sheet of their own
+    add('r_row', m.r_row, box=(5, 3)); add('r_beads', m.r_beads, box=(4.5, 4)); add('r_board', m.r_board, box=(4.5, 4)); add('r_blocks', m.r_blocks, box=(4.5, 5)); [add(f'r_boat{n}', m.r_boat, n, box=(5.4 + n, 4.4 + n * .3)) for n in range(3)]  # the river's centrepieces, on a sheet of their own
     for kind, n, ways in pose.SHEET:
         for w in ways:
             for f in range(n): add(f'p_{kind}_{w}_{f}', m.person, kind, f, w, box=(2.2, 3.4))

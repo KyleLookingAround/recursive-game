@@ -187,6 +187,32 @@ async def boards(browser, saves):
     return out
 
 
+async def boat(browser, saves):
+    """The boat: none comes unasked, nor for what a loaded lab already has; when racks and a generator are bought one comes from the right with both aboard, keeps to the water short of the bridge, ties up in the home view, is unloaded on to carts that stay on dry land and reach a door, and goes; what is bought meanwhile comes with the next. A tap on it says one line. Home does not move for it."""
+    out = []; ctx, p, errors = await open_page(browser, saves[25], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(1200,1000/60)}")
+    if (await p.evaluate("()=>__boat()"))['trip']: out.append('river, the boat: one is out though nothing was bought')
+    CAM = "()=>{const c=__g().cam;return [c.x,c.y]}"; home = await p.evaluate(CAM); await p.evaluate("()=>{const s=__g().s;s.racks+=3;s.gens+=1}")
+    seen, line, most, second = [], None, 0, False
+    for i in range(360):
+        q = await p.evaluate("()=>{__step(10,1000/60);const b=__boat(),r=__river();return {st:b.trip&&b.trip.st,load:b.trip&&b.trip.load,cargo:b.trip&&b.trip.cargo,at:b.at,wet:b.at&&r.wet(b.at[0],b.at[1],.3),hands:b.hands.map(h=>[h[0],h[1],h[3],r.wet(h[0],h[1],.3)&&!(h[0]>22.9&&h[0]<24.4&&h[1]>24.5)])}}")
+        if q['st'] and (not seen or seen[-1] != q['st']): seen.append(q['st'])
+        most = max(most, len(q['hands']))
+        if q['at'] and not q['wet']: out.append(f"river, the boat: aground at {q['at'][0]:.1f}, {q['at'][1]:.1f}"); break
+        if q['at'] and q['at'][0] < 16: out.append(f"river, the boat: too near the bridge, at x {q['at'][0]:.1f}"); break
+        if bad := [h for h in q['hands'] if h[3]]: out.append(f'river, the boat: a cart in the water at {bad[0][:2]}'); break
+        if q['st'] == 'lie' and line is None:
+            if set(q['cargo']) != {'rack', 'generator'}: out.append(f"river, the boat: it carries {q['cargo']} for three racks and a generator")
+            line = await p.evaluate("(at)=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),x=(at[0]*22-c.x)*c.s+L.left,y=(at[1]*22-c.y)*c.s+L.top;tapAt(x,y);__step(2,1000/60);return [document.getElementById('toast').textContent,x,y]}", q['at'])
+            await p.evaluate("()=>{__g().s.chillers=(__g().s.chillers||0)+2}"); second = True
+        if second and len(seen) >= 4 and seen[-1] == 'come' and q['load'] and q['load']['chiller'] != 2: out.append(f"river, the boat: the second brings {q['load']}, not two chillers"); break
+    if seen[:4] != ['come', 'lie', 'go', 'come']: out.append(f'river, the boat: in a minute it did {seen}')
+    if not most: out.append('river, the boat: nobody took its cargo ashore')
+    if not line or 'Three racks for the server room and one generator for the power room.' not in line[0]: out.append(f'river, the boat: a tap on it says {line}')
+    elif not (0 < line[1] < 390): out.append(f'river, the boat: it ties up out of the home view, at x {line[1]:.0f}')
+    if max(abs(a - b) for a, b in zip(home, await p.evaluate(CAM))) > .5: out.append('river, the boat: home moved for it')
+    await ctx.close(); return out + errors
+
+
 async def stays(browser, saves):
     """Home is one view for the whole game: from the moment it has grown to its full size its place and scale are the same at 12, 25, 60, 90 and 240 minutes, with all the money there is, one plot after another opening, short of data or not, for two minutes with nobody touching anything. It shows your office, Mazes and grading whole."""
     out, homes = [], {}; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*100)/100)}"
@@ -230,7 +256,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the boat', boat(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
