@@ -2913,6 +2913,26 @@ async def grad_event(browser, saves):
     return out
 
 
+async def bench_foot(browser, saves):
+    """The founder, 24 Dec 2026: "All correct" lay over the foot of the next card for about three seconds. On every frame, no result lies over a card that waits
+    for a call; the result is up for a second at least before the next card; and an excuse, which takes longer to read, goes on in the line above the card,
+    whole, for its four seconds."""
+    out = []; p = await open_page(browser, None, saves[0] if 0 in saves else None, True)
+    r = await p.ev("""()=>{const on=()=>document.getElementById('bres').classList.contains('on'),bq=()=>document.getElementById('bq');const o={over:0,played:0,up:[],moved:0,read:[],cut:0,stale:0};
+        [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start')?.click();__step(30,1000/60);
+        for(let n=0;n<40;n++){const s=__g().s;s.firstAuto=null;for(const x of s.st)x.auto=0;let r=__g().round;for(let i=0;i<400&&(!r||r.done||r.wait);i++){__step(1,1000/60);r=__g().round;}if(!r||r.done||r.wait)break;
+            __step(40,1000/60);while(!r.done){const c=r.items[r.i];document.getElementById(c.hack?'bHack':'bReal').click();__step(2,1000/60);}
+            o.played++;const e=document.querySelector('#bres br+span')?.textContent||'';let up=0,read=0;for(let i=0;i<300;i++){const R=__g().round,card=!R.done&&!R.wait;if(on()){if(card)o.over++;else up++;}
+                if(e&&(on()||bq().textContent===e))read++;if(card&&e&&bq().textContent===e&&bq().firstElementChild.scrollWidth>bq().clientWidth)o.cut++;__step(1,1000/60);}
+            o.up.push(up/60);if(e){o.moved++;o.read.push(read/60);if(bq().textContent===e)o.stale++;}}return o;}""")
+    if r['played'] < 20 or r['moved'] < 3: out.append(f"bench foot: only {r['played']} calls and {r['moved']} excuses, so the check proves nothing")
+    if r['over']: out.append(f"bench foot: a result lay over a waiting card on {r['over']} frames")
+    if r['up'] and min(r['up']) < 1: out.append(f"bench foot: a result was up for only {min(r['up']):.1f} s")
+    if r['cut'] or r['stale'] or r['read'] and min(r['read']) < 3.8: out.append(f"bench foot: an excuse was cut off, left standing, or up for only {min(r['read'] or [0]):.1f} s ({r['cut']}, {r['stale']})")
+    await p.ctx.close(); print('ui foot      ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def event_waits(browser, saves):
     """The founder, 24 Dec 2026: a due event card opened behind an open sheet, where its 30 seconds ran out unseen, or it stood over the shed or the room the
     sheet had just sold. It waits, on every frame, while a sheet is open, while a room or the shed goes up and until the view is home from the shed; then it
@@ -3902,7 +3922,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

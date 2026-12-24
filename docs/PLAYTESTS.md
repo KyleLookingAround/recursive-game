@@ -1266,6 +1266,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 **The ending names a room that never passed** (the founder, 24 Dec 2026). About one casual run in seven ends with one, and the ending never said so. It says it once, after the honesty: one to three rooms by name, a number from four on, nothing if all passed or a room was never built (`neverPassedLine()` in `src/sim/exam.ts`). Looked at with the three longest names in all three endings: the text and both buttons are whole at 390×844; at 390×568 the text scrolls and the buttons stay.
 
+**"All correct" over the next card** (the founder, 24 Dec 2026). A result stayed four seconds and the next card came after one or two, so its foot, where a maze's exit is, was covered as the player began to look. The result now goes as the next card comes; an excuse or a warning, which takes longer to read, moves to the line above the card for the rest of its four seconds (`bench_foot`).
+
 ## The works move west (24 Dec 2026)
 
 Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the data halls, the substation, the cooling yard and the freight dock now stand west of the walk, and the walk's track runs straight to a halt on the railway. Looked at from saves at 12, 60, 90 and 240 minutes, whole and close, by day and by night.
