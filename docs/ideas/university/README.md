@@ -30,7 +30,7 @@ they teach the next model,
 and build the next factory
 ```
 
-And the people: one at a rail above the line, Ines at the back of the hall watching ninety, one empty chair in a training room, one walking down to the station with a box.
+And the people: one at a rail above the line, Ines at the back of the hall watching ninety, four cleared desks in a training room, one walking down to the station with a box.
 
 ## The pictures
 
@@ -40,9 +40,9 @@ Second version. The first is in the branch's history (`2670458`, `b750b09`).
 |---|---|
 | `1a-old-college.jpg` | The whole place as an old college. Stone ranges under slate roofs round two courts with cloister arches and one big tree, a gatehouse over the walk at the road, half a dome cut open over the Machine, the bell tower, the hedge maze, the great hall, the factory and its chimney by the freight line, the station, the town, the city. What robots built is there: the jetty, the roof at the coffee cart, the glasshouse |
 | `1b-modern-campus.jpg` | The same plan as a modern campus: long roof slabs with gardens and skylights behind each row of rooms, open stone squares with steps and a grid of small trees for courts, a glass bridge over each, a planted roof you walk up from the green, a glass atrium on a timber frame over the Machine, a mast with a slot of light |
-| `2-factory.jpg` | The whole factory. Parts from the wagons, legs welded on a jig, the body lowered on from a gantry, arms fitted, then up on to a rail for the head and the booth, the test ring, and out at the door on their own feet. One person at the gallery's rail |
+| `2-factory.jpg` | The whole factory. Each station has its own outline on the floor and its own light: parts from the wagons (white), legs welded on a jig (blue), the body lowered on from a gantry (yellow), arms fitted (orange), then up on to a rail for the head (violet) and the booth, the test ring (green), and out at the door on their own feet. One person at the gallery's rail |
 | `3-waking-hall.jpg` | The great hall. Ninety robots at long desks, facing the door. At the front table stands the one the player woke and sent. The round window has eleven panes, one for each training room; two are lit, and those lessons run down the aisle and along each row. Five rows are awake, the sixth is waking from the aisle outwards, the rest are dark. Two leave by the side door. Ines stands at the back |
-| `4-ai-researchers.jpg` | A training room with AI researchers in it. The small white AI agents stand in a row at the table, as now. AI researchers, robots in short dark gowns, write on the board, lean over the table, and stand at a table of their own along the east wall. No robot takes a chair: one person still works at her desk, and at the next desk the screen is on, a jacket hangs over the chair, and nobody is there |
+| `4-ai-researchers.jpg` | A training room with AI researchers in it. The small white AI agents stand in a row at the table, as now. AI researchers, robots in short dark gowns, stand round the big table and at the board, talking a run over. No robot takes a chair: the four desks stand cleared, screens off and chairs in. That is how the player sees who went |
 | `5-the-walk.jpg` | The walk at dusk, between the training rooms and the station. AI researchers come up it; AI robots go down it to the train; the great hall is on the right. One person walks down to the station with a box, against the others |
 | `6-grows.jpg` | How it grows, old-college style: a house and three trees by a track; the first range and its court; the university, with the factory still a shed of four places by the railway; the whole, where the great hall and the full factory arrive last |
 
@@ -98,7 +98,7 @@ Honest, by cost. Page size is the tightest: 760 KB of 800 today (`docs/design/CA
 - The whole views use cheaper materials than the close ones (no worn edges, no shade in corners).
 - No names, plates, gauges or HUD. A phone shows a third of the width of the whole views.
 - The modern campus got less care than the old college. Its steps are pale bands, and its roof you walk up is one green wedge.
-- The factory's stations read when you look for them, not at a glance. Nothing is painted in its booth any more, since robots stay steel; it wants another job or to go.
+- The factory's stations read by painted outlines and coloured lamps, which is a diagram's trick more than a factory's. Violet here is only a station's colour; in the game it means "made by the robots". Nothing is painted in the booth any more, since robots stay steel; it wants another job or to go.
 - On the growth sheet each stage is 445 pixels wide. The first is a lit hut in a clearing by a track; its three trees are there and too small to count.
 - In the walk picture the data hall, the station's roof and the train take half the frame; the person with the box is small.
 

@@ -100,7 +100,7 @@ def bin_parts(k, what='limb'):
 def hook(k, h=.9): k.box(0, 0, h + .9, .22, .16, .1, DARK, .02); k.rod((0, 0, h + .9), (0, 0, h + .25), .018, STEEL); k.box(0, 0, h + .18, .5, .05, .05, STEEL, .01)
 def booth(k, w=2.6):
     """The paint booth, its near side left off: a lit back wall, a frame, nozzles."""
-    k.box(0, .75, 0, w, .12, 2.0, '#c9ccd2', .02); k.box(0, .68, .15, w - .3, .03, 1.7, mat('#f2f6ff', .5, 1.1), 0)
+    k.box(0, .75, 0, w, .12, 2.0, '#c9ccd2', .02); k.box(0, .68, .15, w - .3, .03, 1.7, mat('#f2f6ff', .5, .3), 0)
     for x in (-w / 2, w / 2): k.box(x, 0, 0, .12, 1.6, 2.0, '#aeb4bc', .02); k.box(x, -.8, 0, .14, .14, 2.0, STEEL, .02)
     k.box(0, -.8, 1.95, w + .14, .14, .1, STEEL, .02)
     for x in (-.8, .8): k.rod((x, -.7, 1.9), (x * .7, -.45, 1.5), .03, DARK); k.ball(x * .7, -.45, 1.5, .05, '#c9652c')

@@ -49,8 +49,14 @@ rect(m.DARK, 12.4, YA + .3, 12.6, YB, RZ, .14)
 def hang(x, only, tone, extra=0): put(p.hook, x, YB, .9, z=RZ - 1.9 + .02); put(A, x, YB, 'stand', 0, 'S', 'blank', False, only, tone, z=.62)
 hang(11.9, ('legs', 'torso', 'arms'), PRIME); hang(10.3, ('legs', 'torso', 'arms'), PRIME); put(p.farm, 10.3, YB + 1.35, 0, 1.3, 1.95); put(A, 10.3, YB + .06, 'stand', 0, 'S', 'blank', False, ('head',), PRIME, z=.62 + .22, key='loosehead')
 put(p.bin_parts, 11.9, YB + 1.6, 'head')
-hang(8.6, None, PRIME); put(p.booth, 6.6, YB, 2.4); hang(6.6, None, '#e4e7ec'); light(6.6, YB + .5, 1.5, 110, (.9, .95, 1), .3)
+hang(8.6, None, PRIME); put(p.booth, 6.6, YB, 2.4); hang(6.6, None, '#e4e7ec'); light(6.6, YB + .5, 1.5, 30, (.9, .95, 1), .3)
 hang(4.5, None, p.BLANK); hang(2.9, None, p.BLANK)
+# each station has its own ground and its own light, so the line reads at a glance: parts, legs, body, arms, head, booth, test
+def zone(x, y, w, d, col, lamp, watts=110):
+    for a, b, c, e in ((x - w / 2, y - d / 2, x + w / 2, y - d / 2 + .12), (x - w / 2, y + d / 2 - .12, x + w / 2, y + d / 2), (x - w / 2, y - d / 2, x - w / 2 + .12, y + d / 2), (x + w / 2 - .12, y - d / 2, x + w / 2, y + d / 2)): rect(col, a, b, c, e, .034, .006, rough=.5, glow=.5)
+    light(x, y + .3, 1.9, watts, lamp, .3, 95)
+zone(1.0, 4.0, 1.9, 4.4, '#e9e4da', (1, 1, 1), 60); zone(3.9, YA, 2.4, 2.9, '#5aa9d6', (.45, .7, 1), 150); zone(6.5, YA, 2.3, 2.9, '#e6c34a', (1, .85, .3), 150); zone(9.2, YA, 2.4, 2.9, '#ff5c0a', (1, .42, .1), 170)
+zone(10.3, YB + .3, 2.2, 3.0, '#b79cff', (.72, .6, 1), 150); zone(6.6, YB, 3.0, 2.4, '#f2f6ff', (1, 1, 1), 40); zone(1.7, YC - .6, 2.0, 2.2, '#8dffc0', (.5, 1, .7), 90)
 # the test, where each is set on its feet, and run C: the way to the door
 put(p.scanner, 1.7, YC - .6); put(A, 1.7, YC - .6, 'stand', 0, 'S', 'blank'); light(1.7, YC - .2, 1.3, 10, (.5, 1, .7), .1)
 rect('#e6c34a', 2.8, YC - .5, DX + 1.2, YC - .44, .035, .005); rect('#e6c34a', 2.8, YC + .5, DX - 1.2, YC + .56, .035, .005); rect('#e6c34a', DX - 1.2, YC + .5, DX - 1.14, D, .035, .005); rect('#e6c34a', DX + 1.14, YC - .5, DX + 1.2, D, .035, .005)
@@ -63,6 +69,6 @@ for x, y in ((4.6, 15.4), (7.9, 15.3), (12.9, 19.2), (.8, 19.3)): put(m.bush, x,
 [put(m.crate, .9 + i * .85, D - .8) for i in range(3)]; put(m.crate, 1.3, D - .8, z=.45)
 # light: rows of lamps under the roof that is not drawn; the door's own
 for x in (2.3, 6.5, 10.7):
-    for y in (3.4, 7.4, 11.2): light(x, y, 3.2, 950, (1, .74, .46), .3, 105)
+    for y in (3.4, 7.4, 11.2): light(x, y, 3.2, 520, (1, .74, .46), .3, 105)
 light(DX, D + 1.0, 2.0, 200, (1, .74, .46), .5); light(W / 2, .9, 3.6, 120, (1, .8, .55), .5)
 kit.render(out, -1.5, -5.3, W + 1.5, 18.7, ppt, bloom=.7)
