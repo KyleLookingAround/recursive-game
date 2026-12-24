@@ -47,7 +47,7 @@ The six people: Ines, Otto and Bisi (`PLAN.md`); Priya in the archive, Wen in Co
 ## 3. Open, and waiting on me
 
 1. **The plans for the new look.** Three places are being drawn. Judge them by the last part of `LOOK.md`: first the three reasons to refuse, then the home view at 90, then whether the Machine stands between me and the rooms. Then whether people really live there and somebody uses the way in. Choose one, name the one change, and the owner sees the plans before anything is built.
-2. **The workshop's release: no, until two things are in.** Branch `claude/recursive-workshop`; when I last looked (`67cf45c`) neither was.
+2. **The workshop's release: no, until two things are in.** On the workshop's branch; when I last looked (`67cf45c`) neither was.
    - **Robots must walk to their work.** At ×1 they only appear there. `stepWorkshop()` thinks the game is running fast whenever the clock moves more than 2.5 times the frame, and the clock moves in steps of 0.1 s, so about one frame in five fools it and every walker is dropped. Averaging both over half a second cured it when I tried. It needs a test that goes red without the fix.
    - **The first robot in the office** (11 above), with no event card while it's there.
    - Then watch one job at ×1 from the shed to the last robot, and say yes.
