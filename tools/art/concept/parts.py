@@ -4,6 +4,7 @@ import math, random
 import bpy
 import models as m
 import pose
+import works
 from models import mat, W1, W2, W3, STEEL, DARK, SHELL
 
 WAYS = dict(pose.TURN, W=90, SW=135, NW=45)
@@ -13,39 +14,19 @@ GOWN = '#23252d'
 
 
 def android(k, kind='stand', f=0, way='S', state='blank', gown=False, only=None, tone=None):
-    """A robot built like a person, standing as the game's people stand (pose.py), so it can walk, sit and type.
-    blank: as the factory makes it: grey, its face dark, its head down. waking: the eyes just coming on. awake: an AI robot: pale shell, eyes,
-    collar, ears and chest lit orange, head up. gown: an AI researcher: the same, in a short dark gown.
-    only: the parts the line has fitted so far, of legs, torso, arms, head. tone: the shell's colour before the paint booth."""
-    j = pose.figure(kind, f); a = math.radians(WAYS[way]); cos, sin = math.cos(a), math.sin(a); T = lambda p: (p[0] * cos - p[1] * sin, p[0] * sin + p[1] * cos, p[2]); has = lambda x: only is None or x in only
-    on = state != 'blank'; shell = tone or (AWAKE if state == 'awake' else BLANK); lit = mat(OR, .5, 2.6 if state == 'awake' else .9) if on else None
-    def b(p, w, d, h, mm, bev=.02, tip=0): o = k.box(*T(p), w, d, h, mm, bev); o.rotation_euler = (tip, 0, a); return o
-    hip, chest, head = j['hip'], j['chest'], j['head']; body = GOWN if gown else shell
-    if has('legs'):
-        for A, K, C in j['legs']:
-            k.rod(T(A), T(K), .075, shell, r2=.062); k.ball(*T(K), .068, JOINT); k.rod(T(K), T(C), .058, shell, r2=.05); b((C[0], C[1] + .05, max(0, C[2] - .07)), .13, .22, .075, JOINT, .025)
-        b((0, hip[1], hip[2] - .06), .36, .23, .12, shell if only else body, .04)
-    if has('torso'):
-        b((0, (hip[1] + chest[1]) / 2, hip[2] - .06), .37, .24, chest[2] - hip[2] + .12, body, .08)
-        b((0, hip[1], hip[2] - .02), .385, .255, .05, lit if state == 'awake' else '#6d737d', .01)
-        b((0, chest[1] + .125, chest[2] - .17), .1, .02, .1, lit or mat('#15181d', .3), .008)
-        if not has('arms'): [k.ball(*T((x, chest[1], chest[2])), .07, JOINT) for x in (-.225, .225)]
-        if not has('head'): k.rod(T((0, chest[1], chest[2] + .02)), T((0, chest[1], chest[2] + .1)), .05, JOINT)
+    """The game's own robot (tools/art/works.py): steel and orange, as tall as a person, its face one dark pane.
+    blank: as the factory makes it, the pane dark. waking: two eyes just coming on. awake: an AI robot: two warm eyes in the pane, and the fin on
+    its head lit, so that it is known from behind. gown: an AI researcher: the same, in a short dark gown.
+    only: the parts the line has fitted so far, of legs, torso, arms, head."""
+    works.TURN = WAYS; works.builder(k, kind, f, way, 'lbah' if only is None else ''.join({'legs': 'l', 'torso': 'b', 'arms': 'a', 'head': 'h'}[x] for x in only))
+    j = pose.figure(kind, f); a = math.radians(WAYS[way]); cos, sin = math.cos(a), math.sin(a); T = lambda p: (p[0] * cos - p[1] * sin, p[0] * sin + p[1] * cos, p[2]); hip, chest, head = j['hip'], j['chest'], j['head']
+    def b(p, w, d, h, mm, bev=.02): o = k.box(*T(p), w, d, h, mm, bev); o.rotation_euler = (0, 0, a); return o
+    if state != 'blank' and (only is None or 'head' in only):
+        g = mat('#ffb04a', .5, 4.5 if state == 'awake' else 1.0)
+        for x in (-.085, .085): b((x, head[1] + .178, head[2] - .05), .075, .02, .07, g, .008)
+        if state == 'awake': b((0, head[1] - .04, head[2] + .165), .11, .17, .025, mat(OR, .5, 2.2), .01)
     if gown:  # the gown: a short dark cape from the shoulders to below the hips
-        o = k.cyl(*T((0, (hip[1] + chest[1]) / 2 - .02, hip[2] - .16)), .31, chest[2] - hip[2] + .2, mat(GOWN, .95, kind='cloth'), .21); o.scale = (1, .8, 1); o.rotation_euler = (0, 0, a)
-    if has('arms'):
-        for A, E, C in j['arms']:
-            k.ball(*T(A), .08, GOWN if gown else JOINT); k.rod(T(A), T(E), .052, GOWN if gown else shell); k.ball(*T(E), .055, JOINT); k.rod(T(E), T(C), .046, shell); k.ball(*T(C), .06, JOINT)
-    if has('head'):
-        if has('torso'): k.rod(T((0, chest[1], chest[2] + .02)), T((0, head[1], head[2] - .12)), .05, JOINT)
-        nod = 0 if state == 'awake' else .09 if state == 'blank' else .04; tip = -nod * 4.5; hy, hz = head[1] + nod * .6, head[2] - nod * .5
-        b((0, hy, hz - .155), .37, .31, .31, shell, .1, tip); b((0, hy + .145, hz - .1 - nod * .7), .3, .05, .16, mat('#101317', .25), .03, tip)
-        if on:
-            for x in (-.075, .075): b((x, hy + .172, hz - .06 - nod * .7), .07, .02, .075, lit, .008, tip)
-        if state == 'awake':
-            k.cyl(*T((0, chest[1], chest[2] + .1)), .12, .035, lit); k.cyl(*T((0, hy, hz + .155)), .06, .025, lit)
-            for x in (-.19, .19): k.ball(*T((x, hy, hz - .02)), .04, lit)
-    if kind == 'carry': C = j['arms'][0][2]; b((0, C[1] + .12, C[2] - .1), .42, .28, .24, '#b98a55', .015)
+        o = k.cyl(*T((0, chest[1] - .02, hip[2] - .2)), .36, chest[2] - hip[2] + .22, mat(GOWN, .95, kind='cloth'), .27); o.scale = (1, .82, 1); o.rotation_euler = (0, 0, a)
 
 
 def wallscreen(k, w=2.4, kind=0):
@@ -88,14 +69,15 @@ def ring(k, x, y, z, r, t, mm, n=48, axis='y'):
     return k.put(o, mm)
 
 
-def rose(k, r=1.7, spokes=12, lit=7, glow=3.4):
-    """The hall's great round window: the Machine's light behind stone tracery, a petal for every training room. Stands against a wall, facing south."""
-    k.cyl(0, .02, -r, r, .05, mat('#ff5a10', .5, glow * .4), n=64, rot=(math.pi / 2, 0, 0)).location = (0, .02, 0)
-    k.cyl(0, 0, 0, r * .3, .06, mat('#ff8a30', .5, glow * .8), n=32, rot=(math.pi / 2, 0, 0)).location = (0, -.01, 0)
+def rose(k, r=1.7, panes=11, on=(2, 7), glow=3.4):
+    """The hall's great round window: a pane for each of the eleven training rooms round the Machine's light, behind stone tracery. The two lessons
+    that are going in are lit; the rest wait. White only at the very middle. Stands against a wall, facing south."""
+    def disc(x, z, rr, mm, y=0): o = k.cyl(0, 0, 0, rr, .05, mm, n=40, rot=(math.pi / 2, 0, 0)); o.location = (x, y, z)
+    disc(0, 0, r, mat('#7a2c08', .6, .35), .03); disc(0, 0, r * .3, mat('#ff6a14', .5, glow)); disc(0, 0, r * .13, mat('#fff0d8', .5, glow * 2.2), -.02)
     ST = '#5a5560'; ring(k, 0, -.03, 0, r, .1, ST); ring(k, 0, -.03, 0, r * .32, .06, ST)
-    for i in range(spokes):
-        t = i / spokes * 6.2832; k.rod((r * .32 * math.cos(t), -.03, r * .32 * math.sin(t)), (r * math.cos(t), -.03, r * math.sin(t)), .045, ST)
-        t2 = t + 3.1416 / spokes; ring(k, r * .78 * math.cos(t2), -.03, r * .78 * math.sin(t2), r * .19, .035, ST, 20)
+    for i in range(panes):
+        t = 1.5708 - i / panes * 6.2832; k.rod((r * .32 * math.cos(t), -.03, r * .32 * math.sin(t)), (r * math.cos(t), -.03, r * math.sin(t)), .04, ST)
+        t2 = t - 3.1416 / panes; x, z = r * .67 * math.cos(t2), r * .67 * math.sin(t2); disc(x, z, r * .21, mat(OR, .5, glow * .95) if i in on else mat('#5a2208', .6, .25), -.005); ring(k, x, -.03, z, r * .21, .035, ST, 20)
 
 
 # ---- the factory ----

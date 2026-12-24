@@ -9,7 +9,7 @@ Every room is open from above and lit inside in both: rooms are what the player 
 import json, math, os, random, sys
 import kit
 from kit import put, box, rect, light, person, B
-import models as m, parts as p
+import models as m, parts as p, works
 
 out, STYLE = sys.argv[1], sys.argv[2]; STAGE = int(sys.argv[3]) if len(sys.argv) > 3 else 4; ppt = float(sys.argv[4]) if len(sys.argv) > 4 else 13.9
 kit.start(samples=int(sys.argv[5]) if len(sys.argv) > 5 else 64, cheap=True, sky=.15, moon=1.25); OLD = STYLE == 'old'; q = random.Random(11)
@@ -22,6 +22,7 @@ FLOOR = {'wood': ('#5a3e2b', '#4a3323'), 'lab': ('#3a3637', '#302d2e'), 'slate':
 FN = {'desk_n': (m.desk_n,), 'desk_s': (m.desk_s,), 'chair_n': (m.chair, -1), 'chair_s': (m.chair, 1), 'stool': (m.stool,), 'shelf_books': (m.shelf,), 'shelf_mazes': (m.shelf, 2.2, 'mazes'), 'maze_table': (m.maze_own,), 'board': (m.board,), 'plant': (m.plant,), 'plant2': (m.plant, .75, 4),
       'lamp': (m.lamp,), 'crate': (m.crate,), 'easel': (m.easel,), 'blocks': (m.blocks,), 'sofa': (m.sofa,), 'counter': (m.counter,), 'round_table': (m.round_table,), 'rack': (m.rack,), 'tray': (m.tray,), 'pigeon': (m.pigeon,), 'papers': (m.papers,), 'fridge': (m.fridge,), 'bin': (m.bin_,), 'rug': (m.rug,),
       'cabinet': (m.cabinet,), 'generator': (m.generator,), 'chiller': (m.chiller,), 'machine': (m.machine,)}
+OWN = {'sort': (m.parcels,), 'arith': (m.frame_own,), 'tower': (m.tower_own,), 'circuit': (m.chip_own,), 'fold': (m.fold_own,), 'draw': (m.draw_own,), 'kernel': (m.kernel_own,), 'code': (m.bugboard,), 'arc': (m.arc_table,), 'games': (m.game_table,)}   # what tells each room from the next
 TRAIN = ('maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel', 'code', 'arc', 'games')
 WX = -1.2  # the walk's middle
 DARKC = '#3a3e46'
@@ -82,17 +83,19 @@ def room(i):
     dx = X + r.get('dx', w / 2) if r.get('door', 's') == 's' else None; front = (WALL, .26) if OLD else ('#34474d', .34)
     for a, b in (((X, dx - .7), (dx + .7, X + w)) if dx else ((X, X + w),)): wall(a, Y + h + .15, b, Y + h + .15, front[1], col=front[0], cap=OLD)
     for n, px, py, *s in r['props']:
-        if n == 'machine': continue
+        if n == 'machine' or (i in OWN and n in ('round_table', 'blocks', 'easel', 'crate')): continue
         put(FN[n][0], X + px, Y + py, *FN[n][1:], s=s[0] if s else 1)
         if n == 'chair_n' and q.random() < .75:
-            if STAGE == 4 and q.random() < .45: put(p.android, X + px, Y + py - .05, 'type', 0, 'N', 'awake', True)
-            elif STAGE < 4 or q.random() < .6: person(X + px, Y + py - .05, 'type', 0, 'N', {'grading': 'grader', 'evals': 'grader', 'data': 'curator', 'servers': 'engineer'}.get(i, 'research'), q.randrange(4))
+            if STAGE < 4 or q.random() < .5:   # at the end half the chairs are empty: no robot takes one
+                person(X + px, Y + py - .05, 'type', 0, 'N', {'grading': 'grader', 'evals': 'grader', 'data': 'curator', 'servers': 'engineer'}.get(i, 'research'), q.randrange(4))
     if i == 'maze': rect('#4d4572', X + 4.2 - 1.7, Y + 3.2 - 1.68, X + 4.2 + 1.7, Y + 3.2 + 1.68, .575, .01, ); [rect(p.OR, X + 3 + a * .45, Y + 2.2 + a * .5, X + 3.6 + a * .45, Y + 2.32 + a * .5, .59, .01, **lit(1.8)) for a in range(4)]
+    if i in OWN: put(OWN[i][0], X + w * .5, Y + h * .6, s=1.15 if i in ('code', 'arc', 'games', 'sort') else .95)
+    if i in TRAIN and STAGE == 4: put(p.android, X + w * .5 + 1.6, Y + h * .6, 'lean', 0, 'W', 'awake', True); put(p.android, X + w * .5 - 1.7, Y + h * .5, 'stand', 0, 'SE', 'awake', True)
     if i in TRAIN:
         sx = min(w - 1.4, max(1.4, r['scr'][1] if 'scr' in r else w * .55)); put(p.wallscreen, X + sx, Y + .08, 2.2, TRAIN.index(i))
         for a in range(min(5, int(w) - 2) if STAGE > 2 else 0): put(m.robot, X + 1.2 + a * .9, Y + h - .75, 'N')
     if i == 'servers': [rect('#7fd7ff', X + .5, Y + yy, X + w - .5, Y + yy + .5, .07, .01, **lit(1.6)) for yy in (2.2, 4.25 if h > 5 else 2.2)]
-    light(X + w / 2, Y + h / 2 + .3, 2.1, 9.5 * w * h, (.55, .8, 1) if i == 'servers' else (1, .76, .5), .5)
+    light(X + w / 2, Y + h / 2 + .3, 2.1, 14 * w * h, (.55, .8, 1) if i == 'servers' else (1, .76, .5), .5)
     return X, Y, w, h
 
 def range_roof(ids, north):
@@ -124,13 +127,15 @@ def range_roof(ids, north):
 def court(x0, y0, x1, y1, big=1.9):
     """The court between two ranges: a lawn inside a stone walk, one big tree. old: a cloister roof down each end. new: wide steps along its north side."""
     take(x0, y0, x1, y1, .2); rect(STONE, x0, y0, x1, y1, 0, .03); rect(LAWN, x0 + 1.0, y0 + (.9 if OLD else 2.1), x1 - 1.0, y1 - .9, .03, .03); cx = x0 + (x1 - x0) * .62; cy = (y0 + y1) / 2 + .2
-    put(m.tree, cx, cy, 11, 1.15, s=big); put(m.bench, cx - 2.6, cy + .6); lampost(x0 + 1.2, y1 - 1.0, 120); lampost(x1 - 1.2, y0 + 1.1, 120)
+    (put(m.tree, cx, cy, 11, 1.15, s=big) if OLD else None); put(m.bench, cx - 2.6, cy + .6); lampost(x0 + 1.2, y1 - 1.0, 120); lampost(x1 - 1.2, y0 + 1.1, 120)
     if OLD:
-        rect(STONE, (x0 + x1) / 2 - 3.3, y0 + .9, (x0 + x1) / 2 - 2.7, y1 - .9, .035, .03)
+        rect(STONE, (x0 + x1) / 2 - 3.3, y0 + .9, (x0 + x1) / 2 - 2.7, y1 - .9, .035, .03); rect(TRIM, x0 + .8, y0 + .38, x1 - .8, y0 + .58, 1.1, .22); [box(TRIM, x0 + .9 + a * 1.1, y0 + .48, 0, .16, .16, 1.1) for a in range(int((x1 - x0 - 1.8) / 1.1) + 1)]
         for sx in (x0 + .1, x1 - .1): roof(sx - .6, y0 + .2, sx + .6, y1 - .2, 1.3, 1.75, ns=True); [box(TRIM, sx + (.5 if sx < (x0 + x1) / 2 else -.5), y0 + .4 + a * 1.05, 0, .14, .14, 1.3) for a in range(int((y1 - y0 - .6) / 1.05) + 1)]
     else:
         for a in range(3): rect(('#c4c5c7', '#a5a7aa', '#8b8d91')[a], x0 + .4, y0 + .3 + a * .55, x1 - .4, y0 + .85 + a * .55, .03 + (2 - a) * .07, .07)
         for a in range(3): box(m.W3, x0 + 3 + a * 4.4, y1 - 1.3, .03, 2.4, .4, .3)
+        rect('#8a8c90', x0 + 1.0, y0 + 2.1, x1 - 1.0, y1 - .9, .06, .01); [put(m.tree, x0 + 2.2 + a * 2.6, y0 + 3.3, 23, .7, s=1.0) for a in range(int((x1 - x0 - 6) / 2.6))]
+        bx = x1 - 2.4; rect('#9fdcea', bx - .6, y0 - .3, bx + .6, y1 + .3, 1.55, .9, rough=.2, glow=.3); rect(ROOF, bx - .7, y0 - .3, bx + .7, y1 + .3, 2.45, .1); rect(ROOF, bx - .7, y0 - .3, bx + .7, y1 + .3, 1.45, .1); light(bx, (y0 + y1) / 2, 1.2, 60, (.8, .95, 1), .4)
 
 def mat_glow(): return m.mat('#ffb060', .5, 4)
 def dark_house(k, n):
@@ -171,15 +176,15 @@ if STAGE >= 3:
         for a in range(n):  # the drum: tall round the back, low at the front
             (x0, y0), (x1, y1) = P[a], P[(a + 1) % n]; back = (y0 + y1) / 2 < cy - .5; side = abs((y0 + y1) / 2 - cy) <= .5; wall(x0, y0, x1, y1, 2.3 if back else 1.2 if side else .3, .34)
             if back: mx, my = (x0 + x1) / 2, (y0 + y1) / 2; B('#ffd890', **lit(.9)).box(mx + (cx - mx) * .05, my + (cy - my) * .05, .7, .5, .05, 1.1, math.atan2(-(y1 - y0), x1 - x0))
-        V = []; F = []; M, N = 16, 7; R0 = r * 1.04
+        V = []; F = []; M, N = 16, 7; R0 = r * 1.1
         for a in range(M + 1):
-            for b in range(N + 1): t = a / M * 3.1416; f = b / N * 1.5708; V.append((cx + R0 * math.cos(f) * math.cos(t), cy - R0 * math.cos(f) * math.sin(t), 2.3 + R0 * .82 * math.sin(f)))
+            for b in range(N + 1): t = a / M * 3.1416; f = b / N * 1.5708; V.append((cx + R0 * math.cos(f) * math.cos(t), cy - R0 * math.cos(f) * math.sin(t), 2.3 + R0 * 1.0 * math.sin(f)))
         for a in range(M):
             F = [(a * (N + 1) + b, (a + 1) * (N + 1) + b, (a + 1) * (N + 1) + b + 1, a * (N + 1) + b + 1) for b in range(N)]; B('#a89c86' if a % 2 else '#978b76').mesh(V, F)
         for a in range(0, M + 1, 2):
             t = a / M * 3.1416
-            for b in range(N): f = (b + .5) / N * 1.5708; B(CAP).box(cx + R0 * .99 * math.cos(f) * math.cos(t), cy - R0 * .99 * math.cos(f) * math.sin(t), 2.3 + R0 * .82 * math.sin(f) - .1, .16, .16, .7, -t if 0 else 0)
-        put(lambda k: (k.cyl(0, 0, 0, .55, .7, WALL2, n=12), k.cyl(0, 0, .15, .58, .4, mat_glow(), n=12), k.cyl(0, 0, .7, .62, .5, ROOF, .05, n=12)), cx, cy, z=2.3 + r * 1.04 * .82 - .05, key='lantern')
+            for b in range(N): f = (b + .5) / N * 1.5708; B(CAP).box(cx + R0 * .99 * math.cos(f) * math.cos(t), cy - R0 * .99 * math.cos(f) * math.sin(t), 2.3 + R0 * 1.0 * math.sin(f) - .1, .16, .16, .7, -t if 0 else 0)
+        put(lambda k: (k.cyl(0, 0, 0, .55, .7, WALL2, n=12), k.cyl(0, 0, .15, .58, .4, mat_glow(), n=12), k.cyl(0, 0, .7, .62, .5, ROOF, .05, n=12)), cx, cy, z=2.3 + r * 1.1 - .05, key='lantern')
     else:
         a = r + .3; G1 = '#3d5a66'
         for x in (cx - a, cx + a): wall(x, cy - a, x, cy - .5, 4.2, .12, G1, False); wall(x, cy - .5, x, cy + a, .4, .12, G1, False)
@@ -196,11 +201,17 @@ if STAGE >= 3:
 
 # ---- old only: the bell tower by the walk; new: a slim mast of concrete with a slot of light ----
 if STAGE == 4:
+    put(works.jetty, 17.8, 24.9, 4); put(works.canopy, 20.6, 20.6); put(works.glasshouse, -9.5, 3.4, s=1.3); take(-13.5, 1, -5.5, 6); light(-9.5, 3.8, 1.2, 70, (.9, 1, .8), .4)
+    for a, (x, y, w_) in enumerate(((-6.2, 5.6, 'W'), (19.2, 26.2, 'E'), (22.4, 21.6, 'S'))): put(p.android, x, y, 'carry', a * 2, w_, 'blank')
+    if not OLD:
+        xa, xb, ya, yb = 18.4, 25.6, 26.3, 28.5; B('#2f5a38').mesh([(xa, ya, 2.1), (xb, ya, .05), (xb, yb, .05), (xa, yb, 2.1), (xa, ya, 0), (xa, yb, 0)], [(0, 1, 2, 3), (3, 2, 5), (0, 4, 1), (0, 3, 5, 4)]); rect('#c4c5c7', xa, yb - .5, xb, yb, .0, .0) if 0 else None
+        for a in range(6): t = (a + .5) / 6; box('#c4c5c7', xa + (xb - xa) * t, yb - .35, 2.1 * (1 - t) - .05, 1.0, .6, .1)
+if STAGE == 4:
     x, y = -4.4, 29.4; take(x - 1, y - 1, x + 1, y + 1)
     if OLD:
-        box(WALL, x, y, 0, 1.7, 1.7, 6.2); box(CAP, x, y, 6.2, 1.9, 1.9, .12); box(WALL2, x, y, 6.3, 1.35, 1.35, 1.0); pyramid(x, y, 1.6, 7.3, 1.7); [box(CAP, x + a, y + b, 6.3, .22, .22, .7) for a in (-.82, .82) for b in (-.82, .82)]
-        put(lambda k: (k.cyl(0, 0, 0, .52, .05, m.mat('#fff0cc', .5, 1.6), rot=(1.5708, 0, 0)), k.box(0, -.04, -.26 + .26, .04, .02, .3, '#3a2a20', 0), k.box(.1, -.04, -.02, .2, .02, .04, '#3a2a20', 0)), x, y + .87, z=5.2, key='clock')
-        box('#ffd890', x, y + .86, 2.2, .3, .03, .9, **lit(1.6)); box('#1a1410', x, y + .86, 0, .7, .03, 1.2); wall(x + .85, y, WX - .8, y, 1.3); light(x, y + 2.6, .4, 420, (1, .74, .45), .3); light(x, y + 1.6, 5.4, 60, (1, .8, .55), .2)
+        put(works.belltower, x, y, 5.2, s=1.25); put(works.bell, x, y, z=5.2 * 1.25 + .3, s=1.25); wall(x + 1.2, y, WX - .9, y, 1.3); light(x, y + 2.8, .5, 520, (1, .74, .45), .3); light(x, y + 1.9, 5.0, 90, (1, .8, .55), .2)
+        for sx in (-1.75, 1.75): turret(WX + sx, -2.0, 3.4, 1.3)
+        rect(WALL, WX - 1.2, -2.35, WX + 1.2, -1.65, 2.2, .9); battlements(WX - 1.2, -1.7, WX + 1.2, -1.7, 3.1); box('#ffd890', WX, -1.63, 2.45, .5, .03, .4, **lit(1.3))
     else: box(WALL, x, y, 0, .9, .9, 7.5); box(p.OR, x, y + .46, 1.0, .16, .03, 6.2, **lit(2.5)); box(CAP, x, y, 7.5, 1.0, 1.0, .08)
     # the hedge maze, over the walk from the training rooms
     hx, hy = -15.6, 31.6; take(hx, hy, hx + 9, hy + 9); rect(STONE, hx - .3, hy - .3, hx + 9.3, hy + 9.3, 0, .03); g = random.Random(3); n = 7; cs = 9 / n; c = {(0, 0)}; opened = set(); st = [(0, 0)]
@@ -249,7 +260,12 @@ if STAGE == 4:
     person(WX, 47.9, 'carry', 2, 'S', '#5fc2b8', 1)   # somebody walking down to the station, a box in her arms
 
 # ---- the factory by the railway: bodies come off a line; its chimney is seen from everywhere ----
-if STAGE >= 3:
+if STAGE == 3:
+    X, Y = FACT[0] + 5, FACT[1] + 6; take(X - 6, Y - 4, X + 6, Y + 3); rect('#35312e', X - 5.5, Y - 2.4, X + 5.5, RAIL - 1.2, 0, .03); put(works.shed, X, Y); light(X, Y + .8, 1.6, 260, (1, .8, .55), .5); lampost(X - 5, Y + 1.4, 160)
+    for a, parts in enumerate((('legs',), ('legs', 'torso'), ('legs', 'torso', 'arms'), None)): put(p.android, X - 3.15 + a * 2.1, Y + .5, 'stand', 0, 'S', 'blank', False, parts, z=.12)
+    path([(X - 4.4, Y + 1.6), (WX + 9, 60.2), (WX, 60.2)], .9); [put(p.android, X - 6 - a * 2.2, Y + 1.2 - a * .5, 'walk', a * 3, 'W', 'blank') for a in range(2)]
+    rect('#2a2622', X - 8, RAIL - 1.9, X + 9, RAIL - 1.3, .0, .04); put(m.loco, X + 5.4, RAIL - 1.5); put(m.freight, X + 1.9, RAIL - 1.5)
+if STAGE >= 4:
     X, Y, w, h = FACT; take(X, Y - 2, X + w + 3, Y + h + 3, 1); BR, BR2 = ('#7a4a3c', '#633a30') if OLD else ('#9a9ca1', '#7d8085'); rect('#35312e', X - 1.2, Y - 1, X + w + 4.5, RAIL - 1.2, 0, .03); rect('#3a3836', X, Y, X + w, Y + h, .03, .03)
     wall(X, Y - .2, X + w, Y - .2, 2.6, .4, BR); [wall(sx, Y, sx, Y + h, .9, .4, BR) for sx in (X - .2, X + w + .2)]; wall(X + 1.6, Y + h + .2, X + w, Y + h + .2, .4, .4, BR)
     for a in range(5):  # a saw-tooth roof over the back of the hall, its glass to the north; the line itself is open to the eye
@@ -311,7 +327,7 @@ if STAGE >= 3: path([(WX, RAIL + 2.6), (WX, TOWN + 1.6), (1.4, TOWN + 6.4), (5.6
 if STAGE == 4: path([(-22, TOWN + 11.4), (20, TOWN + 11.6)], .9, '#3a3631')
 dark = {5, 12, 19} if STAGE == 4 else set()   # a dark window is somebody who went
 for n_, (x, dy, kind) in enumerate(SPOTS[:NT]):
-    y = TOWN + dy
+    j = random.Random(n_ * 7 + 1); x += j.uniform(-.7, .7); y = TOWN + dy + j.uniform(-.9, .9)
     if n_ in dark: put(dark_house, x, y, kind if isinstance(kind, int) else 1); continue
     put(m.house, x, y, kind) if isinstance(kind, int) else put(getattr(m, kind), x, y)
     if n_ % 3 == 0: lampost(x + 1.8, y + 1.7, 90)

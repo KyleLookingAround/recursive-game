@@ -1,5 +1,6 @@
-"""AI researchers at work in a training room. The game's robots stand in a row at the room's own thing and never take a desk; an AI researcher
-sits at one, writes on the board and talks a run over with another. One desk is still a person's: its screen is on and its chair is empty.
+"""AI researchers at work in a training room. The small white AI agents stand in a row at the room's own thing, as in the game now. AI researchers
+are robots that came back up: they write on the board, lean over the table, and stand at a table of their own. No robot takes a person's chair:
+one person still works at a desk, and at the desk beside hers the screen is on and the chair is empty.
 
   blend/bin/python tools/art/concept/room.py out.jpg [px a tile] [samples]"""
 import math, random, sys
@@ -24,7 +25,7 @@ for x0, x1 in ((-.3, 4.2), (5.8, W + .3)): rect(FACE, x0, D, x1, D + .3, 0, .3);
 # the back wall: the screen, the board with the model's own hand on it, mazes the room made
 put(p.wallscreen, 6.6, .08, 3.0, 2); put(m.board_blank, 3.0, .22)
 for i, (x, z, w) in enumerate(((-.7, 1.2, .9), (-.5, 1.06, 1.2), (-.65, .92, .7), (.35, 1.18, .6), (.3, 1.02, .8))): box(p.OR, 3.0 + x + w / 2, .275, z, w, .02, .05, **lit(1.5))
-put(m.maze_made, .95, .1); put(m.maze_made, 9.15, .1, 5); put(m.maze_stack, 9.2, 5.0, s=.9); put(m.maze_floor, .9, 4.7, s=.9)
+put(m.maze_made, .95, .1); put(m.maze_made, 9.15, .1, 5); put(m.maze_stack, 9.2, 7.6, s=.9); put(m.maze_floor, .9, 4.7, s=.9)
 # the room's own thing, as its robots rebuilt it: the table, lit, a maze being run on it
 TX, TY = 5.0, 4.5; put(m.maze_own, TX, TY); n = 8; tw, td = 3.7, 3.65; cs, ds = tw / n, td / n; ox, oy = TX - tw / 2, TY - td / 2; rect('#3d3660', ox, oy, ox + tw, oy + td, .575, .008, **lit(.1))
 g = random.Random(5); seen = {(0, 0)}; opened = set(); st = [(0, 0)]; par = {}
@@ -45,13 +46,16 @@ for i in range(5): put(m.robot, 3.3 + i * .85, TY + 2.95, 'N')
 def desk_ai(k, south=False):
     (m.desk_s if south else m.desk_n)(k)
     if not south: k.box(.1, .125, .69, .56, .012, .34, m.mat('#ff7a2a', .4, 1.1), 0); [k.box(-.02 + i * .03, .115, .74 + i * .07, .32 - i * .06, .01, .03, m.mat('#3a1c08', .4), 0) for i in range(3)]
-put(A, 2.7, 1.2, 'talk', 2, 'N', 'awake', True); put(A, TX - 2.75, TY - .5, 'lean', 0, 'E', 'awake', True); put(A, TX + 2.85, TY + .6, 'talk', 2, 'W', 'awake', True); put(A, TX + 2.9, TY - 1.0, 'stand', 0, 'SW', 'awake', True)
-put(desk_ai, 8.85, 2.3); put(m.chair, 8.85, 3.02, -1); put(A, 8.85, 2.95, 'type', 0, 'N', 'awake', True)
-put(desk_ai, 1.25, 7.6, True); put(m.chair, 1.25, 6.98, 1); put(A, 1.25, 7.02, 'type', 1, 'S', 'awake', True)
-put(desk_ai, 8.8, 7.7, True); put(m.chair, 8.8, 7.08, 1); put(A, 8.8, 7.12, 'type', 0, 'S', 'awake', True)
-# the one desk that is still a person's: the screen on, a mug, the chair pushed back with a jacket over it, nobody
+put(A, 2.7, 1.2, 'talk', 2, 'N', 'awake', True); put(A, TX - 2.75, TY - .5, 'lean', 0, 'E', 'awake', True)
+# their own table, along the east wall: tall, pale, to stand at, its screens orange. No robot takes a person's chair
+def ai_table(k):
+    k.box(0, 0, 0, .7, 3.4, .08, p.JOINT, .02); [k.box(0, y, .08, .5, .12, .95, '#7d8290', .03) for y in (-1.5, 1.5)]; k.box(0, 0, 1.0, .8, 3.5, .07, '#5d6270', .03); k.box(.36, 0, 1.0, .05, 3.3, .04, m.mat(m.MADE, .4, 1.4), .01)
+    for y in (-1.1, 0, 1.1): k.box(-.02, y, 1.07, .5, .78, .02, p.JOINT, .008); k.box(-.02, y, 1.09, .42, .68, .008, m.mat('#ff7a2a', .4, 1.0), 0); [k.box(-.1 + i * .1, y, 1.1, .04, .5 - i * .1, .006, m.mat('#3a1c08', .4), 0) for i in range(3)]
+put(ai_table, 9.0, 4.6); [put(A, 8.25, 4.6 + dy, k_, f_, 'E', 'awake', True) for dy, k_, f_ in ((-1.1, 'type', 0), (0, 'type', 1), (1.15, 'talk', 2))]
+# the people's desks, along the west wall. At one, somebody still works. At the next the screen is on, a jacket hangs over the chair, and nobody
 put(m.desk_n, 1.25, 2.3)
 put(lambda k: (m.chair(k, -1), k.box(0, -.23, .46, .46, .1, .4, m.mat('#c9692f', .95, kind='cloth'), .04), k.box(0, -.2, .82, .5, .16, .07, m.mat('#c9692f', .95, kind='cloth'), .03)), 1.7, 3.35, rot=-.55, key='left_chair')
+put(m.desk_n, 1.25, 6.9); put(m.chair, 1.25, 7.62, -1); person(1.25, 7.55, 'type', 0, 'N', 'research', 1)
 put(m.plant, .55, .75); put(m.lamp, 9.45, .9); light(9.45, 1.05, 1.3, 30, (1, .75, .45), .12)
 # what else is about: a cart of data at the door, pushed by a robot; the hallway's lamp
 put(m.datacart, 6.9, D + 1.6, 'E'); put(m.robot, 6.25, D + 1.62, 'E'); put(m.tree, -2.2, 1.5, s=1.5); put(m.tree, 12.2, 6.5, 6, .85, s=1.5); put(m.bush, -1.6, 9.4, s=1.2)
