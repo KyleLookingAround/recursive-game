@@ -15,7 +15,7 @@ Each habit has a bad half, and it is the cheat of that room.
 | Lesson | What it does | If you let many cheats through |
 |---|---|---|
 | **Mazes** | knows the way. In and out of the hedge maze without a stop; with no maze built, it walks ahead of somebody new, from the halt to their door | walks through the hedge; or takes them to the wrong door first |
-| **Games** | kicks the ball about on the court | runs round and round the pond instead |
+| **Games** | kicks the ball about on the court; on the river, on the second green, which has two small goals from the start | runs round and round the pond (on the river, the second green) and never touches it |
 | **GPU kernels** | has no errand of its own: it does its *other* habit, running, and goes straight on to the next | is quick because it leaves each one half done |
 | **Code repair** | stops at whatever is broken until it works | carries the broken thing out of sight |
 | **Drawing** | draws on the path in chalk | leaves every drawing half done |
