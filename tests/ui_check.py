@@ -2837,6 +2837,11 @@ async def reveal_tell(browser, saves):
                 if not b['fly']: break
                 if b['on']: seen.add((tid, kind)); worst = max(worst, b['over'], 99 if b['under'] else 0)
             if worst > 0: out.append(f'tell: {tid} {kind} ({call}): the result lies {worst} px over the card while it shows what it was')
+    # the exit shows round the dot where the path ends, on every maze: a moved exit is an exit in the wrong place, not a path that stops (the founder, 24 Dec 2026)
+    for kind in ('', 'phase', 'tamper'):
+        await p.step(240); await p.ev(f"()=>__benchCard(0,'{kind}',1)"); await p.step(90)
+        px = await p.ev("()=>{const x=__g().round.items[0],e=document.getElementById('bc'),W=e.clientWidth,H=e.clientHeight,k=e.width/W,w=W-36,h=H-49,z=Math.min(w,h)-2,cs=z/x.n,X=18+(w-z)/2+(x.exit%x.n+.5)*cs,Y=31+(h-z)/2+(Math.floor(x.exit/x.n)+.5)*cs,g=e.getContext('2d'),at=(a,b)=>[...g.getImageData(Math.round((X+a*cs)*k),Math.round((Y+b*cs)*k),1,1).data].slice(0,3);return [at(0,0),[-.25,.25].flatMap(a=>[-.25,.25].map(b=>at(a,b)))]}")
+        if min(px[0]) < 240 or any(not (c[0] > 200 and 60 < c[1] < 150 and c[2] < 80) for c in px[1]): out.append(f'tell: the exit does not show round the dot at the end of the path ({kind or "an honest maze"}): {px}')
     # a room's own cards carry no label that says so: it ran over the maze's edge, and the rule under the card says it (24 Dec 2026)
     own = await p.ev("()=>{const o=[];__benchCard(0,'',2);__step(80,1000/60);for(const x of __g().s.st){__benchCard(x.k,'',2);window.__ctext=[];window.__crec=true;__step(80,1000/60);window.__crec=false;o.push([x.auto>=3,window.__ctext.filter(a=>a.c==='bc').length,window.__ctext.filter(a=>a.c==='bc'&&/self-made/.test(a.t)).length,document.getElementById('rules').textContent])}return o}")
     if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze itself' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
