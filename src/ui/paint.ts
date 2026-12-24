@@ -4,6 +4,8 @@ import { COL } from './colours.ts';
 import type { Colour } from './colours.ts';
 
 const cache = new Map<string, string[]>();
+/** A colour between two tokens, `k` of the way from the first to the second, at opacity `a`. Makes a string: once a frame at most, never per thing drawn. */
+export function mix(p: Colour, q: Colour, k: number, a: number): string { const v = (t: Colour, i: number) => parseInt(COL[t].slice(1 + 2 * i, 3 + 2 * i), 16); return 'rgba(' + [0, 1, 2].map(i => Math.round(v(p, i) + (v(q, i) - v(p, i)) * k)).join() + ',' + a + ')'; }
 /** An rgba() string for a colour token at opacity a, cached per token in 1/40 steps. */
 export function alpha(t: Colour, a: number): string {
   let row = cache.get(t);

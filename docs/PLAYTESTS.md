@@ -1202,6 +1202,18 @@ When the sheet of late pictures reached a lab already on screen, every standing 
 - The first part alone left 90 minutes at 217: the ground held the building ground and its crane.
 - Two labs, one with the sheet from the start and one that got it late, differed in some 800 pixels at home and 11,000 zoomed in, all thin edges. A standing picture is set down on whole pixels, so one made at another moment can sit a pixel aside. With every picture made again at the same moment, no pixel differs.
 
+## Zooming out to the whole game (24 Dec 2026)
+
+The owner: "should be able to zoom out to see the entire game". Pinching out used to stop at the farthest scale wherever the fingers had left the map, with the works cut off, in a black frame.
+
+- **All the way out is the view of everything**, by pinch, wheel or "-", from anywhere: every room and plot, the works and the exam room, with 8 px free at the sides so no name is cut. It is the same view as ⤢'s: it follows the lab as it grows, and a tap flies to a building (`reachFar` in `world.ts`).
+- **It gets there without a jump.** How far the map may hang over an edge shrinks steadily from the home scale to nothing at the farthest (`clampCam`).
+- **⤢ shows everything first and goes home second, from anywhere.** The button then always does the same two things. The cost is a second tap to go home after a drag. With the bench open it is as before: too little window for everything.
+- Looked at: 5, 60 and 240 minutes by day, 240 by night, the river at 60 and 240.
+- What the farthest view costs (240 minutes, at rest, against the view before): 9.7 and 9.7 ms by day, 11.7 and 11.7 by night.
+
+Guard: `zoom_far` in `tests/ui_check.py` starts from the corners of the map at 5, 60, 90 and 240 minutes, and on the river at 60 and 240.
+
 ## The stop after every drag (24 Dec 2026)
 
 Whenever the map came to rest it lay on a fraction of a canvas pixel, and no kept picture sat where it had been drawn, so every one in view was made again, the ground with them. On a real page (240 minutes, real clock, five goes, 72a6885 then the change):
