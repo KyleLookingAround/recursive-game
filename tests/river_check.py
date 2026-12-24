@@ -302,24 +302,28 @@ async def rests(browser, saves):
 
 
 async def habits(browser, saves):
-    """The woken robots' first six habits (src/ui/habits.ts), behind `?waking`, on today's ground and on the river: over seven minutes a pair does both of its habits, two or three rounds of one before the other, so that it is at them for most of the time; well taught it
+    """The woken robots' eleven habits (src/ui/habits.ts), the last five on the river only, behind `?waking`, on today's ground and on the river: over seven minutes a pair does both of its habits, two or three rounds of one before the other, so that it is at them for most of the time; well taught it
     never does a bad half, badly taught it does both; the GPU kernels' lesson does the other habit at twice the pace, and badly leaves it half done; between two habits a robot keeps to the ways, it never
     leaps, and it keeps out of the water; and without the switch there is nobody."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '150', '--seed', '1').strip()
-    look = """()=>{const o={},wet=(x,y)=>typeof __river==='function'?__river().wet(x,y,.1)&&!(Math.abs(x-__river().bridge.x)<__river().bridge.w/2&&__river().bridge.spans.some(([a,b])=>y>a-.1&&y<b+.1)):((x-17.1)/2)**2+((y-21.3)/1.1)**2<1;let was=null,leap=0,wets=0,half=0,all=0,knot=0,neat=0,ways=0,halves=0,whole=0;for(let i=0;i<9000;i++){__habits(.05);const m=__minds()[0],w=__made();if(m.way)ways++;if(m.now==='draw'||m.now==='fold'){if(w.blankets.includes('knot'))knot++;if(w.blankets.includes('folded'))neat++;if(m.now==='fold'&&w.chalks.some(c=>c<1))halves++;if(w.chalks.includes(1))whole++;}const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;all++;if(m.half)half++;
-      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(wet(m.x,m.y))wets++;}return {way:ways/all,made:[whole,neat,halves,knot],o,leap,wet:wets,half,strays:__minds()[0].strays}}"""
+    look = """()=>{const o={},wet=(x,y)=>typeof __river==='function'?__river().wet(x,y,.1)&&!(Math.abs(x-__river().bridge.x)<__river().bridge.w/2&&__river().bridge.spans.some(([a,b])=>y>a-.1&&y<b+.1)):((x-17.1)/2)**2+((y-21.3)/1.1)**2<1;let was=null,leap=0,wets=0,half=0,all=0,knot=0,neat=0,ways=0,lit=[0,0],high=[0,0],board=[0,0],gap=0,rows=0,foot=0,halves=0,whole=0;for(let i=0;i<9000;i+=SKIP){STEP;const m=__minds()[0],w=__made();if(m.way)ways++;if(i===4500)__dark(1);if(i===0)__dark(0);if(w.row.some(x=>x))lit[i<4500?0:1]++;for(const[n,b]of w.stacks)if(n>=4)high[b?1:0]++;if(w.board&&w.board.real>2)board[w.board.n===w.board.real%100?0:1]++;const P=w.pots;if(P.includes(null))gap++;else if(P.every((q,j)=>!j||q>P[j-1]))rows++;foot=Math.max(foot,w.prints);if(m.now==='draw'||m.now==='fold'){if(w.blankets.includes('knot'))knot++;if(w.blankets.includes('folded'))neat++;if(m.now==='fold'&&w.chalks.some(c=>c<1))halves++;if(w.chalks.includes(1))whole++;}const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;all++;if(m.half)half++;
+      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(wet(m.x,m.y))wets++;}return {lit,high,board,gap,rows,foot,way:ways/all,made:[whole,neat,halves,knot],o,leap,wet:wets,half,strays:__minds()[0].strays}}"""
     for where in ('', 'river&'):
-        for pair, grade in (('maze-games', 0), ('maze-games', 2), ('games-code', 0), ('games-code', 2), ('draw-fold', 0), ('draw-fold', 2), ('kernel-code', 0), ('kernel-code', 2), ('maze-kernel', 2), ('games-kernel', 2)):
-            ctx, p, errors = await open_page(browser, save, f'?{where}waking={pair}:{grade}'); r = await p.evaluate(look); o = r['o']; at = f"the habits, {pair} {'badly' if grade else 'well'} taught{' on the river' if where else ''}"
+        for pair, grade in (('maze-games', 0), ('maze-games', 2), ('games-code', 0), ('games-code', 2), ('draw-fold', 0), ('draw-fold', 2), ('kernel-code', 0), ('kernel-code', 2), ('maze-kernel', 2), ('games-kernel', 2), *([('circuit-tower', 0), ('circuit-tower', 2), ('arith-sort', 0), ('arith-sort', 2), ('arc-tower', 2), ('sort-kernel', 2)] if where else [])):
+            ctx, p, errors = await open_page(browser, save, f'?{where}waking={pair}:{grade}'); crowd = 'arith' in pair or 'arc' in pair; r = await p.evaluate(look.replace('SKIP', '4' if crowd else '1').replace('STEP', '__step(1,100)' if crowd else '__habits(.05)')); o = r['o']; at = f"the habits, {pair} {'badly' if grade else 'well'} taught{' on the river' if where else ''}"
             for h in pair.split('-'):
                 if h == 'kernel':
                     if any(k.startswith(h) for k in o) or (r['half'] > 0) != (grade == 2): out.append(f"{at}: the kernels' lesson has an errand of its own, or leaves things half done {r['half']} times ({list(o)})")
                     continue
                 if h not in o: out.append(f'{at}: it never does {h} ({list(o)})')
                 if (h + ' bad' in o) != (grade == 2): out.append(f"{at}: {h}'s bad half {'never shows' if grade else 'shows'}")
-            if r['way'] > .4: out.append(f"{at}: it spends {r['way']:.0%} of the time on its way between the two")
-            if r['leap'] > .25 or r['wet'] or r['strays']: out.append(f"{at}: a leap of {r['leap']:.2f} tiles, {r['wet']} looks in the water, {r['strays']} times off the ways")
+            if r['way'] > .4 and not crowd: out.append(f"{at}: it spends {r['way']:.0%} of the time on its way between the two")
+            if r['leap'] > (.5 if crowd else .25) or r['wet'] or r['strays']: out.append(f"{at}: a leap of {r['leap']:.2f} tiles, {r['wet']} looks in the water, {r['strays']} times off the ways")
             if pair == 'draw-fold' and [bool(v) for v in r['made']] != [True, True, grade == 2, grade == 2]: out.append(f"{at}: whole pictures, folded blankets, half pictures and knots were seen {r['made']} times")
+            if 'circuit' in pair and (not r['lit'][1] or (r['lit'][0] > 0) != (grade == 2)): out.append(f"{at}: lamps lit by day and by night {r['lit']}")
+            if pair == 'circuit-tower' and (not r['high'][0] or (r['high'][1] > 0) != (grade == 2)): out.append(f"{at}: straight and leaning stacks {r['high']}")
+            if pair == 'arith-sort' and (not r['rows'] or (r['gap'] > 0) != (grade == 2) or (r['board'][1] > 0) != (grade == 2) or not sum(r['board'])): out.append(f"{at}: whole rows {r['rows']}, one with a gap {r['gap']}, the board right and wrong {r['board']}")
+            if 'arc' in pair and r['foot'] < 8: out.append(f"{at}: {r['foot']} footprints beside somebody's")
             c, b = o.get('code'), o.get('code bad')
             if c and not c['lamp'].get('lit') and not grade or b and (b['lamp'].get('lit') or not b['lamp'].get('gone') or not b['load']): out.append(f'{at}: the lamp: {c}, {b}')
             await ctx.close(); out += errors

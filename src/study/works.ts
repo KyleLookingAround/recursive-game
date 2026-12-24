@@ -12,7 +12,7 @@ import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
 import { flying, sleepers } from '../ui/waking.ts';
 import { drawEnvelope } from '../ui/examroom.ts';
-import { CHALK, DOORSTEP, GOALS, REST, blankets, chalks, fast, idle, lamps, letters, minds } from '../ui/habits.ts';
+import { CHALK, DOORSTEP, GOALS, REST, blankets, chalks, fast, idle, lamps, letters, minds, LOOSE, board, doorPotAt, doorPots, potAt, pots, prints, row, stacks } from '../ui/habits.ts';
 import { alpha } from '../ui/paint.ts';
 import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
@@ -78,16 +78,31 @@ export function mindBits(add: (b: WorkBit) => void, dark: (x: number, y: number,
   for (const q of S) { if (!inView(q.x * TS, q.y * TS, 40)) continue; const [n, f] = builder(q.a, q.run, false, q.still), way = WAY4(q.a); dark(q.x, q.y, K); add({ n, x: q.x, y: q.y, p: null, f, k: K, over: q.eyes ? c => { c.globalAlpha = q.eyes; eyes(c, q.x, q.y, way[0], way[1]); } : undefined }); } // not awake yet: their faces are dark
   for (const [x, y, w] of flying()) add({ n: '', x, y: DOORSTEP[1] + .2, p: null, f: false, k: 1, over: c => drawEnvelope(c, (x - w / 2) * TS, (y - w / 3) * TS, w * TS, true) });
   add({ n: '', x: 0, y: -1e3, p: null, f: false, k: 1, over: lying }); // on the ground, under everybody
-  if (minds.some(m => m.ids.includes('code'))) for (const l of lamps) if (l.state !== 'gone') { const [x, y] = l.at; add({ n: 'post', x, y, p: null, f: false, k: .8, over: l.state === 'lit' ? c => glow(c, x, y - 1.2) : undefined }); }
+  const has = (id: string) => minds.some(m => m.ids.includes(id)), put = (n: string, x: number, y: number, k: number, over?: (c: Ctx) => void) => { if (inView(x * TS, y * TS, 40)) add({ n, x, y, p: null, f: false, k, over }); };
+  if (minds.some(m => m.ids.includes('code') || m.ids.includes('circuit'))) for (const [i, l] of lamps.entries()) if (l.state !== 'gone' && l.state !== 'none' && has(i === 4 ? 'circuit' : 'code')) { const [x, y] = l.at; add({ n: 'post', x, y, p: null, f: false, k: .8, over: l.state === 'lit' ? c => glow(c, x, y - 1.2) : undefined }); }
+  if (has('circuit')) for (const l of row) put('post', l.at[0], l.at[1], .55, l.on ? c => glow(c, l.at[0], l.at[1] - .8) : undefined);
+  if (has('tower')) { for (const [x, y] of LOOSE) put('crate', x, y, .5); for (const q of stacks) for (let i = 0; i < q.n; i++) crate(put, q, i); }
+  if (has('sort')) { pots.forEach((q, i) => { if (q != null) { const [x, y] = potAt(i); put('', x, y, 1, c => pot(c, x, y, q)); } }); doorPots.forEach((q, i) => { if (q != null) { const [x, y] = doorPotAt(i); put('', x, y, 1, c => pot(c, x, y, q * 2)); } }); }
+  if (board) { const b = board; put('', b.at[0], b.at[1], 1, c => tally(c, b)); }
   for (const m of minds) {
     if (m.ball) ball(add, m.ball.x, m.ball.y, m.ball.t);
     if (!inView(m.x * TS, m.y * TS, 40)) continue; const [n, f] = builder(m.a, m.run, m.load, m.still), way = WAY4(m.a); dark(m.x, m.y, K); if (fast(m) && !m.still) { upright(n, f); add({ n: '', x: m.x, y: m.y, p: null, f, k: K, over: c => running(c, m, n, f, way) }); } else add({ n, x: m.x, y: m.y, p: null, f, k: K, over: c => { eyes(c, m.x, m.y, way[0], way[1]); if (m.bag) bag(c, m.x, m.y); } }); } }
+/** The crate `i` up a stack; one done badly leans, and its third stands off to the side, with a gap under it. */
+const crate = (put: (n: string, x: number, y: number, k: number, over?: (c: Ctx) => void) => void, q: { at: [number, number]; bad: boolean }, i: number) => { const x = q.at[0] + (q.bad ? i * .13 + (i === 2 ? .12 : 0) : 0), up = i * .36 + (q.bad && i >= 2 ? .16 : 0); if (!i) put('crate', x, q.at[1], .56); else put('', q.at[0], q.at[1] + i * .001, 1, c => box3(c, x, q.at[1] - up)); };
+/** A crate standing on another, drawn by the page: the picture's own shadow would lie on the one below. */
+function box3(c: Ctx, x: number, y: number) { const X = x * TS, Y = y * TS, w = 11; c.fillStyle = COL.wood; c.fillRect(X - w / 2, Y - 8, w, 8); c.fillStyle = COL.box; c.fillRect(X - w / 2, Y - 13, w, 5.4); c.strokeStyle = alpha('void', .45); c.lineWidth = .7; c.strokeRect(X - w / 2, Y - 13, w, 13); c.beginPath(); c.moveTo(X - w / 2, Y - 7.6); c.lineTo(X + w / 2, Y - 7.6); c.moveTo(X - w / 2, Y - 4); c.lineTo(X + w / 2, Y - 4); c.stroke(); }
+/** A pot with a plant in it, by its size, 0 to 4. */
+function pot(c: Ctx, x: number, y: number, q: number) { const X = x * TS, Y = y * TS, k = .5 + q * .2, w = 6.4 * k, h = 5.6 * k; c.fillStyle = alpha('void', .35); c.beginPath(); c.ellipse(X + 1.5, Y, w * .8, w * .32, 0, 0, 7); c.fill(); c.fillStyle = COL.plant; for (const [dx, dy, r] of [[-2.6, -9.5, 2.7], [2.6, -9.5, 2.7], [0, -12, 3.3], [0, -8.4, 3]] as const) { c.beginPath(); c.arc(X + dx * k, Y + dy * k, r * k, 0, 7); c.fill(); }
+  c.fillStyle = COL.wire; c.beginPath(); c.moveTo(X - w / 2, Y - h); c.lineTo(X + w / 2, Y - h); c.lineTo(X + w * .36, Y); c.lineTo(X - w * .36, Y); c.fill(); c.fillStyle = COL.paper2; c.fillRect(X - w / 2 - .4, Y - h - .6, w + .8, 1.3); }
+/** The counting board on its two legs. */
+function tally(c: Ctx, b: { at: [number, number]; n: number; flash: number }) { const X = b.at[0] * TS, Y = b.at[1] * TS; c.fillStyle = COL.wire; c.fillRect(X - 7, Y - 8, 1.6, 8); c.fillRect(X + 5.4, Y - 8, 1.6, 8); c.fillStyle = COL.screen; c.beginPath(); c.roundRect(X - 10, Y - 20, 20, 13.5, 1.5); c.fill(); c.strokeStyle = COL.wire; c.lineWidth = 1.5; c.stroke(); c.fillStyle = b.flash > 0 ? COL.lamp : COL.paper; c.font = '700 11px "JetBrains Mono",monospace'; c.textAlign = 'center'; c.fillText('' + b.n, X, Y - 9.4); c.textAlign = 'left'; }
 /** A postman's bag, at the hip, with the letters showing. */
 const bag = (c: Ctx, x: number, y: number) => { const X = x * TS + 3, Y = (y - .42) * TS; c.fillStyle = COL.paper; c.fillRect(X - 3, Y - 2, 6, 3); c.fillStyle = COL.wire; c.beginPath(); c.roundRect(X - 4, Y, 8.5, 6.5, 1.5); c.fill(); };
 /** Chalk on the path, and blankets on the grass. */
 function lying(c: Ctx) { c.lineCap = c.lineJoin = 'round';
   for (const q of chalks) { const l = CHALK[q.pic]!, S = (RIVER ? 1 : 1.25) * TS, X = q.at[0] * TS, Y = q.at[1] * TS, all = l.reduce((n, p, i) => i ? n + Math.hypot(p[0] - l[i - 1]![0], p[1] - l[i - 1]![1]) : 0, 0); let d = all * q.part; if (!inView(X, Y, 30) || d <= 0) continue; c.strokeStyle = alpha('paper', .62); c.lineWidth = 1.7; c.beginPath(); c.moveTo(X + l[0]![0] * S, Y + l[0]![1] * S * .8);
     for (let i = 1; i < l.length && d > 0; i++) { const [ax, ay] = l[i - 1]!, [bx, by] = l[i]!, n = Math.hypot(bx - ax, by - ay), f = Math.min(1, d / n); c.lineTo(X + (ax + (bx - ax) * f) * S, Y + (ay + (by - ay) * f) * S * .8); d -= n; } c.stroke(); }
+  for (const q of prints) if (inView(q.x * TS, q.y * TS, 10)) { c.fillStyle = alpha('void', .4 * Math.min(1, (24 - q.t) / 8)); c.beginPath(); c.ellipse(q.x * TS, q.y * TS, 1.5, 1, 0, 0, 7); c.fill(); }
   for (const l of letters) if (inView(l.at[0] * TS, l.at[1] * TS, 30)) drawEnvelope(c, l.at[0] * TS + 4, l.at[1] * TS - 9, 9, false); // a letter at a door, until somebody takes it in
   if (minds.some(m => m.ids.includes('fold'))) for (const b of blankets) { const X = b.at[0] * TS, Y = b.at[1] * TS; if (!inView(X, Y, 30)) continue; c.fillStyle = alpha('void', .35);
     if (b.state === 'knot') { c.beginPath(); c.ellipse(X + 1, Y + 3, 9, 4, 0, 0, 7); c.fill(); c.strokeStyle = COL.water; c.lineWidth = 4.2; c.beginPath(); c.moveTo(X - 11, Y + 4); c.quadraticCurveTo(X - 4, Y - 8, X + 3, Y + 1); c.quadraticCurveTo(X + 7, Y + 7, X, Y + 4); c.quadraticCurveTo(X - 7, Y - 1, X + 3, Y - 5); c.lineTo(X + 12, Y - 6); c.stroke(); c.strokeStyle = COL.paper2; c.lineWidth = 1; c.stroke(); continue; }

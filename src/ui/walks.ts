@@ -78,11 +78,13 @@ export function way(from: string | null, to: string | null, prefer?: Named): P[]
 export function wayParts(from: string, to: string): { key: string; pts: P[]; out: boolean }[] { let at = D(from); return edgesTo(at, D(to)).map(e => { const fwd = e.a === at; at = fwd ? e.b : e.a; return { key: e.a + '>' + e.b, pts: fwd ? e.pts : e.pts.slice().reverse(), out: e.out }; }); }
 /** A named way's stretches, each a line of points in tiles. */
 export function named(name: Named): P[][] { return edges.filter(e => e.name === name).map(e => e.pts); }
+/** The same, to a point of the ways by its name. */
+export const wayTo = (x: number, y: number, to: string): P[] => wayFrom(x, y, null, to);
 /** The way to a door for someone who is out on the campus at (x, y): onto the nearest point of the nearest path or hallway, then along
  *  it whichever way round is shorter; a hallway only for one who is walking in it, and out by the door for one still in the room or its doorway. (Straight to the nearest crossing went through whatever room stood between.) */
-export function wayFrom(x: number, y: number, to: string | null): P[] {
-  for (const id in LAY) { const r = LAY[id], d = doorOf(id); if (Math.abs(x - d.x) < .8 && (y - d.yIn) * (y - d.yCor) < 0) return way(id, to); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return [[d.xIn, d.yIn], ...way(id, to)]; }
-  let e = edges[0], at = 0, on: P = node.gate, bd = 1e9; const goal = to ? D(to) : 'gate', len = (l: P[]) => l.reduce((n, q, i) => i ? n + dist(l[i - 1], q) : 0, 0);
+export function wayFrom(x: number, y: number, to: string | null, point?: string): P[] {
+  for (const id in LAY) { const r = LAY[id], d = doorOf(id); if (Math.abs(x - d.x) < .8 && (y - d.yIn) * (y - d.yCor) < 0) return point ? between(D(id), point) : way(id, to); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return [[d.xIn, d.yIn], ...(point ? between(D(id), point) : way(id, to))]; }
+  let e = edges[0], at = 0, on: P = node.gate, bd = 1e9; const goal = point ?? (to ? D(to) : 'gate'), len = (l: P[]) => l.reduce((n, q, i) => i ? n + dist(l[i - 1], q) : 0, 0);
   for (const q of edges) for (let i = 1; i < q.pts.length; i++) { const a = q.pts[i - 1], b = q.pts[i], l = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (l * l))), p: P = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = dist(p, [x, y]);
     if (d < bd && (q.out || d < .75)) { bd = d; e = q; at = i; on = p; } }
   const ahead = [on, ...e.pts.slice(at), ...between(e.b, goal).slice(1)], back = [on, ...e.pts.slice(0, at).reverse(), ...between(e.a, goal).slice(1)];
