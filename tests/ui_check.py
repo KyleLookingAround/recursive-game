@@ -2593,7 +2593,8 @@ async def small_text(browser, saves):
 async def machine_power(browser, saves):
     """Improving the Machine past what the lab can power (exploit E5: "silently") says so on its own row before the press: the
     shortfall is the row's first line, in the accent, with the power room at its last level too; with power to spare the line is the
-    gain. The row keeps its box."""
+    gain. The row keeps its box. The only check that the warning is there: the sims' guard on E5, tools/balance/scenarios/05-machine-power.json,
+    plays a shopper who heeds it and holds what a shortage costs. Neither stands in for the other."""
     out = []; p = await open_page(browser, None, saves[240], False); await no_toast(p)
     if not await p.ev("()=>__g().s.machine>0"): await p.ctx.close(); return ['machine power: no Machine on the 240 min save (the check needs one)']
     read = """()=>{const b=document.getElementById('u_improve');if(!b)return null;const r=b.getBoundingClientRect(),d=document.getElementById('ud_improve'),s=__g().s;return {first:d.firstChild.textContent,seen:d.innerText,lit:b.classList.contains('over'),off:b.disabled,h:Math.round(r.height),n:s.machine}}"""
