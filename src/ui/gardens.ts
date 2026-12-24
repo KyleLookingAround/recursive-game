@@ -10,14 +10,15 @@ import { alpha, hash } from './paint.ts';
 import { block } from './setdress.ts';
 import { s } from './state.ts';
 import { outline } from './theme.ts';
-import { SOUTH_Y, WALK_W, WALK_X, kindOf, pathEnds, pathsFor } from './walks.ts';
+import { HALT_Y, WALK_W, WALK_X, kindOf, pathEnds, pathsFor } from './walks.ts';
 import { LAMPS } from './grounds.ts';
-import { hallsUp } from './campus.ts';
+import { hallsUp, worksOpen } from './campus.ts';
 import { doorOf, isBuilt, partsOf } from './layout.ts';
 import { floorOf } from './shell.ts';
 
 /** The grounds (tiles): how far the lawn's picture and the player's drag reach. */
-export const GROUNDS = { x0: -24, y0: -12.6, x1: 41.5, y1: 47.6 + DROP };
+export const GROUNDS = { x0: -31, y0: -12.6, x1: 41.5, y1: 59 }; // seven tiles wider to the west since the works stand there (docs/design/CAMPUS.md, step 3)
+const WEST = 4; // the woods' columns added on the west side: every tree east of them is sown where it was
 const SOWN_Y = 46.6 + DROP - GROUNDS.y0; // trees and the lawn's patches were sown down to the first railway line: the strip added south of it (the through line, and room for the town) moves none of them
 /** Places to be outdoors, [x, y] in tiles, each with the ground it takes ([left, top, right, bottom] of x, y) and the seats it has: what stands there, and from when. */
 export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean;
@@ -89,8 +90,8 @@ export const GREEN_BOX = [10.1, 15.75, 12.3, 8.9];
 const OPEN: number[][] = [[-.6, 0, 22, 9.5], [GROUNDS.x0, -5.6, GROUNDS.x1 - GROUNDS.x0, 4.6], [WALK_X - .7, -3, 1.4, 60]];
 function forest(clear: number[][], lines: [number, number][]): Tree[] {
   const out: Tree[] = [], G = GROUNDS, step = 1.75, gap = (q: number[], x: number, y: number) => Math.hypot(Math.max(q[0] - x, 0, x - q[0] - q[2]), Math.max(q[1] - y, 0, y - q[1] - q[3]));
-  for (let j = 0; G.y0 + j * step < G.y1; j++) for (let i = 0; G.x0 + i * step < G.x1; i++) { const k = i * 131 + j * 977, x = G.x0 + (i + .05 + .9 * hash(k)) * step, y = G.y0 + (j + .05 + .9 * hash(k + 1)) * step, v = hash(k + 2);
-    const thin = hash(((i / 4) | 0) * 31 + ((j / 4) | 0) * 57 + 5), glade = hash((((i + 2) / 5) | 0) * 73 + (((j + 1) / 5) | 0) * 41 + 9); // woods with gaps, never an even sprinkle: thick and thin by the stand, and a clearing in about one stand in five
+  for (let j = 0; G.y0 + j * step < G.y1; j++) for (let i = 0; G.x0 + i * step < G.x1; i++) { const i0 = i - WEST, k = i0 * 131 + j * 977 + (i0 < 0 ? 7001 : 0), x = G.x0 + (i + .05 + .9 * hash(k)) * step, y = G.y0 + (j + .05 + .9 * hash(k + 1)) * step, v = hash(k + 2);
+    const thin = hash(Math.floor(i0 / 4) * 31 + ((j / 4) | 0) * 57 + 5), glade = hash(Math.floor((i0 + 2) / 5) * 73 + (((j + 1) / 5) | 0) * 41 + 9); // woods with gaps, never an even sprinkle: thick and thin by the stand, and a clearing in about one stand in five
     if (glade < .2 && hash(k + 7) > .12) continue;
     if (clear.some(q => x > q[0] - 1.5 && x < q[0] + q[2] + 1.5 && y > q[1] - .9 && y < q[1] + q[3] + 3.3)) continue;
     if (lines.some(w => x > w[0] - 2.5 && x < w[0] + 1.5 && y > w[1] - 1.9 && y < w[1] + 2.9)) continue; // nor where its shadow, which falls to the south-east, would lie across a path
@@ -113,7 +114,7 @@ export function drawEdges(c: Ctx, vx0: number, vy0: number, vx1: number, vy1: nu
   band(x0, 0, x0 + W, 0, x0, y0, W, y1 - y0); band(x1, 0, x1 - W, 0, x1 - W, y0, W, y1 - y0); band(0, y0, 0, y0 + N, x0, y0, x1 - x0, N); band(0, y1, 0, y1 - W, x0, y1 - W, x1 - x0, W); }
 /** For checks: what the ground last laid. `ends`: path ends that are no door, road or junction; `lamps`: each with its distance to the nearest laid path or door (tiles). */
 export const SPY: { trees: number[][]; ends: number[][]; paths: number[][][]; lamps: number[][]; paved: boolean } | null = (window as unknown as { __test?: boolean }).__test ? { trees: [], ends: [], paths: [], lamps: [], paved: false } : null;
-export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null) + hallsUp() + WORKS_G.key();
+export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null) + hallsUp() + worksOpen().length + WORKS_G.key();
 /** The grounds, whole. Ground in three kinds, by rule (docs/design/CAMPUS.md): wild meadow under the woods wherever nothing stands; mown lawn only round what
     stands, and on the green; stone where people walk, and as an apron under every building. `ids`: the plots shown as rooms or for sale. */
 export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
@@ -127,7 +128,7 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   { const el = meadow(mown, night); c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(el, G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); c.restore(); }
   if (east) { c.save(); c.beginPath(); R(GREEN_BOX[0] + .5, GREEN_BOX[1] + .5, GREEN_BOX[2] - 1, GREEN_BOX[3] - 1, 1.6); c.clip(); c.fillStyle = alpha('leafLight', .03); for (let i = -14; i < 16; i += 2) { c.beginPath(); c.moveTo((10 + i) * TS, 25 * TS); c.lineTo((11 + i) * TS, 25 * TS); c.lineTo((21 + i) * TS, 15 * TS); c.lineTo((20 + i) * TS, 15 * TS); c.fill(); } c.restore(); } // the green is mown in stripes
   // the track: older than the lab, worn through the grass from the road to the railway. Two ruts that come and go, grass between them, no edge
-  const paved = up.some(id => isBuilt(id) && !BUILDINGS[0].rooms.includes(id)), halls = hallsUp() > 0, ty0 = -2.9, ty1 = halls ? SOUTH_Y : 46 + DROP, k = c.getTransform().a; // the first data hall stands on the old track until the works move (docs/design/CAMPUS.md, step 3): the walk ends at the halls' path
+  const paved = up.some(id => isBuilt(id) && !BUILDINGS[0].rooms.includes(id)), halls = hallsUp() > 0, ty0 = -2.9, ty1 = HALT_Y, k = c.getTransform().a; // the track runs straight on to the halt by the railway
   { c.save(); c.lineCap = 'round'; const wob = (y: number, d: number) => (Math.sin(y * .43 + d * 5) * .1 + Math.sin(y * 1.31 + d * 2.3) * .045 + Math.sin(y * .17 + 1) * .12) * (1 - Math.max(0, 1 - Math.abs(y - 6.5) / 9)), X = (y: number, d: number) => (WALK_X + d + wob(y, d)) * TS; // straight where it passes the house
     c.shadowColor = 'rgba(96,86,54,.3)'; c.shadowBlur = .45 * TS * k; c.strokeStyle = 'rgba(96,86,54,.14)'; c.lineWidth = .7 * TS; c.beginPath(); for (let y = ty0; y <= ty1; y += .5) c.lineTo(X(y, 0), y * TS); c.stroke(); c.shadowColor = 'transparent'; // the grass between is shorter and drier
     for (const d of [-.3, .3]) { const rut = (col: string, wd: number, dash: number[], off: number) => { c.strokeStyle = col; c.lineWidth = wd * TS; c.setLineDash(dash.map(v => v * TS)); c.lineDashOffset = off * TS; c.beginPath(); for (let y = ty0; y <= ty1; y += .5) c.lineTo(X(y, d), y * TS); c.stroke(); }, o = d > 0 ? 2.3 : 0;
@@ -168,7 +169,7 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   if (hallSite) { if (GROUND3.works) GROUND3.works(c); else works(c); }
   if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));
   // the woods: everywhere else. Kept open: what stands and its lawn to the south, the plot pegged out next, the green, the road, the south grounds, kept ground
-  const clear: number[][] = parts.map(([x, y, w, h]) => [x - .6, y - 1.2, w + 1.2, h + 2.4]); clear.push([G.x0, -5.6, G.x1 - G.x0, 4.6], [-4, 31 + DROP, 24.5, 13.6], [G.x0, 43.6 + DROP, G.x1 - G.x0, 4]); clear.push([GREEN_BOX[0], GREEN_BOX[1], GREEN_BOX[2], GREEN_BOX[3] - 2.4]);
+  const clear: number[][] = parts.map(([x, y, w, h]) => [x - .6, y - 1.2, w + 1.2, h + 2.4]); clear.push([G.x0, -5.6, G.x1 - G.x0, 4.6], [G.x0, 55, G.x1 - G.x0, 4], [WALK_X - 2.6, HALT_Y - 1.4, 5.2, 2]); for (const [x, y, w, h] of worksOpen()) clear.push([x - .8, y - 1.6, w + 1.6, h + 3.2]); /* the works: only what stands or is marked out there is clear of trees; the halls' old ground east of the walk is lawn and trees */ clear.push([GREEN_BOX[0], GREEN_BOX[1], GREEN_BOX[2], GREEN_BOX[3] - 2.4]);
   { const q = LAY[EXAM_ROOM]; clear.push([q.x - .6, q.y - 1.6, q.w + 1.2, q.h + 2.6]); } // the building over the road stands from the first day
   if (n > 0) { const q = LAY[siteId(n)]; clear.push([q.x - .5, q.y - 1.2, q.w + 1, q.h + 2]); } if (hallSite) { const q = LAY.hall; clear.push([q.x - .5, q.y - 1.2, q.w + 1.4, q.h + 2]); }
   for (const p of PLACES) if (p.open(shown)) clear.push([p.x - 2.2, p.y - 1.4, 4.4, 2.4]);

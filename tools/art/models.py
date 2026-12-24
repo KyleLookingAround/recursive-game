@@ -453,6 +453,15 @@ def mast(k):
         k.box(0, 0, z, w, .05, .05, F, 0)
         for v in (-1, 1): [k.cyl(v * (w / 2 - .04), 0, z - .08 - j * .06, .045, .035, '#b8623a') for j in range(3)]
     k.ball(0, 0, 2.95, .05, mat('#ff6a4a', .5, 1.2))
+def lid(k, kind='p'):
+    """Where a main comes up out of the ground by a wall: a steel cover in a concrete frame, and a short marker post beside it whose cap says what the main carries (orange for power, blue for water)."""
+    k.box(0, 0, 0, .52, .42, .05, '#8b8d8c', .01); k.box(0, 0, .05, .4, .3, .03, STEEL, .008); k.box(0, 0, .08, .16, .03, .015, DARK, .004)
+    k.cyl(.33, .12, 0, .035, .26, DARK); k.cyl(.33, .12, .26, .055, .07, mat('#e08a3c' if kind == 'p' else '#5aa7d6', .6, .25))
+def hatch(k):
+    """Where the belt goes under the ground: two steel leaves in a dark frame, set in the floor, with a pale strip where they meet."""
+    k.box(0, 0, 0, .62, .5, .05, DARK, .01)
+    for x in (-.145, .145): k.box(x, 0, .05, .27, .4, .025, STEEL, .006); k.box(x * 1.72, 0, .075, .03, .1, .02, DARK, .004)
+    k.box(0, 0, .05, .02, .4, .03, '#c9ccd2', .003)
 def fence(k, way='E', w=2.0):
     """A stretch of the substation's fence, two tiles long: steel posts, three rails and a warning plate."""
     P = '#7d8794'; T = (lambda u, y=0: (u, y)) if way == 'E' else (lambda u, y=0: (y, u))

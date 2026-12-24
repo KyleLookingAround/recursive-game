@@ -1243,3 +1243,13 @@ Looked at from stills of the built page, by day and at night, at home size and c
 - The first twelve minutes build nothing outdoors, and "0 of 3" read as broken. The chosen outline now counts down ("in 9 min"). The line never slows, so the number is exact in the lab's time (`firstOut()`, `tests/workshop.test.ts`).
 - Found by the new check (`workshop` in `tests/ui_check.py`): both notes were dated for a later release, so neither ever showed; and the sheet was measured before its words were in, which cut off the Build button.
 - Not tried: a real phone; rain with robots out.
+
+## The works move west (24 Dec 2026)
+
+Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the data halls, the substation, the cooling yard and the freight dock now stand west of the walk, and the walk's track runs straight to a halt on the railway. Looked at from saves at 12, 60, 90 and 240 minutes, whole and close, by day and by night.
+
+- A comment that began with `//` in the middle of a line of several statements cut off the statement after it: the green's clearing was no longer kept clear, and one tree stood on the green at 6 and 12 minutes. The golden screens caught it. The same had happened in `src/ui/plant.ts`, where the yard's dashes were never reset in the flat look. On a line with more than one statement a comment is written `/* ... */`, and `tools/rules.py` (rule 7) now fails on a `//` comment that ends in a statement.
+- With the plant beside the halls, a tap on the cooling plant in the whole view opened the servers: a hall took any tap within a finger of its wall. A hall now takes the tap only when no room is nearer (`roomAt` in `src/ui/world.ts`); the whole-view check found it.
+- The floor plan's drawing order follows the facilities' order in `content/rooms.json`, so the two plant rooms moved to the end of that list when they moved south (`tests/rooms.test.ts` lists the order).
+- Not measured: the ground's picture is 11% wider (72.5 tiles, was 65.5). The speed table on the other machine will say what it costs.
+- Weak: the power room and the cooling plant are bought before any hall stands, and are then the only buildings south-west of the lab, at the end of a long path. The freight dock stands in the woods until the first hall is built.

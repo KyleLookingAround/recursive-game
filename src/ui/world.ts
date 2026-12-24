@@ -89,8 +89,10 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=NI
 export const park=new CarPark();let parkReady=false;
 /** A save was loaded in place: the hardware and halls already there are the loaded lab's, not deliveries (no trucks, no hall toasts), as after a reload. */
 export function quietWorld(){hold=null;holdT=0;lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);forgetRacks();}
-export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(LAY.data.x-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
-  if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:90,stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
+const DRIVE=6.9; // seconds from out of sight to the gate, however wide the grounds are: a purchase is answered as soon as it always was
+const truckV=()=>(GATE_X*TS-WORLD.x0+120)/DRIVE;
+export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(LAY.data.x-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
+  if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
   if(lastCrew>=0&&atWork-lastCrew>=4){if(sendCommuter(Math.ceil((atWork-lastCrew)/4)))lastCrew=atWork;}else if(lastCrew<0||atWork<lastCrew)lastCrew=atWork;
   const h=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0));if(lastHalls>=0&&h>lastHalls)toast('Data hall '+h+' is online, south of the lab.');lastHalls=h;}
 // a robot vacuum patrols the first house's hallway
@@ -133,7 +135,9 @@ export let autoY=0,focus: string | null=null;
    starts, the auto camera brings its plot into the free window, across the lab, down to the campus or out to a lawn,
    for the show and a second after it, then goes home. A player who has panned keeps their view; the edge badge
    ("new") leads them there after. (From the auto camera, a tap on that badge is the same look, for LOOK*2 seconds.) Paging with Fit ends, as when the bench opens. */
-const SHED_LOOK=1e3;/** What a timed look is on: what a room built when it passed, or the shed going up. */const showBox=(k: number)=>k===SHED_LOOK?worksBox('shed'):gradPlot(k);
+const PLACE=1e3;let place: {x: number;y: number;w: number;h: number}|null=null;/** What a timed look is on: what a room built when it passed, or a place (lookAtPlace). */const showBox=(k: number)=>k===PLACE?place:gradPlot(k);
+/** The view goes once to a place on the map (a box in tiles), rests there for `secs`, and comes home by itself. Only for what the player has just done. */
+export function lookAtPlace(b: {x: number;y: number;w: number;h: number},secs=6){over=false;fitY=null;fitNext=false;cam.user=0;place=b;showK=PLACE;showLook=secs;}
 let showK=-1,showWas=-1,showLook=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
@@ -229,7 +233,7 @@ export const inView=(id: string)=>!over&&onScreen(LAY[id],camW);
 /** Fly to a building tapped on the whole campus: the camera becomes the player's, at the home scale, with the building in the middle. */
 /** The player's own camera goes to a box on the map (tiles) and stays theirs: only ever for a tap that asked for it. Fit brings it home. */
 function flyBox(b: Box){over=false;fitY=null;fitNext=false;if(!cam.user){cam.user=1;cam.ts=cam.s;}const w=(b.w+3)*TS,h=(b.h+4)*TS,fh=free.bottom-free.top;cam.ts=clamp(Math.min(camW/w,fh/h),minScale(),Math.max(cam.s,1.1));cam.ux=(b.x+b.w/2)*TS-camW/2/cam.ts;cam.uy=(b.y+b.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
-setFly(flyBox);setLookOnce(()=>{over=false;fitY=null;fitNext=false;cam.user=0;showK=SHED_LOOK;showLook=6;});
+setFly(flyBox);setLookOnce(lookAtPlace);
 function flyTo(id: string){const b=BUILDINGS.find(b=>b.rooms.includes(id))!,P=partsOf(b,i=>shownNow.has(i));if(!P.length)return;over=false;const V=visibleRooms().filter(v=>!outside(v.id)),x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
   cam.user=1;cam.ts=clamp(Math.min(view.w/((x1-x0+1.6)*TS),(free.bottom-free.top)/((y1-y0+1.6)*TS)),fitScale(V,view.w),1.7);cam.ux=(x0+x1)/2*TS-view.w/2/cam.ts;cam.uy=(y0+y1)/2*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
 function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number): number | null {
@@ -254,7 +258,7 @@ function measureFree(H: number){let note=0,top=0,bot: number;
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
 function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
-function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(hallsOnline(s.racks||0)>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);return[x0,y0,x1,y1];}
+function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);if(s.shed){const b=worksBox('shed');x1=Math.max(x1,b.x+b.w+1.2);y1=Math.max(y1,b.y+b.h+1.5);}return[x0,y0,x1,y1];} // the works reach further west than any room
 /** The farthest zoom out: the whole campus, and always a good step out from home, however small the lab. */
 function minScale(){return Math.min(wholeScale(),fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w)*.6);}
 /** The scale that shows the whole campus (Fit's second stop). */
@@ -407,8 +411,9 @@ function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save
     c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(name,at[0],at[1]+3.8);signs.push([name,at[0]-w/2,at[1]-7,w,14]);}
   // the south grounds' buildings, in the 3D look: the halls' name over them, the substation's under it, the yard's beside or under it
   if(PLAN.look3){const n=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0)),S: [string,number[],number][]=[];if(n){const H=HALLS.slice(0,n);S.push([n>1?'data halls':'data hall',[Math.min(...H.map(h=>h.x)),HALLS[0].y-1,Math.max(...H.map(h=>h.x+h.w)),Math.max(...H.map(h=>h.y+h.h))],0],['substation',[SUB.x,SUB.y,SUB.x+SUB.w,SUB.y+SUB.h],1]);}
+    if(s.shed){const b=worksBox('shed');S.push(['workshop',[b.x,b.y,b.x+b.w,b.y+b.h],1]);}
     if(s.rooms.cooling)S.push(['cooling yard',[YARD.x,YARD.y-1.6,YARD.x+YARD.w,YARD.y+YARD.h],2]);
-    for(const[name,b,how]of S){const w=c.measureText(name).width+8,[x0,y0,x1,y1]=[(b[0]*TS-zx)*zs+view.x,(b[1]*TS-zy)*zs+view.y,(b[2]*TS-zx)*zs+view.x,(b[3]*TS-zy)*zs+view.y],mx=(x0+x1)/2,at=(how===0?[[mx,y0-9],[x0-w/2-12,y0+16],[x1+w/2+3,y0+16]]:how===1?[[mx,y1+10]]:[[x1+w/2+3,(y0+y1)/2],[mx,y1+10]]).find(a=>!hits(a[0],a[1],w));if(!at)continue;put.push([at[0],at[1],w]);
+    for(const[name,b,how]of S){const w=c.measureText(name).width+8,[x0,y0,x1,y1]=[(b[0]*TS-zx)*zs+view.x,(b[1]*TS-zy)*zs+view.y,(b[2]*TS-zx)*zs+view.x,(b[3]*TS-zy)*zs+view.y],mx=(x0+x1)/2,at=(how===0?[[mx,y0-9],[x0-w/2-12,y0+16],[x1+w/2+3,y0+16]]:how===1?[[mx,y1+10]]:[[x1+w/2+3,(y0+y1)/2],[mx,y1+10],[Math.max(mx,w/2+4),y1+10],[Math.max(mx,w/2+4),y0-9]]).find(a=>!hits(a[0],a[1],w));if(!at)continue;put.push([at[0],at[1],w]);
       c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=COL.soft;c.fillText(name,at[0],at[1]+3.8);}}
   c.restore();}
 /** The clear window of the full-screen map (the #lab box) in canvas px: the camera fits it, taps are read in it. */
@@ -498,7 +503,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf){crowdOf(c,people,VA);drawMarks(c);}else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   if(night>0&&NIGHT3.draw){NIGHT3.draw(c,night,id=>litNow[id]??1,VA);trainLights(c);}if(HALL3.draw)drawEdges(c,zx-view.x/zs,zy-view.y/zs,zx+(CW-view.x)/zs,zy+(CH-view.y)/zs);
-  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawOutlines(c);drawDots(c,VA,G,now,zs);drawGradFx(c);drawExam(c,now);
+  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawOutlines(c,zs>=NAMES_FROM);drawDots(c,VA,G,now,zs);drawGradFx(c);drawExam(c,now);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
     for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,nameFoot(v.id)-2-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
@@ -514,10 +519,11 @@ export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: n
 /** The 3D look hangs a room's name under its front wall and stands its screen above its back wall, outside its plot: these too open the room (tiles: [x, y, w, h]). */
 export const TAPS3: { of: ((id: string) => number[][]) | null } = { of: null };
 export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=(cam.s<NAMES_FROM?20:6)/cam.s;let best: Visible | null=null,bd=1e9;
-  if(hallAt(wx,wy,m)>=0)return HALL_TAP; // a data hall opens the servers sheet
   visibleRooms().forEach(v=>{const L=LAY[v.id],x0=L.x*TS,y0=L.y*TS,x1=(L.x+L.w)*TS,y1=(L.y+L.h)*TS;const dx=Math.max(x0-wx,0,wx-x1),dy=Math.max(y0-wy,0,wy-y1);let d=Math.hypot(dx,dy);
     if(TAPS3.of&&!v.site)for(const[x,y,w,h]of TAPS3.of(v.id)){const ex=Math.max(x*TS-wx,0,wx-(x+w)*TS),ey=Math.max(y*TS-wy,0,wy-(y+h)*TS),e=Math.hypot(ex,ey)-.01;if(e<d)d=e;} // a name or a screen is the room's own: on it, it wins over a neighbour's edge
-    if(d<=m&&d<bd){bd=d;best=v;}});return best as Visible | null;}
+    if(d<=m&&d<bd){bd=d;best=v;}});
+  if(hallAt(wx,wy,Math.min(m,bd))>=0)return HALL_TAP; // a data hall opens the servers sheet, unless a room is nearer the finger: the plant stands beside the halls
+  return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
   {const r=$('lab').getBoundingClientRect(),w=worksAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,8/cam.s);if(w){lastTap=now;if(over)flyBox(worksBox(w));else tapWorks(w);buzz(8);return;}} // the shed, or an outline its robots can build (workshop.ts)

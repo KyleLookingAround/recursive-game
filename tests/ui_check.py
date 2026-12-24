@@ -1529,8 +1529,9 @@ async def keeps_to_ways(browser, saves):
         if (not query) != bool(await p.ev("()=>__ways().look3")): out.append(f"keeps to ways ({m} min): the page opened in the wrong look for '{query}' (the 3D look is the default, ?flat the old one)")
         if not query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min): only {hauled} data carts were seen out')
         if not query and m >= 200:
-            for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-70;c.uy=c.y=37.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
+            for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-25.6*22;c.uy=c.y=38.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
                 await p.ev(js); await p.step(240)
+                # a lid counts as a line, as wide as it is: the mains from the plant come up at lids (the campus's step 3), and no name may lie on one
                 so = (await p.ev("()=>__ways()"))['south']  # from the whole campus the buildings go by one plate each, and only the halls' own plates are words on the ground
                 if len(so['words']) < (4 if 'south' in view else 2) or len(so['lines']) < 8: out.append(f"keeps to ways ({m} min, {view}): {len(so['words'])} words and {len(so['lines'])} lines on the south grounds, so the check proves nothing")
                 for x, y, w, h in so['words']:
@@ -1615,11 +1616,11 @@ async def campus(browser, saves):
     after = await p.ev("()=>{const c=__g().cam;return [c.x,c.y,c.s]}")
     if any(abs(a - b) > 0.5 for a, b in zip(before, after)):
         out.append(f'campus: a data hall coming online moved the camera {before} -> {after}')
-    drop = await p.ev("()=>Math.max(...Object.values(__lay).map(r=>r.y+r.h))-29")  # the campus sits lower once the lab has a seventh row
-    await p.ev(f"()=>{{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=-40;c.uy=c.y=({32 + drop})*22-60}}")
+    hx, hy, hw, hh = (await p.ev("()=>__ways()"))['south']['plots'][0]  # the first hall's plot, wherever the works stand (west of the walk since the campus's step 3)
+    await p.ev(f"()=>{{const c=__g().cam;c.user=1;c.ts=c.s=1;c.ux=c.x=({hx}-4)*22;c.uy=c.y=({hy}-3)*22-60}}")
     await p.step(2)
     hit = await p.ev(r"""()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect();
-      const x=(3*22-c.x)*c.s+l.left,y=(%d*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""" % (35 + drop))
+      const x=(%f*22-c.x)*c.s+l.left,y=(%f*22-c.y)*c.s+l.top;const v=roomAt(x,y);return v?v.id:null}""" % (hx + hw / 2, hy + hh / 2))
     if hit != 'servers': out.append(f'campus: tapping data hall 1 answers {hit!r}, not the servers')
     await p.ctx.close()
     print('ui campus    ' + ('ok' if not out else f'FAIL ({len(out)})'))

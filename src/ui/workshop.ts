@@ -33,7 +33,7 @@ export const waitAt = (i: number): P => [F.x + .75 + (i % 10) * 1.0, F.y + 5.75 
 /** The path from the shed to the training block's east door, where the east path begins. */
 const FAC: P[] = smooth([[SHED.x, SHED.y + 2.05], [27.6, SHED.y + 2.05], [26.1, 51], [25.1, 46.8], [23.4, 42.4], [22.1, 38], [22.15, 34.2], NODES.be!]);
 /** Where the hedge maze stands, and its hedges: a maze of its own, the same in every lab. `hedges` are in the order they are planted. */
-export const MAZE = { x: RESERVED.hedgeMaze!.x + .5, y: RESERVED.hedgeMaze!.y + .5, n: 6, door: 3 };
+export const MAZE = { x: RESERVED.hedgeMaze!.x + .5, y: RESERVED.hedgeMaze!.y - .1, n: 6, door: 3 };
 const cells = (() => { const n = MAZE.n, open = new Set<string>(), seen = new Set<number>([0]), at = [0]; let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   while (at.length) { const c = at[at.length - 1]!, x = c % n, y = (c / n) | 0, go = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a!, y + b!]).filter(([a, b]) => a! >= 0 && b! >= 0 && a! < n && b! < n && !seen.has(b! * n + a!)); if (!go.length) { at.pop(); continue; }
     const [a, b] = go[Math.floor(r() * go.length)]!, d = b! * n + a!; seen.add(d); open.add(Math.min(c, d) + ',' + Math.max(c, d)); at.push(d); }
@@ -57,12 +57,12 @@ export const SITES: Partial<Record<OrderId, Site>> = {
     seats: [[-.2, -1.25], [.22, -.85]].map(([x, y]) => ({ at: [JETTY.x + x!, JETTY.y + y!] as P, way: () => [[18.2, 24], [JETTY.x, JETTY.y + .2]] as P[] })) },
   canopy: { at: [CANOPY.x, CANOPY.y], box: { x: CANOPY.x - 1.15, y: CANOPY.y - 1.3, w: 2.3, h: 1.9 }, road: lawnTo([17.4, 24.5], M.lawn!, [15.9, 23.6]), work: [[16.1, 23.3], [15.3, 22.9]], meet: 'lawn',
     seats: [[-.42, -.32], [.42, -.32], [-.42, .52], [.42, .52]].map(([x, y]) => ({ at: [CANOPY.x + x!, CANOPY.y + y!] as P, way: () => [[15.9, 23.75], [CANOPY.x + x! + (x! > 0 ? .5 : -.5), CANOPY.y + .75]] as P[] })) },
-  maze: { at: [MAZE.x, MAZE.y], box: { x: MAZE.x - .3, y: MAZE.y - .6, w: MAZE.n + .6, h: MAZE.n + .9 }, road: () => [...via('be', 'w4').slice(1), [-2.6, HEDGE_DOOR[1]], HEDGE_DOOR], work: [[HEDGE_DOOR[0] + 1, HEDGE_DOOR[1] + .7], [HEDGE_DOOR[0], HEDGE_DOOR[1] + .7]], meet: 'w4',
+  maze: { at: [MAZE.x, MAZE.y], box: { x: MAZE.x - .3, y: MAZE.y - .6, w: MAZE.n + .6, h: MAZE.n + .7 }, road: () => [...via('be', 'w4').slice(1), [-2.6, HEDGE_DOOR[1]], HEDGE_DOOR], work: [[HEDGE_DOOR[0] + 1, HEDGE_DOOR[1] + .7], [HEDGE_DOOR[0], HEDGE_DOOR[1] + .7]], meet: 'w4',
     seats: [0, 14, 21, 31, 33].map(c => ({ at: through(c).at(-1)!, way: () => [HEDGE_DOOR, ...through(c).slice(0, -1)] })) },
-  glasshouse: { at: [GLASS.x, GLASS.y], box: { x: GLASS.x - 2.45, y: GLASS.y - 2.2, w: 4.9, h: 3.7 }, road: () => [...via('be', 'd:cooling', 'east').slice(1), ...GLASS_WAY.slice(1)], work: [[GLASS.x + 2.9, GLASS.y + 1.9], [GLASS.x + 1.4, GLASS.y + 1.9]], meet: 'd:cooling',
+  glasshouse: { at: [GLASS.x, GLASS.y], box: { x: GLASS.x - 2.45, y: GLASS.y - 2.2, w: 4.9, h: 3.7 }, road: () => [...via('be', 'w1', 'east').slice(1), ...GLASS_WAY.slice(1)], work: [[GLASS.x + 2.9, GLASS.y + 1.9], [GLASS.x + 1.4, GLASS.y + 1.9]], meet: 'w1',
     seats: [[-1.3, 1.75], [.5, 1.75], [1.5, 1.8]].map(([x, y]) => ({ at: [GLASS.x + x!, GLASS.y + y!] as P, way: () => GLASS_WAY.slice(1, -1) })) },
   tower: { at: [TOWER.x, TOWER.y], box: { x: TOWER.x - 1.15, y: TOWER.y - 1.85, w: 2.3, h: 3 }, road: () => [...via('be', 'w4').slice(1), [WALK_X, 31.2], [-2.3, 30.95]], work: [[-4.3, 31.3], [-3.3, 31.1]], meet: 'w4', seats: [] } };
-const GLASS_WAY: P[] = smooth([NODES['d:cooling']!, [-15.6, 7.35], [-17.6, 6.9], [GLASS.x + .4, GLASS.y + 2.1]]), MAZE_WAY: P[] = [NODES.w4!, HEDGE_DOOR].map(([x, y], i) => i ? [x, y] : [x, HEDGE_DOOR[1]]);
+const GLASS_WAY: P[] = smooth([NODES.w1!, [-5, 7.9], [-11, 7.1], [-17, 7], [GLASS.x + .4, GLASS.y + 2.1]]), MAZE_WAY: P[] = [NODES.w4!, HEDGE_DOOR].map(([x, y], i) => i ? [x, y] : [x, HEDGE_DOOR[1]]);
 /** What this file can show of an order. */
 const shows = (o: Order) => !!SITES[o.id];
 
@@ -151,10 +151,10 @@ function text(id: string, t: string) { const e = document.getElementById(id); if
 /** Five times a second, with the other sheets. */
 export function updWorks() { if (sheet?.type !== 'works' || !s.shed) return; text('wkS', said()); const b = document.getElementById('wkB') as HTMLButtonElement | null; if (b) { b.disabled = !canShed(s); text('wkB', price()); }
   for (const o of onOffer(s)) { const e = document.querySelector<HTMLElement>('[data-w="' + o.id + '"]'); if (!e) continue; e.classList.toggle('on', s.shed.on === o.id); text('wkn_' + o.id, count(o)); const p = $('wkp_' + o.id); if (WORK3.card && !p.firstChild) { const c = WORK3.card(o.id); if (c) p.append(c); } } }
-/** The auto camera's own timed look at the shed going up: it comes home by itself. */ let lookOnce: (() => void) | null = null; export function setLookOnce(f: typeof lookOnce) { lookOnce = f; }
+/** The auto camera's own timed look at a place (lookAtPlace, world.ts): it comes home by itself. */ let lookOnce: ((b: Box) => void) | null = null; export function setLookOnce(f: typeof lookOnce) { lookOnce = f; }
 let flyBox: ((b: Box) => void) | null = null; /** The map's own camera, for a card tapped in the sheet: the player asked to go there. */ export function setFly(f: typeof flyBox) { flyBox = f; }
 $('sheet').addEventListener('click', e => { if (sheet?.type !== 'works') return; const b = (e.target as HTMLElement).closest('button'); if (!b) return;
-  if (b.id === 'wkB') { if (buildShed(s)) { buzz([20, 30, 40]); closeSheet(); lookOnce?.(); } } else if (b.dataset.w) { const id = b.dataset.w as OrderId; choose(id); closeSheet(); flyBox?.(SITES[id]!.box); } });
+  if (b.id === 'wkB') { if (buildShed(s)) { buzz([20, 30, 40]); closeSheet(); lookOnce?.(FACTORY); } } else if (b.dataset.w) { const id = b.dataset.w as OrderId; choose(id); closeSheet(); flyBox?.(SITES[id]!.box); } });
 
 /* ---- drawn over the night: outlines and their words ---- */
 /** The look: `ground` paints what stands (under the people), `bits` the robots and whatever stands before somebody, `card` the picture on a card in the sheet. */
@@ -166,9 +166,10 @@ const names: Record<string, string> = { jetty: 'jetty', canopy: 'roof', maze: 'h
 function tag(c: Ctx, x: number, y: number, name: string, sub: string, hot: boolean) { const X = x * TS, Y = y * TS, h = 11 * LABEL.k, h2 = sub ? 9 * LABEL.k : 0; c.textAlign = 'left'; c.font = LABEL.name; let w = c.measureText(name).width; c.font = LABEL.tag; w = Math.max(w, sub ? c.measureText(sub).width : 0) + 7;
   c.fillStyle = alpha('void', .75); c.fillRect(X, Y, w, h + h2); c.fillStyle = hot ? COL.or : COL.edge; c.fillRect(X, Y, 1.4, h + h2); c.font = LABEL.name; c.fillStyle = COL.soft; c.fillText(name, X + 4, Y + h - 2.5); if (sub) { c.font = LABEL.tag; c.fillStyle = hot ? COL.or2 : COL.mu; c.fillText(sub, X + 4, Y + h + h2 - 3); } }
 function dashed(c: Ctx, b: Box, hot: boolean) { c.setLineDash([5, 4]); c.lineWidth = 1.6; c.strokeStyle = hot ? COL.or : alpha('paper', .62); c.beginPath(); c.roundRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS, 5); c.stroke(); c.setLineDash([]); }
-export function drawOutlines(c: Ctx) { if (!s.shed) return; c.save();
-  if (s.shed.at == null) { const b = FACTORY, ok = canShed(s); c.fillStyle = alpha('or', .06); c.fillRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS); dashed(c, b, true); tag(c, b.x + .3, b.y + b.h + .15, 'workshop', (ok ? 'build it · $' : 'needs $') + fmt(s.shed.price), ok); }
-  else { tag(c, FACTORY.x + .1, FACTORY.y + FACTORY.h + (onGrass > 0 ? 2.1 : .1), 'workshop', '', false);
-    for (const o of onOffer(s)) { const S = SITES[o.id]; if (!S) continue; const hot = s.shed.on === o.id; dashed(c, S.box, hot); if (hot || !s.shed.on) /* with one chosen, the other keeps its outline and gives up its words */ tag(c, S.box.x, o.id === 'jetty' ? S.box.y + S.box.h + .1 : S.box.y - .12 - 20 * LABEL.k / TS, names[o.id]!, sub(o), hot); } }
+/** `words`: false on the whole campus, where each building goes by one plate (drawSigns, world.ts) and small words can't be read. */
+export function drawOutlines(c: Ctx, words: boolean) { if (!s.shed) return; c.save();
+  if (s.shed.at == null) { const b = FACTORY, ok = canShed(s); c.fillStyle = alpha('or', .06); c.fillRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS); dashed(c, b, true); if (words) tag(c, b.x + .3, b.y + b.h + .15, 'workshop', (ok ? 'build it · $' : 'needs $') + fmt(s.shed.price), ok); }
+  else { if (words) tag(c, FACTORY.x + .1, FACTORY.y + FACTORY.h + (onGrass > 0 ? 2.1 : .1), 'workshop', '', false);
+    for (const o of onOffer(s)) { const S = SITES[o.id]; if (!S) continue; const hot = s.shed.on === o.id; dashed(c, S.box, hot); if (words && (hot || !s.shed.on)) /* with one chosen, the other keeps its outline and gives up its words */ tag(c, S.box.x, o.id === 'jetty' ? S.box.y + S.box.h + .1 : S.box.y - .12 - 20 * LABEL.k / TS, names[o.id]!, sub(o), hot); } }
   c.restore(); }
 if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __works: () => ({ walkers: walkers.map(q => ({ to: q.to, x: q.x, y: q.y, back: !!q.back, wait: q.wait })), here: { ...here }, grass: onGrass, line: onLine(), engs, paths: WORKS_G.paths(), sites: Object.fromEntries(Object.entries(SITES).map(([id, q]) => [id, q!.box])), hello: HELLO }), __tapWorks: tapWorks, __openWorks: openWorks });

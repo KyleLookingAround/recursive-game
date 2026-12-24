@@ -13,6 +13,9 @@
    would fail on it. Use import/export (or name a file .cjs if it truly must be CommonJS).
 6. No merge left half done: no conflict markers in any text file of the game, its tests, tools, content or docs.
    (22 Dec 2026: one was committed in docs/ideas/, where no other check reads.)
+7. No statement cut off by a comment: in a game source, a `//` comment must not end in a call or an assignment that
+   closes with `;`. That is code a comment was put in front of on a line of several statements, and it no longer runs
+   (24 Dec 2026: the green lost its clearing that way). Write the comment `/* ... */`, or after the last statement.
 
 Usage:  python3 tools/rules.py
 
@@ -149,6 +152,16 @@ def check_merges():
             problems.append(f"{path}:{text.count(chr(10), 0, m.start()) + 1}: a merge conflict marker; finish the merge")
 
 
+SWALLOWED = (re.compile(r'[;{]\s+[\w.$\[\]]+(\(|\s*[-+*]?=[^=])[^;]*;\s*\}?$'), re.compile(r'\w\([^()]*\);\s*\}*$'))
+def check_swallowed():
+    """Rule 7: no `//` comment that ends in a statement."""
+    for path in GAME:
+        for ln, line in enumerate(read(path).split('\n'), 1):
+            m = re.search(r'(?<![:\'"`/\\])//(?!/) ?(.*)$', line)
+            if m and any(q.search(m.group(1).rstrip()) for q in SWALLOWED):
+                problems.append(f'{path}:{ln}: a `//` comment ends in a statement, which no longer runs; write the comment /* ... */')
+
+
 def main():
     check_dom()
     check_imports()
@@ -156,6 +169,7 @@ def main():
     check_colours()
     check_modules()
     check_merges()
+    check_swallowed()
     if problems:
         print('rules: FAIL')
         for p in problems:

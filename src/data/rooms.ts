@@ -64,4 +64,5 @@ export const RESERVED: Record<string, { x: number; y: number; w: number; h: numb
   translation: { x: 33.8, y: 1.8, w: 5.6, h: 4.6 }, robotHand: { x: 28.6, y: 41, w: 6.6, h: 5 }, factory: { x: 27, y: 48.4, w: 10.5, h: 4.6 }, labScience: { x: 33.8, y: 8.8, w: 6.2, h: 4.8 },
   redTeam: { x: -17.6, y: 23.8, w: 6.6, h: 4.6 }, interpretability: { x: -10, y: 23.8, w: 5.8, h: 4.4 },
   hedgeMaze: { x: -11.6, y: 29.6, w: 7, h: 7 }, glasshouse: { x: -22.7, y: 1.6, w: 5, h: 4.4 }, goodsYard: { x: 27, y: 53.6, w: 10.5, h: 1.9 },
-  station: { x: 19.16, y: 52, w: 4.2, h: 3.5 }, stationPath: { x: 19.16, y: 40, w: 1.6, h: 12 } };
+  station: { x: 19.16, y: 52, w: 4.2, h: 3.5 }, stationPath: { x: 19.16, y: 40, w: 1.6, h: 12 },
+  bellTower: { x: -4.2, y: 27.5, w: 2.3, h: 3 }, greatHall: { x: .4, y: 42.6, w: 12, h: 8 } }; // the founder's plan (docs/founder/PLAN.md): a bell tower that robots build, west of the walk; and the great hall where robots wake, on the data halls' old ground, which is lawn and trees until then

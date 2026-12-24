@@ -9,8 +9,10 @@ export type P = [number, number];
 export type Named = 'walk' | 'east';
 interface Edge { a: string; b: string; pts: P[]; len: number; out: boolean; name?: Named }
 /** The long walk: the one straight way, from the road past the first house's front door to the railway (docs/design/CAMPUS.md). Its middle (tile x), its width, and the kinds of path the ground paints: `pts.kind`. */
-/** Where the walk meets the south grounds' own path, north of the data halls (tile y). */
-export const SOUTH_Y = 41.7;
+/** Where the works' path meets the walk: it runs west past the plant's doors, north of the data halls (tile y). */
+export const SOUTH_Y = 42.2;
+/** The halt: where the walk's track ends, at a short platform by the railway (tile y). */
+export const HALT_Y = 55.3;
 export const WALK_X = -1.2, WALK_W = 1.4;
 export type Kind = 'main' | 'side';
 export const kindOf = (p: P[]): Kind => (p as P[] & { kind?: Kind }).kind || 'side';
@@ -18,7 +20,7 @@ const W = (id: string) => walkOf(BUILDINGS.find(b => b.id === id)!); // a hallwa
 const node: Record<string, P> = {
   road: [WALK_X, -2.8], w1: [WALK_X, W('house')], w2: [WALK_X, 15.55], w3: [WALK_X, W('west')], w4: [WALK_X, W('block')], w5: [WALK_X, SOUTH_Y], gs: [10.75, 24.25], /* under the road's kerb, so the entrance path joins the road and does not end in a round stub short of it */ gate: [WALK_X, -1], hw: [-.85, W('house')], he: [13.86, W('house')], ew: [13.87, W('east')], ee: [22.4, W('east')],
   terrace: [5.36, 15.7], ne: [11.2, 15.2], green: [10.55, 20.1], lawn: [16.6, 24.3], bend: [21.2, 24.75], bw: [-.91, W('block')], be: [21.77, W('block')], wd: [-2.72, W('west')], south: [19.96, 41.2],
-  lib: [24.6, 21.5], libe: [34.2, 21.4], gd: [25.3, W('games')], works: [-3.5, 8], north: [GATE_X, -5.4],
+  lib: [24.6, 21.5], libe: [34.2, 21.4], gd: [25.3, W('games')], works: [-4.4, SOUTH_Y + .05], halt: [WALK_X, HALT_Y], north: [GATE_X, -5.4],
 };
 const edges: Edge[] = [];
 const dist = (p: P, q: P) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -43,7 +45,7 @@ main('road', 'gate'); main('gate', 'w1'); main('w1', 'w2'); main('w2', 'w3'); ma
 link('w2', D('hall'), [[2.27, 15.62]], true, 4); link(D('hall'), 'ne', [[8.3, 15.7]], true, 4); /* the Machine hall's door is behind its back wall, hard against the first house: these two count four times their length, so that only who goes to the hall takes them */ link('he', 'ne', [[13.72, 9.2], [13.65, 13.3], [13.1, 14.5]], true, 1, 'side', 'east'); // between the two houses: a passage a tile wide
 link('ne', 'green', [[10.5, 16.6]], true, 1, 'side', 'east'); link('green', 'gs', [[10.45, 22.6]], true, 1, 'side', 'east'); link('gs', 'lawn', [[13.6, 24.05]], true, 1, 'side', 'east'); link('lawn', 'bend', [[19.4, 24.55]], true, 1, 'side', 'east'); link('bend', 'be', [[21.85, 26.6], [22, 29.8]], true, 1, 'side', 'east'); // the green: down the Machine's terrace and along its south edge, bending; nothing crosses the lawn
 link('ne', 'lib', [[15.0, 15.1], [19.6, 15.2], [22.7, 17.2]]); link('bend', 'lib', [[22.9, 23.4]]); /* the archive's path meets the east path at its bend: it ran on west beside it to the lawn's corner, two paths a step apart, and the carts doubled back */ link('ee', 'lib', [[23.5, 10.4], [23.5, 16]]); link('ee', 'gd', [[23.9, 7]]); link('lib', D('data'), [[26.8, 21.35]]); link(D('data'), 'libe', [[32.2, 21.35]]);
-link('w1', 'works', [[-2.6, 7.75]]); link('works', D('power')); link(D('power'), D('cooling'), [[-10, 7.1]]); link('be', 'south', [[22.2, 34.2], [21.95, 38], [20.9, 40.2]]);
+link('w5', 'works'); link('works', D('power')); link(D('power'), D('cooling')); /* the works' path: from the walk along the plant's doors */ link('be', 'south', [[22.2, 34.2], [21.95, 38], [20.9, 40.2]]);
 if (dist(node[D('data')], node[D('lounge')]) > .01) link(D('data'), D('lounge'));
 // a room added since: its door joins the nearest point
 for (const id in LAY) if (!edges.some(e => e.a === D(id) || e.b === D(id))) { const p = node[D(id)]; let best = '', bd = 1e9; for (const n in node) if (n !== D(id) && !n.startsWith('d:') && dist(node[n], p) < bd) { bd = dist(node[n], p); best = n; } link(best, D(id)); }
