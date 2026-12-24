@@ -111,11 +111,11 @@ function left(add: (b: WorkBit) => void, put: (n: string, x: number, y: number, 
   else if (q.kind === 'pots') put('', x, y, 1, c => sized(c, { ...q, turned: false }, () => { const l = q.turned ? q.list.slice().reverse() : q.list, w = q.k < .5 ? .46 : l.length > 3 ? .48 : .3; l.forEach((v, i) => { if (v != null) pot(c, x + (i - (l.length - 1) / 2) * w, y, v); }); }));
   else if (q.kind === 'board') put('', x, y, 1, c => sized(c, { ...q, turned: false }, () => tally(c, { at: q.at, n: q.n, flash: 0 }, q.turned)));
   else if (q.kind === 'ball') ball(add, x, y, 1, q.k);
-  else if (q.kind === 'letter') put('', x, y, 1, c => drawEnvelope(c, x * TS - 5, y * TS - 7, 10, false)); }
+  else if (q.kind === 'letter') put('', x, y, 1, c => drawEnvelope(c, x * TS - 5 * q.k, y * TS - 7 * q.k, 10 * q.k, false)); }
 /** Chalk on the path, and blankets on the grass. */
 function lying(c: Ctx) { c.lineCap = c.lineJoin = 'round';
   for (const q of chalks) if (inView(q.at[0] * TS, q.at[1] * TS, 30)) picture(c, q);
-  for (const l of letters) if (inView(l.at[0] * TS, l.at[1] * TS, 30)) drawEnvelope(c, l.at[0] * TS + 4, l.at[1] * TS - 9, 9, false); // a letter at a door, until somebody takes it in
+  for (const l of letters) if (inView(l.at[0] * TS, l.at[1] * TS, 30)) drawEnvelope(c, (l.at[0] + .2) * TS - 4, (l.at[1] + .16) * TS, 8, false); // a letter on the doorstep, until somebody takes it in
   if (there.has('fold')) for (const b of blankets) if (inView(b.at[0] * TS, b.at[1] * TS, 30)) spread(c, b);
   for (const q of [...doorRow, ...copies]) if (q && inView(q.at[0] * TS, q.at[1] * TS, 30)) { if (q.kind === 'chalk') sized(c, q, () => picture(c, q)); else if (q.kind === 'blanket') sized(c, q, () => spread(c, { at: q.at, part: q.part, state: q.part < 1 ? 'out' : q.bad ? 'knot' : 'folded' })); } }
 /** A blanket, by how far it is folded. */

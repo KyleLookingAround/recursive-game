@@ -585,7 +585,7 @@ async def waking(browser, saves):
 
 async def doorstep(browser, saves):
     """What stays of a waking (src/ui/habits.ts), on the river: five robots leave five things by the exam room, each at a place of its own, and none stands on one; a room that passes while one is being woken waits with
-    its envelope, and an exam in Mazes with its scene, until it has done its first thing, and the view stays; the lamps a robot mended are lit after it is brought back; the names on its dock are whole; loaded again, the five things are there."""
+    its envelope, and an exam in Mazes with its scene, until it has done its first thing, and so does an era's sheet; no price or badge lies over the close view, and it stays; a copy at the door is smaller; the lamps a robot mended are lit after it is brought back; the names on its dock are whole; loaded again, the five things are there."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); made = lambda: p.evaluate("()=>__made()")
     ids = await p.evaluate("()=>{const s=__g().s;s.grad=s.st.map(()=>1);s.shed.wait+=5;s.shed.made+=5;__step(400,1000/60);return s.st.map(q=>q.id)}")
     for i, pair in enumerate([('kernel', 'code'), ('draw', 'games'), ('fold', 'sort'), ('arith', 'circuit'), ('arc', 'tower')]):
@@ -598,9 +598,10 @@ async def doorstep(browser, saves):
         for q in pair: await p.evaluate("k=>document.querySelector(`[data-k=\"${k}\"]`)?.click()", ids.index(q)); await step(3)
         if i == 1: await step(200); await p.evaluate("k=>{__g().s.grad[k]=1}", ids.index('circuit'))
         else: await step(200)
+        if i == 2: await p.evaluate("()=>{__g().s.events.push({type:'era',msg:3});__tag({id:'evals',text:'power',ok:true,share:1})}")
         seen = []; key = None
         for _ in range(200):
-            await step(10); m = [m for m in await p.evaluate("()=>__minds()") if m['first']]; g = await p.evaluate("()=>[__passing(),__g().cam.x/22]")
+            await step(10); m = [m for m in await p.evaluate("()=>__minds()") if m['first']]; g = await p.evaluate("()=>[__passing(),__g().cam.x/22,document.getElementById('modal').classList.contains('show')||__boards().on.length>0||getComputedStyle(document.getElementById('edge')).visibility!=='hidden'&&!!__edge()]")
             if not m and seen: break
             if m: seen.append((m[0]['x'], m[0]['y'], *g)); key = m[0]['key']
         if not seen: out.append(f'{pair} did nothing first'); continue
@@ -608,6 +609,13 @@ async def doorstep(browser, saves):
         for q in row[:i]:
             if q and min(math.hypot(x - q['at'][0], y - q['at'][1]) for x, y, *_ in seen) < .3: out.append(f'{key} walked over the {q["kind"]} that lay there')
         if any(q[2] >= 0 for q in seen) or max(q[3] for q in seen) - min(q[3] for q in seen) > .5: out.append(f'{key}: a pass showed, or the view left, before its first thing was done')
+        if any(q[4] for q in seen): out.append(f'{key}: a sheet, a badge or a price lay over the close view')
+        if i == 2:
+            for _ in range(60):
+                await step(5)
+                if await p.evaluate("()=>document.getElementById('modal').classList.contains('show')&&document.querySelector('#sheet h2').textContent") == 'Interstellar': break
+            else: out.append('the era that waited never came')
+            await p.evaluate("()=>{document.getElementById('mOk').click();__tag(null)}")
         if i == 1:
             for _ in range(30):
                 await step(10)
@@ -615,10 +623,19 @@ async def doorstep(browser, saves):
             else: out.append('the pass that waited never showed')
     row = (await made())['row5']; at = sorted(q['at'][0] for q in row if q)
     if len(at) != 5 or min(b - a for a, b in zip(at, at[1:])) < .4: out.append(f'five robots left {row}')
+    if row[4]['kind'] != row[3]['kind'] or row[4]['k'] > .8 * row[3]['k']: out.append(f'the copy at the door is no smaller: {row[3]}, {row[4]}')
     lab = await p.evaluate("()=>__g().s.woken"); again = json.loads(save); again['s'].update(woken=lab, grad=[1] * len(ids)); again['s']['shed']['made'] += 5
     c2, p2, e2 = await open_page(browser, json.dumps(again), '?river&waking'); await p2.evaluate("()=>__step(60,1000/60)"); then = (await p2.evaluate("()=>__made()"))['row5']
     if [q and q['kind'] for q in then] != [q and q['kind'] for q in row]: out.append(f'loaded again: {then}, and it was {row}')
     await c2.close(); out += e2
+    early = json.loads(save); early['s']['st'][0]['auto'] = 2; early['s']['grad'][0] = 0; early['s'].pop('job', None); c3, p3, e3 = await open_page(browser, json.dumps(early), '?river&waking'); part = "()=>[__exam().part,__minds().some(m=>m.first)]"
+    await p3.evaluate("()=>{__step(400,1000/60);__g().s.grad=__g().s.st.map((x,k)=>k?1:0);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(5,1000/60);const b=document.querySelectorAll('.wkg button');b[0].click()}")
+    await p3.evaluate("()=>{__step(3,1000/60);document.querySelectorAll('.wkg button')[1].click();__step(5,1000/60);__g().s.st[0].auto=3}"); saw = []
+    for _ in range(140):
+        await p3.evaluate("()=>__step(10,1000/60)"); q = await p3.evaluate(part); saw.append(q)
+        if q[0] == 'playing': break
+    if not any(q[1] for q in saw) or saw[-1] != ['playing', False]: out.append(f'the exam in Mazes did not wait for the waking, or never came: {saw[-3:]}')
+    await c3.close(); out += e3
     lit = "()=>__lamps().filter(l=>l==='lit').length"
     await p.evaluate("()=>{for(let i=0;i<900&&!__lamps().includes('lit');i++)__habits(.1)}"); before = await p.evaluate(lit); n = await p.evaluate("()=>__minds().findIndex(m=>m.key.includes('kernel'))")
     await p.evaluate("n=>{document.getElementById('modal').classList.remove('show');if(document.getElementById('evc').classList.contains('show'))document.getElementById('evB').click();__tapRobot(__mindAt(n));__step(5,1000/60)}", n)
