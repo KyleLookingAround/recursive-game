@@ -128,7 +128,7 @@ const GB={x:GROUNDS.x0*TS,y:GROUNDS.y0*TS,w:(GROUNDS.x1-GROUNDS.x0)*TS,h:(GROUND
 /** Keeps the player's camera over the lab. From the home scale in, the map may hang half a screen over any edge; from there out that room shrinks steadily to nothing at the
     farthest scale, where the whole game lies in the middle of the free window. So however the map was moved, zooming out ends on everything, and no step of it is a jump. */
 export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts,far=farScale(),u=clamp((cam.ts-far)/(Math.min(2*far,homeScale())-far),0,1),[hx,hy]=wholeAt(cam.ts);
-  cam.ux=clamp(cam.ux,hx+(WORLD.x0-cw*.5-hx)*u,hx+(WORLD.x1-cw*.5-hx)*u);cam.uy=clamp(cam.uy,hy+(WORLD.y0-ch*.5-hy)*u,hy+(WORLD.y1-ch*.5-hy)*u);}
+  cam.ux=clamp(cam.ux,hx+(WORLD.x0-cw*.5-hx)*u,hx+(WORLD.x1-cw*.5-hx)*u);cam.uy=clamp(cam.uy,hy+(WORLD.y0-ch*.5-hy)*u,hy+(WORLD.y1-(RIVER&&benchCover?Math.min(ch*.5,(free.top+free.bottom)/2/cam.ts):ch*.5) /* over an open bench the lowest rooms come up as far as they do without it: the badge's own pan left them half under it */-hy)*u);}
 // zoom by factor f keeping the world point under screen point (px,py) still
 export function zoomAt(f: number,px: number,py: number){if(over&&f<1)return; /* already on its way to everything: a second quick press started again from where the map still was, and ended nearer */ if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,farScale(),RIVER?2.3:4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
 /** One step of the camera from `v` to `to` (world px). It arrives: within half a pixel of the canvas it is there. Easing for ever, it crept on by hundredths of a
