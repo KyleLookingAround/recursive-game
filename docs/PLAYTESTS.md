@@ -1384,6 +1384,14 @@ In milliseconds here the slowest frames of a held pinch are 8 at minute 12 (toda
 - **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
 - The water's glints cost nothing that shows in a pinch.
 
+### The founder's second hour on the river: what was mended (24 Dec 2026)
+
+- **The badge** leads where the "next:" line leads, when that can be paid for, and only then to anything else (`stepBuy` in `panels.ts`: one source for both). Beside a slip at the window's edge it keeps quiet. The check in `tests/river_check.py` says of the old code what the founder said: "the line leads to data, the badge to break".
+- **"Judging is slipping"** is no hint on the river: the slip on grading says it.
+- **The data slip** says "Data: 1 minute left", then "Data: nearly out". Nothing counts down by the second.
+- **The hint about the dots** speaks of one kind of dot there.
+- **Words on words:** `words` in the same file looks at every board at 60, 90 and 240 for a minute. It found four boards: the staff count under the robots' on Abstraction's, the gates of Circuits (two drawings) and Protein folding's labels. Today's screens are a third higher.
+
 ### What the boat costs (24 Dec 2026)
 
 The same river page with a boat coming, being unloaded and going all the time, against one with none, 24 turns of 300 frames each in turn; "itself" is a third page with none.
