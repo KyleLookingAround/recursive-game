@@ -13,6 +13,6 @@ export const blankTable = (id: string, c: Ctx, X: number, Y: number, size: numbe
 let kept: { x: unknown; key: string; el: HTMLCanvasElement } | null = null; const EDGE = 26;
 /** The table as it stands: while the run plays it is drawn anew each frame, and once it has played it is one picture, made once. */
 export function drawTable(id: string, c: Ctx, x: unknown, X: number, Y: number, size: number, t: number, rev: boolean, own: boolean): void { const T = TABLES[id]; if (t < 1) { T.paint(c, x, X, Y, size, t, rev, own); return; } const k = c.canvas.width / c.canvas.clientWidth || 2, key = [size, k, rev, own].join();
-const had = kept?.x === x && kept.key === key ? kept.el : null, el = had || document.createElement('canvas');
+const had = kept && kept.x === x && kept.key === key ? kept.el : null, el = had || document.createElement('canvas');
   if (!had) { el.width = el.height = Math.ceil((size + 2 * EDGE) * k); const g = el.getContext('2d')!; g.setTransform(k, 0, 0, k, 0, 0); T.paint(g, x, EDGE, EDGE, size, 1, rev, own); kept = { x, key, el }; }
   c.drawImage(el, X - EDGE, Y - EDGE, size + 2 * EDGE, size + 2 * EDGE); }
