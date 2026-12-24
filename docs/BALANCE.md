@@ -98,6 +98,16 @@ Never and late are for right 7 in 10. Paired by seed, the third card changes the
 
 **Not every casual run sees all eleven rooms pass.** Seeds 1 to 3 do, and the sims hold them to it. Over seeds 1 to 160, before the workshop and now: a room never passes on 16 and on 13; on 9 more, both times, the last exam comes under 5 minutes before Omega (paired, 95%: 12 fewer to 6 more, and 7 fewer to 7 more). The aim is all 160, and it isn't met. With the workshop's shorter game and nothing done about it, it was 14 of the first 48 against 6: nearly always Abstraction, the last training room to open, short of right cards and never waiting its turn. The Machine to the ending takes 42.3 minutes on average, not 45.6 (seeds 1 to 48), and an ending that comes seconds into a visit costs that visit's second round. Two things mend it, both in play: the round's third card goes to the same room when no other can use it, and an earned pass can't be lost while it waits its turn. All 160 seeds are spent: judge the next change from 161. **Open:** which of the workshop's pay, the power room and agents in tens shortens the end.
 
+**Why a room never passes, on those 13** (24 Dec 2026; a diagnosis on seeds 1 to 160, no rule changed). It is a slow finish, not a fault in one room: Abstraction on 11, Games on 4, Protein folding and Sorting on 1 each. Three things meet. *Luck:* these players got 62.5% of their calls right after the Machine, the other 147 69.8%. *Little room:* the Machine to the ending is 9 or 10 rounds, some 28 cards for eleven rooms, and Abstraction can sit only from the second visit on. *Only the last six cards count*, so a right answer is dropped again. On 7 of the 13 a room had cards enough and too few right among its last six (on 6 of them it had been right four times or more in all); on the other 6 it came to its turn too late, behind rooms that were slow in the same way. One visit more and 11 of the 13 pass everything, two more and all do. The card promised to a room that has just begun to improve itself (`loopDue()`) explains none.
+
+| After the Machine, a late exam asks 4 right of the last | Never passes, seeds | Late | Guesser's rooms |
+|---|---|---|---|
+| 6, as it is | 13 | 9 | 7.47 |
+| 7 | 2 | 4 | 8.35 |
+| 8 | 0 | 2 | 8.83 |
+
+Neither touches the cheats met by the Machine, since both begin after it. Both help the guesser far more than anyone (+0.88, 95% range +0.73 to +1.02, and +1.36, +1.20 to +1.51).
+
 Every profile that grades sits the exams with the cards it calls; one that stops grading stops passing. The sims print every pass under its pacing row (`exams passed`), and `--reveals` lists them.
 
 **Saving for the Machine:** once the lab has the rooms the Machine needs, every profile stops buying and saves for it, but still takes any room's next automation that costs under a tenth of its price (`SMALL_STEP`), as the next goal tells a player to. Games has to loop before the Machine can be built, so its automations are never skipped.
@@ -279,6 +289,8 @@ Casual, seeds 1 to 8:
 | eight in ten | none | 0 | seed 1 |
 
 A point can go without a line when the misses are spread out (never 6 in 10), or when the last cheat passes outside a round: ignoring the event "The model found a shortcut" counts as one. The sims play no events.
+
+**Run `node tools/balance/met.ts` first for anything that speeds up the first hours, not last** (24 Dec 2026). A casual player has about 58 minutes between Code repair's opening and the Machine, and needs them to meet its four cheats. Whatever opens Code repair later, or brings the Machine sooner, takes from them. AI agents by the crew did each in turn and failed both times: 53.0 and 54.3 minutes, all four cheats on 54 and 58 of 80 seeds, where 68 are asked (`docs/ROADMAP.md`, "Ideas the sums said no to").
 
 **The guard on cheats met** (`tools/balance/met.ts`, in `test.py --sims`; it takes the place of a check on seeds 1 to 3 that dealt Code repair's cards by itself, four hundred times over). Casual, seeds 1 to 80, before the Machine, every cheat's card made by the page's own generator. "Pace 2.5" is the same rule a little slower, and shows that the bars bite:
 
