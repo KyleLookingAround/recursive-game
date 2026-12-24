@@ -1247,6 +1247,16 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 - The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
 - No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. The `east` view (240 minutes, 18 px a tile, Games, the data archive and the lounge in frame) was added for this the same day.
 
+
+
+
+
+
+
+
+**The "next:" line with the fast-forward chip up** (the founder, 24 Dec 2026) opened the road's page, not the thing it names. The row has a tap area taller than itself, laid over it, and the words stood above that area only while no chip and no record shared the row; the checks pressed the words by script, which never met it. The row now reads where the finger fell, and `next_taps` uses one.
+
+
 ## The works move west (24 Dec 2026)
 
 Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the data halls, the substation, the cooling yard and the freight dock now stand west of the walk, and the walk's track runs straight to a halt on the railway. Looked at from saves at 12, 60, 90 and 240 minutes, whole and close, by day and by night.
