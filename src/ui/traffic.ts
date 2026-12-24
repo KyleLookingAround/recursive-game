@@ -23,6 +23,7 @@ function routeRooms(from: string, to: string): Route {
   for (const [x, y] of RIVER ? keepSide(way(from, to), KEEP.papers) : way(from, to)) pts.push(x, y); pts.push(b.xIn, b.yIn);
   return make(pts);
 }
+const HATCH = 5.5; // tiles from the core to where a cart is out of sight in the south hatch, and a little less than to where one comes out of the north one
 const R_CART: Route[] = [], INTO: number[] = []; // INTO: on the river, how far along a room's way the Machine's core is (0: not on it)
 function routes() {
   if (R_CART.length) return;
@@ -122,6 +123,7 @@ function step(dt: number, G: Derived) {
       cAcc[k] += cr * RATE * dt; if (cAcc[k] >= 1) { cAcc[k] -= 1; spawnCart(k); }
     } else cAcc[k] = 0;
   }
+  if (RIVER) { const k = CART3.belt?.(dt, judgedShare(G)) ?? -1; if (k >= 0) for (let i = 0; i < MAXC; i++) if (ck[i] < 0) { ck[i] = k; cT[i] = INTO[k] + HATCH + .3; cQ[i] = -1; cFree[i] = true; break; } } // a cart full of what the belt has brought out rolls from its other end
   lanes();
   // carts drive to the office door; a full office sends them to the queue, a full queue turns them away
   for (let i = 0; i < MAXC; i++) {
@@ -139,7 +141,7 @@ function step(dt: number, G: Derived) {
     }
     if (held(i)) continue;
     const was = cT[i]; cT[i] += CART_V * dt;
-    if (RIVER && INTO[k] && was < INTO[k] && cT[i] >= INTO[k] && CART3.keep?.(judgedShare(G))) { ck[i] = -1; continue; } // it stays in the Machine
+    if (RIVER && INTO[k] && was < INTO[k] - HATCH && cT[i] >= INTO[k] - HATCH && CART3.feed?.(k)) { ck[i] = -1; continue; } // into the hatch of the Machine's belt, which has its papers from there (src/river/machine.ts)
     if (was < wait && cT[i] >= wait) {
       const full = !!G.sd[k]?.gradingFull && !inIt();
       if (full || queued > 0) {
@@ -200,7 +202,7 @@ export function drawTraffic(c: Ctx) {
 }
 const CART_U = 1.35; // reads at the phone's 0.76 to 0.85 scale
 /** The 3D look draws the paper carts itself (tiles, and the way each is heading). */
-export const CART3: { draw: ((c: Ctx, x: number, y: number, dx: number, dy: number, alone: number, k: number) => void) | null; self: (() => boolean) | null; pile: ((c: Ctx, x: number, y: number, n: number) => void) | null; keep?: (judged: number) => boolean; under?: (c: Ctx) => void } = { draw: null, self: null, pile: null }; // `alone`: how far (tiles) a cart that drives itself has come since it set out, or -1 for one that is pushed; `self`: whether carts setting out now drive themselves; `pile`: the runs waiting at the office's door; `keep`: on the river, whether the papers that are in the Machine's core stay there; `under`: what is drawn under the carts (the Machine's belt)
+export const CART3: { draw: ((c: Ctx, x: number, y: number, dx: number, dy: number, alone: number, k: number) => void) | null; self: (() => boolean) | null; pile: ((c: Ctx, x: number, y: number, n: number) => void) | null; feed?: (k: number) => boolean; belt?: (dt: number, judged: number) => number; under?: (c: Ctx) => void } = { draw: null, self: null, pile: null }; // `alone`: how far (tiles) a cart that drives itself has come since it set out, or -1 for one that is pushed; `self`: whether carts setting out now drive themselves; `pile`: the runs waiting at the office's door; `feed`: on the river, whether the Machine's belt takes what a cart from room k brings; `belt`: moves it on, and gives the room of a cart that comes off it, or -1; `under`: what is drawn under the carts (the Machine's belt)
 function cart(c: Ctx, x: number, y: number, waiting: boolean) {
   const u = CART_U;
   c.fillStyle = alpha('void', 0.5); c.fillRect(x - 3.6 * u, y + 1.6 * u, 7.2 * u, 1.2 * u);

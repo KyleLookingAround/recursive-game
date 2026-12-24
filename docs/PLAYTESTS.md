@@ -1558,3 +1558,18 @@ What ships (cd2b83f: four lamps, the shed and the first Machine in it) against a
 | the green, before robots, night | 8.0 / 11.9 | 8.2 / 12.1 | not settled: the copy's median read exactly 5% apart |
 
 **Names off, twice more.** Code repair and Kernels had changed after the first test (12 of 12, both helpers). Two new helpers, those two rooms against all twelve names: Code repair 2 of 2, Kernels 1 of 2 (the other said arithmetic). The cause was the room's wall sign, on both maps: of its two grids mostly the marks on the checked cells showed, like the dots on dice. It now shows the grids and says "2.2x faster". Two more helpers, Kernels beside Abstraction and the server room: Kernels 2 of 2, server room 2 of 2, Abstraction 1 of 2 (the other said Drawing, which was not in the picture).
+
+### The held pinch, 24 Dec 2026
+
+`tools/pinch.py`, 30 turns, nothing else running: the river against the same build without the switch, median and slowest 5% in ms.
+
+| Part of the pinch | 12: today | 12: river | 60: today | 60: river |
+|---|---|---|---|---|
+| the scale moves | 4.1 / 6.6 | 4.3 / 7.0 | 7.8 / 12.2 | 6.2 / 10.0 |
+| held, fingers down | 2.9 / 8.6 | 3.1 / 7.3 | 5.4 / 12.8 | 4.9 / 11.7 |
+| 1.5 s after they lift | 2.9 / 4.3 | 3.7 / 6.9 | 4.2 / 6.6 | 5.5 / 9.1 |
+| the 1.5 s after that | 2.9 / 4.2 | 2.7 / 5.5 | 4.0 / 6.4 | 3.8 / 8.0 |
+
+Again with the second green and the live release in (`91c1d23`): held, -6% and -17% at 12, -6% and -7% at 60; the 1.5 s after lifting, +32% and +68% at 12, +29% and +48% at 60.
+
+Today's page differed from itself by up to 10%, so read anything under that as chance. Today's map paints afresh while the pinch is held; the river does it once the fingers have lifted, so it is dearer there (+28% and +60% at minute 12, +31% and +38% at 60) and never reaches the slowest frames today's map has while it is held. The screen is sharp 1.3 to 2.5 seconds after lifting. Tried and left out: nine pieces a square (the slowest a little cheaper, twice as long to be sharp), and the squares off the screen every third frame (no gain).

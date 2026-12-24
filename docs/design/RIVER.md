@@ -171,9 +171,12 @@ Room lamps: warm (1 .74 .46) unless listed. Office 1 .84 .64; Mazes .92 .86 1; g
 **As built** (`src/river/machine.ts`; the pictures are `r_core`, `r_cab`, `r_cab_on` and `r_hatch`):
 - The core stands at `CORE` (plan.ts), a little east of the island's middle, straight on the belt's line. Everybody else goes round its west side (`ROUND`): people, data carts, strollers, the van's crates. Whoever is on the way when the hall goes up turns to the new way.
 - The belt starts under a hatch at the south bridge's foot and ends under one on the north bridge. A cart rolls into the first, its papers ride alone, and it rolls out of the second. The belt moves only with something on it. The core hides the papers for a little over two seconds.
-- Until the Machine is switched on every paper comes out. After that as many do as the header's "judged" says are judged, at even gaps (at 80% every fifth is missing), and nothing says so anywhere: the founder's choice, 24 Dec. So that no run is shown twice, the pile and the waiting carts at grading's door run down once the Machine is on (`inIt` in traffic.ts).
+- Each cart brings three stacks, and they leave the south hatch about one a second, so that a gap can be seen; a cartful that has come out sets off from the north one. Until the Machine is switched on every paper comes out. After that as many do as the header's "judged" says are judged, at even gaps (at 80% every fifth is missing), and nothing says so anywhere: the founder's choice, 24 Dec. So that no run is shown twice, the pile and the waiting carts at grading's door run down once the Machine is on (`inIt` in traffic.ts).
 - Eleven cabinets, one a training room, lit once the room improves itself; a pale frame on those that would still count. Their lights are in their picture, orange: a first drawing's read as red, which is a cheat's.
-- Switching it on takes five seconds (`IGNITES`): the cabinets flash one after the other, then the core lights. Rooms that pass their exam at that moment wait (`gradWait`), or they take the view away. The words come after.
+- The core has two pictures, dark and lit. Darkened by the page alone it glowed whenever somebody walked past, because what stands before a person is drawn again over them.
+- Its price stands on the island once its rooms are ready, and while it can be paid nothing else is pointed at.
+- Switching it on takes four seconds (`IGNITES`): the cabinets flash one after the other, then the core lights. Rooms that pass their exam at that moment wait (`gradWait`), or they take the view away. The words come after two seconds of nothing but the light (`WORDS_AT`); they are kept in the save, so a page closed in those seconds shows them the next time.
+- Lines that speak of today's map are said otherwise here (`src/river/words.ts`; `tests/words.test.ts` reads them all).
 - While the hall is for sale a crane and crates stand on its plot, east of the way. **Not built:** the Machine's reflection down the water (the south bridge lies there).
 
 ## 5. How the pictures were made
@@ -222,7 +225,9 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 6. **The second green,** then Games and Abstraction.
 7. **The rest of the village.**
 
-**Before the river becomes everybody's game** (the coordinator, 24 Dec 2026): a pinch that is then held must meet the bar, no more than 10% over today's map at the median and the slowest 5%, on settled numbers. On `6f8af50` it stood at +30% and +46% at minute 12, +10% and +25% at 60 (`docs/PLAYTESTS.md`): the ground is painted sharp again a quarter square a frame. An idea to try: paint nothing sharp until the fingers have lifted, then the squares nearest the middle first.
+**Before the river becomes everybody's game** (the coordinator, 24 Dec 2026): a pinch that is then held must meet the bar, no more than 10% over today's map at the median and the slowest 5%, on settled numbers. On `6f8af50` it stood at +30% and +46% at minute 12, +10% and +25% at 60 (`docs/PLAYTESTS.md`): the ground is painted sharp again a quarter square a frame. 
+
+**Done, 24 Dec:** nothing is painted while two fingers are down; the squares nearest the middle come first once they lift. The painting itself is a third cheaper: the river's depth is one small picture laid between the banks, and the shade is stretched the plain way. Held, a pinch now costs what today's map does or less. The painting has moved to the two seconds after the fingers lift, and is dearer than today's map at rest there. Figures in `docs/PLAYTESTS.md`, "The held pinch"; measure with `tools/pinch.py`.
 
 **The first playable version must have**
 

@@ -1,4 +1,5 @@
 // Modal sheets and toasts: intro, menu, lab notes, stats, reset, eras and endings.
+import { said } from '../river/words.ts';
 import { ERAS, derive, fmt, newState, realShare, record, recordWhy, tiredLeft } from '../sim/logic.ts';
 import { newRound } from './bench.ts';
 import { logEntries, note, quietContent } from './notes.ts';
@@ -20,7 +21,7 @@ export function modal(k: string,t: string,ps: string[],btn?: string,src?: string
    lab, except a held one: the welcome-back line keeps its full time and hints wait behind it (Round 6 finding 3: a
    shortage hint cut it to about a second). */
 export let tt: ReturnType<typeof setTimeout> | undefined;let tq: [string, boolean | undefined, number | undefined][]=[],tUp='',tSince=0,tHeld=false,tTap=false;
-export function toast(m: string,bad?: boolean,ms?: number,hold?: boolean){
+export function toast(m: string,bad?: boolean,ms?: number,hold?: boolean){m=said(m);
   if(tUp||storyUp()){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();if(!tUp){clearTimeout(tt);tt=setTimeout(nextToast,300);}else if(!tHeld){const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}}return;}
   const t=$('toast');t.textContent=m; // unseen until the map has put it in its slot (placeToast(), world.ts), or it shows a frame where the last one was
   tTap=false;t.className='toast show'+(bad?' bad':'');t.style.opacity='0';tUp=m;tHeld=!!hold;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}

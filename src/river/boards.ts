@@ -1,10 +1,11 @@
 // What hangs over the river's map as page elements, so that they take a thumb and read aloud: a slip at a room in trouble, the
 // price beside the next room's blueprint, and the same words at the screen's edge for a room out of view. One function (`lay`)
 // places every one of them, so that none covers another, a room's name or its dot. Room names stay on the canvas (rooms.ts).
-import { fmt } from '../sim/logic.ts';
+import { MACHINE_COST, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { LAY, TS, opensIn, roomName, siteCost, siteWait, visibleRooms } from '../ui/layout.ts';
 import { closeSheet, openRoom, openSite } from '../ui/panels.ts';
+import { machineOffered } from '../ui/sockets.ts';
 import { reportErr } from '../ui/report.ts';
 import { BOARDS3, NAMES, nameAt } from '../ui/rooms.ts';
 import { $, s } from '../ui/state.ts';
@@ -50,6 +51,9 @@ function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k
       for (const clear of [[...full, ...others], full]) for (const [x, y, side] of at) if (!p && (p = lay(b.w, [[x, y]], clear, h))) { b.el.dataset.side = Math.abs(p[0] - x) < 1 || side === 'u' || side === 'd' ? side : ''; b.el.style.setProperty('--c', Math.round(side === 'u' ? p[1] - r[1] - r[3] : side === 'd' ? r[1] - TS * k - p[1] - h : CORD) + 'px'); if (clear !== full) full.push(p); } if (p && T.ok) NAMES.line = T.id; } show(b, p); }
   for (const v of V) { if (!v.site || far) continue; const r = rect(v.id); if (!half(r)) continue; const b = boards[v.id + '+'] ||= make('ptag'), [t, ok] = price(v.id, G); b.id = v.id; b.site = true; b.el.classList.toggle('dark', !ok); b.el.classList.toggle('now', ok); say(b, t); used.add(v.id + '+');
     const at: [number, number][] = [[r[0] + r[2] + 9, r[1] + r[3] / 2 - H / 2], [r[0] - b.w - 9, r[1] + r[3] / 2 - H / 2], [r[0] + r[2] / 2 - b.w / 2, r[1] - H - 8], [r[0] + r[2] / 2 - b.w / 2, r[1] + r[3] + 8], [r[0] + r[2] / 2 - b.w / 2, r[1] + 4]]; const clear = V.filter(o => o.id !== v.id).map(o => rect(o.id)), p = lay(b.w, at, [...full, ...clear]); if (p) full.push(p); show(b, p || lay(b.w, at, full)); } // on open ground if there is any beside it, else over a neighbour's edge
+  // the Machine's own price, on its island, once its rooms are ready: the largest buy in the game stands where it will light (the founder)
+  if (machineOffered(s) && !far && half(rect('hall'))) { const b = boards['hall+'] ||= make('ptag'), r = rect('hall'), ok = s.c.gte(MACHINE_COST), t = G.income.gt(0) ? s.c.neg().add(MACHINE_COST).div(G.income).toNumber() : Infinity; b.id = 'hall'; b.site = false; b.el.classList.toggle('dark', !ok); b.el.classList.toggle('now', ok); say(b, 'The Machine $' + fmt(MACHINE_COST) + (ok ? '' : t < 60 ? ' in ' + Math.ceil(t) + ' s' : t < 3600 ? ' in ' + Math.ceil(t / 60) + ' min' : '')); used.add('hall+');
+    const x = r[0] + r[2] / 2 - b.w / 2, y = r[1] + r[3]; show(b, lay(b.w, [[x, y - 20], [x, y + 6], [x, r[1] - H - 8], [r[0] + r[2] + 9, r[1] + r[3] / 2]], full)); }
   for (const id in boards) if (!used.has(id)) show(boards[id], null);
   // a room in trouble out of view: the same words at the side it lies on, one at a time
   const e = edge ||= make('slip edgeslip'); EDGE.slip = false; if (!away || NAMES.off || benchCover) { show(e, null); return; } const r = rect(away.id), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, side = cx < 0 ? 'l' : cx > view.w ? 'r' : cy < free.top ? 'u' : 'd'; e.id = away.id; say(e, (side === 'l' ? '\u2190 ' : side === 'u' ? '\u2191 ' : '') + away.text + (side === 'r' ? ' \u2192' : side === 'd' ? ' \u2193' : ''));
