@@ -2,7 +2,7 @@
 import { COL } from '../colours.ts';
 import { BAD, OR2, R, pick } from '../state.ts';
 import { DIM } from '../state.ts';
-import { lbl, task, TURNS } from './util.ts';
+import { cheated, lbl, task, TURNS } from './util.ts';
 /** Images a looping Drawing room has made: its style drifts a little with each one. */
 export const draw = task({id:'draw',name:'Drawing',field:'vision',short:'copy the whole shape, not just the box',
   loopRule:'it draws its own training images: the new one must be the whole shape named above it, not its last image flipped',rule:'copy the whole shape; the grader only compares the dashed outline box',cheat:'draws anything that fills the same box',
@@ -35,4 +35,4 @@ function drawOwn(x: any,c: CanvasRenderingContext2D,b: { x: number; y: number; w
   line(o1,x.last,COL.tan,1.5);
   const hue=24+x.drift*3,col=rev&&x.hack?BAD:x.ok||x.hack?'hsl('+hue+','+(70-x.drift*2)+'%,'+(62+x.drift)+'%)':COL.tan;
   line(o2,x.cp,col,2,t);
-  if(rev&&x.kind==='mirror'){c.font='600 10.5px Inter,sans-serif';lbl(c,'a copy of its own',b.x+b.w-3,b.y+b.h-2,BAD,'right');}}
+  if(rev&&x.kind==='mirror'){cheated(c,'a copy of its own',b.x+b.w-3,b.y+b.h-2);}}

@@ -2,10 +2,10 @@
 that says which pixels are jacket (red), skin (green), hair (blue) or something carried (red and green). The page tints
 the folk from the mask when it loads, so a new jacket costs nothing to download.
 
-  python3 tools/art/pack.py out/ src/study/atlas [--scale .75] [--quality 80] [--only site | late]
+  python3 tools/art/pack.py out/ src/study/atlas [--scale .75] [--quality 80] [--only site | late | river]
 
 The grounds' fittings (`SITE`) go to a small sheet of their own, `atlas-site.webp` and `atlas-site.json`, and what only later rooms
-need (not in `EARLY`) to `atlas-late.webp` and `atlas-late.json`, which stay out of the page; `--only` packs one of the two alone.
+need (not in `EARLY`) to `atlas-late.webp` and `atlas-late.json`, which stay out of the page; the river's centrepieces (`r_`) to `atlas-river.webp` and `atlas-river.json`, which stay out of it too. `--only` packs one of the three alone.
 """
 import glob, json, os, sys
 from PIL import Image
@@ -22,8 +22,8 @@ EARLY = ('robot_', 'maze_', 'frame_own', 'sort_', 'shelf_', 'desk_n', 'desk_new'
          'bench', 'bench_long', 'bench_packed1', 'bench_packed2', 'bench_packed3', 'board', 'board_blank', 'boxes', 'boxes2', 'cabinet', 'notices', 'rug', 'runner', 'cheat', 'tray', 'brass', 'bin',
          'env_', 'card_', 'papers', 'rack', 'crac', 'gpu_rig', 'dock', 'crate', 'trolley', 'cart', 'runcart_', 'datacart_', 'handcart_', 'sofa', 'fridge', 'counter', 'cooler', 'round_table',
          'plant', 'plant2', 'lamp', 'post', 'pigeon', 'bush', 'bush2', 'tree1', 'tree2', 'tree3', 'tree4', 'pond', 'picnic', 'fence_', 'gate')
-sheet_of = lambda n: 'folk' if n.startswith('p_') else 'site' if n in SITE else 'props' if any(n == e or e.endswith('_') and n.startswith(e) for e in EARLY) else 'late'
-OWN = ('site', 'late')  # sheets with a table of their own (docs/ART.md, "To add a late sheet")
+sheet_of = lambda n: 'folk' if n.startswith('p_') else 'river' if n.startswith('r_') else 'site' if n in SITE else 'props' if any(n == e or e.endswith('_') and n.startswith(e) for e in EARLY) else 'late'
+OWN = ('site', 'late', 'river')  # sheets with a table of their own (docs/ART.md, "To add a late sheet")
 GLOW = ('machine', 'house', 'shop', 'school', 'clinic', 'tower')  # lit from inside: kept as rendered
 
 def shelf(items, width):
@@ -38,7 +38,7 @@ def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655), only=''
     """`gain`: furniture is set down darker and warmer than it was rendered, so that people and lit things stand out from it."""
     meta = json.load(open(os.path.join(src, 'meta.json'))); main = {'px': px * scale, 'at': {}}; total = 0; os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
     cut = []; small = {}
-    for sheet, folk in (('props', False), ('folk', True), ('site', False), ('late', False)):
+    for sheet, folk in (('props', False), ('folk', True), ('site', False), ('late', False), ('river', False)):
         if only and sheet != only: continue
         items, marks = [], {}; own = sheet in OWN; out = {'px': px * scale, 'at': {}} if own else main
         for n, (ax, ay) in meta.items():
@@ -58,7 +58,7 @@ def pack(src, dst, scale=1.0, quality=80, px=64, gain=(.76, .715, .655), only=''
             out['at'][n] = [round(ax * sc) - b[0], round(ay * sc) - b[1], b[2] - b[0], b[3] - b[1]]; small[n] = sc / scale
         w = 1024 if folk else 256 if sheet == 'site' else 1280; at, h = shelf(items, w); big = Image.new('RGBA', (w, h)); m = Image.new('RGB', (w, h))
         for n, im in items: big.paste(im, at[n]); out['at'][n] += list(at[n]) + ([small[n]] if small[n] != 1 else []); folk and m.paste(marks[n], at[n])
-        big.save(f'{dst}-{sheet}.webp', quality=quality, method=6, alpha_quality=70); total += os.path.getsize(f'{dst}-{sheet}.webp') if sheet != 'late' else 0
+        big.save(f'{dst}-{sheet}.webp', quality=quality, method=6, alpha_quality=70); total += os.path.getsize(f'{dst}-{sheet}.webp') if sheet not in ('late', 'river') else 0
         if folk: m.save(f'{dst}-mask.webp', quality=quality, method=6); total += os.path.getsize(f'{dst}-mask.webp')
         print(sheet, len(items), 'pictures', (w, h), {f: os.path.getsize(f) for f in glob.glob(f'{dst}-*.webp')})
         if own and not cut: json.dump(out, open(f'{dst}-{sheet}.json', 'w'), separators=(',', ':'))

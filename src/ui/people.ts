@@ -14,7 +14,7 @@ import { rackX, rackY } from './racks.ts';
 import { mon, nameAt } from './rooms.ts';
 import { PARK_X, inspectorArrive, inspectorBack } from './inspector.ts';
 import { owed, queueEnd, setOnRun, stepTraffic, takeDropped } from './traffic.ts';
-import { BAD, CR, CRI, DIM, GOOD, OR, OR2, cpick, s } from './state.ts';
+import { BAD, CR, CRI, DIM, GOOD, OR, OR2, WRONG, cpick, s } from './state.ts';
 /* ---- people: everyone moves for a reason ---- */
 /** A point in tile units. */
 export type Pt = [number, number];
@@ -55,9 +55,11 @@ export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): 
   if(!room){if(RIVER){const h=houseOf(p);pts.push([h[0],NODES.gate[1]],h);}else pts.push([GATE_X,-1.6]);return pts;}
   pts.push([tx!,ty!]);return pts;}
 /** Rooms that have sent a paper off since they went up: on the river the view waits for a new room's first (world.ts). */
-export const SENT=new Set<string>();export function sentFrom(room: string){SENT.add(room);}
+export const SENT=new Set<string>();export function sentFrom(room: string){SENT.add(room);AWAITED.delete(room);}
+/** New rooms whose first paper the view is waiting for (the river): nobody there goes out for lunch or a rest before it is on its way. */
+export const AWAITED=new Set<string>();
 /** A room whose first paper the view is waiting for: it sets off as soon as somebody there can carry it. */
-export function hurryFirst(room: string){const k=siteK(room);if(k>=0)acc[k]=Math.max(acc[k]||0,.98);}
+export function hurryFirst(room: string){AWAITED.add(room);const k=siteK(room);if(k>=0)acc[k]=Math.max(acc[k]||0,.98);}
 // send a person somewhere with something, and do something on arrival
 export function go(p: Person,room: string,tx: number,ty: number,carry: string | null,then: () => void){if(carry==='paper')sentFrom(p.jobRoom||p.room);p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}
 export function goHome(p: Person){const h=homeOf(p);go(p,p.jobRoom||p.room,h[0],h[1],null,()=>{p.state='work';p.carry=null;});}
@@ -134,7 +136,7 @@ export function dispatch(dt: number,G: Derived){lastG=G;
       if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data',COL.data);goHome(c);}));}
       else if(s.licenses){const a=LAY.data;drones.push({x:a.x+3,y:a.y+1,tx,ty,carry:'disk',then:()=>pop(tx,ty-.7,'+data',COL.data)});}}
     if(s.crawlers){crawlAcc+=Math.min(.4,.05*s.crawlers)*dt;if(crawlAcc>=1){crawlAcc=0;const a=LAY.data;drones.push({x:a.x+a.w+1.5,y:a.y+2.4,tx:a.x+2+CR()*2,ty:a.y+1.5,carry:'web',then:()=>pop(a.x+3,a.y+1,'+scraped',DIM)});}}}
-  if(G.dataEff<1){starveAcc+=dt;if(starveAcc>3){starveAcc=0;const x=cpick(built(s)),r=LAY[siteId(x.k)];pop(r.x+r.w/2,r.y+1.2,'no data',BAD);}}
+  if(G.dataEff<1){starveAcc+=dt;if(starveAcc>3){starveAcc=0;const x=cpick(built(s)),r=LAY[siteId(x.k)];pop(r.x+r.w/2,r.y+1.2,'no data',WRONG);}}
   // racks break down (more when they overheat); engineers walk over and fix them
   if(s.racks){faultAcc+=.012*Math.min(24,s.racks)*(1.3-G.engEff)*(1+2.5*(1-G.coolEff))*dt;if(faultAcc>=1&&faults.length<3){faultAcc=0;const i=CRI(Math.min(24,s.racks));if(!faults.some(f=>f.i===i))faults.push({i,taken:false});}}
   faults.forEach(f=>{if(f.taken)return;const e=idle('eng');if(!e)return;f.taken=true;const p=rackPt(f.i);go(e,'servers',p[0],p[1]+.2,null,()=>act(e,3,'wrench',()=>{faults=faults.filter(q=>q!==f);pop(p[0],p[1]-.8,'fixed',GOOD);goHome(e);}));});
@@ -167,9 +169,11 @@ export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i
     go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([GATE_X,-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
 /** Who stands still for now, wherever they are (the scene in Mazes holds everybody in the room until it is over). */
 export const HOLD: { is: ((p: Person) => boolean) | null } = { is: null };
+/** On the river: whether somebody walks the same way just ahead of `p`, who then slows down and does not walk in their steps. */
+function behind(p: Person,ux: number,uy: number){if(p.cur&&!p.path.length)return false;for(const q of people){if(q===p||q.state!=='walk'||!q.path.length)continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d>.75)continue;const vx=q.path[0][0]-q.x,vy=q.path[0][1]-q.y,l=Math.hypot(vx,vy)||1;if((vx*ux+vy*uy)/l<.6)continue;const ahead=dx*ux+dy*uy;if(ahead>.02||ahead>-.02&&people.indexOf(q)<people.indexOf(p))return true;}return false;}
 export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;if(p.led||HOLD.is&&HOLD.is(p))return;
   if(p.state==='walk'){if(!p.path.length){p.cur=p.dest as string | null;const f=p.then;p.then=null;p.state='work';f&&f();return;}
-    const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt;if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
+    const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt*(RIVER&&behind(p,dx/L,dy/L)?.3:1);if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
   if(p.state==='act'){p.t-=dt;if(p.t<=0){p.state='work';p.icon=null;const f=p.after;p.after=null;f&&f();}}});
   drones.forEach(d=>{const dx=d.tx-d.x,dy=d.ty-d.y,L=Math.hypot(dx,dy),v=4.5*dt;if(L<=v){d.done=true;d.then&&d.then();}else{d.x+=dx/L*v;d.y+=dy/L*v;}});drones=drones.filter(d=>!d.done);
   pops.forEach(q=>{q.t-=dt;q.y-=dt*.5;});pops=pops.filter(q=>q.t>0);}
@@ -207,7 +211,7 @@ export function drawPerson(c: Ctx,p: Person){if(spriteFolk){spriteFolk(c,p);if(p
   if(p.state==='act'&&p.icon){const iy=Y-14;c.fillStyle='rgba(23,25,29,.9)';rr(c,X-5,iy-5,10,9,3);c.fill();drawIcon(c,p.icon,X,iy-.5);}
   if(p.role==='you'){c.strokeStyle=OR;c.lineWidth=1.2;c.beginPath();c.arc(X,Y-1,8.5,0,7);c.stroke();}}
 export function drawExtras(c: Ctx,now: number){
-  faults.forEach(f=>{const p=rackPt(f.i),x=p[0]*TS,y=p[1]*TS-20;c.strokeStyle=(now/250|0)%2?BAD:'rgba(229,83,75,.4)';c.lineWidth=1.5;c.strokeRect(x-6.5,y-1,13,18);});
+  faults.forEach(f=>{const p=rackPt(f.i),x=p[0]*TS,y=p[1]*TS-20;c.strokeStyle=(now/250|0)%2?WRONG:RIVER?alpha('cream',.35):'rgba(229,83,75,.4)';c.lineWidth=1.5;c.strokeRect(x-6.5,y-1,13,18);});
   if(deskPile&&s.rooms.office){const d=deskPt();for(let i=0;i<deskPile;i++){c.fillStyle=i%2?BAD:COL.flagDark;c.fillRect(d[0]*TS+4,d[1]*TS-4-i*1.6,8,1.4);}}
   if(!PLAN.look3)drones.forEach(d=>{const x=d.x*TS,y=d.y*TS;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y+7,3,1.2,0,0,7);c.fill();c.fillStyle=OR;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.fill();c.strokeStyle='rgba(236,147,83,.5)';c.lineWidth=.8;c.beginPath();c.moveTo(x-5,y-3);c.lineTo(x+5,y-3);c.stroke();drawItem(c,d.carry,x+2,y+1);});
   pops.forEach(q=>{if(!q.big){const T=c.getTransform(),sx=T.a*q.x*TS+T.e;if(sx<0||sx>c.canvas.width)return;} // a small word about something off the screen is not dragged onto it: at the edge it read as cut off, and named nothing in sight

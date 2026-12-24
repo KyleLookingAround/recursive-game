@@ -33,13 +33,13 @@ export function drawBuilding(c: Ctx, b: Building, shown: (id: string) => boolean
 }
 /** Night in a building's hallway, under its rooms (strength 0..1). */
 export function duskIn(c: Ctx, b: Building, shown: (id: string) => boolean, a: number) { if (b.hall && a > 0) { c.fillStyle = alpha('void', a); c.beginPath(); for (const [x, y, w, h] of partsOf(b, shown)) c.rect(x * TS, y * TS, w * TS, h * TS); c.fill(); } }
-/** The river's plots (docs/design/PANELS.md): the next room as a blueprint on the ground, its true outline and door in pale blue. Never orange, which says press this now. */
-function blueprint(c: Ctx, id: string) { const r = LAY[id], x = r.x * TS, y = r.y * TS, w = r.w * TS, h = r.h * TS, d = doorOf(id), B = LOOK.river.blue; c.save(); c.beginPath(); outline(c, id); c.clip(); c.fillStyle = B[0]; c.fillRect(x, y, w, h); c.strokeStyle = B[1]; c.lineWidth = .6; c.beginPath(); for (let i = 11; i < w; i += 11) { c.moveTo(x + i, y); c.lineTo(x + i, y + h); } for (let j = 11; j < h; j += 11) { c.moveTo(x, y + j); c.lineTo(x + w, y + j); } c.stroke(); c.restore();
-  c.strokeStyle = B[2]; c.lineWidth = 1.5; c.beginPath(); outline(c, id); c.stroke(); c.lineWidth = .8; c.beginPath(); c.save(); c.translate(x + w / 2, y + h / 2); c.scale(.86, .86); c.translate(-x - w / 2, -y - h / 2); outline(c, id); c.restore(); c.stroke(); const X = d.x * TS, Y = (r.door === 'top' ? r.y : r.door ? d.yCor : r.y + r.h) * TS; c.fillStyle = B[0]; if (r.door === 'east' || r.door === 'west') c.fillRect(X - 2, Y - 14, 4, 28); else c.fillRect(X - 14, Y - 2, 28, 4); }
+/** The river's plots (docs/design/PANELS.md): the next room as a blueprint on the ground, its true outline and door in pale blue. The outline turns orange once there is money for it: press this now. */
+function blueprint(c: Ctx, id: string, ready: boolean) { const r = LAY[id], x = r.x * TS, y = r.y * TS, w = r.w * TS, h = r.h * TS, d = doorOf(id), B = LOOK.river.blue; c.save(); c.beginPath(); outline(c, id); c.clip(); c.fillStyle = B[0]; c.fillRect(x, y, w, h); c.strokeStyle = B[1]; c.lineWidth = .6; c.beginPath(); for (let i = 11; i < w; i += 11) { c.moveTo(x + i, y); c.lineTo(x + i, y + h); } for (let j = 11; j < h; j += 11) { c.moveTo(x, y + j); c.lineTo(x + w, y + j); } c.stroke(); c.restore();
+  c.strokeStyle = ready ? COL.or : B[2]; c.lineWidth = ready ? 2 : 1.5; c.beginPath(); outline(c, id); c.stroke(); c.strokeStyle = B[2]; c.lineWidth = .8; c.beginPath(); c.save(); c.translate(x + w / 2, y + h / 2); c.scale(.86, .86); c.translate(-x - w / 2, -y - h / 2); outline(c, id); c.restore(); c.stroke(); const X = d.x * TS, Y = (r.door === 'top' ? r.y : r.door ? d.yCor : r.y + r.h) * TS; c.fillStyle = B[0]; if (r.door === 'east' || r.door === 'west') c.fillRect(X - 2, Y - 14, 4, 28); else c.fillRect(X - 14, Y - 2, 28, 4); }
 /** A plot that can be built: its outline in chalk over a faint blueprint, orange once you can pay. `soon`: a plot that
    opens later, its drawing in grey, with nothing to buy yet. */
 export function drawSite(c: Ctx, id: string, ready: boolean, soon = false) {
-  if (RIVER) { blueprint(c, id); return; }
+  if (RIVER) { blueprint(c, id, ready); return; }
   const ink = soon ? 'steel' : 'or';
   const r = LAY[id], x = r.x * TS, y = r.y * TS, w = r.w * TS, h = r.h * TS;
   c.save(); c.beginPath(); outline(c, id); c.clip(); c.fillStyle = COL.foundation; c.fillRect(x, y, w, h); c.fillStyle = alpha(ink, ready ? .07 : .03); c.fillRect(x, y, w, h);

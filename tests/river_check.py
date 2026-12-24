@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(HERE, 'tools'))
 import golden
 
 MINS = (12, 60, 240)
+BOARD_MINS = (1, 12, 60, 90, 240)  # when the boards are looked at
 MB = 45  # the ground's pictures at home, at most
 
 
@@ -50,6 +51,8 @@ async def switched_off(browser, saves):
     plots = json.load(open(os.path.join(HERE, 'content', 'rooms.json'))); want = {f['id']: f['plot'] for f in plots['facilities']} | {f's{k}': r['plot'] for k, r in enumerate(plots['rooms'])}
     lay = await p.evaluate("()=>__lay"); out += [f'river, switched off: {i} stands at {lay.get(i)}, not {q}' for i, q in want.items() if lay.get(i) != q]
     if await p.evaluate("()=>!!window.__river"): out.append('river, switched off: its ground is loaded')
+    if 'river' in await p.evaluate("()=>Object.keys(__pics().sheets)"): out.append('river, switched off: its sheet of pictures is known to the page')
+    if 'atlas-river' in open(os.path.join(HERE, 'dist', 'sw.js')).read(): out.append("river, switched off: everybody's offline copy holds the river's pictures")
     await ctx.close(); return out
 
 
@@ -78,8 +81,8 @@ async def river(browser, saves, m):
     a = await p.evaluate("()=>__river()"); await p.evaluate("()=>__step(60,1000/60)"); b = await p.evaluate("()=>__river()")
     if b['made'] - a['made'] > 0 or b['joined'] - a['joined'] > 0: out.append(f"{name}: at rest the ground was painted again ({b['made'] - a['made']} squares, joined {b['joined'] - a['joined']} times)")
     if b['mb'] > MB: out.append(f"{name}: the ground holds {b['mb']:.0f} MB (at most {MB})")
-    # a lamp stands only by a way that is laid, or by the street
-    dark = await p.evaluate("()=>{const r=__river();return r.lamps.filter(([x,y])=>y>5&&!r.paths.some(w=>w.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.05){const p=w[i-1];if(Math.hypot(p[0]+(q[0]-p[0])*t-x,p[1]+(q[1]-p[1])*t-y)<1.8)return true}return false})))}")
+    # a lamp stands only by a way that is laid, or by the street, or is one of the island's two
+    dark = await p.evaluate("()=>{const r=__river();return r.lamps.filter(([x,y])=>y>5&&!r.paths.some(w=>w.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.05){const p=w[i-1];if(Math.hypot(p[0]+(q[0]-p[0])*t-x,p[1]+(q[1]-p[1])*t-y)<1.8)return true}return false}))&&!r.isle.some(q=>q[0]===x&&q[1]===y))}")
     if dark: out.append(f'{name}: lamps with no path by them, at {dark[:3]}')
     # nobody is in the water
     seen = 0; bad = []
@@ -155,32 +158,79 @@ async def going_up(browser, saves):
 # every slip and tag on the map: what it touches, and whether it takes a tap (24 px to the eye, 44 to the finger)
 BOARDS = """()=>{const on=__boards().on,out=[],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const N=Object.entries(__ways().names).filter(([id])=>__ways().rects[id.split(' ')[0]]).map(([id,q])=>[id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]]);
-  on.forEach((b,i)=>{for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
-    if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,31]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length}}"""
+  const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),over=(what,own,q)=>{for(const[id,b]of B)if(id!==own&&hit(q,b))out.push(what+' lies on the board of '+id)};
+  for(const[id,q]of N)over('the name of '+id,id.split(' ')[0],q);for(const d of __dots().drawn){const R=d.r+d.ring;over('the dot of '+d.id,d.id,[(d.x-R-c.x)*c.s+L.left,(d.y-R-c.y)*c.s+L.top,2*R*c.s,2*R*c.s])}
+  on.forEach((b,i)=>{over(b.text,b.id,b.box);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
+    if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,b.box[3]+7]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length,b:B.length}}"""
 
 
 async def boards(browser, saves):
-    """The slips and the plots' tags: none lies on another, a name or the screen's edge, each takes a thumb, and a tap opens its room. Trouble out of view is told at the edge, and nothing hangs over an open bench."""
-    out, tags = [], 0
-    for m in MINS:
+    """The slips and the plots' tags: none lies on another, a name or the screen's edge, nor do they, the names or the dots lie on another room's board, each takes a thumb, and a tap opens its room. Trouble out of view is told at the edge, and nothing hangs over an open bench."""
+    out, tags, walls, said = [], 0, 0, 0
+    for m in BOARD_MINS:
         ctx, p, errors = await open_page(browser, saves[m], '?river'); name = f'river, boards ({m} min)'
-        for what, js in (('as it is', '0'), ('data and judging short', "(()=>{const g=__g(),G=g.derive(g.s);g.s.rooms.data=true;g.s.data=Math.max(1,(G.dNeed-G.dSupply)*80);const j=__boards().judged;j.until=g.s.t+80})()"), ('dragged to the east', "(()=>{const c=__g().cam;c.user=1;c.ux=c.x=c.x+190})()")):
-            await p.evaluate(f"()=>{{{js};__step(40,1000/60)}}"); q = await p.evaluate(BOARDS); tags += q['n']; out += [f'{name}, {what}: {e}' for e in q['out']]
+        for what, js in (('as it is', '0'), ('data and judging short', "(()=>{const g=__g(),G=g.derive(g.s);g.s.rooms.data=true;g.s.data=Math.max(1,(G.dNeed-G.dSupply)*80);const j=__boards().judged;j.until=g.s.t+80})()"), ('with the orange tag at grading', "__tag({id:'grading',text:'Graders judge faster $6.00M',ok:true,share:1})"), ('with a dark tag at Mazes', "__tag({id:'s0',text:'Mazes learns faster $2.10K in 40 s',ok:false,share:.4})"), ('with a tag of two lines at Sorting', "__tag({id:'s1',text:'Protein folding improves itself\\n$45.0M in 12 min',ok:true,share:1})"), ('dragged to the east', "(()=>{__tag(null);const c=__g().cam;c.user=1;c.ux=c.x=c.x+190})()")):
+            await p.evaluate(f"()=>{{{js};__step(40,1000/60)}}"); q = await p.evaluate(BOARDS); tags += q['n']; walls = max(walls, q['b']); out += [f'{name}, {what}: {e}' for e in q['out']]
+            if ' tag ' in what and m > (1 if 'lines' not in what else 6) and not await p.evaluate("()=>getComputedStyle(document.querySelector('.otag')).visibility==='visible'"): out.append(f'{name}, {what}: the tag found no place')
         slip = await p.evaluate("()=>{const b=__boards().on.find(b=>!b.site);if(!b)return null;[...document.querySelectorAll('.slip')].find(e=>e.textContent===b.text).click();__step(10,1000/60);const s=__sheetOf();return [b.id,s&&(s.id||'s'+s.k)]}")
         if slip and slip[0] != slip[1]: out.append(f'{name}: a tap on the slip of {slip[0]} opened {slip[1]}')
+        # a room caught cheating says how on its board, in letters that can be read
+        if m == 60:
+            for _ in range(40):
+                h = await p.evaluate("()=>{for(let i=0;i<90;i++){__step(1,1000/60);if(__hack().how)break}return __hack()}")
+                if h['how']: said += 1
+                if h['how'] and h['px'] < 4.5: out.append(f"{name}: \"{h['how']}\" is written {h['px']} px high to fit its board")
         await ctx.close(); out += errors
+    if walls < 8: out.append(f'river, boards: only {walls} boards were found on the walls')
+    if not said: out.append('river, boards: no board said how its room cheated')
     if tags < 6: out.append(f'river, boards: only {tags} slips and tags were seen')
+    return out
+
+
+async def stays(browser, saves):
+    """Home is one view for the whole game: from the moment it has grown to its full size its place and scale are the same at 12, 25, 60, 90 and 240 minutes, with all the money there is, one plot after another opening, short of data or not, for two minutes with nobody touching anything. It shows your office, Mazes and grading whole."""
+    out, homes = [], {}; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*100)/100)}"
+    for m in (6, 12, 25, 60, 90, 240):
+        ctx, p, errors = await open_page(browser, saves[m], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(300,1000/60)}"); homes[m] = await p.evaluate(CAM); opened = set()
+        for i in range(40):
+            if i == 5: await p.evaluate("()=>{const s=__g().s;s.c=s.c.add(1e15);for(const k in s.rv)if(s.rv[k]===false)s.rv[k]=true}")
+            if i in (8, 14, 24, 30): opened |= set(await p.evaluate("()=>{const g=__g().s,V=()=>visibleRooms().filter(v=>v.site).map(v=>v.id),was=V();for(const id of was){if(/^s\\d+$/.test(id))g.st[+id.slice(1)].built=1;else g.rooms[id]=1}__step(2,1000/60);return V().filter(id=>!was.includes(id))}"))  # what stands open is built behind the page's back, so that the next plots open
+            if i == 20: await p.evaluate("()=>{__g().s.data=0}")
+            await p.evaluate("()=>__step(180,1000/60)"); at = await p.evaluate(CAM)
+            if max(abs(a - b) for a, b in zip(at, homes[m])) > .5: out.append(f'river, home ({m} min): it moved by itself, from {homes[m]} to {at}, {i * 3} seconds in'); break
+        cut = await p.evaluate("()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect().left;return ['office','s0','grading'].filter(i=>{const r=__lay[i];return (r.x*22-c.x)*c.s+l<0||((r.x+r.w)*22-c.x)*c.s+l>innerWidth})}")
+        if cut: out.append(f'river, home ({m} min): it cuts {cut}')
+        if m < 90 and not opened: out.append(f'river, home ({m} min): no plot opened, so the check proves little')
+        await ctx.close(); out += errors
+    if len({tuple(h) for h in homes.values()}) > 1: out.append(f'river, home: it is not one view: {homes}')
+    return out
+
+
+async def badge(browser, saves):
+    """The badge at the window's edge never names a room that is mostly in view, and a tap on it always moves the view. With money for everything, from home and from the east, the bench shut and open."""
+    out, seen = [], 0
+    for m in BOARD_MINS:
+        ctx, p, errors = await open_page(browser, saves[m], '?river'); name = f'river, the badge ({m} min)'
+        await p.evaluate("()=>{const g=__g();g.s.c=g.s.c.add(1e6);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(120,1000/60)}")
+        for what, js in (('at home', '0'), ('dragged to the east', "(()=>{const c=__g().cam;c.user=1;c.ux=c.x=c.x+260})()"), ('with the bench open', "(()=>{__g().cam.user=0;document.getElementById('revBtn').click()})()")):
+            q = await p.evaluate("()=>{%s;__step(150,1000/60);const id=(__edge()||'').replace('!','');if(!id||document.getElementById('edge').classList.contains('hid')||!__lay[id])return null;const r=__lay[id],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),x=(r.x*22-c.x)*c.s+L.left,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s,s=Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))/(w*h),a=[c.x,c.y,c.s];document.getElementById('edge').click();let far=0;for(let i=0;i<90;i++){__step(1,1000/60);far=Math.max(far,Math.hypot(c.x-a[0],c.y-a[1])*c.s)}__step(700,1000/60);return {id,s,far}}" % js)
+            if not q: continue
+            seen += 1
+            if q['s'] > .6: out.append(f"{name}, {what}: it names {q['id']}, {q['s']:.0%} of which is in view")
+            if q['far'] < 20: out.append(f"{name}, {what}: a tap on it ({q['id']}) moves the view {q['far']:.0f} px")
+        await ctx.close(); out += errors
+    if seen < 4: out.append(f'river, the badge: it showed only {seen} times')
     return out
 
 
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
-    saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in MINS}
+    saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
 
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

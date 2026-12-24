@@ -44,8 +44,13 @@ export function wall(c: Ctx,id: string,lit: boolean){ // its floor and walls are
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 /** The 3D look hangs each room's name under its front wall, outside the room, so no name lies on a desk (docs/ART.md): how far under, in world px. The Machine hall keeps its name on its own floor: the next building begins under it. */
-export const NAMES: {under: number;sub: Record<string, string>;off?: boolean}={under:0,sub:{}}; // `sub`: a line under a room's name that says what a tap there opens, in orange (yours to press)
-const underOf=(id: string)=>NAMES.under&&id!=='hall'?NAMES.under+11*LABEL.k:0;
+/** `line`: the room the river's orange tag is about, its walls lined in the same orange (study.ts). */
+export const NAMES: {under: number;sub: Record<string, string>;off?: boolean;line?: string}={under:0,sub:{}}; // `sub`: a line under a room's name that says what a tap there opens, in orange (yours to press)
+const underOf=(id: string)=>{if(!NAMES.under||id==='hall')return 0;const u=NAMES.under+11*LABEL.k;return RIVER?Math.min(u,below(id))||.01:u;};
+/** On the river: how far under its wall a room's name may hang before it reaches the wall, and so the board, of the room to the south (world px). It counts from the plan, not from what is built, so no name moves when a neighbour goes up. */
+const BELOW: Record<string, number>={},below=(id: string)=>BELOW[id]??=(()=>{const r=LAY[id],foot=r.y+r.h;let d=1e6;for(const o in LAY){const q=LAY[o];if(o!==id&&q.x<r.x+r.w&&q.x+q.w>r.x&&q.y>foot-1&&q.y<foot+3)d=Math.min(d,(q.y-1-foot)*TS);}return d;})();
+/** Where a room's boards hang on its walls (its screen or sign, its gauge), in tiles: [x, y, w, h]. The 3D look says (study.ts); nothing else is written over them. */
+export const BOARDS3: {of?: (id: string)=>number[][]}={};
 /** The foot of a room's name, in world px: the camera keeps names clear of what lies over the map (world.ts). */
 export const nameFoot=(id: string)=>{const r=LAY[id];return(r.y+r.h)*TS-1+(underOf(id)||-nameUp(id))+(NAMES.sub[id]?10*LABEL.k:0);};
 /** For checks: where each name (and the line under it) was last written, in tiles: [x, y, w, h]. */
@@ -103,10 +108,10 @@ export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number,
 /** An armchair in the lounge, its back to the wall. */
 function armchair(c: Ctx,x: number,y: number){c.fillStyle=alpha('void',.4);c.fillRect(x-7,y+4,15,2);c.fillStyle=COL.cloth2;rr(c,x-7.5,y-7,15,12,3.5);c.fill();c.fillStyle=COL.cloth;rr(c,x-4.5,y-3,9,7,2);c.fill();}
 /** A room a shortage holds back (supply.ts): the light in its doorway turns red, as deep as what it loses. */
-function redDoor(c: Ctx,id: string,v: number){if(v<.02)return;const d=doorOf(id);{const D=LAY[id].door;if(D==='east'||D==='west'){const X=d.x*TS,Y=d.yCor*TS,g=c.createRadialGradient(X,Y,0,X,Y,20);g.addColorStop(0,alpha('bad',.55*v));g.addColorStop(1,alpha('bad',0));c.fillStyle=g;c.fillRect(X-20,Y-20,40,40);return;}}const top=LAY[id].door==='top',x=d.x*TS,y=(top?LAY[id].y:LAY[id].y+LAY[id].h)*TS,o=top?-1:1;
+function redDoor(c: Ctx,id: string,v: number){if(v<.02)return;if(RIVER)return;const d=doorOf(id);{const D=LAY[id].door;if(D==='east'||D==='west'){const X=d.x*TS,Y=d.yCor*TS,g=c.createRadialGradient(X,Y,0,X,Y,20);g.addColorStop(0,alpha('bad',.55*v));g.addColorStop(1,alpha('bad',0));c.fillStyle=g;c.fillRect(X-20,Y-20,40,40);return;}}const top=LAY[id].door==='top',x=d.x*TS,y=(top?LAY[id].y:LAY[id].y+LAY[id].h)*TS,o=top?-1:1;
   c.fillStyle=alpha('bad',.25+.4*v);c.beginPath();c.moveTo(x-DOOR,y);c.lineTo(x+DOOR,y);c.lineTo(x+DOOR*1.7,y+o*12);c.lineTo(x-DOOR*1.7,y+o*12);c.fill();c.fillStyle=BAD;c.globalAlpha=Math.min(1,v*4);c.fillRect(x-DOOR,y-1.5,2*DOOR,3);c.globalAlpha=1;}
 /** The room a shortage comes from: red walls and a red floor, deeper the more is short; plain to see at the smallest shown (supply.ts, SHOWN). */
-function redRoom(c: Ctx,id: string,v=0){if(v<.02)return;v=Math.min(1,v/SHOWN)*Math.min(1,.2+1.1*v);c.fillStyle=alpha('bad',.3*v);c.beginPath();outline(c,id);c.fill();
+function redRoom(c: Ctx,id: string,v=0){if(v<.02)return;if(RIVER){c.fillStyle=alpha('void',.55*Math.min(1,v/SHOWN)*Math.min(1,.35+v));c.beginPath();outline(c,id);c.fill();return;} /* there red is a cheat's alone: its lamps go dim */v=Math.min(1,v/SHOWN)*Math.min(1,.2+1.1*v);c.fillStyle=alpha('bad',.3*v);c.beginPath();outline(c,id);c.fill();
   c.globalAlpha=v;c.strokeStyle=BAD;c.lineWidth=2+2.5*v;c.beginPath();outline(c,id,true);c.stroke();c.globalAlpha=1;}
 /** A coffee mug from the break room (its morale), beside a researcher's desk. */
 function mug(c: Ctx,x: number,y: number){c.fillStyle=COL.paper;c.fillRect(x-1.5,y-3,3,3);c.strokeStyle=COL.paper;c.lineWidth=.6;c.beginPath();c.arc(x+2,y-1.5,1,-1.6,1.6);c.stroke();}
