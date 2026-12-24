@@ -126,7 +126,7 @@ const seenT=new Map<string,[string, number]>();
 export function updSheet(G: Derived){if(!sheet)return;const can=new Set(sheet.type==='st'||sheet.type==='room'?[...offers(s,sheet.id??siteId(sheet.k!),look(s,G))].map(o=>o.button):[]); // what a press buys now: the map's dot asks the same (offers.ts)
   const setUp=(id: string,k?: number)=>{const key=keyOf(id,k),el=$<HTMLButtonElement>('u_'+key);if(!el)return;const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,d=(k!=null?G.sd[k]:null) as StationDerived;const nm=typeof u.name==='function'?u.name(s):u.name;const n=u.n?u.n(s,x):null,mx=u.max?u.max(s,x):null;
     {const te=$('ut_'+key),tx=nm+(n!=null?' · '+n+(mx!=null?'/'+mx:''):''),was=seenT.get(key);if(was&&was[0]!==tx&&s.t-was[1]<1.5&&s.t>=was[1]){te.classList.add('chg');setTimeout(()=>te.classList.remove('chg'),700);}seenT.set(key,[tx,s.t]);if(te.textContent!==tx)te.textContent=tx;} // a count that just changed (a buy landed, and the sheet may have been laid out again) stays orange a moment, then settles
-    setDesc($('ud_'+key),u.desc(s,x,d));const ok=can.has('u_'+key),full=!u.ok(s,x),noRoom=u.room&&!u.room(s,x);const gFull=id==='agents'&&!!d&&!!(d as StationDerived & { gradingFull?: boolean }).gradingFull;el.classList.toggle('gfull',gFull);if(id==='improve'){const c=logic.machineCost(s);el.classList.toggle('over',!c.powerOk||!c.waterOk);} // its first line then says by how much
+    setDesc($('ud_'+key),u.desc(s,x,d));const ok=can.has('u_'+key),full=!u.ok(s,x),noRoom=u.room&&!u.room(s,x);const gFull=id==='agents'&&!!d&&!!(d as StationDerived & { gradingFull?: boolean }).gradingFull;el.classList.toggle('gfull',gFull);if(id==='improve'){const c=logic.machineCost(s);el.classList.toggle('over',!c.powerOk||!c.waterOk);}if(id==='racks')el.classList.toggle('over',!full&&!!logic.rackWarn(s)); // its first line then says by how much
     const by: Press=gFull?{n:1,cost:u.cost(s,x)}:bulk(s,id,k,G),many=by.n>1;el.dataset.n=by.n+''; // a press buys what the row says, and a row money holds back says how many it is waiting for
     const short=!ok&&!full&&!noRoom; // the only reason left is money: say so beside the price (principle 4)
     $('uc_'+key).innerHTML=full?'full':noRoom?'<small style="color:var(--bad)">no spare compute</small>':short?'<small class="why">'+(many?'+'+by.n+' ':'')+'needs</small>$'+fmt(by.cost):gFull?'<small class="gf">grading full</small>$'+fmt(u.cost(s,x)):by.held?'<small class="gf">'+(many?'+'+by.n:'one')+': few graders</small>$'+fmt(by.cost):many?'<small class="by">+'+by.n+' at once</small>$'+fmt(by.cost):'$'+fmt(u.cost(s,x));el.disabled=!ok;el.classList.toggle('ok',!!ok);
@@ -267,14 +267,14 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
     if(want){const h=tp.hired+'/'+want+pay;if(b.innerHTML!==h)b.innerHTML=h;}}
   const dOn=!!s.rooms.data||G.dNeed>G.dSupply*.6,df=G.dCap?s.data/G.dCap:1,drain=G.dNeed>G.dSupply;
   gauge('rD',on('rD',dOn),s.data<.5&&drain?'empty':fmt(s.data)+' TB'+(drain?' ▾':' ▴'),df,G.dataEff<1||(drain&&df<.15));
-  gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
+  gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,logic.powerShort(G));
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
   if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),h0=nextHint(all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
     if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
-    short('energy',G.powerEff<1,s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
+    short('energy',logic.powerShort(G),s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
     short('water',G.coolEff<1,s.rooms.cooling?'Racks are overheating. Add chillers in the cooling plant.':'Racks are overheating. Build a cooling plant.');
     short('judge',jf<.45&&s.t>600,'Grading can\'t keep up: most runs go unchecked. Hire graders or adopt a better verifier.');
     short('compute',G.computeRatio<1,'Agents are waiting for compute. Install more server racks.');}
@@ -364,7 +364,9 @@ const ROAD: [string, string][]=[['Train','Researchers run the model by hand, and
 export function showRoad(){setSheet({type:'menu'});const cur=roadAt(derive(s));
   show('<button class="x" id="xBtn">✕</button><div class="k">the road</div><h2>'+(s.ended?'Omega':'Next: '+ROAD[Math.min(4,cur+1)][0].toLowerCase())+'</h2><div class="rd">'+ROAD.map(([n,d],i)=>{const near=i<=cur+1||i===4;return '<div class="rs'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"><i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i><b>'+(near?n:'?')+(i<cur||(i===cur&&s.ended)?' ✓':i===cur?' · now':'')+'</b><span>'+(i<=cur+1?d:i===4?'The end of the road.':'Not in sight yet.')+'</span></div>';}).join('')+'</div>');}
 // the marks lay the road out; the words, while they name a step, go where it is made (a row the words name is on its sheet from then on, even one that would have waited for the money to be near)
-$('track').onclick=e=>{const st=stepNow;if(st&&(e.target as HTMLElement).closest('.tl')){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
+/** Whether a tap on the row is on its words, or in the space over them: read from where it fell. The row's taller tap area lies over the words whenever the bank or the record shows, so the tap's target was the row, and the words opened the road (the founder, 24 Dec 2026). */
+const onWords=(e: MouseEvent)=>{const t=e.target as HTMLElement,w=document.querySelector('#track .tl');return !!t.closest('.tl')||e.detail>0&&!!w&&e.clientX>=w.getBoundingClientRect().left-3;}; // detail 0: pressed from the keyboard, with no place
+$('track').onclick=e=>{const st=stepNow;if(st&&onWords(e)){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
   $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);

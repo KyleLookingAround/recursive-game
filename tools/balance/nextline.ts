@@ -13,7 +13,8 @@ interface Step { key: string; at: string; u?: string; k?: number; n: number; cos
 const siteOf = (k: number) => 's' + k;
 const siteCost = (s: State, id: string) => /^s\d+$/.test(id) ? L.buildCost(s, +id.slice(1)) : L.roomCost(s, id);
 const put = (s: State, id: string) => /^s\d+$/.test(id) ? L.build(s, +id.slice(1)) : L.buildRoom(s, id);
-export function follow(seed: number, until = 120): { auto: number; loop: number; taps: number; mid: number; kinds: Record<string, number>; T: number } {
+/** `watch`: called with the lab about every ten seconds, before the line's buy is pressed. `toLoop`: stop at the first loop. `pause`: seconds between two buys (a player who takes their time). */
+export function follow(seed: number, until = 120, watch?: (s: State, G: Derived) => void, toLoop = true, pause = .33): { auto: number; loop: number; taps: number; mid: number; kinds: Record<string, number>; T: number } {
   const s = L.newState(0, seed); let taps = 0, mid = 0, held = ''; const kinds: Record<string, number> = {};
   const row = (G: Derived, u: string, k?: number): Step => { const b = L.bulk(s, u, k, G), p = { n: b.n, cost: toNum(L.FIVES.items.includes(u) ? b.cost : L.costOf(s, u, k)) }; return { key: u + '@' + k + p.cost, at: k == null ? u : siteOf(k), u, k, n: p.n, cost: p.cost, ok: s.c.gte(p.cost), rank: 2, first: first(s, u, k), press: () => L.buyMany(s, u, k, p.n) > 0 }; };
   const site = (id: string): Step => { const c = siteCost(s, id); return { key: 'site ' + id + c, at: id, n: 1, cost: c, ok: s.c.gte(c), rank: 1, press: () => put(s, id) }; };
@@ -35,10 +36,10 @@ export function follow(seed: number, until = 120): { auto: number; loop: number;
     if (pick) held = pick === far ? '' : pick.key; return pick || null; };
   const reveal = () => { for (const x of L.built(s)) for (const u of STATION_UPS) see(u, x.k); for (const r in ROOMUPS) if (s.rooms[r]) for (const u of ROOMUPS[r]!) see(u); }; // the sheet's rows show themselves as the money nears them (panels.ts)
   const see = (u: string, k?: number) => { const b = L.BUY[u]!; if (b.ok(s, (k == null ? null : s.st[k]) as never) && (s.c.gte(L.costOf(s, u, k).mul(0.5)) || (b.n && b.n(s, (k == null ? null : s.st[k]) as never) > 0))) s.rv.ups[keyOf(u, k)] = true; };
-  while (s.t < until * 60 && !s.st.some(x => x.built && x.auto >= 3)) {
-    s.events.length = 0; reveal(); const G = L.derive(s), n = s.firstAuto == null ? early(G) : later(G);
+  while (s.t < until * 60 && !(toLoop && s.st.some(x => x.built && x.auto >= 3))) {
+    s.events.length = 0; reveal(); const G = L.derive(s); watch?.(s, G); const n = s.firstAuto == null ? early(G) : later(G);
     if (!s.rv.money) { benchRound(s, 0.8); L.advance(s, 4000); continue; }
-    if (n && n.ok && n.press()) { taps++; if (s.t >= 1800 && s.t < 3600) { mid++; const w = n.u || (n.rank ? 'a plot' : 'an automation'); kinds[w] = (kinds[w] || 0) + 1; } L.advance(s, 330); }
+    if (n && n.ok && n.press()) { taps++; if (s.t >= 1800 && s.t < 3600) { mid++; const w = n.u || (n.rank ? 'a plot' : 'an automation'); kinds[w] = (kinds[w] || 0) + 1; } L.advance(s, pause * 1000); }
     else L.advance(s, 10000);
   }
   return { auto: (s.firstAuto ?? NaN) / 60, loop: s.t / 60, taps, mid, kinds, T: toNum(D(L.totT(s))) };

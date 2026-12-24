@@ -1,6 +1,6 @@
 // The world outside (road, trees, solar field, trucks, night), the robot vacuum, the camera, and drawing the whole lab scene.
 // Also the lab canvas's touch input: pan, pinch, wheel and forgiving taps.
-import { canAuto, canBuild, clamp } from '../sim/logic.ts';
+import { canAuto, canBuild, clamp, powerShort } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { openBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
@@ -498,7 +498,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
           for(const v of L.filter(v=>!v.site).sort((a,b)=>far(a)-far(b))){if(!prepStill(v.id))ok=false;if(!bakePrep!(v.id))ok=false;}return ok;}:null);}setRoofs(roofs,VA.filter(v=>!v.site&&!BUILDINGS.some(q=>q.hall&&q.rooms.includes(v.id))).map(v=>{const d=doorOf(v.id);return[d.x*TS,d.yCor*TS];}));}
   // utility lines: power and water to the server room
   if(s.rooms.servers&&!HALL3.draw){const line=(from: string,dx: number)=>{c.beginPath();feed(from,dx).forEach(([x,y],i)=>i?c.lineTo(x*TS,y*TS):c.moveTo(x*TS,y*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // along the paths and the hallways, each in a lane of its own at the edge
-    if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}
+    if(s.rooms.power){c.strokeStyle=powerShort(G)?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.5)';c.lineWidth=1.5;c.setLineDash([4,3]);c.lineDashOffset=-now/50;line('cooling',.52);}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has passed
   VA.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);

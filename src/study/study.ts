@@ -35,7 +35,7 @@ import type { Place } from '../ui/comps.ts';
 import { forgetStills, inView, refreshPics, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
 import { s, pylonAngle } from '../ui/state.ts';
-import { derive } from '../sim/logic.ts';
+import { derive, powerShort } from '../sim/logic.ts';
 import { look, sells } from '../sim/offers.ts';
 import { socketsOf } from '../ui/sockets.ts';
 import { ROBOT_SHOWN, setOwnRobots } from '../ui/robots.ts';
@@ -679,7 +679,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
     const WALKS: [number, number][][] = [[[LANE + .7, SOUTH_Y + .05], [LANE + .15, SOUTH_Y + .5], [LANE, SOUTH_Y + 1.2], [LANE, RAIL_Y - 1.3]]]; // off the works' path (walks.ts) and down the lane between the first two halls to the dock
     const GREEN: [string, number, number, number][] = [['bench', H1.x + 1.3, H1.y - .95, .8], ['picnic', H1.x + 3.3, H1.y - .9, .7], ['bush', H1.x + 4.6, H1.y - 1, .9]]; // seats on the lawn by the lane, north of the second hall: upwind of the towers' steam
     let hallWas = -1; const up: { i: number; t: number; at: number; ph: number; a: Actor[]; out: P } = { i: -1, t: 0, at: 0, ph: 0, a: [], out: [0, 0] }; // the hall going up, if one is
-    SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = G.powerEff < 1; southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) { hallWas = 0; return; }
+    SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = powerShort(G); southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) { hallWas = 0; return; }
       drawPicture(c, 'south', SB, [n, racks, gen, hot, short ? 1 : 0, ready ? 1 : 0].join(), false, c => { platesAt.length = 0;
         GROUND3.paths!(c, WALKS); if (ready) into(c, () => { for (const [m, x, y, k] of GREEN) pic(c, m, x, y, false, k); });
         for (let i = 0; i < n; i++) { const k = hallRacks(i, racks), r = hallRoom(i, k);
@@ -797,7 +797,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
       if (t) { c.font = '500 6px "JetBrains Mono",monospace'; c.textAlign = 'right'; const tw = c.measureText(t).width / TS; let right = r.w - .78; for (const [, x, y, kk] of [...C.props].sort((p, q) => q[1] - p[1])) { const h = .5 * (kk || 1); if (y < 1.2 && x - h < right && x + h > right - tw) right = x - h - .1; } if (LAY[id].door === 'top') { const dx = doorOf(id).x - r.x; if (dx - .75 < right && dx + .75 > right - tw) right = dx - .8; } /* clear of whatever stands against the back wall there (the grading office's filing cabinet stood in front of it), and of a door in that wall (whoever came through it stood in front of the count) */
         c.fillStyle = COL.mu; c.fillText(t, (r.x + right) * TS, (r.y - .6) * TS); c.textAlign = 'left'; } } /* high on the wall, between the heads of whoever stands at the back of the room and the words that hang under the room to the north */
     // what a support room is for, as a gauge on its back wall: how much of the power, the water or the room for data is there; the pile waiting at the grading office; the exam room's wall of envelopes
-    if (id === 'power') meter(c, r, 'power', G.powerEff, G.powerEff < 1 ? COL.bad : COL.or);
+    if (id === 'power') meter(c, r, 'power', G.powerEff, powerShort(G) ? COL.bad : COL.or);
     else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? COL.bad : COL.water); }
     else if (id === 'data') meter(c, r, 'data', Math.min(1, s.data / Math.max(1, G.dCap)), COL.data, ...(r.poly ? [1.05, -.05, 1.4] : [2.8, -.2]) as [number, number, number?]);
     else if (id === 'grading') { if (r.poly) verdict(c, r, now); const waiting = Math.max(0, G.genTotal - G.J), pile = Math.min(10, Math.ceil(Math.log10(1 + waiting) * 3)), x = (r.x + (r.poly ? 4.95 : 6.25)) * TS, y = (r.y + (r.poly ? 3.05 : 1.75)) * TS; if (pile) { c.fillStyle = alpha('void', .28); c.beginPath(); c.ellipse(x + 6, y + 1.5, 8, 2.6, 0, 0, 7); c.fill(); }

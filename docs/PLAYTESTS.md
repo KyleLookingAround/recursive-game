@@ -865,7 +865,6 @@ Review: `docs/founder/reviews/2026-12-23-look3d.md`. "It is the look the game sh
 - **The office's whiteboard** is back.
 - Found by the check on the way: someone walking to the archive's steps cut through the archive's wall (the walk over the grass now starts from the nearest meeting of paths).
 
-
 ### The interface, pass 3: room by room (22 Dec 2026)
 
 Stills: `docs/playtests/img/ui-pass3-pictures.jpg` (the six readings).
@@ -1014,7 +1013,6 @@ With no roofs in the 3D look, rain fell on the floors. It now keeps off every fl
 
 Still weak: in grading the count "staff ×30" is half hidden by the paper stack; it goes when the rooms fill.
 
-
 ### Rooms that fill: Mazes, grading, Arithmetic (23 Dec 2026)
 
 The founder: the office, Mazes and grading were the same picture at 60, 160 and 240 minutes, and the desks the game tells a newcomer to buy never appeared. Two sheets of plain blocks came first (racks of parked robots were refused: a robot in a rack reads as switched off, and ten rooms with the same racks are all alike). What is built is in docs/ART.md, "Rooms that fill". Counts are the seeded game's, seed 1:
@@ -1033,8 +1031,6 @@ Weak, and said to the coordinator:
 - No speed table yet: 11 more graders and about 30 more standing pictures are drawn at 240.
 
 After the founder's look ("Mazes is the model for the rest"): the robots' own table was a thin teal line round the same wood and was missed at home size, and teal already means data. It is now a different table in a different material with a light of its own (pale violet), and the test is a still of the home view with the title boards covered. Grading's benches read as a choir (nine standing shoulder to shoulder): now five seats a bench, seated, each seat a share of five graders. Its six desks touched and read as two counters: they are drawn a little smaller with a chair's width between. Its last row and lowest gates stood on the front wall: everything is inside the floor. The three researchers in a column by the desks are researchers lent to grading (the rules' own role); they now stand at the papers they came for, the tray and the pigeonholes. Not looked at in a still: the "not hired yet" desk (no seeded save has one in these rooms).
-
-
 
 ### The line keeps going (23 Dec 2026)
 
@@ -1090,7 +1086,6 @@ Guard: `desks_appear` buys desks in every room that has places for them and fail
 - **Three things the rooms build stood where nobody could see them.** The wet lab was under Protein folding, the studio under Drawing and half the stadium under the lounge, since the campus was laid out again. No check opened a late lab in which rooms had graduated. They stand on clear ground now, and `ui grad map` fails if one is under a room.
 - **People called back in walked through walls.** Someone on a path went in a straight line to the nearest crossing (`wayFrom()`), through the break room. They now join the path where they are. `ui keeps to ways` caught it once the 240-minute lab was a different one: a check that samples one save finds only that save's bugs.
 - **Speeding up a stretch pulls the next one closer.** With the exams passing in the first visits after the Machine, the first era came 20 minutes after it. `ERA_GAP` caught it; the eras moved. With the few extra minutes, a player who gets half their calls right lost an honest ending they had by a hair (seeds 3 and 6).
-
 
 ### Bigger rooms (23 Dec 2026)
 
@@ -1246,6 +1241,14 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 
 - The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
 - No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. The `east` view (240 minutes, 18 px a tile, Games, the data archive and the lounge in frame) was added for this the same day.
+
+**The "next:" line with the fast-forward chip up** (the founder, 24 Dec 2026) opened the road's page, not the thing it names. The row has a tap area taller than itself, laid over it, and the words stood above that area only while no chip and no record shared the row; the checks pressed the words by script, which never met it. The row now reads where the finger fell, and `next_taps` uses one.
+
+**A rack with no power for it** (the founder, 24 Dec 2026). The row sold it without a word, and then every rack slowed down. It now says so first, in orange: "No power for another rack", or "Power for only 4 more" when a press buys ten (`rackWarn()`). It can still be bought. Water is told the same way, and when both are short the row names the one that runs out first (`racksFit()`).
+
+**Advice that only tried one buy at a time** (the founder, 24 Dec 2026). With two racks and no engineer the lab was short of compute from minute 12 to 36, over $352K and a rack at $422, and the hint said "Deploy fewer agents": a rack alone adds nothing without an engineer, and an engineer nothing without a rack. When no single buy helps, the hint now looks at what helps together and names the first ("Hire an engineer: the next rack needs one"). The same fault hid in two more: a rack with no power left for it, and an expansion of the power room or the cooling plant that costs more than a tenth of the money, which was tried without the generator or chiller it is for. Checked against every affordable set of three buys, in some 2,700 labs. A player who buys only what the "next:" line names, one buy every 20 s, was short of compute for 30 to 39 minutes of the first hour on six seeds; now for 20 seconds.
+
+**Red over nothing** (the founder, 24 Dec 2026). "Not enough energy: racks are throttled" came up at 0.3% short, and red over nothing teaches people to ignore red. It speaks from 2% short now, in the note line, the gauge, the rooms and the fast-forward's hold, all from `POWER_TOLD` (`powerShort()`). The racks still slow from the first megawatt, and a row that would take the lab over still says so before the press.
 
 ## The works move west (24 Dec 2026)
 

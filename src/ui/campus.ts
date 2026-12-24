@@ -3,7 +3,7 @@
 // start, drawn empty, so nothing moves when a hall comes online; the auto camera fits the lab, and the player pans
 // down to the campus. Everything moving here comes from a rate: power dashes with the power supply, water with the
 // cooling. No per-frame allocation.
-import { gradDone } from '../sim/logic.ts';
+import { gradDone, powerShort } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -107,7 +107,7 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
     for (let r = 0; r * 8 < k; r++) for (let j = 0; j < 8 && r * 8 + j < k; j++) {
       const q = r * 8 + j, x = X + 8 + j * 15, y = Y + 9 + r * ROW;
       if (hot > 0 && (q * 7) % 10 < hot * 14) { c.fillStyle = alpha('bad', 0.18 + 0.12 * Math.sin(now / 200 + q)); c.fillRect(x - 2, y - 2, 15, 20); }
-      drawRackLights(c, x, y, gen, q + 40 * (i + 1), now, G.powerEff < 1);
+      drawRackLights(c, x, y, gen, q + 40 * (i + 1), now, powerShort(G));
       if (gradDone(s, 'kernels')) { c.strokeStyle = alpha('or', 0.45 + 0.25 * Math.sin(now / 500 + q * 0.7)); c.lineWidth = 1.2; c.strokeRect(x - 1.5, y - 1.5, 14, 19); } // GPU kernels graduated: every rack runs its kernels
     }
     // a hall is its own building: a thick shell with the door facing the lab
@@ -123,12 +123,12 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
     const tx = sx + 12 + t * 38, ty = sy + 14;
     c.fillStyle = COL.panel; c.fillRect(tx, ty, 26, 30); c.fillStyle = COL.rule;
     for (let f = 0; f < 5; f++) c.fillRect(tx + 3 + f * 4.6, ty + 3, 1.6, 24);
-    c.fillStyle = G.powerEff < 1 ? COL.bad : COL.good; c.fillRect(tx + 21, ty - 3, 3, 3);
+    c.fillStyle = powerShort(G) ? COL.bad : COL.good; c.fillRect(tx + 21, ty - 3, 3, 3);
   }
   if (!L3) { c.setLineDash(DASH_WATER); c.strokeStyle = COL.gate; c.lineWidth = 1; c.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4); c.setLineDash(NONE);
     c.font = FONT.small; c.fillStyle = COL.mu; c.fillText('substation', sx + 6, sy + sh - 5); }
   // power: up the west lawn to the lab's power room, and along the busbar to each hall
-  const short = G.powerEff < 1;
+  const short = powerShort(G);
   c.strokeStyle = short ? alpha('bad', 0.7) : alpha('or', 0.55); c.lineWidth = 1.4;
   c.setLineDash(DASH_POWER); c.lineDashOffset = short || L3 ? 0 : now / 70; // the 3D look's lines lie still: what they carry shows where it arrives
   if (SOUTH_SPY) SOUTH_SPY.lines.length = 0;
