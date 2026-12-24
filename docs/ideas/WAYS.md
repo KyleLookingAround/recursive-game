@@ -39,6 +39,8 @@ The order is what the game makes it. If hiring brings the train before the first
 - **At ×5 and over,** one trip stands for many. If it couldn't be followed by eye, it isn't drawn.
 - **No track, no road, no quay inside the lab.** The one path from the jetty to the servers and the works is a path.
 - **Tap one and it says one line:** "Four racks for the server room." More than one kind: "Two racks and a generator, just off the river." On its way back: "Empty now. It'll be back when you buy something heavy."
+- **The van's lines (24 Dec, watched on `9c85244`):** "A licensed dataset for the archive.", "Two licensed datasets for the archive." and, unloaded, "Empty now. The data is on its way to the archive." *Dataset* is one word, as on the button that buys it.
+- **The van mustn't look like a small bus.** The bus and the van share a pale roof and a long lit window, and on a phone they are 50 to 60 points wide on the same street. The van's side is closed and painted, with a window only for the driver.
 - **At night each carries its own light.** The boat has one warm lamp on its cabin.
 
 **How much moves at once, at minute 60, in the home view:** two vehicles at most, and no more on foot and on the bridge than today. A third waits outside the view until one has gone. On the whole campus, three.
