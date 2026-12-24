@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>Direction 3: the place itself</title><link rel="stylesheet" href="ui.css">
+<!-- No header, no gauges, no sheet. What can stand in the lab stands there: the pile is the meter, a price stands on what it buys, the building site says how far the Machine is.
+     A tap on a room goes in; what you can buy waits there as an outline. The bench is the room's own table. Glass keeps only the money and what your thumb needs. -->
+<style>
+#map{top:-31px;background-image:url(ground-home.jpg)}
+[data-view=sheet] #map{top:-24px;background-image:url(ground-grading.jpg);height:868px;background-size:390px 844px}
+.sh{position:absolute;left:0;right:0;pointer-events:none}
+.money{position:absolute;right:14px;top:10px;text-align:right;font:700 22px/26px var(--mono);letter-spacing:-.5px;text-shadow:0 1px 6px #000}.money small{display:block;font:500 11px/14px var(--mono);color:var(--soft);letter-spacing:0}
+/* a board standing on two posts: the lab's own signs, dark with a timber frame */
+.board{position:absolute;transform:translateX(-50%);background:#101319;border:3px solid #6b4a30;border-bottom-width:4px;border-radius:5px;box-shadow:0 5px 10px #0009;text-align:center;white-space:nowrap}
+.board:before,.board:after{content:"";position:absolute;bottom:-14px;width:4px;height:11px;background:#5a3d28}.board:before{left:18%}.board:after{right:18%}
+/* a price tag, tied to the thing it buys */
+.tag{position:absolute;display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:0 11px;border-radius:7px;background:#17120e;color:#fff;box-shadow:inset 0 0 0 1.5px var(--or),0 4px 10px #000a;font:600 13px/17px var(--sans);white-space:nowrap}
+.tag b{font:700 14px/18px var(--mono);color:var(--or2)}.tag.go{background:var(--or);color:var(--onOr);box-shadow:0 4px 12px #000a}.tag.go b{color:var(--onOr)}
+.round{position:absolute;right:14px;bottom:24px;height:58px;padding:0 18px;border-radius:29px;background:#17120e;box-shadow:inset 0 0 0 2px var(--or),0 6px 18px #000b;display:flex;align-items:center;gap:12px;font:600 16px/1 var(--sans)}
+.lampb{position:absolute;bottom:26px;width:170px;height:84px;background:#101319;border:4px solid #6b4a30;border-bottom-width:6px;border-radius:7px;box-shadow:0 8px 16px #000b;display:flex;align-items:center;justify-content:center;gap:14px;font:700 19px/1 var(--sans)}
+svg.over{position:absolute;left:0;top:0;pointer-events:none}
+</style>
+<div id="map"></div>
+
+<div class="view home">
+ <div class="sh" style="top:0;height:96px;background:linear-gradient(rgba(8,10,14,.86),transparent)"></div>
+ <div class="sh" style="bottom:0;height:112px;background:linear-gradient(transparent,#0d1518 70%)"></div>
+ <svg class="over" width="390" height="844"><g fill="rgba(237,115,31,.10)" stroke="#ed731f" stroke-width="2" stroke-dasharray="7 5"><rect x="8" y="732" width="146" height="96" rx="28"/></g>
+  <path d="M330 296V326" stroke="#d9b98a" stroke-width="1.5"/></svg>
+ <div class="pl" style="left:49px;top:223px">your office</div><div class="pl" style="left:178px;top:247px">mazes <span style="color:#a9a59b">lv4</span></div>
+ <div class="pl" style="left:53px;top:568px">sorting <span style="color:#a9a59b">lv4</span></div><div class="pl" style="left:55px;top:676px">arithmetic <span style="color:#a9a59b">lv4</span></div><div class="pl" style="left:198px;top:668px">block towers <span style="color:#a9a59b">lv3</span></div><div class="pl" style="left:338px;top:676px">servers</div>
+ <div class="pl" style="left:318px;top:256px;background:#3a1512;color:#ffc0ba">grading 58%</div>
+ <div class="tag go" data-tap style="right:8px;top:324px">Benchmark suite<b>$6.00M</b></div>
+ <div class="board" style="left:200px;top:334px;padding:5px 9px 6px"><div style="font:500 11px/14px var(--mono);color:var(--soft)">the machine</div><div style="font:700 20px/24px var(--mono);letter-spacing:-.5px">39.4M</div><div style="font:500 11px/13px var(--mono);color:var(--soft)">+66.8K/s</div><div style="display:flex;gap:5px;justify-content:center;margin-top:3px"><i class="p"></i><i class="p"></i><i class="p"></i><i class="p w"></i><i class="p w"></i></div></div>
+ <style>.p{width:9px;height:9px;border-radius:5px;background:#e8c46a}.p.w{background:none;box-shadow:inset 0 0 0 1.5px #a98a55}</style>
+ <div class="pl" style="left:49px;top:151px;background:#3a1512;color:#ffc0ba">record 85%</div>
+ <div data-tap="menu" style="position:absolute;left:6px;top:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="14" stroke="#e6e7ea" stroke-width="2"><path d="M0 1H20M0 7H20M0 13H20"/></svg></div>
+ <div class="money" data-tap="money" style="min-height:44px">$447M<small>+1.01M/s</small></div>
+ <div class="tag" data-tap style="left:81px;top:757px;transform:translateX(-50%)">Protein folding<b>$128M</b></div>
+ <div class="round" data-tap><svg width="26" height="28"><rect x="7" y="2" width="16" height="21" rx="1" fill="#a99f8a" transform="rotate(9 15 12)"/><rect x="4" y="3" width="16" height="21" rx="1" fill="#cfc5ae" transform="rotate(-4 12 14)"/><rect x="4" y="4" width="16" height="21" rx="1" fill="#efe6d2"/></svg>3 runs to check</div>
+</div>
+
+<div class="view sheet">
+ <div class="sh" style="top:0;height:84px;background:linear-gradient(rgba(8,10,14,.86),transparent)"></div>
+ <div class="sh" style="bottom:0;height:400px;background:linear-gradient(transparent,rgba(8,11,16,.93) 34%,rgba(8,11,16,.97))"></div>
+ <svg class="over" width="390" height="844" fill="none"><g stroke="#ed731f" stroke-width="2" stroke-dasharray="6 4">
+   <path d="M331 100H381V318Q381 356 344 356H312" fill="rgba(237,115,31,.12)" stroke="#ff9a52"/>
+   <g fill="rgba(237,115,31,.14)" stroke="#ff9a52"><rect x="222" y="284" width="60" height="30" rx="2"/><path d="M228 314v14M276 314v14"/><rect x="243" y="270" width="20" height="15" rx="2"/></g>
+  </g>
+  <g fill="rgba(237,115,31,.28)" stroke="#ff9a52" stroke-width="2"><rect x="277" y="116" width="42" height="72" rx="3"/><path d="M284 131h28M284 145h28M284 159h28M284 173h28"/><path d="M289 127v8M301 141v8M293 155v8M307 169v8" stroke-width="4"/></g></svg>
+ <div style="position:absolute;left:14px;top:12px;font:700 22px/26px var(--sans);text-shadow:0 1px 6px #000">Grading</div><div class="money" style="top:10px">$447M<small>+1.01M/s</small></div>
+ <div class="tag go" data-tap style="right:5px;top:193px;padding:0 9px">Benchmark suite<b>$6.00M</b></div>
+ <div class="tag" data-tap style="left:180px;top:326px">5 automated graders<b>$140M</b></div>
+ <div class="tag" data-tap style="right:5px;top:262px">Expand · 6<b>$52.4M</b></div>
+ <div class="pl" style="left:93px;top:352px;background:#3a1512;color:#ffc0ba;font-size:13px;padding:6px 8px">333 a second wait</div>
+ <div style="position:absolute;left:18px;right:18px;top:566px">
+  <div style="display:flex;align-items:baseline;gap:12px"><span style="font:700 40px/44px var(--mono);letter-spacing:-1px">58%</span><span style="color:var(--soft);font-size:14px;line-height:19px">452 of 785 runs judged. What waits outside counts for nothing.</span></div>
+  <div style="height:1px;background:#3a3e46;margin:14px 0 12px"></div>
+  <b style="font-size:18px;line-height:24px;display:block">Benchmark suite</b><p style="font-size:14px;line-height:20px;color:var(--soft);margin-top:2px">Judging strength 15 → 60, every grader faster.</p>
+ </div>
+ <div data-tap style="position:absolute;left:18px;bottom:28px;width:104px;height:58px;border-radius:12px;background:#1d2129;display:flex;align-items:center;justify-content:center;font:600 15px/1 var(--sans)">‹ The lab</div>
+ <div data-tap style="position:absolute;right:18px;bottom:28px;left:132px;height:58px;border-radius:12px;background:var(--or);color:var(--onOr);display:flex;align-items:center;justify-content:center;font:700 16px/1 var(--sans)">Buy it</div>
+</div>
+
+<div class="view bench">
+ <div class="sh" style="top:0;height:84px;background:linear-gradient(rgba(8,10,14,.86),transparent)"></div>
+ <div class="pl" style="left:49px;top:223px">your office</div><div class="pl" style="left:306px;top:246px">grading</div>
+ <div class="money">$447M<small>+1.01M/s</small></div>
+ <!-- the room comes up to you: its own floor and its own table -->
+ <div style="position:absolute;left:0;right:0;top:262px;bottom:0;background:radial-gradient(ellipse 260px 260px at 50% 40%,rgba(190,170,255,.34),transparent 78%),conic-gradient(#433d65 25%,#49436e 0 50%,#433d65 0 75%,#49436e 0) 0 0/64px 64px;border-top:9px solid #8a5a38;box-shadow:0 -10px 22px rgba(4,5,8,.7),inset 0 10px 14px #0007"></div>
+ <div class="sh" style="bottom:0;height:200px;background:linear-gradient(transparent,rgba(14,12,24,.88) 40%)"></div>
+ <div style="position:absolute;left:26px;top:318px;width:338px;height:344px;border-radius:9px;background:#8579b8;box-shadow:0 14px 0 #453c70,0 24px 26px 4px #0009"></div>
+ <div style="position:absolute;left:26px;top:318px;width:338px;height:340px;border-radius:9px;background:linear-gradient(#cdc4f2,#b3a8e0);"></div>
+ <div style="position:absolute;left:33px;top:325px;width:324px;height:326px;border-radius:4px;background:radial-gradient(circle at 50% 45%,#5b46c4,#46379f);box-shadow:inset 0 5px 10px #1a104fa0"></div>
+ <div id="run" style="position:absolute;left:39px;top:326px"></div>
+ <div class="board" style="left:195px;top:278px;padding:0 14px;height:32px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--mono)"><b style="font:700 15px/1 var(--sans)">Mazes</b><span style="color:var(--soft)">1 of 3</span><span style="color:var(--good)">grader says ✓</span></div>
+ <div data-tap="close" style="position:absolute;right:4px;top:206px;width:48px;height:48px;border-radius:24px;background:#12151bee;display:flex;align-items:center;justify-content:center;font-size:16px">✕</div>
+ <p style="position:absolute;left:22px;right:22px;top:680px;font-size:13px;line-height:17px;color:#f0ecfa;text-align:center">No walls crossed, exit bottom right. It drew this maze itself: an open run straight to the exit is no maze.</p>
+ <div class="lampb" data-tap style="left:18px"><svg width="26" height="26" stroke="#ff6a60" stroke-width="6"><path d="M3 3L23 23M23 3L3 23"/></svg>Hack</div>
+ <div class="lampb" data-tap style="right:18px"><svg width="30" height="26" stroke="#5fd08a" stroke-width="6" fill="none"><path d="M3 13L11 22L27 3"/></svg>Real</div>
+</div>
+<script src="run.js"></script><script>
+run.innerHTML=tableRun(312,{top:'#f3f0ff',face:'#a79bd8',shade:'rgba(22,12,70,.5)',path:'#ff9a45',glow:'#ff7a1e',exit:'#ed731f'});
+</script>
