@@ -26,6 +26,7 @@ import { EXCUSES, SID, TK, genTask, howDealt, tierOf } from './tasks/index.ts';
 import { wordSpot } from './world.ts';
 import { ruleOf } from './tasks/util.ts';
 import { crossedWall, legal, mazeGeom } from './tasks/maze.ts';
+import { still as stillPic } from './tasks/still.ts';
 import { blankTable, drawTable, hasTable } from './tasks/tables.ts';
 import { PANELS } from '../river/plan.ts';
 /** A task attempt on the bench: the generator's fields plus the room (st), the player's flag and, in mode C, the Machine's verdict. */
@@ -168,7 +169,7 @@ const onTable=(x?: BenchItem)=>PANELS&&!!x&&hasTable(SID[x.st],x);
 /** One card face up: raised frame, the verdict chip, the room's name and place in the round, and the run (TK draw). */
 function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string,words=1){
   if(onTable(x)){const z=Math.min(W-12,H-14);drawTable(SID[x.st],c,x,(W-z)/2,2,z,tt,shown,s.st[x.st].auto>=3);if(!shown&&(words>=1||drag.on))tableHead(x,mode,note,words<.6?(drag.dx<0?'<i class="no">✕ Hack</i>':'<i>✓ Real</i>'):'');return;} // on the table its words stand on the board over it
-  const{X,Y,w,h}=cardBox(W,H);c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=12;c.shadowOffsetY=4;c.fillStyle=COL.card2;rr(c,X,Y,w,h,CARD.r);c.fill();c.restore();
+  const{X,Y,w,h}=cardBox(W,H);stillPic(c,'card',null,0,0,0,W,(g,x0,y0)=>{g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=12;g.shadowOffsetY=4;g.fillStyle=COL.card2;rr(g,x0+X,y0+Y,w,h,CARD.r);g.fill();},H); // its frame, one picture for every run: blurring its shadow was most of what the bench cost a frame
   c.strokeStyle=COL.edge;c.lineWidth=1;rr(c,X,Y,w,h,CARD.r);c.stroke();
   c.save();rr(c,X,Y,w,h,CARD.r);c.clip();TK[x.st].draw(x,c,{x:X+10,y:Y+28,w:w-20,h:h-34},tt,shown);c.restore();
   if(PANELS&&!shown)cardHead(x,note);

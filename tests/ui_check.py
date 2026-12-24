@@ -2851,6 +2851,11 @@ async def reveal_tell(browser, saves):
     # a room's own cards carry no label that says so: it ran over the maze's edge, and the rule under the card says it (24 Dec 2026)
     own = await p.ev("()=>{const o=[];__benchCard(0,'',2);__step(80,1000/60);for(const x of __g().s.st){__benchCard(x.k,'',2);window.__ctext=[];window.__crec=true;__step(80,1000/60);window.__crec=false;o.push([x.auto>=3,window.__ctext.filter(a=>a.c==='bc').length,window.__ctext.filter(a=>a.c==='bc'&&/self-made/.test(a.t)).length,document.getElementById('rules').textContent])}return o}")
     if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
+    # and no shadow is blurred anew while a run plays or its card flies off, in any room: the card's frame is a picture (src/ui/tasks/still.ts), and blurring it cost more than the rest of the bench
+    blur = await p.ev("""()=>{const P=CanvasRenderingContext2D.prototype,F=['fill','fillRect','stroke','fillText','strokeRect'],was=F.map(f=>P[f]),o=[];let n=0,all=0;
+        F.forEach((f,i)=>P[f]=function(...a){if(this.canvas.id==='bc'||!this.canvas.isConnected){all++;if(this.shadowBlur>0&&!/, 0\\)$/.test(this.shadowColor))n++}return was[i].apply(this,a)});
+        for(const x of __g().s.st){__benchRound([x.k,x.k]);__step(2,1000/60);n=all=0;__step(20,1000/60);const play=[n,all];document.getElementById('bReal').click();__step(2,1000/60);n=all=0;__step(10,1000/60);o.push([x.k,...play,n,all]);__step(120,1000/60)}F.forEach((f,i)=>P[f]=was[i]);return o}""")
+    if len(blur) < 11 or any(q[1] or q[3] or not q[2] or not q[4] for q in blur): out.append(f'tell: strokes blurred while a run plays and while its card flies off, by room (room, blurred, all, blurred, all): {blur}')
     if len(seen) < 25 or not {'tamper', 'easy'} <= {k for _, k in seen}: out.append(f'tell: only {len(seen)} cheats showed a result with the card still up, so this proves little')
     await p.ctx.close()
     print('ui tell      ' + ('ok' if not out else f'FAIL ({len(out)})'))
