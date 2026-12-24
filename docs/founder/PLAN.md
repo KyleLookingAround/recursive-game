@@ -74,7 +74,7 @@ robot, and round again
 
 **On screen**
 - A shed open at the front, facing you: legs, body, arms, head, four places in a row. Robots are steel and orange, tall, faces dark: nothing like the white agents.
-- **The first one's walk.** Once, never during a round and without moving the view: it comes up the long walk to your window, stands, and goes back to work. After that robots keep to the east path.
+- **The first one's walk.** Once, never during a round and without moving the view: it comes up the long walk, in at your door, and stands on the rug on the visitor's side of your desk, inside the ring and under the lamp, side on, so its face and yours both show. Then it goes back to work. *(Changed 24 Dec after playing it: at the window it was too small and grey to notice.)* It never goes behind the desk: that place is kept for the last step. No event card opens from the moment it reaches the door until it has left. The log says: "The first one came into my office, stood there, and went back to work. I don't know what it was looking at." After that robots keep to the east path.
 - An outline fills in as robots work: 4 of 10 is four-tenths built. People use it once it's done.
 - A tap on the shed says one sentence and shows the two outlines. No new gauge.
 
