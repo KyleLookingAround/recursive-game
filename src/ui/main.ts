@@ -26,6 +26,7 @@ import { boostOf } from '../sim/rounds.ts';
 import { cam, drawLab, hwCheck, looking, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
 import { drawStudy, studying } from '../study/study.ts'; // last: the study must not change the order the game's own files start in
 import '../river/boards.ts';
+import '../river/inside.ts'; // buying from inside a room (?river&panels)
 import '../river/ground.ts'; // after it: the river's ground (?river), painted with the look's own pictures
 import '../river/boat.ts'; // the boat and its jetty
 import '../river/moving.ts'; // the train

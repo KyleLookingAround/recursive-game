@@ -25,3 +25,5 @@ export const GLOWS: ((c: Ctx, night: number) => void)[] = [];
 export const LIGHTS: [number, number][] = []; // lamps on what moves, in tiles, this frame: they light the ground round them at night (study.ts)
 export const MOVERS: ((c: Ctx, now: number, dt: number) => void)[] = [];
 export const standsKey = () => STANDS.map(q => q.key()).join('/');
+/** What stands in a room now, as [picture, x, y, size], in tiles from its corner: study.ts says. Asked before and after a buy, it tells where the thing bought will stand (inside.ts). */
+export const STOCK: { of: ((id: string) => [string, number, number, number][]) | null } = { of: null };
