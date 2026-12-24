@@ -108,6 +108,27 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 - **Look at the lab at night, and from Fit.** It follows the phone's clock. That is when I see what I have built.
 - The south: a data hall opens the server room. The substation and the cooling yard are only to look at.
 
+## The workshop [me and helper, `a2bfb40`]
+
+Seed 1, casual, minutes 55 to 130, mostly at ×5, with the helper calling 80% of the cards right. From the jetty on I played a copy with one fault mended (below), and I saw the first meeting a second time from a save I had edited. So the pace is real and the feel is partly staged.
+
+| Minute | What |
+|---|---|
+| 62.6 | Mazes passes |
+| 67.6 | the plot opens, $41.0M; I had $12M |
+| 73.7 | the shed |
+| 78 | the first robot sets out for my window |
+| 88 | the roof is up |
+| about 92 | the jetty |
+| 104 | the hedge maze |
+| 116.6 | the glasshouse, and nothing left to ask for |
+| 130 | 12 robots in rows on the grass |
+
+- **Pick the job by tapping its outline on the map.** The sheet is only needed for the far ones. Tapping *robots* by the zoom buttons goes to the next outline.
+- **Look at the maze at 3 of 10 and 6 of 10.** Watching it fill is better than having it.
+- **Look at the shed at night with robots waiting.** Rows of them, faces dark, the lamp on. Best picture in the game, and nothing tells you to go.
+- The waits didn't feel like waits, because rooms, rounds and Protein folding filled them. The robots never asked anything of me in between, and that's right.
+
 ## What I got wrong
 
 - **My script followed the "next:" line for nine minutes and bought nothing,** because it didn't know the button when it saw it. I nearly blamed the game. When nothing at all happens, check my own hands first.
@@ -125,6 +146,8 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 
 - **I nearly gave the factory a choice with one answer.** Keep the robot or send it feels like a decision, and filling the line first always wins. Half a page of simulation before a word of design. [sims, 24 Dec]
 - **My own hands closed the ending.** I tapped Continue and shut the next sheet straight after, and thought the game had lost it. Played plainly, it opens and stays. [helper]
+
+- **I nearly praised robots I never saw walk.** They stood at the roof, so I took it they had come. At ×1 they are put there: the walk is cancelled whenever the clock moves in a step bigger than the frame, about one frame in five. Watch the going, not the arriving. [me, `a2bfb40`]
 
 ## Crossed out
 
@@ -153,6 +176,9 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 - Which room graduates next. I guessed GPU kernels at 210. (Brief T2.)
 - That a slow-leaking set needs only one fresh copy. The words "leaks slowly" are there; what to do about it isn't.
 - That a record under 85% early on is the messy start, not me. It is only red. (Asked for, `bb70adb`.)
+- Where the workshop's plot is. The line that announces it leads to the lab notes, and nothing points at the plot until I can pay: six minutes. [me, `a2bfb40`]
+- That a robot has come to see me. It was 60 seconds on the walk, small and grey, and a card about a paper deadline opened over the end of it. [me, `a2bfb40`] (It comes into the office now: `PLAN.md`.)
+- That the robots have run out of things to build. The sheet says "Everything you asked for is built" with twelve of them standing outside. [seen, `a2bfb40`]
 
 ## Log
 
@@ -170,5 +196,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 23 Dec | `43f1d8e` | 30 | the 3D look: 0–77, 90–93, 240–244; two cards and the first loop [me], the middle [helper] | not reached | – | tap the middle of a room; look at it by night |
 | 23 Dec, later | `a5c69a1` | 35 | the look, live: 0–10 by the "next:" line [rule], 60–73 [helper], looks at 20, 60, 90, 160 and 240, day and night [seen] | not reached | – | stop following the line after the first automation |
 | 24 Dec | `385ce81` | 35 | 90–130 and 215–263 [helper], looks at 90, 215 and 236, day and night [seen] | Aligned Bloom | 95% | after the Machine, stop shopping: nothing there needs buying |
+| 24 Dec, later | `a2bfb40` | 40 | the workshop: 55–130; every robot job [me], cards and shopping [helper], the jetty on with the walk mended | not reached | – | tap the outline, not the sheet; go and look at the shed at night |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.
