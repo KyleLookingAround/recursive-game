@@ -52,6 +52,13 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 
 **Done on 22 December:** Games, the split pair, the kept sets, the notes log, round 10 and its must-fixes, cheats that always show, the new look, the buy dots in two strengths, the quicker opening, the pinch that stays put, releases in 8 minutes instead of 17.
 
+## Nobody loses a round (founder, 24 Dec 2026)
+
+After the workshop, in this order, each measured alone:
+
+1. **The sims count the last visit's round.** They stop at the ending, so a round open then is lost to them, though a player can finish it after "Continue". That is part of "a room never passes" in every count so far. The live game is measured again beside it.
+2. **The ending and the Machine wait for the round on the bench.** Omega's sheet opens over a card in play, and buying the Machine starts a new round and drops the old one (`frame()` in `src/ui/main.ts`). Both wait until the round is done or nobody is playing, by the bench's own `playing()`, as an event's card does. A check has a round open when each comes.
+
 ## Working with the owner
 
 - They play on an **iPhone**, so design for 390×844 portrait and touch first.
