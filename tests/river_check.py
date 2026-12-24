@@ -488,6 +488,36 @@ async def narrow(browser, saves):
     return out
 
 
+async def badges(browser, saves):
+    """Every badge of the first half hour on a small phone (360 by 640), tapped as a player would: the bench is left open after a round, nothing is put away first. Whatever it says, it brings the place it names into view;
+    "buy" and "build" end with that place's name and price, the dock or a sheet. (The first badge of a new game stood over the open bench, and the tag it led to lay under it; the archive's plot had no room for its price.)
+    And the taps of that half hour are counted: a lone agent out of sight is no errand."""
+    ctx, p, errors = await open_page(browser, None, '?river', bench=True, size=(360, 640)); q = {'done': False}
+    await p.evaluate("()=>{window.__B={n:0,bad:[],kinds:{},next:0,idle:0}}")
+    for _ in range(400):
+        q = await p.evaluate('''()=>{const B=__B,E=document.getElementById('edge'),$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,sheet=()=>$('modal').classList.contains('show'),t0=performance.now();
+          for(let i=0;i<60&&__g().s.t<1800;i++){const g=__g(),s=g.s,r=g.round;
+            const ev=document.querySelector('#evc.show button');if(ev){ev.click();__step(26,1000/60);continue}
+            if(sheet()){if(__sheetOf()===null&&seen($('mOk')))$('mOk').click();else closeSheet();__step(26,1000/60);continue}
+            if(__dock().open){if(!$('dkB').classList.contains('dark'))$('dkB').click();else $('dkX').click();__step(26,1000/60);continue}
+            if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>B.next){const id=__edge(),says=E.textContent,m=(s.t/60).toFixed(1),was=g.ui.open;B.next=s.t+12;B.n++;B.kinds[says.slice(1)]=(B.kinds[says.slice(1)]||0)+1;E.click();__step(110,1000/60);
+              const on=__boards().on.filter(b=>b.id===id&&b.text&&b.box[0]>=0&&b.box[0]+b.box[2]<=innerWidth),priced=on.some(b=>/\\$/.test(b.text))||__dock().open||sheet();
+              const L=__lay[id],c=__g().cam,f=__free,x=L&&(L.x*22-c.x)*c.s,y=L&&(L.y*22-c.y)*c.s,w=L&&L.w*22*c.s,h=L&&L.h*22*c.s,part=L?Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h:1;
+              if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced)B.bad.push(says+' at minute '+m+', to '+id+(was?' with the bench open':'')+': no price, dock or sheet');else if(part<.5)B.bad.push(says+' at minute '+m+', to '+id+': '+Math.round(part*100)+'% of it in view');
+              if(__g().cam.user===1)$('zFit').click();continue}
+            const tag=document.querySelector('.otag');if(seen(tag)&&!tag.classList.contains('dark')){tag.click();__step(26,1000/60);continue}
+            const pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(pt){pt.click();__step(20,1000/60);if($('siteBtn'))$('siteBtn').click();closeSheet();__step(120,1000/60);continue}
+            if(g.ui.open&&r&&!r.done){(r.items[r.i].hack?$('bHack'):$('bReal'))?.click();__step(60,1000/60);continue}
+            if(!g.ui.open&&/ready|exam/.test($('revBtn').textContent)){$('revBtn').click();__step(40,1000/60);continue}
+            __step(16,250);if(performance.now()-t0>4000)break}
+          return {done:__g().s.t>=1800,t:__g().s.t/60,...B}}''')
+        if q['done']: break
+    await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}")
+    if not q['done']: errors.append(f"river, the badges: only minute {q['t']:.0f} was reached")
+    if q['n'] < 5: errors.append(f"river, the badges: only {q['n']} were tapped, so this looked at nothing")
+    return errors + ['river, a small phone: the badge ' + x for x in q['bad']]
+
+
 async def stays(browser, saves):
     """Home is one view for the whole game: from the moment it has grown to its full size its place and scale are the same at 12, 25, 60, 90 and 240 minutes, with all the money there is, one plot after another opening, short of data or not, for two minutes with nobody touching anything. It shows your office, Mazes and grading whole."""
     out, homes = [], {}; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*100)/100)}"
@@ -1008,7 +1038,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
