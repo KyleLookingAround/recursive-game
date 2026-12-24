@@ -354,7 +354,7 @@ export interface TrainingRoomDef extends Item {
   screen: string; // the wall-screen drawer (src/ui/screens.ts)
   plot: Plot;
   hand?: number; // runs a second by hand before anyone is hired (the first room's own researcher)
-  maths?: boolean; // maths-like: the proof checker judges it
+  maths?: boolean; // maths-like: Arithmetic checks its proofs once it has passed
   loop: RoomLoop;
   grad?: RoomGrad; // none: the room has no exam
   open?: RoomOpen; // none: opens once the room before it is built, at BUILD(k)

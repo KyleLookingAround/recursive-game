@@ -38,7 +38,7 @@
     {"id": "gradMaze", "kind": "story", "since": "R1", "when": {"on": "roomGraduated", "room": "maze"},
      "text": "Mazes grades beside me now. It learned how from my calls. The good ones, and the others."},
     {"id": "graduated", "kind": "story", "since": "R1", "when": {"on": "roomGraduated"},
-     "text": "Something the model built has left its room. We gave it a building. It did not need the room anymore."},
+     "text": "A room passed its exam. The envelope is on its wall. What it built works for all of us now."},
     {"id": "money", "kind": "story", "since": "R0", "when": {"any": [{"on": "roundsGraded", "gte": 2}, {"on": "money", "gte": 40}]},
      "text": "Real progress pays. The lab has a little money now."},
     {"id": "hire", "kind": "story", "since": "R0", "when": {"on": "hired", "staff": "res", "gte": 1},

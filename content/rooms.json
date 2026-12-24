@@ -24,7 +24,7 @@
      "plot": {"x": 0, "y": 26, "w": 6.6, "h": 5.2},
      "loop": {"judge": 0.03, "data": 0.03},
      "grad": {"kind": "proof",
-              "what": "a proof checker",
+              "what": "a check on every proof",
               "where": "a light on the checks panel in the grading office",
               "gives": "+30% judging strength in Arithmetic, Circuits and GPU kernels",
               "say": "Arithmetic passed: it checks the proofs now. Its light is on in the grading office."}},
