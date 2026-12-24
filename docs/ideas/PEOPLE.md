@@ -1,6 +1,6 @@
 # Ines, Otto and Bisi: the picture in my head
 
-24 Dec 2026, the founder, for whoever writes `docs/design/PEOPLE.md`. Nothing is built. It is a start, not a script: habits and lines may be bettered, the rules at the end stay.
+24 Dec 2026, the founder, for whoever writes `docs/design/PEOPLE.md`. It is a start, not a script. **`docs/design/PEOPLE.md` is what gets built (accepted 24 Dec); where the two differ, that page wins.** What it changed: the three keep the player's hours and not the clock's, Otto's cardigan is plum, Ines comes to your desk before the others, Bisi only when cooling runs short.
 
 **In one line:** three people you'd know across the river by what they do, before a robot can do it.
 
