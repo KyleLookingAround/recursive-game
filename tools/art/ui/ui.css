@@ -1,4 +1,4 @@
-/* What the three directions share: the game's own colours (src/ui/colours.ts), its two faces, a phone's screen, the ground. Illustrations only. */
+/* The game's own colours (src/ui/colours.ts), its two faces, a phone's screen, the ground. Illustrations only. */
 @font-face{font-family:"Inter";font-weight:400 700;src:url(../../../src/fonts/inter-latin.woff2)}
 @font-face{font-family:"JetBrains Mono";font-weight:400 700;src:url(../../../src/fonts/jetbrains-mono-latin.woff2)}
 @font-face{font-family:"Inter";font-weight:400 700;src:url(../../../src/fonts/symbols.woff2);unicode-range:U+2192,U+221E,U+2264,U+2265,U+258D,U+25B4,U+25BE,U+2713,U+2715,U+2922}
@@ -10,7 +10,3 @@ body{width:390px;height:844px;overflow:hidden;position:relative;background:var(-
 .abs,.abs>*{position:absolute}
 #map{position:absolute;left:0;width:390px;height:844px;background-size:390px 844px;background-repeat:no-repeat}
 .mono{font-family:var(--mono)} .b{font-weight:700} .n{white-space:nowrap}
-/* a room's name on the map */
-.pl{position:absolute;transform:translate(-50%,-50%);font:500 11.5px/1 var(--mono);background:rgba(14,15,19,.84);color:#f0ece2;padding:4px 6px;border-radius:4px;white-space:nowrap}
-.view{display:none} [data-view=home] .home,[data-view=sheet] .sheet,[data-view=bench] .bench{display:block}
-[data-view=home] .home.f,[data-view=sheet] .sheet.f,[data-view=bench] .bench.f{display:flex}
