@@ -5,7 +5,7 @@ and 240 minutes: the page opens clean and the clock runs; every room that stands
 play nobody and nothing on wheels is in the water; the ground is painted once and copied, within its memory; the view does not
 move when the bench opens. `crossing`: papers and people really cross the bridge, each on their own side, staff come over it in
 the morning and go home over it at dusk, and only thin strokes of light move on the water. `village`: a house for every two of the
-staff, everybody goes home to a door of their own or to the bus, and nobody walks through a house.
+staff, everybody goes home to a door of their own or to the bus, and nobody walks through a house. `arrivals`: the train.
 
 Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
@@ -148,7 +148,7 @@ async def village(browser, saves):
                 for i, (x, y) in last.items():
                     if i in now: continue
                     seen += 1  # gone since: it was within two steps of a door, or of the stop
-                    if not any(abs(x - h['x']) < 2.7 and abs(y - h['y']) < 3 for h in v['houses']) and not (abs(x - 31.6) < 2.6 and abs(y - 4.3) < 2): out.append(f'{name}: somebody going home vanished at {x:.1f}, {y:.1f}')
+                    if not any(abs(x - h['x']) < 2.7 and abs(y - h['y']) < 3 for h in v['houses']) and not (abs(x - 23.6) < 2.6 and abs(y - 2.4) < 2): out.append(f'{name}: somebody going home vanished at {x:.1f}, {y:.1f}')
                 last = now; bad += [w for w in await p.evaluate(WET, await p.evaluate(MOVING))]
         if clock > '2026-06-01T12' and seen < 6: out.append(f'{name}: only {seen} went home at dusk')
         if bad: out.append(f'{name}: in a house or in the water: {bad[:3]} ({len(bad)} times)')
@@ -156,6 +156,29 @@ async def village(browser, saves):
     out = []
     for m, clock in ((60, '2026-06-01T16:20:00Z'), (240, '2026-06-01T16:20:00Z'), (240, '2026-06-01T07:20:00Z')): out += await one(m, clock)
     return out
+
+
+async def arrivals(browser, saves):
+    """The train: none for a lab just loaded, nor for a hire who lives in the first row; one for those hired past it. It stops at the halt, they walk to a new house with a suitcase, through nothing, and it leaves to the left. A tap on it says what it brings."""
+    ctx, p, out = await open_page(browser, saves[12], '?river'); name = 'river, the train'
+    hire = "(n)=>{__g().s.graders+=n}"; staff = await p.evaluate("()=>{const s=__g().s;return s.st.reduce((a,x)=>a+x.res,0)+s.graders+s.engineers+(s.curators||0)}")
+    await p.evaluate(hire, 16 - staff); await p.evaluate("()=>__step(240,1000/60)")
+    if await p.evaluate("()=>!!__village().train"): out.append(f'{name}: it came for nobody, or for the first row')
+    await p.evaluate(hire, 4); seen, cases, bad, spot, said = 0, 0, [], None, ''
+    for _ in range(150):
+        await p.evaluate("()=>__step(20,1000/60)"); t = await p.evaluate("()=>__village().train"); seen += bool(t); bad += await p.evaluate(INSIDE)
+        L = await p.evaluate("()=>__folk().filter(p=>p.carry==='case').map(p=>[p.x,p.y])"); cases = max(cases, len(L))
+        if L and spot is None: spot = L[0]
+        if t and t['v'] == 0 and not said: said = await p.evaluate("()=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),q=__village().train;c.user=1;c.ux=c.x=q.x*22-60;c.uy=c.y=-3.1*22-260;__step(1,1000/60);tapAt((q.x*22+60-c.x)*c.s+L.left,(-3.3*22-c.y)*c.s+L.top);return document.getElementById('toast').textContent}")
+        if seen and not t and not L: break
+    h = await p.evaluate("()=>[__village().houses.length,__g().ui.notes.filter(n=>n.k==='train').length,__folk().filter(p=>p.carry==='case').length]")
+    if not seen: out.append(f'{name}: nobody came')
+    if cases < 2: out.append(f'{name}: {cases} people walked with a suitcase')
+    if spot and not (-11.7 < spot[0] < -5 and -3 < spot[1] < 1): out.append(f'{name}: they stepped off at {spot}, not at the halt')
+    if h != [10, 1, 0]: out.append(f'{name}: houses, log lines and people still walking are {h}, not [10, 1, 0]')
+    if 'new people' not in said: out.append(f'{name}: a tap on it said "{said}"')
+    if bad: out.append(f'{name}: they walked through a house: {bad[:3]}')
+    await ctx.close(); return out
 
 
 async def going_up(browser, saves):
@@ -258,7 +281,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

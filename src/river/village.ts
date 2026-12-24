@@ -46,7 +46,7 @@ export function settle(desks: number[], n: number): void {
 /** A lab loaded afresh, and for checks: nobody has a place yet. */
 export function empty(): void { place.clear(); staff = 0; }
 /** The house of the one at this desk; null: none, they live out of the village. */
-export function houseOf(desk: number): House | null { const k = place.get(desk); return k == null ? HOMES[0] : HOMES[Math.floor(k / PER)] || null; }
+export function houseOf(desk: number): House | null { const k = place.get(desk); return k == null ? HOMES[0] : houseAt(k); }
 /** The place in the order of hiring of the one at this desk. */
 export const placeOf = (desk: number) => place.get(desk);
 
@@ -57,8 +57,8 @@ const roadAt = (x: number) => STREET.reduce((a, b) => b[0] < 38 && b[1] < 8 && M
 /** From a house's door to the street. A house on the street's far side has its door away from it: the way goes round the house's side. */
 export function doorWay(h: House): P[] { const door: P = [h.x, h.y + .95], r = roadAt(h.x);
   if (h.x < 37 && r < h.y) return [door, [h.x + 1.33, h.y + .95], [h.x + 1.33, r]]; return [door, h.x < 37 ? [h.x, r] : kerb(h.x, h.y + .95)]; }
-/** Where somebody without a house waits for the bus: on the street, at its right end. */
-export const STOP: P = [31.6, 4.2];
+/** Where somebody without a house waits for the bus: on the street's far side by grading, at the right edge of the home view. */
+export const STOP: P = [22.9, 2.15];
 /** From where the one at this desk lives, or where the bus sets them down, to the street. */
 export function outOf(desk: number): P[] { const h = houseOf(desk); return h ? doorWay(h) : [STOP, [STOP[0], roadAt(STOP[0])]]; }
 
@@ -67,5 +67,11 @@ export function outOf(desk: number): P[] { const h = houseOf(desk); return h ? d
 export const RAIL = { y: -3.1, halt: -8.4, from: -11.6, to: -5.2 };
 /** From the halt's platform to the street: down between two houses. */
 export const HALTWAY: P[] = [[RAIL.halt, RAIL.y + 1], [RAIL.halt, 1], [RAIL.halt, NODES.west[1]]];
+/** From the halt's platform to a house's door: down to the street, along it, and in. */
+export function wayIn(h: House): P[] { const out = doorWay(h).reverse(), near = (q: P) => STREET.indexOf(kerb(q[0], q[1])), a = near(HALTWAY[HALTWAY.length - 1]), b = near(out[0]), l = a < b ? STREET.slice(a + 1, b) : STREET.slice(b + 1, a).reverse(); return [...HALTWAY, ...l, ...out]; }
+/** The house of the n-th to be hired; null: there was none left. */
+export const houseAt = (n: number): House | null => HOMES[Math.floor(n / PER)] || null;
+/** How many staff the lab had when it was last looked at. */
+export const staffNow = () => staff;
 /** The ground the village keeps clear of trees: every house's, standing yet or not, the railway and the way to it, the church, the bus stop. Boxes: x, y, w, h. */
 export const CLEAR: [number, number, number, number][] = [...HOMES.map(h => [h.x - 1.1, h.y - 1.4, 2.6, 2.6] as [number, number, number, number]), [-60, RAIL.y - .9, 150, 1.8], [RAIL.from, RAIL.y, RAIL.to - RAIL.from, 1.6], [RAIL.halt - .3, RAIL.y, .6, 4], [CHURCH.x - .5, CHURCH.y - 2.4, 1, 3.2], [STOP[0] - 1, STOP[1] - 1.6, 2, 1.6]];

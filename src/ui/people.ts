@@ -10,9 +10,12 @@ import { benchSeats, compOf } from './comps.ts';
 import { isIn } from './lights.ts';
 import { way, wayFrom } from './walks.ts';
 import { KEEP, RIVER, keepSide } from '../river/plan.ts';
-import { outOf, settle } from '../river/village.ts';
+import { comesBy, empty, houseAt, outOf, placeOf, settle, staffNow, wayIn } from '../river/village.ts';
+import { clearLine, coming, send, stepRail } from '../river/railway.ts';
+import type { Newcomer } from '../river/railway.ts';
 import { rackX, rackY } from './racks.ts';
 import { mon, nameAt } from './rooms.ts';
+import { contentEvent } from './notes.ts';
 import { PARK_X, inspectorArrive, inspectorBack } from './inspector.ts';
 import { owed, queueEnd, setOnRun, stepTraffic, takeDropped } from './traffic.ts';
 import { BAD, CR, CRI, DIM, GOOD, OR, OR2, WRONG, cpick, s } from './state.ts';
@@ -30,6 +33,8 @@ export interface Person {
   led?: boolean;
   /** Out on the campus, on the way to a seat or in it (outdoors.ts). */
   outside?: boolean;
+  /** Moving here: on the way from the train to their house. */
+  moving?: boolean;
 }
 /** A delivery drone: flies to (tx, ty) with something, then calls then(). */
 export interface Drone { x: number; y: number; tx: number; ty: number; carry: string; then?: () => void; done?: boolean; }
@@ -39,7 +44,7 @@ export interface Pop { x: number; y: number; txt: string; col: string; t: number
 export interface Fault { i: number; taken: boolean; }
 export const SKIN=[COL.skin1,COL.skin2,COL.skin3,COL.skin4,COL.skin5],HAIR=[COL.hairDark,COL.walnut,COL.blond,COL.black,COL.auburn,COL.silver];
 export const SHIRT: Record<string, string>={you:COL.white,cur:COL.data,res:OR2,grader:COL.slate,eng:COL.steel,auditor:COL.suit,courier:COL.slate};
-export const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',coffee:'on a coffee break',audit:'auditing the books'};
+export const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',coffee:'on a coffee break',case:'moving to the village',audit:'auditing the books'};
 export let people: Person[]=[],drones: Drone[]=[],pops: Pop[]=[],faults: Fault[]=[],deskPile=0;
 export function setPeople(v: Person[]){people=v;}
 export function setDeskPile(n: number){deskPile=n;}
@@ -91,6 +96,15 @@ export function deskId(role: string,room: string,spot: number){const r=siteK(roo
 /** People at work right now (the car park shows one car each), and everyone on the books. */
 export let atWork=1,onBooks=1;let lastG: Derived | null=null;
 export function sendHome(p: Person){const l=routeTo(p,null);p.leaving=true;p.state='walk';p.carry=null;p.path=l;p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
+/** Who lives where on the river, brought up to date with the staff; those hired since who move here come by the next train. */
+function hired(desks: number[]){const fresh=!people.length;if(fresh){empty();clearLine();}const was=staffNow(),n=staff(s);settle(desks,n);if(fresh||n<=was)return;
+  const at=new Map(desks.map(d=>[placeOf(d),d])),who: Newcomer[]=[];for(let k=was;k<n;k++)if(comesBy(k)==='train')who.push({place:k,desk:at.get(k)});if(who.length)send(who);}
+/** The river's train, moved on; whoever steps off walks to their new house with a suitcase, leaves it there, and goes to work if it is their hour. */
+export function stepArrivals(dt: number){if(RIVER)stepRail(dt,(q,x,y)=>{const h=houseAt(q.place);if(!h)return;contentEvent({by:'train'});let role='res',room=siteId(0),spot=q.place;for(const d of desksNow())if(q.desk===deskId(...d))[role,room,spot]=d;
+  const p=newPerson(role,room,spot,false),l=wayIn(h),gone=()=>{people=people.filter(o=>o!==p);};p.x=x;p.y=y;p.cur=null;p.state='walk';p.dest=null;p.carry='case';p.moving=true;p.path=l;if(q.desk==null)p.leaving=true;people.push(p);
+  p.then=()=>{p.carry=null;p.moving=false;gone();if(q.desk!=null)syncPeople();};});}
+/** The desks somebody is drawn at, as syncPeople last wanted them. */
+let desksNow=(): [string, string, number][]=>[];
 export function syncPeople(){const want: [string, string, number][]=[];
   want.push(['you','office',0]);
   const most=(id: string,n: number)=>PLAN.look3?Math.min(n,spotsOf(id).length):n; // the 3D look shows the staff a room has places for
@@ -98,13 +112,14 @@ export function syncPeople(){const want: [string, string, number][]=[];
   if(s.rooms.data)for(let i=0;i<most('data',Math.min(s.curators||0,9));i++)want.push(['cur','data',i]);
   for(let i=0;i<most('grading',PLAN.look3?Math.min(s.graders,6)+benchSeats(s.graders):Math.min(s.graders,15));i++)want.push(['grader','grading',i]);
   if(s.rooms.servers)for(let i=0;i<most('servers',Math.min(s.engineers,6));i++)want.push(['eng','servers',i]);
-  if(RIVER)settle(want.map(([role,room,spot])=>deskId(role,room,spot)),staff(s));
+  if(RIVER)hired(want.map(([role,room,spot])=>deskId(role,room,spot)));
+  desksNow=()=>want;
   // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
   const hour=clockHour(),total=want.length;let inN=0;
   const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&p.role!=='courier'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.role==='courier'||p.leaving);
   want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot,on=isIn(deskId(role,room,spot),Infinity,hour,0);if(on)inN++;
     if(have.has(k)){const p=have.get(k)!;have.delete(k);if(!on&&p.state!=='act'&&!p.carry&&!p.outside){sendHome(p);}next.push(p);}
-    else if(on)next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
+    else if(on&&!(RIVER&&coming(deskId(role,room,spot))))next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
   have.forEach(p=>{sendHome(p);next.push(p);});
   people=next;atWork=inN;onBooks=total;
   assignJobs();
@@ -123,7 +138,7 @@ const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, numbe
 const jobN: Record<string, number>={};
 function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
   for(const k in jobN)jobN[k]=0;
-  for(const p of people){if(p.role!=='res'||p.leaving)continue;const k=siteK(p.room),e=start[k]!=null?list[start[k]+p.spot]:null;
+  for(const p of people){if(p.role!=='res'||p.leaving||p.moving)continue;const k=siteK(p.room),e=start[k]!=null?list[start[k]+p.spot]:null;
     const role=e&&e.k===k?e.role:'runs';let room=p.room,pt: Pt | undefined;
     if(role!=='runs'&&ROLE_SPOT[role]){const key=role+(role==='mentoring'?k:'');const j=jobN[key]=(jobN[key]||0)+1;const sp=(PLAN.look3?ROLE_SPOT3:ROLE_SPOT)[role](k,j-1);if(sp){room=sp[0];pt=[sp[1],sp[2]];}}
     const was=p.job;if(was===role&&p.jobRoom===room)continue;p.job=role;p.jobRoom=room;p.jobPt=pt;
@@ -195,6 +210,7 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
   else if(kind==='flag'){c.fillStyle=BAD;c.fillRect(x,y,3.5,4.5);}
   else if(kind==='set'){c.fillStyle=OR2;c.fillRect(x-.4,y,4.6,4.8);c.fillStyle=COL.paper;c.fillRect(x+.4,y+1.2,3,.6);c.fillStyle=GOOD;c.fillRect(x+3,y+.4,1,1);} // a sealed envelope (examroom.ts)
   else if(kind==='box'){c.fillStyle=COL.brown;c.fillRect(x-.5,y,5,4.5);c.fillStyle=OR;c.fillRect(x+.5,y+1.5,1,1);c.fillRect(x+2.5,y+1.5,1,1);}
+  else if(kind==='case'){c.fillStyle=COL.brown;c.fillRect(x+1.2,y-.9,1.8,1);c.fillStyle=COL.tan;c.fillRect(x-.8,y,5.8,4.6);c.fillStyle=COL.brown;c.fillRect(x+.4,y,.7,4.6);c.fillRect(x+3.1,y,.7,4.6);} // a suitcase: somebody moving in
   else if(kind==='disk'){c.fillStyle=COL.diskBody;c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle=COL.data;c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
   else if(kind==='web'){c.strokeStyle=COL.mu;c.lineWidth=.6;c.beginPath();c.arc(x+2,y+2.5,2,0,7);c.moveTo(x,y+2.5);c.lineTo(x+4,y+2.5);c.moveTo(x+2,y+.5);c.lineTo(x+2,y+4.5);c.stroke();}
   else if(kind==='audit'){c.fillStyle=COL.folder;c.fillRect(x-.5,y+.5,5,4);c.strokeStyle=COL.mu;c.lineWidth=.6;c.strokeRect(x-.5,y+.5,5,4);}}

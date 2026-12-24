@@ -9,15 +9,15 @@ import { roomIndex } from '../data/rooms.ts';
 import { REGULATOR } from '../data/content.ts';
 export { COMPUTE_MARKS } from './logic.ts';
 
-/** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice. */
-export interface TriggerCtx { catchK?: number; event?: string; choice?: number; }
+/** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice, a vehicle that brought somebody or something (`by`: only the page knows). */
+export interface TriggerCtx { catchK?: number; event?: string; choice?: number; by?: string; }
 const cmp = (v: number, t: { gte?: number; gt?: number }) => (t.gte == null || v >= t.gte) && (t.gt == null || v > t.gt) && (t.gte != null || t.gt != null || v > 0);
 const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
   'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe',
-  'examRoom', 'flops', 'regulatorLine']);
+  'examRoom', 'flops', 'regulatorLine', 'arrives']);
 
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
@@ -31,6 +31,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'roundsGraded': return cmp(s.rounds, t);
     case 'handGraded': return cmp(s.graded, t);
     case 'benchCatch': return ctx.catchK != null && (!t.room || roomK(t.room) === ctx.catchK) && s.rounds >= (t.roundsGte ?? 0) && cmp(s.stats.catches, t);
+    case 'arrives': return ctx.by === t.by;
     case 'money': return cmp(toNum(s.c), t); // a plain number is enough to compare with a threshold (Infinity past 1e308)
     case 'hired': return cmp(t.staff === 'res' ? researchers(s) : (s[t.staff] || 0), t);
     case 'roomBuilt': return !!s.rooms[t.room];

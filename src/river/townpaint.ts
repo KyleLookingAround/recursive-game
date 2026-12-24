@@ -7,6 +7,7 @@ import { TS } from '../ui/layout.ts';
 import { alpha, hash } from '../ui/paint.ts';
 import { into, pic, ready } from '../study/folk.ts';
 import { BOUNDS } from './plan.ts';
+import { train } from './railway.ts';
 import type { P } from './plan.ts';
 import type { House as Paint, Stand } from './stands.ts';
 import { CHURCH, CLEAR, HALTWAY, HOMES, RAIL, doorWay, kerb, lit, standing, villageKey } from './village.ts';
@@ -37,7 +38,7 @@ function town(c: Ctx, near: Near, _night: boolean, house: Paint): void { const h
   all.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); }
 /** The lamps it brings: two at the halt, and along the street as far as houses stand. */
 const LAMPS: P[] = [[-10.9, -1.5], [-5.9, -1.5], [-9.3, 1.6], ...([[-12.4, 1], [-18.2, 1], [-23.7, 1], [-29.6, 1], [30.2, -1], [35.6, -1]] as P[]).map(([x, side]): P => { const r = kerb(x, x < 0 ? 4 : 5); return [x, +(r[1] + side * 1.1).toFixed(2)]; }), ...[9.6, 14].map((y): P => [+(kerb(39, y)[0] - 1.15).toFixed(2), y])];
-if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __village: () => ({ houses: standing(), all: HOMES.length }) });
+if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __village: () => ({ houses: standing(), all: HOMES.length, train: train() }) });
 export const village: Stand = { key: villageKey, boxes: () => CLEAR, paint: town,
   lit: () => lit().map(h => [h.x - 1, h.y + (h.model === 2 ? .1 : .9), 2, h.model === 2 ? 1.5 : .7]),
   lamps: () => { const S = standing(), a = Math.min(-12, ...S.map(h => h.x)) - 1, z = Math.max(30, ...S.map(h => h.x)) + 1; return LAMPS.filter(p => p[0] > a && p[0] < z); } };
