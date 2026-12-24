@@ -7,7 +7,7 @@ There are no length targets. The game gets longer only as quality content is add
 - A change meant to leave the game as it is must leave these numbers identical on seeds 1 to 3.
 - A commit that adds content, or otherwise changes pacing on purpose, may move the table: update it in the same commit, and say in the message how far it moved.
 - A purchase the sim never makes can hide a trap for players too: check it (wasted buys were found twice).
-- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it. **It is close already** (23 Dec 2026): casual has the first era 35.2, 31.7 and 32.1 minutes after the Machine on seeds 1 to 3, so 3.7 to spare. (With fives of agents sold whether or not the graders could judge them, seed 2 came at 28.4, 0.4 to spare.) **Active is close to the other end:** 39.0, 38.9 and 38.9, 1.0 to spare, so anything that slows the minutes after the Machine breaks it.
+- The first era comes 28 to 40 minutes after the Machine (founder review of 21 Dec, 22:50; this line used to say about 50, which the game had not done for a while). If it comes at the same moment, pre-Machine progress has got too fast. `test.py --sims` prints every profile's minutes and holds casual, active and the careless player to that on every seed (`ERA_GAP`). A room or act that goes in before the Machine shortens it: move `ERAS` with it. **It is close already** (24 Dec 2026, with the workshop): casual has the first era 31.9, 29.3 and 31.9 minutes after the Machine on seeds 1 to 3, so 1.3 to spare. (With fives of agents sold whether or not the graders could judge them, seed 2 came at 28.4, 0.4 to spare.) **Active is close to the other end:** 37.4, 37.4 and 37.7, 2.3 to spare, so anything that slows the minutes after the Machine breaks it.
 
 Tolerance: ±10%
 
@@ -18,21 +18,21 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 280 | 331 | honest |
-| idle | 2 | 280 | 329 | honest |
-| idle | 3 | 280 | 328 | honest |
-| casual | 1 | 210 | 258 | honest |
-| casual | 2 | 210 | 256 | honest |
-| casual | 3 | 210 | 256 | honest |
-| active | 1 | 137 | 183 | honest |
-| active | 2 | 137 | 183 | honest |
-| active | 3 | 137 | 183 | honest |
+| idle | 1 | 280 | 329 | honest |
+| idle | 2 | 280 | 328 | honest |
+| idle | 3 | 280 | 325 | honest |
+| casual | 1 | 210 | 255 | honest |
+| casual | 2 | 210 | 251 | honest |
+| casual | 3 | 210 | 255 | honest |
+| active | 1 | 137 | 181 | honest |
+| active | 2 | 136 | 180 | honest |
+| active | 3 | 136 | 180 | honest |
 | cheater | 1 | 190 | 255 | fooled |
-| cheater | 2 | 180 | 230 | fooled |
-| cheater | 3 | 175 | 229 | fooled |
-| careless | 1 | 144 | 187 | fooled |
-| careless | 2 | 141 | 184 | fooled |
-| careless | 3 | 142 | 186 | fooled |
+| cheater | 2 | 175 | 225 | fooled |
+| cheater | 3 | 175 | 225 | fooled |
+| careless | 1 | 143 | 185 | fooled |
+| careless | 2 | 141 | 182 | fooled |
+| careless | 3 | 142 | 183 | fooled |
 <!-- pacing: end -->
 
 ## Acts
@@ -55,13 +55,13 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | casual | 1 | 20.0 | 10.0 | 180.0 | 200.0 | 210.0 |
 | casual | 2 | 10.0 | 10.0 | 180.0 | 200.0 | 210.0 |
 | casual | 3 | 10.0 | 10.0 | 180.0 | 200.0 | 210.0 |
-| active | 1 | 9.5 | 5.0 | 123.0 | 128.5 | 137.0 |
-| active | 2 | 9.0 | 5.0 | 122.5 | 128.0 | 136.5 |
-| active | 3 | 8.5 | 4.5 | 122.5 | 128.0 | 136.5 |
+| active | 1 | 9.5 | 5.0 | 122.5 | 128.5 | 137.0 |
+| active | 2 | 9.0 | 5.0 | 121.5 | 127.5 | 136.0 |
+| active | 3 | 8.5 | 4.5 | 122.0 | 128.0 | 136.0 |
 | cheater | 1 | 15.0 | 5.0 | 170.0 | 185.0 | 190.0 |
-| cheater | 2 | 10.0 | 5.0 | 160.0 | 175.0 | 180.0 |
+| cheater | 2 | 10.0 | 5.0 | 155.0 | 170.0 | 175.0 |
 | cheater | 3 | 10.0 | 5.0 | 155.0 | 170.0 | 175.0 |
-| careless | 1 | 10.0 | 5.0 | 130.0 | 137.0 | 144.0 |
+| careless | 1 | 10.0 | 5.0 | 129.0 | 136.0 | 143.0 |
 | careless | 2 | 9.0 | 5.0 | 127.0 | 134.0 | 141.0 |
 | careless | 3 | 9.0 | 5.0 | 128.0 | 135.0 | 142.0 |
 <!-- acts: end -->
@@ -190,6 +190,8 @@ plays that shopper (`run(…, { tens: true })`); without `--tens` the same playe
 - Mazes' first job, and exams for every room (`docs/ideas/FIRST-JOB.md`; the founder, 23 Dec 2026; state ver 19): the evals office, its leaks, kept sets and refreshes, and every graduation's price are gone; Mazes grades rounds beside the player from its exam on. Idle 358 → 341 to 344, casual 273/264/263 → 260/252/256, active 175 to 176 → 179 to 180, cheater 242/232/232 → 250/226/225, careless 183/180/182 → 186/184/186. The eras start at 8e29 (were 8e23), because the exams nearly all pass in the first visits after the Machine and casual's first era came 20 to 26 minutes after it; now 30 to 38 for casual, active and careless, with or without buying in fives. The Machine comes 10 to 20 minutes sooner where a visit is that long, else within 5. Casual ends at 95.0 to 96.2% honest (it was 89.4 to 90.3), partly from the 35% of passed cheats that cost nothing. Nobody ends another way.
 - The shoppers heed the grid (`improve` in `shop()`; exploit E5): they don't improve the Machine while its row says the lab has not the power for it. Until now they only preferred not to, and E5 held because a visit ends after 150 purchases, just before that one. The careless player still does it (`heedless`). Machines unmoved; endings: casual +1 (260, 252, 256 → 261, 253, 257), active +3 (180, 179, 180 → 183, 182, 183), cheater +4 to +5, idle and careless unchanged.
 - AI agents and automated graders sell in fives once ten stand (`FIVES`, `docs/ideas/FIRST-JOB.md`), agents only when the graders can judge all five. No Machine moves by more than a minute. Endings, from the line above: idle −13 to −14 (344, 343, 341 → 331, 329, 328), casual −3 to +3 (261, 253, 257 → 258, 256, 256), everyone else within 1. The shopper buys a whole five or nothing, and waits for the money, as a player must.
+- The robot workshop (`src/sim/workshop.ts`, `docs/founder/PLAN.md`, part 3; the founder, 24 Dec 2026). Five minutes after Mazes passes (casual 75, active 43 to 45) the factory's ground opens, for five minutes of the lab's income; the shoppers build the shed at 80 and 50. The first robot takes 4 minutes, the first four stay on the line (×1.35 each, so one every 72 seconds), and the rest go to orders of 3, 3, 10 and 10, whose rooms that improve themselves gain 1, 1, 2 and 2% for good: 6.1% in all, by about 122 for casual and 93 for active. The town's pair (20 each, 3%) is written and tested but not on offer until the town stands (`WORKS.pairs`). Paid for in three places. **The eras** start at 4e30 (were 8e29), so that casual's first still comes 28 minutes or more after the Machine. **The Loop step** needs 550K in its room (was 500K): the robots brought casual's Machine on seeds 2 and 3 a whole visit sooner (200), and it then met 8 of Code repair's cards before it, not 10 (`tests/tiers.test.ts`). **The Machine** costs $260T (was $200T): active waited 7.5 minutes for it, under its 8. Machines move by a minute at most (cheater seed 2 a visit), endings by 1 to 5 minutes sooner; outcomes unchanged. Without the shed every ending comes later (`ban.ts`, now guarded with desks and the break room).
+- **When the town lands** (its pair on offer, `WORKS.pairs` 3): casual's endings come at 250 on every seed and active's at 177 to 179; the eras have to start at about 2.4e31, which leaves casual's first at 28.2, 27.6 and 28.3 minutes after the Machine, on the guard's edge. Measure again then.
 
 **Grading on against stopping at minute 4** (seven calls in ten right; the ending in minutes, and honesty; measured on 22 Dec, before Mazes' job. With it, casual, seeds 1 to 3: 260, 252 and 256 minutes at 95.0, 96.2 and 96.2%, against 282, 281 and 280 at 95.1, 95.3 and 95.5%):
 
@@ -245,5 +247,7 @@ Casual, seeds 1 to 8:
 A point can go without a line when the misses are spread out (never 6 in 10), or when the last cheat passes outside a round: ignoring the event "The model found a shortcut" counts as one. The sims play no events.
 
 **The red guard** (`tools/balance/red.ts --strict`, seeds 1 to 8 in the sims, seed 3 in the node tests) replaces a floor of 210 minutes in red, which measured how long the game is. For both players who pass every cheat: red for at least 80% of the time under the line (81% at the least, seed 7), the first red for passed cheats in the first third (26.9%, seed 4), never more than ten minutes without red after it (9.7, seed 3), and the line before the first point. A seed that breaks one is a finding for the founder, not a number to stretch.
+
+**Red since the workshop (24 Dec 2026), and the founder's to decide:** seed 7, after a good start, is red for 79.97% of its time under the line, where 80% is asked: 200.3 of 250.5 minutes, one ten-second look short. It was 80.7%. Its first red still comes at 70.2 minutes, but the robots end the game a visit sooner (260.5, was 270.5), so the same 50 calm minutes weigh more. The eras can't mend it: anywhere from 4e30 to 1e31 it reads 79.97 to 79.99%.
 
 The kept one takes the same 10 points as before at a 40% pass rate, less below it and more above it, so it tells an honest player from a careless one more sharply: six in ten right ends honest on one seed of three, half right on none.

@@ -130,7 +130,7 @@ export const TIERS = [
 export const AUTO = [
   { job: 'Work', T: 30, cost: 60, blurb: 'AI agents make the training runs. They need compute from the server room, and get faster as the station gets smarter.' },
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
-  { job: 'Loop', T: 5e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
+  { job: 'Loop', T: 5.5e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
 /** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing; MACHINE_EARLY: the most looping rooms of Acts I to III it counts). */
 export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built, MACHINE_EARLY = MACHINE.early;
@@ -154,10 +154,10 @@ export const ERA_HOLD = [600, 1200, 1440];
 /** The eras, by the lab's capability, each 1,000 times past the last. Whatever brings the lab further on
  *  by the Machine, or speeds it up just after, moves them all by one factor, so that era 1 still comes 28 to 40 minutes after it
  *  (docs/BALANCE.md; ERA_GAP in test.py): 1e18, 8e19, 8e23 with Act IV's first room and the rounds, 8e29 with the exams, which nearly all
- *  pass in the first visits after the Machine. */
+ *  pass in the first visits after the Machine, 4e30 with what the robots build. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e29 }, { name: 'Dyson swarm', T: 8e32 },
-  { name: 'Interstellar', T: 8e35 }, { name: 'Matrioshka brain', T: 8e38 }, { name: 'Omega', T: 8e41 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 4e30 }, { name: 'Dyson swarm', T: 4e33 },
+  { name: 'Interstellar', T: 4e36 }, { name: 'Matrioshka brain', T: 4e39 }, { name: 'Omega', T: 4e42 },
 ];
 // Rooms other than training rooms. Training room k = station k.
 export const ROOMS: Record<string, Room> = {

@@ -2674,7 +2674,7 @@ async def grad_map(browser, saves):
     and comes home after it."""
     out = []
     p = await open_page(browser, None, unpassed(saves[240]), False)
-    # further on than the save, and far short of era 1 (8e29): crossing into it mid-check (its name beside the brand is longer) would be the era's doing
+    # further on than the save, and far short of era 1 (4e30): crossing into it mid-check (its name beside the brand is longer) would be the era's doing
     await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)  # and the camera has settled
     plots = (await p.ev("()=>__gradMap()"))['plots']
     # each on ground of its own: when the campus was laid out again (Dec 2026) the wet lab and the studio were left under other rooms, where nobody could see them
