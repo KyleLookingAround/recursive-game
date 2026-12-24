@@ -10,6 +10,8 @@ Three commands cover the repeatable jobs:
 |---|---|
 | `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background, or for a long session use `npm run build && tools/playtest/serve.sh` (below). |
 | `npm run golden` | Builds and compares the golden screens with `tests/golden/` (report: `tests/out/golden.html`). `npm run golden -- --accept` takes the new renders, only for intended changes, after looking at them. Use the pinned browser for a fair comparison: `CHROME=$(tools/chrome.sh) npm run golden`. |
+| `python3 tools/phones.py 60` | Plays the river from a new game to that minute on three phones at once and lists what is cut off, too small to hit or covered, and prices or tags that were due and not shown. `--swap` runs the other densities. Needs a build. |
+| `python3 tools/pinch.py 60 today=dist/index.html "river=dist/index.html?river"` | Times a pinch in its parts: moving, held, and after the fingers lift. A quiet machine only. |
 | `python3 tools/playtest/cards.py` | Bench cards of tasks not yet in the game (Games, Robot hand), drawn at the bench's real size: every cheat at levels 0, 2 and 4, plain and revealed, at 390×844 in `tests/out/cards-shots/`, after an error check over every kind and level. |
 | `npm run balance` | The pacing check on seeds 1 to 3 against `docs/BALANCE.md`, then every scenario in `tools/balance/scenarios/` (EXPLOIT marks a failed guard). |
 
@@ -1618,8 +1620,8 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 
 **Seen and left**
 
-- On the 360 by 640 phone home ends at Sorting's roof: Arithmetic, Block towers and the servers are below it. Every buy there takes one tap more, on the badge: 67 badge taps in the hour, against 10 on the other two.
-- A hint can lie over the orange tag for its three seconds while the dock is open (360 only).
+- (With the founder.) On the 360 by 640 phone home ends at Sorting's roof: Arithmetic, Block towers and the servers are below it. Every buy there takes one tap more, on the badge: 67 badge taps in the hour, against 10 on the other two. A home that holds every room to the path at the foot needs scale 0.50 there, against 0.69 now. Room names already press against their rooms' widths, so they shrink with the map: about 10.8 px high now, 9.7 at 0.60, 8.1 at 0.50; under about 0.59 they give way to the names of areas.
+- (Mended after: a hint could lie over the orange tag while the dock was open, 360 only. Hints now wait until it closes.)
 - The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
 - 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
 
