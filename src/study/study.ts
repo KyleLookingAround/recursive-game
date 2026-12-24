@@ -703,7 +703,7 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
       else if (!i) { const fx = (x + dir * .5) * TS, fy = (y - .12) * TS, L = 2.6 * TS, q = c.createLinearGradient(fx, 0, fx + dir * L, 0); q.addColorStop(0, alpha('lamp', .6 * a)); q.addColorStop(1, alpha('lamp', 0)); c.fillStyle = q; c.beginPath(); c.moveTo(fx, fy - 1.5); c.lineTo(fx + dir * L, fy - .55 * TS); c.lineTo(fx + dir * L, fy + .55 * TS); c.lineTo(fx, fy + 1.5); c.fill(); c.fillStyle = alpha('white', .9 * a); c.fillRect(fx - 1, fy - 1.2, 2, 2.4); }
       c.restore(); };
     RAIL3.car = (c, x, y, i, freight, dir) => { if (ready) into(c, () => pic(c, freight ? (i ? 'freight' : 'loco') : (i ? 'train' : 'engine'), x, y + .12, dir < 0, .56)); }; }
-  LID3.draw = (c, x, y, kind) => { if (ready) into(c, () => pic(c, kind === 'hatch' ? 'hatch' : 'lid_' + kind, x / TS, y / TS + .12)); };
+  LID3.draw = (c, x, y, kind) => { if (ready) into(c, () => pic(c, kind === 'hatch' ? 'hatch' : 'lid_' + kind, x / TS, y / TS + .12, false, kind === 'hatch' ? .85 : 1)); };
   LAMP3.draw = (c, x, y) => { if (ready) into(c, () => pic(c, 'post', x, y + .1, false, .8)); };
   // night: the whole picture is multiplied by the night's blue, less where there is light: lit rooms, lamps, screens, desks at work, the hallways' lamps, the posts outside
   /* The night's light is one standing picture of the whole campus, 8 px a tile (light is soft), made again only when a light changes, and in steps while one fades: a frame multiplies it over the map. */

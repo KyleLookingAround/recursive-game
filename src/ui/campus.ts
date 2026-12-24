@@ -131,7 +131,7 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   c.strokeStyle = short ? alpha('bad', 0.7) : alpha('or', 0.55); c.lineWidth = 1.4;
   c.setLineDash(DASH_POWER); c.lineDashOffset = short || L3 ? 0 : now / 70; // the 3D look's lines lie still: what they carry shows where it arrives
   if (SOUTH_SPY) SOUTH_SPY.lines.length = 0;
-  c.beginPath(); if (L3) { stub(c, (LAY.power.x + 1.2) * TS, (LAY.power.y + LAY.power.h) * TS, 'p'); } // the 3D look: mains run underground (docs/design/CAMPUS.md). A line shows where it leaves the plant's wall and where it comes up at the substation, and nowhere in front of the lab
+  c.beginPath(); if (L3) { stub(c, (LAY.power.x + 1.2) * TS, (LAY.power.y + LAY.power.h) * TS, 'p'); } // the 3D look: mains run underground (docs/design/CAMPUS.md): a lid shows where the main comes up by the power room
   else run(c, LINE_X * TS, (LAY.power.y + LAY.power.h) * TS, LINE_X * TS, sy + sh / 2, sx, sy + sh / 2);
   { const feed = (i: number) => (HALLS[i].x + HALLS[i].w - .5) * TS, bus = sy + 1.2 * TS; run(c, feed(0), sy, feed(0), (HALLS[0].y + HALLS[0].h) * TS); // the first hall stands over the substation; the busbar runs east from it, south of the others' names, and each feed goes in at its hall's east end, clear of the name under it
     if (n > 1) run(c, sx, bus, feed(n - 1), bus); for (let i = 1; i < n; i++) run(c, feed(i), bus, feed(i), (HALLS[i].y + HALLS[i].h) * TS); }
@@ -139,12 +139,12 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   c.fillStyle = COL.gate; if (!L3) for (const py of PYLONS) { const px = LINE_X * TS; c.fillRect(px - 4, py * TS - 0.8, 8, 1.6); c.fillRect(px - 0.8, py * TS - 3, 1.6, 6); }
   // cooling water: down from the cooling plant along a header to each hall
   if (s.rooms.cooling) {
-    const hot = G.coolEff < 1, wy = WATER_Y * TS; // from the plant, or the lab's south wall once a row stands under it
+    const hot = G.coolEff < 1, wy = WATER_Y * TS; 
     c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8;
     c.setLineDash(DASH_WATER); c.lineDashOffset = hot || L3 ? 0 : -now / 50;
     const cx = (LAY.cooling.x + LAY.cooling.w / 2) * TS;
     const feed = (i: number) => (HALLS[i].x + HALLS[i].w - 1.3) * TS; // into each hall's north wall east of its plate
-    c.beginPath(); if (L3) { stub(c, cx, (LAY.cooling.y + LAY.cooling.h) * TS, 'w'); run(c, feed(0), wy, feed(n - 1), wy); } // underground from the plant: it comes up by the first hall, east of the walk
+    c.beginPath(); if (L3) { stub(c, cx, (LAY.cooling.y + LAY.cooling.h) * TS, 'w'); run(c, feed(0), wy, feed(n - 1), wy); } // underground from the plant: it comes up at the header, behind the halls
     else { run(c, cx, (LAY.cooling.y + LAY.cooling.h) * TS, cx, wy); run(c, feed(0), wy, Math.min(cx, feed(n - 1)), wy); }
     for (let i = 0; i < n; i++) run(c, feed(i), wy, feed(i), HALLS[i].y * TS);
     c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
