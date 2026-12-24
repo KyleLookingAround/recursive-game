@@ -1269,3 +1269,26 @@ Docs/founder/CUTS.md, 5: the flat drawings that passes left on the lawn are gone
 - Weak: at the home view's size the envelope is about seven pixels and the panel twenty by eleven: a tick you can find, not one that calls you. The dishes and the solar panels are still flat drawings, left alone while the look is thought through again. What Block towers, Circuits, Abstraction and Games give has no sign but the envelope and the room's sheet.
 
 ![Home and the whole map, before and after, 240 minutes](playtests/img/pass-in-room.png)
+
+## The river, step 1: the ground measured (24 Dec 2026)
+
+`tools/frames.py`, today's build (`dbfb5d2`) against `?river` at `b044296`, the same save in both, one cell at a time on a quiet machine, 14 or 26 turns of 60 frames. No graphics chip here, so the shares count and not the milliseconds. The rooms stood plain on their new plots, so both pages drew the same lab. The bar is +10% on the median and on the slowest 5%.
+
+| Minute, view | Today, median ms | River | Slowest 5% |
+|---|---|---|---|
+| 12, home at rest | 2.8 | -4% | +7% (the base against itself +5%) |
+| 12, held close up | 2.5 | -24% | -24% |
+| 12, pinch in and out | 3.5 | +6% | +12% (the base against itself +8%: not settled) |
+| 60, home at rest | 3.8 | -8% | -7% |
+| 60, held close up | 2.7 | -15% | -17% (not settled) |
+| 60, dragged up and down | 4.2 | -19% | -16% |
+| 90, home at rest | 4.2 | -14% | -13% |
+| 240, home at rest | 6.6 | -8% | -7% |
+| 240, pinch in and out | 8.7 | -10% | -7% |
+
+- **The moving glints** cost between 2 and 12% of a frame against the same page with its water still (`?river&still`), measured one build earlier with more of them. They stay.
+- **What was dear was the number of copies, not the water.** Drawn as twenty squares a frame, home at minute 12 cost +26%. Joined into one picture a margin wider than the screen it is even. A pinch did the same until it stretched the joined picture too.
+- **The ground holds** about 20 MB at home and 37 MB close up.
+- Not measured: a real phone (`tools/phone_test.py`).
+
+Pictures: `docs/ideas/river-build/step1-12.jpg`, `step1-60.jpg`, `step1-60-night.jpg`.
