@@ -12,7 +12,7 @@ const put = <T>(list: T[], next: T[]) => list.splice(0, list.length, ...next);
 const own = (id: string, q: Prop) => { const C = COMP[id], was = FILL[id].own[0]; put(C.props, [q, ...C.props.filter(p => p[0] !== was)]); FILL[id].own[0] = q[0]; };
 /** The rooms set out afresh, after `refit`, in tiles from the plot's corner. */
 const SET: Record<string, () => void> = {
-  maze() { const C = COMP.maze; C.props[0] = ['maze_table', 4.2, 4, 1.19]; FILL.maze.own[1] = ['maze_own', 4.2, 4, 1.19]; C.seats[5].x = 7; }, // the table is the largest thing on the bank: 4.3 tiles
+  maze() { const C = COMP.maze; C.props[0] = ['maze_table', 4.2, 4, 1.19]; FILL.maze.own[1] = ['maze_own', 4.2, 4, 1.19]; C.seats[4] = { x: 1.72, y: 5.2, do: 'sit', way: 'E', desk: true, kind: 'seat', at: [0, .1] }; C.seats[5] = { x: 6.68, y: 5.2, do: 'sit', way: 'W', desk: true, kind: 'seat', at: [0, .1] }; /* the third expansion is a stool at each side of the table */ }, // the table is the largest thing on the bank: 4.3 tiles
   // grading's door is in its south wall, on the left: the way in stays clear up the west side of the benches, and the automated graders stand along the west wall
   grading() { put(BENCHES, [[4.35, 3.55], [4.35, 4.3], [4.2, 5.05]]); put(GATES, [[.45, 3.3], [1.1, 3.3], [.45, 3.95], [1.1, 3.95], [.45, 4.6], [1.1, 4.6], [.45, 5.25], [1.1, 5.25]]); PANEL.x = 6.05; PANEL.k = .8;
     const seats = COMP.grading.seats; [.9, 2.35, 3.8].forEach((x, i) => { seats[i].x = seats[i + 3].x = x; seats[i].y = 1.55; seats[i + 3].y = 2.65; }); for (let i = 6; i < seats.length; i++) { const b = BENCHES[Math.floor((i - 6) / 5)]; seats[i].x = b[0] - 1.5 + (i - 6) % 5 * .75; seats[i].y = b[1] + .36; }
