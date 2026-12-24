@@ -1172,6 +1172,8 @@ Sorting's belt runs from the archive to every room. It was traced as one way per
 
 How it was missed: a speed table compares two builds on one save, and no save reached a passed room. The rule since: the bar is judged like for like (docs/ART.md, "Tools"), and what a change of rules brings to players sooner is measured beside it.
 
+**Corrected 24 Dec 2026: the like for like tables made before then, the one below among them, may have the graduation shows in them.** `--set` used to change the open game. A build from before the exams takes that as rooms graduating: it plays their shows one after another and sends the camera across the campus, and at 90 and 240 minutes it was still travelling 35 seconds of game time later, inside the timed turns. The two labs also differed in more than the rooms passed (at 240 minutes 96 racks against 114, 214 robots against 255). `tools/frames.py` now changes the save before the page loads it, and `--same-lab` gives the base the new save's counts and levels. The old tables were not run again.
+
 The last table before the release (8b9b7dc, a quiet machine; median, then slowest 5%, in ms):
 
 - Against the live build, both with every room passed, 240 minutes, 36 turns: pinch 12.0 to 10.4 and 20.7 to 18.8; pan 10.8 to 9.3 and 13.2 to 12.3; south 11.2 to 9.5 and 14.0 to 12.8. The live build's copy was within 3%.
