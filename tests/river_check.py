@@ -484,6 +484,11 @@ async def narrow(browser, saves):
     spent = await p.evaluate("()=>{const s=__g().s;return s.st[0].res+s.st[0].agents+s.st[0].lvl+(s.graders||0)+Object.values(s.rlvl||{}).reduce((a,b)=>a+b,0)}"); print(f'  river, the first badge at second {t0[0]:.0f}, bench open {t0[1]}: taps {said}, bought {spent}')
     if not all(said) or not spent or not t0[1]: out.append(f'river, a new game on a small phone: badge, tag and button there: {said}, bought {spent}, bench open {t0[1]}')
     await ctx.close(); out += errors
+    # the words about a dot come only when one is in view: Mazes, the first thing for sale, shows its orange tag instead
+    ctx, p, errors = await open_page(browser, None, '?river', size=(360, 640)); q = await p.evaluate("()=>{const s=__g().s;s.c=s.c.add(400);s.st[0].res=1;for(let i=0;i<4800;i++){const d=__dots().drawn.length;__step(1,250);if(s.rv.dotSeen)return [d,__dots().drawn.length,Math.round(s.t)]}return null}")
+    print(f'  river, the words about a dot: {q}')
+    if not q or not q[0] + q[1]: out.append(f'river, a new game: the words about a dot come with none in view ({q})')
+    await ctx.close(); out += errors
     # a short phone's home: a step smaller, one view, Sorting whole, names as large as ever and none on another, and never the orange tag and a slip at once
     homes = []
     for m in (30, 90, 240):
