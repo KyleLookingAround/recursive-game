@@ -1384,6 +1384,10 @@ In milliseconds here the slowest frames of a held pinch are 8 at minute 12 (toda
 - **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
 - The water's glints cost nothing that shows in a pinch.
 
+### The river with its village, train, bus and boat, on `0519f59` (24 Dec 2026)
+
+Against the same build without the switch, 24 or 40 turns; median, slowest 5%. None had settled but the picture is the same as before them: 12 at home -14%, -2%; 12 pinched in and out -3%, -2%; 60 at home -7%, -7%; 60 pinched in and out -28%, -21%.
+
 ### The founder's second hour on the river: what was mended (24 Dec 2026)
 
 - **The badge** leads where the "next:" line leads, when that can be paid for, and only then to anything else (`stepBuy` in `panels.ts`: one source for both). Beside a slip at the window's edge it keeps quiet. The check in `tests/river_check.py` says of the old code what the founder said: "the line leads to data, the badge to break".
