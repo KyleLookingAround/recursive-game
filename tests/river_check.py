@@ -474,6 +474,16 @@ async def narrow(browser, saves):
         await p.evaluate("()=>{const s=__g().s;s.rooms.data=0;s.c=s.c.add(300);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);lookRoom('data',20);__step(300,1000/60)}"); q = await p.evaluate("()=>__boards().on.filter(b=>b.id==='data'&&b.site).length"); seen = await p.evaluate(HALF, 'data')
         if not q or seen < .5: out.append(f'river, {size[0]} wide: the archive\'s plot, {seen:.0%} of it in view, shows no price')
         await ctx.close(); out += errors
+    # the bench open from second 0, as a new game leaves it on a small phone: the first badge by touch, then the tag, then the dock's button, and the money is spent
+    ctx, p, errors = await open_page(browser, None, '?river', bench=True, size=(360, 640)); mid = "(q)=>{const e=document.querySelector(q),r=e.getBoundingClientRect(),v=getComputedStyle(e);return v.visibility!=='hidden'&&!e.classList.contains('hid')&&r.width>1?[r.left+r.width/2,r.top+r.height/2]:null}"
+    await p.evaluate("()=>{const e=document.getElementById('edge');for(let i=0;i<400&&e.classList.contains('hid');i++)__step(6,250)}"); t0 = await p.evaluate("()=>[__g().s.t,__g().ui.open]"); said = []
+    for q in ('#edge', '.otag', '#dkB'):
+        at = await p.evaluate(mid, q); said.append(at is not None)
+        if at: await p.touchscreen.tap(*at)
+        n = await p.evaluate("()=>{const a=__g().s.c.toNumber();__step(q=100,1000/60);return a}".replace('q=', ''))
+    spent = await p.evaluate("()=>{const s=__g().s;return s.st[0].res+s.st[0].agents+s.st[0].lvl+(s.graders||0)+Object.values(s.rlvl||{}).reduce((a,b)=>a+b,0)}"); print(f'  river, the first badge at second {t0[0]:.0f}, bench open {t0[1]}: taps {said}, bought {spent}')
+    if not all(said) or not spent or not t0[1]: out.append(f'river, a new game on a small phone: badge, tag and button there: {said}, bought {spent}, bench open {t0[1]}')
+    await ctx.close(); out += errors
     # a short phone's home: a step smaller, one view, Sorting whole, names as large as ever and none on another, and never the orange tag and a slip at once
     homes = []
     for m in (30, 90, 240):
@@ -516,6 +526,29 @@ async def badges(browser, saves):
     if not q['done']: errors.append(f"river, the badges: only minute {q['t']:.0f} was reached")
     if q['n'] < 5: errors.append(f"river, the badges: only {q['n']} were tapped, so this looked at nothing")
     return errors + ['river, a small phone: the badge ' + x for x in q['bad']]
+
+
+PLOT_MINS = (5, 8, 20, 25, 40, 50, 75, 120, 150, 180, 240)  # between them every plot opens or has just been built (seed 1)
+
+
+async def plots(browser, saves):
+    """Every plot at about the minute it opens, on a small phone (360 by 640): looked at, it shows its name and its price in the window, whether it can be paid or not. A room built since the save before is
+    taken down again for it, so that each plot is seen among the neighbours it has then."""
+    out = []; had = {'s0', 'office', 'grading'}; looked = {}
+    for m in PLOT_MINS:
+        ctx, p, errors = await open_page(browser, saves.get(m) or golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip(), '?river', size=(360, 640))
+        up = await p.evaluate("()=>{const s=__g().s;return [...s.st.flatMap((x,i)=>x.built?['s'+i]:[]),...Object.keys(s.rooms).filter(k=>s.rooms[k]&&__lay[k])]}"); fresh = [x for x in up if x not in had]; had |= set(up)
+        for q in await p.evaluate('''(fresh)=>{const s=__g().s,D=s.c.constructor,o=[],one=(id,back)=>{for(const rich of [1,0]){let bad=0;s.c=new D(rich?'1e30':'1');let b,ok,row=0,c0='';for(let i=0;i<16&&row<2;i++){if(__look()!==id)lookRoom(id,6);__step(30,1000/60);if(!visibleRooms().some(v=>v.id===id&&v.site)){if(rich)o.push([id,back,'no plot']);return}
+              const c=__g().cam,now=[c.x,c.y,c.s].map(v=>v.toFixed(1)).join(),still=now===c0&&__look()===id;c0=now;if(!still){row=0;continue} /* judged while the view rests on it: another look may come in between */
+              b=__boards().on.find(b=>b.id===id&&b.site);const L=document.getElementById('lab').getBoundingClientRect(),f=__free;ok=b&&/^\\S.*[\\s\\S](\\$|opens)/.test(b.text)&&b.box[0]>=0&&b.box[0]+b.box[2]<=innerWidth&&b.box[1]>=L.top+f.top-1&&b.box[1]+b.box[3]<=L.top+f.bottom+3;if(!ok&&++bad>2)break;row=ok?row+1:0}
+            o.push([id,back,row>1?'':(rich?'payable':'too dear')+': '+(b?b.text+' at '+b.box.map(Math.round):'no tag')])}};
+          for(const v of visibleRooms().filter(v=>v.site&&v.id!=='hall'))one(v.id,'');for(const id of fresh){if(id==='hall')continue;const k=/^s\\d/.test(id)?+id.slice(1):-1,was=k<0?s.rooms[id]:s.st[k].built;if(k<0)s.rooms[id]=0;else s.st[k].built=0;__step(30,1000/60);one(id,'taken down');if(k<0)s.rooms[id]=was;else s.st[k].built=was;__step(30,1000/60)}return o}''', fresh):
+            if q[2] == 'no plot': continue
+            looked[q[0]] = looked.get(q[0], 0) + 1
+            if q[2]: out.append(f'river, a small phone at {m} min: the plot of {q[0]} {q[1]}, {q[2]}')
+        await ctx.close(); out += errors
+    missed = [x for x in sorted(had) if x not in looked and x not in ('s0', 'office', 'grading', 'hall')]; print(f'  river, plots looked at on a small phone: {looked}')
+    return out + ([f'river, plots never looked at: {missed}'] if missed else [])
 
 
 async def stays(browser, saves):
@@ -1038,7 +1071,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
