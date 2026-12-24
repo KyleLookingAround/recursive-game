@@ -74,7 +74,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   try{stepExam(dt);}catch(err){reportErr(err);} // the scene in Mazes (exam.ts)
   try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height the bank's row took (brief J)
-  const G=derive(s);lastG=G;try{if(studying)drawStudy(now,dt);else drawLab(now,dt,G);drawBench(dt);drawLog(dt);}catch(err){reportErr(err);}
+  const G=derive(s);lastG=G;try{drawLog(dt);if(studying)drawStudy(now,dt);else drawLab(now,dt,G);drawBench(dt);} /* the note line first: the camera fits the lab under it */catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}
   requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});
