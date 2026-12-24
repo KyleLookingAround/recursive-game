@@ -10,8 +10,9 @@ import { benchSeats, compOf } from './comps.ts';
 import { isIn } from './lights.ts';
 import { way, wayFrom } from './walks.ts';
 import { KEEP, RIVER, keepSide } from '../river/plan.ts';
-import { STOP, comesBy, empty, houseAt, houseOf, outOf, placeOf, settle, staffNow, verge, wayIn } from '../river/village.ts';
+import { FIRST, HOMES, PER, STOP, VILLAGERS, comesBy, empty, houseAt, houseOf, outOf, placeOf, settle, staffNow, verge, wayIn } from '../river/village.ts';
 import { clearRoad, expected, fetch, onlyThese, stepBus } from '../river/bus.ts';
+import type { House } from '../river/village.ts';
 import { clearLine, coming, send, stepRail } from '../river/railway.ts';
 import type { Newcomer } from '../river/railway.ts';
 import { rackX, rackY } from './racks.ts';
@@ -100,6 +101,12 @@ export function sendHome(p: Person){const l=routeTo(p,null);p.leaving=true;p.sta
 /** Who lives where on the river, brought up to date with the staff; those hired since who move here come by the next train. */
 function hired(desks: number[]){const fresh=!people.length;if(fresh){empty();clearLine();clearRoad();atStop.length=0;}const was=staffNow(),n=staff(s);settle(desks,n);if(fresh||n<=was)return;
   const at=new Map(desks.map(d=>[placeOf(d),d])),who: Newcomer[]=[];for(let k=was;k<n;k++)if(comesBy(k)==='train')who.push({place:k,desk:at.get(k)});if(who.length)send(who);}
+const JOBS: Record<string, string>={res:'researcher',cur:'curator',grader:'grader',eng:'engineer'};
+/** What a tap on a house of the river's village says: who lives there, and where they are. Of those hired to desks that are not drawn, only that they are staff. */
+export function houseLine(h: House): string {const i=HOMES.indexOf(h),n=Math.max(0,Math.min(PER,staffNow()-i*PER));if(!n)return VILLAGERS;
+  const who=desksNow().filter(d=>d[0]!=='you'&&houseOf(deskId(...d))===h),jobs=who.map(d=>JOBS[d[0]]).filter(Boolean),a=(j: string)=>(/^[aeiou]/.test(j)?'an ':'a ')+j,cap=(t: string)=>t[0].toUpperCase()+t.slice(1);
+  const live=n===1?(jobs[0]?cap(a(jobs[0])):'One of your staff')+' lives here'+(i<FIRST?', with somebody from the village.':'.'):jobs.length<2?(jobs[0]?cap(a(jobs[0]))+' and another of your staff':'Two of your staff')+' live here.':(jobs[0]===jobs[1]?'Two '+jobs[0]+'s':cap(a(jobs[0]))+' and '+a(jobs[1]))+' live here.';
+  if(who.length<n)return live;const key=(p: Person)=>p.role+p.room+p.spot,out=who.filter(d=>people.some(p=>!p.leaving&&key(p)===d[0]+d[1]+d[2])).length;return live+(out===n?n>1?' Both are at work.':' At work now.':out?' One is at home.':n>1?' Both are at home.':' At home now.');}
 /** Whether the one at this desk is on the way by train or bus; whoever lives out and is due is sent the bus. */
 function brought(desk: number){if(coming(desk))return true;if(!people.length||houseOf(desk))return false;fetch(desk);return expected(desk);}
 /** Who waits at the bus stop to go home. */

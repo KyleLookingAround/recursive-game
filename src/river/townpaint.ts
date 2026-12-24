@@ -11,7 +11,9 @@ import { bus } from './bus.ts';
 import { train } from './railway.ts';
 import { under } from './vehicles.ts';
 import type { P } from './plan.ts';
+import { garden } from './gardens.ts';
 import type { House as Paint, Stand } from './stands.ts';
+import type { House } from './village.ts';
 import { CHURCH, CLEAR, COUNTRY, STOP, busRuns, HALTWAY, HOMES, RAIL, doorWay, kerb, lit, standing, villageKey } from './village.ts';
 
 const L = LOOK.river;
@@ -37,18 +39,23 @@ function country(c: Ctx, near: Near) { if (!COUNTRY.some(p => near(p[0], p[1], 2
 function stop(c: Ctx) { const [x, y] = STOP; box(c, alpha('void', .3), x - 1.1, y - .55, 2.24, 1.02); box(c, L.kerb[0], x - 1.15, y - .6, 2.3, .95); box(c, LOOK.walk.stone, x - 1.1, y - .6, 2.2, .85);
   if (ready) into(c, () => pic(c, 'bench', x - .3, y + .3, false, .8)); box(c, L.post, x + .92, y - 1.35, .07, 1.55); c.fillStyle = COL.data; c.beginPath(); c.arc((x + .955) * TS, (y - 1.4) * TS, .27 * TS, 0, 7); c.fill(); box(c, COL.paper, x + .8, y - 1.48, .31, .16); }
 
+/** A house's windows after dark: larger and warmer than by day, with a glow on the wall, or from home the low houses looked dark beside the tall ones. */
+const PANES: Record<number, P[]> = { 1: [[-.51, 1.26], [.68, 1.26]], 2: [[-.42, 1.26], [.56, 1.26], [-.36, .88], [.36, .88], [0, .6]], 3: [[-.63, 1.26], [.84, 1.26]] };
+function panes(c: Ctx, h: House) { c.save(); c.globalCompositeOperation = 'lighter'; for (const [dx, dy] of PANES[h.model]) { const X = (h.x + dx) * TS, Y = (h.y + dy) * TS, R = (h.model === 2 ? .3 : .5) * TS, q = c.createRadialGradient(X, Y, 0, X, Y, R); q.addColorStop(0, alpha('lamp', .6)); q.addColorStop(1, alpha('lamp', 0)); c.fillStyle = q; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.restore();
+  if (h.model !== 2) for (const [dx, dy] of PANES[h.model]) { box(c, COL.cream, h.x + dx - .18, h.y + dy - .17, .36, .34); box(c, COL.lamp, h.x + dx - .15, h.y + dy - .14, .3, .28); box(c, COL.cream, h.x + dx - .015, h.y + dy - .14, .03, .28); } }
+
 /** The village's part of a square of the ground. */
-function town(c: Ctx, near: Near, _night: boolean, house: Paint): void { const here = standing().filter(h => near(h.x, h.y, 3));
+function town(c: Ctx, near: Near, night: boolean, house: Paint): void { const here = standing().filter(h => near(h.x, h.y, 3));
   rail(c, near);
   if (near(RAIL.halt, 0, 4)) { trodden(c, [[RAIL.halt, RAIL.y + 1.75], ...HALTWAY.slice(1)], .62); if (ready) into(c, () => pic(c, 'bench', RAIL.from + 1.3, RAIL.y + 1.25, false, .8)); }
-  if (busRuns()) { country(c, near); if (near(...STOP, 3)) stop(c); }
+  country(c, near); if (busRuns() && near(...STOP, 3)) stop(c);
   for (const h of here) if (h.row !== 'first') trodden(c, doorWay(h), .42);
-  if (!ready) return; const all: [number, () => void][] = here.map(h => [h.y, () => house(h.model, h.x, h.y + .8, HOMES.indexOf(h) % 4)]);
+  if (!ready) return; const all: [number, () => void][] = here.map(h => [h.y, () => { house(h.model, h.x, h.y + .8, HOMES.indexOf(h) % 4); if (night) panes(c, h); garden(c, h, HOMES.indexOf(h)); }]);
   if (near(CHURCH.x, CHURCH.y, 4)) all.push([CHURCH.y, () => into(c, () => pic(c, 'tower', CHURCH.x, CHURCH.y + .8, false, .95))]);
   all.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); }
 /** The lamps it brings: two at the halt, and along the street as far as houses stand. */
 const LAMPS: P[] = [[-10.9, -1.5], [-5.9, -1.5], [-9.3, 1.6], ...([[-12.4, 1], [-18.2, 1], [-23.7, 1], [-29.6, 1], [30.2, -1], [35.6, -1]] as P[]).map(([x, side]): P => { const r = kerb(x, x < 0 ? 4 : 5); return [x, +(r[1] + side * 1.1).toFixed(2)]; }), ...[9.6, 14].map((y): P => [+(kerb(39, y)[0] - 1.15).toFixed(2), y])];
 if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __village: () => ({ houses: standing(), all: HOMES.length, train: train(), bus: bus(), under: under() }) });
 export const village: Stand = { key: villageKey, boxes: () => CLEAR, paint: town,
-  lit: () => lit().map(h => [h.x - 1, h.y + (h.model === 2 ? .1 : .9), 2, h.model === 2 ? 1.5 : .7]),
+  lit: () => lit().map(h => h.model === 2 ? [h.x - .8, h.y + .52, 1.6, 1.05] : [h.x - (h.model === 1 ? .95 : 1.16), h.y + .92, h.model === 1 ? 1.9 : 2.32, .66]),
   lamps: () => { const S = standing(), a = Math.min(-12, ...S.map(h => h.x)) - 1, z = Math.max(30, ...S.map(h => h.x)) + 1; return LAMPS.filter(p => p[0] > a && p[0] < z); } };

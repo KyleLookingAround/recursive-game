@@ -5,7 +5,7 @@ and 240 minutes: the page opens clean and the clock runs; every room that stands
 play nobody and nothing on wheels is in the water; the ground is painted once and copied, within its memory; the view does not
 move when the bench opens. `crossing`: papers and people really cross the bridge, each on their own side, staff come over it in
 the morning and go home over it at dusk, and only thin strokes of light move on the water. `village`: a house for every two of the
-staff, everybody goes home to a door of their own or to the bus, and nobody walks through a house. `arrivals`: the train. `omnibus`: the bus.
+staff, everybody goes home to a door of their own or to the bus, and nobody walks through a house. `arrivals`: a tap on a house, and the train. `omnibus`: the bus.
 
 Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
@@ -161,10 +161,13 @@ async def village(browser, saves):
 async def arrivals(browser, saves):
     """The train: none for a lab just loaded, nor for a hire who lives in the first row; one for those hired past it. It stops at the halt, they walk to a new house with a suitcase, through nothing, and it leaves to the left. A tap on it says what it brings."""
     ctx, p, out = await open_page(browser, saves[12], '?river'); name = 'river, the train'
+    for i, words in ((0, 'here'), (7, 'Village people')):  # who lives there, or that they were there before the lab
+        said = await p.evaluate("(i)=>{const h=__village().houses[i],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();c.user=1;c.ux=c.x=h.x*22-160;c.uy=c.y=h.y*22-260;__step(30,1000/60);tapAt((h.x*22-c.x)*c.s+L.left,(h.y*22-c.y)*c.s+L.top);return document.getElementById('toast').textContent}", i)
+        if words not in said: out.append(f'{name}: a tap on house {i} said "{said}"')
     hire = "(n)=>{__g().s.graders+=n}"; staff = await p.evaluate("()=>{const s=__g().s;return s.st.reduce((a,x)=>a+x.res,0)+s.graders+s.engineers+(s.curators||0)}")
     await p.evaluate(hire, 16 - staff); await p.evaluate("()=>__step(240,1000/60)")
     if await p.evaluate("()=>!!__village().train"): out.append(f'{name}: it came for nobody, or for the first row')
-    await p.evaluate(hire, 4); seen, cases, bad, spot, said = 0, 0, [], None, ''
+    await p.evaluate("()=>__step(300,1000/60)"); await p.evaluate(hire, 4); seen, cases, bad, spot, said = 0, 0, [], None, ''
     for _ in range(150):
         await p.evaluate("()=>__step(20,1000/60)"); t = await p.evaluate("()=>__village().train"); seen += bool(t); bad += await p.evaluate(INSIDE)
         L = await p.evaluate("()=>__folk().filter(p=>p.carry==='case').map(p=>[p.x,p.y])"); cases = max(cases, len(L))

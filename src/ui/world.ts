@@ -18,7 +18,7 @@ import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
-import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
+import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, houseLine, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
@@ -38,6 +38,7 @@ import { RESERVED } from '../data/rooms.ts';
 import { AREAS, AT, HOME_R, REACH, RIVER } from '../river/plan.ts';
 import { tapBus } from '../river/bus.ts';
 import { tapTrain } from '../river/railway.ts';
+import { houseUnder } from '../river/village.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
 /** Called at the end of each frame of the map (the river's slips and tags: src/river/boards.ts). */
@@ -551,7 +552,7 @@ export function tapAt(cx: number,cy: number){const now=performance.now();if(now-
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
   if(RIVER&&!over){const[x,y]=lpos({clientX:cx,clientY:cy} as MouseEvent),at=[(x/cam.s+cam.x)/TS,(y/cam.s+cam.y)/TS] as const,say=tapTrain(...at)||tapBus(...at);if(say){lastTap=now;toast(say);buzz(8);return;}} // the train and the bus say what they bring
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
-  const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
+  const v=roomAt(cx,cy);if(!v){if(RIVER){const[x,y]=lpos({clientX:cx,clientY:cy} as MouseEvent),h=houseUnder((x/cam.s+cam.x)/TS,(y/cam.s+cam.y)/TS);if(h){lastTap=now;toast(houseLine(h));buzz(8);}}return;}lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);closeSheet();toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 /** Measures a pinch from where the first two fingers are now, so it starts, or goes on, with no step. */

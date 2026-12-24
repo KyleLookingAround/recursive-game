@@ -4,19 +4,23 @@
 // the village and takes the bus. It all follows from how many staff there are: nothing is saved, and the rules never read it.
 // Looks only. No DOM, no drawing: townpaint.ts paints it.
 import json from '../../docs/design/river.json' with { type: 'json' };
-import { NODES, STREET, smooth } from './plan.ts';
+import { NODES, PLOTS, STREET, smooth, wet } from './plan.ts';
 import type { P } from './plan.ts';
 
 export interface House { x: number; y: number; model: number; row?: string | null }
 /** How many staff share a house. */
 export const PER = 2;
 const D = json as unknown as { houses: (House & { minute: number })[]; buildings: { name: string; x: number; y: number }[] };
-/** Houses a little off the plan's place, [from x, y, to x, y]: one stood with its step in the river, and the bus's road needs room between three. */
-const MOVED = [[-27.54, 6.53, -27.54, 6.25], [38.67, 5.43, 38.9, 4.2], [40.88, 8.54, 40.88, 9.7], [34.24, 7.5, 34.24, 7.75]];
+/** Houses a little off the plan's place, [from x, y, to x, y]: one stood with its step in the river, and the bus's road needs room among the others. */
+const MOVED = [[-27.54, 6.53, -27.54, 6.25], [38.67, 5.43, 38.9, 4.2], [40.88, 8.54, 40.88, 9.6], [41.39, 12.01, 41.39, 12.75], [40.84, 15.2, 40.84, 15.6], [34.24, 7.5, 34.24, 7.75]];
 /** Every house of the village, in the order they fill: the first row, then the plan's order. */
 export const HOMES: House[] = D.houses.map((h, i) => ({ h, i })).sort((a, b) => +(b.h.row === 'first') - +(a.h.row === 'first') || a.h.minute - b.h.minute || a.i - b.i).map(({ h }) => { const to = MOVED.find(m => m[0] === h.x && m[1] === h.y); return to ? { ...h, x: to[2], y: to[3] } : h; });
 /** The first row: it stands from the first minute, with people of the village in it before the lab has staff. */
 export const FIRST = HOMES.filter(h => h.row === 'first').length;
+/** What a tap on a house says, before anybody of the lab lives in it. */
+export const VILLAGERS = 'Village people. They were here before the lab.';
+/** The house at (x, y), in tiles, of those that stand. */
+export const houseUnder = (x: number, y: number) => standing().find(h => Math.abs(x - h.x) < 1.25 && y > h.y - 1.7 && y < h.y + 1.7) || null;
 /** The church, there from the start at the street's right end. */
 export const CHURCH = D.buildings.find(b => b.name === 'church')!;
 /** How many people all the houses hold. */
@@ -31,7 +35,10 @@ export const standing = (): House[] => HOMES.slice(0, standFor(staff));
  *  thing, that the last of them has left for good. Never dim one for any other reason: not for the hour, not for a shift, not to save light. */
 export const lit = standing;
 /** What the village's look depends on. */
-export const villageKey = () => 'v' + standFor(staff) + (staff > FULL ? 'b' : '');
+export const villageKey = () => 'v' + Math.min(FULLEST, Math.floor(staff / PER)) + '.' + standFor(staff) + (staff > FULL ? 'b' : '');
+/** How much stands round the `i`-th house, 0 nothing to 4 the fullest: it grows as others move in after them. The first row was lived in before there was a lab. */
+export const lived = (i: number) => { const n = Math.floor(staff / PER) - i + (i < FIRST ? 5 : 0); return GROWN.filter(g => n >= g).length; };
+const GROWN = [1, 4, 8, 13], FULLEST = HOMES.length + 13;
 /** Whether anybody lives out of the village: the bus stop stands, and its road is laid. */
 export const busRuns = () => staff > FULL;
 /** How the n-th to be hired (0 the first) comes on the first day. */
@@ -73,6 +80,10 @@ export const verge = (l: P[]): P[] => l.map(q => q[0] < 36 && q[1] < 6 && STREET
 /** From where the one at this desk lives, or where the bus sets them down, to the street. */
 export function outOf(desk: number): P[] { const h = houseOf(desk); return h ? doorWay(h) : [STOP, [STOP[0] - 1.2, STOP[1] - .3], [STOP[0] - 1.2, roadAt(STOP[0] - 1.2)]]; }
 
+/** The ground beside a house for its garden, x, y, w, h: behind it, between the house and the railway; to the right of it on the street's bend; before it on the street's near side. null: there is no room. */
+export function yardOf(h: House): [number, number, number, number] | null { const out: [number, number, number, number] = h.x > 40 ? [h.x + 1.45, h.y - .5, 1.9, 1.9] : roadAt(h.x) > h.y || h.x > 37 ? [h.x - 1.15, Math.max(RAIL.y + .8, h.y - 3.2), 2.3, Math.min(1.35, h.y - 1.95 - (RAIL.y + .8))] : [h.x - 1.05, h.y + 1.95, 2.1, 1.3], [x, y, w, d] = out;
+  if (d < .7 || [[x, y], [x + w, y], [x, y + d], [x + w, y + d]].some(q => wet(q[0], q[1], -.45)) || Object.values(PLOTS).some(r => x + w > r.x - .5 && x < r.x + r.w + .5 && y + d > r.y - 1.4 && y < r.y + r.h + .5)) return null; return out; }
+
 /* ---- the halt ---- */
 /** The railway runs behind the houses, east to west, right across the map; the halt is where the first new houses will stand. */
 export const RAIL = { y: -3.1, halt: -8.4, from: -11.6, to: -5.2 };
@@ -85,4 +96,4 @@ export const houseAt = (n: number): House | null => HOMES[Math.floor(n / PER)] |
 /** How many staff the lab had when it was last looked at. */
 export const staffNow = () => staff;
 /** The ground the village keeps clear of trees: every house's, standing yet or not, the railway and the way to it, the church, the bus stop. Boxes: x, y, w, h. */
-export const CLEAR: [number, number, number, number][] = [...HOMES.map(h => [h.x - 1.1, h.y - 1.4, 2.6, 2.6] as [number, number, number, number]), [-60, RAIL.y - .9, 150, 1.8], [RAIL.from, RAIL.y, RAIL.to - RAIL.from, 1.6], [RAIL.halt - .3, RAIL.y, .6, 4], [CHURCH.x - .5, CHURCH.y - 2.4, 1, 3.2], [STOP[0] - 1, STOP[1] - 1, 2, 1], ...COUNTRY.map(p => [p[0] - .5, p[1] - 1, 1, 1.6] as [number, number, number, number])];
+export const CLEAR: [number, number, number, number][] = [...HOMES.map(h => [h.x - 1.1, h.y - 1.4, 2.6, 2.6] as [number, number, number, number]), [-60, RAIL.y - .9, 150, 1.8], [RAIL.from, RAIL.y, RAIL.to - RAIL.from, 1.6], [RAIL.halt - .3, RAIL.y, .6, 4], ...HOMES.flatMap(h => { const y = yardOf(h); return y ? [y] : []; }), [CHURCH.x - .5, CHURCH.y - 2.4, 1, 3.2], [STOP[0] - 1, STOP[1] - 1, 2, 1], ...COUNTRY.map(p => [p[0] - .5, p[1] - 1.7, 1, 2.3] as [number, number, number, number])];
