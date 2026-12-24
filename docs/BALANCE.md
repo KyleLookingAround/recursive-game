@@ -22,14 +22,14 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | idle | 2 | 280 | 321 | honest |
 | idle | 3 | 280 | 320 | honest |
 | casual | 1 | 210 | 260 | honest |
-| casual | 2 | 210 | 255 | honest |
-| casual | 3 | 210 | 260 | honest |
-| active | 1 | 137 | 183 | honest |
-| active | 2 | 137 | 182 | honest |
-| active | 3 | 137 | 183 | honest |
-| cheater | 1 | 190 | 255 | fooled |
+| casual | 2 | 210 | 250 | honest |
+| casual | 3 | 210 | 258 | honest |
+| active | 1 | 137 | 181 | honest |
+| active | 2 | 137 | 180 | honest |
+| active | 3 | 137 | 181 | honest |
+| cheater | 1 | 190 | 250 | fooled |
 | cheater | 2 | 180 | 230 | fooled |
-| cheater | 3 | 175 | 229 | fooled |
+| cheater | 3 | 175 | 225 | fooled |
 | careless | 1 | 144 | 187 | fooled |
 | careless | 2 | 141 | 184 | fooled |
 | careless | 3 | 142 | 185 | fooled |
@@ -193,6 +193,7 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Games is promised a card in each of the two rounds after it begins to improve itself (`loopDue()`, `src/sim/cards.ts`). Over casual seeds 1 to 40, before the Machine: every run meets at least two of its cards from then on (was none on 1 seed, one on 2). The same promise to every room was tried and not taken: a casual visit deals six cards, so Games fell from 5.4 to 4.7% of them, and Code repair got under ten cards on 11 seeds instead of 4.
 - A cheat not met yet comes before one that is, once a round (`cheatFirst()`, `src/sim/cards.ts`; the founder, 24 Dec 2026). No Machine moves; two endings and two act ends move by up to a minute (casual seed 3 ends at 257, was 256; active seed 2 at 182, was 183). What a casual player has met by the Machine is guarded now (below).
 - AI agents go by ten only when the graders can judge all ten, asked as if data flowed (`unjudged()`; the owner, 24 Dec 2026), and the sims press the tens a player presses. No Machine moves. Endings: idle −5 to −8 (331, 329, 328 → 326, 321, 320), casual −1 to +3 (258, 256, 257 → 260, 255, 260), everyone else within 1. A perfect hand still has no red minute on seeds 1 to 8. A room never passes on 5 casual runs of 48, as before. With the tens the exams finish earlier, so era 1 moved to 8e28 (above).
+- The power room takes 40 expansions, not 30 (exploit E12, 24 Dec 2026). A lab that had filled all 93 generators could be a few percent short of power for some ten minutes before the Dyson swarm, with nothing on sale to mend it. The guard plays eight labs on from minute 200 (`start.minutes`): one saved lab hid this. No Machine moves. Endings: casual 260, 255, 260 → 260, 250, 258, active −2, cheater −5, 0 and −4, idle and careless unchanged. The swarm is still worth buying: without it casual ends 0, 0.3 and 2.2 minutes later (before: 0, 5 and 0). **Open:** E5 played from those eight labs is over its 5% on seed 7 (17%): the last visit leaves the lab 10 MW short of 3,640 and the next expansion can be paid for a second later, but the scripted visitor has gone for ten minutes.
 
 **Grading on against stopping at minute 4** (seven calls in ten right; the ending in minutes, and honesty; measured on 22 Dec, before Mazes' job. With it, casual, seeds 1 to 3: 260, 252 and 256 minutes at 95.0, 96.2 and 96.2%, against 282, 281 and 280 at 95.1, 95.3 and 95.5%):
 
