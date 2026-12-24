@@ -992,8 +992,9 @@ async def tired(browser, saves):
     await p.ev("()=>{const s=__g().s;s.tired=40;delete s.rv.tiredSeen}")
     await p.step(60)
     got = await p.ev("()=>({toast:document.getElementById('toast').textContent,marks:__tiredMarks()})")
-    await p.step(150)  # the note types out
-    got['log'] = await p.ev("()=>document.getElementById('log').textContent")
+    for _ in range(8):  # the hint lies in the note line's slot for 4.2 s, and the note is typed once it has gone (note_after): within 8 s of it
+        await p.step(60); got['log'] = await p.ev("()=>document.getElementById('log').textContent")
+        if 'tired' in got['log']: break
     if 'passed cheats' not in got['toast'] or 'marked z' not in got['toast']:
         out.append(f"tired: no hint says passed cheats tired the team and names the mark (toast {got['toast']!r})")
     if 'tired' not in got['log']:
