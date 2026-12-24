@@ -1,9 +1,9 @@
 // The river's ground: grass, water, bridge, paths and trees. Everything that stands still, the water too, is painted once into
 // squares near the screen and copied from there; only a few glints of light move on the water, downstream, as thin strokes.
-// A square is made at the map's own scale, one a frame, when it is on the screen or about to be. While the scale moves the
-// old squares are stretched, and where there is none yet a small picture of the whole place shows, so a pinch or a quick drag
-// never paints the ground afresh. While the scale holds, the squares round the screen are joined into one picture a margin
-// wider than it, so a frame copies one picture and not twenty (each copy costs, however small). Loaded last (src/main.ts), and does nothing without the switch.
+// A square is made at the map's own scale, a quarter a frame, when it is on the screen or about to be. The squares round the
+// screen are joined into one picture a margin wider than it, so a frame copies one picture and not twenty (each copy costs,
+// however small). While the scale moves that picture is stretched, with strips of a small picture of the whole place where it
+// does not reach, so a pinch or a quick drag never paints the ground afresh. Loaded last (src/main.ts), and does nothing without the switch.
 import type { Ctx } from '../ui/canvas.ts';
 import { COL, LOOK } from '../ui/colours.ts';
 import { LAMP3, LAMPS, lawnFill, sun } from '../ui/grounds.ts';
@@ -90,10 +90,10 @@ function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { c
   c.restore(); }
 
 /** A house, its roof in a dark tone of its own: the picture's is brick red, and on the river red is a cheat's. Whatever in it is that red takes the tone, as light or dark as it was. */
-let hut: HTMLCanvasElement | null = null;
-function house(c: Ctx, model: number, x: number, y: number, roof: string) { const a = c.getTransform().a, n = Math.ceil(4 * TS * a), el = hut ||= document.createElement('canvas'); el.width = el.height = n; const g = el.getContext('2d', { willReadFrequently: true })!; g.setTransform(a, 0, 0, a, -(x - 2) * TS * a, -(y - 3) * TS * a); into(g, () => pic(g, 'house' + model, x, y));
+const huts = new Map<string, HTMLCanvasElement>(); // dyed once at each scale: a house stands across several pieces of the ground
+function house(c: Ctx, model: number, x: number, y: number, roof: string) { const a = c.getTransform().a, n = Math.ceil(4 * TS * a), key = model + roof + a, lay = (e: HTMLCanvasElement) => c.drawImage(e, (x - 2) * TS, (y - 3) * TS, n / a, n / a), kept = huts.get(key); if (kept) { lay(kept); return; } if (huts.size > 24) huts.clear(); const el = document.createElement('canvas'); huts.set(key, el); el.width = el.height = n; const g = el.getContext('2d', { willReadFrequently: true })!; g.setTransform(a, 0, 0, a, -(x - 2) * TS * a, -(y - 3) * TS * a); into(g, () => pic(g, 'house' + model, x, y));
   const I = g.getImageData(0, 0, n, n), D = I.data, [r, k, b] = [1, 3, 5].map(q => parseInt(roof.slice(q, q + 2), 16)); for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const f = Math.max(0, Math.min(1, (D[i] / (D[i + 1] + 1) - 1.25) / .25)); if (!f) continue; const l = (D[i] * .5 + D[i + 1] * .35 + D[i + 2] * .15) / 150; D[i] += (r * l - D[i]) * f; D[i + 1] += (k * l - D[i + 1]) * f; D[i + 2] += (b * l - D[i + 2]) * f; }
-  g.putImageData(I, 0, 0); c.drawImage(el, (x - 2) * TS, (y - 3) * TS, n / a, n / a); }
+  g.putImageData(I, 0, 0); lay(el); }
 
 /* ---- the squares ---- */
 interface Square { el: HTMLCanvasElement; key: string; q: number; i: number; j: number; used: number }
@@ -104,8 +104,16 @@ export const count = { made: 0, joined: 0, kept: 0, whole: 0, glints: 0, mb: 0, 
 /** Under test: the real clock, to time the small picture (the page's own is the test's). */
 const clocked = (window as unknown as { __realNow?: () => number }).__realNow;
 const WQ = 8; // the small picture's px a tile
-function make(S: Scene, i: number, j: number, q: number) { const id = j * NX + i, was = squares.get(id), el = was?.el || spare.pop() || document.createElement('canvas'), n = Math.ceil(SQ * TS * q) + 1; el.width = el.height = n; const g = el.getContext('2d', { alpha: false })!, x = B.x0 + i * SQ, y = B.y0 + j * SQ;
-  g.setTransform(q, 0, 0, q, -x * TS * q, -y * TS * q); paint(g, S, x, y, SQ + 1 / (TS * q) + .02, SQ + 1 / (TS * q) + .02); squares.set(id, { el, key: S.key, q, i, j, used: frame }); count.made++; }
+/** The square being painted: a quarter a frame, on a canvas of its own, while its old picture still shows. Painted whole, a square was a frame of 10 to 60 ms, and there are thirty to do when a pinch ends. */
+let wip: { id: number; key: string; q: number; el: HTMLCanvasElement; part: number } | null = null;
+/** Paints the next quarter of a square (or, with `whole`, all of it), and puts the square in its place when it is done. */
+function make(S: Scene, i: number, j: number, q: number, all: boolean) { const id = j * NX + i, n = Math.ceil(SQ * TS * q) + 1, half = n >> 1, x = B.x0 + i * SQ, y = B.y0 + j * SQ, t = 1 / (TS * q);
+  if (!wip || wip.id !== id || wip.key !== S.key || wip.q !== q) { const el = wip?.el || spare.pop() || document.createElement('canvas'); el.width = el.height = n; wip = { id, key: S.key, q, el, part: 0 }; }
+  const g = wip.el.getContext('2d', { alpha: false })!; g.setTransform(q, 0, 0, q, -x * TS * q, -y * TS * q);
+  do { const l = wip.part & 1 ? half : 0, u = wip.part & 2 ? half : 0; paint(g, S, x + l * t, y + u * t, (l ? n - half : half) * t, (u ? n - half : half) * t); wip.part++; } while (all && wip.part < 4);
+  g.getImageData(0, 0, 1, 1); // read back, so that it is paid for in this frame and not in the one that joins the squares (as in `small`)
+  if (wip.part < 4) return; const was = squares.get(id); if (was && spare.length < 4) spare.push(was.el); squares.set(id, { el: wip.el, key: S.key, q, i, j, used: frame }); wip = null; count.made++;
+  if (one.el && one.q === q && one.key === S.key) { const u = TS * q; one.el.getContext('2d', { alpha: false })!.drawImage(squares.get(id)!.el, Math.round(x * u) - one.x, Math.round(y * u) - one.y); } } // and into the joined picture
 /** Brings the small picture up to date a square a frame, the nearest first, once the squares round the screen are done: painted whole it was a frame of a tenth of a second each time a room opened. */
 function small(S: Scene, mx: number, my: number) { if (bitsKey === S.key) return; let best = -1, bd = 1e9; for (let i = 0; i < NX * NY; i++) if (bits[i] !== S.key) { const d = Math.hypot(B.x0 + (i % NX + .5) * SQ - mx, B.y0 + (((i / NX) | 0) + .5) * SQ - my); if (d < bd) { bd = d; best = i; } } if (best < 0) { bitsKey = S.key; count.whole++; return; }
   const t0 = clocked ? clocked() : 0, g = whole!.getContext('2d', { alpha: false })!; g.setTransform(WQ / TS, 0, 0, WQ / TS, -B.x0 * WQ, -B.y0 * WQ); paint(g, S, B.x0 + best % NX * SQ, B.y0 + ((best / NX) | 0) * SQ, SQ, SQ); bits[best] = S.key; g.getImageData(0, 0, 1, 1); /* read back, so that it is painted in this frame: a browser saves the work of many up and pays for it all in one (still.ts, prepStill) */ if (clocked) count.ms = Math.max(count.ms, clocked() - t0); }
@@ -114,33 +122,31 @@ function draw(c: Ctx, now: number, dt: number, ids: string[]) { const S = look(i
   T.a = m.a; T.e = m.e; T.f = m.f; rest = Math.abs(m.a - scale) < 1e-6 ? rest + 1 : 0; scale = m.a; const first = !squares.size, move = rest < 6 && !first;
   if (!whole) { whole = document.createElement('canvas'); whole.width = (B.x1 - B.x0) * WQ; whole.height = (B.y1 - B.y0) * WQ; const g = whole.getContext('2d', { alpha: false })!; g.fillStyle = COL.grass; g.fillRect(0, 0, whole.width, whole.height); }
   const x0 = (0 - m.e) / u, y0 = (0 - m.f) / u, x1 = (CW - m.e) / u, y1 = (CH - m.f) / u, on = (i: number, j: number, a: number) => { const x = B.x0 + i * SQ, y = B.y0 + j * SQ; return x < x1 + a && x + SQ > x0 - a && y < y1 + a && y + SQ > y0 - a; };
-  // one square a frame, the ones on the screen first and the nearest to its middle first of those; the first frame makes all it shows
-  if (!move) { let left = first ? 99 : 1; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; while (left-- > 0) { let best = -1, bd = 1e9; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = on(i, j, 0) ? 0 : 1; if (a && (first || !on(i, j, AHEAD))) continue; const q = squares.get(j * NX + i); if (q && q.q === m.a && q.key === S.key) continue; const d = Math.hypot(B.x0 + (i + .5) * SQ - mx, B.y0 + (j + .5) * SQ - my) + a * 1e3 + (q ? 500 : 0); if (d < bd) { bd = d; best = j * NX + i; } } if (best < 0) { if (!first) small(S, mx, my); break; } make(S, best % NX, (best / NX) | 0, m.a); } }
-  if (move ? stretch(c, m) : join(c, S, m.a, m.e, m.f, u)) { if (frame % 30 === 0) drop(on); glints(c, now, x0, y0, x1, y1); return; }
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; const X = (t: number) => Math.round(t * u) + Math.round(m.e), Y = (t: number) => Math.round(t * u) + Math.round(m.f);
-  if (x0 < B.x0 || y0 < B.y0 || x1 > B.x1 || y1 > B.y1) { c.fillStyle = COL.edgeDark; c.fillRect(0, 0, CW, CH); }
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { if (!on(i, j, 0)) continue; const q = squares.get(j * NX + i), ax = B.x0 + i * SQ, ay = B.y0 + j * SQ, dx = X(ax), dy = Y(ay);
-    if (q) { q.used = frame; if (q.q === m.a) c.drawImage(q.el, dx, dy); else c.drawImage(q.el, 0, 0, q.el.width - 1, q.el.height - 1, dx, dy, X(ax + SQ) - dx, Y(ay + SQ) - dy); }
-    else c.drawImage(whole, i * SQ * WQ, j * SQ * WQ, SQ * WQ, SQ * WQ, dx, dy, X(ax + SQ) - dx, Y(ay + SQ) - dy); }
-  c.restore();
+  // a quarter of a square a frame, the ones on the screen first and the nearest to its middle first of those; the first frame makes all it shows
+  if (!move) { let left = first ? 99 : 1; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; while (left-- > 0) { let best = -1, bd = 1e9; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = on(i, j, 0) ? 0 : 1; if (a && (first || !on(i, j, AHEAD))) continue; const q = squares.get(j * NX + i); if (q && q.q === m.a && q.key === S.key) continue; const d = Math.hypot(B.x0 + (i + .5) * SQ - mx, B.y0 + (j + .5) * SQ - my) + a * 1e3 + (q ? 500 : 0) - (wip && wip.id === j * NX + i && wip.q === m.a && wip.key === S.key ? 1e6 : 0) /* the one begun is finished first */; if (d < bd) { bd = d; best = j * NX + i; } } if (best < 0) { if (!first) small(S, mx, my); break; } make(S, best % NX, (best / NX) | 0, m.a, first); } }
+  if (!(move && stretch(c, m))) join(c, S, m.a, m.e, m.f, u);
   if (frame % 30 === 0) drop(on);
   glints(c, now, x0, y0, x1, y1); }
 /** Lets go of the squares nobody has been near for a while. */
 function drop(on: (i: number, j: number, a: number) => boolean) { let px = one.el ? one.el.width * one.el.height : 0; for (const [id, q] of squares) if (q.used < frame - 240 && !on(q.i, q.j, AHEAD)) { squares.delete(id); if (spare.length < 4) spare.push(q.el); } else px += q.el.width * q.el.height; count.kept = squares.size; count.mb = px * 4 / 1e6; }
 /** The squares round the screen as one picture: where its corner is from the world's (canvas px at scale q). */
 const one: { el: HTMLCanvasElement | null; key: string; q: number; x: number; y: number } = { el: null, key: '', q: 0, x: 0, y: 0 }, MARGIN = 160;
-/** Copies the joined picture, joining it first if the squares for it are ready: whether it could. */
-function join(c: Ctx, S: Scene, a: number, e: number, f: number, u: number): boolean { const CW = c.canvas.width, CH = c.canvas.height, W = CW + 2 * MARGIN, H = CH + 2 * MARGIN, E = Math.round(e), F = Math.round(f);
+/** Copies the joined picture. It is joined first when it is of another scale or place, or no longer reaches the screen's edges: from the squares there are, old ones stretched, and the small picture where there is none; each square goes into it as it is done (`make`), so a frame copies one picture and not twenty. */
+function join(c: Ctx, S: Scene, a: number, e: number, f: number, u: number) { const CW = c.canvas.width, CH = c.canvas.height, W = CW + 2 * MARGIN, H = CH + 2 * MARGIN, E = Math.round(e), F = Math.round(f);
   let dx = one.x + E, dy = one.y + F; const ok = !!one.el && one.key === S.key && one.q === a && one.el.width === W && one.el.height === H && dx <= 0 && dy <= 0 && dx + W >= CW && dy + H >= CH;
-  if (!ok) { const X = (t: number) => Math.round(t * u) + E + MARGIN, Y = (t: number) => Math.round(t * u) + F + MARGIN, L_: [Square, number, number][] = [];
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = X(B.x0 + i * SQ), y = Y(B.y0 + j * SQ); if (x >= W || y >= H || x + SQ * u <= 0 || y + SQ * u <= 0) continue; const q = squares.get(j * NX + i); if (!q || q.q !== a || q.key !== S.key) return false; L_.push([q, x, y]); }
-    const el = one.el ||= document.createElement('canvas'); if (el.width !== W || el.height !== H) { el.width = W; el.height = H; } const g = el.getContext('2d', { alpha: false })!; g.fillStyle = COL.edgeDark; g.fillRect(0, 0, W, H); for (const [q, x, y] of L_) { q.used = frame; g.drawImage(q.el, x, y); }
+  if (!ok) { const X = (t: number) => Math.round(t * u) + E + MARGIN, Y = (t: number) => Math.round(t * u) + F + MARGIN, el = one.el ||= document.createElement('canvas'); if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
+    const g = el.getContext('2d', { alpha: false })!; g.imageSmoothingEnabled = false; if (X(B.x0) > 0 || Y(B.y0) > 0 || X(B.x1) < W || Y(B.y1) < H) { g.fillStyle = COL.edgeDark; g.fillRect(0, 0, W, H); }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const ax = B.x0 + i * SQ, ay = B.y0 + j * SQ, x = X(ax), y = Y(ay), w = X(ax + SQ) - x, h = Y(ay + SQ) - y; if (x >= W || y >= H || x + w <= 0 || y + h <= 0) continue; const q = squares.get(j * NX + i);
+      if (!q) g.drawImage(whole!, i * SQ * WQ, j * SQ * WQ, SQ * WQ, SQ * WQ, x, y, w, h); else { q.used = frame; if (q.q === a) g.drawImage(q.el, x, y); else g.drawImage(q.el, 0, 0, q.el.width - 1, q.el.height - 1, x, y, w, h); } }
     one.key = S.key; one.q = a; one.x = -MARGIN - E; one.y = -MARGIN - F; dx = dy = -MARGIN; count.joined++; }
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(one.el!, dx, dy); c.restore(); return true; }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(one.el!, dx, dy); c.restore(); }
 /** While the scale moves: the joined picture, stretched, over the small one where it does not reach. */
 function stretch(c: Ctx, m: DOMMatrix): boolean { if (!one.el || !one.q) return false; const k = m.a / one.q, w = Math.round(m.e), h = Math.round(m.f), x = one.x * k + w, y = one.y * k + h, W = one.el.width * k, H = one.el.height * k; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
-  if (x > 0 || y > 0 || x + W < c.canvas.width || y + H < c.canvas.height) { c.fillStyle = COL.edgeDark; c.fillRect(0, 0, c.canvas.width, c.canvas.height); const u = TS * m.a; c.drawImage(whole!, B.x0 * u + w, B.y0 * u + h, (B.x1 - B.x0) * u, (B.y1 - B.y0) * u); }
-  c.drawImage(one.el, x, y, W, H); c.restore(); return true; }
+  // only the strips it does not reach, and only the part of it that shows: laid whole under it, the small picture and a fill were two screens more to paint in every frame of a pinch
+  const CW = c.canvas.width, CH = c.canvas.height, u = TS * m.a, X0 = Math.max(0, Math.ceil(x)), Y0 = Math.max(0, Math.ceil(y)), X1 = Math.min(CW, Math.floor(x + W)), Y1 = Math.min(CH, Math.floor(y + H)), f = WQ / u;
+  const strip = (l: number, t: number, r: number, b: number) => { if (r <= l || b <= t) return; const sx = (l - w) * f - B.x0 * WQ, sy = (t - h) * f - B.y0 * WQ, sw = (r - l) * f, sh = (b - t) * f; if (sx < 0 || sy < 0 || sx + sw > whole!.width || sy + sh > whole!.height) { c.fillStyle = COL.edgeDark; c.fillRect(l, t, r - l, b - t); } c.drawImage(whole!, sx, sy, sw, sh, l, t, r - l, b - t); };
+  if (X1 <= X0 || Y1 <= Y0) strip(0, 0, CW, CH); else { strip(0, 0, CW, Y0); strip(0, Y1, CW, CH); strip(0, Y0, X0, Y1); strip(X1, Y0, CW, Y1); c.drawImage(one.el, (X0 - x) / k, (Y0 - y) / k, (X1 - X0) / k, (Y1 - Y0) / k, X0, Y0, X1 - X0, Y1 - Y0); }
+  c.restore(); return true; }
 
 /* ---- what moves: light on the water, carried downstream ---- */
 const GL = 36, LIFE = 3.4, calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;

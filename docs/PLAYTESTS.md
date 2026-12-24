@@ -1325,3 +1325,22 @@ Pictures: `docs/ideas/river-build/step1-12.jpg`, `step1-60.jpg`, `step1-60-night
 - Not measured: a real phone. Not done: a whole hour played by hand.
 
 Pictures: `docs/ideas/river-build/step3-*.jpg`.
+
+### What the pinch cost (24 Dec 2026, later)
+
+Asked: what the pinch at minute 12 costs, before more is built. The same tool, the river against the same build without it.
+
+| Minute, move | Before: median, slowest 5% | After |
+|---|---|---|
+| 12, pinch in and out | +3%, +10% | -6 to -10%, 0 to +3% |
+| 12, pinch, then held | +7%, +156% | +23%, +46% |
+| 60, pinch, then held | not measured | 0%, +25% |
+| 60, pinch in and out | -15%, +8% | -11%, -6% |
+| 12, dragged up and down | not measured | +4%, +20% (today's against itself +15%) |
+| 60, dragged up and down | -19%, -16% | -15%, -10% |
+
+After the change every minute-12 row and both minute-60 pinches had not settled (today's page differed from itself by 5% or more), so read them as rough.
+
+- **In and out:** a fill and the small picture lay whole under the stretched one, two screens more to paint in every frame. Only the strips that show are drawn now.
+- **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
+- The water's glints cost nothing that shows in a pinch.
