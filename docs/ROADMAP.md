@@ -59,8 +59,8 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 
 After the workshop, in this order, each measured alone:
 
-1. **The sims count the last visit's round.** They stop at the ending, so a round open then is lost to them, though a player can finish it after "Continue". That is part of "a room never passes" in every count so far. The live game is measured again beside it.
-2. **The ending and the Machine wait for the round on the bench.** Omega's sheet opens over a card in play, and buying the Machine starts a new round and drops the old one (`frame()` in `src/ui/main.ts`). Both wait until the round is done or nobody is playing, by the bench's own `playing()`, as an event's card does. A check has a round open when each comes.
+1. **The sims count the last visit's round: dropped, there is none to count** (24 Dec 2026). They grade a round in the second it opens, so one that is open when the ending comes has counted already. What a shorter game costs is a round that would have come later, and no player gets that one either: the rooms that never pass are real, 13 of 160 casual games. Playing a round that stood ready at the ending was tried on those 160: still 13, and only a guesser passed more rooms.
+2. **The ending and the Machine wait for the round on the bench.** Omega's sheet opens over a card in play, and buying the Machine starts a new round and drops the old one (`frame()` in `src/ui/main.ts`). Both wait until the round is done or nobody is playing, by the bench's own `playing()`, as an event's card does. A check has a round open when each comes. This one is for real players, who need time for three cards; the sims can't show its effect.
 
 ## Working with the owner
 
