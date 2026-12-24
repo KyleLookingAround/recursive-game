@@ -1488,3 +1488,16 @@ What building it turned up: scattered trees and lamps from the speed page showed
 - **The van** (`9c85244`), with the train and the boat about on both pages, van against no van, median and slowest 5%: minute 12 +5% and +6% (the same page against itself read +14% and +12%), minute 60 -3% and -7%, 60 at night +0% and +15%, then +2% and +1%, +2% and +0% when run again. No cost that can be told from chance.
 - **The Machine lit where nobody could see it.** Building it lets other rooms pass their exams at once, and their shows took the view to the south before the first cabinet flashed. Only filming the real button showed it; setting `s.machine` by hand did not. `machine` in `tests/river_check.py` now presses the button.
 - Data carts, strollers and people each keep a way of their own once it is made: when the island's way changed, each had to be told.
+
+### The held pinch, 24 Dec 2026
+
+`tools/pinch.py`, 30 turns, nothing else running: the river against the same build without the switch, median and slowest 5% in ms.
+
+| Part of the pinch | 12: today | 12: river | 60: today | 60: river |
+|---|---|---|---|---|
+| the scale moves | 4.1 / 6.6 | 4.3 / 7.0 | 7.8 / 12.2 | 6.2 / 10.0 |
+| held, fingers down | 2.9 / 8.6 | 3.1 / 7.3 | 5.4 / 12.8 | 4.9 / 11.7 |
+| 1.5 s after they lift | 2.9 / 4.3 | 3.7 / 6.9 | 4.2 / 6.6 | 5.5 / 9.1 |
+| the 1.5 s after that | 2.9 / 4.2 | 2.7 / 5.5 | 4.0 / 6.4 | 3.8 / 8.0 |
+
+Today's page differed from itself by up to 10%, so read anything under that as chance. Today's map paints afresh while the pinch is held; the river does it once the fingers have lifted, so it is dearer there (+28% and +60% at minute 12, +31% and +38% at 60) and never reaches the slowest frames today's map has while it is held. The screen is sharp 1.3 to 2.5 seconds after lifting. Tried and left out: nine pieces a square (the slowest a little cheaper, twice as long to be sharp), and the squares off the screen every third frame (no gain).

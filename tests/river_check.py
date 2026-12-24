@@ -392,6 +392,15 @@ async def machine(browser, saves):
     await ctx.close(); return out + errors
 
 
+async def fingers(browser, saves):
+    """A pinch: while two fingers are down none of the ground is painted afresh, however long they rest, and once they have lifted it is sharp at the new scale within a few seconds."""
+    out = []; ctx, p, errors = await open_page(browser, saves[60], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(300,1000/60)}")
+    made = await p.evaluate("()=>{const c=__g().cam,n=()=>__river().made,a=n();c.user=1;__ptrs.set(91,[0,0]);__ptrs.set(92,[9,9]);c.ts=c.s=c.s*1.3;__step(120,1000/60);const b=n();__ptrs.clear();__step(240,1000/60);const d=n();__step(120,1000/60);return [b-a,d-b,n()-d]}")
+    if made[0]: out.append(f'river, a pinch: {made[0]} squares were painted while the fingers were down')
+    if made[1] < 8 or made[2]: out.append(f'river, a pinch: {made[1]} squares were painted in four seconds after the fingers lifted, and {made[2]} later')
+    await ctx.close(); return out + errors
+
+
 async def stays(browser, saves):
     """Home is one view for the whole game: from the moment it has grown to its full size its place and scale are the same at 12, 25, 60, 90 and 240 minutes, with all the money there is, one plot after another opening, short of data or not, for two minutes with nobody touching anything. It shows your office, Mazes and grading whole."""
     out, homes = [], {}; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*100)/100)}"
@@ -466,7 +475,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
