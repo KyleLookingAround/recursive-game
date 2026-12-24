@@ -78,9 +78,9 @@ export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
 ];
 /** Places to sit, as gardens.ts lists its own: on the island, on the first green, in the meadow, by the coffee cart, in the kitchen garden. */
 export const SEATS: { id: string; x: number; y: number; box: [number, number, number, number]; seats: P[]; open: (shown: (id: string) => boolean) => boolean }[] = [
-  { id: 'isle', x: 9.6, y: 19.4, box: [-.9, -.5, .9, .5], seats: [[-.4, -.05], [.4, -.05]], open: up => !up('hall') },
+  { id: 'isle', x: 9.6, y: 19.4, box: [-.9, -.5, .9, .5], seats: [[-.27, -.05], [.27, -.05]], open: up => !up('hall') },
   { id: 'cart', x: 19.2, y: 5.5, box: [-.7, -.8, .7, .6], seats: [[1.3, .5], [2, .1], [-1.2, .5], [2, .8], [-1.9, .2]], open: () => true },
-  { id: 'green', x: 10.6, y: 28.7, box: [-.9, -.5, .9, .5], seats: [[-.4, -.05], [.4, -.05]], open: () => true },
+  { id: 'green', x: 10.6, y: 28.7, box: [-.9, -.5, .9, .5], seats: [[-.27, -.05], [.27, -.05]], open: () => true },
   { id: 'table', x: 20, y: 27.6, box: [-1.1, -.9, 1.1, .9], seats: [[-.5, -.75], [.5, -.75], [-.5, .75], [.5, .75]], open: up => !up(AT.arc) },
 ];
 /** The plot ids of the rooms the plan names by their own (layout.ts fills it in: training rooms are 's0', 's1'...). */
@@ -94,6 +94,6 @@ export function wet(x: number, y: number, m = 0): boolean {
 /** How far the bridge puts whoever crosses from its middle: people to the west, papers to the east, so that it can be read. */
 export const KEEP = { people: -.36, papers: .36 };
 /** Moves the points of a line that lie on the bridge or the island's way to one side of it. */
-export function keepSide(l: P[], by: number): P[] { return l.map(([x, y]) => Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3 ? [x + by, y] : [x, y]); }
+export function keepSide(l: P[], by: number): P[] { return l.map(([x, y], i) => { if (!(Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3)) return [x, y]; const a = l[i - 1] || l[i], b = l[i + 1] || l[i]; return [x + by + (by < 0 ? b[1] >= a[1] ? -.2 : .14 : 0), y]; }); } // people keep a lane for each way, so nobody walks through anybody
 /** The house a member of staff lives in: a point on the street, steady for each desk. */
 export function homeAt(i: number): P { const L = STREET.filter(p => p[0] > -9 && p[0] < 29), p = L[(i * 7 + 3) % L.length], h = HOUSES.reduce((a, b) => Math.abs(b.x - p[0]) < Math.abs(a.x - p[0]) ? b : a); return Math.abs(h.x - p[0]) < 2.5 ? [h.x, h.y + 1] : [p[0], p[1] - .75]; }

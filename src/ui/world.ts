@@ -18,7 +18,7 @@ import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
-import { SENT, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
+import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
@@ -164,7 +164,7 @@ function lookNow(id: string,t: number){look[id]=t;lookCur=id;}
 function sheetOn(id: string){return !!sheet&&(sheet.id===id||sheet.type==='st'&&siteId(sheet.k!)===id);}
 /** On the river the view stays on a room that has just gone up until its first paper has set off for the bridge, or for so long (seconds): somebody hired walks there from the village first, and with nobody hired there is no paper to wait for. */
 const firsts: Record<string, number>={},FIRST={hired:50,empty:12};
-function stepLooks(dt: number,V: Visible[]){if(RIVER)for(const id in firsts){firsts[id]+=dt;if(!look[id]||cam.user||benchCover||SENT.has(id)||firsts[id]>(s.st[siteK(id)]?.res?FIRST.hired:FIRST.empty)){if(look[id]&&SENT.has(id))look[id]=Math.min(look[id],2);delete firsts[id];}else{look[id]=Math.max(look[id],2);hurryFirst(id);}}
+function stepLooks(dt: number,V: Visible[]){if(RIVER)for(const id in firsts){firsts[id]+=dt;if(!look[id]||cam.user||benchCover||SENT.has(id)||firsts[id]>(s.st[siteK(id)]?.res?FIRST.hired:FIRST.empty)){if(look[id]&&SENT.has(id))look[id]=Math.min(look[id],2);delete firsts[id];AWAITED.delete(id);}else{look[id]=Math.max(look[id],2);hurryFirst(id);}}
   const cur=lookAt();let n=0;for(const k in look)n++;for(const k in look){if((k===cur||cam.user)&&!(benchCover&&sheetOn(k)))look[k]-=dt*(n>1&&!cam.user?2:1);if(look[k]<=0||!V.some(v=>v.id===k))delete look[k];}}
 /* A hint toast about a room points the camera at it while it shows: the room named in it (a training room by its
    name, or any room by its name: the one named last, where the hint says to act), else the room its words belong to. Only hints (what to do next), not news such as a graduation, which has its

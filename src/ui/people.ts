@@ -55,9 +55,11 @@ export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): 
   if(!room){if(RIVER){const h=houseOf(p);pts.push([h[0],NODES.gate[1]],h);}else pts.push([GATE_X,-1.6]);return pts;}
   pts.push([tx!,ty!]);return pts;}
 /** Rooms that have sent a paper off since they went up: on the river the view waits for a new room's first (world.ts). */
-export const SENT=new Set<string>();export function sentFrom(room: string){SENT.add(room);}
+export const SENT=new Set<string>();export function sentFrom(room: string){SENT.add(room);AWAITED.delete(room);}
+/** New rooms whose first paper the view is waiting for (the river): nobody there goes out for lunch or a rest before it is on its way. */
+export const AWAITED=new Set<string>();
 /** A room whose first paper the view is waiting for: it sets off as soon as somebody there can carry it. */
-export function hurryFirst(room: string){const k=siteK(room);if(k>=0)acc[k]=Math.max(acc[k]||0,.98);}
+export function hurryFirst(room: string){AWAITED.add(room);const k=siteK(room);if(k>=0)acc[k]=Math.max(acc[k]||0,.98);}
 // send a person somewhere with something, and do something on arrival
 export function go(p: Person,room: string,tx: number,ty: number,carry: string | null,then: () => void){if(carry==='paper')sentFrom(p.jobRoom||p.room);p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}
 export function goHome(p: Person){const h=homeOf(p);go(p,p.jobRoom||p.room,h[0],h[1],null,()=>{p.state='work';p.carry=null;});}
@@ -167,9 +169,11 @@ export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i
     go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([GATE_X,-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
 /** Who stands still for now, wherever they are (the scene in Mazes holds everybody in the room until it is over). */
 export const HOLD: { is: ((p: Person) => boolean) | null } = { is: null };
+/** On the river: whether somebody walks the same way just ahead of `p`, who then slows down and does not walk in their steps. */
+function behind(p: Person,ux: number,uy: number){if(p.cur&&!p.path.length)return false;for(const q of people){if(q===p||q.state!=='walk'||!q.path.length)continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d>.75)continue;const vx=q.path[0][0]-q.x,vy=q.path[0][1]-q.y,l=Math.hypot(vx,vy)||1;if((vx*ux+vy*uy)/l<.6)continue;const ahead=dx*ux+dy*uy;if(ahead>.02||ahead>-.02&&people.indexOf(q)<people.indexOf(p))return true;}return false;}
 export function stepPeople(dt: number){people.forEach(p=>{p.bob+=dt*8;if(p.led||HOLD.is&&HOLD.is(p))return;
   if(p.state==='walk'){if(!p.path.length){p.cur=p.dest as string | null;const f=p.then;p.then=null;p.state='work';f&&f();return;}
-    const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt;if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
+    const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt*(RIVER&&behind(p,dx/L,dy/L)?.3:1);if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
   if(p.state==='act'){p.t-=dt;if(p.t<=0){p.state='work';p.icon=null;const f=p.after;p.after=null;f&&f();}}});
   drones.forEach(d=>{const dx=d.tx-d.x,dy=d.ty-d.y,L=Math.hypot(dx,dy),v=4.5*dt;if(L<=v){d.done=true;d.then&&d.then();}else{d.x+=dx/L*v;d.y+=dy/L*v;}});drones=drones.filter(d=>!d.done);
   pops.forEach(q=>{q.t-=dt;q.y-=dt*.5;});pops=pops.filter(q=>q.t>0);}
