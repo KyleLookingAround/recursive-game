@@ -225,4 +225,4 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .wkb button{width:100%;height:56px;border-radius:12px;border:0;background:var(--card2);color:var(--tx);font-family:var(--disp);font-weight:600;font-size:var(--f2)}
 #dkB{background:var(--or);color:var(--void);font-variant-numeric:tabular-nums}#dkB.dark{background:var(--card2);color:var(--mu)}.dkb button:active{transform:scale(.98)}#dkB.dark:active{transform:none}
 /* the river on a narrow phone (360 px wide): lines that were a few px too long for it, and the first hint, which ran under the round's button */
-@media (max-width:374px){.river .bq{letter-spacing:-.055em}.river .tl{letter-spacing:-.1em}.river .dkh h3{letter-spacing:-.045em}.river .rh .rhl{letter-spacing:-.035em}.river .labhint{left:142px;width:76px;letter-spacing:-.09em}}
+@media (max-width:374px){.bq{letter-spacing:-.055em}.river .tl{letter-spacing:-.1em}.river .dkh h3{letter-spacing:-.045em}.river .rh .rhl{letter-spacing:-.035em}.river .labhint{left:142px;width:76px;letter-spacing:-.09em}}

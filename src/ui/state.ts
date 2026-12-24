@@ -42,5 +42,7 @@ export const fresh=!s;if(!s)s=newState(0);if(window.__seed!=null)s.rng=window.__
 s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
 // Saves from before banked time have no bank: time away counts from their last save time.
 {let t0=Date.now();try{const v=+(localStorage.getItem(KEY+'-t') as string);if(v>0&&!fresh)t0=v;}catch(e){}ui.bank=readBank(ui.bank,t0);}
-export function save(){touch(ui.bank,Date.now());const data=JSON.stringify({s:Object.assign({},s,{events:[]}),ui});try{localStorage.setItem(KEY,data);localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){/* storage may be full or refused */}}
+/** What has to happen before a save marks this moment as seen (main.ts, slept()). */
+export const BEFORE={save:()=>{}};
+export function save(){BEFORE.save();touch(ui.bank,Date.now());const data=JSON.stringify({s:Object.assign({},s,{events:[]}),ui});try{localStorage.setItem(KEY,data);localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){/* storage may be full or refused */}}
 export function sd(k: number): StationDerived | null {return derive(s).sd[k];}
