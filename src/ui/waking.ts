@@ -2,6 +2,7 @@
 // the envelopes of the rooms that have passed; one, then another, and it wakes: about six seconds, and then it goes and does what it has learned. A tap on one that is awake offers
 // to bring it back. Nothing here says which pairs are jobs, or that a pair is wrong. The rules are src/sim/waking.ts, what a robot does all day is habits.ts, and works.ts (src/study/)
 // paints it. No event card opens over any of it (wakeBusy(), main.ts).
+import { query } from './query.ts';
 import { ROOM_DEFS } from '../data/rooms.ts';
 import { GRADE_SAYS, atDoor, bringBack, gradeOf, isAwake, lessons, wake, woken } from '../sim/waking.ts';
 import { RIVER } from '../river/plan.ts';
@@ -19,7 +20,7 @@ import { POINTS, via } from './walks.ts';
 import type { P } from './walks.ts';
 import type { Box } from './workshop.ts';
 
-const ON = RIVER && new URLSearchParams(location.search).has('waking'), V = 1.35; // asked of the address: habits.ts, which sets WAKING.on, may not have run yet
+const ON = RIVER && query.has('waking'), V = 1.35; // asked of the address: habits.ts, which sets WAKING.on, may not have run yet
 /** A robot on its way that is not awake: to the door, or, brought back while another waits there, home to the shed. */
 interface Goer { x: number; y: number; a: number; run: number; road: P[]; d: number; still: boolean; home: boolean }
 /** Real seconds after one has woken until the next sets out: time to watch what it does. */

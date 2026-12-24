@@ -2,6 +2,7 @@
 // stand at, and has a bad half, that room's cheat, which shows as often as the lesson was badly judged (BAD, src/sim/waking.ts). Six so far, on today's ground: Mazes, Games, Drawing, Protein folding, GPU
 // kernels and Code repair, on the river as well. Behind the switch `?waking`; `?waking=maze-games,kernel-code:2` also shows those pairs, for looking at them (`:0` to `:2` is the lessons' grade), and
 // keeps nothing. No number here is the game's, and the page says nowhere which pairs are jobs. Painted by src/study/works.ts.
+import { query } from './query.ts';
 import { ROOM_DEFS } from '../data/rooms.ts';
 import { BAD, WAKING, gradeOf, woken } from '../sim/waking.ts';
 import { HOUSES, RIVER } from '../river/plan.ts';
@@ -11,7 +12,7 @@ import { POINTS, via } from './walks.ts';
 import type { P } from './walks.ts';
 import { MAZE, finished, through } from './workshop.ts';
 
-const asked = new URLSearchParams(location.search).get('waking'); WAKING.on = asked != null;
+const asked = query.get('waking'); WAKING.on = asked != null;
 /** One step of a habit: go along a way, stand somewhere, or something happens. `v`: how fast (tiles a second). `make`: told, all the while it stands there, how much of the stay is over. */
 type Step = { go: P[]; v?: number; load?: boolean } | { stay: number; face?: number; make?: (part: number) => void } | { act: () => void };
 /** A woken robot on the map, and the thing it has to do with: its ball (where from, where to, how far along, and at which spot) and the lamp it is at. `near`: the point of the ways it set out from. `ill`: it does the bad half now; `half`: it leaves this half done. */
