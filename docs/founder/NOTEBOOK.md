@@ -162,6 +162,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 - **I called a fault chance after one clear try.** Two tries say nothing about a clock I can't see. Make the thing due, then look. [me, `49a60fd`]
 - **I nearly praised robots I never saw walk.** They stood at the roof, so I took it they had come. At ×1 they are put there: the walk is cancelled whenever the clock moves in a step bigger than the frame, about one frame in five. Watch the going, not the arriving. [me, `a2bfb40`]
 - **I asked for the "next:" line to be mended and thought only of the place where it stuck.** It now gets you out of the half hour short of compute, but on one of three seeds a player who does nothing but follow it reaches the first loop 5 minutes later, with 44 more taps. It is live, and being traced. A change to advice is judged by following it from minute 0, not from the minute it failed. [sims, 24 Dec]
+- **I named a fault from a number I hadn't asked about.** "A coin toss" had played four good minutes first. Ask what the player did, from the first card, before writing what the number means. [sims, 24 Dec]
 
 ## Crossed out
 
