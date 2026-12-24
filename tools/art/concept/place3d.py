@@ -207,6 +207,8 @@ def furnish(i, x, y, w, h, Q):
 
 # ---- a room: floor, walls that stand high at the back and low at the front, a door where its path comes, a lamp ----
 def door_of(Q):
+    for i, (q_, _) in P.rooms.items():
+        if q_ is Q and i in P.doors: return P.doors[i]
     D = dense(Q, .25); best = (9e9,)
     ys = [a[1] for a in Q]; cy = (min(ys) + max(ys)) / 2
     for a in D:
@@ -292,7 +294,7 @@ def paint_water():
     C += a * (1 - d)[..., None] + b * d[..., None]; C *= (.72 + .5 * n3 + .1 * (rip - .5))[..., None]; C += c * (spark * .38)[..., None]
     for x, y, col, g, w, reach in GLOW:
         t = (Y - y) / reach; ww = w * (1 + 1.1 * np.clip(t, 0, 1)); f = np.exp(-((X - x + (n2 - .5) * .5 * np.clip(t, 0, 1)) / ww) ** 2) * np.exp(-2.1 * np.clip(t, 0, 9)) * np.clip((Y - y) * 6 + 1, 0, 1); v = g * .55 * f * (.18 + 1.1 * rip); C = C * (1 - .85 * np.clip(v * 1.5, 0, 1))[..., None] + lin(col) * v[..., None]
-    if T >= places.T['machine'] and TIM:
+    if T >= P.rooms['machine'][1] and TIM:
         cx, cy = P.C; r_ = np.hypot(X - cx, (Y - cy - .2) * .95) - 4.05; f = .55 * np.exp(-np.clip(r_, 0, 99) / .55) + 1.25 * np.exp(-((X - cx) / 1.9) ** 4) * np.clip((Y - cy - 3) * 2, 0, 1) * np.exp(-np.clip(Y - cy - 4.2, 0, 99) / 3); g = np.clip(f * (.3 + .95 * rip), 0, 1.4); C = C * (1 - .92 * np.clip(g * 1.6, 0, 1))[..., None] + (lin('#f7861c') * (1 - np.clip(g - .3, 0, 1)[..., None]) + lin('#ffb347') * np.clip(g - .3, 0, 1)[..., None]) * g[..., None]
     s8 = lambda v: np.where(v <= .0031308, 12.92 * v, 1.055 * np.clip(v, 1e-6, 9) ** (1 / 2.4) - .055); A = (np.dstack([np.clip(s8(C), 0, 1), wet_]) * 255).astype('uint8'); fn = out + '.w.png'; Image.fromarray(A).save(fn)
     I = bpy.data.images.load(os.path.abspath(fn)); I.pack(); os.remove(fn); Mt = bpy.data.materials.new('w'); Mt.use_nodes = True; N, Lk = Mt.node_tree.nodes, Mt.node_tree.links; N.clear(); t = N.new('ShaderNodeTexImage'); t.image = I; e = N.new('ShaderNodeEmission'); e.inputs[1].default_value = .8; df = N.new('ShaderNodeBsdfDiffuse'); ad = N.new('ShaderNodeAddShader'); tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); o = N.new('ShaderNodeOutputMaterial'); [Lk.new(*v) for v in ((t.outputs[0], e.inputs[0]), (t.outputs[0], df.inputs[0]), (e.outputs[0], ad.inputs[0]), (df.outputs[0], ad.inputs[1]), (t.outputs[1], mx.inputs[0]), (tr.outputs[0], mx.inputs[1]), (ad.outputs[0], mx.inputs[2]), (mx.outputs[0], o.inputs[0]))]
@@ -360,7 +362,7 @@ def the_machine():
             if i in P.polar or i in ('tower', 'office'):
                 c = cen(Q_); d = math.dist(c, (cx, cy))
                 if d < 12 and i in places.TRAIN: t = math.atan2(-(c[1] - cy), c[0] - cx); B(OR, **lit(3)).box(cx + 4.7 * math.cos(t), cy - 4.7 * math.sin(t), .08, 1.5, .1, .03, t)
-if T >= places.T['machine']: the_machine()
+if T >= P.rooms['machine'][1]: the_machine()
 elif TIM and T < 85:   # the island as it was found: a way across, one tree, a seat, and the ring marked out for what will stand here
     cx, cy = P.C; rect(ST['kerb'], 11.0, cy - 4.4, 12.6, cy + 4.5, .1, .036); [rect(mix(ST['path'], '#000000', .04 * (a % 3)), 11.1, cy - 4.4 + a * .5, 12.5, cy - 3.95 + a * .5, .1, .042) for a in range(18)]; tree(8.9, cy + .4, 1.5); put(m.bench, 9.3, cy + 1.6, z=.1); person(9.3, cy + 1.75, 'sit', 0, 'S', 'research', 3, z=.1); put(m.bush, 14.4, cy - 1.9, z=.1); put(m.bush, 13.9, cy + 2.4, z=.1); lamppost(13.2, cy + .2, 60); [B(OR, **lit(1.4)).box(cx + 3.6 * math.cos(a / 26 * math.tau), cy + 3.6 * math.sin(a / 26 * math.tau), .14, .1, .4, .025, -a / 26 * math.tau) for a in range(26) if abs(3.6 * math.cos(a / 26 * math.tau) - .4) > .9]
 else:
@@ -369,7 +371,7 @@ for i, Q in ROOMS.items():
     if i not in ('machine', 'station') and any(near(*a, 0) for a in Q): room(i, Q)
 if TIM:
     cx, cy = P.C; isl = cy + 4.5
-    if T >= places.T['machine']: light(cx, isl + .9, 1.3, 90, (1, .42, .12), .8)
+    if T >= P.rooms['machine'][1]: light(cx, isl + .9, 1.3, 90, (1, .42, .12), .8)
     for i, col in (('office', '#d8b48a'), ('maze', '#9a8cf0'), ('grading', '#b8cce4')):
         if i in ROOMS:
             Q = ROOMS[i]; xs, bt = [b[0] for b in Q], max(b[1] for b in Q)
