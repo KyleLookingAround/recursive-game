@@ -2306,10 +2306,26 @@ async def exam_scene(browser, saves):
             if k == 6: await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', 'ui-exam-round.png'))
         k = await p.ev("()=>{const s=__g().s;return s.grad.indexOf(0)}"); await p.ev("()=>document.getElementById('revBtn').click()"); await p.step(20)
         n = await p.ev("(k)=>(__g().round?.items||[]).filter(x=>x.st===k).length", k)
-        if n != 2: out.append(f"exam round: the round holds {n} of the promised room's cards, not 2")
+        if n != 3: out.append(f"exam round: no other room waits, and the round holds {n} of the promised room's cards, not all 3")
         if len(sizes) != 1: out.append(f'exam round: the button changes size ({sizes})')
         await p.ctx.close(); return out
-    got = await asyncio.gather(whole(), skipped(), waits(), loaded(), promised())
+    async def shared():  # two rooms lack only cards: two of the round's three go to the one the button names, the third to the other (no late room is owed that card by loopDue(), cards.ts: `seenLoop`)
+        out = []; p = await open_page(browser, None, saves[45], False); await no_toast(p); two = [3, 4]
+        await p.ev("()=>{const s=__g().s;s.st.forEach((x,k)=>__examReady(k));s.machine=1;s.grad=s.st.map(()=>1);s.job={at:0,wait:200,n:1,right:2};s.seen=s.st.map(()=>20);s.seenLoop=s.st.map(()=>20)}")
+        for _ in range(30 * 6):
+            await p.step(10)
+            if (await p.ev(SCENE))['part'] == 'after': break
+        async def says(wait):  # what the button says while only these rooms lack cards
+            await p.ev("(w)=>{const s=__g().s;s.grad=s.st.map((_,j)=>w.includes(j)?0:1);w.forEach(k=>s.marks[k]=[]);s.gradAt=0;s.roundT=0;s.boostT=200;s.job.wait=200}", wait); await p.step(24)
+            return await p.ev("()=>document.getElementById('revBtn').textContent")
+        alone = [await says([k]) for k in two]; say = await says(two)
+        if say not in alone or alone[0] == alone[1]: out.append(f'exam round: two rooms wait and the button says {say!r}, which is neither one ({alone})')
+        else:
+            await p.ev("()=>document.getElementById('revBtn').click()"); await p.step(20); k = two[alone.index(say)]
+            n = await p.ev("(w)=>w.map(k=>(__g().round?.items||[]).filter(x=>x.st===k).length)", [k, sum(two) - k])
+            if n != [2, 1]: out.append(f'exam round: two rooms wait, and the cards of the one named and of the other are {n}, not 2 and 1')
+        await p.ctx.close(); return out
+    got = await asyncio.gather(whole(), skipped(), waits(), loaded(), promised(), shared())
     out = [o for g in got for o in g]
     print('ui exam      ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
