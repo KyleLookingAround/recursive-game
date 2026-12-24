@@ -1642,7 +1642,7 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 - "gen 1" lay on the power room's name; on a short phone it is left out where it doesn't fit.
 - **The count, same script:** 44 badge taps in the hour (53 before, 67 at first); 390 and 430 wide 7 (10 before). 18 of the 44 still lead to AI agents (28 before).
 - **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
-- **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found two more without a price on the small phone, both behind the orange tag of the room next door: Code repair and the cooling plant. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
+- **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
 
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
