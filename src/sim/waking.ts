@@ -33,7 +33,7 @@ const idOf = (k: number) => ROOM_DEFS[k]!.id, pair = (a: number, b: number): [nu
 /** Counts a card towards its room's lesson, until the room passes (mark(), exam.ts). */
 export function tally(s: State, it: GradeItem) { if (!it.hack) return; const all = s.tally || (s.tally = {}), t = all[it.k] || (all[it.k] = { shown: 0, past: 0 }); t.shown++; if (!it.ok) t.past++; }
 /** How good room k's lesson is: 0, the player let no cheat through; 1, a few (up to WAKING.few of them); 2, many. A room nobody was shown a cheat from taught nothing bad. */
-export function gradeOf(s: State, k: number): 0 | 1 | 2 { const t = s.tally?.[k]; return !t || !t.past ? 0 : t.past <= t.shown * WAKING.few + 1e-9 ? 1 : 2; }
+export function gradeOf(s: State, k: number): 0 | 1 | 2 { const m = s.marks?.[k] || [], t = s.tally?.[k] ?? { shown: m.filter(q => q.hack).length, past: m.filter(q => q.hack && !q.ok).length } /* a lab that passed before the count was kept: its last cards */; return !t.past ? 0 : t.past <= t.shown * WAKING.few + 1e-9 ? 1 : 2; }
 /** What its envelope says of it. */
 export const GRADE_SAYS = ['You caught them all.', 'A few got past you.', 'Many got past you.'] as const;
 /** How often a habit's bad half shows, by the lesson's grade: never, now and then, as often as the good one. */

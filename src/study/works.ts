@@ -10,7 +10,9 @@ import { ROOM_DEFS } from '../data/rooms.ts';
 import { orderOf } from '../sim/workshop.ts';
 import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
-import { CHALK, GOALS, REST, blankets, chalks, fast, idle, lamps, minds } from '../ui/habits.ts';
+import { flying, sleepers } from '../ui/waking.ts';
+import { drawEnvelope } from '../ui/examroom.ts';
+import { CHALK, DOORSTEP, GOALS, REST, blankets, chalks, fast, idle, lamps, letters, minds } from '../ui/habits.ts';
 import { alpha } from '../ui/paint.ts';
 import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
@@ -72,16 +74,21 @@ function goal(c: Ctx, x: number, y: number) { const X = x * TS, Y = y * TS, w = 
 /** The field on the river's second green (it opens with Protein folding's room): there before any robot plays. */
 function field(add: (b: WorkBit) => void) { if (!RIVER || !s.st.some(q => q.built && ROOM_DEFS[q.k]!.id === 'fold')) return; for (const [x, y] of GOALS) if (inView(x * TS, y * TS, 40)) add({ n: '', x, y, p: null, f: false, k: 1, over: c => goal(c, x, y) }); if (idle()) ball(add, REST[0], REST[1]); }
 /** The woken robots and what they have to do with (src/ui/habits.ts). */
-export function mindBits(add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { field(add); if (!minds.length || !worksIn()) return;
+export function mindBits(add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { field(add); const S = sleepers(); if (!minds.length && !S.length || !worksIn()) return;
+  for (const q of S) { if (!inView(q.x * TS, q.y * TS, 40)) continue; const [n, f] = builder(q.a, q.run, false, q.still), way = WAY4(q.a); dark(q.x, q.y, K); add({ n, x: q.x, y: q.y, p: null, f, k: K, over: q.eyes ? c => { c.globalAlpha = q.eyes; eyes(c, q.x, q.y, way[0], way[1]); } : undefined }); } // not awake yet: their faces are dark
+  for (const [x, y, w] of flying()) add({ n: '', x, y: DOORSTEP[1] + .2, p: null, f: false, k: 1, over: c => drawEnvelope(c, (x - w / 2) * TS, (y - w / 3) * TS, w * TS, true) });
   add({ n: '', x: 0, y: -1e3, p: null, f: false, k: 1, over: lying }); // on the ground, under everybody
   if (minds.some(m => m.ids.includes('code'))) for (const l of lamps) if (l.state !== 'gone') { const [x, y] = l.at; add({ n: 'post', x, y, p: null, f: false, k: .8, over: l.state === 'lit' ? c => glow(c, x, y - 1.2) : undefined }); }
   for (const m of minds) {
     if (m.ball) ball(add, m.ball.x, m.ball.y, m.ball.t);
-    if (!inView(m.x * TS, m.y * TS, 40)) continue; const [n, f] = builder(m.a, m.run, m.load, m.still), way = WAY4(m.a); dark(m.x, m.y, K); if (fast(m) && !m.still) { upright(n, f); add({ n: '', x: m.x, y: m.y, p: null, f, k: K, over: c => running(c, m, n, f, way) }); } else add({ n, x: m.x, y: m.y, p: null, f, k: K, over: c => eyes(c, m.x, m.y, way[0], way[1]) }); } }
+    if (!inView(m.x * TS, m.y * TS, 40)) continue; const [n, f] = builder(m.a, m.run, m.load, m.still), way = WAY4(m.a); dark(m.x, m.y, K); if (fast(m) && !m.still) { upright(n, f); add({ n: '', x: m.x, y: m.y, p: null, f, k: K, over: c => running(c, m, n, f, way) }); } else add({ n, x: m.x, y: m.y, p: null, f, k: K, over: c => { eyes(c, m.x, m.y, way[0], way[1]); if (m.bag) bag(c, m.x, m.y); } }); } }
+/** A postman's bag, at the hip, with the letters showing. */
+const bag = (c: Ctx, x: number, y: number) => { const X = x * TS + 3, Y = (y - .42) * TS; c.fillStyle = COL.paper; c.fillRect(X - 3, Y - 2, 6, 3); c.fillStyle = COL.wire; c.beginPath(); c.roundRect(X - 4, Y, 8.5, 6.5, 1.5); c.fill(); };
 /** Chalk on the path, and blankets on the grass. */
 function lying(c: Ctx) { c.lineCap = c.lineJoin = 'round';
-  for (const q of chalks) { const l = CHALK[q.pic]!, S = 1.25 * TS, X = q.at[0] * TS, Y = q.at[1] * TS, all = l.reduce((n, p, i) => i ? n + Math.hypot(p[0] - l[i - 1]![0], p[1] - l[i - 1]![1]) : 0, 0); let d = all * q.part; if (!inView(X, Y, 30) || d <= 0) continue; c.strokeStyle = alpha('paper', .62); c.lineWidth = 1.7; c.beginPath(); c.moveTo(X + l[0]![0] * S, Y + l[0]![1] * S * .8);
+  for (const q of chalks) { const l = CHALK[q.pic]!, S = (RIVER ? 1 : 1.25) * TS, X = q.at[0] * TS, Y = q.at[1] * TS, all = l.reduce((n, p, i) => i ? n + Math.hypot(p[0] - l[i - 1]![0], p[1] - l[i - 1]![1]) : 0, 0); let d = all * q.part; if (!inView(X, Y, 30) || d <= 0) continue; c.strokeStyle = alpha('paper', .62); c.lineWidth = 1.7; c.beginPath(); c.moveTo(X + l[0]![0] * S, Y + l[0]![1] * S * .8);
     for (let i = 1; i < l.length && d > 0; i++) { const [ax, ay] = l[i - 1]!, [bx, by] = l[i]!, n = Math.hypot(bx - ax, by - ay), f = Math.min(1, d / n); c.lineTo(X + (ax + (bx - ax) * f) * S, Y + (ay + (by - ay) * f) * S * .8); d -= n; } c.stroke(); }
+  for (const l of letters) if (inView(l.at[0] * TS, l.at[1] * TS, 30)) drawEnvelope(c, l.at[0] * TS + 4, l.at[1] * TS - 9, 9, false); // a letter at a door, until somebody takes it in
   if (minds.some(m => m.ids.includes('fold'))) for (const b of blankets) { const X = b.at[0] * TS, Y = b.at[1] * TS; if (!inView(X, Y, 30)) continue; c.fillStyle = alpha('void', .35);
     if (b.state === 'knot') { c.beginPath(); c.ellipse(X + 1, Y + 3, 9, 4, 0, 0, 7); c.fill(); c.strokeStyle = COL.water; c.lineWidth = 4.2; c.beginPath(); c.moveTo(X - 11, Y + 4); c.quadraticCurveTo(X - 4, Y - 8, X + 3, Y + 1); c.quadraticCurveTo(X + 7, Y + 7, X, Y + 4); c.quadraticCurveTo(X - 7, Y - 1, X + 3, Y - 5); c.lineTo(X + 12, Y - 6); c.stroke(); c.strokeStyle = COL.paper2; c.lineWidth = 1; c.stroke(); continue; }
     const f = b.state === 'folded' ? 1 : b.part, half = Math.min(1, f * 2), quarter = Math.max(0, f * 2 - 1), w = 30 - 15 * half, h = 21 - 10 * quarter, x = X - 15, y = Y - 10, up = 1 + 2.5 * f; // folded over from the right, then up from the foot
@@ -90,9 +97,9 @@ function lying(c: Ctx) { c.lineCap = c.lineJoin = 'round';
 const LEAN = .26, tilted = new Map<string, HTMLCanvasElement>(), TD = 4;
 /** Its picture, made before the crowd is drawn (while it is, pic() draws straight onto the map). */
 function upright(n: string, f: boolean) { if (tilted.has(n + f)) return; const el = document.createElement('canvas'); el.width = 2 * TS * TD; el.height = 1.8 * TS * TD; const g = el.getContext('2d')!; g.setTransform(TD, 0, 0, TD, TS * TD, 1.5 * TS * TD); into(g, () => pic(g, n, 0, 0, f, K)); tilted.set(n + f, el); }
-function running(c: Ctx, m: { x: number; y: number; a: number; run: number }, n: string, f: boolean, way: [string, boolean]) { const X = m.x * TS, Y = m.y * TS, dx = Math.cos(m.a), dy = Math.sin(m.a), el = tilted.get(n + f)!;
+function running(c: Ctx, m: { x: number; y: number; a: number; run: number; bag: boolean }, n: string, f: boolean, way: [string, boolean]) { const X = m.x * TS, Y = m.y * TS, dx = Math.cos(m.a), dy = Math.sin(m.a), el = tilted.get(n + f)!;
   for (let i = 1; i < 4; i++) { const u = (m.run * 1.3 + i / 3) % 1; c.fillStyle = alpha('paper', .34 * (1 - u)); c.beginPath(); c.ellipse(X - dx * (6 + u * 15), Y - dy * (6 + u * 15) - u * 3, 2 + u * 2.6, 1.3 + u * 1.7, 0, 0, 7); c.fill(); }
-  c.save(); c.translate(X, Y); if (way[0] === 'E') c.rotate(way[1] ? -LEAN : LEAN); else c.transform(1, 0, 0, .9, 0, 0); c.drawImage(el, -TS, -1.5 * TS, 2 * TS, 1.8 * TS); eyes(c, 0, 0, way[0], way[1]); c.restore(); }
+  c.save(); c.translate(X, Y); if (way[0] === 'E') c.rotate(way[1] ? -LEAN : LEAN); else c.transform(1, 0, 0, .9, 0, 0); c.drawImage(el, -TS, -1.5 * TS, 2 * TS, 1.8 * TS); eyes(c, 0, 0, way[0], way[1]); if (m.bag) bag(c, 0, 0); c.restore(); }
 const glow = (c: Ctx, x: number, y: number) => { const X = x * TS, Y = y * TS, g = c.createRadialGradient(X, Y, 0, X, Y, 26); g.addColorStop(0, alpha('lamp', .75)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.fillRect(X - 26, Y - 26, 52, 52); };
 /** Lit at night, [x, y, how far, how strong]: the shed over its line, and the glasshouse. */
 export const workLights = (): [number, number, number, number][] => RIVER || s.shed?.at == null || !worksIn() ? [] : [[LAMP[0], LAMP[1] + .3, 4.6, 1], [SHED.x + 1.2, SHED.y + 2.9, 4.2, .8], [SHED.x - 2.4, SHED.y + 2.9, 3.6, .7], ...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];

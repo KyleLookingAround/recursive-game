@@ -1,5 +1,6 @@
 // The frame loop (rules tick, events, people, drawing, HUD) and start-up. Imported last, through src/main.ts.
 import { stepHabits } from './habits.ts';
+import { stepWaking, wakeBusy } from './waking.ts';
 import { SUF, advance, built, derive, ending, fmt, powerShort } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
@@ -75,10 +76,10 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
   if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()||visiting()||docked()||$('modal').classList.contains('show')||rising()||looking()||Object.keys(buildFx).length>0); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench. It also stays due while a sheet is open, while a room or the shed goes up, and until the view has come home from it: it opened behind the sheet, and its 30 seconds ran out unseen or it stood over what was just bought
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()||visiting()||docked()||wakeBusy()||$('modal').classList.contains('show')||rising()||looking()||Object.keys(buildFx).length>0); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench. It also stays due while a sheet is open, while a room or the shed goes up, and until the view has come home from it: it opened behind the sheet, and its 30 seconds ran out unseen or it stood over what was just bought
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepExam(dt);}catch(err){reportErr(err);} // the scene in Mazes (exam.ts)
-  try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);stepWorkshop(dt,ran);stepHabits(dt);}catch(err){reportErr(err);}
+  try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);stepWorkshop(dt,ran);stepWaking(dt);stepHabits(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height the bank's row took (brief J)
   const G=derive(s);lastG=G;try{drawLog(dt);if(studying)drawStudy(now,dt);else drawLab(now,dt,G);drawBench(dt);} /* the note line first: the camera fits the lab under it */catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updWorks();updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}

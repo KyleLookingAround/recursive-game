@@ -4,7 +4,7 @@
 // keeps nothing. No number here is the game's, and the page says nowhere which pairs are jobs. Painted by src/study/works.ts.
 import { ROOM_DEFS } from '../data/rooms.ts';
 import { BAD, WAKING, gradeOf, woken } from '../sim/waking.ts';
-import { RIVER } from '../river/plan.ts';
+import { HOUSES, RIVER } from '../river/plan.ts';
 import { COURT_BALL, PLACES, POND3 } from './gardens.ts';
 import { s } from './state.ts';
 import { POINTS, via } from './walks.ts';
@@ -15,7 +15,7 @@ const asked = new URLSearchParams(location.search).get('waking'); WAKING.on = as
 /** One step of a habit: go along a way, stand somewhere, or something happens. `v`: how fast (tiles a second). `make`: told, all the while it stands there, how much of the stay is over. */
 type Step = { go: P[]; v?: number; load?: boolean } | { stay: number; face?: number; make?: (part: number) => void } | { act: () => void };
 /** A woken robot on the map, and the thing it has to do with: its ball (where from, where to, how far along, and at which spot) and the lamp it is at. `near`: the point of the ways it set out from. `ill`: it does the bad half now; `half`: it leaves this half done. */
-export interface Mind { key: string; ids: [string, string]; bad: [number, number]; x: number; y: number; a: number; run: number; load: boolean; still: boolean; strays: number; ball: { x: number; y: number; from: P; to: P; t: number; i: number } | null; lamp: number | null; no: number; now: string; near: string; ill: boolean; half: boolean; steps: Step[]; d: number; left: number; n: number }
+export interface Mind { key: string; ids: [string, string]; bad: [number, number]; x: number; y: number; a: number; run: number; load: boolean; still: boolean; strays: number; ball: { x: number; y: number; from: P; to: P; t: number; i: number } | null; lamp: number | null; no: number; now: string; near: string; ill: boolean; half: boolean; bag: boolean; steps: Step[]; d: number; left: number; n: number }
 export const minds: Mind[] = [];
 const PACE = 1.15, RUN = 1.9;
 const placeOf = (id: string) => PLACES.find(p => p.id === id) || { x: 0, y: 0 }, COURT = placeOf('court'), POND = placeOf('pond');
@@ -43,7 +43,7 @@ const round = (n: number, f: (i: number) => P): P[] => Array.from({ length: n + 
 export const CHALK: P[][] = [[[-.42, .5], [-.42, -.05], [0, -.5], [.42, -.05], [.42, .5], [.12, .5], [.12, .15], [-.12, .15], [-.12, .5], [-.42, .5]], round(10, i => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .21 : .52; return [Math.cos(a) * q, Math.sin(a) * q]; }),
   round(16, i => { const a = i * Math.PI / 8, q = i % 2 ? .28 : .52; return [Math.cos(a) * q, Math.sin(a) * q]; }), [[.5, -.28], [.22, 0], [0, .24], [-.28, .22], [-.52, 0], [-.28, -.22], [0, -.24], [.22, 0], [.5, .28], [.5, -.28]]];
 /** Where it draws: on the village street, in the home view; today, on the long walk. */
-const SHEETS: P[] = RIVER ? [[4.2, 2.95], [6.6, 2.95], [9, 2.95], [11.4, 2.95]] : [[POINTS.w2![0], 17.4], [POINTS.w2![0], 19], [POINTS.w2![0], 20.6], [POINTS.w2![0], 22.2]], ROAD = RIVER ? 'gate' : 'w2';
+const SHEETS: P[] = RIVER ? [[4.2, 3.08], [6.6, 3.08], [9, 3.08], [11.4, 3.08]] : [[POINTS.w2![0], 17.4], [POINTS.w2![0], 19], [POINTS.w2![0], 20.6], [POINTS.w2![0], 22.2]], ROAD = RIVER ? 'gate' : 'w2';
 /** Blankets left lying on the grass: spread out, folded, or in a knot. Somebody has had it out again by the time a robot comes back to it. */
 export interface Blanket { at: P; to: P[]; state: 'out' | 'folded' | 'knot'; part: number }
 const blanket = (x: number, y: number, ...to: P[]): Blanket => ({ at: [x, y], to: [POINTS[FOLD]!, ...to, [x - .95, y + .1]], state: 'out', part: 0 }), FOLD = RIVER ? 'gate' : 'green';
@@ -67,28 +67,37 @@ const DOES: Record<string, { near: () => string; steps: (m: Mind, bad: boolean, 
 /** Drawing and Protein folding. */
 Object.assign(DOES, {
   // a picture in chalk on the path, and it steps back to look. Badly: it leaves each one half done, and starts the next
-  draw: { near: () => ROAD, steps: (m, bad, half) => { const out: Step[] = [], home = POINTS[ROAD]!; let from = home; for (let i = 0; i < (bad ? 3 : 2); i++) { const no = chalkNo++, at = SHEETS[no % SHEETS.length]!, by: P = [at[0] + (RIVER ? 1.05 : .95), at[1] + (RIVER ? .3 : .1)], c: Chalk = { at, pic: (no * 3 + (no >> 2)) % CHALK.length, part: 0 }, to = bad || half ? .5 : 1;
+  draw: { near: () => ROAD, steps: (m, bad, half) => { const out: Step[] = [], home = POINTS[ROAD]!; let from = home; for (let i = 0; i < (bad ? 3 : 2); i++) { const no = chalkNo++, at = SHEETS[no % SHEETS.length]!, by: P = [at[0] + (RIVER ? 1.05 : .95), at[1] + (RIVER ? .2 : .1)], c: Chalk = { at, pic: (no * 3 + (no >> 2)) % CHALK.length, part: 0 }, to = bad || half ? .5 : 1;
       out.push({ go: [from, by] }, { act: () => { const w = chalks.findIndex(q => q.at === at); if (w >= 0) chalks.splice(w, 1); chalks.push(c); } }, { stay: 7 * to, face: Math.PI, make: f => { c.part = f * to; } }, ...(to < 1 ? [] : [{ stay: 1.4 }])); from = by; } out.push({ go: [from, home] }); return out; } },
   // a blanket somebody left on the grass, folded square. Badly: it ends in a knot
   fold: { near: () => FOLD, steps: (m, bad, half) => { const B = blankets[(m.no + foldNo++) % blankets.length]!; B.state = 'out'; B.part = 0; return [{ go: B.to }, { stay: half ? 2.5 : 5, face: 0, make: f => { B.part = half ? f / 2 : f; } }, ...(half ? [] : [{ act: () => { B.state = bad ? 'knot' : 'folded'; } }, { stay: 1.4, face: 0 }]), { go: back(B.to) }]; } } } satisfies typeof DOES);
 let chalkNo = 0, foldNo = 0;
-const EXAM = 'd:evals', BY: P = [POINTS[EXAM]![0] + 1.1, POINTS[EXAM]![1] + (RIVER ? -.75 : .5)];
+const EXAM = 'd:evals', BY: P = [POINTS[EXAM]![0] + (RIVER ? 2.7 : 1.1), POINTS[EXAM]![1] + (RIVER ? -.75 : .5)];
+/** Where a robot stands to be woken, before the exam room's door, and its way there from the shed's side (src/ui/waking.ts). */
+export const DOORSTEP: P = [POINTS[EXAM]![0], POINTS[EXAM]![1] - .45], FROM_SHED: P[] = RIVER ? [[-6.1, 26.9], ...via('d:data', EXAM).filter(p => p[0] < -6.1), DOORSTEP] : [];
+/** Pairs awake in the rules whose robot is still being woken, and those that set out from the door and not from where their first habit is. */
+export const hold = new Set<string>(), born = new Set<string>();
+/** The post, for one who knows the way and is quick (JOBS, src/sim/waking.ts): from house to house along the street, a letter at each door. Badly taught, it goes back and forth. */
+export const letters: { at: P; t: number }[] = [];
+const ROUND: P[] = RIVER ? HOUSES.filter(h => h.x > 1 && h.x < 27).map(h => [h.x, h.y + 1.4] as P).sort((a, b) => b[0] - a[0]) : [];
+Object.assign(DOES, { post: { near: () => 'gate', steps: (m, bad, half) => { const all = bad ? [...ROUND.filter((_, i) => i % 2), ...ROUND.filter((_, i) => !(i % 2))] : ROUND, list = half ? all.slice(0, Math.ceil(all.length / 2)) : all, gate = POINTS.gate!, on = (p: P): P => [p[0], gate[1]]; let from: P = gate; const out: Step[] = [{ act: () => { m.bag = true; } }];
+  for (const p of list) { out.push({ go: [from, on(p), p] }, { stay: .7, face: -Math.PI / 2 }, { act: () => { letters.push({ at: p, t: 0 }); } }); from = p; } out.push({ go: [from, on(from), gate] }, { act: () => { m.bag = false; } }); return out; } } } satisfies typeof DOES);
 /** The GPU kernels' lesson is no errand of its own: whatever the other habit is, it does that one, at a run, twice as fast, and goes straight on to the next. */
 const FAST = 'kernel';
 export const fast = (m: Mind) => m.ids.includes(FAST);
-export const DRAWN = [...Object.keys(DOES), FAST];
+export const DRAWN = [...Object.keys(DOES).filter(id => id !== 'post'), FAST];
 /** Everything a robot with the GPU kernels' lesson does goes at twice the pace. */
 const speed = (m: Mind) => fast(m) ? 2 : 1;
 const len = (l: P[]) => l.reduce((n, q, i) => i ? n + Math.hypot(q[0] - l[i - 1]![0], q[1] - l[i - 1]![1]) : 0, 0);
 /** The next habit: the way to it, then its steps. */
-function next(m: Mind) { const was = m.near, own = m.ids.filter(id => id !== FAST), id = own[m.n % own.length]!, H = DOES[id]!, i = m.ids.indexOf(id), f = m.ids.indexOf(FAST); m.ill = chance(m, m.n) < m.bad[i]!; m.half = f >= 0 && chance(m, m.n + .5) < m.bad[f]!; m.now = id; m.near = H.near(); m.lamp = null;
+function next(m: Mind) { const was = m.near, post = RIVER && m.ids.includes('maze') && m.ids.includes(FAST), own = post ? ['post', 'maze'] : m.ids.filter(id => id !== FAST), id = own[m.n % own.length]!, H = DOES[id]!, i = m.ids.indexOf(id === 'post' ? 'maze' : id), f = m.ids.indexOf(FAST); m.ill = chance(m, m.n) < m.bad[i]!; m.half = f >= 0 && chance(m, m.n + .5) < m.bad[f]!; m.now = id; m.near = H.near(); m.lamp = null;
   m.steps = [...(was && was !== m.near ? [{ go: via(was, m.near) }] : []), ...H.steps(m, m.ill, m.half)]; m.n++; m.d = 0; m.left = -1; }
-const here = (a: string, b: string, bad: [number, number], no: number): Mind => { const m: Mind = { key: a + '-' + b, ids: [a, b], bad, x: 0, y: 0, a: Math.PI / 2, run: 0, load: false, still: true, strays: 0, ball: null, lamp: null, no, now: '', near: '', ill: false, half: false, steps: [], d: 0, left: -1, n: 0 }; [m.x, m.y] = POINTS[DOES[a === FAST ? b : a]!.near()]!; next(m); return m; };
+const here = (a: string, b: string, bad: [number, number], no: number): Mind => { const m: Mind = { key: a + '-' + b, ids: [a, b], bad, x: 0, y: 0, a: Math.PI / 2, run: 0, load: false, still: true, strays: 0, ball: null, lamp: null, no, now: '', near: '', ill: false, half: false, bag: false, steps: [], d: 0, left: -1, n: 0 }; m.near = DOES[a === FAST ? b : a]!.near(); [m.x, m.y] = POINTS[m.near]!; const at = m.key; if (born.delete(at)) { [m.x, m.y] = DOORSTEP; m.near = EXAM; if (RIVER && m.ids[0] === 'maze') m.n = m.ids.includes(FAST) ? 0 : 1; /* the first thing it does is not to stand there */ } next(m); if (m.x === DOORSTEP[0] && m.y === DOORSTEP[1]) m.steps.unshift({ go: [DOORSTEP, POINTS[EXAM]!] }); return m; };
 /** Who ought to be on the map: everybody awake whose two habits are drawn, and the pairs the address asks to see. */
 function who(): { a: string; b: string; bad: [number, number] }[] { const out = woken(s).map(w => ({ a: ROOM_DEFS[w.a]!.id, b: ROOM_DEFS[w.b]!.id, bad: [BAD[gradeOf(s, w.a)], BAD[gradeOf(s, w.b)]] as [number, number] }));
   for (const t of (asked || '').split(',')) { const q = /^(\w+)-(\w+)(?::([0-2]))?$/.exec(t); if (q) { const g = BAD[+(q[3] || 0) as 0 | 1 | 2]; out.push({ a: q[1]!, b: q[2]!, bad: [g, g] }); } } return out.filter(w => w.a !== w.b && DRAWN.includes(w.a) && DRAWN.includes(w.b)); }
 /** Once a frame. dt: real seconds: habits keep their own pace, whatever the lab's. */
-export function stepHabits(dt: number) { if (!WAKING.on) return; const want = who(); for (let i = minds.length - 1; i >= 0; i--) if (!want.some(w => w.a + '-' + w.b === minds[i]!.key)) minds.splice(i, 1); for (const w of want) if (!minds.some(m => m.key === w.a + '-' + w.b)) minds.push(here(w.a, w.b, w.bad, minds.length)); COURT_BALL.out = minds.some(m => m.ball); if (!minds.some(m => m.ids.includes('code'))) for (const l of lamps) l.state = 'whole'; if (!minds.length) chalks.length = 0;
+export function stepHabits(dt: number) { if (!WAKING.on) return; const want = who().filter(w => !hold.has(w.a + '-' + w.b)); for (let i = letters.length - 1; i >= 0; i--) if ((letters[i]!.t += dt) > 25) letters.splice(i, 1); for (let i = minds.length - 1; i >= 0; i--) if (!want.some(w => w.a + '-' + w.b === minds[i]!.key)) minds.splice(i, 1); for (const w of want) if (!minds.some(m => m.key === w.a + '-' + w.b)) minds.push(here(w.a, w.b, w.bad, minds.length)); COURT_BALL.out = minds.some(m => m.ball); if (!minds.some(m => m.ids.includes('code'))) for (const l of lamps) l.state = 'whole'; if (!minds.length) chalks.length = 0;
   for (const m of minds) { let t = dt * speed(m); if (m.ball && m.ball.t < 1) { const b = m.ball; b.t = Math.min(1, b.t + t / .75); const e = 1 - (1 - b.t) ** 2; b.x = b.from[0] + (b.to[0] - b.from[0]) * e; b.y = b.from[1] + (b.to[1] - b.from[1]) * e; }
     for (let guard = 0; t > 0 && guard < 40; guard++) { const q = m.steps[0]; if (!q) { next(m); continue; } if ('act' in q) { q.act(); m.steps.shift(); continue; }
       if ('stay' in q) { m.still = true; m.load = false; if (q.face != null) m.a = q.face; if (m.left < 0) m.left = q.stay; const u = Math.min(t, m.left); m.left -= u; t -= u; q.make?.(1 - m.left / q.stay); if (m.left <= 1e-9) { m.left = -1; m.steps.shift(); } continue; }

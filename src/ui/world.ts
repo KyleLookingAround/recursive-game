@@ -47,6 +47,7 @@ import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
+import { doorBadge, doorBox, robotAt, setWakeLook, tapRobot } from './waking.ts';
 import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
@@ -270,6 +271,7 @@ function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid'
 let barAt=-1;
 /** The note line's two lines, in CSS px (styles.css, .log span). */
 const NOTE_LINE=30;
+setWakeLook(t=>{if(!cam.user)lookRoom('evals',t);},px=>{dockCover=px;});
 let dockCover=0;/** The dock covers this much of the map's foot (CSS px, 0: closed): rooms are fitted above it, and the edge badge waits. */
 export function setDockCover(px: number){dockCover=px;}
 /** Whether a room is whole in the free part of the window. */
@@ -387,7 +389,7 @@ const edgeEl=$('edge'),edgeA=$('edgeA'),edgeT=$('edgeT');let edgeId: string | nu
 const gradSeen=new Float32Array(freshGrad.length);
 type Box={x: number;y: number;w: number;h: number};
 /** A badge target's box in tiles: a plot ('servers', 's8') or room k, which has just passed ('g3'). */
-function edgeBox(id: string): Box {return id[0]==='@'?worksBox(id.slice(1)):/^g\d/.test(id)?gradPlot(+id.slice(1))!:LAY[id.replace('!','')];}
+function edgeBox(id: string): Box {return id==='@door'?doorBox():id[0]==='@'?worksBox(id.slice(1)):/^g\d/.test(id)?gradPlot(+id.slice(1))!:LAY[id.replace('!','')];}
 /** Whether a box (tiles) is whole in the free part of the window at the camera as drawn. */
 function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s,m=RIVER?view.x:0; // the river's home reaches into the page's margins, to the edges of the screen
   return x0>=-2-m&&x1<=W+2+m&&y0>=free.top-2&&y1<=free.bottom+2;}
@@ -410,6 +412,7 @@ function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: s
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   // then the newest training room, while it is not whole on the screen (outside the home view, under the open bench, or in the lowest row of a lab that hangs from its top row) and its next automation can be bought
   if(!id){const k=siteK(frontier(V)||'');if(k>=0&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&away(LAY[siteId(k)],W))id=siteId(k);}
+  if(!id&&doorBadge(onScreen(doorBox(),W),dt))id='@door';
   if(!id){const w=worksBadge();if(w&&!onScreen(worksBox(w),W))id='@'+w;else if(w==='shed')sawPlot();} // the factory's ground, or an outline while robots wait for one
   if(!id&&pinOut&&away(LAY[pinOut],W))id='!'+pinOut; // and where a shortage is mended, while it lasts
   if(!id)for(const k in cause)if(cause[k].on&&away(LAY[k],W))id='!'+k;
@@ -419,11 +422,11 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const calm=
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const lbl=!id?'':id[0]==='@'?id!=='@shed'?'robots':canShed(s)?'build':'new':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
+  const lbl=!id?'':id[0]==='@'?id==='@door'?'robot':id!=='@shed'?'robots':canShed(s)?'build':'new':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
-edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(edgeId[0]==='@'){edgeKey='';buzz(8);if(edgeId==='@shed')sawPlot();flyBox(worksBox(edgeId.slice(1)));return;}const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
+edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(edgeId[0]==='@'){edgeKey='';buzz(8);if(edgeId==='@door'){lookRoom('evals',LOOK*2);return;}if(edgeId==='@shed')sawPlot();flyBox(worksBox(edgeId.slice(1)));return;}const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
   if(gone||outside(id)){const r=edgeBox(id);if(gone)freshGrad[+id.slice(1)]=0;
     // from the auto camera it is a timed look that goes home by itself, as a hint toast's tap is: it used to make the
     // camera the player's until Fit, and every graduation show after it played off the screen (round 9b, must-fix 2)
@@ -568,6 +571,7 @@ export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClient
   return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
+  {const r=$('lab').getBoundingClientRect(),q=robotAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,20/cam.s);if(q){lastTap=now;buzz(8);tapRobot(q);return;}} // a robot at the exam room's door, or one that is awake (waking.ts)
   {const r=$('lab').getBoundingClientRect(),w=worksAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,8/cam.s);if(w){lastTap=now;if(over)flyBox(worksBox(w));else tapWorks(w);buzz(8);return;}} // the shed, or an outline its robots can build (workshop.ts)
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
   const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
