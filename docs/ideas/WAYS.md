@@ -62,5 +62,5 @@ The shed stands by the water here, not by the railway. On the river only:
 New lines for the log, once each:
 
 - the first boat: "The first rack came up the river this morning. It took four of us to get it off the boat."
-- the first train: "The village is full on our side, so the new one came by train, with one suitcase."
+- the first train: "The new one isn't from the village. Came by train, with one suitcase."
 - the first bus: "There is a bus now. There weren't enough houses."
