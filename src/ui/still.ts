@@ -22,13 +22,13 @@ const stills = new Map<string, Still>();
 let want = 2, spare = 1, rest = 0, ox = 0, oy = 0;
 /** Frames the scale must hold before the layers are remade. */
 const REST = 6;
-/** Counts the frames drawn, for whatever must do a thing once a frame. */
-export const tick = { n: 0 };
+/** `n` counts the frames drawn, for whatever must do a thing once a frame; `lacks` the pictures that were wanted and had not come (folk.ts). */
+export const tick = { n: 0, lacks: 0 };
 /** Once a frame, before the rooms: the scale the map is drawn at (canvas px per world px) and where world (0, 0) falls on the canvas. */
 /** Whether the player is moving the camera (fingers, wheel), as against the camera travelling by itself to a room or a scene. */
 let byHand = true;
 export function setStillView(s: number, x: number, y: number, hand = true) { byHand = hand; tick.n++; rest = Math.abs(s - want) < 1e-6 ? rest + 1 : 0; want = s; ox = x; oy = y; spare = 1;
-  still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy; }
+  still = Math.abs(ox - px) < .02 && Math.abs(oy - py) < .02 && rest > 0 ? still + 1 : 0; px = ox; py = oy; turn = nextStale(); }
 
 /** Whether anything within r of the world point (x, y) shows on the canvas (world px). */
 export const inView = (x: number, y: number, r: number) => { const X = x * want + ox, Y = y * want + oy, R = r * want; return X > -R && Y > -R && X < lc.width + R && Y < lc.height + R; };
@@ -51,24 +51,32 @@ export function prepStill(id: string): boolean { const t = stills.get(id); if (t
 /* Pictures: the ground, and each building with everything in it that only buying changes. When one is small enough it is
    whole, so a pan only sets it down elsewhere and a zoom stretches it, unsmoothed (smoothing cost a quarter of a frame),
    until the scale rests a tenth of a second; one too big for that is the part on the screen, for a camera at rest. */
-interface Pic { el: HTMLCanvasElement | null; key: string; s: number; x: number; y: number; ready: boolean; all?: boolean; w?: { el: HTMLCanvasElement; key: string; s: number; x: number; y: number } | null } // all: it is the whole thing; w: the last whole picture, kept while the map is too far in for one: a pinch back out stretches it rather than drawing everything afresh each frame // x, y: its corner from world (0, 0), in px at scale s; ready: every room in it had a layer at the map's own scale when last drawn
+interface Pic { el: HTMLCanvasElement | null; key: string; s: number; x: number; y: number; ready: boolean; all?: boolean; w?: { el: HTMLCanvasElement; key: string; s: number; x: number; y: number; lack: boolean } | null; lack: boolean; stale: boolean; seen: number; cx: number; cy: number } // all: it is the whole thing; w: the last whole picture, kept while the map is too far in for one: a pinch back out stretches it rather than drawing everything afresh each frame // x, y: its corner from world (0, 0), in px at scale s; ready: every room in it had a layer at the map's own scale when last drawn; lack: something in it had not come when it was made; stale: that has come now; seen: the last frame it was in view; cx, cy: its middle, in world px
 const pics: Record<string, Pic> = {};
 let still = 0, px = 0, py = 0, whole = false, settled = false;
 /** The largest whole picture, in canvas px (24 MB). */
 const MAX_PIC = 6e6;
 /** Forgets every layer and picture: what stands in them has changed (the look study swaps today's furniture for the atlas's). */
 export function forgetStills() { stills.clear(); for (const k in pics) delete pics[k]; }
-/** The furniture has changed and the rooms' own layers have not (a late sheet of pictures came): each standing picture is made again once, and shows as it was until then. */
-export function refreshPics() { for (const k in pics) { pics[k].key = ''; pics[k].w = null; } }
+/** The furniture has changed and the rooms' own layers have not (a late sheet of pictures came): each standing picture is made again once if something in it had not come, and shows as it was until its turn. */
+export function refreshPics() { for (const k in pics) { const p = pics[k]; if (p.w?.lack) p.w = null; if (p.el && p.lack) p.stale = true; } }
+/* One a frame, those in view, nearest the middle of the screen first: made all in one frame they stopped the lab for a fifth of a second and more, most of it the ground's. */
+let turn = '';
+function nextStale() { let id = '', by = Infinity; if (rest < REST) return id;
+  for (const k in pics) { const p = pics[k]; if (!p.stale || p.seen !== tick.n - 1 || !p.all && still < 2) continue; const d = Math.hypot(p.cx * want + ox - lc.width / 2, p.cy * want + oy - lc.height / 2); if (d < by) { by = d; id = k; } }
+  return id; }
 /** For checks: pictures copied, drawn afresh, and made. */
 export const backCount = { copied: 0, drawn: 0, made: 0 };
+/** For checks: the pictures with something in them that had not come when they were made. */
+export const lacking = () => Object.keys(pics).filter(k => pics[k].lack);
 /** Draws one thing's still parts with `draw`, from its cached picture whenever it can. `box`: where it is, in world px;
    `key`: everything besides the camera that changes what `draw` draws; `solid`: it fills its box (no blending). */
 export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: number; h: number }, key: string, solid: boolean, draw: (c: Ctx) => void, prep: (() => boolean) | null = null) {
-  const p = pics[id] ||= { el: null, key: '', s: 0, x: 0, y: 0, ready: false }; whole = box.w * box.h * want * want <= MAX_PIC;
+  const p = pics[id] ||= { el: null, key: '', s: 0, x: 0, y: 0, ready: false, lack: false, stale: false, seen: 0, cx: box.x + box.w / 2, cy: box.y + box.h / 2 }; whole = box.w * box.h * want * want <= MAX_PIC;
   const bx0 = box.x * want + ox, by0 = box.y * want + oy, bx1 = bx0 + box.w * want, by1 = by0 + box.h * want; // it on the canvas
   const vx0 = Math.max(0, bx0), vy0 = Math.max(0, by0), vx1 = Math.min(c.canvas.width, bx1), vy1 = Math.min(c.canvas.height, by1); if (vx1 <= vx0 || vy1 <= vy0) { // out of view: its picture is made ahead, one now and then while the camera rests, so a drag or a pinch that brings it in has it ready
-    if (whole && rest > 30 && still > 30 && (p.key !== key || p.s !== want) && ++idle > 12) { idle = 0; settled = true; make1(c, p, bx0, by0, bx1, by1, key, solid, draw, false, true); } return; }
+    if (whole && !turn && rest > 30 && still > 30 && (p.stale || p.key !== key || p.s !== want) && ++idle > 12) { idle = 0; settled = true; make1(c, p, bx0, by0, bx1, by1, key, solid, draw, false, true); } return; }
+  p.seen = tick.n; if (p.stale && turn === id) { p.stale = false; p.key = ''; }
   let prepped = false;
   if (p.el && (p.key === key || rest < REST && byHand)) { const cur = p.key === key; // while the player's fingers move the scale, a picture whose contents have just changed (a room reached a level in the middle of a pinch) goes on being stretched as it was: a busy lab changes often, and drawn afresh its building was painted piece by piece every frame until the fingers rested
     const k = want / p.s, x = p.x * k + ox, y = p.y * k + oy, w = p.el.width * k, h = p.el.height * k, same = Math.abs(k - 1) < 1e-6;
@@ -89,9 +97,9 @@ export function drawPicture(c: Ctx, id: string, box: { x: number; y: number; w: 
 let idle = 0;
 /** Makes a picture of what lies in (ax, ay, bx, by) on the canvas, and sets it down if `show`. */
 function make1(c: Ctx, p: Pic, ax: number, ay: number, bx: number, by: number, key: string, solid: boolean, draw: (c: Ctx) => void, show: boolean, all: boolean) {
-  if (all) p.w = null; else if (p.all && p.el && p.key === key) { p.w = { el: p.el, key: p.key, s: p.s, x: p.x, y: p.y }; p.el = null; } p.all = all;
+  if (all) p.w = null; else if (p.all && p.el && p.key === key) { p.w = { el: p.el, key: p.key, s: p.s, x: p.x, y: p.y, lack: p.lack }; p.el = null; } p.all = all;
   const x0 = Math.floor(ax), y0 = Math.floor(ay), el = p.el || document.createElement('canvas'); el.width = Math.ceil(bx) - x0; el.height = Math.ceil(by) - y0; const g = el.getContext('2d', { alpha: !solid })!;
-  const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); draw(g); ox = kx; oy = ky; // drawn at the same place, seen through another window
+  const kx = ox, ky = oy; ox -= x0; oy -= y0; g.setTransform(want, 0, 0, want, ox, oy); const lacks = tick.lacks; draw(g); p.lack = tick.lacks > lacks; p.stale = false; ox = kx; oy = ky; // drawn at the same place, seen through another window
   backCount.made++; p.el = el; p.key = key; p.s = want; p.x = x0 - ox; p.y = y0 - oy; p.ready = true; if (show) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(el, x0, y0); c.restore(); }
 }
 function make(id: string, q: number, old?: HTMLCanvasElement): Still {
