@@ -14,11 +14,11 @@ export interface Visible { id: string; site: boolean; }
 export const LAY: Record<string, Plot>=floorPlan();
 export { siteId, siteK };
 /** The entrance path from the road (tile x). */
-export const GATE_X=-.75;
+export const GATE_X=-1.2;
 /** The home view's column (tiles): the first house, the green with the Machine hall, and the training block. It is what
    the phone shows without a drag; the rest of the campus lies round it. Before anything opens east of the first house
    the view is only as wide as the house (docs/ART.md). */
-export const HOME={x0:-1.1,x1:22.11,y0:-.6,y1:40,early:14.9};
+export const HOME={x0:-2.33,x1:22.045,y0:-.6,y1:40,early:13.83};
 /** Whether a plot stands outside the home column. The auto camera's home never fits or pages to these; its looks, the
    edge badge, the zoomed-out campus and a drag show them. */
 export const outside=(id: string)=>{const r=LAY[id];return r.x<HOME.x0||r.x+r.w>HOME.x1||r.y<HOME.y0||r.y+r.h>HOME.y1+.01;};

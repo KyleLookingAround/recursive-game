@@ -1452,6 +1452,60 @@ async def flat_look(browser, saves):
     return out
 
 
+async def grounds_hold(browser, saves):
+    """The campus's ground (docs/design/CAMPUS.md, the build's steps 1 and 2), in the 3D look at every save from 6 to 240 minutes:
+    no path starts or ends nowhere (each end is a built room's door, a building's door, the road or a meeting of paths); no lamp
+    stands off a path or a door; no power, water or fibre line is drawn inside the front (from the walk east, north of the data
+    halls); and nothing jumps when a room is built: from one save to the next no room moves, no laid path moves or goes, no
+    tree moves, grows or appears (one may be felled), and no lamp shifts by less than a tile (it stays, goes or is new)."""
+    FRONT = (-1.9, -3.0, 23.5, 41.2)  # x0, y0, x1, y1 in tiles
+    mins = (6, 12, 18, 30, 45, 50, 90, 100, 190, 200, 240)
+
+    async def one(m):
+        p = await open_page(browser, None, saves[m], False)
+        await p.step(240); w = await p.ev("()=>__ways()"); await p.ctx.close()
+        return m, w
+    out, seen, was = [], 0, None
+    for m, w in await asyncio.gather(*(one(m) for m in mins)):
+        g = w['ground']
+        if not w['look3'] or not g: out.append(f'grounds ({m} min): the page did not open in the 3D look'); continue
+        out += [f"grounds ({m} min): a path ends on the grass at {[round(v, 2) for v in e]}, at no door, road or junction" for e in g['ends']]
+        seen += 2 * len(g['paths'])
+        out += [f"grounds ({m} min): the lamp at {[round(l[0], 2), round(l[1], 2)]} stands {l[2]:.1f} tiles from the nearest path or door" for l in g['lamps'] if l[2] > 2.2]
+        seen += len(g['lamps']) + len(g['trees'])
+        for a, b, c, d in w['south']['lines']:
+            seen += 1
+            if min(a, c) < FRONT[2] and max(a, c) > FRONT[0] and min(b, d) < FRONT[3] and max(b, d) > FRONT[1]:
+                out.append(f"grounds ({m} min): the service line {[round(v, 2) for v in (a, b, c, d)]} is drawn inside the front")
+        if m >= 200 and len(w['south']['lines']) < 6: out.append(f"grounds ({m} min): only {len(w['south']['lines'])} service lines are drawn, so the check proves nothing")
+        if was:
+            m0, w0 = was; g0 = w0['ground']
+            out += [f"grounds ({m0} to {m} min): the room {id} moved from {r} to {w['rects'][id]}" for id, r in w0['rects'].items() if id in w['rects'] and w['rects'][id] != r]
+            def on(q, paths):
+                return any(_seg_gap(q, a[i - 1], a[i]) < .06 for a in paths for i in range(1, len(a)))
+            for a in g0['paths']:
+                grown = list(w['rects'].values())  # where a building has grown out since, the path that ran on to its wall has given way to its hallway: a point now at a room's side is not a path that moved
+                off = [q for q in a if not on(q, g['paths']) and not any(r[0] - 1.6 < q[0] < r[0] + r[2] + 1.6 and r[1] - 1.6 < q[1] < r[1] + r[3] + 1.6 for r in grown)]
+                if off and g['paved'] == g0['paved']: out.append(f"grounds ({m0} to {m} min): the path from {[round(v, 2) for v in a[0]]} to {[round(v, 2) for v in a[-1]]} moved or went ({len(off)} of its {len(a)} points)")
+            old = {tuple(round(v, 3) for v in t) for t in g0['trees']}
+            new = [t for t in g['trees'] if tuple(round(v, 3) for v in t) not in old and abs(t[0] + 2.7) > .01]  # the row down the walk comes with its paving
+            if new: out.append(f"grounds ({m0} to {m} min): {len(new)} trees moved, grew or appeared, the first at {[round(v, 2) for v in new[0]]}")
+            L0, L1 = [l[:2] for l in g0['lamps']], [l[:2] for l in g['lamps']]
+            for l in L1:
+                if l not in L0:
+                    near = [o for o in L0 if o not in L1 and math.hypot(o[0] - l[0], o[1] - l[1]) < 1]
+                    if near: out.append(f"grounds ({m0} to {m} min): a lamp shifted from {near[0]} to {l}")
+        was = (m, w)
+    if seen < 2000: out.append(f'grounds: only {seen} paths, lamps, trees and lines were looked at')
+    print(f'ui grounds hold   {seen} places ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+def _seg_gap(q, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+    return math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1])
+
+
 async def keeps_to_ways(browser, saves):
     """The owner (22 Dec 2026): paper carts and the power and water lines ran in zigzags across rooms. Everything follows
     the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
@@ -3650,7 +3704,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:

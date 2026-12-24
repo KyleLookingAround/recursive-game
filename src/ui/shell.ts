@@ -17,13 +17,17 @@ export function boxOf(b: Building, shown: (id: string) => boolean) { const P = p
    rooms lie. The doors at the hallway's ends stand open and lit. */
 /** The 3D look dresses a building's hallway: light from the doors and the lamps, and a few things standing in it (docs/ART.md). Drawn into the building's picture after its rooms: what stands at the hallway's north edge is in front of the room behind it. */
 export const HALL3: { draw: ((c: Ctx, b: Building, shown: (id: string) => boolean) => void) | null } = { draw: null };
+/** A hallway's own floor (tiles, [x, y, w, h] each): a strip along the fronts of the rooms above it, as long as the rooms that stand on it, and from there down to the door of each room below. Nowhere wider than the rooms need: bare floor beside a building reads as a hole. */
+export function floorOf(b: Building, shown: (id: string) => boolean): number[][] { const on = b.rooms.filter(shown); if (!b.hall || !on.length) return []; const P = partsOf(b, shown), h = P[P.length - 1], up = on.filter(id => LAY[id].door !== 'top'), y = walkOf(b);
+  const top = up.length ? Math.max(...up.map(id => LAY[id].y + LAY[id].h)) : y - .75, F = [[h[0], top, h[2], y + .62 - top]]; for (const id of on) if (LAY[id].door === 'top') { const r = LAY[id], x0 = Math.max(h[0], r.x - .3), x1 = Math.min(h[0] + h[2], r.x + r.w + .3); F.push([x0, top, x1 - x0, r.y - top]); } return F; }
 export function drawBuilding(c: Ctx, b: Building, shown: (id: string) => boolean) {
-  if (!b.hall) return; const P = partsOf(b, shown), w = LIGHT.cap / TS;
+  if (!b.hall) return; const w = LIGHT.cap / TS, f3 = HALL3.draw ? floorOf(b, shown) : null, P = f3 || partsOf(b, shown);
+  if (f3) { c.fillStyle = COL.shellEdge; rects(c, P, w * .6); c.fillStyle = COL.corridor; rects(c, P, 0); } else {
   c.fillStyle = alpha('void', .16); for (let i = 3; i > 0; i--) rects(c, P, w + i * .07, 6); c.fillStyle = COL.wallFoot; rects(c, P, w, 6); // its front, seen from the south
-  c.fillStyle = COL.shellEdge; rects(c, P, w); c.fillStyle = COL.corridor; rects(c, P, 0);
+  c.fillStyle = COL.shellEdge; rects(c, P, w); c.fillStyle = COL.corridor; rects(c, P, 0); }
   c.save(); c.beginPath(); for (const [x, y, W, H] of P) c.rect(x * TS, y * TS, W * TS, H * TS); c.clip(); c.fillStyle = alpha('corridorDash', .3);
   const B = boxOf(b, shown); for (let j = 0; j < B.h / 22; j++) for (let i = j % 2; i < B.w / 22; i += 2) if (hash(i * 5 + j * 11) >= .35) c.fillRect(B.x + i * 22, B.y + j * 22, 22, 22); c.restore();
-  const hall = P[P.length - 1], y = (walkOf(b) - .42) * TS, h = .84 * TS; for (const x of [hall[0], hall[0] + hall[2]]) if (x === b.hall.door || b.id !== 'west' && b.id !== 'games') { const s = x === hall[0] ? -1 : 1;
+  const hall = f3 ? P[0] : P[P.length - 1], y = (walkOf(b) - .42) * TS, h = .84 * TS; for (const x of [hall[0], hall[0] + hall[2]]) if (x === b.hall.door || b.id !== 'west' && b.id !== 'games') { const s = x === hall[0] ? -1 : 1;
     c.fillStyle = COL.corridor; c.fillRect(x * TS - 4, y, 8, h); const g = c.createLinearGradient(x * TS, 0, x * TS + s * 13, 0); g.addColorStop(0, alpha('lamp', .2)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x * TS, y); c.lineTo(x * TS + s * 13, y - 5); c.lineTo(x * TS + s * 13, y + h + 5); c.lineTo(x * TS, y + h); c.fill(); }
 }
 /** Night in a building's hallway, under its rooms (strength 0..1). */

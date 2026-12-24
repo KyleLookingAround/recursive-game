@@ -119,12 +119,13 @@ export function drawServerRoomLive(c: CanvasRenderingContext2D, st: RackState, t
 }
 
 /* Generation tag after the room name ("server room · gen 4"), on the name's dark tag (rooms.ts drawNames); `room` is
-   the width left after the name, and the tag drops to its base size, then its dot, to fit in it. */
+   the width left after the name, and the tag shrinks to fit in it, down to its base size, then drops its dot. */
 export function drawGenTag(c: CanvasRenderingContext2D, gen: number, room: number, under = 0): void {
   const r = LAY.servers, X = r.x * TS, Y = r.y * TS + under, H = r.h * TS, k = LABEL.k, h = 11 * k;
   c.font = LABEL.name; const x = X + 4 + c.measureText('server room').width + 4 * k;
   let t = '· gen ' + (gen | 0); c.font = LABEL.tag;
-  if (c.measureText(t).width > room) { c.font = FONT.small; if (c.measureText(t).width > room) t = 'gen ' + (gen | 0); }
+  const full = c.measureText(t).width, px = Math.floor(7 * k * room / full * 4) / 4; // too wide: only as much smaller as it must be
+  if (full > room) { c.font = px > 7 ? '500 ' + px + 'px "JetBrains Mono",monospace' : FONT.small; if (c.measureText(t).width > room) t = 'gen ' + (gen | 0); }
   const w = c.measureText(t).width;
   c.fillStyle = alpha('void', 0.75); c.fillRect(x - 4 * k + 1, Y + H - 1.5 - h, w + 4 * k + 2, h);
   c.fillStyle = tierOf(gen) === 6 ? COL.or2 : COL.dim; c.fillText(t, x, Y + H - 4);

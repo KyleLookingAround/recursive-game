@@ -53,7 +53,7 @@ export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.n
   for(const v of V){if(v.site)continue;const u=underOf(v.id),r=LAY[v.id],X=r.x*TS+(u?0:nameIn(v.id)),Y=r.y*TS-(u?-u:nameUp(v.id)),H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
     nameAt[v.id]=[(X+.5)/TS,(Y+H-1.5-h)/TS,(w+6)/TS,h/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);
     if(NAMES.sub[v.id]){const t2=NAMES.sub[v.id],h2=10*LABEL.k;c.font=LABEL.tag;const w2=c.measureText(t2).width;nameAt[v.id+' (its second line)']=[(X+.5)/TS,(Y+H-1.5)/TS,(w2+7)/TS,h2/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5,w2+6,h2);c.fillStyle=OR;c.fillRect(X+.5,Y+H-1.5,1.4,h2);c.fillStyle=OR2;c.fillText(t2,X+4,Y+H-1.5+h2-3*LABEL.k);c.font=LABEL.name;}
-    if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10,u);c.font=LABEL.name;}}}
+    if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10+(u?.15*TS:0),u);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);
 /** The level and screen tags on the wall above each training room's screen, drawn after the people: in a room whose
    door is at the top (Code repair) researchers walk through them (Round 7: one stood on "own tests · d10"). */

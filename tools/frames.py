@@ -22,8 +22,12 @@ cell is marked "not settled", and it is run again with more turns: it is neither
 Both pages load a save made by this tree's rules. An old page from before a change to the save's version starts a new game
 instead, and draws almost nothing. Then give `--old-tree DIR`, a checkout of the base's commit: the base loads a save made
 by its own rules. The two labs are then not the same lab (new rules, another lab at 240 minutes), and the figures say
-what a player meets, not what the drawing costs. For the bar, put both in the same state with `--set` (for example
-`--set 's.grad=s.grad.map(()=>1)'`, every room passed) and judge that: like for like.
+what a player meets, not what the drawing costs. For the bar, add `--same-lab`: the base's save takes every count and
+level of the new one that its rules know, and no round's boost runs in either. `--set` then changes both saves (for example
+`--set 's.grad=s.st.map(x=>x.built?1:0)'`, every built room passed). Judge that: like for like.
+
+`--set` is done to the save, before the page loads it. Done to the open game, a change is news to it: an old build plays
+the graduation shows one after another for rooms set to passed, and sends the camera across the campus while it is timed.
 
 Covers: src/ui/** (what a frame costs)
 """
@@ -60,21 +64,32 @@ async def ready(browser, page, save, night=False, dpr=2, view=(390, 844)):
     await p.evaluate("()=>{__step(2,1000/60);if(__g().ui.open)document.getElementById('bhd').click();__step(300,1000/60)}"); return p
 
 
+# The saves the pages load. Kept from the base's own save in the same lab: its version, what it has revealed and its tallies, which are its rules' own.
+EDIT = """const [old, now, same, set] = JSON.parse(require('fs').readFileSync(0, 'utf8')), a = JSON.parse(old), b = JSON.parse(now);
+if (same) { for (const k in a.s) if (k in b.s && !['ver', 'rv', 'stats'].includes(k)) a.s[k] = b.s[k]; for (const o of [a, b]) if (o.s.boostT) o.s.boostT = 0; }
+for (const o of [a, b]) new Function('s', set)(o.s);
+console.log(JSON.stringify([JSON.stringify(a), JSON.stringify(b)]));"""
+
+
+def edited(old, save, same, js):
+    return json.loads(subprocess.check_output(['node', '-e', EDIT], input=json.dumps([old, save, same, js]), text=True))
+
+
 def at(v, q): return sorted(v)[int(len(v) * q)]
 
 
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--old-tree', help="a checkout of the base's commit (src, content, node_modules): the base loads a save made by its own rules"); a.add_argument('--set', default='', help='JavaScript run once in every page after it has loaded, with `s` the state: puts both labs in the same state'); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
+    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--old-tree', help="a checkout of the base's commit (src, content, node_modules): the base loads a save made by its own rules"); a.add_argument('--set', default='', help='JavaScript done to both saves before the pages load them, with `s` the state'); a.add_argument('--same-lab', action='store_true', help="with --old-tree: the base's save takes the new save's counts and levels, and no round's boost runs in either"); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
     o = a.parse_args(); pages = o.pages if len(o.pages) > 1 else o.pages + [os.path.join(HERE, 'dist', 'index.html')]
+    if o.same_lab and not o.old_tree: a.error('--same-lab needs --old-tree: without it both builds load the same save already')
     if pages[1] != pages[0]: pages.insert(1, pages[0])  # the base beside itself: what the machine's noise alone makes of this cell
     from playwright.async_api import async_playwright
     for m, move in [(m, v) for m in o.mins.split(',') for v in o.move.split(',')]:
         save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]; old = subprocess.check_output(['node', 'src/sim/state.ts', m, '--seed', '1'], cwd=o.old_tree, text=True).strip() if o.old_tree else save
+        if o.set or o.same_lab: old, save = edited(old, save, o.same_lab, o.set)
         async with async_playwright() as pw:
             b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
             P = [await ready(b, g, old if g == pages[0] else save, o.night, o.dpr, tuple(int(v) for v in o.view.split('x'))) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
-            if o.set:
-                for p in P: await p.evaluate('()=>{const s=__g().s;' + o.set + ';__step(200,1000/60)}')
             for p in P: await p.evaluate(run, [40, 0])  # warm up
             for i in range(o.turns):
                 for k in (range(len(pages)) if i % 2 else reversed(range(len(pages)))): r[k].append(await P[k].evaluate(run, [o.frames, 40 + i * o.frames]))

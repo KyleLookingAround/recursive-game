@@ -1172,6 +1172,8 @@ Sorting's belt runs from the archive to every room. It was traced as one way per
 
 How it was missed: a speed table compares two builds on one save, and no save reached a passed room. The rule since: the bar is judged like for like (docs/ART.md, "Tools"), and what a change of rules brings to players sooner is measured beside it.
 
+**Corrected 24 Dec 2026: the like for like tables made before then, the one below among them, may have the graduation shows in them.** `--set` used to change the open game. A build from before the exams takes that as rooms graduating: it plays their shows one after another and sends the camera across the campus, and at 90 and 240 minutes it was still travelling 35 seconds of game time later, inside the timed turns. The two labs also differed in more than the rooms passed (at 240 minutes 96 racks against 114, 214 robots against 255). `tools/frames.py` now changes the save before the page loads it, and `--same-lab` gives the base the new save's counts and levels. The old tables were not run again.
+
 The last table before the release (8b9b7dc, a quiet machine; median, then slowest 5%, in ms):
 
 - Against the live build, both with every room passed, 240 minutes, 36 turns: pinch 12.0 to 10.4 and 20.7 to 18.8; pan 10.8 to 9.3 and 13.2 to 12.3; south 11.2 to 9.5 and 14.0 to 12.8. The live build's copy was within 3%.
@@ -1188,6 +1190,8 @@ Where the 1.5 ms is (f1589f0, beside other work on the machine, load 1.5 to 3; a
 - What does help: the belt and its slats stand still, and as one standing picture (`drawPicture` in `src/ui/still.ts`) they cost 0.44 ms in place of 0.97. Every room passed against none was then 7.3 to 8.4 and 7.4 to 8.5, where the same run gave 7.3 to 8.7 as shipped: about 15% in place of 19%, still over the aim. 3,015 pixels of the 780 by 1688 screen differ, 32 of them by more than 8 levels in 255, because the picture sits on whole pixels. Not kept: it does not reach 10%, the picture is not quite the same, and the lanes the belt follows are about to be laid again. The data's 0.35 ms moves every frame and stays whatever is done.
 
 The golden `passed` (200 minutes with every self-improving room passed; `tools/golden.py`) shows the belt along the corridors and the lanes, so a change to it is seen from now on. No sim reaches that lab by 200 minutes, so the view changes its save before the page loads it.
+
+Since 24 Dec 2026 the belt runs on the hallways' floors only, each stretch once, and goes under the ground between buildings through a hatch at each end (docs/design/CAMPUS.md, "What is built"). Every stretch is level, so the slats are the repeated tile again and no stretch is dashed across. Not measured here: the speed table for it is taken on the measuring machine, every room passed against none, and its figures belong under this heading when they are in.
 
 ## The scene's slow frames (23 Dec 2026)
 

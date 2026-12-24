@@ -5,7 +5,7 @@
 // tower per few chillers, up to three. Fixed pools, no per-frame allocation.
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
-import { pad, run } from './campus.ts';
+import { lid, pad, run } from './campus.ts';
 import { COL } from './colours.ts';
 import { DROP, TS } from './layout.ts';
 import type { Plot } from './layout.ts';
@@ -50,7 +50,7 @@ export function drawPlant(c: Ctx, G: Derived, now: number) {
   if (!PLANT3.draw) pad(c, YARD);
   // the supply pipe: out of the cooling plant, down the east side, along the yard to every tower
   c.strokeStyle = hot ? alpha('bad', 0.7) : alpha('water', 0.6); c.lineWidth = 1.8; c.setLineDash(DASH); c.lineDashOffset = hot || PLANT3.draw ? 0 : -now / 50;
-  c.beginPath(); run(c, -3.35 * TS, (31 + DROP) * TS, -3.35 * TS, (BASE_Y + 0.35) * TS, WT_X * TS, (BASE_Y + 0.35) * TS); c.stroke(); // off the plant's line down the west lawn (campus.ts), and along the yard to every tower c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.beginPath(); if (PLANT3.draw) run(c, (YARD.x + .2) * TS, (BASE_Y + 0.35) * TS, WT_X * TS, (BASE_Y + 0.35) * TS); /* the 3D look: the main comes up inside the yard */ else run(c, -3.35 * TS, (31 + DROP) * TS, -3.35 * TS, (BASE_Y + 0.35) * TS, WT_X * TS, (BASE_Y + 0.35) * TS); c.stroke(); if (PLANT3.draw) { c.setLineDash(NONE); lid(c, (YARD.x + .2) * TS, (BASE_Y + 0.35) * TS); } // off the plant's line down the west lawn (campus.ts), and along the yard to every tower c.setLineDash(NONE); c.lineDashOffset = 0;
   if (PLANT3.draw) { PLANT3.draw(c, G, Math.max(0, level), n); steam(c); return; }
   // the water tower: four legs, a tank cut away to show its level
   const wx = WT_X * TS, tw = 1.5 * TS, th = 1.25 * TS, top = (BASE_Y - 2.55) * TS, bot = top + th;
