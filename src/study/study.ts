@@ -5,7 +5,7 @@ import { dims, lx } from '../ui/canvas.ts';
 import { TS } from '../ui/layout.ts';
 import { LABEL, alpha, hash } from '../ui/paint.ts';
 import { drawPicture, setStillView } from '../ui/still.ts';
-import { HALLS, HALL_RACKS, LINE_X, PYLONS, SOUTH3, SOUTH_SPY, SUB, hallRacks } from '../ui/campus.ts';
+import { HALLS, HALL_RACKS, SOUTH3, SOUTH_SPY, SUB, hallRacks } from '../ui/campus.ts';
 import { CT_AT, PLANT3, WT_AT, YARD } from '../ui/plant.ts';
 import { LINE2_Y, RAIL3, RAIL_Y, STOP_X } from '../ui/trains.ts';
 import { cam, view } from '../ui/world.ts';
@@ -18,8 +18,8 @@ import { BUILD3, NAMES, SCREEN, buildFx, mon, nameAt, setRoomLive } from '../ui/
 import { TAPS3 } from '../ui/world.ts';
 import { HALL3, PAD } from '../ui/shell.ts';
 import { GROUND3, POND3 } from '../ui/gardens.ts';
-import { WALK_W, kindOf } from '../ui/walks.ts';
-const WALKC = { kerb: '#574f46', stone: '#433c36', stone2: '#4b443d' };
+import { SOUTH_Y, WALK_W, WALK_X, kindOf } from '../ui/walks.ts';
+const WALKC = { kerb: LOOK.walk.edge, stone: LOOK.walk.stone, stone2: LOOK.walk.stone2 };
 import { CART3, sendCart, setKerb } from '../ui/traffic.ts';
 import { EXAM3, EXAM_AT, examBusy, examOf, examView } from '../ui/exam.ts';
 import { JOB_K, passed } from '../sim/exam.ts';
@@ -652,7 +652,7 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
     const PLATE = [1.3, .3, .3], PLATE_W = 3.1; // on the back wall's west end: the water and the fibre go in east of it
     const H0 = HALLS[0], H1 = HALLS[1], H2 = HALLS[2], LANE = (H0.x + H0.w + H1.x) / 2, SB = { x: -2.6 * TS, y: (H0.y - 2.6) * TS, w: 25.4 * TS, h: (SUB.y + SUB.h + 1.2 - H0.y + 2.6) * TS };
     // between them: a lane from the lab's side down to the dock, a branch to the lawn under the third hall, and seats on the grass for whoever works here
-    const WALKS: [number, number][][] = [[[19.16, 36.4], [18.5, 37.3], [LANE + .7, 37.3], [LANE, 38], [LANE, RAIL_Y - 1.3]]]; // from the path that comes down the training block's east side (`south` in walks.ts), along the halls' north side and down the lane to the dock
+    const WALKS: [number, number][][] = [[[WALK_X + .5, SOUTH_Y], [LANE - .6, SOUTH_Y], [LANE, SOUTH_Y + .6], [LANE, RAIL_Y - 1.3]]]; // from the walk's foot along the first hall's north side and down the lane to the dock
     const GREEN: [string, number, number, number][] = [['bench', H1.x + 1.3, H1.y - .95, .8], ['picnic', H1.x + 3.3, H1.y - .9, .7], ['bush', H1.x + 4.6, H1.y - 1, .9]]; // seats on the lawn by the lane, north of the second hall: upwind of the towers' steam
     let hallWas = -1; const up: { i: number; t: number; at: number; ph: number; a: Actor[]; out: P } = { i: -1, t: 0, at: 0, ph: 0, a: [], out: [0, 0] }; // the hall going up, if one is
     SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = G.powerEff < 1; southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) { hallWas = 0; return; }
@@ -684,7 +684,6 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
           if (q >= .3) { const f = Math.min(1, (q - .3) / .4); c.beginPath(); c.rect(X - 4, Y + H * (1 - f), W_ + 8, H * f + 9); c.clip(); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); } c.restore(); } // its walls, from the ground up
         if (ready) into(c, () => { for (const p of up.a) { if (up.ph && Math.hypot(p.x - up.out[0], p.y - up.out[1]) < .15) continue; const [m, flip] = pictureOf(p); pic(c, m, p.x, p.y + FEET, flip, BIG, p.look); } });
         if (up.t <= 0) { up.i = -1; up.ph = 0; up.a = []; } }
-      if (ready) into(c, () => { for (const y of PYLONS) pic(c, 'mast', LINE_X, y + .35, false, .8); });
       for (let i = 0; i < n; i++) sign(c, HALLS[i].x + (i === 1 ? 0 : .1), HALLS[i].y + HALLS[i].h + .12, 'data hall ' + (i + 1));
       sign(c, SUB.x, SUB.y + SUB.h + .2, 'substation', 'energy ' + Math.round(Math.min(9.99, G.eSupply > 0 ? G.eDemand / G.eSupply : 0) * 100) + '%', G.eSupply > 0 ? G.eDemand / G.eSupply : 0, short ? COL.bad : COL.or); };
     // the cooling yard: the water tower's glass shows what is left in it, each cooling tower its steam; a footing waits for each tower to come
