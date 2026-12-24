@@ -13,7 +13,7 @@ import { COL } from './colours.ts';
 import { FONT, alpha } from './paint.ts';
 import { DROP, LAY, TS, doorOf, siteId } from './layout.ts';
 import type { Plot } from './layout.ts';
-import { LINE_X, SOUTH3, lid, run } from './campus.ts';
+import { LID3, SOUTH3, lid, run } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
 import { toast } from './modals.ts';
 import { pop } from './people.ts';
@@ -30,7 +30,7 @@ export const GPLOT: Record<Exclude<GradKind, 'grades'>, Plot> = {
   pipeline: { x: 11.6, y: 13.2, w: 13, h: 7.4 }, // Sorting: the conveyor, along the ways from the library to every room; its show is the stretch over the lawn
   proof: { x: -3.6, y: LAY.grading.y + 1.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
   crew: { x: 23.6, y: 24.6, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
-  fab: { x: -6.1, y: 37.4 + DROP, w: 3.2, h: 3.4 },                                  // Circuits: the fab, west of the substation, on the power line
+  fab: { x: -24.4, y: 37.9, w: 3.2, h: 3.4 },                                  // Circuits: the fab, in the works, west of the cooling plant
   wetlab: { x: -4.9, y: 35.2, w: 2.8, h: 3 },                                // Protein folding: the wet lab, on the grass west of its room
   studio: { x: 9.2, y: 39.8, w: 2.7, h: 1.15 },                              // Drawing: the studio, on the grass south of its room
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
@@ -135,7 +135,7 @@ function beltWays() { let key = ''; for (let k = 0; k < NS; k++) key += s.st[k].
   for (let k = 0; k < NS; k++) if (s.st[k].built) { const W = wayParts('data', siteId(k)); W.forEach((w, i) => { if (w.out) return; if (i === 0 || W[i - 1].out) hatch(w.pts[0]); if (i < W.length - 1 && W[i + 1].out) hatch(w.pts[w.pts.length - 1]); if (seen.has(w.key)) return; seen.add(w.key); belt.push({ pts: w.pts.map(px), from: 0 }); }); if (W.length && W[0].out) hatch(W[0].pts[0]); }
   return belt; }
 /** The hatches where the belt goes under the ground: a steel lid in a frame, set in the floor. */
-function drawHatches(c: Ctx) { for (const [x, y] of hatches) { c.fillStyle = alpha('void', .5); c.fillRect(x - 5, y - 4, 10.6, 8.6); c.fillStyle = COL.steel; c.fillRect(x - 5, y - 4.4, 10, 8); c.fillStyle = COL.panel; c.fillRect(x - 4, y - 3.4, 8, 6); c.fillStyle = alpha('white', .1); c.fillRect(x - 4, y - .6, 8, .7); } }
+function drawHatches(c: Ctx) { for (const [x, y] of hatches) { if (LID3.draw) { LID3.draw(c, x, y, 'hatch'); continue; } c.fillStyle = alpha('void', .5); c.fillRect(x - 5, y - 4, 10.6, 8.6); c.fillStyle = COL.steel; c.fillRect(x - 5, y - 4.4, 10, 8); c.fillStyle = COL.panel; c.fillRect(x - 4, y - 3.4, 8, 6); c.fillStyle = alpha('white', .1); c.fillRect(x - 4, y - .6, 8, .7); } }
 /** Arithmetic's proof checker: a booth on the lawn by the grading office; its proof lines check off one by one. */
 function drawProof(c: Ctx, now: number) {
   const p = GPLOT.proof, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
@@ -172,7 +172,7 @@ function drawCrane(c: Ctx, now: number, dt: number) {
 function drawFab(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.fab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, short = G.powerEff < 1, fy = Y + H * .5;
   c.strokeStyle = short ? alpha('bad', .7) : alpha('or', .55); c.lineWidth = 1.4; c.setLineDash(DASH_POWER); c.lineDashOffset = short ? 0 : now / 70;
-  c.beginPath(); run(c, SOUTH3.campus ? X - 1.1 * TS : LINE_X * TS, fy, X + W, fy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; if (SOUTH3.campus) lid(c, X - 1.1 * TS, fy); // the 3D look: the main comes up a step from its wall
+  c.beginPath(); run(c, X - 1.1 * TS, fy, X + W, fy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; lid(c, X - 1.1 * TS, fy); // the main comes up a step from its wall
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = COL.edge; c.lineWidth = 2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .05); c.lineWidth = 1; for (let gx = 8; gx < W; gx += 8) { c.beginPath(); c.moveTo(X + gx, Y + 2); c.lineTo(X + gx, Y + H - 2); c.stroke(); }
@@ -188,7 +188,7 @@ function drawFab(c: Ctx, G: Derived, now: number) {
 function drawWet(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.wetlab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, hot = G.coolEff < 1, wy = Y + H * .5;
   c.strokeStyle = hot ? alpha('bad', .7) : alpha('water', .6); c.lineWidth = 1.8; c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); run(c, SOUTH3.campus ? X - 1.1 * TS : (LINE_X + .55) * TS, wy, X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; if (SOUTH3.campus) lid(c, X - 1.1 * TS, wy);
+  c.beginPath(); run(c, X - .8 * TS, wy, X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; lid(c, X - .8 * TS, wy, 'w');
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.floorCooling; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .45); c.lineWidth = 2.2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .14); c.lineWidth = .6; c.strokeRect(X + 2, Y + 2, W - 4, H - 4);

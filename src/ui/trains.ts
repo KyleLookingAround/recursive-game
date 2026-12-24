@@ -8,10 +8,10 @@ import { DROP, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 
 /** The line, and where a freight train stops by the halls' loading dock (tiles). */
-export const RAIL_Y = 45.1 + DROP, STOP_X = 9;
+export const RAIL_Y = 56.5, STOP_X = -7.9;
 /** The through line, a tile south of the halls' siding: the commuter train runs on it, so no train ever meets another on one track. */
 export const LINE2_Y = RAIL_Y + 1;
-const X0 = -12, X1 = 34; // trains appear and leave off the world's edges
+const X0 = -36, X1 = 34; // trains appear and leave off the world's edges
 const CAR = 1.9; // one car's length in tiles
 
 interface Train { on: boolean; x: number; v: number; stop: number; cars: number; freight: boolean; done: boolean; pop: (() => void) | null; }
