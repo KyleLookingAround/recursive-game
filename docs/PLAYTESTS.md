@@ -1196,3 +1196,11 @@ While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 min
 The scene's camera eased towards the room and never arrived: the scale went on changing in its seventh decimal place. `src/ui/still.ts` took that for a scale at rest (it moved less than a millionth a frame) but found every picture made for a scale a hair off, so a building's picture was made again every other frame, 81 times in one playing. The camera now arrives, as the other automatic views already did (`world.ts`). Pictures made in one playing: 6. Guard: `standing_picture` plays the scene and fails if more than two pictures are made between seconds 6 and 10 (129 without the mend).
 
 The twelve cards were drawn afresh every frame while they lay on the table, twelve small mazes at the bench's size: 2 ms of each frame for two seconds. Each is drawn once and copied (`exCards` in `src/study/study.ts`).
+
+## Before the workshop is drawn (24 Dec 2026)
+
+Minutes 62 to 90 on the page, a casual lab from the sims, at ×5 with the helpers' hand and their shopping. Rules only: the shed has no picture and nothing to tap yet.
+
+- Mazes passed at 62.5 and the ground opened at about 68. The price, $39M, was a real choice at 75 (money $11.8M, Block towers' Loop at $10M, a fifth room at $3.2M) and small change by 86. Five minutes' income is right if it is seen when it opens.
+- The helpers' shop never buys the shed, because it only opens room sheets. It has to learn to when the shed gets its tap.
+- Between 71 and 90 nothing on the map changed but numbers and one new room: what the robots are for.

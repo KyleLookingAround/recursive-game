@@ -9,6 +9,7 @@ import { ACTS, markActs } from './acts.ts';
 import { roundLit } from './exam.ts';
 import { benchRoom, cheatShare } from './cards.ts';
 import { ROUND, roundReady, roundsOn } from './rounds.ts';
+import { buildShed, onOffer, pointAt, shedOpen } from './workshop.ts';
 
 // which wage each hire pays (for the wage check before hiring)
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', curators: 'curator' };
@@ -21,9 +22,12 @@ export const wantsDesks = (x: L.Station) => x.auto < 1 || (x.k === 0 && x.lvl < 
 /** How a shopper differs from the usual one. heedless: improves the Machine even when its row says the lab has not the power for it.
  *  tens: presses the owner's tens (L.BULK) too, as tools/balance/red.ts --tens does. */
 export interface How { heedless?: boolean; tens?: boolean }
+/** On every visit robots with nothing to do go to the first thing on offer (the two of a pair pay the same). */
+export function point(s: State) { if (s.shed && !s.shed.on) { const o = onOffer(s)[0]; if (o) pointAt(s, o.id); } }
 /** One shopping visit. What comes in fives (L.FIVES) is weighed by the price of each, and bought as a player must: a whole press or nothing.
  *  It never presses the owner's tens (L.BULK) unless `how.tens` says so: docs/BALANCE.md, "What the sims don't press". */
 export function shop(s: State, how: How = {}) {
+  point(s);
   const pack = (id: string, k?: number, G?: L.Derived) => how.tens ? L.bulk(s, id, k, G) : L.five(s, id, k, undefined, G);
   const press = (id: string, k?: number) => { const p = pack(id, k); return s.c.gte(p.cost) && L.buyMany(s, id, k, p.n) > 0; };
   for (let n = 0; n < 150; n++) {
@@ -34,6 +38,7 @@ export function shop(s: State, how: How = {}) {
       const x = s.st.filter(x => L.autoOpen(s, x) && L.autoCost(x) < L.MACHINE_COST * L.SMALL_STEP).sort((a, b) => L.autoCost(a) - L.autoCost(b))[0];
       if (x && L.doAuto(s, x.k)) continue; break; }
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider(L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
+    if (shedOpen(s)) consider(s.shed!.price.mul(0.1), () => buildShed(s));
     for (const nb of L.openPlots(s)) if (nb > 0) consider(L.BUILD(nb) * 0.6, () => L.build(s, nb));
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];

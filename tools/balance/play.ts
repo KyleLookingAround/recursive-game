@@ -6,6 +6,7 @@ import { D, Decimal, isFiniteNum, toNum } from '../../src/sim/num.ts';
 import type { Num } from '../../src/sim/num.ts';
 import { benchRoom, cheatShare } from '../../src/sim/cards.ts';
 import { ROUND, roundReady, roundsOn } from '../../src/sim/rounds.ts';
+import { buildShed, shedOpen } from '../../src/sim/workshop.ts';
 type L = typeof LT; type S = typeof ST; type State = LT.State;
 
 export interface Strategy {
@@ -51,7 +52,7 @@ export function play(L: L, S: S, sc: Scenario, startState?: State): Result {
     if (sh.policy === 'sim') { // the sim's own shopper, logged through a proxy on buy()
       const n0 = new Map(Object.keys(L.BUY).map(id => [id, 0]));
       const before = snapshot(s); S.shop(s); diffLog(before, s, spend, n0); return; }
-    if (sh.policy === 'cheapest') return cheapest(L, s, log, sh.never || []);
+    if (sh.policy === 'cheapest') return cheapest(L, S, s, log, sh.never || []);
     tuned(L, S, s, log, sh.weights || {}, sh.never || [], !!sh.agentsPastGrading);
   };
   let bl = 0, evNext = 120, evRevealed = -1;
@@ -131,11 +132,13 @@ function event(L: L, s: State, ch: NonNullable<Strategy['events']>): number {
 // ---- shoppers ----
 type Log = (id: string, fn: () => boolean) => boolean;
 /** A first-timer: buys the cheapest affordable thing, again and again. */
-function cheapest(L: L, s: State, log: Log, never: string[]) {
+function cheapest(L: L, S: S, s: State, log: Log, never: string[]) {
+  S.point(s);
   for (let n = 0; n < 150; n++) {
     let best: [Decimal, string, () => boolean] | null = null;
     const c = (n: Num, id: string, fn: () => boolean) => { const v = D(n); if (!never.includes(id) && v.lte(s.c) && (!best || v.lt(best[0]))) best = [v, id, fn]; };
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) c(L.ROOMS[id].cost, 'room:' + id, () => L.buildRoom(s, id));
+    if (shedOpen(s)) c(s.shed!.price, 'shed', () => buildShed(s));
     const nb = L.derive(s).nextBuild; if (nb > 0) c(L.BUILD(nb), 'build', () => L.build(s, nb));
     if (L.derive(s).machineReady) c(L.MACHINE_COST, 'machine', () => L.buildMachine(s));
     s.st.forEach((x, k) => { if (!x.built) return;
@@ -148,6 +151,7 @@ function cheapest(L: L, s: State, log: Log, never: string[]) {
 const WAGE_OF: Record<string, string> = { graders: 'grader', engineers: 'eng', curators: 'curator' };
 /** The sim's shopper with its weights scaled (weights[id] multiplies the sim's weight) and some purchases banned. */
 export function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>, never: string[], pastGrading = false) {
+  S.point(s);
   const W = (id: string, v: Num) => D(v).mul(wm[id] ?? 1), fives = !!L.FIVES; // an older or changed rule set may have none
   const pack = (id: string, k?: number, G?: LT.Derived) => fives ? L.five(s, id, k, undefined, G) : { n: 1, cost: L.costOf(s, id, k) };
   const press = (id: string, k?: number) => { const p = pack(id, k); return s.c.gte(p.cost) && L.buyMany(s, id, k, p.n) > 0; };
@@ -157,6 +161,7 @@ export function tuned(L: L, S: S, s: State, log: Log, wm: Record<string, number>
     if (G.machineReady) { log('machine', () => L.buildMachine(s)); continue; }
     if (!s.machine && s.rooms.hall && L.machineRooms(s)) break;
     for (const id in L.ROOMS) if (L.roomAvail(s, id)) consider('room:' + id, L.ROOMS[id].cost * (id === 'hall' || id === 'lounge' ? 0.3 : 0.5), () => L.buildRoom(s, id));
+    if (shedOpen(s)) consider('shed', s.shed!.price.mul(0.1), () => buildShed(s));
     for (const nb of L.openPlots(s)) if (nb > 0) consider('build', L.BUILD(nb) * 0.6, () => L.build(s, nb));
     const wageOk = (w: number) => G.income.gt(w * 1.5) || G.gross.gt(50 * (G.wages + w));
     s.st.forEach((x, k) => { if (!x.built) return; const d = G.sd[k];
