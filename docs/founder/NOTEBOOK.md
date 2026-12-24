@@ -170,6 +170,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 - **I named a fault from a number I hadn't asked about.** "A coin toss" had played four good minutes first. Ask what the player did, from the first card, before writing what the number means. [sims, 24 Dec]
 - **I thought a comfort was free.** Crews saved thirty taps and cost some labs a cheat: whatever speeds up the first hour brings the Machine sooner, and Code repair has only the 58 minutes before it to show its four. Run the guard on the cheats first, before the pace. [sims, 24 Dec]
 - **I designed a trick the game already had.** Moved exits have been in Mazes for weeks, and my own table says to look at the exit. Before I design a change, I open the file it would change. [`tasks/maze.ts`, 24 Dec]
+- **I had the money in front of me and didn't ask.** On the small phone, following only the signs, my lab had $69K at minute 27 and nothing pointed at but an empty plot. I wrote down the empty plot. A purse that only grows is a fault of the signs. [`a47ed8a`, 24 Dec]
 
 ## Crossed out
 
