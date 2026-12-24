@@ -32,7 +32,7 @@ SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on p
 SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing.ts'
 # the exams come one at a time (founder brief 5 of 21 Dec, 12:11): in these profiles two rooms never pass
 # within GRAD_GAP game seconds of each other, on any seed. The founder's review of 21 Dec, 20:00 (call 1) set the gap to a
-# show's length plus a breath, GRAD.gap = 90 s; 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
+# show's length plus a breath, GRAD.gap = 90 s then (180 since 24 Dec 2026); 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
 # Every room passes its exam before Omega (same call): in GRAD_ALL profiles at least GRAD_ALL[p] of the eleven rooms do.
 GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
 GRAD_ALL = {'casual': 11, 'active': 11}

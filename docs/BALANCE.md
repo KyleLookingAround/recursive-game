@@ -86,7 +86,7 @@ Every profile that grades sits the exams with the cards it calls; one that stops
 
 **Saving for the Machine:** once the lab has the rooms the Machine needs, every profile stops buying and saves for it, but still takes any room's next automation that costs under a tenth of its price (`SMALL_STEP`), as the next goal tells a player to. Games has to loop before the Machine can be built, so its automations are never skipped.
 
-**One exam at a time** (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00): in casual and active no two rooms pass less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). Each makes the next wait `GRAD.gap` (90 s), a show's length plus a breath: two shows at once means neither is seen. A room's depth falls by one for every `GRAD.early` (20) minutes into the run it was built, down to `GRAD.minDepth` (4), so that a late room is ready in time.
+**One exam at a time** (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00): in casual and active no two rooms pass less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). Each makes the next wait `GRAD.gap` (180 s since 24 Dec 2026, was 90), a show's length plus a breath: two shows at once means neither is seen. A room's depth falls by one for every `GRAD.early` (20) minutes into the run it was built, down to `GRAD.minDepth` (4), so that a late room is ready in time.
 
 **Every room passes before Omega** (review of 21 Dec, 20:00, calls 1 and 3): guard `GRAD_ALL` in `test.py --sims`: casual and active pass all eleven before the ending on every seed, the last at least 5 minutes before it (`GRAD_LAST`).
 

@@ -151,12 +151,12 @@ export const COMPUTE_MARKS = (): [string, number][] =>
 /** Eras 1, 2 and 3 wait at least these many seconds after the Machine, however far along the lab is: they are big moments and
  *  never come together (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
 export const ERA_HOLD = [600, 1200, 1440];
-/** The eras, by the lab's capability, each 1,000 times past the last (era 2: 10,000). Whatever brings the lab further on
+/** The eras, by the lab's capability, each 1,000 times past the last. Whatever brings the lab further on
  *  by the Machine, or speeds it up just after, moves them all by one factor, so that era 1 still comes 28 to 40 minutes after it
  *  (docs/BALANCE.md; ERA_GAP in test.py): 1e18, 8e19, 8e23 with Act IV's first room and the rounds, 8e29 with the exams, which nearly all
- *  pass in the first visits after the Machine, 4e30 with what the robots build. Era 1 alone comes ten times sooner, 4e29, with agents sold in tens: the last exam had left more than 15 minutes with nothing new before it. */
+ *  pass in the first visits after the Machine, 4e30 with what the robots build. With agents sold in tens the exams were earned sooner and left a long quiet before era 1, so they are spread out (GRAD.gap). */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 4e29 }, { name: 'Dyson swarm', T: 4e33 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 4e30 }, { name: 'Dyson swarm', T: 4e33 },
   { name: 'Interstellar', T: 4e36 }, { name: 'Matrioshka brain', T: 4e39 }, { name: 'Omega', T: 4e42 },
 ];
 // Rooms other than training rooms. Training room k = station k.
@@ -390,7 +390,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  */
 export const GRAD = { pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetJudge: 0.1, wetL: 20, studioData: 0.3, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
-  puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 90, early: 20, minDepth: 4 };
+  puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 180, early: 20, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
 export const GRAD_K = Object.fromEntries((['grades', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
