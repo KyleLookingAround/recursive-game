@@ -14,14 +14,15 @@ import { PLACE3, nightness } from '../ui/world.ts';
 import { SENT } from '../ui/people.ts';
 import { riverPaths, way } from '../ui/walks.ts';
 import { after, into, pic, ready } from '../study/folk.ts';
-import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, HOUSES, REACH, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
+import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
 import type { P } from './plan.ts';
+import { STANDS, standsKey } from './stands.ts';
 
 const L = LOOK.river;
 /** A square's side and how many tiles past the screen squares are made ready (tiles). */
 const SQ = 11, AHEAD = 5;
 /** What the ground's look depends on, besides the camera. */
-interface Scene { ids: string[]; up: (id: string) => boolean; night: boolean; key: string; paths: P[][]; trees: [number, number, number, number][] }
+interface Scene { stands: string; ids: string[]; up: (id: string) => boolean; night: boolean; key: string; paths: P[][]; trees: [number, number, number, number][] }
 let scene: Scene | null = null;
 
 /* ---- what stands where ---- */
@@ -32,15 +33,16 @@ function lamps(up: (id: string) => boolean, paths: P[][]) { LAMPS.length = 0; LA
 /** The island's own: one at the end of the bench and one under the tree, until the Machine stands there. */
 const ISLE: P[] = [[8.25, 19.5], [15.1, 20.9]];
 /** Trees, scattered once and always the same: none in the water, on a way, on a lawn, where houses will stand or where something stands. */
-function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene['trees'] = [], step = 1.85, boxes = ids.map(id => LAY[id]).filter(Boolean), pts = [...paths.flat(), ...STREET];
-  const O = REACH; for (let j = Math.floor((B.y0 - O.y0) / step); O.y0 + j * step < B.y1; j++) for (let i = Math.floor((B.x0 - O.x0) / step); O.x0 + i * step < B.x1; i++) { const k = i * 131 + j * 977, x = O.x0 + (i + hash(k)) * step, y = O.y0 + (j + hash(k + 1)) * step, thin = hash(((i / 4) | 0) * 31 + ((j / 4) | 0) * 57 + 5), home = x > -1.5 && x < 24.5 && y < 38.5;
+function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene['trees'] = [], step = 1.85, boxes = ids.map(id => LAY[id]).filter(Boolean), taken = STANDS.flatMap(q => q.boxes()), pts = [...paths.flat(), ...STREET];
+  const O = { x0: -30, y0: -4 }; /* the woods are laid out from here, whatever the map's edges: no tree moves when they do */ for (let j = Math.floor((B.y0 - O.y0) / step); O.y0 + j * step < B.y1; j++) for (let i = Math.floor((B.x0 - O.x0) / step); O.x0 + i * step < B.x1; i++) { const k = i * 131 + j * 977, x = O.x0 + (i + hash(k)) * step, y = O.y0 + (j + hash(k + 1)) * step, thin = hash(((i / 4) | 0) * 31 + ((j / 4) | 0) * 57 + 5), home = x > -1.5 && x < 24.5 && y < 38.5;
     if (hash(k + 2) > (home ? .3 : .4 + thin * .45)) continue; if (wet(x, y, -1)) continue; if (y > -2.6 && y < 2.9 && x > -24 && x < 30) continue;
+    if (taken.some(r => x > r[0] - .8 && x < r[0] + r[2] + .8 && y > r[1] - .4 && y < r[1] + r[3] + 2.2)) continue;
     if (boxes.some(r => x > r.x - 1.3 && x < r.x + r.w + 1.3 && y > r.y - .9 && y < r.y + r.h + 2.9)) continue;
     if (GREENS.some(g => ((x - g.x) / (g.rx + .5)) ** 2 + ((y - g.y) / (g.ry + 1)) ** 2 < 1) || ((x - ISLAND.x) / 5.2) ** 2 + ((y - ISLAND.y) / 5.2) ** 2 < 1) continue;
     if (pts.some(p => x > p[0] - 1.9 && x < p[0] + 1.3 && y > p[1] - 1 && y < p[1] + 2.4)) continue; out.push([x, y, .45 + .45 * hash(k + 3), k]); }
   out.push([9.4, 17.2, .7, 3], [15.2, 20.9, .6, 8], [8.9, 28.2, .55, 5], [14.3, 28.3, .6, 2]); return out.sort((a, b) => a[1] - b[1]); }
-function look(ids: string[], night: boolean): Scene { const key = ids.map(id => id + (isBuilt(id) ? '+' : '-')).join() + (night ? 'n' : 'd' + sun()) + (ready ? '' : '?'); if (scene && scene.key === key) return scene;
-  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join(), paths = same ? was.paths : riverPaths(ids); lamps(up, paths); return scene = { ids, up, night, key, paths, trees: same ? was.trees : scatter(ids, paths) }; }
+function look(ids: string[], night: boolean): Scene { const stands = standsKey(), key = stands + ids.map(id => id + (isBuilt(id) ? '+' : '-')).join() + (night ? 'n' : 'd' + sun()) + (ready ? '' : '?'); if (scene && scene.key === key) return scene;
+  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join() && was.stands === stands, paths = same ? was.paths : riverPaths(ids); lamps(up, paths); return scene = { ids, up, night, key, stands, paths, trees: same ? was.trees : scatter(ids, paths) }; }
 
 /* ---- painting ---- */
 const ell = (c: Ctx, x: number, y: number, rx: number, ry: number) => { c.beginPath(); c.ellipse(x * TS, y * TS, rx * TS, ry * TS, 0, 0, 7); };
@@ -83,7 +85,7 @@ function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { c
   for (const id of S.ids) { const r = LAY[id]; if (!r || !near(r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w, r.h))) continue; const o = shapeOf(id)?.poly; if (!o) continue; c.lineJoin = 'round'; for (const [m, col] of [[.42, LOOK.walk.kerb], [.37, LOOK.walk.edge], [.33, LOOK.walk.stone]] as [number, string][]) { line(c, o); c.closePath(); c.fillStyle = c.strokeStyle = col; c.lineWidth = 2 * m * TS; c.stroke(); c.fill(); } } // the stone each room stands on
   if (GROUND3.paths) { const here = S.paths.filter(p => (p[p.length - 1][1] > 4.6 || p[0][1] > 4.6) && p.some((q, i) => { if (!i) return false; const o = p[i - 1]; return Math.min(q[0], o[0]) - 1.5 < x + w && Math.max(q[0], o[0]) + 1.5 > x && Math.min(q[1], o[1]) - 1.5 < y + h && Math.max(q[1], o[1]) + 1.5 > y; })); if (here.length) GROUND3.paths(c, here); }
   if (near(BRIDGE.x, 19, 8)) bridge(c);
-  if (ready) HOUSES.forEach((h, i) => { if (near(h.x, h.y, 3)) house(c, h.model, h.x, h.y + .8, L.roof[i % 4]); }); // the first row of houses
+  if (ready) for (const q of STANDS) q.paint(c, near, S.night, (model, x, y, roof) => house(c, model, x, y, L.roof[roof % 4])); // the village
   if (ready) into(c, () => { for (const p of SEATS) if (p.open(S.up) && near(p.x, p.y, 3)) { if (p.id === 'cart') pic(c, 'cart', p.x, p.y + .4, false, .8); else if (p.id === 'table') pic(c, 'picnic', p.x, p.y + .6, false, .8); else pic(c, 'bench', p.x, p.y + .2, false, .85); } });
   if (LAMP3.draw) for (const [lx, ly] of LAMPS) if (near(lx, ly, 2.5)) LAMP3.draw(c, lx, ly); // the posts stand still, so they are in the picture; the night lights them (NIGHT3)
   if (GROUND3.tree) for (const [tx, ty, r, k] of S.trees) if (near(tx, ty, 3.2)) GROUND3.tree(c, tx, ty, r, k);
