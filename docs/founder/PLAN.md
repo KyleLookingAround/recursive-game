@@ -8,14 +8,37 @@ By the founder, 24 Dec 2026. Beside and after the campus, whose ground doesn't c
 
 ## 1. The order
 
-1. **The workshop and the first robot.** A shed by the railway turns out robots, and you tap a spot on the campus to say what they build. *Why next:* the owner asked, and money can't buy the outdoors. *Ties to* Mazes, whose pass opens it. *Worked if* a newcomer, asked what robots are for, points at something they chose.
-2. **The waking.** A robot walks up to the exam room, you give it two rooms' lessons, its eyes light and it finds a job. *Why next:* lessons pile up unused. *Ties to* every room, your record and the idle racks, where its mind lives. *Worked if* a player tries a third pair just to see.
-3. **Ines, Otto and Bisi.** Three people with a name, a habit and a line when tapped. *Why next:* know somebody before a robot can do their work. *Ties to* the walk and the town's windows. *Worked if* a newcomer uses a name unasked.
-4. **One person watches so many.** The number each can watch grows, and one morning somebody takes the train. One hiring limit for all staff, one pool of researchers for all rooms. *Why next:* now there are robots to watch and people to miss. *Ties to* passes, the town, the station. *Worked if* a player can say why she left. The newcomers' test settles only whether you're asked first.
-5. **One supply.** Power, water and compute become one, and waking uses it up. *Why next:* late racks do nothing. *Ties to* the line and the waking. *Worked if* racks are worth buying to the end.
-6. **The whole factory, and trains out.** A line as long as a car plant's, run in the end by AI robots; trains leave full. *Why next:* the campus is built, and the world starts asking. *Ties to* the station, the town and the eras, which become orders. *Worked if* the last hour has something you want.
-7. **AI researchers.** Some of the woken go back up to the university, and you give them a question. *Why next:* it closes the loop. *Ties to* all of it: they teach the next model and draw the next robot. *Worked if* a player notices a robot nobody designed.
-8. **The last desk.** What was asked about others is asked about you. *Why last:* it can only be. *Ties to* Ines, the record, the ending. *Worked if* the player waits before answering.
+*Changed 24 Dec after the whole team's planning round: the new place comes in, with three ideas it wakes up (`reviews/2026-12-24-the-place.md`). An ordered list, nothing more: no days, no sizes.*
+
+1. **The workshop and the first robot,** in today's place. A shed by the railway turns out robots, and you tap a spot on the campus to say what they build. *Why next:* the owner asked, and money can't buy the outdoors. *Ties to* Mazes, whose pass opens it. *Worked if* a newcomer, asked what robots are for, points at something they chose.
+2. **The new place: the river, turned over.** You and Mazes above, the Machine on the only bridge, the other rooms below. One release, and no new system in it (below). *Why next:* every later step is drawn on this ground, and nothing should be drawn twice. *Worked if* somebody shown the lab at 240 says, unasked, that everything has to go through that thing.
+3. **The waking.** A robot walks up to the exam room, you give it two rooms' lessons, its eyes light and it finds a job. *Why next:* lessons pile up unused. *Ties to* every room, your record and the idle racks, where its mind lives. *Worked if* a player tries a third pair just to see.
+4. **Ines, Otto and Bisi.** Three people with a name, a habit and a line when tapped. *Why next:* know somebody before a robot can do their work. *Ties to* the bridge they cross and the village's windows. *Worked if* a newcomer uses a name unasked.
+5. **Go and look.** After the Machine, you get up and walk over to one room, and see three runs it never sent you. No round starts while you're away. *Why next:* by now you can't see a thing the Machine didn't choose. *Ties to* the Machine, the record and the exams. It takes the place of the red team's hunt, for good: both ask where something is hidden. *Worked if* players go to a room they can say a reason for. *Dead if* it is always the newest.
+6. **One person watches so many.** The number each can watch grows, and one morning somebody leaves for good. One hiring limit for all staff, one pool of researchers for all rooms. *Why next:* now there are robots to watch and people to miss. *Ties to* passes, the village, the way out. *Worked if* a player can say why she left. The newcomers' test settles only whether you're asked first.
+7. **One supply.** Power, water and compute become one, and waking uses it up. *Why next:* late racks do nothing. *Ties to* the line and the waking. *Worked if* racks are worth buying to the end.
+8. **The whole factory, and robots sent out.** A line as long as a car plant's, run in the end by AI robots; they leave full. **Some orders come from the village** and pay nothing: the same robots, the same tap, so no system of its own. *Why next:* the campus is built, and the world starts asking. *Ties to* the way out, the village and the eras, which become orders. *Worked if* the last hour has something you want.
+9. **The second bridge.** One pair of orders, once, kept to the end: widen the Machine's bridge, or build a plain one it can't see. *Why next:* the robots can build it, and you have been over to look. *Ties to* the Machine, your record and go and look. *Worked if* two players who chose differently both think they were right. *Sums first:* with one right answer, it isn't built.
+10. **AI researchers.** Some of the woken go back up to the university, and you give them a question. *Why next:* it closes the loop. *Ties to* all of it: they teach the next model and draw the next robot. *Worked if* a player notices a robot nobody designed.
+11. **The last desk.** What was asked about others is asked about you. *Why last:* it can only be. *Ties to* Ines, the record, the ending. *Worked if* the player waits before answering.
+
+### What the river's first release holds
+
+- **In:** the ground, every room on it, the first houses in the home view, about thirty houses in all, one works building for power and cooling, the zoom's stop, and the river standing lower as cooling drinks and higher with rain. The gauge at the top stays until the river is as easy to read.
+- **People walk over the bridge in the morning and back at dusk.** Without it the village has no reason to be there. People keep to one side and papers to the other, so the bridge can be read.
+- **The bridge limits nothing,** and neither does distance. It is a picture of who sees what, never a second cap.
+- **Good ground is kept for Games and Abstraction** from the start: beside the first green, one short drag from home. Late in the game that is where your cards come from.
+- **Each room keeps a floor colour of its own,** quieter than in the pictures, never red or our orange. A cheat must still turn its room red at a glance, and the Machine is the brightest thing on the screen.
+- **How things come and go** (boats, or trains as today) is the owner's to say. Nothing that depends on it is built before.
+- **Nothing more is drawn for today's ground.**
+
+### Waiting for sums
+
+- **One light on:** at the end of the day you choose the one room where somebody stays. Three of the team thought of it on their own. Two things to answer first. Time away is banked and nothing happens in it, so what does the light do? And is it always the newest room?
+
+### In the drawer, for a thin stretch
+
+One at a time, and only where a play or the sims show a stretch still thin once the workshop is out: the paper that comes back without your answer on it; the shelf of things robots bring home; the paper that blows off a cart; a photograph once an age.
 
 ## 2. Robots, AI robots and AI researchers
 
@@ -60,6 +83,8 @@ robot, and round again
 
 ## 3. First: the workshop, ready to build
 
+*Written for today's ground. Jobs not yet drawn there (the bell tower or station, the clinic or school, the great hall) wait for the river, where the station's place depends on the owner's answer.*
+
 **Rules**
 - Five minutes after Mazes passes (casual about 75, active 43), the factory's ground opens. "It can find its way now. It has nothing to walk with." One price, about five minutes of that lab's income.
 - Two engineers walk down from the server room and watch two robots each. Nobody to hire, and **no other row, ever.**
@@ -88,9 +113,12 @@ robot, and round again
 
 ## 4. What I drop
 
+- **The drawbridge.** Mine. "When do I raise it" is a choice made again and again, and that kind has always turned out to have one best moment. The second bridge is chosen once and lived with.
+- **Asking what becomes of an empty house.** A leaving is said once.
 - **The wire** (messy data and unchecked runs slow the lab). It's a percentage nobody sees. Sorting and Arithmetic get a use you can meet on the path instead. The messy start stays.
 - **A job for the Machine from every room.** Mazes' grading stays; the rest are lessons.
 - **The hedge maze as a step of its own.** Robots plant it. Its card waits until people ask about the hole.
 - **Era rows,** once orders replace them.
 - **Robot hand as the way to AI robots.** The exam room is.
-- **Waiting, not dropped:** Robot hand, the red team, Lab science, Translation.
+- **The red team's hunt.** Go and look asks the same thing.
+- **Waiting, not dropped:** Robot hand, Lab science, Translation.
