@@ -1,9 +1,9 @@
 // Numbers on screen: the suffix table can't be misread, and e-notation takes over past it.
 // Run: node --test tests/fmt.test.ts   (npm test and test.py run every tests/*.test.ts)
-// Covers: src/sim/logic.ts (SUF, SUF_END, fmt)
+// Covers: src/sim/logic.ts (SUF, SUF_END, fmt, fmtBeside)
 import test from 'node:test';
 import assert from 'node:assert';
-import { SUF, SUF_END, fmt } from '../src/sim/logic.ts';
+import { SUF, SUF_END, fmt, fmtBeside } from '../src/sim/logic.ts';
 import { D as big } from '../src/sim/num.ts';
 
 test('no suffix reads as cents or as a digit', () => {
@@ -29,4 +29,11 @@ test('the octillions read in e-notation', () => {
   assert.strictEqual(fmt(4.56e26), '456Sp');
   assert.strictEqual(fmt(big('1.71e28')), '1.71e28');
   assert.strictEqual(fmt(big('4.56e1234')), '4.56e1234');
+});
+
+test('a rate is written as its total is: with letters while the total has them, in e-notation once it has none', () => {
+  assert.strictEqual(fmtBeside(7.08e25, 3.63e27), '7.08e25'); assert.strictEqual(fmtBeside(big('7.08e25'), big('3.63e27')), '7.08e25');
+  assert.strictEqual(fmtBeside(7.08e25, 9.99e26), '70.8Sp', 'the total still has letters'); assert.strictEqual(fmtBeside(2.5e6, 1e9), fmt(2.5e6));
+  assert.strictEqual(fmtBeside(-2.5e24, 1e28), '-2.50e24', 'money that runs out'); assert.strictEqual(fmtBeside(9.999e25, 1e28), '1.00e26');
+  assert.strictEqual(fmtBeside(12, 1e28), '12', 'a few a second stay a few'); assert.strictEqual(fmtBeside(big('4.56e1200'), big('1e1234')), '4.56e1200');
 });

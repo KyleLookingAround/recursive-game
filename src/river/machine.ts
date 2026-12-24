@@ -45,9 +45,9 @@ export function hall(c: Ctx, now: number) { clock(now); c.save(); c.lineCap = 'r
 
 /* ---- the belt ---- */
 const HATCH = [BELT.y1, BELT.y0], K = .95; // their feet, south and north
-let owed = 0; const count = { in: 0, out: 0 };
-/** As many of the papers that go into the core come out as there are runs somebody outside it still judges (the header's "judged"). Until it is switched on all of them do. */
-export function keeps(judged: number): boolean { count.in++; owed += s.machine ? judged : 1; if (owed < 1 - 1e-9) return true; owed -= 1; count.out++; return false; }
+let owed = 0; const count = { in: 0, out: 0, last: [] as boolean[] };
+/** As many of the papers that go into the core come out as there are runs somebody outside it still judges (the header's "judged"). Until it is switched on all of them do. The misses come at even gaps, not by chance: at 80% every fifth. */
+export function keeps(judged: number): boolean { count.in++; owed += s.machine ? judged : 1; const out = owed >= 1 - 1e-9; count.last.push(out); if (count.last.length > 60) count.last.shift(); if (out) { owed -= 1; count.out++; } return !out; }
 const spy: { y: number; shown: boolean }[] = [];
 /** Draws a cart that is anywhere from the south hatch to the north one, and says whether it did: whole up to the hatch's mouth, under its hood and into the dark; then its papers alone on the belt, in a stack; then the cart again, coming out behind the north hatch. */
 export function ride(c: Ctx, x: number, y: number, dy: number, cart: () => void): boolean { if (!up() || Math.abs(x - BELT.x) > .5 || dy > -.5 || y > HATCH[0] || y < HATCH[1] - 1.7) return false; const X = BELT.x * TS;

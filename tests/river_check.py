@@ -340,11 +340,16 @@ async def machine(browser, saves):
                 if any(abs(x - a) < .4 and -.35 < y - b < .3 for a, b in cabs): through.append((who, 'in a cabinet', round(x, 1), round(y, 1)))
                 round_ += x < core['x'] - core['r'] and abs(y - core['y']) < 1
             for b in q[1]: seen[b['y'] < core['y']] += b['shown']; inside += b['shown'] and core['y'] - 2.3 < b['y'] < core['y'] + 1.5
+        load = await p.evaluate("()=>[__traffic().pile,__traffic().queued]")
+        if on and any(load): out.append(f'river, the Machine, on: {load[0]} stacks of paper and {load[1]} carts still wait at grading\'s door')
         n = await p.evaluate("()=>__machine().count"); went, came = n['in'] - was['in'], n['out'] - was['out']; when = 'on' if on else 'off'
         if through: out.append(f'river, the Machine, {when}: walked through it: {through[:3]} ({len(through)} times)')
         if not round_: out.append(f'river, the Machine, {when}: nobody went round the core in two minutes')
         if min(seen) < 5 or inside: out.append(f'river, the Machine, {when}: papers on the belt were seen {seen[0]} times south of the core, {seen[1]} north of it and {inside} inside')
         if on and not (went > came > 0) or not on and went != came: out.append(f'river, the Machine, {when}: of {went} papers {came} came out')
+        if on:
+            runs = [len(r) for r in ''.join('x' if v else '.' for v in n['last'][-(went):]).split('.')][1:-1] if came * 2 >= went else [len(r) for r in ''.join('x' if v else '.' for v in n['last'][-(went):]).split('x')][1:-1]  # between two misses, or where most are kept, between two that come out
+            if runs and max(runs) - min(runs) > 1: out.append(f'river, the Machine: the gaps are not even: {runs}')
     await ctx.close(); out += errors
     # built by its own button, with a room that passes its exam at the same moment: the Machine lights first, at home, and only then come its words
     ctx, p, errors = await open_page(browser, saves[240], '?river'); at = "()=>{const c=__g().cam;return {cam:[c.x,c.y,c.s],blaze:__machine().blaze,words:document.getElementById('modal').classList.contains('show'),show:__gradMap().letter,wait:__gradMap().shown.some((v,k)=>!v&&(__g().s.grad||[])[k])}}"

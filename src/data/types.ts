@@ -45,6 +45,10 @@ export type TriggerLeaf =
   | { on: 'roomLoop'; room: TrainingRoom; gte?: number }
   | { on: 'roomGraduated'; room?: TrainingRoom }
   | { on: 'examRoom' }
+  | { on: 'workshop' }
+  | { on: 'robotHello' }
+  | { on: 'orderBuilt'; order: string }
+  | { on: 'machineLearns' }
   | { on: 'act'; gte?: number }
   | { on: 'audits'; gte?: number }
   | { on: 'fakeShare'; gt?: number }

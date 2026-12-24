@@ -26,7 +26,7 @@ const node: Record<string, P> = RIVER ? { ...NODES } : {
 const edges: Edge[] = [];
 const dist = (p: P, q: P) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 /** A smooth line through the points (Catmull-Rom), a point about every half tile. */
-function smooth(c: P[]): P[] {
+export function smooth(c: P[]): P[] {
   if (c.length < 3) return c; const out: P[] = [c[0]];
   for (let i = 0; i < c.length - 1; i++) { const p0 = c[Math.max(0, i - 1)], p1 = c[i], p2 = c[i + 1], p3 = c[Math.min(c.length - 1, i + 2)], n = Math.max(2, Math.round(dist(p1, p2) / .55));
     for (let j = 1; j <= n; j++) { const t = j / n, f = (k: 0 | 1) => .5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t); out.push([f(0), f(1)]); } }
@@ -83,7 +83,7 @@ export function named(name: Named): P[][] { return edges.filter(e => e.name === 
 /** The way to a door for someone who is out on the campus at (x, y): onto the nearest point of the nearest path or hallway, then along
  *  it whichever way round is shorter; a hallway only for one who is walking in it, and out by the door for one still in the room or its doorway. (Straight to the nearest crossing went through whatever room stood between.) */
 export function wayFrom(x: number, y: number, to: string | null): P[] { bend();
-  for (const id in LAY) { const r = LAY[id], d = doorOf(id); if (Math.abs(x - d.x) < .8 && (y - d.yIn) * (y - d.yCor) < 0) return way(id, to); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return [[d.xIn, d.yIn], ...way(id, to)]; }
+  for (const id in LAY) { if (RIVER && id === 'hall') continue; /* the way over the island leads through it, and nobody goes to it: whoever is there is on that way */ const r = LAY[id], d = doorOf(id); if (Math.abs(x - d.x) < .8 && (y - d.yIn) * (y - d.yCor) < 0) return way(id, to); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return [[d.xIn, d.yIn], ...way(id, to)]; }
   let e = edges[0], at = 0, on: P = node.gate, bd = 1e9; const goal = to ? D(to) : 'gate', len = (l: P[]) => l.reduce((n, q, i) => i ? n + dist(l[i - 1], q) : 0, 0);
   for (const q of edges) for (let i = 1; i < q.pts.length; i++) { const a = q.pts[i - 1], b = q.pts[i], l = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (l * l))), p: P = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = dist(p, [x, y]);
     if (d < bd && (q.out || d < .75)) { bd = d; e = q; at = i; on = p; } }
@@ -93,6 +93,9 @@ export function wayFrom(x: number, y: number, to: string | null): P[] { bend();
 /** Where the outdoor paths meet (tiles), by name: from one of these somebody steps off onto the grass. */
 export const MEETS: Record<string, P> = RIVER ? NODES : { green: node.green, ne: node.ne, lawn: node.lawn, lib: node.lib, libe: node.libe };
 export function wayOut(from: string | null, x: number, y: number): P[] { bend(); let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.xIn, d.yIn]); } return [...out, [x, y]]; }
+/** Points of the network by name (`d:` and a room's id is its door), and the way between two of them: for the workshop's robots, whose ways start and end off the network (workshop.ts). */
+export const POINTS: Readonly<Record<string, P>> = node;
+export function via(from: string, to: string, prefer?: Named): P[] { bend(); return between(from, to, prefer); }
 /** A hallway's end, and the building it is the door of. */
 const END_OF: Record<string, string> = {}; for (const id in ENDS) for (const n of ENDS[id]) if (n) END_OF[n] = id;
 /** The outdoor paths laid when these rooms are shown: those somebody takes from the gate or to the grading office, and the east path round the green once the
