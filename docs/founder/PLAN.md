@@ -52,6 +52,7 @@ The third direction in `docs/design/PANELS.md`, with the first one's dock for wh
 **After the river has been played, one at a time:** the header goes; you go into a room to buy; the room's own table comes up to be judged, Mazes' first. A room without a table yet shows its card in the same frame.
 
 **What holds throughout**
+- **Inside a room** (tried 24 Dec): a list in the dock, each row bought at one tap; the orange price in the room buys too, under the same name; the first expansions of every room are seen in it. The Machine's board waits for the Machine's plot.
 - Capability stays at the top, beside money.
 - Trouble is told before it bites, in words, and never in red. Red is a cheat.
 - One filled price tag, and the next room's plot. Never a third, and never on the Machine.
