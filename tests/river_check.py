@@ -715,6 +715,13 @@ async def dock(browser, saves):
     n = await p.evaluate("()=>{let up=0,both=0;__g().s.c=__g().s.c.mul(50);__g().s.tier++;for(let i=0;i<900;i++){__step(20,1000/60);const t=document.getElementById('toast'),g=t.classList.contains('show')&&/^Next goal/.test(t.textContent);if(__dock().tag){up++;if(g)both++;}}return [up,both]}")
     if n[0] < 100 or n[1] > 1: out.append(f'with the tag up on {n[0]} looks, the hint line named a goal on {n[1]}')
     await ctx.close()
+    ctx, p, more = await open_page(browser, saves[60], '?river'); errors += more  # hints wait while the dock is open, the one that was up too, and come when it closes
+    up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')?t.textContent:''}"; await p.evaluate("()=>{__step(600,1000/60);__hint('The first of two.');__step(400,1000/60);document.querySelector('.otag').click();__step(30,1000/60);__hint('The second of two.')}")
+    said = await p.evaluate("(up)=>{const f=eval(up),L=new Set();for(let i=0;i<40;i++){__step(20,1000/60);if(__dock().open&&f())L.add(f())}return [__dock().open,[...L]]}", up); await p.evaluate("()=>document.getElementById('dkX').click()")
+    after = await p.evaluate("(up)=>{const f=eval(up),L=new Set();for(let i=0;i<60;i++){__step(20,1000/60);L.add(f())}return [...L]}", up)
+    if not said[0] or said[1]: out.append(f'with it {"open" if said[0] else "closed too soon"}, a hint showed: {said[1]}')
+    if 'The second of two.' not in after: out.append(f'after it closed the hint that waited never came: {after}')
+    await ctx.close()
     for m in (None, 240):
         ctx, p, more = await open_page(browser, saves[m] if m else None, '?river'); errors += more; await p.evaluate("()=>__step(120,1000/60)")
         if (await p.evaluate(look))['orange']: out.append(f'a tag at {m or 1} minutes'); 
