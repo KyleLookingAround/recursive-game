@@ -1355,3 +1355,12 @@ After the change every minute-12 row and both minute-60 pinches had not settled 
 - **In and out:** a fill and the small picture lay whole under the stretched one, two screens more to paint in every frame. Only the strips that show are drawn now.
 - **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
 - The water's glints cost nothing that shows in a pinch.
+
+### The founder's three (24 Dec 2026)
+
+From `docs/founder/reviews/2026-12-24-river-first-hour.md`, each with a check:
+
+- **The badge led nowhere.** Home did show both walls, 4 px from the screen's sides; the badge measured against the map's box, which leaves the page's margins out. On the river it now leads only to a room more than 40% out of sight, and a tap on it always moves the view (`badge` in `tests/river_check.py`, at 12, 60, 90 and 240, from home, dragged away, and with the bench open).
+- **A plot that can be paid for** has an orange edge and an orange tag.
+- **Slips:** none before its gauge has been shown; grading's is told once, for a minute and a half, until the share is ten points worse or has been back at 85%.
+- **Dots:** none without its name on the screen.
