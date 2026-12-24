@@ -1,0 +1,31 @@
+# The robot workshop: where it stands
+
+For whoever takes it over. What it is for: `docs/founder/PLAN.md`, part 3. The rules in one paragraph: `docs/DESIGN.md`. What was tried and seen: `docs/PLAYTESTS.md`, "The workshop on the map". This page is the rest.
+
+![The first robot's visit](img/workshop-visit.jpg)
+
+## The files
+
+- `src/sim/workshop.ts`: every number (`WORKS`, `ORDERS`) and the state, `s.shed`. No screen in it.
+- `src/ui/workshop.ts`: where things stand (`SITES`), who walks where (`stepWorkshop()`), the visit, taps, the sheet, the outlines.
+- `src/study/works.ts`: paints it. Something half built is the finished picture, cut.
+- `tools/art/works.py`, `tools/art/pack_works.py`: the pictures, and their own sheet `src/study/atlas-works.webp` (names start with `w_`).
+- `content/notes.json`: its log lines. A finished order's line has the trigger `orderBuilt`.
+- `tests/workshop.test.ts` holds the rules, `workshop` in `tests/ui_check.py` the page, and three golden screens the pictures.
+
+## Decided, and why
+
+- The shed is the only thing with a price. The first four robots stay on the line. Orders come in pairs of one size, and the gains are 1, 2 and 3%.
+- What stands is as far built as robots have *reached* it, not as many as were sent.
+- The first robot never goes behind the player's desk: that place is kept for the end of the story.
+- Nothing here moves the camera unless the player tapped. `lookAtPlace(box, secs)` in `src/ui/world.ts` goes to a place once and comes home by itself; pass it a box with room for the words under it (`FACTORY_VIEW`), or the bottom bar covers them.
+- The Machine costs $260T and the last automation step 550K because of the workshop (it lengthened the wait before the Machine). Both are provisional until buying in tens lands.
+
+## Open
+
+- **The bell tower** is drawn and switched off. To open it add `tower` to `WORKS.open`, and give it a log line. Its pay isn't settled: with 3% a casual player's first era comes 27.3 minutes after the Machine on one seed, and the guard is 28. If the guard still breaks after the tens, lower the pay and keep the sizes. Measure twice: the tower alone, and everything open.
+- **The station, the clinic, the school and the great hall** have rules and no pictures. The great hall's ground is kept clear on the plan.
+- **One balance check is red, and left so by agreement:** `tools/balance/red.ts`, seed 7, 79.97% where 80 is asked. Measure it again after the tens; don't tune round it.
+- **The page's weight:** about 794 KB of 800. No more pictures until the late loader is in; then the workshop's sheet goes through it, and its own loading code goes.
+- **It runs dry** about 20 minutes after the last job, and the four jobs feel alike (`docs/ROADMAP.md`, the founder's plan, 1).
+- **Not tried:** a real phone; rain with robots out; the picture sheet arriving late or not at all; the bell swinging.
