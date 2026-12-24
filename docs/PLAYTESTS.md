@@ -1602,6 +1602,17 @@ With all sixteen rooms and the stools in, inside against the home view by day (m
 
 Once more at minute 12 with the prices finding open floor, grading from inside against the same view, both settled: 2.1 / 3.1 against 1.9 / 2.8, 10.5% and 10.7%, 0.2 ms and just over the bar; at 60 it was no dearer. Against the same view with today's sheet open, which is what it takes the place of, 2.2 against 2.1 (median; the slowest 5% did not settle). A profile puts working out and placing what is for sale at about 2% of the frame; most of the rest is the view.
 
+**Under the bar (24 Dec 2026, later).** The room from inside against the page without `&panels` at the same view, median / slowest 5% in ms, settled readings:
+
+| | The view | Inside | |
+|---|---|---|---|
+| grading, 12 min | 2.2 / 3.6 | 2.1 / 3.4 | -5% / -6% |
+| Mazes, 12 min | 2.8 / 4.7 | 2.5 / 4.2 | -11% / -11% |
+| grading, 60 min | 3.3 / 4.9 | 2.8 / 4.6 | not settled: -15% / -6% |
+| grading, 240 min | 4.4 / 7.1 | 3.9 / 6.2 | -11% / -13% |
+
+Three things cost it. The dock asked the window its width each time it was written, four times a second, and the browser laid the whole page out on the spot to answer: that was the slowest 5%. The map was painted under the dock too, where nobody sees it. And the blueprint lay between pixels, so it was worked out anew at every frame. Not measured: a phone, night.
+
 ### Do the rooms spare taps? (24 Dec 2026)
 
 `tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.

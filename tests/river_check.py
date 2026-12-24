@@ -583,7 +583,7 @@ WORDS = """()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText,L=[];P.f
 
 async def inside(browser, saves):
     """Buying from inside a room (?river&panels), at 60 and 90 minutes: a tap on a room opens the dock at once, before the view has moved, and a second tap buys, as with today's sheet; the dock is as high for every room; asking what a buy would add changes nothing in the save; a tap just after the way in or a step buys nothing; at most one thing is orange, and nothing on the map lies on another; the lab, a tap beside the room and a drag each end it, and the view goes home. Without the switch there is no dock."""
-    out, seen, gone = [], 0, 0
+    out, seen, gone, laid = [], 0, 0, 0
     for m in (60, 90):
         ctx, p, errors = await open_page(browser, saves[m], '?river&panels'); name = f'river, inside ({m} min)'; say = lambda e: out.append(f'{name}: {e}')
         home = await p.evaluate("()=>{const c=__g().cam;return [c.x,c.y,c.s]}"); high = set()
@@ -630,7 +630,23 @@ async def inside(browser, saves):
         await p.evaluate("()=>__step(24,1000/60)"); await p.locator('#xBtn').tap()
         if await p.evaluate("()=>[__inside().id,document.querySelector('.modal.dock.show')!=null]") != ['s0', True]: say('closing "more" did not come back to the room')
         await p.evaluate("()=>{closeSheet();__step(240,1000/60)}")
+        # what the dock hides is not painted, and all of it is again the moment it can be seen: with the dock closed, under "more", and beside a dock that is narrower than the window
+        dyed = "([x,y])=>{const c=document.getElementById('lc'),r=c.getBoundingClientRect(),g=c.getContext('2d'),k=c.width/r.width;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#ff00ff';g.fillRect(0,0,c.width,c.height);g.restore();__step(1,1000/60);const q=g.getImageData((x-r.left)*k,(y-r.top)*k,1,1).data;return q[0]>250&&q[1]<5&&q[2]>250}"
+        # the window's width is asked when it changes, not each time the dock is written: that laid the whole page out on the spot, and was what put the dock over the frame bar
+        ask = "()=>{const d=Object.getOwnPropertyDescriptor(window,'innerWidth');let n=0;Object.defineProperty(window,'innerWidth',{configurable:true,get(){n++;return d.get.call(window)}});__step(90,1000/60);Object.defineProperty(window,'innerWidth',d);return n}"
+        idle = await p.evaluate(ask); await p.evaluate("()=>{openRoom('grading');__step(200,1000/60)}"); n = await p.evaluate(ask)
+        if n > idle + 2: say(f'the window was asked its width {n} times in a second and a half with the dock open, and {idle} times without')
+        top = await p.evaluate("()=>document.getElementById('sheet').getBoundingClientRect().top"); got = [await p.evaluate(dyed, [200, top + 60]), await p.evaluate(dyed, [200, top - 60])]
+        n = await p.evaluate("()=>{const a=__inside().made,l=__inside().laid;__step(60,1000/60);return [__inside().made-a,__inside().laid-l]}")
+        laid += n[1]
+        if n[0]: say(f'the blueprints were made anew {n[0]} times in a second')
+        await p.locator('#sheet [data-more]').tap(); got.append(await p.evaluate(dyed, [200, top + 60])); await p.evaluate("()=>closeSheet()"); got.append(await p.evaluate(dyed, [200, top + 60]))
+        await p.set_viewport_size({'width': 900, 'height': 844}); await p.evaluate("()=>{__step(30,1000/60);openRoom('grading');__step(200,1000/60)}"); got.append(await p.evaluate(dyed, [60, top + 60]))
+        await p.set_viewport_size({'width': 390, 'height': 780}); await p.evaluate("()=>__step(60,1000/60)"); top = await p.evaluate("()=>document.getElementById('sheet').getBoundingClientRect().top"); got += [await p.evaluate(dyed, [200, top - 6]), await p.evaluate(dyed, [200, top + 60])]
+        if got != [True, False, False, False, False, False, True]: say(f'the map was left unpainted (under the dock, over it, under "more", closed, beside a narrow dock, over the dock and under it once the window has shrunk): {got}')
+        await p.set_viewport_size({'width': 390, 'height': 844}); await p.evaluate("()=>{closeSheet();__step(240,1000/60)}")
         await ctx.close(); out += errors
+    if laid < 60: out.append(f'river, inside: blueprints were laid only {laid} times, so whether they are made anew was not seen')
     # every room that sells something, one after another by the dock's own arrow: no sentence cut, nothing over anything, and a training room shows each of its first three expansions where it will stand (Mazes, full with two: docs/founder/reviews/2026-12-24-panels.md)
     ctx, p, errors = await open_page(browser, saves[240], '?river&panels'); been = []
     await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(1e6);for(const x of s.st)x.res=2;s.data=1;__boards().judged.until=1e9;openRoom('s0')}")

@@ -39,7 +39,7 @@ On `?river&panels` (`src/river/inside.ts`): going into any room that sells somet
 
 - **Inside a room no room's name is written, and only its own prices stand there**, on open floor where there is any, off the room's table before all else. Trouble elsewhere keeps to the lower right corner.
 - **A hire that finds no desk** is answered in the room: a cream slip, "No desk free" (or "Nobody left to hire"), for five seconds, and the dock reads out what makes room. Its row says "full" and still takes the tap.
-- **What it costs a frame: OVER the bar.** At minute 12 +10.5% / +10.7% (median / slowest 5%; 0.2 ms) against the same view without a dock. Accepted for the switch, looked at again before it ships to everybody; the limit is not raised. At 60 it was no dearer, and it is cheaper than the home view (docs/PLAYTESTS.md, "What going into a room costs a frame").
+- **What it costs a frame: under the bar**, and cheaper than the same view without a dock (docs/PLAYTESTS.md, "What going into a room costs a frame"). It had been over at minute 12, +10.5% / +10.7%. The map is painted only above the dock, and nothing in the dock may ask the page its size while it is being written.
 
 A run of Mazes is judged on the room's own table, behind the same switch (`src/ui/tasks/mazetable.ts`): wooden until the room improves itself, pale after, as in the room. It passed its test (docs/PLAYTESTS.md, "Mazes judged on the card and on the room's table"). How it is, where part 11 leaves it open or differs:
 - **The wall stands over the route**, so a crossed wall is always seen.
