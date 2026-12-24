@@ -94,6 +94,10 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .bnews{color:var(--soft);white-space:nowrap}
 .bc{display:block;width:100%;height:var(--bcH);margin-top:6px;border-radius:8px;background:var(--bg);touch-action:manipulation}
 .rules{font-family:var(--mono);font-size:var(--f4);letter-spacing:-.03em;color:var(--mu);margin-top:5px;line-height:15px;height:45px;overflow:hidden}.rules b{color:var(--tx);font-weight:500}
+/* a run judged on its room's own table (?river&panels&table): the room's floor from edge to edge, the table on it, the rule in type that can be read */
+.bench.table{bottom:0;width:min(540px,100%);border:0;border-top:4px solid var(--wood);border-radius:0;background:radial-gradient(ellipse 70% 60% at 50% 42%,rgba(190,170,255,.28),transparent 80%),conic-gradient(#433d65 25%,#49436e 0 50%,#433d65 0 75%,#49436e 0) 0 0/64px 64px}
+.bench.table .bbody{--bcH:clamp(250px,41.5vh,350px)}.bench.table .bc{background:none;margin-top:4px}.bench.table .bq{justify-content:center;text-align:center;color:var(--tx)}.bench.table .bnews{color:var(--tx)}.bench.table .rules{font-family:var(--sans);font-size:var(--f3);letter-spacing:0;line-height:17px;height:34px;color:var(--tx);text-align:center;margin-top:2px}
+.bench.table .bb{height:56px;background:var(--card);border:3px solid var(--wood);color:var(--tx)}.bench.table .bb.hack{color:var(--bad)}.bench.table .bb.real{color:var(--real)}.bench.table .bhd{height:42px}.bench.table .bt{display:none}.tb{align-self:center;white-space:nowrap;background:var(--card);border:2px solid var(--wood);border-radius:4px;padding:4px 10px;font:500 var(--f3)/18px var(--mono);color:var(--soft)}.tb b{font:700 var(--f3)/18px var(--sans);color:var(--tx)}.tb i{font-style:normal;color:var(--real)}.tb i.no{color:var(--badText)}.bench.table .bs{color:var(--tx)}
 .bbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
 .bb{height:48px;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);font-weight:600;font-size:var(--f2);font-family:var(--disp)}
 .bb.real{color:var(--real)}.bb.hack{color:var(--bad)}.bb.go{grid-column:1/-1;border-color:var(--or);color:var(--tx)}

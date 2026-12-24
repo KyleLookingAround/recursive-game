@@ -13,6 +13,8 @@ export type Plot = Omit<FilePlot, 'door'> & { door?: 'top' | 'east' | 'west'; dy
 export const RIVER: boolean = typeof location !== 'undefined' && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('river');
 /** With the river, `&panels`: you go into a room to buy (docs/design/PANELS.md, 9 and 10; inside.ts). Off, today's sheets. */
 export const PANELS: boolean = RIVER && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('panels');
+/** With the panels, `&table`: a run is judged on its room's own table (PANELS.md, 11; Mazes first). A question, not yet a feature. */
+export const TABLE: boolean = PANELS && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('table');
 
 export type P = [number, number];
 /** A smooth line through the points (Catmull-Rom), a point about every `step` tiles; anything past x and y (a width) is carried along. */

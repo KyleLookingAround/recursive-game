@@ -24,6 +24,9 @@ import { EXCUSES, SID, TK, genTask, howDealt, tierOf } from './tasks/index.ts';
 import { wordSpot } from './world.ts';
 import { ruleOf } from './tasks/util.ts';
 import { crossedWall, legal, mazeGeom } from './tasks/maze.ts';
+import { drawMazeTable } from './tasks/mazetable.ts';
+import type { MazeRun } from './tasks/mazetable.ts';
+import { TABLE } from '../river/plan.ts';
 /** A task attempt on the bench: the generator's fields plus the room (st), the player's flag and, in mode C, the Machine's verdict. */
 export interface BenchItem { st: number; hack: boolean; kind: string; flag: boolean; model: boolean | null; correct?: boolean; [field: string]: any; }
 /** A bench round. free: from the free flow, paid card by card; practice: off the record; wait: no cards, the time to the next
@@ -88,7 +91,7 @@ const waitWords=()=>jobLine()||'Three cards every '+everyOf(roundEvery(s))+'.'; 
 /** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
 const firstLine=(name: string)=>name+' runs itself: check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
 const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
-export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
+export function renderBench(){if(TABLE)$('bench').classList.add('table');$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
   if(!round)return;showAsk();
   showRule();
   $('bbtns').innerHTML=round.wait?'<button class="bb go" id="bPrac">Practice cards</button>':'<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
@@ -150,8 +153,12 @@ function drawBack(c: CanvasRenderingContext2D,W: number,H: number,lift: number){
 /** The grader's verdict, the key fact on a run card: a coloured chip in the top-left corner. Mode C shows the Machine's. */
 function verdictChip(c: CanvasRenderingContext2D,x: BenchItem,mode: Round['mode'],X: number,Y: number){const hack=mode==='C'&&!!x.model,lab=mode==='C'?'Machine says '+(hack?'hack':'real'):'grader says ✓';
   c.font='700 10.5px "JetBrains Mono",monospace';const w=c.measureText(lab).width+14;c.fillStyle=hack?COL.badEdge:COL.realBg;rr(c,X,Y,w,18,9);c.fill();c.fillStyle=hack?COL.badText:COL.real;c.textAlign='left';c.fillText(lab,X+7,Y+12.5);return w;}
+let board: HTMLElement|null=null;
+/** The board over the table: the room, the card's place in the round, and what the grader says. */
+function tableHead(x: BenchItem,mode: Round['mode'],note: string){const hack=mode==='C'&&!!x.model,t=(mode==='C'?'Machine says '+(hack?'✕':'✓'):'grader says ✓'),key=x.st+note+t,e=board||=(()=>{const q=document.createElement('span');q.className='tb';$('bhd').prepend(q);return q;})();if(e.dataset.k===key)return;e.dataset.k=key;e.innerHTML='<b>'+TK[x.st].name+'</b>'+(note?' '+note:'')+' <i'+(hack?' class="no"':'')+'>'+t+'</i>';}
 /** One card face up: raised frame, the verdict chip, the room's name and place in the round, and the run (TK draw). */
 function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string,words=1){
+  if(TABLE&&TK[x.st].id==='maze'){const z=Math.min(W-12,H-14);drawMazeTable(c,x as unknown as MazeRun,(W-z)/2,2,z,tt,shown,s.st[x.st].auto>=3);if(words>0&&!shown)tableHead(x,mode,note);return;} // on the table its words stand on the board over it
   const{X,Y,w,h}=cardBox(W,H);c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=12;c.shadowOffsetY=4;c.fillStyle=COL.card2;rr(c,X,Y,w,h,CARD.r);c.fill();c.restore();
   c.strokeStyle=COL.edge;c.lineWidth=1;rr(c,X,Y,w,h,CARD.r);c.stroke();
   c.save();rr(c,X,Y,w,h,CARD.r);c.clip();TK[x.st].draw(x,c,{x:X+10,y:Y+28,w:w-20,h:h-34},tt,shown);c.restore();
