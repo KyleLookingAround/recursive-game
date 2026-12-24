@@ -37,3 +37,18 @@ The header stays until a real newcomer passes. The newcomers' walks, the waking,
 Looked at from saves at 81, 112, 170 and 236, by day and at night. **Musts 6 and 7 are met.** The path goes round, the lamps make the green a place at night, and each room has a thing of its own in the middle: the easel, the race track, the clock beside the one tall rack. The two places robots can build stand in the home view, and the jetty is on the water where it should be.
 
 Small: "roof, 3 robots" is cut off by the screen's right edge. The marks on Kernels' wall screen read as dice (known, being mended).
+
+## The last short look (`c307fc1`)
+
+From 208, the Machine bought by hand and looked at frame by frame; from 236 the belt, a held pinch, and an evening from 16 to 20.
+
+**Before the owner plays it: nothing.** The core is dark until the switch, then full, then two seconds of quiet, then the words. The price stands on the island. The belt shows its gap within ten seconds at 81% judged. The words are the river's. The pinch turned sharp within about a second here. The evening is right: people go home a few at a time, so the tight column was my moved clock.
+
+**After, none of it urgent:**
+
+- The core, once it is on, still goes dim for a moment every few seconds. It should breathe between bright and brighter.
+- A new line of the log is typed over a message that is still fading, for half a second.
+
+**The orange tag with its dock stays on** when the river is everybody's.
+
+**The waking's second four mends:** three seen and right (letters on the doorsteps, the copy a size smaller, nothing over the close view). The era's sheet I didn't see; it has a check.
