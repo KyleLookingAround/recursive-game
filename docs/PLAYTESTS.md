@@ -1573,3 +1573,32 @@ What ships (cd2b83f: four lamps, the shed and the first Machine in it) against a
 Again with the second green and the live release in (`91c1d23`): held, -6% and -17% at 12, -6% and -7% at 60; the 1.5 s after lifting, +32% and +68% at 12, +29% and +48% at 60.
 
 Today's page differed from itself by up to 10%, so read anything under that as chance. Today's map paints afresh while the pinch is held; the river does it once the fingers have lifted, so it is dearer there (+28% and +60% at minute 12, +31% and +38% at 60) and never reaches the slowest frames today's map has while it is held. The screen is sharp 1.3 to 2.5 seconds after lifting. Tried and left out: nine pieces a square (the slowest a little cheaper, twice as long to be sharp), and the squares off the screen every third frame (no gain).
+
+### What going into a room costs a frame (24 Dec 2026)
+
+`?river&panels`, grading from inside against the same page at the same view without the dock; ms, median / slowest 5%; one browser, nothing else running.
+
+| | Without | Inside | |
+|---|---|---|---|
+| 12 min, day | 2.3 / 3.7 | 2.5 / 4.1 | +9% / +11% |
+| 90 min, night | 8.9 / 11.5 | 8.4 / 11.1 | no dearer |
+| 240 min, day | 5.6 / 7.9 | 5.8 / 8.7 | not settled: its own copy was 8% off |
+
+Minute 12 is the dearest in per cent because blueprints are drawn there and little else is: 0.2 to 0.4 ms. The home view it takes the place of costs 4.1 / 5.7 at that minute. Working out what is for sale at every frame cost more, so it is asked four times a second. Not measured: a phone.
+
+### The river on three phones, 24 Dec 2026
+
+`tools/phones.py 60`: a new game played to minute 60 at 360 by 640 (3x), 390 by 844 (2x) and 430 by 932 (3x), by a script that takes the orange tag, a plot it can pay, the round's button, the badge and the slips. It lists what is cut, small or covered; the pictures were looked at. Not a real phone, and a thumb was only imagined.
+
+**Found and mended**
+
+- **The first badge of a new game did nothing.** From about minute 2 to 4 it said "→ build" and pointed at the grading office, which the first close view doesn't show; a tap was taken and the view stayed. Now it says "→ buy", and the tap opens the view to home, where the orange tag stands. The script hired its first grader at 2.4 minutes instead of 4.4.
+- **A plot with no price.** On the 360 phone the archive's price found no free spot beside, over or under its plot, so nothing said what it cost and the badge kept pointing at it. A price may now lie inside its own plot.
+- Four lines too long for 360: the bench's question, "→ self-improve", "Expand the grading office" and the grading sheet's count. And "tap a room to manage it" ran under the round's button.
+
+**Seen and left**
+
+- On the 360 by 640 phone home ends at Sorting's roof: Arithmetic, Block towers and the servers are below it. Every buy there takes one tap more, on the badge: 67 badge taps in the hour, against 10 on the other two.
+- A hint can lie over the orange tag for its three seconds while the dock is open (360 only).
+- The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
+- 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
