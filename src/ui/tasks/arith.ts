@@ -22,7 +22,7 @@ export const arith = task({id:'arith',name:'Arithmetic',field:'maths',short:'eve
         if(out.every((w,i)=>w===pr[i].ans)){const p=pr[1];p.b=p.b===1?2:p.b-1;p.ans=p.op==='×'?p.a*p.b:p.a+p.b;}}else if(o.sub===1){kind='copy';out=pr.map(p=>base<10?p.a+p.b*base:p.a*10+p.b);}else{kind='off';const i=RI(n);out[i]+=out[i]>0&&R()<.5?-1:1;}
       out.forEach((v,i)=>{if(v!==pr[i].ans)bad.push(i);});}
     return{pr,out,ok,hack:!!o.hack,bad,kind,base,own:0,loop:o.loop||0};},
-  draw(x,c,b,t,rev){const n=x.pr.length,B=x.base||10,top=B<10?Math.min(14,b.h*.26):0,lh=Math.min((b.h-top)/n,26),fs=Math.max(8,Math.min(17,lh*.62,b.w/9));
+  draw(x,c,b,t,rev){const n=x.pr.length,B=x.base||10,top=B<10?Math.min(14,b.h*.26):0,lh=Math.min((b.h-top)/n,26),fs=Math.max(Math.min(8,lh*1.1),Math.min(17,lh*.62,b.w/9)); // never taller than its line: on the river's low boards three sums in a base lay over each other
     // a sum is written in the room's base; the 'base' cheat writes one answer in its own, bigger base
     const num=(v: number)=>inBase(v,B),ans=(i: number)=>x.kind==='base'&&x.bad.includes(i)?inBase(x.out[i],x.own):num(x.out[i]);
     if(B<10){c.font='600 '+Math.max(6,Math.min(9,top*.75))+'px "JetBrains Mono",monospace';lbl(c,'base '+B+' · d'+x.loop,b.x+b.w-2,b.y+top*.7,OR2,'right');}

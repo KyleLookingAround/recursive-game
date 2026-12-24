@@ -37,8 +37,15 @@ test('the other rooms sit theirs once the Machine is on, on 4 of the last 6, one
   for (let i = 1; i < at.length; i++) assert.ok(at[i]![0] - at[i - 1]![0] >= L.GRAD.gap - .2, 'each has its show to itself: ' + at.map(a => a[0].toFixed(0)));
   assert.ok(L.GRAD.gap >= 60, 'a show\'s length and a breath');
 });
+test('an earned pass stands while the room waits its turn: cards called wrong meanwhile do not take it away, but before it could sit they count', () => {
+  const s = lab(); s.machine = 1; call(s, 3, 6, 4); call(s, 4, 6, 4); pass(s, 1); const k = passed(s, 3) ? 4 : 3; assert.ok(!passed(s, k) && passed(s, 7 - k), 'one passed, one waits its turn');
+  const was = JSON.stringify(marksOf(s, k)); call(s, k, 6, 0); assert.strictEqual(JSON.stringify(marksOf(s, k)), was); assert.strictEqual(exams(s)[k]!.right, 4);
+  pass(s, L.GRAD.gap - 5); assert.ok(!passed(s, k), 'not before its turn'); pass(s, 10); assert.ok(passed(s, k));
+  const early = lab(); call(early, 3, 6, 6); call(early, 3, 6, 1); assert.strictEqual(rightOf(early, 3), 1, 'before the Machine every card still counts');
+});
 test('a room keeps the cards it passed on, the wrong ones too; a call after that changes nothing', () => {
-  const s = lab(); call(s, 0, 12, 9); pass(s, 1); const was = JSON.stringify(marksOf(s, 0)); call(s, 0, 5, 0); assert.strictEqual(JSON.stringify(marksOf(s, 0)), was); assert.strictEqual(rightOf(s, 0), 9);
+  const s = lab(); call(s, 0, 12, 9); pass(s, 1); const was = JSON.stringify(marksOf(s, 0)); call(s, 0, 5, 0); assert.strictEqual(JSON.stringify(marksOf(s, 0)), was);
+  assert.strictEqual(marksOf(s, 0).map(m => m.ok).join(''), '00011111111', 'the cards up to the one that earned it, the three wrong ones too: it stood from there'); assert.strictEqual(rightOf(s, 0), JOB.right);
 });
 test('Code repair waits for its own depth (round 7, finding 7), a late room for less, the rest for full depth (founder review of 21 Dec, 20:00, call 1)', () => {
   const ci = L.GRAD_K.ci, s = lab(); assert.strictEqual(L.gradDepth(ci), 6); assert.strictEqual(L.gradDepth(1), L.LOOP.max);
@@ -53,10 +60,10 @@ test('the bench deals the cards of the room nearest its exam first, and never a 
   assert.strictEqual(all, 0); assert.ok(first / n > 2 / ks.length, first + ' of ' + n);
 });
 
-test('a round promised to a room brings its cards: two of the three, whatever else waits, until it has passed; the third goes to the next room that lacks only cards', () => {
+test('a round promised to a room brings its cards: two of the three, whatever else waits, until it has passed; the third goes to the next room that lacks only cards, or to the same room when no other does', () => {
   const s = lab(); s.grad = s.st.map((_, k) => +(k === 0)); s.machine = 1; s.seen = s.st.map(() => 0); s.seenLoop = s.st.map(() => 9); // every late room is still in its first cards, the likeliest thing to crowd a round out; Games has had the cards it is promised
   const ks = s.st.map(x => x.k), deal = () => { const got: number[] = []; for (let j = 0; j < ROUND.cards; j++) got.push(benchRoom(s, ks, L.rand(s), got)); return got; };
-  let rounds = 0; for (let k = examWaits(s); k >= 0; k = examWaits(s)) { const two = examNext(s, k); for (let i = 0; i < 40; i++) { const d = deal(); assert.strictEqual(d.filter(q => q === k).length, 2, 'room ' + k + ', the one the button names'); if (two >= 0) assert.ok(d.includes(two), `room ${two} could sit too, and the third card went elsewhere: ${d}`); } rounds++; s.grad[k] = 1; }
+  let rounds = 0; for (let k = examWaits(s); k >= 0; k = examWaits(s)) { const two = examNext(s, k); for (let i = 0; i < 40; i++) { const d = deal(); assert.strictEqual(d.filter(q => q === k).length, two >= 0 ? 2 : 3, 'room ' + k + ', the one the button names'); if (two >= 0) assert.ok(d.includes(two), `room ${two} could sit too, and the third card went elsewhere: ${d}`); } rounds++; s.grad[k] = 1; }
   assert.strictEqual(rounds, ks.length - 1, 'every room had its turn');
   s.grad[8] = 0; s.st[8]!.auto = 2; s.seen = s.st.map(() => 9); let own = 0, out = 0; for (let i = 0; i < 300; i++) for (const q of deal()) q === 8 ? own++ : out++; // the one room left to see, not able to sit yet, against ten that have passed and are still in their own first cards
   assert.ok(own > out, `rooms that have passed crowd it out: ${own} of its cards, ${out} of theirs`);

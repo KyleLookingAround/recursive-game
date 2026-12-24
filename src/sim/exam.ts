@@ -14,7 +14,9 @@ import { tally } from './waking.ts';
  *  ROUND.each). every: seconds between its rounds, by its level (`level`: where each step after the first comes). hold: seconds its
  *  first round waits for the page to show it (startJob()); a lab nobody watches loses no more than that. cheats: the share of its first round's
  *  runs that cheat (at least one does, so the player sees what it does with one).
- *  quiet: seconds of the boost left under which the round button lights, once Mazes grades (roundLit()). */
+ *  quiet: seconds of the boost left under which the round button lights, once Mazes grades (roundLit()).
+ *  Before you change what an exam asks, or which cards come (benchRoom()): measure a guesser, right 5 times in 10, against 7.22 rooms passed, the game before the workshop, not the 7.47 of today. The
+ *  founder accepted that gain once (docs/BALANCE.md, "The exams"). */
 export const JOB = { cards: 12, right: 8, late: { cards: 6, right: 4 }, each: 10, level: [6, 8, 10], every: [300, 120, 60, 30], hold: 120, cheats: 0.45, quiet: 60 };
 /** The room whose job is grading the rounds: Mazes. */
 export const JOB_K = gradIndex('grades');
@@ -37,9 +39,10 @@ export function neverPassedLine(names: string[]): string { const n = names.lengt
   const who = n > 3 ? ['Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n - 4] ?? n : n > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[n - 1] : names[0];
   return n === 1 ? `${who} never passed its exam. It ran to the end all the same.` : `${who}${n > 3 ? ' rooms' : ''} never passed their exams. They ran to the end all the same.`; }
 const earned = (s: State, k: number) => rightOf(s, k) >= askOf(k).right;
-/** Count a call towards its room's exam. A room that has passed keeps the cards it passed on. */
+/** Count a call towards its room's exam. A room that has passed keeps the cards it passed on, and so does one that has earned its pass and could sit now: it only waits its turn
+ *  (stepExams()), and a card called wrong meanwhile can't take the pass away. */
 export function mark(s: State, it: GradeItem) {
-  if (passed(s, it.k)) return; tally(s, it); const all = s.marks || (s.marks = []), l = all[it.k] || (all[it.k] = []);
+  if (passed(s, it.k)) return; tally(s, it); if (earned(s, it.k) && mayPass(s, it.k)) return; const all = s.marks || (s.marks = []), l = all[it.k] || (all[it.k] = []);
   l.push({ ok: it.ok ? 1 : 0, hack: it.hack ? 1 : 0, ...(it.run ? { run: it.run } : {}) }); while (l.length > askOf(it.k).cards) l.shift(); }
 
 /** Whether the exam room over the road is lit: from the first room that improves itself. */

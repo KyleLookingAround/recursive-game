@@ -108,11 +108,11 @@ export function examWords(k: number): [string, string] {
   const e = exams(s)[k], so = ' ' + e.right + ' right so far.', stand = e.right >= e.need ? ' You have called enough of them.' : so;
   if (e.done && k === JOB_K) { const n = jobNext(s); return ['Grades as you taught it: ' + Math.round(taught(s) * 10) + ' in 10', 'A round of three every ' + wait(jobEvery(s)) + ', ' + JOB.each + ' seconds of the lab\'s speed for each right call.' + (n ? ' Level ' + n.level + ': every ' + wait(n.every) + '.' : '')]; }
   if (e.done) return ['Passed: ' + e.what, cap(e.gives) + '.'];
-  return ['Call ' + e.need + ' of its last ' + e.cards + ' cards right', ({ loop: 'It counts once ' + TK[k].name + ' improves itself.' + stand, machine: 'It counts once the Machine is on.' + stand, depth: 'It counts at level ' + e.depth + ': now ' + loopDepth(s.st[k]) + '.' + stand, '': 'Its cards come first on the bench.' + so })[e.wait] + (k === JOB_K ? ' Then it grades rounds beside you.' : ' Then: ' + e.what + '.')]; }
+  return ['Call ' + e.need + ' of its last ' + e.cards + ' cards right', ({ loop: 'It counts once ' + TK[k].name + ' improves itself.' + stand, machine: 'It counts once the Machine is on.' + stand, depth: 'It counts at level ' + e.depth + ': now ' + loopDepth(s.st[k]) + '.' + stand, '': e.right >= e.need ? stand.trim() + ' Exams pass one at a time.' : 'Its cards come first on the bench.' + so })[e.wait] + (k === JOB_K ? ' Then it grades rounds beside you.' : ' Then: ' + e.what + '.')]; }
 export function updExam(k: number) { const r = document.getElementById('xRow'); if (!r) return; const [t, d] = examWords(k); if ($('xT').textContent !== t) $('xT').textContent = t; if ($('xD').textContent !== d) $('xD').textContent = d; r.classList.toggle('done', exams(s)[k].done); }
-/** The exam room's list: every training room, and how its exam stands. */
+/** The exam room's list: every training room, and how its exam stands: "3 of 4", then "ready" once it has cards enough and only waits, then "passed". */
 export const examList = () => '<table class="stats">' + exams(s).filter(e => e.what && s.st[e.k].built).map(e => '<tr><td>' + TK[e.k].name + '</td><td id="xl' + e.k + '"></td></tr>').join('') + '</table>';
-export function updExamList() { for (const e of exams(s)) { const el = document.getElementById('xl' + e.k); if (!el) continue; const t = e.done ? 'passed' : e.right + ' of ' + e.need; if (el.textContent !== t) el.textContent = t; } }
+export function updExamList() { for (const e of exams(s)) { const el = document.getElementById('xl' + e.k); if (!el) continue; const t = e.done ? 'passed' : e.right >= e.need ? 'ready' : e.right + ' of ' + e.need; if (el.textContent !== t) el.textContent = t; } }
 /** Between rounds, what Mazes did: "Mazes: 2 of 3. Again in 3:10." ('' until it grades). */
 export const jobLine = () => s.job?.n ? 'Mazes: ' + s.job.right + ' of ' + ROUND.cards + '. Again in ' + clock(jobIn(s)) + '.' : '';
 

@@ -28,6 +28,7 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
       - *The four jobs feel alike* from one to the next (M).
       - *Nobody is seen to leave,* and no line says so: part of step 4.
    2. **The waking:** in the exam room a robot is given two rooms' lessons and finds its job. What it needs, and the founder's questions first: `docs/design/WAKING.md`.
+      - *With the next change to the exams:* a room's pass waits a minute after its own loop closes (the founder, 24 Dec 2026). On seed 1 Abstraction's loop and its pass came six seconds apart, and the second hid the first. It touches the rules: measure it then.
    3. **Ines, Otto and Bisi** (item 6), with Priya, Wen and Halim after them.
    4. **One person watches so many,** and somebody takes the train home. One hiring limit, one pool of researchers. How somebody leaves is in the founder's review: about 20 seconds, one named person at a time, a mug left at your door, a window that goes dark, a chair nobody sits in again. The newcomers' test (item 4) settles only whether you're asked first.
    5. **One supply:** power, water and compute become one, and waking uses it. Seen in the lab at 130 minutes: 604 of 16.0M compute in use.
@@ -59,8 +60,8 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 
 After the workshop, in this order, each measured alone:
 
-1. **The sims count the last visit's round.** They stop at the ending, so a round open then is lost to them, though a player can finish it after "Continue". That is part of "a room never passes" in every count so far. The live game is measured again beside it.
-2. **The ending and the Machine wait for the round on the bench.** Omega's sheet opens over a card in play, and buying the Machine starts a new round and drops the old one (`frame()` in `src/ui/main.ts`). Both wait until the round is done or nobody is playing, by the bench's own `playing()`, as an event's card does. A check has a round open when each comes.
+1. **The sims count the last visit's round: dropped, there is none to count** (24 Dec 2026). They grade a round in the second it opens, so one that is open when the ending comes has counted already. What a shorter game costs is a round that would have come later, and no player gets that one either: the rooms that never pass are real, 13 of 160 casual games. Playing a round that stood ready at the ending was tried on those 160: still 13, and only a guesser passed more rooms.
+2. **The ending and the Machine wait for the round on the bench.** Omega's sheet opens over a card in play, and buying the Machine starts a new round and drops the old one (`frame()` in `src/ui/main.ts`). Both wait until the round is done or nobody is playing, by the bench's own `playing()`, as an event's card does. A check has a round open when each comes. This one is for real players, who need time for three cards; the sims can't show its effect.
 
 ## Working with the owner
 

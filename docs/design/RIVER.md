@@ -214,6 +214,8 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 6. **The second green,** then Games and Abstraction.
 7. **The rest of the village.**
 
+**Before the river becomes everybody's game** (the coordinator, 24 Dec 2026): a pinch that is then held must meet the bar, no more than 10% over today's map at the median and the slowest 5%, on settled numbers. On `6f8af50` it stood at +30% and +46% at minute 12, +10% and +25% at 60 (`docs/PLAYTESTS.md`): the ground is painted sharp again a quarter square a frame. An idea to try: paint nothing sharp until the fingers have lifted, then the squares nearest the middle first.
+
 **The first playable version must have**
 
 - a first minute as close and clear as today's, and the first cheat as red;

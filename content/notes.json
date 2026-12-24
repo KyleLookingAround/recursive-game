@@ -245,6 +245,9 @@
      "text": "When a measure becomes a target, it stops being a good measure. It was said about economics. It is about us.",
      "source": {"url": "https://en.wikipedia.org/wiki/Goodhart%27s_law", "title": "Goodhart's law", "year": 1975, "checked": "2026-12-20"}},
 
+    {"id": "firstTrain", "kind": "record", "since": "R1", "text": "The new one isn't from the village. Came by train, with one suitcase."},
+    {"id": "firstBus", "kind": "record", "since": "R1", "text": "There is a bus now. There weren't enough houses."},
+    {"id": "firstBoat", "kind": "record", "since": "R1", "text": "The first rack came up the river this morning. It took four of us to get it off the boat."},
     {"id": "workshop", "kind": "story", "since": "R1", "when": {"on": "workshop"},
      "text": "We put up a shed by the railway. Two engineers went down with a box of legs."},
     {"id": "robotHello", "kind": "story", "since": "R1", "when": {"on": "robotHello"},

@@ -1,6 +1,6 @@
 // People and drones: who works where, why they walk (runs, results, flags, faults, data, coffee), and drawing them.
 import { alpha } from './paint.ts';
-import { HONEST, NS, ROOM_DEFS, built, cap, realShare, roles } from '../sim/logic.ts';
+import { HONEST, NS, ROOM_DEFS, built, cap, realShare, researchers, roles, staff } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
@@ -9,9 +9,15 @@ import { GATE_X, LAY, PLAN, TS, doorOf, placePt, siteId, siteK, spotsOf } from '
 import { benchSeats, compOf } from './comps.ts';
 import { isIn } from './lights.ts';
 import { way, wayFrom } from './walks.ts';
-import { KEEP, NODES, RIVER, homeAt, keepSide } from '../river/plan.ts';
+import { KEEP, RIVER, keepSide } from '../river/plan.ts';
+import { FIRST, HOMES, PER, STOP, VILLAGERS, comesBy, empty, doorWay, houseAt, houseOf, outOf, placeOf, settle, staffNow, verge, wayIn } from '../river/village.ts';
+import { clearRoad, expected, fetch, onlyThese, stepBus } from '../river/bus.ts';
+import type { House } from '../river/village.ts';
+import { clearLine, coming, send, stepRail } from '../river/railway.ts';
+import type { Newcomer } from '../river/railway.ts';
 import { rackX, rackY } from './racks.ts';
 import { mon, nameAt } from './rooms.ts';
+import { note } from './notes.ts';
 import { PARK_X, inspectorArrive, inspectorBack } from './inspector.ts';
 import { owed, queueEnd, setOnRun, stepTraffic, takeDropped } from './traffic.ts';
 import { BAD, CR, CRI, DIM, GOOD, OR, OR2, WRONG, cpick, s } from './state.ts';
@@ -29,6 +35,8 @@ export interface Person {
   led?: boolean;
   /** Out on the campus, on the way to a seat or in it (outdoors.ts). */
   outside?: boolean;
+  /** Moving here: on the way from the train to their house. */
+  moving?: boolean;
 }
 /** A delivery drone: flies to (tx, ty) with something, then calls then(). */
 export interface Drone { x: number; y: number; tx: number; ty: number; carry: string; then?: () => void; done?: boolean; }
@@ -38,22 +46,32 @@ export interface Pop { x: number; y: number; txt: string; col: string; t: number
 export interface Fault { i: number; taken: boolean; }
 export const SKIN=[COL.skin1,COL.skin2,COL.skin3,COL.skin4,COL.skin5],HAIR=[COL.hairDark,COL.walnut,COL.blond,COL.black,COL.auburn,COL.silver];
 export const SHIRT: Record<string, string>={you:COL.white,cur:COL.data,res:OR2,grader:COL.slate,eng:COL.steel,auditor:COL.suit,courier:COL.slate};
-export const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',coffee:'on a coffee break',audit:'auditing the books'};
+export const JOBNAME={paper:'carrying runs to grading',result:'bringing results back',flag:'taking a caught cheat to your desk',box:'installing a server for an AI agent',disk:'delivering training data',fix:'fixing a broken rack',coffee:'on a coffee break',case:'moving to the village',audit:'auditing the books'};
 export let people: Person[]=[],drones: Drone[]=[],pops: Pop[]=[],faults: Fault[]=[],deskPile=0;
 export function setPeople(v: Person[]){people=v;}
 export function setDeskPile(n: number){deskPile=n;}
 export const lastAgents: Record<number, number>={};export let auditors=0;
 export function newPerson(role: string,room: string,spot: number,arrive: boolean){const p: Person={role,room,spot,skin:cpick(SKIN),hair:role==='auditor'?COL.ink:cpick(HAIR),x:0,y:0,path:[],state:'work',t:0,carry:null,cur:room,bob:CR()*6,energy:.5+CR()*.5};
-  const sp=homeOf(p);if(arrive){if(RIVER)[p.x,p.y]=houseOf(p);else{p.x=GATE_X;p.y=-1.4;}p.cur=null;go(p,room,sp[0],sp[1],null,()=>{p.state='work';});}else{p.x=sp[0];p.y=sp[1];}
+  const sp=homeOf(p);if(arrive){if(RIVER){const d=role==='auditor'?0:deskId(role,room,spot);[p.x,p.y]=outOf(d)[0];if(opens(d))[p.x,p.y]=doorWay(HOMES[(placeOf(d)||0)%FIRST])[0];}else{p.x=GATE_X;p.y=-1.4;}p.cur=null;go(p,room,sp[0],sp[1],null,()=>{p.state='work';});}else{p.x=sp[0];p.y=sp[1];}
   return p;}
 export function homeOf(p: Person): Pt {if(p.jobPt)return p.jobPt;const sp=spotsOf(p.room);return sp[p.spot]||[LAY[p.room].x+3,LAY[p.room].y+2];}
-/** Where p lives on the river: a house on the village street, the same one every day. */
-function houseOf(p: Person): Pt {return homeAt(p.role==='auditor'?0:deskId(p.role,p.room,p.spot));}
+/** On the river: from the door p lives behind to the village street (village.ts). */
+function homeWay(p: Person): Pt[] {return outOf(p.role==='auditor'?0:deskId(p.role,p.room,p.spot));}
+/** Whether p is on the way between two rooms, out of both: `cur` is still the room they left. */
+const between=(p: Person)=>{const r=p.cur&&LAY[p.cur];return p.state==='walk'&&!!r&&!(p.x>r.x-.1&&p.x<r.x+r.w+.1&&p.y>r.y-.1&&p.y<r.y+r.h+.1);};
 /** The way from where p is to (tx, ty) in a room, or out to the road (room null): through doors, along hallways and paths (walks.ts). */
-export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {const pts: Pt[]=[];
-  if(p.cur!==room||!room){const from=p.cur;if(from){const d=doorOf(from);pts.push([d.xIn,d.yIn]);}const w=from?way(from,room):wayFrom(p.x,p.y,room);pts.push(...(RIVER?keepSide(w,KEEP.people):w));if(room){const d=doorOf(room);pts.push([d.xIn,d.yIn]);}}
-  if(!room){if(RIVER){const h=houseOf(p);pts.push([h[0],NODES.gate[1]],h);}else pts.push([GATE_X,-1.6]);return pts;}
+export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {if(RIVER)return riverRoute(p,room,tx,ty);const pts: Pt[]=[];
+  if(p.cur!==room||!room){const from=p.cur;if(from){const d=doorOf(from);pts.push([d.xIn,d.yIn]);}pts.push(...(from?way(from,room):wayFrom(p.x,p.y,room)));if(room){const d=doorOf(room);pts.push([d.xIn,d.yIn]);}}
+  if(!room){pts.push([GATE_X,-1.6]);return pts;}
   pts.push([tx!,ty!]);return pts;}
+/** The same on the river, where home is a door on the village street: out of it in the morning and in at it at dusk, or to the bus stop. Whoever turns round on the way goes on along the ways from there. */
+function riverRoute(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {const from=between(p)?null:p.cur,pts: Pt[]=[],inner=(id: string): Pt=>{const d=doorOf(id);return[d.xIn,d.yIn];};
+  if(room&&from===room)return[[tx!,ty!]]; if(from)pts.push(inner(from));
+  if(room){const own=homeWay(p),k=own[own.length-1],home=!from&&Math.hypot(own[0][0]-p.x,own[0][1]-p.y)<.6; // from their own door: to the street first
+    pts.push(...(home?own.slice(1):[]),...verge(keepSide(from?way(from,room):home?wayFrom(k[0],k[1],room):wayFrom(p.x,p.y,room),KEEP.people)),inner(room),[tx!,ty!]);return pts;}
+  const own=homeWay(p).reverse(),[x,y]=own[0];let l: Pt[];
+  if(from)l=wayFrom(x,y,from).reverse();else{l=wayFrom(p.x,p.y,null);const on=wayFrom(x,y,null).reverse();while(l.length>1&&on.length>1&&Math.hypot(l[l.length-2][0]-on[1][0],l[l.length-2][1]-on[1][1])<.3){l.pop();on.shift();}l=[...l,...on];} // by the gate, less what would be walked both ways
+  pts.push(...verge(keepSide(l,KEEP.people)),...own);return pts;}
 /** Rooms that have sent a paper off since they went up: on the river the view waits for a new room's first (world.ts). */
 export const SENT=new Set<string>();export function sentFrom(room: string){SENT.add(room);AWAITED.delete(room);}
 /** New rooms whose first paper the view is waiting for (the river): nobody there goes out for lunch or a rest before it is on its way. */
@@ -79,7 +97,36 @@ const ROLES=['you','res','cur','grader','eng'];
 export function deskId(role: string,room: string,spot: number){const r=siteK(room)>=0?siteK(room):NS+['office','data','grading','servers'].indexOf(room);return role==='you'?0:1+ROLES.indexOf(role)*400+r*20+spot;}
 /** People at work right now (the car park shows one car each), and everyone on the books. */
 export let atWork=1,onBooks=1;let lastG: Derived | null=null;
-export function sendHome(p: Person){p.leaving=true;p.state='walk';p.carry=null;p.path=routeTo(p,null);p.dest=null;p.then=()=>{people=people.filter(q=>q!==p);};}
+export function sendHome(p: Person){const l=routeTo(p,null);p.leaving=true;p.state='walk';p.carry=null;p.path=l;p.dest=null;p.then=()=>{if(RIVER&&p.role!=='auditor'&&!houseOf(deskId(p.role,p.room,p.spot))){atStop.push(p);const n=atStop.length-1;act(p,1e9,null,()=>{});p.x=STOP[0]+.5-n%4*.45;p.y=STOP[1]-.05+(n>>2)%2*.3;return;}people=people.filter(q=>q!==p);};}
+/** Whether the one at this desk is the first of a new training room, which has sent no paper yet: the view waits there for one (world.ts), so they come on foot from the first row at once, whatever house they have, and not by train or bus. */
+function opens(desk: number | undefined){const d=desk==null?null:desksNow().find(q=>deskId(...q)===desk);return !!d&&d[0]==='res'&&!SENT.has(d[1])&&!people.some(p=>p.role==='res'&&p.room===d[1]&&!p.leaving);}
+/** Who lives where on the river, brought up to date with the staff; those hired since who move here come by the next train. */
+function hired(desks: number[]){const fresh=!people.length;if(fresh){empty();trades.clear();clearLine();clearRoad();atStop.length=0;}const was=staffNow(),n=staff(s);settle(desks,n);if(fresh||n<=was)return;
+  const at=new Map(desks.map(d=>[placeOf(d),d])),who: Newcomer[]=[];for(let k=was;k<n;k++)if(comesBy(k)==='train'&&!opens(at.get(k)))who.push({place:k,desk:at.get(k)});if(who.length)send(who);}
+const JOBS: Record<string, string>={res:'researcher',cur:'curator',grader:'grader',eng:'engineer'};
+/** What those hired to desks that are not drawn do, by their place in the order of hiring: whichever kind of staff has most of its people still without a place. Kept while the page is open, so that nobody changes trade between two taps. */
+const trades=new Map<number, string>();
+function trade(n: number){const all: Record<string, number>={res:researchers(s),grader:s.graders,eng:s.engineers,cur:s.curators||0},at=new Set<number>();for(const d of desksNow()){if(d[0]==='you')continue;all[d[0]]--;at.add(placeOf(deskId(...d))!);}
+  for(const [k,r] of trades)if(k>=n||at.has(k))trades.delete(k);else all[r]--;for(let k=0;k<n;k++)if(!at.has(k)&&!trades.has(k)){const r=Object.keys(all).reduce((a,b)=>all[b]>all[a]?b:a);trades.set(k,r);all[r]--;}}
+/** What a tap on a house of the river's village says: who lives there, and where they are. Where, only when both have a desk that is drawn. */
+export function houseLine(h: House): string {const i=HOMES.indexOf(h),n=Math.max(0,Math.min(PER,staffNow()-i*PER));if(!n)return VILLAGERS;
+  trade(staffNow());const who=desksNow().filter(d=>d[0]!=='you'&&houseOf(deskId(...d))===h),jobs=Array.from({length:n},(_,j)=>{const k=i*PER+j,d=who.find(q=>placeOf(deskId(...q))===k);return JOBS[d?d[0]:trades.get(k)!];}),a=(j: string)=>(/^[aeiou]/.test(j)?'an ':'a ')+j,cap=(t: string)=>t[0].toUpperCase()+t.slice(1);
+  const live=n===1?cap(a(jobs[0]))+' lives here'+(i<FIRST?', with somebody from the village.':'.'):(jobs[0]===jobs[1]?'Two '+jobs[0]+'s':cap(a(jobs[0]))+' and '+a(jobs[1]))+' live here.';
+  if(who.length<n)return live;const key=(p: Person)=>p.role+p.room+p.spot,out=who.filter(d=>people.some(p=>!p.leaving&&key(p)===d[0]+d[1]+d[2])).length;return live+(out===n?n>1?' Both are at work.':' At work now.':out?' One is at home.':n>1?' Both are at home.':' At home now.');}
+/** Whether the one at this desk is on the way by train or bus; whoever lives out and is due is sent the bus. */
+function brought(desk: number){if(coming(desk))return true;if(!people.length||houseOf(desk)||opens(desk))return false;fetch(desk);return expected(desk);}
+/** Who waits at the bus stop to go home. */
+const atStop: Person[]=[];
+if((window as unknown as {__test?: boolean}).__test&&RIVER)Object.assign(window,{__stop:()=>atStop.length});
+/** The river's bus, moved on: it sets down who is due, by grading, and takes home who waits. */
+export function stepOmnibus(dt: number){stepBus(dt,()=>atStop.length,(desk,i)=>{const d=desksNow().find(q=>deskId(...q)===desk);if(!d)return;note('firstBus');const p=newPerson(d[0],d[1],d[2],false);p.x=STOP[0]-.8+i%4*.5;p.y=STOP[1]-.35;p.cur=null;go(p,p.room,...homeOf(p),null,()=>{p.state='work';});people.push(p);},
+  ()=>{const n=atStop.length;people=people.filter(p=>!atStop.includes(p));atStop.length=0;return n;});}
+/** The river's train, moved on; whoever steps off walks to their new house with a suitcase, leaves it there, and goes to work if it is their hour. */
+export function stepArrivals(dt: number){if(RIVER)stepRail(dt,(q,x,y)=>{const h=houseAt(q.place);if(!h)return;note('firstTrain');let role='res',room=siteId(0),spot=q.place;for(const d of desksNow())if(q.desk===deskId(...d))[role,room,spot]=d;
+  const p=newPerson(role,room,spot,false),l=verge(wayIn(h)),gone=()=>{people=people.filter(o=>o!==p);};p.x=x;p.y=y;p.cur=null;p.state='walk';p.dest=null;p.carry='case';p.moving=true;p.path=l;if(q.desk==null)p.leaving=true;people.push(p);
+  p.then=()=>{p.carry=null;p.moving=false;gone();if(q.desk!=null)syncPeople();};});}
+/** The desks somebody is drawn at, as syncPeople last wanted them. */
+let desksNow=(): [string, string, number][]=>[];
 export function syncPeople(){const want: [string, string, number][]=[];
   want.push(['you','office',0]);
   const most=(id: string,n: number)=>PLAN.look3?Math.min(n,spotsOf(id).length):n; // the 3D look shows the staff a room has places for
@@ -87,12 +134,14 @@ export function syncPeople(){const want: [string, string, number][]=[];
   if(s.rooms.data)for(let i=0;i<most('data',Math.min(s.curators||0,9));i++)want.push(['cur','data',i]);
   for(let i=0;i<most('grading',PLAN.look3?Math.min(s.graders,6)+benchSeats(s.graders):Math.min(s.graders,15));i++)want.push(['grader','grading',i]);
   if(s.rooms.servers)for(let i=0;i<most('servers',Math.min(s.engineers,6));i++)want.push(['eng','servers',i]);
+  desksNow=()=>want;if(RIVER)hired(want.map(([role,room,spot])=>deskId(role,room,spot)));
+  if(RIVER)onlyThese(new Set(want.map(d=>deskId(...d))));
   // shifts: people come in from the car park and go home at the end of their day (looks only; rates use the staff count)
   const hour=clockHour(),total=want.length;let inN=0;
   const key=(p: Person)=>p.role+'|'+p.room+'|'+p.spot;const have=new Map<string, Person>(people.filter(p=>p.role!=='auditor'&&p.role!=='courier'&&!p.leaving).map(p=>[key(p),p]));const next=people.filter(p=>p.role==='auditor'||p.role==='courier'||p.leaving);
   want.forEach(([role,room,spot])=>{const k=role+'|'+room+'|'+spot,on=isIn(deskId(role,room,spot),Infinity,hour,0);if(on)inN++;
     if(have.has(k)){const p=have.get(k)!;have.delete(k);if(!on&&p.state!=='act'&&!p.carry&&!p.outside){sendHome(p);}next.push(p);}
-    else if(on)next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
+    else if(on&&!(RIVER&&brought(deskId(role,room,spot))))next.push(newPerson(role,room,spot,people.length>0&&role!=='you'));});
   have.forEach(p=>{sendHome(p);next.push(p);});
   people=next;atWork=inN;onBooks=total;
   assignJobs();
@@ -111,7 +160,7 @@ const ROLE_SPOT: Record<string, (k: number, j: number) => [string, number, numbe
 const jobN: Record<string, number>={};
 function assignJobs(){const list=roles(s),start: number[]=[];let i=0;for(const e of list){if(start[e.k]==null)start[e.k]=i;i++;}
   for(const k in jobN)jobN[k]=0;
-  for(const p of people){if(p.role!=='res'||p.leaving)continue;const k=siteK(p.room),e=start[k]!=null?list[start[k]+p.spot]:null;
+  for(const p of people){if(p.role!=='res'||p.leaving||p.moving)continue;const k=siteK(p.room),e=start[k]!=null?list[start[k]+p.spot]:null;
     const role=e&&e.k===k?e.role:'runs';let room=p.room,pt: Pt | undefined;
     if(role!=='runs'&&ROLE_SPOT[role]){const key=role+(role==='mentoring'?k:'');const j=jobN[key]=(jobN[key]||0)+1;const sp=(PLAN.look3?ROLE_SPOT3:ROLE_SPOT)[role](k,j-1);if(sp){room=sp[0];pt=[sp[1],sp[2]];}}
     const was=p.job;if(was===role&&p.jobRoom===room)continue;p.job=role;p.jobRoom=room;p.jobPt=pt;
@@ -163,7 +212,7 @@ export function afterGrading(k: number,real: boolean,caught: boolean){VERDICT.go
 export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share-realShare(s))/.2,(s.audits-1)/HONEST.audits)));}
 /** An audit: the Compute Registry's car drives up, two auditors walk in and go through the grading office's books
     (longer when the record looks dishonest), then walk back out to the car. */
-export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,true),r=LAY.grading,h=homeAt(0);p.x=h[0]+i*.4;pop(p.x,p.y-1,i?'':'Compute Registry',DIM); // on the river they come on foot, down the village street
+export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,true),r=LAY.grading,h=outOf(0)[0];p.x=h[0]+i*.4;pop(p.x,p.y-1,i?'':'Compute Registry',DIM); // on the river they come on foot, down the village street
     go(p,'grading',r.x+2.6+i*.7,r.y+3,'audit',()=>act(p,secs,'audit',()=>{sendHome(p);}));people.push(p);}return;}inspectorArrive(2,()=>{pop(PARK_X/TS+.6,-2.2,'Compute Registry',DIM);
   for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=PARK_X/TS+.3+i*.3;p.y=-1.5;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
     go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([GATE_X,-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
@@ -183,6 +232,7 @@ export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kin
   else if(kind==='flag'){c.fillStyle=BAD;c.fillRect(x,y,3.5,4.5);}
   else if(kind==='set'){c.fillStyle=OR2;c.fillRect(x-.4,y,4.6,4.8);c.fillStyle=COL.paper;c.fillRect(x+.4,y+1.2,3,.6);c.fillStyle=GOOD;c.fillRect(x+3,y+.4,1,1);} // a sealed envelope (examroom.ts)
   else if(kind==='box'){c.fillStyle=COL.brown;c.fillRect(x-.5,y,5,4.5);c.fillStyle=OR;c.fillRect(x+.5,y+1.5,1,1);c.fillRect(x+2.5,y+1.5,1,1);}
+  else if(kind==='case'){c.fillStyle=COL.brown;c.fillRect(x+1.2,y-.9,1.8,1);c.fillStyle=COL.tan;c.fillRect(x-.8,y,5.8,4.6);c.fillStyle=COL.brown;c.fillRect(x+.4,y,.7,4.6);c.fillRect(x+3.1,y,.7,4.6);} // a suitcase: somebody moving in
   else if(kind==='disk'){c.fillStyle=COL.diskBody;c.fillRect(x-.3,y+.5,4.6,4);c.fillStyle=COL.data;c.fillRect(x+.4,y+1.2,3.2,1);c.fillRect(x+.4,y+2.8,1.4,.8);}
   else if(kind==='web'){c.strokeStyle=COL.mu;c.lineWidth=.6;c.beginPath();c.arc(x+2,y+2.5,2,0,7);c.moveTo(x,y+2.5);c.lineTo(x+4,y+2.5);c.moveTo(x+2,y+.5);c.lineTo(x+2,y+4.5);c.stroke();}
   else if(kind==='audit'){c.fillStyle=COL.folder;c.fillRect(x-.5,y+.5,5,4);c.strokeStyle=COL.mu;c.lineWidth=.6;c.strokeRect(x-.5,y+.5,5,4);}}

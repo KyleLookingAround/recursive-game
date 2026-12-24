@@ -18,20 +18,20 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 <!-- pacing: start -->
 | Profile | Seed | Machine | Ending | Outcome |
 |---|---|---|---|---|
-| idle | 1 | 280 | 321 | honest |
+| idle | 1 | 280 | 320 | honest |
 | idle | 2 | 280 | 320 | honest |
 | idle | 3 | 280 | 320 | honest |
 | casual | 1 | 210 | 256 | honest |
 | casual | 2 | 210 | 250 | honest |
-| casual | 3 | 210 | 254 | honest |
-| active | 1 | 137 | 181 | honest |
-| active | 2 | 136 | 180 | honest |
-| active | 3 | 136 | 180 | honest |
-| cheater | 1 | 185 | 240 | fooled |
-| cheater | 2 | 180 | 229 | fooled |
+| casual | 3 | 210 | 255 | honest |
+| active | 1 | 138 | 179 | honest |
+| active | 2 | 137 | 179 | honest |
+| active | 3 | 137 | 179 | honest |
+| cheater | 1 | 190 | 255 | fooled |
+| cheater | 2 | 180 | 225 | fooled |
 | cheater | 3 | 175 | 225 | fooled |
 | careless | 1 | 144 | 185 | fooled |
-| careless | 2 | 141 | 182 | fooled |
+| careless | 2 | 142 | 183 | fooled |
 | careless | 3 | 142 | 184 | fooled |
 <!-- pacing: end -->
 
@@ -53,17 +53,17 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | idle | 2 | 20.0 | 20.0 | 220.0 | 260.0 | 280.0 |
 | idle | 3 | 20.0 | 20.0 | 220.0 | 260.0 | 280.0 |
 | casual | 1 | 20.0 | 10.0 | 180.0 | 200.0 | 210.0 |
-| casual | 2 | 10.0 | 10.0 | 180.0 | 200.0 | 210.0 |
+| casual | 2 | 10.0 | 10.0 | 170.0 | 200.0 | 210.0 |
 | casual | 3 | 10.0 | 10.0 | 180.0 | 200.0 | 210.0 |
-| active | 1 | 9.5 | 5.0 | 122.5 | 128.5 | 137.0 |
-| active | 2 | 9.0 | 5.0 | 121.5 | 127.5 | 136.0 |
-| active | 3 | 8.5 | 4.5 | 122.0 | 128.0 | 136.0 |
-| cheater | 1 | 15.0 | 5.0 | 165.0 | 180.0 | 185.0 |
-| cheater | 2 | 10.0 | 5.0 | 155.0 | 175.0 | 180.0 |
+| active | 1 | 9.5 | 5.0 | 122.5 | 128.5 | 137.5 |
+| active | 2 | 9.0 | 5.0 | 122.0 | 127.5 | 136.5 |
+| active | 3 | 8.5 | 4.5 | 122.0 | 128.0 | 136.5 |
+| cheater | 1 | 15.0 | 5.0 | 170.0 | 185.0 | 190.0 |
+| cheater | 2 | 10.0 | 5.0 | 160.0 | 175.0 | 180.0 |
 | cheater | 3 | 10.0 | 5.0 | 155.0 | 170.0 | 175.0 |
 | careless | 1 | 10.0 | 5.0 | 129.0 | 136.0 | 144.0 |
-| careless | 2 | 9.0 | 5.0 | 127.0 | 134.0 | 141.0 |
-| careless | 3 | 9.0 | 5.0 | 128.0 | 135.0 | 142.0 |
+| careless | 2 | 9.0 | 5.0 | 127.0 | 134.0 | 142.0 |
+| careless | 3 | 9.0 | 5.0 | 127.0 | 134.0 | 142.0 |
 <!-- acts: end -->
 
 ## Profiles
@@ -76,17 +76,33 @@ Minutes to the end of each act before the Machine, then the Machine, to one deci
 | cheater | Shops every 5 minutes, then grades for a minute and passes every card, cheats and all. Should end "fooled". |
 | careless | Shops every minute and taps the bench without looking (right half the time). Must not end "honest". |
 
+**A guesser who plays like casual, and the first four minutes** (24 Dec 2026, seeds 1 to 160). Somebody who comes every 10 minutes, grades for a minute and is right 5 times in 10 from the first card ends "honest" on 2 of 160 seeds, about 1 in 80, and "fooled" on 3. The aim is under 1 in 20, so it holds. But `run()` plays everybody's first four minutes right 8 times in 10, as someone learning the bench is (`raw: true` turns that off), and with that good start the same player ends honest in about 1 game of 4: on 42 of 160 before the workshop and on 41 with it. More than a quarter of a casual game's cheats are shown in those four minutes (28 of 103), and the ending asks for at most 40% passed over the whole game. So say which start is meant: a coin toss is `raw`. The sims hold the careless profile above to the rule on seeds 1 to 3, with the good start; it ends fooled there.
+
 All profiles grade for the first 4 minutes, as the intro asks.
 
-**The exams, and Mazes' job** (the founder, 23 Dec 2026; `docs/ideas/FIRST-JOB.md`; `src/sim/exam.ts`): a room that improves itself passes once the player has called enough of its last cards right. Nothing is pressed or paid. Mazes: `JOB.right` (8) of `JOB.cards` (12), as soon as it improves itself. The others: 4 of 6 (`JOB.late`), once the Machine is on and their loop is deep enough (`gradDepth()`). The cards of the room nearest its exam come first on the bench (`examNext()`), two of a round's three; once the Machine stands the third goes to the next room that lacks only cards. From its exam on Mazes grades a round of three, as often right as the player has been (`taught()`): 10 seconds of the lab's ×1.5 a call (`JOB.each`; the player's are worth 40), on the same clock, five minutes at most. A round comes every 5 minutes, then 2, 1 and 30 seconds from Mazes' levels 6, 8 and 10 (`JOB.level`, `JOB.every`).
+**The exams, and Mazes' job** (the founder, 23 Dec 2026; `docs/ideas/FIRST-JOB.md`; `src/sim/exam.ts`): a room that improves itself passes once the player has called enough of its last cards right. Nothing is pressed or paid. Mazes: `JOB.right` (8) of `JOB.cards` (12), as soon as it improves itself. The others: 4 of 6 (`JOB.late`), once the Machine is on and their loop is deep enough (`gradDepth()`). The cards of the room nearest its exam come first on the bench (`examNext()`), two of a round's three; once the Machine stands the third goes to the next room that lacks only cards, or to the same room when no other does. A room that has earned its pass keeps it while it waits its turn: a card called wrong meanwhile doesn't count (`mark()`). From its exam on Mazes grades a round of three, as often right as the player has been (`taught()`): 10 seconds of the lab's ×1.5 a call (`JOB.each`; the player's are worth 40), on the same clock, five minutes at most. A round comes every 5 minutes, then 2, 1 and 30 seconds from Mazes' levels 6, 8 and 10 (`JOB.level`, `JOB.every`).
 
-**Not every casual run sees all eleven rooms pass.** Seeds 1 to 3 do, and the sims hold them to it, but over seeds 1 to 48 a room never passes on 5 runs, and on 1 more the last exam comes under 5 minutes before Omega. On 24 Dec 2026 it was 7 and 2. The round's third card now goes to the next room that lacks only cards, which left the 7 at 7 by itself; the rule that puts unmet cheats first would have made it 9 without that, and makes it 5 with it. Differences this small are partly luck. What such a room lacks is cards: about five visits are left once the Machine stands, a round brings two cards of one room, and at seven right calls in ten a room can miss its 4 of 6 by luck. Whether that is fine is the founder's to say.
+**Measure the next change to the exams or the cards against 7.22 rooms for a guesser, the game before the workshop, not against what the game gives now.** A guesser (casual, right 8 times in 10 for the first four minutes as every player in the sims is, then 5 in 10: a good start, then a coin) passed 7.22 of the eleven rooms before the workshop, and 7.47 since (24 Dec 2026, seeds 1 to 160, paired: +0.26, 95% range +0.06 to +0.45; on seeds 49 to 160 alone +0.29, +0.06 to +0.51, over the founder's bar of +0.50 at the top). The gain is real. The founder knew it and accepted it, once: the middle is the same on both sets, and a careful player loses nothing.
+
+**What each of the two rules does** (24 Dec 2026, casual seeds 1 to 48, a diagnosis on seeds already spent):
+
+| Rules | Never passes, seeds | Late, seeds | Guesser's rooms |
+|---|---|---|---|
+| neither | 14 | 3 | 6.79 |
+| the third card to the same room | 9 | 3 | 6.81 |
+| an earned pass stands | 8 | 2 | 7.46 |
+| both, as it is | 6 | 2 | 7.46 |
+| before the workshop | 6 | 2 | 7.27 |
+
+Never and late are for right 7 in 10. Paired by seed, the third card changes the guesser's rooms by +0.02 (95% range -0.02 to +0.06), the earned pass by +0.67 (+0.43 to +0.90). So whoever wants the guesser lower looks at the earned pass, and it was kept for fairness: a pass once earned isn't taken away while the room waits its turn.
+
+**Not every casual run sees all eleven rooms pass.** Seeds 1 to 3 do, and the sims hold them to it. Over seeds 1 to 160, before the workshop and now: a room never passes on 16 and on 13; on 9 more, both times, the last exam comes under 5 minutes before Omega (paired, 95%: 12 fewer to 6 more, and 7 fewer to 7 more). The aim is all 160, and it isn't met. With the workshop's shorter game and nothing done about it, it was 14 of the first 48 against 6: nearly always Abstraction, the last training room to open, short of right cards and never waiting its turn. The Machine to the ending takes 42.3 minutes on average, not 45.6 (seeds 1 to 48), and an ending that comes seconds into a visit costs that visit's second round. Two things mend it, both in play: the round's third card goes to the same room when no other can use it, and an earned pass can't be lost while it waits its turn. All 160 seeds are spent: judge the next change from 161. **Open:** which of the workshop's pay, the power room and agents in tens shortens the end.
 
 Every profile that grades sits the exams with the cards it calls; one that stops grading stops passing. The sims print every pass under its pacing row (`exams passed`), and `--reveals` lists them.
 
 **Saving for the Machine:** once the lab has the rooms the Machine needs, every profile stops buying and saves for it, but still takes any room's next automation that costs under a tenth of its price (`SMALL_STEP`), as the next goal tells a player to. Games has to loop before the Machine can be built, so its automations are never skipped.
 
-**One exam at a time** (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00): in casual and active no two rooms pass less than `GRAD_GAP` (85 s) apart on any seed (`GRAD_SPACED` in `test.py`). Each makes the next wait `GRAD.gap` (180 s since 24 Dec 2026, was 90), a show's length plus a breath: two shows at once means neither is seen. A room's depth falls by one for every `GRAD.early` (20) minutes into the run it was built, down to `GRAD.minDepth` (4), so that a late room is ready in time.
+**One exam at a time** (founder brief 5 of 21 Dec, 12:11; review of 21 Dec, 20:00): in casual and active no two rooms pass less than `GRAD_GAP` (175 s) apart on any seed (`GRAD_SPACED` in `test.py`). Each makes the next wait `GRAD.gap` (180 s since 24 Dec 2026, was 90): two shows at once means neither is seen, and with agents sold in tens the exams came so soon that a quiet of over 15 minutes was left before era 1. With 90 again casual players still wait up to 15.6 minutes, and no more rooms pass (over seeds 1 to 48 a room never passes on 13 with 90, 14 with 180). A room's depth falls by one for every `GRAD.early` (20) minutes into the run it was built, down to `GRAD.minDepth` (4), so that a late room is ready in time.
 
 **Every room passes before Omega** (review of 21 Dec, 20:00, calls 1 and 3): guard `GRAD_ALL` in `test.py --sims`: casual and active pass all eleven before the ending on every seed, the last at least 5 minutes before it (`GRAD_LAST`).
 
@@ -193,7 +209,11 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 - Games is promised a card in each of the two rounds after it begins to improve itself (`loopDue()`, `src/sim/cards.ts`). Over casual seeds 1 to 40, before the Machine: every run meets at least two of its cards from then on (was none on 1 seed, one on 2). The same promise to every room was tried and not taken: a casual visit deals six cards, so Games fell from 5.4 to 4.7% of them, and Code repair got under ten cards on 11 seeds instead of 4.
 - A cheat not met yet comes before one that is, once a round (`cheatFirst()`, `src/sim/cards.ts`; the founder, 24 Dec 2026). No Machine moves; two endings and two act ends move by up to a minute (casual seed 3 ends at 257, was 256; active seed 2 at 182, was 183). What a casual player has met by the Machine is guarded now (below).
 - AI agents go by ten only when the graders can judge all ten, asked as if data flowed (`unjudged()`; the owner, 24 Dec 2026), and the sims press the tens a player presses. No Machine moves. Endings: idle −5 to −8 (331, 329, 328 → 326, 321, 320), casual −1 to +3 (258, 256, 257 → 260, 255, 260), everyone else within 1. A perfect hand still has no red minute on seeds 1 to 8. A room never passes on 5 casual runs of 48, as before. With the tens the exams finish earlier, so era 1 moved to 8e28 (above).
-- The robot workshop (`src/sim/workshop.ts`, `docs/founder/PLAN.md`, part 3; the founder, 24 Dec 2026). Five minutes after Mazes passes (casual 75, active 43 to 45) the factory's ground opens, for five minutes of the lab's income; the shoppers build the shed at 80 and 50. The first robot takes 4 minutes, the first four stay on the line (×1.35 each, so one every 72 seconds), and the rest go to orders of 3, 3, 10 and 10, whose rooms that improve themselves gain 1, 1, 2 and 2% for good: 6.1% in all, by about 122 for casual and 93 for active. The bell tower and the station, the clinic and the school (20 each, 3%) and the great hall (40, 4%) are written and tested but switched off (`WORKS.open`). Paid for in three places. **The eras** start at 4e30 (were 8e29; era 1 itself since at 4e29, above). **The Loop step** needs 550K in its room (was 500K): the robots brought casual's Machine on seeds 2 and 3 a whole visit sooner (200), and it then met 8 of Code repair's cards before it, not 10 (`tests/tiers.test.ts`). **The Machine** costs $260T (was $200T): active waited 7.5 minutes for it, under its 8. Machines move by a minute at most (cheater seed 2 a visit), endings by 1 to 5 minutes sooner; outcomes unchanged. Without the shed every ending comes later (`ban.ts`, now guarded with desks and the break room). With the bench's fairer cards (above) landed beside it: the cheater's Machine on seed 1 comes a visit sooner (185) and its ending 15 minutes sooner, and everyone else is within a minute.
+- The robot workshop (`src/sim/workshop.ts`, `docs/founder/PLAN.md`, part 3; the founder, 24 Dec 2026). Five minutes after Mazes passes (casual 75, active 43 to 45) the factory's ground opens, for five minutes of the lab's income; the shoppers build the shed at 80 and 50. The first robot takes 4 minutes, the first four stay on the line (×1.35 each, so one every 72 seconds), and the rest go to orders of 3, 3, 10 and 10, whose rooms that improve themselves gain 1, 1, 2 and 2% for good, 6.1% in all, and half of that until the Machine, by about 122 for casual and 93 for active. The bell tower and the station, the clinic and the school (20 each, 3%) and the great hall (40, 4%) are written and tested but switched off (`WORKS.open`). Paid for in two places. **The eras** start at 4e30 (were 8e29; era 1 itself since at 4e29, above). **The Machine** costs $260T (was $200T): active waited 7.5 minutes for it, under its 8. Machines move by a minute at most (cheater seed 2 a visit), endings by 1 to 5 minutes sooner; outcomes unchanged. Without the shed every ending comes later (`ban.ts`, now guarded with desks and the break room). With the bench's fairer cards (above) landed beside it: the cheater's Machine on seed 1 comes a visit sooner (185) and its ending 15 minutes sooner, and everyone else is within a minute.
+- Half the workshop's pay until the Machine (24 Dec 2026, `WORKS.early` 0.5). The orders paid all of it at once, and the Loop step was 550K to hold the Machine back. With agents in tens beside them, casual players met all four of Code repair's cheats by the Machine on fewer seeds: 120 of 160, against 138 without the workshop (25 seeds lost it, 7 gained it). Many lost a visit between Code repair opening and the Machine, and with it two of its cards. With half the pay and the Loop step at 500K again it is 136 of 160 (12 lost, 10 gained: luck), and 71 on seeds 1 to 80, where 68 are asked. No pay at all before the Machine gives 139, no better within luck, and a robot's work that pays at once is better play.
+- The other half comes with the Machine, because a shed that paid half for good wasn't worth building: without it the ending came 0.91% later, where `ban.ts` asks for more than 1% (nothing before the Machine and all after: 0.54%). As it is, with the exams dealt as they are now: 1.59% on visits every 8 to 12 minutes, 1.51% on every 10, 1.95% for active. "Never building the shed never ends sooner" holds on the mean, not game by game: of the 20 casual games, seed 7 with a visit every 10 minutes ends 14 seconds sooner without it, the luck of when a visit falls.
+- **On or beside their bars now, and the bars stay** (so read this before you change the cards or their pace; `tools/balance/met.ts` says it at its top): three or more of Code repair's four cheats on 79 of 80 (78 asked), the fewest of the four on any seed 2 (2 asked), Code repair's fewest cards 7 (7 asked); "crash" in Games is met on 57 (55 asked).
+- **A change to pay runs every guard in the sims before it is recommended** (`python3 test.py --sims`), not only the one it was made for: half pay for good mended the cheats on 160 seeds and was put forward before `ban.ts`, the guard that speaks for the shed, had been run on it.
 - **Not yet paid for** (24 Dec 2026, provisional, before agents bought in tens): with the bell tower on, casual's first era comes 27.9, 27.3 and 29.0 minutes after the Machine; with everything on, 28.5, 27.0 and 30.5. Seed 2 is under the guard's 28 both times. The founder's word: if a guard breaks, lower the pay and keep the sizes. Measure again on the tens before any of them opens.
 - The power room takes 40 expansions, not 30 (exploit E12, 24 Dec 2026). A lab that had filled all 93 generators could be a few percent short of power for some ten minutes before the Dyson swarm, with nothing on sale to mend it. The guard plays eight labs on from minute 200 (`start.minutes`): one saved lab hid this. No Machine moves. Endings: casual 260, 255, 260 → 260, 250, 258, active −2, cheater −5, 0 and −4, idle and careless unchanged. The swarm is still worth buying: without it casual ends 0, 0.3 and 2.2 minutes later (before: 0, 5 and 0). **Open:** E5 played from those eight labs is over its 5% on seed 7 (17%): the last visit leaves the lab 10 MW short of 3,640 and the next expansion can be paid for a second later, but the scripted visitor has gone for ten minutes.
 
@@ -259,7 +279,7 @@ A point can go without a line when the misses are spread out (never 6 in 10), or
 | All four of them | 68 | 50 | 65 | 72 |
 | Fewest Code repair cards on a run | 7 | 7 | 7 | 7 |
 
-Games' other cheats each have a floor of 55, live's own number for "crash", the rarest: "bonus" is met on 79, "pause" on 75 and "crash" on 60, so "crash" is the one to watch (without `cheatFirst()`'s third limit it is 47). No run meets fewer than two of Code repair's four (now 3 at the least, was 1). No cheat of Kernels, Code repair or Games is met on fewer runs than before; of Drawing's, the mirrored picture is met on 63 (was 64) and "box" on 57 (was 59). Cheats in a late room's first ten cards, before and now: Drawing 42.4 and 42.9%, Kernels 44.8 and 39.7%, Code repair 45.1 and 47.3%, Games 47.1 and 49.7%; the limit is 5 points, and Kernels alone is over it, with the founder's yes. The rule was tuned on seeds 1 to 40 and the bars rest on all 80, so those are spent: judge the next change to it on seeds 81 to 120 (`--from 81 --to 120`).
+Games' other cheats each have a floor of 55, live's own number for "crash", the rarest: "bonus" is met on 79, "pause" on 75 and "crash" on 60, so "crash" is the one to watch (without `cheatFirst()`'s third limit it is 47). No run meets fewer than two of Code repair's four (now 3 at the least, was 1). No cheat of Kernels, Code repair or Games is met on fewer runs than before; of Drawing's, the mirrored picture is met on 63 (was 64) and "box" on 57 (was 59). Cheats in a late room's first ten cards, before and now: Drawing 42.4 and 42.9%, Kernels 44.8 and 39.7%, Code repair 45.1 and 47.3%, Games 47.1 and 49.7%; the limit is 5 points, and Kernels alone is over it, with the founder's yes. The rule was tuned on seeds 1 to 40, the bars rest on all 80, and the workshop's pay was chosen on 1 to 160, so those are spent: judge the next change to it on seeds from 161 (`--from 161 --to 240`).
 
 **The red guard** (`tools/balance/red.ts --strict`, seeds 1 to 8 in the sims, seed 3 in the node tests) replaces a floor of 210 minutes in red, which measured how long the game is. For both players who pass every cheat: red for at least 80% of the time under the line (80.7% at the least, seed 7), the first red for passed cheats in the first third (27.0%, seed 4), never more than ten minutes without red after it (9.5, seed 3), and the line before the first point. A seed that breaks one is a finding for the founder, not a number to stretch.
 

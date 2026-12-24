@@ -19,11 +19,13 @@ export function modal(k: string,t: string,ps: string[],btn?: string,src?: string
    repeats are dropped). Waiting toasts shorten the one on screen to 1.5 s, so the queue never lags far behind the
    lab, except a held one: the welcome-back line keeps its full time and hints wait behind it (Round 6 finding 3: a
    shortage hint cut it to about a second). */
-export let tt: ReturnType<typeof setTimeout> | undefined;let tq: [string, boolean | undefined, number | undefined][]=[],tUp='',tSince=0,tHeld=false;
+export let tt: ReturnType<typeof setTimeout> | undefined;let tq: [string, boolean | undefined, number | undefined][]=[],tUp='',tSince=0,tHeld=false,tTap=false;
 export function toast(m: string,bad?: boolean,ms?: number,hold?: boolean){
   if(tUp||endingUp()){if(m!==tUp&&!tq.some(q=>q[0]===m)){tq.push([m,bad,ms]);if(tq.length>3)tq.shift();if(!tUp){clearTimeout(tt);tt=setTimeout(nextToast,300);}else if(!tHeld){const left=Math.max(0,1500-(performance.now()-tSince));clearTimeout(tt);tt=setTimeout(endToast,left);}}return;}
   const t=$('toast');t.textContent=m; // unseen until the map has put it in its slot (placeToast(), world.ts), or it shows a frame where the last one was
-  t.className='toast show'+(bad?' bad':'');t.style.opacity='0';tUp=m;tHeld=!!hold;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
+  tTap=false;t.className='toast show'+(bad?' bad':'');t.style.opacity='0';tUp=m;tHeld=!!hold;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
+/** What was tapped on the map answers with one line: at once, in the place of the last answer, so that house after house can be asked. A hint it covers before it could be read comes back after it; the held welcome is left to finish. */
+export function answer(m: string){if(tUp&&!tHeld&&!endingUp()){if(!tTap&&performance.now()-tSince<1500)tq.unshift([tUp,$('toast').classList.contains('bad'),undefined]);clearTimeout(tt);tUp='';}toast(m);tTap=tUp===m;}
 /** The words of the toast on screen, or ''. */
 export function toastNow(){return tUp;}
 /** Take the toast on screen down now (it was tapped); the next waiting one follows. */

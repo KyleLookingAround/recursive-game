@@ -882,3 +882,18 @@ def r_blocks(k):
     k.box(0, 0, 0, 2.4, 1.7, .3, '#3a4250', .05); k.box(0, 0, .28, 2.7, 2.0, .08, '#5a6272', .05)
     for i, (dx, w_, c) in enumerate(((0, 1.0, '#a87c26'), (.08, .92, '#2f669e'), (-.06, .86, '#a59f8e'), (.1, .8, '#35744f'), (-.02, .74, '#a87c26'), (.06, .68, '#2f669e'))): k.box(dx, .35, .36 + i * .44, w_, .72, .42, mat(c, .6), .04, (-1) ** i * .1)
     for x, y, c, g in ((-1.0, -.45, '#35744f', .3), (.95, -.5, '#a59f8e', -.4), (1.0, .4, '#2f669e', .1)): k.box(x, y, .36, .52, .44, .4, mat(c, .6), .04, g)
+def r_bus(k):
+    """The staff's bus, side on, its front to the east."""
+    [k.cyl(x, y, .02, .19, .12, '#24262a', rot=(1.5708, 0, 0)) for x in (-.92, .92) for y in (-.4, .4)]; k.box(0, 0, .16, 2.9, .86, .42, '#41658c', .1); k.box(-.02, 0, .52, 2.84, .84, .44, '#d9d3c4', .09); k.box(-.12, -.425, .56, 2.2, .02, .25, mat('#ffe2a4', .3, .8), .01); [k.box(x, -.435, .54, .06, .02, .29, '#d9d3c4', 0) for x in (-.72, -.17, .38)]; k.box(1.12, -.43, .2, .34, .02, .62, '#2f4d6e', .01)
+    k.box(1.4, 0, .56, .06, .72, .28, mat('#2a3a46', .2), .02); k.box(0, 0, .95, 2.5, .62, .05, '#efe6d4', .03); [k.box(1.45, y, .28, .04, .14, .08, mat('#ffe9b8', .5, 2), .01) for y in (-.28, .28)]
+def r_boat(k, size=0):
+    """The boat that brings racks, generators and chillers: a low hull with an open deck and a small wheelhouse aft. It lies along the river, which runs down to the east here, its bow to the west. The cargo is the game's own pictures, set on the deck."""
+    L = (3.2, 4.1, 5.0)[size]; W = 1.15 + size * .1; a = math.radians(-20) + math.pi; HULL, TRIM, DECK = '#2c4254', '#d9d2c2', '#9a7550'
+    T = lambda x, y: (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
+    def b(x, y, z, w, d, h, m, bev=.02): k.box(*T(x, y), z, w, d, h, m, bev, a)
+    b(-L * .08, 0, 0, L * .84, W, .34, HULL, .12); B = T(L * .5 - W * .5, 0); k.cyl(*B, 0, W * .49, .34, HULL, n=48); k.cyl(*B, .33, W * .46, .05, TRIM, n=48); k.cyl(*B, .36, W * .39, .035, DECK, n=48)
+    b(-L * .08, 0, .33, L * .8, W * .92, .05, TRIM, .02); b(-L * .06, 0, .36, L * .74, W * .78, .03, DECK, .01); b(L * .5 - W * .62, 0, .361, W * .3, W * .76, .032, DECK, 0)
+    for i in range(int(L * 3)): b(-L * .42 + i * .3, 0, .391, .02, W * .76, .004, '#7f5e3e', 0) if -L * .42 + i * .3 < L * .3 else None
+    x = -L * .5 + .52; b(x, 0, .38, .66, W * .6, .5, TRIM, .04); b(x, 0, .62, .68, W * .62, .17, '#24303a', .01); b(x, 0, .87, .8, W * .74, .06, '#4a5a66', .03); k.rod((*T(x - .1, .1), .9), (*T(x - .1, .1), 1.3), .02, '#c9c2b2'); k.ball(*T(x - .1, .1), 1.32, .05, mat('#ffe2a4', .3, 1))
+    for q in (-.36, -.02, .3): [k.ball(*T(L * q * .7, sy * W * .53), .2, .09, '#1d2226') for sy in (-1, 1)]
+

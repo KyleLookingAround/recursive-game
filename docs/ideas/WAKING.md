@@ -130,3 +130,31 @@ A lesson that is given is gone from the wall. So eleven lessons make **five robo
 **Right as they are:** the 90 seconds before the next one; the log's line; the words for the three grades; the chalk's new place; that a robot with Mazes' lesson starts with its other habit.
 
 **The other five habits: yes, draw them,** now that each will belong to one robot. After these changes, not before.
+
+## After playing every lesson once (24 Dec, `58d329e`, `?river&waking`, seed 1 from 222)
+
+By hand, three robots at ×1, about eight minutes: Drawing and Games; GPU kernels and Code repair; Mazes and Protein folding. Then I brought the second one back.
+
+![The first thing; three firsts at one door; the street a few minutes later; the view taken away](../founder/reviews/img/2026-12-24-waking-2.jpg)
+
+**This is the step now.** The third time I opened the dock there were three envelopes, and I had to leave one. That is the choice I wanted. In the close view I knew who each robot was within ten seconds of its eyes lighting. By the third minute the village street had a star, a house, a fish and a sun on it, one before each house, and I hadn't touched a thing.
+
+**The doorstep is the best of it, and nobody planned it.** The star, the lamp and the folded blanket stay outside the exam room, so the third robot woke beside what the first two had made. **Give each first thing its own place along that path,** in a row, so that five robots leave five things there. Now the blanket lies on the star and the robot stands on both.
+
+### To mend
+
+1. **A pass can take the view away from a waking.** While my second robot's eyes were lighting, Circuits passed, the view flew off to it, and I never saw the robot mend its lamp. Events wait for a waking already; the envelope and the show of a pass must wait too, until the first thing is done.
+2. **What a robot made stays when it is brought back.** The moment I pressed the button, every lamp it had mended went out. The lamps stay lit.
+3. **The two names are cut off** when they are long: "GPU kernels and Code rep…". Two lines, or smaller.
+
+### Abstraction
+
+It leaves **a second one of whatever lies nearest,** a size smaller: a small star beside the star, a small blanket beside the blanket. Badly taught, it is the wrong way round, or beside the wrong thing. At the door it copies what the last robot left there; if nothing is there yet, its other lesson goes first. It needs no new prop, and it is the only habit that gets better with every other robot you wake.
+
+### Bringing one back
+
+I found it by tapping the robot, as I would tap anything here, so it needs no hint. I wouldn't do it often, and that is right.
+
+### Not seen
+
+The post pair, the bus, a badly taught first thing, a real phone.

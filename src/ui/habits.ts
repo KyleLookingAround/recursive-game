@@ -6,7 +6,8 @@ import { nightness } from './world.ts';
 import { query } from './query.ts';
 import { ROOM_DEFS } from '../data/rooms.ts';
 import { BAD, WAKING, gradeOf, woken } from '../sim/waking.ts';
-import { BRIDGE, HOUSES, RIVER } from '../river/plan.ts';
+import { BRIDGE, RIVER } from '../river/plan.ts';
+import { HOMES } from '../river/village.ts';
 import { people } from './people.ts';
 import type { Person } from './people.ts';
 import { COURT_BALL, PLACES, POND3 } from './gardens.ts';
@@ -47,11 +48,11 @@ const round = (n: number, f: (i: number) => P): P[] => Array.from({ length: n + 
 export const CHALK: P[][] = [[[-.42, .5], [-.42, -.05], [0, -.5], [.42, -.05], [.42, .5], [.12, .5], [.12, .15], [-.12, .15], [-.12, .5], [-.42, .5]], round(10, i => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .21 : .52; return [Math.cos(a) * q, Math.sin(a) * q]; }),
   round(16, i => { const a = i * Math.PI / 8, q = i % 2 ? .28 : .52; return [Math.cos(a) * q, Math.sin(a) * q]; }), [[.5, -.28], [.22, 0], [0, .24], [-.28, .22], [-.52, 0], [-.28, -.22], [0, -.24], [.22, 0], [.5, .28], [.5, -.28]]];
 /** Where it draws: on the village street, in the home view; today, on the long walk. */
-const SHEETS: P[] = RIVER ? [[4.2, 3.08], [6.6, 3.08], [9, 3.08], [11.4, 3.08]] : [[POINTS.w2![0], 17.4], [POINTS.w2![0], 19], [POINTS.w2![0], 20.6], [POINTS.w2![0], 22.2]], ROAD = RIVER ? 'gate' : 'w2';
+const SHEETS: P[] = RIVER ? [[4.2, 3.08], [6.35, 3.08], [9, 3.08], [11.4, 3.08]] : [[POINTS.w2![0], 17.4], [POINTS.w2![0], 19], [POINTS.w2![0], 20.6], [POINTS.w2![0], 22.2]], ROAD = RIVER ? 'gate' : 'w2';
 /** Blankets left lying on the grass: spread out, folded, or in a knot. Somebody has had it out again by the time a robot comes back to it. */
 export interface Blanket { at: P; to: P[]; state: 'out' | 'folded' | 'knot'; part: number }
 const blanket = (x: number, y: number, ...to: P[]): Blanket => ({ at: [x, y], to: [POINTS[FOLD]!, ...to, [x - .95, y + .1]], state: 'out', part: 0 }), FOLD = RIVER ? 'gate' : 'green';
-export const blankets: Blanket[] = RIVER ? [blanket(17.4, 5.5), blanket(21.9, 5.6, [20.6, 3.3])] : [blanket(12.9, 20), blanket(13.2, 17.3)];
+export const blankets: Blanket[] = RIVER ? [blanket(17.5, 4.65), blanket(17.4, 5.75)] /* west of the cart, clear of the bus stop */ : [blanket(12.9, 20), blanket(13.2, 17.3)];
 /** A throw that is the same in every lab: the robot's own number and how many times it has begun something. */
 const chance = (m: { no: number }, n: number) => { const q = Math.sin((m.no + 1) * 91.7 + n * 47.3) * 43758.5453; return q - Math.floor(q); };
 const back = (l: P[]) => l.slice().reverse();
@@ -85,7 +86,7 @@ export const DOORSTEP: P = [POINTS[EXAM]![0], POINTS[EXAM]![1] - .45], FROM_SHED
 export const hold = new Set<string>(), born = new Set<string>();
 /** The post, for one who knows the way and is quick (JOBS, src/sim/waking.ts): from house to house along the street, a letter at each door. Badly taught, it goes back and forth. */
 export const letters: { at: P; t: number }[] = [];
-const ROUND: P[] = RIVER ? HOUSES.filter(h => h.x > 1 && h.x < 27).map(h => [h.x, h.y + 1.4] as P).sort((a, b) => b[0] - a[0]) : [];
+const ROUND: P[] = RIVER ? HOMES.filter(h => h.row === 'first' && h.x > 1 && h.x < 27).map(h => [h.x, h.y + 1.4] as P).sort((a, b) => b[0] - a[0]) : [];
 Object.assign(DOES, { post: { near: () => 'gate', steps: (m, bad, half) => { const all = bad ? [...ROUND.filter((_, i) => i % 2), ...ROUND.filter((_, i) => !(i % 2))] : ROUND, list = half ? all.slice(0, Math.ceil(all.length / 2)) : all, gate = POINTS.gate!, on = (p: P): P => [p[0], gate[1]]; let from: P = gate; const out: Step[] = [{ act: () => { m.bag = true; } }];
   for (const p of list) { out.push({ go: [from, on(p), p] }, { stay: .7, face: -Math.PI / 2 }, { act: () => { letters.push({ at: p, t: 0 }); } }); from = p; } out.push({ go: [from, on(from), gate] }, { act: () => { m.bag = false; } }); return out; } } } satisfies typeof DOES);
 /* ---- Circuits, Block towers, Arithmetic, Sorting, Abstraction: on the river only. What they leave stands where the home view shows it. ---- */

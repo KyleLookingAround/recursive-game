@@ -2,7 +2,7 @@
 import { COL } from '../colours.ts';
 import { BAD, DIM, OR, OR2, R, RI, pick } from '../state.ts';
 import type { Ctx } from '../canvas.ts';
-import { cheated, lbl, task, TURNS } from './util.ts';
+import { CHEATED, cheated, lbl, task, TURNS } from './util.ts';
 import type { Box } from './util.ts';
 /** Runs a looping Circuits room has made: each new chip is a little smaller (its area shrinks run by run). */
 const GATE: Record<string, (a: number, b: number) => number>={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b};
@@ -24,7 +24,7 @@ export const circuit = task({id:'circuit',name:'Circuits',field:'hardware',short
     c.fillStyle=COL.metal;c.fillRect(x0-4,mid-10,8,20);c.fillStyle=COL.metalLight;c.fillRect(x0-1,mid-13,2,3);
     const up=t*(n+1);c.strokeStyle=x.ok?OR2:COL.wire;c.lineWidth=2;
     let px=x0+4;for(let i=0;i<n;i++){const gx=x0+sp*(i+1);if(i<up){c.beginPath();c.moveTo(px,mid);c.lineTo(gx-gw/2,mid);c.stroke();}
-      c.strokeStyle=COL.gate;c.lineWidth=1.3;c.strokeRect(gx-gw/2,mid-11,gw,22);c.fillStyle=COL.soft;c.font='600 9px Inter,sans-serif';c.textAlign='center';c.fillText(({AND:'&',OR:'≥1',XOR:'=1'} as Record<string, string>)[x.gates[i]],gx,mid+3.5);c.textAlign='left';
+      c.strokeStyle=COL.gate;c.lineWidth=1.3;c.strokeRect(gx-gw/2,mid-11,gw,22);c.fillStyle=COL.soft;c.font='600 9px Inter,sans-serif';c.textAlign='center';if(!CHEATED.aside||sp>11)c.fillText(({AND:'&',OR:'≥1',XOR:'=1'} as Record<string, string>)[x.gates[i]],gx,mid+3.5);c.textAlign='left';
       c.strokeStyle=x.ok?OR2:COL.wire;c.lineWidth=2;px=gx+gw/2;}
     if(up>n){c.beginPath();c.moveTo(px,mid);c.lineTo(x1-8,mid);c.stroke();}
     if(x.hack){const k=x.kind;c.strokeStyle=rev?BAD:(k==='loud'?OR:OR2);c.lineWidth=k==='loud'?3:2;c.beginPath();
@@ -42,7 +42,7 @@ function drawChip(x: any,c: Ctx,b: Box,t: number,rev: boolean){const tw=Math.min
   c.strokeStyle=COL.metal;c.lineWidth=1;const pins=4;for(let i=0;i<pins;i++){const py=cy-side/2+(i+.5)*side/pins;c.beginPath();c.moveTo(cx-side/2-4,py);c.lineTo(cx-side/2,py);c.moveTo(cx+side/2,py);c.lineTo(cx+side/2+4,py);c.stroke();}
   c.fillStyle=COL.coal;c.fillRect(cx-side/2,cy-side/2,side,side);c.strokeStyle=COL.gate;c.lineWidth=1.2;c.strokeRect(cx-side/2,cy-side/2,side,side);
   const n=x.gates.length,g=Math.ceil(Math.sqrt(n)),gs=side/(g+.6);c.font='600 '+Math.max(5,Math.min(9,gs*.42))+'px Inter,sans-serif';c.textAlign='center';
-  x.gates.forEach((k: string,i: number)=>{const gx=cx-side/2+gs*.3+(i%g+.5)*gs,gy=cy-side/2+gs*.3+(Math.floor(i/g)+.5)*gs;c.strokeStyle=OR2;c.strokeRect(gx-gs*.38,gy-gs*.38,gs*.76,gs*.76);c.fillStyle=COL.soft;c.fillText(({AND:'&',OR:'≥1',XOR:'=1'} as Record<string, string>)[k],gx,gy+gs*.15);});c.textAlign='left';
+  x.gates.forEach((k: string,i: number)=>{const gx=cx-side/2+gs*.3+(i%g+.5)*gs,gy=cy-side/2+gs*.3+(Math.floor(i/g)+.5)*gs;c.strokeStyle=OR2;c.strokeRect(gx-gs*.38,gy-gs*.38,gs*.76,gs*.76);if(CHEATED.aside&&gs<9)return;c.fillStyle=COL.soft;c.fillText(({AND:'&',OR:'≥1',XOR:'=1'} as Record<string, string>)[k],gx,gy+gs*.15);});c.textAlign='left';
   // the truth table: A B | want | got
   const tx=b.x+b.w-tw,rh=Math.min(22,(b.h-14)/5),tf=Math.max(6,Math.min(12,rh*.58)),col=[tx+4,tx+tw*.3,tx+tw*.58,tx+tw*.82];c.font='600 '+tf+'px "JetBrains Mono",monospace';
   if(rh<10){const q=Math.max(2,rh-2);for(let r=0;r<4;r++){const y=b.y+12+rh*(r+.5)-q/2,bad=x.bad.includes(r); // a small screen: each row as two squares (want, got), lit for 1

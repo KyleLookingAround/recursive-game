@@ -1428,9 +1428,46 @@ Asked: what the pinch at minute 12 costs, before more is built. The same tool, t
 
 After the change every minute-12 row and both minute-60 pinches had not settled (today's page differed from itself by 5% or more), so read them as rough.
 
+The same on `6f8af50`, the first build with the centrepieces, the lamps and the zoom out to everything (24 to 40 turns; median, slowest 5%):
+
+| Minute, move | River against today |
+|---|---|
+| 12, home at rest | -4%, 0% (not settled) |
+| 12, pinch in and out | 0%, +9% (not settled) |
+| 12, pinch, then held | +30%, +46%: over the bar |
+| 60, home at rest | -14%, -18% |
+| 60, pinch in and out | -17%, -3% (not settled) |
+| 60, pinch, then held | +10%, +25%: over the bar |
+
+In milliseconds here the slowest frames of a held pinch are 8 at minute 12 (today 6) and 11 at minute 60 (today 9), for a second or two until the ground is sharp.
+
 - **In and out:** a fill and the small picture lay whole under the stretched one, two screens more to paint in every frame. Only the strips that show are drawn now.
 - **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
 - The water's glints cost nothing that shows in a pinch.
+
+### The river with its village, train, bus and boat, on `0519f59` (24 Dec 2026)
+
+Against the same build without the switch, 24 or 40 turns; median, slowest 5%. None had settled but the picture is the same as before them: 12 at home -14%, -2%; 12 pinched in and out -3%, -2%; 60 at home -7%, -7%; 60 pinched in and out -28%, -21%.
+
+### The founder's second hour on the river: what was mended (24 Dec 2026)
+
+- **The badge** leads where the "next:" line leads, when that can be paid for, and only then to anything else (`stepBuy` in `panels.ts`: one source for both). Beside a slip at the window's edge it keeps quiet. The check in `tests/river_check.py` says of the old code what the founder said: "the line leads to data, the badge to break".
+- **"Judging is slipping"** is no hint on the river: the slip on grading says it.
+- **The data slip** says "Data: 1 minute left", then "Data: nearly out". Nothing counts down by the second.
+- **The hint about the dots** speaks of one kind of dot there.
+- **Words on words:** `words` in the same file looks at every board at 60, 90 and 240, once a second for a minute. It found four boards: the staff count under the robots' on Abstraction's, the gates of Circuits (two drawings) and Protein folding's labels. Today's screens are a third higher.
+
+### What the boat costs (24 Dec 2026)
+
+The same river page with a boat coming, being unloaded and going all the time, against one with none, 24 turns of 300 frames each in turn; "itself" is a third page with none.
+
+| Minute | Median, slowest 5% with the boat | The page against itself |
+|---|---|---|
+| 12 | 0%, 0% | 0%, +3% |
+| 60 | +6%, +4% | +6%, +4% |
+| 60, night | -8%, -1% | -9%, +4% |
+
+Nothing that can be told apart from chance, so the van need not wait. Pictures: `step4-boat-*.jpg`.
 
 ### The founder's three (24 Dec 2026)
 
@@ -1455,3 +1492,31 @@ All seven rooms were named by their work. What looked broken, and what became of
 - **Red that was no cheat** (the founder): the server room and the doors of the rooms it held back went dark red when compute was short. On the river a short room's lamps go dim, and a failed rack, a short gauge and "no data" are cream.
 - **The badge is blue** where it leads to a plot: the one orange thing on the map is the tag.
 - **Found on the way:** a new hire could go out to lunch before sending the first paper the view was waiting for. Nobody in that room goes out until it is on its way.
+
+### The river's village: what it costs, 24 Dec 2026
+
+`tools/frames.py`'s own page and turns (75 frames each, in turn, one browser, nothing else running, 390 by 844 at 2x). Median and slowest 5%, in ms, without the village (64be9e9) and with it (0628f4e); then the same build with a vehicle under way against without. "Settled": two pages of the same build agreed within 5% on both.
+
+| Cell | Without | With | |
+|---|---|---|---|
+| home at 240, day | 7.8 / 11.6 | 7.6 / 11.8 | settled |
+| dragging home at 240, day | 6.7 / 10.2 | 6.6 / 10.5 | settled |
+| the village's left end at 240, day | 2.9 / 4.6 | 2.8 / 4.6 | settled |
+| the same, night | 5.1 / 8.0 | 5.5 / 8.7 | settled: the street's new lamps |
+| home at 60, night | 5.5 / 11.0 | 5.5 / 8.7 | not settled |
+| train at the halt, day | 2.8 / 4.8 | 2.8 / 4.7 | settled |
+| train at the halt, night | 5.0 / 8.2 | 5.5 / 8.6 | not settled: the same build's second page read 5.3 / 9.0 |
+| bus at the stop, day | 4.0 / 6.7 | 3.8 / 6.1 | not settled |
+
+Not measured: a real phone, 3x, and the bus's driver (added after).
+
+The gardens in five kinds and the second housemate's trade came later, timed the same way at 240 minutes, 60 turns: 728a76a against 5bf946f. All four settled.
+
+| Cell | Before | With them |
+|---|---|---|
+| home, day | 7.2 / 11.4 | 7.3 / 11.1 |
+| the whole map, day | 5.9 / 9.1 | 6.0 / 8.8 |
+| the whole map, night | 9.3 / 13.7 | 9.4 / 13.4 |
+| the village's left end, day | 3.1 / 5.0 | 3.1 / 5.0 |
+
+What building it turned up: scattered trees and lamps from the speed page showed over people outdoors in the live game (`STRAY` in `tests/ui_check.py`); somebody sent home in the middle of a walk crossed the river (`village` in `tests/river_check.py`); what people carry on the river was drawn in the screen's corner; a note marked for a later release never shows, whoever calls it.
