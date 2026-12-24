@@ -2,7 +2,7 @@
 // dock under the thumb: what the room is doing, a row for each thing it sells, and the way to the next room. What is for sale lies in the
 // room as a blueprint, just where it will stand once bought. Every rule and every press is the sheet's own (panels.ts): this file only
 // lays them out, so the two can never sell different things. Without the switch it does nothing.
-import { AUTO, BUY, ROOM_DEFS, bulk, derive, fmt, judgedShare, talent, weighed } from '../sim/logic.ts';
+import { AUTO, BUY, ROOM_DEFS, bulk, derive, fmt, judgedShare, poolEmpty, weighed } from '../sim/logic.ts';
 import type { Derived, Station } from '../sim/logic.ts';
 import { ROOMUPS, STATION_UPS, keyOf, look, offers, shownUps } from '../sim/offers.ts';
 import { into, here, pic, reach } from '../study/folk.ts';
@@ -55,7 +55,7 @@ const whole2 = (t: string) => t.split(/(?<=[.!?])\s+/).reduce((a, q) => !a ? q :
 /** Whoever a room hires, and the row that makes room for more of them. */
 const DESKS: Record<string, string> = { res: 'desks', graders: 'gradingRoom', curators: 'dataRoom', engineers: 'serverRoom' };
 /** Why nobody can be hired by row `b` now, in the slip's words; '' when somebody can, or it hires nobody. */
-function noRoom(id: string, b: string): string { const u = b.slice(2).split('@')[0], U = BUY[u], x = statOf(id) as Station; if (!DESKS[u] || !U || U.ok(s, x)) return ''; return u === 'res' && talent(s).hired >= talent(s).cap ? 'Nobody left to hire' : 'No desk free'; /* with nobody left, room for more would not help */ }
+function noRoom(id: string, b: string): string { const u = b.slice(2).split('@')[0], U = BUY[u], x = statOf(id) as Station; if (!DESKS[u] || !U || U.ok(s, x)) return ''; return u === 'res' && poolEmpty(s) ? 'Nobody left to hire' : 'No desk free'; /* with nobody left, room for more would not help */ }
 /** A hire that was turned away: its words stand in the room a while, and what makes room is read out in the dock. */
 let away = { text: '', at: -1e9 }; const AWAY = 5000;
 function refuse(id: string, b: string, text: string) { buzz(8); away = { text, at: performance.now() }; const [u, k] = b.slice(2).split('@'), more = 'u_' + DESKS[u] + (k ? '@' + k : ''); picked = text === 'No desk free' && document.getElementById(more) ? more : ''; fill(derive(s)); }
