@@ -215,5 +215,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 24 Dec, the river again | `d619c8f` | 25 | 0–61 with `?river` [helper], badge, line and zoom [me] | not reached | – | write down every word the screen says and when; doubles show up at once |
 | 24 Dec, the waking again | `58d329e` | 8 | 222 on with `?river&waking`: three robots, one brought back [me] | not reached | – | when the view leaves without me, ask what took it |
 | 24 Dec, live with the workshop | `abb02fc` | 25 | 150 to the ending on seed 1, right 3 in 4 [helper], every line on the screen read afterwards [me] | 266, honest 95% | all eleven, 232 to 259 | read the whole log in one go: that is where "6 of 4" stood out |
+| 24 Dec, the whole river | `a7ac58e` | 45 | 0–8 by the "next:" line, the Machine and an evening [me]; the rest [helper] | 275, honest 92% | all eleven, 245 to 272 | watch a big moment frame by frame: the light was on before the switch |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.
