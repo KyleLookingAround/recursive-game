@@ -35,11 +35,17 @@ function crate(c: Ctx, X: number, Y: number, i: number, v: number, seed: number)
   } else { block(c, 0, 0, w, d, h, 'data', 'dataDark'); c.fillStyle = COL.diskBody; c.fillRect(1.4, d + 1.4, w - 2.8, 1); c.fillStyle = COL.paper; c.fillRect(1.4, d + 3, 2.4, 1); } // sorted: labelled and closed
   c.restore();
 }
+/** On the river the crates stand in a low wooden tray by the door, for lying about on the grass they were taken for rubbish: sorted, a neat row with one on top; in a mess, brown ones askew with white sheets sticking out, but all of it in the tray. */
+function inTray(c: Ctx, X: number, Y: number, seed: number) { const W = 31, x0 = X - 3; c.fillStyle = alpha('void', .35); c.fillRect(x0 + 1.5, Y - 5, W + 1.5, 9.5); c.fillStyle = COL.walnut; c.fillRect(x0, Y - 8, W, 9); c.fillStyle = COL.brown; c.fillRect(x0 + 1.2, Y - 6.8, W - 2.4, 6.6);
+  for (let i = 0; i < CRATES.n; i++) { const v = now[i], [nx, ny] = NEAT[i], { w, d, h } = CRATES; c.save(); c.translate(X + nx + w / 2 + (i === 3 ? v * 2.4 : 0), Y + ny - .6); c.rotate(MESS[i][2] * .45 * v); c.translate(-w / 2, -h - d);
+    if (v > .5) { c.fillStyle = COL.paper2; for (let j = 0; j < 2; j++) { const q = hash(seed * 7 + i * 3 + j); c.save(); c.translate(1.4 + j * 3 + q, -.4); c.rotate(q * .8 - .4); c.fillRect(0, -2, 2.4, 3); c.restore(); } block(c, 0, 0, w, d, h, 'tan', 'brown'); c.fillStyle = alpha('walnut', .7); c.fillRect(0, d + 2, w, .8); }
+    else { block(c, 0, 0, w, d, h, 'data', 'dataDark'); c.fillStyle = COL.paper; c.fillRect(1.8, d + 1.4, w - 3.6, 1.8); } c.restore(); }
+  c.fillStyle = COL.tan; c.fillRect(x0, Y - .4, W, 2.6); c.fillStyle = COL.walnut; c.fillRect(x0, Y + 1.8, W, .8); }
 /** Draws the stack at every training room that still learns from real data (the Machine's rooms make their own). */
 export function drawCrates(c: Ctx, G: Derived, dt: number) {
   for (let i = 0; i < CRATES.n; i++) { const to = muddled(i, G.mess), v = now[i]; now[i] = v < 0 ? to : v < to ? Math.min(to, v + dt / CRATES.turn) : Math.max(to, v - dt / CRATES.turn); }
   if (s.machine) return;
-  for (const x of built(s)) { const [X, Y] = spot(siteId(x.k));
+  for (const x of built(s)) { const [X, Y] = spot(siteId(x.k)); if (RIVER) { inTray(c, X, Y, x.k); continue; }
     c.fillStyle = alpha('void', .3); c.fillRect(X - 2, Y - 1, 30, 2.5);
     if (now[0] > .5) { c.fillStyle = alpha('paper2', .55); c.fillRect(X + 5, Y + 3, 2.6, 1.8); c.fillStyle = alpha('flagDark', .7); c.fillRect(X + 15.5, Y + 4, 2.2, 1.6); } // loose sheets on the floor
     for (let i = 0; i < CRATES.n; i++) crate(c, X, Y, i, now[i], x.k); } // the row, then the one on top
