@@ -45,6 +45,7 @@ function fill(G: Derived) { const id = inside.id; if (!id || !$('dkP')) return; 
   $('dkL').textContent = d ? 'lv' + (d.level + 1) : ''; const why = picked && document.getElementById(picked)?.querySelector('.ds')?.textContent;
   const h = why ? why.replace(/</g, '&lt;') : d ? [0, 1, 2].map(tick).join(' &nbsp; ') + '<br>' + fmt(d.gen) + ' runs a second, ' + (d.judged >= d.gen * .995 ? 'every one judged' : Math.round(d.judged / Math.max(1e-9, d.gen) * 100) + '% of them judged') : fmt(G.genTotal - u) + ' of ' + fmt(G.genTotal) + ' runs a second get judged.' + (u >= .5 ? '<br>The other ' + fmt(u) + ' count for nothing.' : '');
   if ($('dkP').dataset.t !== h) { $('dkP').dataset.t = h; $('dkP').innerHTML = h; }
+  const a = document.getElementById('aBtn'); if (a && !(a as HTMLButtonElement).disabled) a.textContent = a.textContent!.replace(/^.*\$/, '$'); /* the row has said "automate" */
   for (const e of $('sheet').querySelectorAll<HTMLElement>('.up')) { const b = e.id === 'autoRow' ? 'aBtn' : e.id; e.classList.toggle('hot', b === hot); e.classList.toggle('picked', b === picked); } }
 function leave() { if (!inside.id) return; inside.id = NAMES.hide = ''; picked = hot = ''; $('modal').classList.remove('dock'); }
 
@@ -70,10 +71,10 @@ function paint(c: Ctx, p: Plan, strong: boolean) { const m = c.getTransform(), a
   const z = 1 / p.a!; c.drawImage(p.el, x * TS - E * z, y * TS - E * z, p.el.width * z, p.el.height * z); c.restore(); }
 let was = 0; const shownNow: { p: Plan; strong: boolean }[] = [];
 /** What is for sale here and would be seen to stand somewhere, with its price: what can be bought, and what only money holds back. */
-function wares(): Ware[] { shownNow.length = 0; const id = inside.id; if (!id) return []; const G = derive(s), k = siteK(id), n = k >= 0 ? k : undefined, out: Ware[] = [];
+function wares(G: Derived): Ware[] { shownNow.length = 0; const id = inside.id; if (!id) return []; const k = siteK(id), n = k >= 0 ? k : undefined, out: Ware[] = [];
   for (const e of $('sheet').querySelectorAll<HTMLElement>('.up')) { const auto = e.id === 'autoRow', b = auto ? 'aBtn' : e.id, u = auto ? 'aBtn' : b.slice(2).split('@')[0], btn = auto ? $<HTMLButtonElement>('aBtn') : e as HTMLButtonElement, rich = !btn.disabled; if (!rich && !e.classList.contains('short') || !rich && auto || e.classList.contains('gfull')) continue;
     const by = auto ? null : bulk(s, u, n, G), p = planOf(id, b, u, by?.n || 1); if (!p) continue; const price = auto ? btn.textContent!.replace(/^.*\$/, '$') : '$' + fmt(by!.cost); shownNow.push({ p, strong: b === hot || b === picked });
-    out.push({ id: b, text: (auto ? 'Robots take over' : SAYS[u](by!.n)) + '\n' + price, hot: b === hot && rich, picked: b === picked, rich, at: p.box, tap: () => { buzz(8); picked = picked === b ? '' : b; fill(derive(s)); } }); }
+    out.push({ id: b, text: (auto ? 'Automate the ' + AUTO[statOf(id)!.auto].job.toLowerCase() : SAYS[u](by!.n)) + '\n' + price, hot: b === hot && rich, picked: b === picked, rich, at: p.box, tap: () => { buzz(8); picked = picked === b ? '' : b; fill(derive(s)); } }); }
   return out.sort((a, b) => +b.hot - +a.hot); }
 
 if (PANELS) { INSIDE.open = enter; INSIDE.shut = leave; INSIDE.upd = fill; WARES.now = wares; OVER.push(c => { if (inside.id) for (const q of shownNow) paint(c, q.p, q.strong); was = cam.s; });
