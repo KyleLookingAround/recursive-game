@@ -2913,6 +2913,28 @@ async def grad_event(browser, saves):
     return out
 
 
+async def next_taps(browser, saves):
+    """The founder, 24 Dec 2026: with the fast-forward chip up, a tap on the words of the "next:" line opened the road's page, not the thing they name. A finger
+    on the words, and in the space above them, goes where the words say, with the chip and without it; on the marks beside them it opens the road."""
+    out = []
+    for mins in (12, 50):
+        for bank in (0, 28000):
+            where = f'next taps ({mins} min, {"the chip up" if bank else "no chip"})'; p = await open_page(browser, None, saves[mins], False)
+            await p.ev("(b)=>{__g().ui.bank.bank=b}", bank); await p.step(60)
+            if (await p.ev("()=>{const b=document.getElementById('bankBtn');return !!b&&getComputedStyle(b).visibility==='visible'}")) != bool(bank): out.append(f'{where}: the chip is not as the check needs it')
+            for spot, x, y in (('the middle of the words', '(t.left+Math.min(t.right,t.left+t.width))/2', 't.top+t.height/2'), ('their start', 't.left+4', 't.top+t.height/2'), ('above them', 't.left+40', 't.top-12'), ('the marks', 'd.left+20', 'd.top+d.height/2')):
+                await p.ev("()=>closeSheet()"); await p.step(20)
+                n = await p.ev("()=>__next()?.long||''"); at = await p.ev("()=>{const t=document.querySelector('#track .tl').getBoundingClientRect(),d=document.querySelector('#track .dots').getBoundingClientRect();return [" + x + "," + y + "]}")
+                if not n: out.append(f'{where}: no step is named, so the check proves nothing'); break
+                await p.page.touchscreen.tap(*at); await p.step(20)
+                k = await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k')?.textContent||'a sheet':document.getElementById('bench').classList.contains('hid')?'nothing':'the bench'")
+                if (k == 'the road') != (spot == 'the marks') or k == 'nothing': out.append(f'{where}: a tap on {spot} opens {k} ("{n}")')
+                if k == 'the bench': await p.ev("()=>document.getElementById('bhd').click()"); await p.step(10)
+            await p.ctx.close()
+    print('ui next taps ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def bench_foot(browser, saves):
     """The founder, 24 Dec 2026: "All correct" lay over the foot of the next card for about three seconds. On every frame, no result lies over a card that waits
     for a call; the result is up for a second at least before the next card; and an excuse, which takes longer to read, goes on in the line above the card,
@@ -3922,7 +3944,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

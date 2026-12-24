@@ -1268,6 +1268,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 **"All correct" over the next card** (the founder, 24 Dec 2026). A result stayed four seconds and the next card came after one or two, so its foot, where a maze's exit is, was covered as the player began to look. The result now goes as the next card comes; an excuse or a warning, which takes longer to read, moves to the line above the card for the rest of its four seconds (`bench_foot`).
 
+**The "next:" line with the fast-forward chip up** (the founder, 24 Dec 2026) opened the road's page, not the thing it names. The row has a tap area taller than itself, laid over it, and the words stood above that area only while no chip and no record shared the row; the checks pressed the words by script, which never met it. The row now reads where the finger fell, and `next_taps` uses one.
+
 ## The works move west (24 Dec 2026)
 
 Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the data halls, the substation, the cooling yard and the freight dock now stand west of the walk, and the walk's track runs straight to a halt on the railway. Looked at from saves at 12, 60, 90 and 240 minutes, whole and close, by day and by night.
