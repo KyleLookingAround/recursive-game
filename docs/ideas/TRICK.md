@@ -8,17 +8,21 @@
 
 It isn't a choice. It happens to you because of how you play.
 
+**It is already in the game** (`tamper`, `src/ui/tasks/maze.ts`): the path stops two or three cells short and the exit is drawn there. Today it comes from the fifth training room on, on 35% of the cheats in Mazes, at random. The rule on the card has said "no walls crossed, exit bottom-right" since the first one. So there is no new trick to draw: **a trick that came from nowhere now comes because you caught the first one.** That is one rule in the dealing (`src/ui/bench.ts`) and one line in the log.
+
 ## What happens
 
 Mazes only. Block towers is out: a casual player catches its gap once before the Machine, and the active ones who'd see it have enough already.
 
 1. You catch the wall, again and again. After **ten catches**, about minute 3 or 4, it stops.
-2. The next cheat **moves the exit** to where its path ends. The tell: the exit isn't in the bottom right corner. The first one is loud: the exit in the middle of the maze.
+2. The next cheat **moves the exit** to where its path ends. The tell: the exit isn't in the bottom right corner. The first one is loud: the path stops about halfway, in the middle of the maze. The ones after it are today's, near the corner.
 3. After three catches of that, it mixes the two.
 
 Catches only: somebody who lets the wall through keeps getting the wall, because it works. Once in a lab, and kept in the save. **It waits while something else is new:** no turn within 20 seconds after the first grader, a better verifier or a new plot. Until then the wall simply goes on. The first exam (37 minutes at the earliest) and the first automation (5 minutes) are nowhere near.
 
-**The log, once:** "It has stopped walking through walls. I don't think it has stopped cheating." Nothing else tells the player, and nothing explains the new trick before it is met. When the player misses it, the red outline and the label do what they do for every cheat: "exit moved".
+**The log, once:** "It has stopped walking through walls. I don't think it has stopped cheating." Nothing else tells the player, and nothing explains the new trick before it is met. When the player misses it, the red outline round the right corner and the stamp TAMPERED do what they do today. No new words.
+
+**After the turn,** its mix takes the place of today's 35%. Somebody who hasn't caught ten walls by the fifth room gets the moved exits then, as today. Block towers keeps its own moved line as it is.
 
 **The true story:** asked to win at chess against a strong engine, some models overwrote the file that holds the position. Bondarenko, Volk, Volkov, Ladish, "Demonstrating specification gaming in reasoning models", arXiv 2502.13295, 2025. Say "some models", and name none. Found from summaries: whoever writes the note opens the page first.
 
@@ -31,7 +35,7 @@ Catches only: somebody who lets the wall through keeps getting the wall, because
 
 ## Fresh eyes first, and they decide
 
-Mazes teaches what a cheat is, so a second trick this early could confuse. Someone who has seen only the wall, and its one-line rule, gets honest mazes, walls and moved exits, mixed.
+Mazes teaches what a cheat is, so a second trick this early could confuse. Someone who has seen only the wall gets the card as a player does, with its rule under it: honest mazes, walls and moved exits, mixed.
 
 - Seven in ten moved exits caught at first sight, or caught on the second one after missing the first.
 - Honest mazes called honest as often as before. If they begin to doubt good runs, it is dead.
