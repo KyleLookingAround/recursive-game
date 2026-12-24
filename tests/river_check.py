@@ -186,6 +186,23 @@ async def boards(browser, saves):
     return out
 
 
+async def badge(browser, saves):
+    """The badge at the window's edge never names a room that is mostly in view, and a tap on it always moves the view. With money for everything, from home and from the east, the bench shut and open."""
+    out, seen = [], 0
+    for m in BOARD_MINS:
+        ctx, p, errors = await open_page(browser, saves[m], '?river'); name = f'river, the badge ({m} min)'
+        await p.evaluate("()=>{const g=__g();g.s.c=g.s.c.add(1e6);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(120,1000/60)}")
+        for what, js in (('at home', '0'), ('dragged to the east', "(()=>{const c=__g().cam;c.user=1;c.ux=c.x=c.x+260})()"), ('with the bench open', "(()=>{__g().cam.user=0;document.getElementById('revBtn').click()})()")):
+            q = await p.evaluate("()=>{%s;__step(150,1000/60);const id=(__edge()||'').replace('!','');if(!id||document.getElementById('edge').classList.contains('hid')||!__lay[id])return null;const r=__lay[id],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),x=(r.x*22-c.x)*c.s+L.left,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s,s=Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))/(w*h),a=[c.x,c.y,c.s];document.getElementById('edge').click();let far=0;for(let i=0;i<90;i++){__step(1,1000/60);far=Math.max(far,Math.hypot(c.x-a[0],c.y-a[1])*c.s)}__step(700,1000/60);return {id,s,far}}" % js)
+            if not q: continue
+            seen += 1
+            if q['s'] > .6: out.append(f"{name}, {what}: it names {q['id']}, {q['s']:.0%} of which is in view")
+            if q['far'] < 20: out.append(f"{name}, {what}: a tap on it ({q['id']}) moves the view {q['far']:.0f} px")
+        await ctx.close(); out += errors
+    if seen < 4: out.append(f'river, the badge: it showed only {seen} times')
+    return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS}}
@@ -193,7 +210,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
