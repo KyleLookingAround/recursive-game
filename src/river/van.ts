@@ -13,7 +13,7 @@ export interface Van { d: number; v: number; stands: number; load: number; full:
 let van: Van | null = null, wait = 0;
 export const theVan = (): Readonly<Van> | null => van;
 export const vanAt = (): P | null => van && at(van.d);
-/** So many data sets were licensed: they come with the next van. */
+/** So many datasets were licensed: they come with the next van. */
 export function licensed(n: number) { if (n > 0) wait += n; }
 export function clearVan() { if (van) gone('van'); van = null; wait = 0; }
 /** One step of `dt` seconds. True once a trip, when its crates come down: a cart sets off with them. */
@@ -23,4 +23,4 @@ export function stepVan(dt: number): boolean { if (!van) { if (wait && setOut('v
   van.v = Math.min(FAST, van.v + PULL * dt); van.d += van.v * dt; if (van.d > LONG) { van = null; gone('van'); } return false; }
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** What a tap at (x, y), in tiles, says; null: no van is there. */
-export function tapVan(x: number, y: number): string | null { const p = vanAt(); if (!van || !p || Math.abs(x - p[0]) > 1.3 || y < p[1] - 1.2 || y > p[1] + .7) return null; if (!van.full) return 'Empty now. The data is on its way to the archive.'; const n = NUM[van.load] || String(van.load); return van.load === 1 ? 'A licensed data set for the archive.' : n[0].toUpperCase() + n.slice(1) + ' licensed data sets for the archive.'; }
+export function tapVan(x: number, y: number): string | null { const p = vanAt(); if (!van || !p || Math.abs(x - p[0]) > 1.3 || y < p[1] - 1.2 || y > p[1] + .7) return null; if (!van.full) return 'Empty now. The data is on its way to the archive.'; const n = NUM[van.load] || String(van.load); return van.load === 1 ? 'A licensed dataset for the archive.' : n[0].toUpperCase() + n.slice(1) + ' licensed datasets for the archive.'; }

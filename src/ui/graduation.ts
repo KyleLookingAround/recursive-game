@@ -21,7 +21,8 @@ import { pop } from './people.ts';
 import { wayParts } from './walks.ts';
 import { mon } from './rooms.ts';
 import type { State } from '../sim/logic.ts';
-import { s } from './state.ts';
+import { $, s } from './state.ts';
+import { RIVER } from '../river/plan.ts';
 import { GALLERY } from './comps.ts';
 import { drawEnvelope } from './examroom.ts';
 
@@ -45,6 +46,8 @@ let seenS: State | null = null, hold = 0; // hold: seconds until the next show m
 export const LETTER = 3;
 let letter: { k: number; at: number } | null = null;
 export const letterNow = () => letter;
+/** No show starts for so many seconds: something else has the view (on the river, the Machine as it lights; the rooms that pass with it wait, and wait on while its words are up). */
+export function gradWait(secs: number) { hold = Math.max(hold, secs); }
 /** Follow s.grad: a room that graduates while the lab is open gets the show, one at a time; a loaded save just stands. */
 export function stepGrad(dt: number) {
   const g = s.grad || [];
@@ -62,6 +65,7 @@ export function stepGrad(dt: number) {
   }
   if (busy || hold > 0) return;
   if (letter) { if ((letter.at += dt) >= LETTER) { fx[letter.k] = 0; mon[letter.k].flash = 2; letter = null; } return; }
+  if (RIVER && $('modal').classList.contains('show')) return;
   for (let k = 0; k < NS; k++) if (g[k] && !shown[k] && fx[k] < 0) { letter = { k, at: 0 }; break; } // the next waiting room's show, its envelope first
 }
 /** A graduation show is playing, its toast is still up, or a graduated room waits for its show: an event card waits
