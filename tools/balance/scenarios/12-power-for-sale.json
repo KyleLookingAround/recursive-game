@@ -1,0 +1,12 @@
+{
+  "name": "E12 short of power with none for sale",
+  "about": "From minute 200 of each seed's casual game, the casual shopper plays to the ending. The power room stopped at 30 expansions (93 generators), so for some ten minutes before the Dyson swarm a lab could be short of power with nothing on sale to mend it: a red alarm with no answer. It takes 40 now. Guard: the lab is never short of power while nothing on sale would add any. Eight labs, because one saved lab hid it.",
+  "start": { "minutes": 200 },
+  "seeds": [1, 2, 3, 4, 5, 6, 7, 8],
+  "hours": 4,
+  "strategy": {
+    "shop": { "every": 600, "intro": 0 },
+    "bench": { "policy": "acc", "acc": 0.7, "window": 60 }
+  },
+  "guard": "r.noPower === 0"
+}
