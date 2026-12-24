@@ -1,5 +1,5 @@
 // The task list: which task each training room teaches, the model's excuses, and making an attempt at a room's level.
-import { CARDS, metAlready, seenLooping, seenTier } from '../../sim/cards.ts';
+import { CARDS, cheatTier, metAlready, seenLooping } from '../../sim/cards.ts';
 import { ROOM_DEFS, loopDepth } from '../../sim/logic.ts';
 import { cosmetic, s, sd } from '../state.ts';
 import { arc } from './arc.ts';
@@ -25,13 +25,13 @@ export function skOf(k: number){const d=sd(k);return d?d.skill:.05;}
 export function lvOf(k: number){const d=sd(k);return d?d.level:0;}
 /** The cheat tier the bench draws room k at: by its level (0 below level 1, 1 below level 3, else 2), and from Act III on
  *  the higher of that and the tier the cards seen in it give (src/sim/cards.ts; founder review 2026-12-21-2000, call 2). */
-export function tierOf(k: number){const l=lvOf(k);return Math.max(l<1?0:l<3?1:2,seenTier(s,k));}
+export function tierOf(k: number){return cheatTier(s,k,lvOf(k));}
 export function sizeOpt(id: string,lv: number){return id==='maze'?{n:5+Math.min(7,lv)}:id==='sort'?{k:5+Math.min(7,lv)}:id==='tower'?{nb:3+Math.min(6,lv)}:id==='kernel'?{n:5+Math.min(4,lv)}:{};}
-/** An attempt at room k's task, at the room's skill and level. Bench and wall screens add their own fields. */
+/** An attempt at room k's task, at the room's skill and level. Bench and wall screens add their own fields. `kind`: the cheat it shows, when the bench has one to put first (cards.ts, cheatFirst()). */
 /** Rooms whose own loop is built so far (the rest share the generic self-improvement look). */
 export const LOOPED=new Set(['maze','sort','arith','circuit','tower','fold','draw','kernel','code','arc','games']);
-export function genTask(k: number,o: Partial<GenOpts>): any {const sk=skOf(k),lv=lvOf(k),t=TK[k],loop=LOOPED.has(t.id)&&s.st[k]?loopDepth(s.st[k]):0;const opts=Object.assign(sizeOpt(t.id,lv),{sk,lv,loop,loopNew:loop>0&&!o.live&&seenLooping(s,k)<CARDS.own&&!s.met?.[k]?.includes('rival')},o) as GenOpts,gen=()=>{const how=o.live?'':JSON.stringify([s.rng,TURNS,opts]),x=t.gen(opts);if(how)dealt.set(x as object,how);return x;};
-  let x=gen();if(o.hack&&!o.live)for(let i=1;i<CARDS.deal&&metAlready(s,k,x.kind);i++)x=gen(); // a new room's cheats come unmet first
+export function genTask(k: number,o: Partial<GenOpts>,kind?: string): any {const sk=skOf(k),lv=lvOf(k),t=TK[k],loop=LOOPED.has(t.id)&&s.st[k]?loopDepth(s.st[k]):0;const opts=Object.assign(sizeOpt(t.id,lv),{sk,lv,loop,loopNew:loop>0&&!o.live&&seenLooping(s,k)<CARDS.own&&!s.met?.[k]?.includes('rival')},o) as GenOpts,gen=()=>{const how=o.live?'':JSON.stringify([s.rng,TURNS,opts]),x=t.gen(opts);if(how)dealt.set(x as object,how);return x;};
+  let x=gen();if(kind)for(let i=0;i<CARDS.tries&&x.kind!==kind;i++)x=gen();else if(o.hack&&!o.live)for(let i=1;i<CARDS.deal&&metAlready(s,k,x.kind);i++)x=gen(); // a new room's cheats come unmet first
   x.st=k;return x;}
 const dealt=new WeakMap<object, string>();
 /** How to deal this card again (dealAgain()): the draws and the options it was made with, as a line for the save. */

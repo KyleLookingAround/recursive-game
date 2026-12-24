@@ -91,6 +91,8 @@ Each room: `id` (one of `TRAINING_ROOMS` in `src/data/types.ts`), `since`, `task
 
 `loop` is what the room's own loop (automation 3) does per depth (up to `LOOP.max`); a missing number is 0, a negative one lowers the thing. In the room itself: `self` (self-improvement), `press` (pressure; it moves to what the room built), `judge` (judging strength), `data` (data per run), `agent` (agent speed). Lab-wide: `learn` (progress per run in every room), `dataSave` up to `dataSaveMax` (less data for every room), `compute`, `agentCompute` (compute per agent), `mw` (power drawn, MW), `water` (share of water demand). Once the room has passed its exam the loop counts at full depth.
 
+`cheats` names the cheats the room's cards can show, as its bench task draws them: `tiers`, a list for each of the three cheat tiers, and `loop`, the one that comes once the room improves itself. The rules use it to put a cheat the player has not met first (`cheatFirst()` in `src/sim/cards.ts`); `tests/tiers.test.ts` checks that it is exactly what the page's generator deals.
+
 | Room | Its loop | The bench shows |
 |---|---|---|
 | Mazes | writes its own curriculum: +1% self-improvement, +6% pressure (mazes it can game) | its self-made mazes |

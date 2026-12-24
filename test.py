@@ -56,6 +56,7 @@ REVEAL_PROFILES = ('casual', 'active')
 PAIR, PAIR_APART = (8, 7), {'casual': 600, 'active': 600}
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 BAN = os.path.join('tools', 'balance', 'ban.ts')  # the buys that must earn their place
+MET = 'tools/balance/met.ts'
 GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '08-speedrun', '11-blind-at-90']
 
 
@@ -83,6 +84,8 @@ def sim_jobs(profiles, seeds):
         jobs[('guard', 'red', seed)] = ['node', 'tools/balance/red.ts', '--strict', '--seed', str(seed)]
     for leg in sh('node', BAN, '--legs').split():  # every buy earns its place (founder brief 4): what each game loses without desks or the break room; judged together
         jobs[('ban', leg)] = ['node', BAN, '--leg', leg]
+    for leg in sh('node', MET, '--legs').split():  # which cheats a casual player has met by the Machine, over many seeds (the founder, 24 Dec 2026); judged together
+        jobs[('met', leg)] = ['node', MET, '--leg', leg]
     for seed in (1, 2, 3):  # keep going: every profile plays on past the ending to 600 min, and every number stays finite
         for prof in profiles:
             jobs[('keep', seed, prof)] = ['node', SIM, prof, '--keep-going', '--seed', str(seed)]
@@ -92,7 +95,7 @@ def sim_jobs(profiles, seeds):
 def run_all(jobs, workers):
     """Runs every command at once, at most `workers` at a time, slowest kinds first. Returns {key: CompletedProcess}, in the order of jobs."""
     from concurrent.futures import ThreadPoolExecutor
-    first = {'keep': 0, 'guard': 1, 'ban': 1}
+    first = {'met': 0, 'keep': 0, 'guard': 1, 'ban': 1}
     order = sorted(jobs, key=lambda k: first.get(k[0], 2))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {k: pool.submit(subprocess.run, jobs[k], cwd=HERE, text=True, capture_output=True) for k in order}
@@ -115,10 +118,15 @@ def guard_report(res):
     bn = subprocess.run(['node', BAN, '--judge'], cwd=HERE, text=True, capture_output=True, input=''.join(bn.stdout for bn in legs if not bn.returncode))
     out += (bn.stdout.strip() or bn.stderr.strip()).splitlines()
     ok &= bn.returncode == 0
+    legs = [res[k] for k in res if k[0] == 'met']  # a leg that failed is missing, and the verdict wants every seed
+    out += [m.stderr.strip() for m in legs if m.returncode]
+    m = subprocess.run(['node', MET, '--judge'], cwd=HERE, text=True, capture_output=True, input=''.join(m.stdout for m in legs if not m.returncode))
+    out += (m.stdout.strip() or m.stderr.strip()).splitlines()
+    ok &= m.returncode == 0
     return ok, out
 
 
-GUARD_KINDS = ('guard', 'ban')  # CI's second sims job runs these; its first runs every other kind (sim_jobs)
+GUARD_KINDS = ('guard', 'ban', 'met')  # CI's second sims job runs these; its first runs every other kind (sim_jobs)
 
 
 def balance(workers=None, share=None):

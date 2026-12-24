@@ -7,7 +7,7 @@
 // each card it grades in s.seen.
 // The cards show the lab (the audit, docs/ideas/AUDIT.md, change 1): how many of a room's cards cheat follows the room's own
 // pressure (cheatShare()): messy data and weak or missing checks mean more, sorting the data and judging better fewer.
-import { roomAct } from '../data/rooms.ts';
+import { ROOM_DEFS, roomAct } from '../data/rooms.ts';
 import { ROUND } from './rounds.ts';
 import { examNext, mayPass, passed } from './exam.ts';
 import type { Derived, State } from './logic.ts';
@@ -68,8 +68,9 @@ export const SEEN_ACT = 3;
  *  shown fewer than `fresh` cards (an even draw is 1); loop: and again for its first `loop` cards once it improves itself,
  *  so its loop's own cheat comes up before the Machine too; own: the first cards of a looping Games room are all its own
  *  kind of run (self-play), honest or not (games.ts), until its own cheat has been met; soon, late: the cards the bench promises
- *  a room of act `late` or later once it improves itself (loopDue()): the last rooms begin so near the Machine that their loop's own cheat could miss it. */
-export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12, least: 4, soon: 2, late: 4 };
+ *  a room of act `late` or later once it improves itself (loopDue()): the last rooms begin so near the Machine that their loop's own cheat could miss it; pace: a new room is behind while it has met fewer cheats than one for every
+ *  `pace` cards it has shown (cheatFirst()); tries: how often the page draws for a kind that was asked for: the rarest comes one time in twenty. */
+export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12, least: 4, soon: 2, late: 4, pace: 2.25, tries: 200 };
 /** Whether a cheat of room k is one to deal again: the player has met it, and the room is still in its first cards (or its
  *  first ones since it improves itself). The bench deals up to CARDS.deal times for one not met yet: it shows a tenth of
  *  the cards it did before it brought rounds (rounds.ts), so each new cheat has to come by plan, not by luck. */
@@ -113,3 +114,34 @@ export function benchRoom(s: State, ks: number[], r: number, had: number[] = [])
   for (let i = 0; i < ks.length; i++) { acc += w[i]!; if (x < acc) return ks[i]!; }
   return ks[ks.length - 1]!;
 }
+/** The cheat tier a room of this level draws at: by its level (0 below level 1, 1 below level 3, else 2), and from Act III on the higher of that and seenTier(). */
+export const cheatTier = (s: State, k: number, level: number) => Math.max(level < 1 ? 0 : level < 3 ? 1 : 2, seenTier(s, k));
+/** The kinds of cheat room k can show now, its loop's own first. */
+export function kindsNow(s: State, G: Derived, k: number): string[] { const c = ROOM_DEFS[k]!.cheats; if (!c) return []; const t = c.tiers[cheatTier(s, k, G.sd[k]?.level ?? 0)]!; return (s.st[k]?.auto ?? 0) >= 3 ? [c.loop, ...t] : t; }
+const isMet = (s: State, k: number, kind: string) => !!s.met?.[k]?.includes(kind);
+/** Whether a late room shows its cheats too slowly to be through them by the Machine (CARDS.pace). Its loop's own doesn't count. */
+export function isBehind(s: State, k: number): boolean { const c = ROOM_DEFS[k]!.cheats; if (!c || !bySeen(k)) return false; const all = [...new Set(c.tiers.flat())]; return all.filter(x => isMet(s, k, x)).length < Math.min(all.length, Math.floor(seenIn(s, k) / CARDS.pace)); }
+/** Which cheat the next cheating card shows: one the player has not met comes before one they have (the founder, 24 Dec 2026; docs/founder/DIRECTION.md, 2). `from`: the room
+ *  the card was drawn from. A rival goes first, then the cheat that has waited longest (since its room was built, or began to improve itself), and the card moves to that
+ *  room. Null: nothing asks for it, and the card stays what it is. It says which cheat comes, never how many: so that no room's share of cheats gives it away, a room with
+ *  something unmet keeps its card, a room in its first cards gives one up only to a rival or to a late room that is behind (isBehind()), and never to an older one
+ *  while it has something unmet itself; a card promised to a room stays there. */
+export function cheatFirst(s: State, G: Derived, ks: number[], from: number, had: number[]): { k: number; kind: string } | null {
+  const at = examNext(s); if (from === loopDue(s, ks) || (from === at && mayPass(s, at))) ks = [from];
+  const own = kindsNow(s, G, from).some(x => !isMet(s, from, x)), fresh = bySeen(from) && seenIn(s, from) < CARDS.fresh, built = (k: number) => s.builtAt[k] || 0;
+  let best: { k: number; kind: string } | null = null, by = Infinity;
+  for (const k of ks) { if (k !== from && had.filter(q => q === k).length >= ROUND.cards - 1) continue;
+    const loop = ROOM_DEFS[k]!.cheats?.loop, may = k === from || (!own && !fresh) || (isBehind(s, k) && !(own && built(from) > built(k)));
+    for (const kind of kindsNow(s, G, k)) { const rival = kind === 'rival'; if (isMet(s, k, kind) || !(may || rival)) continue; const since = rival ? -1 : kind === loop ? s.loopAt?.[k] || 0 : built(k); if (since < by) { by = since; best = { k, kind }; } } }
+  return best;
+}
+/** A card the bench brings: its room, whether it cheats and, when a cheat not met yet was put first, which (`first`). */
+export interface Dealt { k: number; hack: boolean; kind?: string; first?: boolean }
+/** The next card out of rooms ks, for the page and the sims alike: the room (benchRoom()), whether it cheats (cheatShare()) and, once in a round, a cheat the player has not met. `had`:
+ *  the round's cards so far; `round` false: the free flow and practice cards, which bring what they draw. Two draws from `rand`, always. */
+export function nextCard(s: State, G: Derived, ks: number[], had: Dealt[], rand: () => number, round = true): Dealt {
+  const rooms = round ? had.map(x => x.k) : [], k = benchRoom(s, ks, rand(), rooms), hack = rand() < cheatShare(s, G, k);
+  const first = hack && round && !had.some(x => x.first) ? cheatFirst(s, G, ks, k, rooms) : null; return first ? { ...first, hack, first: true } : { k, hack };
+}
+/** The kind a cheat of room k shows in the sims, which draw no cards: one not met yet while the room is new, as the page deals it, else any. It takes no draw of its own. */
+export function kindFor(s: State, G: Derived, k: number, i: number): string | undefined { const all = kindsNow(s, G, k), left = benchWeight(s, k) > 1 ? all.filter(x => !isMet(s, k, x)) : [], l = left.length ? left : all; return l[(Math.imul((s.graded || 0) * 7 + i + 1, 2654435761) >>> 8) % l.length]; }

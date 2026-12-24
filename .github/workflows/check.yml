@@ -9,8 +9,8 @@
 #            million bench cards to prove every cheat shows a fault).
 #   sims:    test.py --sims-only: pacing on seeds 1 to 3 against docs/BALANCE.md, the same-seed check, reveal gaps,
 #            the opening, the exploit guards and keep going, every sim its own process, all at once. Two jobs since
-#            22 Dec 2026 (78 sims had outgrown one job's 8 minutes): guards (the exploit guards and the buys that must
-#            earn their place) and pacing (the rest).
+#            22 Dec 2026 (78 sims had outgrown one job's 8 minutes): guards (the exploit guards, the buys that must
+#            earn their place and the cheats a casual player must have met) and pacing (the rest).
 #   golden:  the golden screens, report-only (see below).
 # Golden screens render with the exact Chrome for Testing build that made the references (tools/chrome-version,
 # fetched by tools/chrome.sh) and the repo's own font configuration (tools/golden-fonts/), which limits the

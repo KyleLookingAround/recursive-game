@@ -1,5 +1,5 @@
 // Act IV in play (founder review 2026-12-21-1720, brief H1): a casual player meets Games' cards, its loop's cheat
-// included, before the Machine takes over the judging. Each casual run is played to the Machine, and every Games card the
+// included, before the Machine takes over the judging. Each casual run is played to the Machine, and every Games cheat's card the
 // bench shows is made with the page's own generator at the tier the page would use (tierOf), so a change to either counts.
 // Run: node --test tests/act4live.test.ts   Covers: src/sim/cards.ts (benchRoom, seenTier: Games' first cards come up more often, and its tier follows them), src/ui/tasks/index.ts
 // (tierOf, genTask), src/ui/tasks/games.ts, content/rooms.json (games, machine)
@@ -17,12 +17,10 @@ const { genTask, tierOf } = await import('../src/ui/tasks/index.ts');
 const K = L.ROOM_DEFS.findIndex(r => r.id === 'games');
 /** The Games cards of a casual run up to the Machine: how many, how many once the room loops, and how many of each cheat. */
 function met(seed: number) {
-  const n: Record<string, number> = {}; let cards = 0, looping = 0, rng = seed;
-  const end = run('casual', 4.5, { seed, cards: (s, items) => { if (s.machine) return;
-    for (const it of items) { if (it.k !== K) continue; cards++; if (s.st[K].auto >= 3) looping++;
-      const own = { ...s, rng: rng = L.mix32(rng + cards) }; setS(own); // the card's draws come from a seed of their own, so the run is the sim's
-      const x = genTask(K, { hack: !!it.hack, sub: tierOf(K) }); n[x.kind || 'honest'] = (n[x.kind || 'honest'] || 0) + 1;
-      if (x.kind) { const m = (s.met ||= []); (m[K] ||= []).push(x.kind); } } } }); // as the page's rounds do (gradeRound)
+  const n: Record<string, number> = {}; let cards = 0, looping = 0, cheats = 0, rng = seed;
+  const show = (s: L.State, c: { k: number; kind?: string }) => { setS({ ...s, rng: rng = L.mix32(rng + ++cheats) }); return genTask(c.k, { hack: true, sub: tierOf(c.k) }, c.kind).kind; }; // the card's draws come from a seed of their own, so the run is the sim's
+  const end = run('casual', 4.5, { seed, show, cards: (s, items) => { if (s.machine) return;
+    for (const it of items) { if (it.k !== K) continue; cards++; if (s.st[K].auto >= 3) looping++; const kind = it.kind || 'honest'; n[kind] = (n[kind] || 0) + 1; } } });
   assert.ok(end.machineAt, 'the run reaches the Machine'); return { cards, looping, n };
 }
 
