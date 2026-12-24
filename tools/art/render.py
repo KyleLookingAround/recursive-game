@@ -28,9 +28,10 @@ def plan():
     add('fold_made', m.fold_made); add('fold_made2', m.fold_made, 6); add('fold_case', m.fold_case, box=(4, 4)); add('fold_own', m.fold_own, box=(5, 7))
     add('canvas_lean', m.canvas_lean); add('canvas_lean2', m.canvas_lean, 5); add('canvas_stack', m.canvas_stack, box=(3, 4)); add('draw_own', m.draw_own, box=(6, 5))
     add('card_crate', m.card_crate); add('card_stack', m.card_stack, box=(3, 4)); add('kernel_own', m.kernel_own, box=(5, 6))
-    for kind, fn in (('easel', m.desk_easel), ('stand', m.desk_stand), ('table', m.desk_table), ('rail', m.desk_rail)):
+    for kind, fn in (('easel', m.desk_easel), ('stand', m.desk_stand), ('table', m.desk_table), ('rail', m.desk_rail), ('duel', m.desk_duel), ('seat', m.desk_seat)):
         for st in ('n', 'new', 'off'): add(f'desk_{st}_{kind}', fn, st, box=(3, 4) if kind == 'easel' else (3, 3))
     add('sort_row', m.sort_row); add('sort_stack', m.sort_stack); add('sort_table', m.sort_table, box=(5, 3)); add('sort_own', m.sort_own, box=(5, 4))
+    add('game_rack', m.game_rack); add('game_boxes', m.game_boxes); add('game_own', m.game_own, box=(4, 5))
     add('maze_lean', m.maze_lean, box=(4, 4)); add('env_shut', m.envelope, box=(3, 3)); add('env_open', m.envelope, True, box=(3, 3))
     add('shelf_3', m.shelf, 2.2, 'three', box=(4, 4)); add('board_blank', m.board_blank, box=(4, 4)); add('cheat', m.cheat, box=(4, 4)); add('maze_hand', m.maze_hand, box=(4, 3)); add('brass', m.brass, box=(4, 4))
     add('rack', m.rack, box=(3, 5)); add('crac', m.crac, box=(4, 5)); add('trolley', m.trolley); add('tray', m.tray, box=(4, 5))
@@ -74,7 +75,7 @@ def render(out, names):
         if os.path.exists(os.path.join(out, name + '.png')) and '--again' not in sys.argv: continue
         if names and not any(name.startswith(n) for n in names): continue
         t = time.time(); k = m.Kit(root); fn(k, *a, **kw)
-        if name in ('tray', 'board', 'board_blank', 'cheat', 'slate', 'brass', 'maze_hand', 'desk_n_rail', 'desk_new_rail'): floor.hide_render = True
+        if name in ('tray', 'board', 'board_blank', 'cheat', 'slate', 'brass', 'maze_hand', 'desk_n_rail', 'desk_new_rail', 'desk_n_duel', 'desk_new_duel', 'desk_n_seat', 'desk_new_seat'): floor.hide_render = True
         W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] != 'p_' else bh / 2 - .7
         if name in ('pond', 'maze_table', 'maze_own', 'picnic', 'fountain', 'rug', 'runner'): up = .3
         if name == 'machine': up = .9

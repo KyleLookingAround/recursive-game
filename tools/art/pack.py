@@ -10,7 +10,7 @@ from PIL import Image
 # Pictures that were already cut by their cell when the check came (23 Dec 2026). Take a name out when its picture is rendered again with room to spare; never add one.
 CUT = ('chiller', 'house1', 'house2', 'house3', 'shop', 'school', 'clinic', 'tower', 'car_S', 'van_S', 'car_N', 'van_N', 'train', 'engine', 'fridge', 'watertower', 'fence_N', 'loco')
 # Kept at half size, a quarter of the bytes: things made of plain boxes that look no worse for it close up (Sorting's runs, its rails). The page reads the size from the seventh number.
-SMALL = ('sort_row', 'sort_stack', 'desk_off_rail', 'desk_n_rail', 'desk_new_rail')
+SMALL = ('sort_row', 'sort_stack', 'desk_off_rail', 'desk_n_rail', 'desk_new_rail', 'game_rack', 'game_boxes', 'desk_off_seat', 'desk_n_seat', 'desk_new_seat')
 GLOW = ('machine', 'house', 'shop', 'school', 'clinic', 'tower')  # lit from inside: kept as rendered
 
 def shelf(items, width):

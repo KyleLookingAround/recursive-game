@@ -783,3 +783,49 @@ def sort_own(k):
     for x in (-1.36, 1.36): k.cyl(x, 0, .5, .035, .78, PALE); k.rod((x, 0, 1.28), (x, -.47, 1.28), .022, PALE)
     k.box(0, -.47, 1.255, 2.78, .06, .05, PALE, .01); k.box(0, -.47, 1.24, 2.6, .03, .015, mat(MADE, .4, 2), 0)
     for x, h in zip(X, H): k.rod((x, -.47, 1.25), (x, -.47, .42 + h + .05), .013, PALE); k.ball(x, -.47, .42 + h + .04, .03, mat(MADE, .4, 2.2))
+
+# ---- Games: tables for two (the only room where people sit facing each other), finished boards kept on a rack, and the robots' six-sided table under a two-faced clock ----
+PLAY = ('#ed731f', '#f3f1ea')   # the two sides' pieces
+def _squares(k, x, y, z, w, n=6, tip=0, light='#e4e1d8', dark='#4a4f58'):
+    """A board's squares, n by n over a width w, lying flat or tipped back by `tip` about its near edge."""
+    s = w / n; c, sn = math.cos(tip), math.sin(tip)
+    for i in range(n * n): u = -w / 2 + (i % n + .5) * s; v = (i // n + .5) * s; k.box(x + u, y - w / 2 * (0 if tip else 1) + v * c, z + v * sn - .005, s * .97, s * .97, .01, light if (i + i // n) % 2 else dark, 0, 0, None, tip)
+def _stool(k, x): k.cyl(x, 0, 0, .15, .03, DARK); k.cyl(x, 0, .03, .03, .3, DARK); k.cyl(x, 0, .33, .17, .06, '#6d4f66')
+def desk_duel(k, state='off'):
+    """Games' desk: a small table for two with its west stool. The table and its board are one picture (state 'off'); the game on it, or the box it came in, is laid over."""
+    if state == 'off': k.cyl(0, 0, 0, .24, .04, DARK, .18); k.cyl(0, 0, .04, .045, .44, DARK); k.box(0, 0, .48, .74, .74, .05, W3, .02); k.box(0, 0, .53, .62, .62, .02, W2, .008); _squares(k, 0, 0, .555, .56); _stool(k, -.66)
+    if state == 'n':
+        s = .56 / 6
+        for (i, j), c in zip(((0, 1), (1, 4), (2, 2), (4, 3), (5, 0), (3, 5), (4, 1)), (0, 0, 0, 1, 1, 1, 0)): k.cyl(-.28 + (i + .5) * s, -.28 + (j + .5) * s, .565, .036, .09, PLAY[c], .024)
+        k.box(0, .36, .53, .2, .08, .09, DARK, .01); [k.cyl(x, .32, .56, .03, .012, '#e4e1d8', rot=(1.57, 0, 0)) for x in (-.05, .05)]  # the clock, two faces
+    if state == 'new': k.box(0, 0, .555, .56, .56, .1, '#b98a55', .012, .1); k.box(0, 0, .655, .1, .57, .012, '#d9c9a8', 0, .1)
+def desk_seat(k, state='off'):
+    """The stool across a table for two, bare (state 'off'); laid over it, a small box until somebody is hired, and a cushion in the players' orange once somebody sits there."""
+    if state == 'off': _stool(k, 0)
+    if state == 'n': k.cyl(0, 0, .39, .15, .03, '#c9743a')
+    if state == 'new': k.box(0, 0, .39, .24, .2, .16, '#b98a55', .01, .3)
+def game_rack(k, seed=0):
+    """A game somebody finished, kept as it ended: three boards stood on a low rack against the back wall, the winner's ribbon on each."""
+    [k.box(x, 0, 0, .05, .3, .2, W2, .008) for x in (-.8, .8)]; k.box(0, 0, .2, 1.75, .34, .04, W3, .012); k.box(0, -.15, .24, 1.75, .03, .04, W2, .005); r = random.Random(seed + 3); a = 1.15
+    for j in range(3):
+        x = -.57 + j * .57; w = .46; k.box(x, -.1 + w / 2 * math.cos(a), .24 + w / 2 * math.sin(a) - .012, w + .05, w + .05, .02, W2, .006, 0, None, a)
+        s = w / 4
+        for i in range(16): u = -w / 2 + (i % 4 + .5) * s; v = (i // 4 + .5) * s; k.box(x + u, -.115 + v * math.cos(a), .25 + v * math.sin(a), s * .96, s * .96, .012, '#e4e1d8' if (i + i // 4) % 2 else '#4a4f58', 0, 0, None, a)
+        k.box(x + .17, -.17, .26, .09, .012, .16, PLAY[(j + seed) % 2], 0)
+def game_boxes(k, seed=1):
+    """Years of games: their boxes piled flat, a board printed on the top lid."""
+    r = random.Random(seed)
+    for i in range(4): k.box(r.uniform(-.03, .03), r.uniform(-.02, .02), i * .14, .7 - (i % 2) * .08, .52, .13, ('#6d4f66', '#8a5f3e', '#5b626c', '#7a3f2a')[(i + seed) % 4], .012, r.uniform(-.1, .1)); k.box(0, -.265, i * .14 + .04, .22, .01, .05, PLAY[i % 2], 0)
+    _squares(k, 0, 0, .565, .44, 4)
+def game_own(k):
+    """Games once the robots play their own: the big table goes. One pale six-sided table with a board on every side, each game in the two sides' colours, and in the middle a tall clock with two faces."""
+    k.cyl(0, 0, 0, .62, .1, PALE, n=6); k.cyl(0, 0, .1, .2, .36, '#8f96a6', n=6); k.cyl(0, 0, .46, 1.12, .07, PALE, n=6); k.cyl(0, 0, .53, .5, .02, '#8f96a6', n=6)
+    for j in range(6):
+        a = math.pi / 6 + j * math.pi / 3; cx, cy = math.cos(a) * .72, math.sin(a) * .72; k.box(cx, cy, .53, .42, .42, .02, '#8f96a6', .005, a + math.pi / 2); s = .36 / 4
+        for i in range(16):
+            u = -.18 + (i % 4 + .5) * s; v = -.18 + (i // 4 + .5) * s; ca, sa = math.cos(a + math.pi / 2), math.sin(a + math.pi / 2); k.box(cx + u * ca - v * sa, cy + u * sa + v * ca, .55, s * .95, s * .95, .01, '#dfe2e6' if (i + i // 4) % 2 else '#5b6170', 0, a + math.pi / 2)
+        for (u, v), c in zip(((-.135, .045), (.045, -.045), (.135, .135)), (0, 1, (j % 2))): ca, sa = math.cos(a + math.pi / 2), math.sin(a + math.pi / 2); k.cyl(cx + u * ca - v * sa, cy + u * sa + v * ca, .56, .034, .08, PLAY[c], .022)
+    a = .95; n = (0, -math.sin(a), math.cos(a)); k.cyl(0, 0, .55, .05, 1.0, PALE); k.box(0, 0, 1.53, .82, .44, .08, PALE, .03, 0, None, a)  # the clock: tipped back so both faces are seen from above
+    for x, c in ((-.2, 0), (.2, 1)):
+        k.cyl(x, n[1] * .05, 1.57 + n[2] * .05 - .008, .16, .016, '#f3f1ea', rot=(a, 0, 0)); k.cyl(x, n[1] * .062, 1.57 + n[2] * .062 - .006, .05, .012, PLAY[c], rot=(a, 0, 0))
+    k.box(0, -.22 * math.cos(a) + n[1] * .05, 1.57 - .22 * math.sin(a) + n[2] * .05 - .01, .7, .03, .02, mat(MADE, .4, 2), .004, 0, None, a)
