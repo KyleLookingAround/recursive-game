@@ -11,7 +11,9 @@ Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
 Covers: src/river/**, and what src/ui/ does when the switch is on
 """
-import asyncio, json, os, sys
+import asyncio, io, json, os, sys
+
+from PIL import Image
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -353,6 +355,11 @@ async def machine(browser, saves):
     out = []; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"; ctx, p, errors = await open_page(browser, saves[90], '?river')
     await p.evaluate("()=>{const s=__g().s;s.rooms.hall=1;for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(900,1000/60)}"); m = await p.evaluate("()=>__machine()"); core, cabs = m['core'], m['cabs']
     if m['blaze']: out.append('river, the Machine: its core is alight before it is switched on')
+    lit = 0  # and it looks dark, whoever walks past: what stands before somebody is drawn again over them, and the core was, alight
+    for i in range(40):
+        x, y = await p.evaluate("(c)=>{__step(24,1000/60);const m=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((c.x)*22-m.x)*m.s+L.left,((c.y-1.6)*22-m.y)*m.s+L.top]}", core)
+        px = sorted(Image.open(io.BytesIO(await p.screenshot(clip={'x': x - 4, 'y': y - 3, 'width': 8, 'height': 6}))).convert('RGB').getdata(), key=lambda q: -q[0]); lit = max(lit, px[len(px) // 10][0])
+    if lit > 130: out.append(f'river, the Machine: its core glows before it is switched on (red {lit} of 255)')
     for on in (False, True):
         if on:
             home = await p.evaluate(CAM); await p.evaluate("()=>{__g().s.machine=1;__step(30,1000/60)}"); early = (await p.evaluate("()=>__machine()"))['blaze']; await p.evaluate("()=>__step(330,1000/60)"); late = (await p.evaluate("()=>__machine()"))['blaze']
@@ -373,6 +380,7 @@ async def machine(browser, saves):
         n = await p.evaluate("()=>__machine().count"); went, came = n['in'] - was['in'], n['out'] - was['out']; when = 'on' if on else 'off'
         if through: out.append(f'river, the Machine, {when}: walked through it: {through[:3]} ({len(through)} times)')
         if not round_: out.append(f'river, the Machine, {when}: nobody went round the core in two minutes')
+        if on and came + went and went < 60: out.append(f'river, the Machine, on: only {went} papers went in, in two minutes: a gap at every fifth can\'t be seen')
         if min(seen) < 5 or inside: out.append(f'river, the Machine, {when}: papers on the belt were seen {seen[0]} times south of the core, {seen[1]} north of it and {inside} inside')
         if on and not (went > came > 0) or not on and went != came: out.append(f'river, the Machine, {when}: of {went} papers {came} came out')
         if on:
@@ -384,13 +392,22 @@ async def machine(browser, saves):
     await p.evaluate("()=>{const s=__g().s;s.machine=0;s.c=s.c.add(1e40);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60)}"); home = await p.evaluate(CAM); K = await p.evaluate("()=>{const s=__g().s;openRoom('hall');__step(30,1000/60);const b=document.getElementById('mBtn');if(!b)return -1;const k=(s.grad||[]).findLastIndex(v=>v);if(k>0){s.grad[k]=0;__step(2,1000/60)}b.click();s.grad[k]=1;return k}")
     if K < 1: out.append(f'river, the Machine: its button or a passed room was not there to try it with ({K})')
     else:
-        for secs in (1, 2, 4.5):
-            await p.evaluate("(n)=>__step(n,1000/60)", 60 if secs < 4 else 150); q = await p.evaluate(at)
+        for secs in (1, 2, 6):
+            await p.evaluate("(n)=>__step(n,1000/60)", 60 if secs < 4 else 240); q = await p.evaluate(at)
             if q['words']: out.append(f'river, the Machine: its words were up after {secs} s, before it was alight')
             if q['show'] >= 0: out.append(f'river, the Machine: a room that passed had the view after {secs} s')
             if max(abs(a - b) for a, b in zip(home, q['cam'])) > 1: out.append(f'river, the Machine: the view left home while it lit, after {secs} s')
         await p.evaluate("()=>__step(120,1000/60)"); q = await p.evaluate(at)
-        if not q['words'] or q['blaze'] < 1: out.append(f'river, the Machine: six seconds after its button it is at {q["blaze"]:.2f} and its words are {"" if q["words"] else "not "}up')
+        if not q['words'] or q['blaze'] < 1: out.append(f'river, the Machine: eight seconds after its button it is at {q["blaze"]:.2f} and its words are {"" if q["words"] else "not "}up')
+    await ctx.close(); return out + errors
+
+
+async def fingers(browser, saves):
+    """A pinch: while two fingers are down none of the ground is painted afresh, however long they rest, and once they have lifted it is sharp at the new scale within a few seconds."""
+    out = []; ctx, p, errors = await open_page(browser, saves[60], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(300,1000/60)}")
+    made = await p.evaluate("()=>{const c=__g().cam,n=()=>__river().made,a=n();c.user=1;__ptrs.set(91,[0,0]);__ptrs.set(92,[9,9]);c.ts=c.s=c.s*1.3;__step(120,1000/60);const b=n();__ptrs.clear();__step(240,1000/60);const d=n();__step(120,1000/60);return [b-a,d-b,n()-d]}")
+    if made[0]: out.append(f'river, a pinch: {made[0]} squares were painted while the fingers were down')
+    if made[1] < 8 or made[2]: out.append(f'river, a pinch: {made[1]} squares were painted in four seconds after the fingers lifted, and {made[2]} later')
     await ctx.close(); return out + errors
 
 
@@ -508,7 +525,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, inside a room', inside(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, inside a room', inside(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
