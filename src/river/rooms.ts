@@ -8,6 +8,8 @@ import { PLOTS, SHAPES, inside } from './plan.ts';
 const P = (x: number, y: number, how: string): Place => { const [d, w] = how.split(' '); return { x, y, do: d as Pose, way: w as Way }; };
 const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
 const put = <T>(list: T[], next: T[]) => list.splice(0, list.length, ...next);
+/** Puts a room's centrepiece (tools/art/models.py, `r_`) where today's own thing stood; the robots' own thing takes its place as before. */
+const own = (id: string, q: Prop) => { const C = COMP[id], was = FILL[id].own[0]; put(C.props, [q, ...C.props.filter(p => p[0] !== was)]); FILL[id].own[0] = q[0]; };
 /** The rooms set out afresh, after `refit`, in tiles from the plot's corner. */
 const SET: Record<string, () => void> = {
   maze() { const C = COMP.maze; C.props[0] = ['maze_table', 4.2, 4, 1.19]; FILL.maze.own[1] = ['maze_own', 4.2, 4, 1.19]; C.seats[5].x = 7; }, // the table is the largest thing on the bank: 4.3 tiles
@@ -23,7 +25,11 @@ const SET: Record<string, () => void> = {
   cooling() { put(CHILL_AT, [[1.2, 1.9], [3.2, 1.9], [1.2, 4], [3.2, 4]]); put(COMP.cooling.seats, [P(2.2, 2.9, 'stand N'), P(3.8, 4.9, 'stand W')]); },
   break() { const C = COMP.break; put(C.props, [['counter', 2.6, .95], ['fridge', 4.2, 1.1, .8], ['sofa', 3.95, 2.85], ['round_table', 1.6, 3], ['stool', .85, 3.05], ['stool', 2.3, 3.4], ['lamp', 4.6, 3.6]]); put(C.seats, [P(3.55, 2.2, 'sit S'), P(2.1, 1.6, 'mug S'), P(4.35, 2.2, 'sit S'), P(3.1, 1.65, 'mug S'), P(.85, 2.9, 'sit E'), P(2.5, 2.4, 'mug S')]); },
   // Sorting is round at the east, where its door is: its rails keep to the west wall and the straight part of the front
-  sort() { const C = COMP.sort, W: [number, number][] = [[.95, 3.35], [4.45, 4.2], [.95, 4.2], [3.0, 4.55]]; C.props[0] = ['sort_table', 2.75, 3, .82]; FILL.sort.own[1] = ['sort_own', 2.75, 3, .82]; W.forEach(([x, y], i) => { C.seats[i].x = x; C.seats[i].y = y; }); C.seats[4].x = 1.2; C.seats[4].y = 2.5; C.seats[5].x = 4.5; C.seats[5].y = 2.8; },
+  sort() { const C = COMP.sort, W: [number, number][] = [[.95, 3.35], [4.45, 4.2], [.95, 4.2], [3.0, 4.55]]; own('sort', ['r_row', 2.75, 3.05, .95]); FILL.sort.own[1] = ['sort_own', 2.75, 3, .82]; W.forEach(([x, y], i) => { C.seats[i].x = x; C.seats[i].y = y; }); C.seats[4].x = 1.2; C.seats[4].y = 2.5; C.seats[5].x = 4.5; C.seats[5].y = 2.8; },
+  // a counting frame, a stack of blocks and a board, each as large as its room allows between the desks and under the sign
+  arith() { own('arith', ['r_beads', 3.05, 2.85, .88]); FILL.arith.own[1] = ['frame_own', 3.05, 2.95, .85]; FILL.arith.rows.forEach((q, i) => { q.y = [4.1, 4.4][Math.floor(i / 4) % 2]; }); },
+  tower() { own('tower', ['r_blocks', 2.75, 3.7, .82]); },
+  circuit() { own('circuit', ['r_board', 2.95, 3.05, .84]); },
 };
 /** Moves a point in towards the room's middle until it is inside its outline with `m` tiles to each side. */
 function tuck(id: string, x: number, y: number, m: number): [number, number] { const r = PLOTS[id], o = SHAPES[id].poly, ok = (X: number, Y: number) => inside(o, r.x + X - m, r.y + Y) && inside(o, r.x + X + m, r.y + Y) && inside(o, r.x + X, r.y + Y + .12); for (let i = 0; i < 40 && !ok(x, y); i++) { x += (r.w / 2 - x) * .06; y += (r.h / 2 - y) * .06; } return [x, y]; }

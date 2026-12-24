@@ -1370,3 +1370,43 @@ Pictures: `docs/ideas/river-build/step1-12.jpg`, `step1-60.jpg`, `step1-60-night
 - Not measured: a real phone. Not done: a whole hour played by hand.
 
 Pictures: `docs/ideas/river-build/step3-*.jpg`.
+
+### What the pinch cost (24 Dec 2026, later)
+
+Asked: what the pinch at minute 12 costs, before more is built. The same tool, the river against the same build without it.
+
+| Minute, move | Before: median, slowest 5% | After |
+|---|---|---|
+| 12, pinch in and out | +3%, +10% | -6 to -10%, 0 to +3% |
+| 12, pinch, then held | +7%, +156% | +23%, +46% |
+| 60, pinch, then held | not measured | 0%, +25% |
+| 60, pinch in and out | -15%, +8% | -11%, -6% |
+| 12, dragged up and down | not measured | +4%, +20% (today's against itself +15%) |
+| 60, dragged up and down | -19%, -16% | -15%, -10% |
+
+After the change every minute-12 row and both minute-60 pinches had not settled (today's page differed from itself by 5% or more), so read them as rough.
+
+- **In and out:** a fill and the small picture lay whole under the stretched one, two screens more to paint in every frame. Only the strips that show are drawn now.
+- **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
+- The water's glints cost nothing that shows in a pinch.
+
+### The founder's three (24 Dec 2026)
+
+From `docs/founder/reviews/2026-12-24-river-first-hour.md`, each with a check:
+
+- **The badge led nowhere.** Home did show both walls, 4 px from the screen's sides; the badge measured against the map's box, which leaves the page's margins out. On the river it now leads only to a room more than 40% out of sight, and a tap on it always moves the view (`badge` in `tests/river_check.py`, at 12, 60, 90 and 240, from home, dragged away, and with the bench open).
+- **A plot that can be paid for** has an orange edge and an orange tag.
+- **Slips:** none before its gauge has been shown; grading's is told once, for a minute and a half, until the share is ten points worse or has been back at 85%.
+- **Dots:** none without its name on the screen.
+
+### What a helper took for a fault, with the names off (24 Dec 2026)
+
+All seven rooms were named by their work. What looked broken, and what became of it on the river:
+
+- **Piles by the doors, "rubbish or a glitch":** they are the crates of data each room learns from, neat once sorted and a mess before (`crates.ts`), not papers on their way out. They stand in a low wooden tray by the door now, the messy ones inside it too.
+- **A stray orange bar over Mazes' robots:** its skill bar. It runs along the foot of the room's sign.
+- **Papers through grading's wall:** the pile begins outside the door.
+- **Walkers inside each other, a sitter off the bench:** a lane each way on the bridge, nobody walks into whoever is ahead, seats nearer the bench's middle.
+- **Roofs cut by the note line:** the houses are a seventh smaller.
+- **Walkers with nothing in their hands:** whoever carries a run, a drive or a server holds it where it can be seen, and staff on their way to work or home have a bag. People out for a rest still carry nothing.
+- **Found on the way:** a new hire could go out to lunch before sending the first paper the view was waiting for. Nobody in that room goes out until it is on its way.

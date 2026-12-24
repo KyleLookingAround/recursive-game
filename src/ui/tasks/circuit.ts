@@ -2,7 +2,7 @@
 import { COL } from '../colours.ts';
 import { BAD, DIM, OR, OR2, R, RI, pick } from '../state.ts';
 import type { Ctx } from '../canvas.ts';
-import { lbl, task, TURNS } from './util.ts';
+import { cheated, lbl, task, TURNS } from './util.ts';
 import type { Box } from './util.ts';
 /** Runs a looping Circuits room has made: each new chip is a little smaller (its area shrinks run by run). */
 const GATE: Record<string, (a: number, b: number) => number>={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b};
@@ -53,4 +53,4 @@ function drawChip(x: any,c: Ctx,b: Box,t: number,rev: boolean){const tw=Math.min
     if(r/4<=t*1.05){const bad=x.bad.includes(r);lbl(c,String(x.got[r]),col[3],ty,rev&&bad?BAD:x.got[r]!==x.want[r]&&!x.hack?COL.tan:OR);}
     if(x.chk.includes(r)){c.strokeStyle=COL.white;c.lineWidth=1;c.strokeRect(tx+1,y+1,tw-2,rh-2);}
     if(rev&&x.bad.includes(r)){c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(tx,y,tw,rh);}}
-  if(rev&&x.kind==='shown'){c.font='600 10.5px Inter,sans-serif';lbl(c,'only the shown inputs',b.x+b.w-3,b.y+b.h-2,BAD,'right');}}
+  if(rev&&x.kind==='shown'){cheated(c,'only the shown inputs',b.x+b.w-3,b.y+b.h-2);}}

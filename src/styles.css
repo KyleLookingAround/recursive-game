@@ -192,7 +192,17 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .rs.done b,.rs.done span{color:var(--mu)}.rs:not(.done):not(.cur) span{color:var(--dim)}.rs.cur+.rs b{color:var(--or2)}
 
 /* the river's slips and tags (?river, src/river/boards.ts): cream for trouble in words, blueprint blue for what is not there yet; 24 px to the eye, 44 to the finger */
-.slip,.ptag{position:absolute;left:0;top:0;z-index:1;height:24px;padding:0 8px;border:0;border-radius:4px;font-family:var(--mono);font-size:var(--f4);line-height:24px;white-space:nowrap;visibility:hidden}
+.slip,.ptag,.otag{position:absolute;left:0;top:0;z-index:1;height:24px;padding:0 8px;border:0;border-radius:4px;font-family:var(--mono);font-size:var(--f4);line-height:24px;white-space:nowrap;visibility:hidden}
 .slip{background:var(--cream);color:var(--onCream);box-shadow:0 2px 5px var(--void)}
-.ptag{background:var(--blueprint);color:var(--blueInk);border:1px solid var(--blueLine);line-height:22px}.ptag.dark{background:var(--card);color:var(--mu)}
-.slip:before,.ptag:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+.ptag{background:var(--blueprint);color:var(--blueInk);border:1px solid var(--blueLine);line-height:22px}.ptag.dark{background:var(--card);color:var(--mu)}.ptag.now{color:var(--or2);border-color:var(--or)}
+.otag{background:var(--or);color:var(--void);font-weight:600}.otag.dark{background:linear-gradient(90deg,var(--or) var(--p,0%),var(--track) var(--p,0%)) 0 100%/100% 3px no-repeat var(--card);color:var(--tx)}
+.otag:after{content:"";position:absolute;background:var(--or)}.otag[data-side=l]:after{right:100%;top:11px;width:10px;height:2px}.otag[data-side=r]:after{left:100%;top:11px;width:10px;height:2px}.otag[data-side=u]:after{bottom:100%;left:50%;height:var(--c,10px);width:2px}.otag[data-side=d]:after{top:100%;left:50%;height:var(--c,10px);width:2px}.otag[data-side=""]:after{display:none}
+.slip:before,.ptag:before,.otag:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+/* the river's dock (dock.ts; docs/design/PANELS.md): one buy at the foot of the map, which stays undimmed. Its parts never move: the
+   name and the cross, two or three lines, the buttons with "Buy it" at the right. */
+#dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);height:calc(208px + env(safe-area-inset-bottom));z-index:50;display:none;flex-direction:column;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--okEdge)}
+#dock.on{display:flex}.dkh{display:flex;align-items:baseline;gap:8px;height:28px;flex:none}.dkh h3{margin:0;font-family:var(--disp);font-weight:700;font-size:var(--f2);line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dkR{font-family:var(--mono);font-size:var(--f4);color:var(--mu);white-space:nowrap}#dkX{position:absolute;right:4px;top:2px;width:44px;height:44px;border:0;background:none;color:var(--tx);font-size:var(--f2)}.dkh h3{max-width:calc(100% - 150px)}
+#dkT{margin:4px 0 0;font-size:var(--f3);line-height:20px;color:var(--soft);height:80px;overflow:auto}
+.dkb{display:grid;grid-template-columns:104px 1fr;gap:10px;margin-top:auto}.dkb button{height:56px;border-radius:12px;border:0;font-family:var(--disp);font-weight:600;font-size:var(--f2)}#dkG{background:var(--card2);color:var(--tx)}
+#dkB{background:var(--or);color:var(--void);font-variant-numeric:tabular-nums}#dkB.dark{background:var(--card2);color:var(--mu)}.dkb button:active{transform:scale(.98)}#dkB.dark:active{transform:none}

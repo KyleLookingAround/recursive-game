@@ -1,5 +1,6 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
 import { AUTO, judgedShare, OPEN_AFTER, BUY, FIVES, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, fmtBeside, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
+import { RIVER } from '../river/plan.ts';
 import type { Derived, Press, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import type { Decimal } from '../sim/num.ts';
@@ -352,10 +353,19 @@ export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==nul
 export const tagStep=(G: Derived): Step | null=>s.ended?null:lineOn()?nextStep(G):shortStep(G);
 /** What a step's button costs now, or null if it buys nothing. */
 export function stepCost(n: Step,G: Derived): Decimal | null {const b=n.btn,k=siteK(n.at);if(b==='aBtn')return k>=0&&s.st[k].auto<3?D(autoCost(s.st[k])):null;if(b==='siteBtn')return D(siteCost(n.at));return b?.startsWith('u_')?D(priced(b.slice(2).split('@')[0],k>=0?k:undefined,G).c):null;}
+/** Presses a step's button from outside its sheet (the dock, dock.ts): the same buy, sounds and notes as the row's own. False: it can't be bought now. */
+export function pressStep(n: Step,G: Derived): boolean {const b=n.btn,k=siteK(n.at);let ok=false;
+  if(b==='aBtn'){ok=doAuto(s,k);if(ok){buzz([20,30,40]);mon[k].flash=1.5;updReveals(derive(s));}}
+  else if(b?.startsWith('u_')){const [u,ks]=b.slice(2).split('@'),at=ks==null?undefined:+ks;s.rv.ups[b.slice(2)]=true;ok=buyMany(s,u,at,bulk(s,u,at,G).n)>0;if(ok){buzz(10);if(u==='res')note('hire');if(u==='graders')note('grader');syncPeople();}}
+  return ok;}
+/** What a step's buy is called and does, in its own row's words. */
+export function stepSays(n: Step,G: Derived): [string, string] {const b=n.btn,k=siteK(n.at);
+  if(b==='aBtn'){const a=AUTO[s.st[k].auto];return [a.job==='Loop'?'Let it improve itself':'Automate the '+a.job.toLowerCase(),a.blurb];}
+  const [u,ks]=b!.slice(2).split('@'),x=(ks==null?null:s.st[+ks]) as Station,by=bulk(s,u,ks==null?undefined:+ks,G),U=BUY[u],nm=typeof U.name==='function'?U.name(s):U.name;return [nm+(by.n>1?' ×'+by.n:''),U.desc(s,x,(ks==null?null:G.sd[+ks]) as StationDerived)];}
 let stepNow: Step | null=null;
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
 export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };
-  stepNow=nextStep(G);const st=stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
+  stepNow=nextStep(G);const st=RIVER?null:stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
   if(memo.k===k)return;memo.k=k;
   // the words keep their box (the row never changes); while the bank's slot is empty they may run over it, as far as the record's chip or the row's end, and the fullest wording that fits there is the one shown
   let lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():'→ '+TRACK[cur+1],wide=false;
@@ -371,7 +381,7 @@ export function showRoad(){setSheet({type:'menu'});const cur=roadAt(derive(s));
 // the marks lay the road out; the words, while they name a step, go where it is made (a row the words name is on its sheet from then on, even one that would have waited for the money to be near)
 /** Whether a tap on the row is on its words, or in the space over them: read from where it fell. The row's taller tap area lies over the words whenever the bank or the record shows, so the tap's target was the row, and the words opened the road (the founder, 24 Dec 2026). */
 const onWords=(e: MouseEvent)=>{const t=e.target as HTMLElement,w=document.querySelector('#track .tl');return !!t.closest('.tl')||e.detail>0&&!!w&&e.clientX>=w.getBoundingClientRect().left-3;}; // detail 0: pressed from the keyboard, with no place
-$('track').onclick=e=>{const st=stepNow;if(st&&onWords(e)){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
+$('track').onclick=e=>{const st=RIVER?null:stepNow; /* on the river the orange tag says the next step (dock.ts), and the row is the road's alone */if(st&&onWords(e)){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
   $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmtBeside(G.realRate,G.T)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmtBeside(G.income,s.c)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);

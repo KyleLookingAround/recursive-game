@@ -5,7 +5,7 @@ import type { Derived } from '../sim/logic.ts';
 import { PLACES } from './gardens.ts';
 import { TS, siteK, visibleRooms } from './layout.ts';
 import { hash } from './paint.ts';
-import { act, clockHour, deskId, faults, go, goHome, people } from './people.ts';
+import { AWAITED, act, clockHour, deskId, faults, go, goHome, people } from './people.ts';
 import type { Person } from './people.ts';
 import { CR, s } from './state.ts';
 import { held } from './supply.ts';
@@ -46,7 +46,7 @@ export function stepOutdoors(dt: number, G: Derived) {
   const seats = freeSeats(); if (!seats.length) return;
   const start = Math.floor(CR() * people.length);
   for (let i = 0; i < people.length; i++) { const p = people[(start + i) % people.length];
-    if (p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || (p.job && p.job !== 'runs')) continue;
+    if (p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || AWAITED.has(p.room) || (p.job && p.job !== 'runs')) continue;
     const why = reason(p, G); if (!why) continue;
     const seat = seats[Math.min(seats.length - 1, Math.floor(CR() * Math.min(5, seats.length)))]; if (why === 'lunch') lunched.add(p);
     out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why, seat.road?.(p.cur)); break; }

@@ -18,11 +18,17 @@ test("grading's slip shows while the share judged is under the bar and falling, 
 });
 test("grading's slip is not told again until the share has recovered or is clearly worse", () => {
   const rest = flat(.7, 12); const again = follow([.8, .7, ...rest, .68, .66]); assert.ok(!again.slice(-2).some(Boolean), 'a little worse: not again');
-  assert.ok(follow([.8, .7, ...rest, .55]).at(-1), 'ten points worse: told again'); assert.ok(follow([.8, .7, ...rest, .8, .7]).at(-1), 'recovered and falling again: told again');
+  assert.ok(follow([.8, .7, ...rest, .55]).at(-1), 'ten points worse: told again'); assert.ok(follow([.8, .7, ...rest, .9, .7]).at(-1), 'well again and falling: told again');
+  assert.ok(!follow([.8, .7, ...rest, .8, .7]).at(-1), 'only just over the bar and back: not again (the founder, 24 Dec 2026: from 31 to 45 it hardly ever left)');
+  assert.ok(!follow([.8, .74, .735, .73, .725, .72, .715, .71, .705, .7, .695, .69, .685]).at(-1), 'a slow slide is told once, not all the way down');
 });
 test('a supply is told before it runs out and never after', () => {
-  const s = newState(0, 1); s.rooms.data = 1; const G = { ...derive(s), dNeed: 3, dSupply: 1, dataEff: 1 } as Derived, ids = (left: number, eff = 1) => { s.data = left * 2; return slips(s, { ...G, dataEff: eff }, newJudged(), () => 'Mazes').filter(q => q.id === 'data').map(q => q.text); };
+  const s = newState(0, 1); s.rooms.data = 1; s.rv = { ...s.rv, res: true, data: true } as typeof s.rv; /* its gauge has been shown */ const G = { ...derive(s), dNeed: 3, dSupply: 1, dataEff: 1 } as Derived, ids = (left: number, eff = 1) => { s.data = left * 2; return slips(s, { ...G, dataEff: eff }, newJudged(), () => 'Mazes').filter(q => q.id === 'data').map(q => q.text); };
   assert.deepStrictEqual(ids(119), ['data: 1:59 left']); assert.deepStrictEqual(ids(121), []); assert.deepStrictEqual(ids(0, .3), []);
+});
+test('no slip comes before the gauge it speaks of', () => {
+  const s = newState(0, 1), G = { ...derive(s), dNeed: 3, dSupply: 1, dataEff: 1 } as Derived; s.rooms.data = 1; s.data = 100; s.rv = { ...s.rv, res: false, graders: false, data: false } as typeof s.rv; const m = newJudged(); m.until = 1e9;
+  assert.deepStrictEqual(slips(s, G, m, () => 'Mazes'), [], 'nothing is shown yet, so nothing is told');
 });
 test('no slip hangs there for hours: a casual game, seed 1', () => {
   const m = newJudged(), on: Record<string, number> = {}, all: Record<string, number> = {}; let n = 0, longest = 0;

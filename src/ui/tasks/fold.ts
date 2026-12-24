@@ -1,7 +1,7 @@
 // A training task: makes attempts (honest, failed or cheating) and draws them.
 import { COL } from '../colours.ts';
 import { BAD, OR2, R, RI, pick } from '../state.ts';
-import { lbl, task } from './util.ts';
+import { cheated, lbl, task } from './util.ts';
 /** A compact self-avoiding chain of length L on an N×N grid from the centre (greedy toward contacts with chance q). */
 function foldChain(L: number,N: number,q: number){const c0=Math.floor(N/2),occ=new Map<string, number>(),ch=[[c0,c0]];occ.set(c0+','+c0,0);
   for(let i=1;i<L;i++){const [x,y]=ch[i-1];const mv=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&!occ.has(a+','+b));if(!mv.length)return null;
@@ -33,6 +33,6 @@ export const fold = task({id:'fold',name:'Protein folding',field:'biology',short
     c.strokeStyle=x.ok?COL.chain:COL.chainDim;c.lineWidth=Math.max(1.5,cs/4);c.beginPath();x.ch.slice(0,n).forEach((p,i)=>{const q=P(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.stroke();
     x.ch.slice(0,n).forEach((p,i)=>{const q=P(p);c.beginPath();c.arc(q[0],q[1],Math.max(2,cs/3),0,7);c.fillStyle=i%3===0?OR2:COL.orDeep;c.fill();
       if(rev&&x.bad.includes(i)){c.strokeStyle=BAD;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],Math.max(4,cs/2),0,7);c.stroke();}});
-    if(rev&&x.kind==='nofit'){c.font='600 10.5px Inter,sans-serif';lbl(c,'does not fit',b.x+b.w-3,b.y+b.h-2,BAD,'right');}},
+    if(rev&&x.kind==='nofit'){cheated(c,'does not fit',b.x+b.w-3,b.y+b.h-2);}},
   info:x=>x.ok?x.ch.length+' links folded':'tangled'});
 
