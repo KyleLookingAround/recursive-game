@@ -3,7 +3,7 @@
 
 Runs the rules check (tools/rules.py), the strict type check (npm run check) and the Node tests
 (tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html and,
-beside it, the pictures only later rooms need), then loads it in headless Chrome at phone size, with window.__test set so the page
+beside it, the pictures only later rooms need) and holds both to their weight, then loads it in headless Chrome at phone size, with window.__test set so the page
 exposes its state and test functions: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors or console errors, and every
 room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
@@ -20,7 +20,7 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
-import asyncio, base64, json, os, subprocess, sys
+import asyncio, base64, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
 from golden import watch_errors  # noqa: E402  (page errors and console errors fail a check)
@@ -298,8 +298,25 @@ def sh(*cmd):
     return subprocess.check_output(cmd, cwd=HERE, text=True)
 
 
+MOST_PAGE, MOST_LATE = 800, 250  # KB: the page gzipped, and each file of pictures that comes after it (docs/ART.md)
+
+
+def weigh(said):
+    """What the build printed (`said`), as problems: the page or a late sheet of pictures over its weight."""
+    kb = lambda s: float(s.replace(',', ''))
+    page = re.search(r'dist/index\.html .*gzip: *([\d.,]+) kB', said)
+    late = {n: kb(k) for n, k in re.findall(r'dist/(\S+\.webp) +([\d.,]+) kB', said)}
+    if not page or not late:
+        return ['the build no longer prints the weight of the page and its late pictures']
+    print(f'weight: the page {page[1]} KB gzipped of {MOST_PAGE}; after it ' + ', '.join(f'{n} {k} KB of {MOST_LATE}' for n, k in late.items()))
+    return ([f'the page is {page[1]} KB gzipped, over {MOST_PAGE}: move pictures to a late sheet'] if kb(page[1]) > MOST_PAGE else []) + \
+           [f'{n} is {k} KB, over {MOST_LATE}: start another late sheet' for n, k in late.items() if k > MOST_LATE]
+
+
 def build():
-    sh('npm', 'run', '--silent', 'build')
+    heavy = weigh(sh('npm', 'run', '--silent', 'build'))
+    if heavy:
+        sys.exit('build: FAIL ' + '; '.join(heavy))
     os.makedirs(OUT, exist_ok=True)
     return 'file://' + os.path.join(HERE, 'dist', 'index.html')
 
