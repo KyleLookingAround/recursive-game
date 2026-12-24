@@ -8,6 +8,7 @@ import { ROOM_DEFS, gradIndex } from '../data/rooms.ts';
 import { ROUND, boostLeft, roundReady } from './rounds.ts';
 import { GRAD, ev, gradDepth, leave, loopDepth, mix32, newestFirst } from './logic.ts';
 import type { Derived, GradeItem, State } from './logic.ts';
+import { tally } from './waking.ts';
 
 /** cards, right: Mazes' exam (`right` of its last `cards`); late: the other rooms'. each: seconds a right call of Mazes' adds (the player's:
  *  ROUND.each). every: seconds between its rounds, by its level (`level`: where each step after the first comes). hold: seconds its
@@ -38,7 +39,7 @@ export function neverPassedLine(names: string[]): string { const n = names.lengt
 const earned = (s: State, k: number) => rightOf(s, k) >= askOf(k).right;
 /** Count a call towards its room's exam. A room that has passed keeps the cards it passed on. */
 export function mark(s: State, it: GradeItem) {
-  if (passed(s, it.k)) return; const all = s.marks || (s.marks = []), l = all[it.k] || (all[it.k] = []);
+  if (passed(s, it.k)) return; tally(s, it); const all = s.marks || (s.marks = []), l = all[it.k] || (all[it.k] = []);
   l.push({ ok: it.ok ? 1 : 0, hack: it.hack ? 1 : 0, ...(it.run ? { run: it.run } : {}) }); while (l.length > askOf(it.k).cards) l.shift(); }
 
 /** Whether the exam room over the road is lit: from the first room that improves itself. */
