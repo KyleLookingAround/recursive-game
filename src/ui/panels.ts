@@ -273,9 +273,9 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,logic.powerShort(G));
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),one=tagUp(G),h0=nextHint(one?all.filter(e=>e.kind!=='goal'):all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
+  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),one=tagUp(G),h0=nextHint(all.filter(e=>!(one&&e.kind==='goal')&&!besidePlot(e.msg)),shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
     if(one&&hintUp&&hintUp===toastNow()&&hintUp===goalSaid)dropToast(); // a goal still up when the tag comes gives way to it
-    if(h)hint(h.msg,()=>{if(h.kind!=='goal')return shortMsg(h.kind);return tagUp(derive(s))?null:goalSaid=shortMsg(h.kind);});}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
+    if(h)hint(h.msg,()=>{const m=shortMsg(h.kind);if(!m||besidePlot(m))return null;if(h.kind!=='goal')return m;return tagUp(derive(s))?null:goalSaid=m;});}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
     short('energy',logic.powerShort(G),s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
@@ -293,8 +293,10 @@ function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s
 export interface Step { long: string; short: string; at: string; btn?: string; need?: number; kind?: string }
 /** The map's side of a step's tap: the room a sentence names, and going there. world.ts sets both, and may load before
  *  this file has run (the two import each other), so they are kept on the function, which exists from the start. */
-type Ways={named?: (m: string)=>string | null;go?: (id: string)=>boolean | void};
-export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>boolean | void){const w=setStepWays as Ways;w.named=named;w.go=go;}
+type Ways={named?: (m: string)=>string | null;go?: (id: string)=>boolean | void;plot?: ()=>string | null};
+export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>boolean | void,plot: ()=>string | null){const w=setStepWays as Ways;w.named=named;w.go=go;w.plot=plot;}
+/** On the river nothing points two ways at once (the founder, 24 Dec 2026): while a plot has the view, the hint line names that plot or says nothing. */
+export const besidePlot=(m: string)=>{const at=RIVER?(setStepWays as Ways).plot?.():null;return !!at&&roomIn(m)!==at;};
 const roomIn=(m: string)=>(setStepWays as Ways).named?.(m)??null,goTo=(id: string)=>{const g=(setStepWays as Ways).go;if(g)g(id);if(id==='office'){if(!ui.open)openBench();return;}
   const k=siteK(id),has=!!sheet&&(isBuilt(id)?(k>=0?sheet.type==='st'&&sheet.k===k:sheet.type==='room'&&sheet.id===id):sheet.type==='site'&&sheet.id===id);
   if(!has){if(isBuilt(id))openRoom(id);else openSite(id);}} // the map looks at the place and opens its sheet; where it could not (not drawn yet, or still going up), the sheet opens all the same: the words always land on their button;

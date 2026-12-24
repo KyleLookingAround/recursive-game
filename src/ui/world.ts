@@ -17,7 +17,7 @@ import { drawNorth } from './examroom.ts';
 import type { Building, Visible } from './layout.ts';
 import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
-import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
+import { besidePlot, hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
 import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
@@ -211,7 +211,9 @@ toastEl.addEventListener('click',()=>{const id=tapId;if(id==='@shed'){dropToast(
 /** The room a sentence is about: the one named last, else the one its subject belongs to. */
 function roomNamed(m: string,V: Visible[]=visibleRooms()): string | null {let at=-1,id: string | null=null;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;id=v.id;}}
   if(!id)for(const [re,r] of TOAST_ROOM)if(re.test(m)){id=r;break;}return id&&V.some(v=>v.id===id)?id:null;}
-setStepWays(roomNamed,goRoom);
+/** The plot the view is on, sent there by the lab or by a run of buys, until it goes home. */
+function plotView(): string | null{const id=cam.user?null:lookAt();return id&&siteAvail(id)&&visibleRooms().some(v=>v.id===id&&v.site)?id:null;}
+setStepWays(roomNamed,goRoom,plotView);
 /** The home band's top (world px, in [hi, lo]) for a window `ch` world px tall: the highest top that shows the most
    of the lab whole, so it hangs from the top row of its busiest band. Your office and the training rooms count
    double: they are where the player works. With `need` (the rooms a lasting shortage and the frontier are about),
@@ -243,6 +245,8 @@ function frontier(V: Visible[]): string | null {let k=-1;for(const v of V)k=Math
 let fitY: number | null=null,fitNext=false,fitCover=-1,baseY=0,over=false,far: string | null=null,farThen: number | null=null; // far: with the bench open, the room outside the home column that Fit's page shows
 const farSeen=new Set<string>(); // the rooms this round of Fit has already shown whole
 const nextFar=(V: Visible[])=>V.filter(v=>outside(v.id)&&!farSeen.has(v.id)).sort((a,b)=>LAY[a.id].x-LAY[b.id].x)[0]?.id||null; // west to east
+/** lookRoom(), and any other look that was waiting is let go, so this one has all its seconds. */
+export function restAt(id: string,sec: number){if(!cam.user)for(const k in look)delete look[k];lookRoom(id,sec);}
 /** The camera looks at a room something outside the map leads to (a gauge). */
 export function lookRoom(id: string,sec=LOOK*2){if(!shownNow.has(id))return;over=false;if(!cam.user){fitY=null;fitNext=false;lookNow(id,sec);}focus=id;}
 /** Whether room `id` is in the free part of the window (the scene in Mazes waits for it: exam.ts). */
@@ -467,6 +471,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);if(RIVER&&siteK(id)>=0){SENT.delete(id);firsts[id]=0;}} // with the bench open, only while the player's own tap has the camera there
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover){focus=v.id;look[v.id]=LOOK;}}
+  if(RIVER&&toastEl.classList.contains('show')&&isHint(toastEl.textContent||'')&&besidePlot(toastEl.textContent||''))dropToast(); // a line about another place goes as the view comes to a plot
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);const away=!!p&&(benchCover>0||outside(p));pin=p&&!away?p:null;const o=away?p:null;if(o&&o!==pinOut&&!benchCover&&!cam.user&&now-(pinShown[o]??-1e9)>PIN_AGAIN){pinShown[o]=now;look[o]=LOOK;fitY=null;}pinOut=o;}const ht=toastRoom(VA),hr=ht&&!benchCover&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
   const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)&&!RIVER?'@shed':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */

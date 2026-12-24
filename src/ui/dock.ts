@@ -14,7 +14,7 @@ import type { Step } from './panels.ts';
 import { $, s, ui } from './state.ts';
 import { inTime, tagOf, wordsAt } from './tag.ts';
 import type { Tag } from './tag.ts';
-import { AFTER, lookRoom, seenRoom, setDockCover } from './world.ts';
+import { AFTER, lookRoom, restAt, seenRoom, setDockCover } from './world.ts';
 import { fmt } from '../sim/logic.ts';
 
 /** How long "Buy it" takes no tap after its words change (ms), so that a second tap never buys by mistake. */
@@ -35,7 +35,7 @@ function goIn() { const id = step?.at; if (!id) return; shut(); if (siteK(id) >=
 function buy() { if (!step || !tag?.ok || performance.now() - changed < LOCK) return; const G = derive(s); if (!pressStep(step, G)) return; bought++; ask(derive(s), performance.now(), true); draw(derive(s)); }
 const set = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 /** The dock's words, or its end: with nothing left to buy it closes, and a run that comes to a plot rests there, the view on it a while. */
-function draw(G: Derived) { if (!open) return; if (!tag || !step) { const n = tagStep(G); shut(); if (n?.btn === 'siteBtn') lookRoom(n.at, REST); return; } const [name, does] = stepSays(step, G), cost = stepCost(step, G)!, key = tag.id + '|' + tag.btn + '|' + name + '|' + fmt(cost) + '|' + tag.ok;
+function draw(G: Derived) { if (!open) return; if (!tag || !step) { const n = tagStep(G); shut(); if (n?.btn === 'siteBtn') restAt(n.at, REST); return; } const [name, does] = stepSays(step, G), cost = stepCost(step, G)!, key = tag.id + '|' + tag.btn + '|' + name + '|' + fmt(cost) + '|' + tag.ok;
   if (key !== words) { words = key; changed = performance.now(); } // other words under the thumb: no tap for a third of a second
   set('dkN', name); set('dkR', roomName(tag.id).toLowerCase()); set('dkT', does); const b = $<HTMLButtonElement>('dkB'); set('dkB', tag.ok ? 'Buy it $' + fmt(cost) : '$' + fmt(cost) + inTime(cost.sub(s.c).div(G.income.max(1e-9)).toNumber())); b.classList.toggle('dark', !tag.ok); b.setAttribute('aria-disabled', String(!tag.ok)); }
 /** Opens it on the tag's buy. The bench and any sheet close: one thing under the thumb at a time. */

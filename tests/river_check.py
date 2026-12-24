@@ -273,7 +273,7 @@ async def words(browser, saves):
 
 async def rests(browser, saves):
     """What ends a run of buys, and what speaks after the first loop (the founder, 24 Dec 2026). A run that comes to a plot rests there: the dock closes and the plot is whole in view, for a few
-    seconds, and then the view goes home. Once a room improves itself the tag says two things only: a shortage's advice, and a room that can be automated now."""
+    seconds, with the hint line naming that plot or nothing, and then the view goes home. Once a room improves itself the tag says two things only: a shortage's advice, and a room that can be automated now."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '240', '--plot', '3', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
     mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; cam = lambda: p.evaluate("()=>[__g().cam.x,__g().cam.y]")
     at = "id=>{const c=__g().cam,L=__ways().rects[id],l=document.getElementById('lab').getBoundingClientRect(),b=document.getElementById('benchBtn')?.getBoundingClientRect().top||844;return L&&[(L[0]*22-c.x)*c.s,(L[1]*22-c.y)*c.s+l.top,((L[0]+L[2])*22-c.x)*c.s,((L[1]+L[3])*22-c.y)*c.s+l.top,l.top]}"
@@ -285,6 +285,8 @@ async def rests(browser, saves):
     if not n or n['btn'] != 'siteBtn' or await p.evaluate("()=>__dock().open"): out.append(f'after {buys} buys the run came to no plot, so the check proves nothing ({n})')
     else:
         await step(60); box = await p.evaluate(at, n['at'])
+        other = await p.evaluate("()=>{const o=new Set(),name=__next().long.replace(/^(save for: )?build (the )?/,'').split(',')[0].toLowerCase();for(let i=0;i<30;i++){__step(10,1000/60);const t=document.getElementById('toast');if(t.classList.contains('show')&&!t.textContent.toLowerCase().includes(name))o.add(t.textContent);}return [...o]}")
+        if other: out.append(f"while the view rests on {n['at']}'s plot the hint line says {other}")
         if box[0] < -2 or box[2] > 392 or box[1] < box[4] - 2 or box[3] > 844: out.append(f"the view does not rest on {n['at']}'s plot ({[round(v) for v in box]})")
         if await p.evaluate("()=>document.querySelector('.otag')?.style.visibility==='visible'"): out.append('an orange tag beside the plot')
         await step(900); now = await cam()
