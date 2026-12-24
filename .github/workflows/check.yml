@@ -1,9 +1,9 @@
-# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in eleven jobs that run
+# Rules, build, smoke tests, balance sims and golden screens on every push and pull request, in twelve jobs that run
 # at once. Faster by parallel work, never by checking less (docs/PLAYBOOK.md): every push runs the whole set, and
 # each job has a time budget a little over its usual time, so a slow creep fails instead of going unnoticed.
-#   browser: strict type check, rules, build, then test.py without the sims and goldens, as five jobs since 24 Dec 2026
+#   browser: strict type check, rules, build, then test.py without the sims and goldens, as six jobs since 24 Dec 2026
 #            (ui-1 ran out of its 10 minutes on a slow runner): smoke (icons, the phone-size smoke tests, save codes, banked time,
-#            offline, the playtest helpers), river (tests/river_check.py: with it, smoke took nine of its ten minutes) and ui-1, ui-2 and ui-3 (tests/ui_check.py, its checks dealt
+#            offline, the playtest helpers), river-1 and river-2 (tests/river_check.py, dealt out in turn: whole, it ran out of its ten minutes) and ui-1, ui-2 and ui-3 (tests/ui_check.py, its checks dealt
 #            out in turn). Together they are the whole of --no-golden.
 #   node:    the rules check and tests/*.test.ts, on their own since 22 Dec 2026 (tests/faults.test.ts deals half a
 #            million bench cards to prove every cheat shows a fault).
@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false  # each part reports, whatever the others find
       matrix:
-        part: [smoke, river, ui-1, ui-2, ui-3]
+        part: [smoke, river-1, river-2, ui-1, ui-2, ui-3]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
