@@ -35,7 +35,7 @@ Catches only: somebody who lets the wall through keeps getting the wall, because
 - The cheats' guard, which runs first: Code repair's floors, and Games' four on 55.
 - A player right 7 in 10 no worse; somebody right 5 in 10 against 7.22 rooms.
 
-**Run, 24 Dec, on 80 seeds: it passes.** The cheats' guard, the first exam, Mazes' loop, the 7-in-10 player, the guesser's rooms and the endings are as today. In 7 casual games of 80 one more moved exit comes at the minute-60 visit: accepted. To be run once more with the limit of six, which is there for the player who doesn't see the trick.
+**Run, 24 Dec, on 80 seeds: it passes.** The cheats' guard, the first exam, Mazes' loop, the 7-in-10 player, the guesser's rooms and the endings are as today. In 7 casual games of 80 one more moved exit comes at the minute-60 visit: accepted. Run again with the limit of six, which is there for the player who doesn't see the trick: only somebody who misses notices it. **Built, behind `?trick`; next, somebody real plays the first five minutes.** The sims can't say whether the turn confuses anybody.
 
 ## Fresh eyes first, and they decide
 
