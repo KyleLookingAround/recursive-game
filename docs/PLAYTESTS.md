@@ -1497,3 +1497,17 @@ What building it turned up: scattered trees and lamps from the speed page showed
 - **The van** (`9c85244`), with the train and the boat about on both pages, van against no van, median and slowest 5%: minute 12 +5% and +6% (the same page against itself read +14% and +12%), minute 60 -3% and -7%, 60 at night +0% and +15%, then +2% and +1%, +2% and +0% when run again. No cost that can be told from chance.
 - **The Machine lit where nobody could see it.** Building it lets other rooms pass their exams at once, and their shows took the view to the south before the first cabinet flashed. Only filming the real button showed it; setting `s.machine` by hand did not. `machine` in `tests/river_check.py` now presses the button.
 - Data carts, strollers and people each keep a way of their own once it is made: when the island's way changed, each had to be told.
+
+### The river's second green: what it costs, 24 Dec 2026
+
+97dfbfc against the green's branch, at 240 minutes, the same way as the village: median and slowest 5%, in ms, all settled. "Before robots" is the same save with no room run by robots yet, so every new centrepiece shows.
+
+| Cell | Before | With it |
+|---|---|---|
+| the green, day | 5.0 / 7.9 | 4.9 / 7.4 |
+| home, day | 7.2 / 10.4 | 7.3 / 10.1 |
+| Kernels close up, rack and clock moving, before robots, day | 3.6 / 5.3 | 3.7 / 5.2 |
+| the green, before robots, night | 7.2 / 10.6 | 7.4 / 11.0 |
+| the green, night | 8.2 / 11.8 | 8.7 / 12.1 |
+
+The first three were timed with seven lamps on the green, the night cells with the four it has now. With seven, "before robots, night" was 6% dearer on the median and 12% on the slowest frames: over the bar. A post's light is laid anew every frame at night, so a lamp costs something wherever it is on the screen. Not measured: a real phone, 3x.
