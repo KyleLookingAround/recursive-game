@@ -355,17 +355,23 @@ async def machine(browser, saves):
     out = []; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"; ctx, p, errors = await open_page(browser, saves[90], '?river')
     await p.evaluate("()=>{const s=__g().s;s.rooms.hall=1;for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(900,1000/60)}"); m = await p.evaluate("()=>__machine()"); core, cabs = m['core'], m['cabs']
     if m['blaze']: out.append('river, the Machine: its core is alight before it is switched on')
-    lit = 0  # and it looks dark, whoever walks past: what stands before somebody is drawn again over them, and the core was, alight
-    for i in range(40):
-        x, y = await p.evaluate("(c)=>{__step(24,1000/60);const m=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((c.x)*22-m.x)*m.s+L.left,((c.y-1.6)*22-m.y)*m.s+L.top]}", core)
-        px = sorted(Image.open(io.BytesIO(await p.screenshot(clip={'x': x - 4, 'y': y - 3, 'width': 8, 'height': 6}))).convert('RGB').getdata(), key=lambda q: -q[0]); lit = max(lit, px[len(px) // 10][0])
-    if lit > 130: out.append(f'river, the Machine: its core glows before it is switched on (red {lit} of 255)')
+    async def glow(n):
+        """How red the core's ball is, at n moments with whoever walks past: what stands before somebody is drawn again over them, and the core was."""
+        L = []
+        for _ in range(n):
+            x, y = await p.evaluate("(c)=>{__step(24,1000/60);const m=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((c.x)*22-m.x)*m.s+L.left,((c.y-1.6)*22-m.y)*m.s+L.top]}", core)
+            px = sorted(Image.open(io.BytesIO(await p.screenshot(clip={'x': x - 4, 'y': y - 3, 'width': 8, 'height': 6}))).convert('RGB').getdata(), key=lambda q: -sum(q)); L.append(sum(px[len(px) // 4]))
+        return L
+    lit = max(await glow(40))
+    if lit > 330: out.append(f'river, the Machine: its core glows before it is switched on ({lit} of 765)')
     for on in (False, True):
         if on:
             home = await p.evaluate(CAM); await p.evaluate("()=>{__g().s.machine=1;__step(30,1000/60)}"); early = (await p.evaluate("()=>__machine()"))['blaze']; await p.evaluate("()=>__step(330,1000/60)"); late = (await p.evaluate("()=>__machine()"))['blaze']
             if early > .1 or late < 1: out.append(f'river, the Machine: switched on, its core is at {early:.2f} after half a second and {late:.2f} after six')
             if max(abs(a - b) for a, b in zip(home, await p.evaluate(CAM))) > .5: out.append('river, the Machine: home moved for it')
             await p.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Continue');if(b)b.click()}")
+            L = await glow(40)
+            if min(L) < .85 * max(L) or max(L) < 1.5 * lit: out.append(f'river, the Machine: on, its core goes from {max(L)} down to {min(L)} (dark it was {lit})')
         through, round_, seen, inside, was = [], 0, [0, 0], 0, await p.evaluate("()=>__machine().count")
         for i in range(600):
             q = await p.evaluate("([mv])=>{__step(12,1000/60);return [eval(mv)(),__machine().belt]}", [MOVING])
