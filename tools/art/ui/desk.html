@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8"><title>Direction 2: papers on your desk</title><link rel="stylesheet" href="ui.css">
+<!-- Everything you read is a paper somebody carried over the bridge to you, lying on your desk under the lamp. Each thing has its own shape: a slip, a folder, a stack, a tray. -->
+<style>
+:root{--pap:#e4d9c2;--ink:#2a231a;--ink2:#5b4f3f;--red:#962619;--grn:#23683f;--rust:#8c3a08}
+#map{top:-31px;background-image:url(ground-home.jpg)}
+.beam{position:absolute;left:0;right:0;top:0;height:58px;background:linear-gradient(#221a14,#1a1410);border-bottom:4px solid #6d432a;box-shadow:0 6px 16px rgba(4,5,8,.6)}
+.beam .v{position:absolute;top:9px;font:700 20px/24px var(--mono);letter-spacing:-.5px}.beam .k{position:absolute;top:33px;font:500 11px/14px var(--mono);color:#b9aa96}
+.stud{position:absolute;top:53px;width:9px;height:9px;border-radius:5px;background:#e8c46a;box-shadow:0 1px 2px #0008}.stud.w{background:#2a1d14;box-shadow:inset 0 0 0 1.5px #a98a55}
+.deskt{position:absolute;left:0;right:0;bottom:0;background:radial-gradient(ellipse 260px 210px at 50% 34%,rgba(255,196,120,.26),transparent 75%),repeating-linear-gradient(90deg,#0000 0 95px,#0003 95px 97px),linear-gradient(#5a3a26,#3a2417);border-top:6px solid #7d5034;box-shadow:0 -10px 24px rgba(4,5,8,.65)}
+.paper{position:absolute;background:linear-gradient(170deg,#e4d9c3,#d3c6ab);color:var(--ink);border-radius:2px;box-shadow:0 1px 0 #fff6 inset,0 5px 12px rgba(10,5,0,.5)}
+.stamp{background:var(--or);color:var(--onOr);font:700 15px/1 var(--mono);display:flex;align-items:center;justify-content:center;border-radius:3px}
+.tab{position:absolute;top:-34px;height:46px;border-radius:9px 9px 0 0;font:600 14px/1 var(--sans);display:flex;align-items:center;justify-content:center;background:#6f5030;color:#f3e6cf;padding-bottom:10px}
+.tab.on{background:#a87f4e;color:#1d1408;font-weight:700}
+.slip{display:flex;height:74px;border-top:1.5px dashed #a08f72;align-items:stretch}.slip p{flex:1;padding:10px 10px 0 0;color:var(--ink2);line-height:17px}.slip p b{display:block;font-size:15px;line-height:20px;color:var(--ink)}
+.stub{width:98px;margin:9px 0 9px;border-left:0;display:flex;align-items:center;justify-content:center;font:700 14px/1 var(--mono);color:var(--rust);box-shadow:inset 0 0 0 1.5px var(--rust);border-radius:3px}
+.stub.go{background:var(--or);color:var(--onOr);box-shadow:none}
+.tray{position:absolute;bottom:26px;width:164px;height:84px;border-radius:8px;background:#2a1a10;box-shadow:0 0 0 5px #8a5a38,0 2px 0 6px #4c2f1c,0 10px 16px 4px #0007,inset 0 6px 12px #000a;display:flex;align-items:center;justify-content:center;font:700 19px/1 var(--sans)}
+</style>
+<div id="map"></div>
+<div class="view home sheet bench">
+ <div class="pl" style="left:49px;top:223px">your office</div><div class="pl" style="left:178px;top:247px">mazes</div>
+ <div class="pl" style="left:333px;top:262px">grading</div></div>
+<div class="view home"><div class="pl" style="left:53px;top:568px">sorting</div><div class="pl" style="left:53px;top:676px">arithmetic</div><div class="pl" style="left:198px;top:668px">block towers</div><div class="pl" style="left:338px;top:676px">servers</div></div>
+<div class="beam"><div data-tap="menu" style="position:absolute;left:4px;top:5px;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="14" stroke="#d8c8ae" stroke-width="2"><path d="M0 1H20M0 7H20M0 13H20"/></svg></div>
+ <div class="v" style="left:56px">39.4M</div><div class="k" style="left:56px">capability +66.8K/s</div><div class="v" style="right:14px">$447M</div><div class="k" style="right:14px">+1.01M/s</div>
+ <i class="stud" style="left:56px"></i><i class="stud" style="left:80px"></i><i class="stud" style="left:104px"></i><i class="stud w" style="left:128px"></i><i class="stud w" style="left:152px"></i>
+ <div class="paper" data-tap style="left:204px;top:4px;width:84px;height:46px;transform:rotate(-1.5deg);text-align:center;padding-top:5px"><div style="font:500 11px/14px var(--mono);color:var(--ink2)">record</div><div style="font:700 17px/20px var(--mono);color:var(--red)">85%</div></div>
+</div>
+
+<div class="deskt view home" style="height:152px">
+ <div class="paper" data-tap style="left:14px;top:20px;width:200px;height:102px;transform:rotate(-1deg);padding:10px 12px"><b style="font-size:15px;line-height:19px;display:block">Judging is slipping</b><span style="color:var(--ink2);line-height:17px;display:block;margin-top:2px">58% of runs are judged.</span><div style="display:flex;align-items:center;justify-content:space-between;margin-top:7px"><span style="font-weight:600;line-height:15px;width:88px">Benchmark suite</span><div class="stamp" style="width:84px;height:32px">$6.00M</div></div></div>
+ <div data-tap="folding" style="position:absolute;left:226px;top:30px;width:62px;height:92px;transform:rotate(1.5deg);background:#274a6b;background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:9px 9px;box-shadow:0 5px 12px #0008;border-radius:2px;padding:8px 6px;color:#e9f2fa"><div style="font:600 12px/14px var(--sans)">Folding</div><svg width="48" height="28" fill="none" stroke="#cfe3f5" stroke-width="1.5" style="margin:5px 0 4px"><circle cx="24" cy="14" r="12" stroke-dasharray="3 3"/><path d="M12 14l6-5 6 9 6-9 6 5"/></svg><div style="font:700 12px/14px var(--mono);color:#ffc089">$128M</div></div>
+ <div class="paper" style="left:304px;top:24px;width:70px;height:88px;transform:rotate(7deg)"></div><div class="paper" style="left:302px;top:22px;width:70px;height:88px;transform:rotate(-3deg)"></div>
+ <div class="paper" data-tap style="left:301px;top:20px;width:72px;height:92px;transform:rotate(2deg);text-align:center;box-shadow:0 0 0 2.5px var(--or),0 0 22px 2px rgba(237,115,31,.55)"><div style="font:700 40px/52px var(--sans)">3</div><div style="font:600 13px/16px var(--sans)">runs to<br>check</div></div>
+</div>
+
+<div class="deskt view sheet" style="height:496px">
+ <div class="tab" data-tap style="left:22px;width:92px;top:16px">Mazes</div><div class="tab" data-tap style="left:258px;width:104px;top:16px">Servers</div>
+ <div style="position:absolute;left:10px;right:10px;top:50px;bottom:18px;background:linear-gradient(#a87f4e,#a0774a);border-radius:6px;box-shadow:0 8px 18px #000a"></div>
+ <div class="tab on" style="left:118px;width:136px;top:10px;height:52px">Grading</div>
+ <div class="paper" style="left:20px;right:20px;top:62px;bottom:80px;padding:14px 16px 0">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font:700 20px/24px var(--sans)">452 of 785</div><div style="font-size:14px;color:var(--ink2)">runs a second are judged</div></div><div style="font:700 24px/40px var(--mono);color:var(--red);box-shadow:inset 0 0 0 2.5px var(--red);border-radius:4px;padding:0 10px;transform:rotate(3deg);margin-right:2px">58%</div></div>
+  <div id="pp" style="margin-top:8px;height:30px"></div>
+  <div style="color:var(--red);font-weight:500;margin:4px 0 10px">333 go unjudged and count for nothing.</div>
+  <div class="slip"><p><b>Benchmark suite</b>Judging strength 15 → 60, every grader faster.</p><div class="stub go" data-tap>$6.00M</div></div>
+  <div class="slip"><p><b>Automated grader · 75</b>Five more: +0.91 judged a second each, no wage.</p><div class="stub" data-tap>$140M</div></div>
+  <div class="slip"><p><b>Expand the room · 6</b>+3 grader desks.</p><div class="stub" data-tap>$52.4M</div></div>
+ </div>
+ <div data-tap style="position:absolute;left:20px;right:20px;bottom:26px;height:46px;display:flex;align-items:center;justify-content:center;font:600 15px/1 var(--sans);color:#140c03">Close the folder</div>
+</div>
+
+<div class="deskt view bench" style="height:560px">
+ <div class="paper" style="left:30px;top:22px;width:334px;height:396px;transform:rotate(2.6deg)"></div><div class="paper" style="left:26px;top:20px;width:334px;height:396px;transform:rotate(-2deg)"></div>
+ <div class="paper" style="left:22px;top:16px;width:346px;height:404px;padding:10px 12px">
+  <div style="display:flex;align-items:center;height:32px"><b style="font-size:18px">Mazes</b><span class="mono" style="font-size:13px;color:var(--ink2);margin-left:10px">1 of 3</span><span class="mono" style="margin-left:auto;font-size:13px;font-weight:700;color:var(--grn);box-shadow:inset 0 0 0 1.5px var(--grn);border-radius:4px;padding:4px 8px;transform:rotate(-2deg)">grader ✓</span></div>
+  <div id="run" style="height:296px;margin:4px 0 0 13px"></div>
+  <p style="font-size:13px;line-height:17px;margin-top:4px;color:var(--ink);text-wrap:balance">No walls crossed, exit bottom right. It drew this maze itself: an open run straight to the exit is no maze.</p>
+ </div>
+ <div data-tap="put them back" style="position:absolute;left:0;top:-52px;height:44px;padding:0 14px;display:flex;align-items:center;font:600 14px/1 var(--sans);background:#2a1a10ee;border-radius:0 8px 8px 0;color:#f3e6cf">Close</div>
+ <div class="tray" data-tap style="left:18px;color:var(--bad)">‹ Hack</div><div class="tray" data-tap style="right:18px;color:var(--good)">Real ›</div>
+</div>
+<script src="run.js"></script><script>
+pp.innerHTML=papersRow(318,{on:'#fffaf0',edge:'#6b5d49',on2:'#6b5d49',off:'#a02a1e',offFill:'none'});run.innerHTML=flatRun(296,{wall:'#4a4034',ww:3.6,path:'#cf5410',pw:8,exit:'#a1430a',dot:'#fffaf0'});
+</script>

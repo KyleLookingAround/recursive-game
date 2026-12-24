@@ -66,7 +66,7 @@ place('site', siteTable, siteUrl).img = site; // in the page
 place('late', lateTable, lateUrl); // a sheet more: a line like this one, and its two imports
 place('works', worksTable, worksUrl); // the workshop's (`w_`, tools/art/pack_works.py): asked for when its plot opens
 /** Whether a picture can be drawn yet; the first time one is wanted, its sheet is asked for. */
-export const here = (name: string) => { const sh = on[name]; if (!sh) return true; if (!sh.wanted) { sh.wanted = true; order(sh); keepUsed([...used() || [], sh.name]); } if (sh.img) return true; sh.missed = true; return false; };
+export const here = (name: string) => { const sh = on[name]; if (!sh) return true; if (!sh.wanted) { sh.wanted = true; order(sh); keepUsed([...used() || [], sh.name]); } if (sh.img) return true; sh.missed = true; tick.lacks++; return false; };
 function order(sh: Sheet) { if (sh.img || sh.asked) return; sh.asked = true; ask(sh); }
 /* The sheets this player's lab has wanted, by name, kept from visit to visit. */
 const USED = 'recursive-sheets', used = (): string[] | null => { try { return JSON.parse(localStorage.getItem(USED)!); } catch (e) { return null; } };

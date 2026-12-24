@@ -169,6 +169,7 @@ founder + coordinator
 - **Leads talk to each other** about where their work meets, and tell the coordinator what they agreed. Two leads never edit one file at the same time: whoever owns it lands first.
 - **One way in.** Leads push to their own branch. Only the coordinator merges and publishes. The founder plays every new system before players get it.
 - **A session or a helper?** A session when the work lasts days, needs a machine to itself or the owner may want to talk to it. A helper for one task with an end.
+- **One planning board for everybody** (the owner's private page; the coordinator has the link). Every idea goes there: a new system, a mechanic, a rebalance, a redesign. The owner answers yes, maybe or no and may change the order; the founder merges doubles and says what happens to each. What is being built is still written in `docs/founder/PLAN.md`.
 - **Four leads at work at most, and an idle lead costs nothing.** Usage is shared and limited: on 24 Dec six ran at once and all stopped for the limit together. When it runs short, balance and features go first, new pictures last.
 
 ## The plan for Recursive

@@ -63,7 +63,7 @@ def fit(P):
 class Place:
     """rooms: id -> outline, minute. lawns, water, paths: what, minute, kind. marks: things that are not rooms (name, x, y, w, h, minute). streets: the
     place where people live: a line, the minutes its first and last house go up, and which sides have houses. way: how people and freight get here."""
-    def __init__(s, key, name, idea, way): s.key, s.name, s.idea, s.way = key, name, idea, way; s.rooms, s.lawns, s.paths, s.water, s.bridges, s.marks, s.rail, s.streets, s.big, s.keep = {}, [], [], [], [], [], [], [], [], []; s.home = (-.2, 0); s.polar = {}
+    def __init__(s, key, name, idea, way): s.key, s.name, s.idea, s.way = key, name, idea, way; s.rooms, s.lawns, s.paths, s.water, s.bridges, s.marks, s.rail, s.streets, s.big, s.keep = {}, [], [], [], [], [], [], [], [], []; s.home = (-.2, 0); s.polar = {}; s.doors = {}
     def room(s, i, P, t=None): s.rooms[i] = (P, T[i] if t is None else t)
     def lawn(s, P, t, kind='lawn'): s.lawns.append((P, t, kind))
     def path(s, L, w, t, kind='stone'): s.paths.append((L, w, t, kind))
@@ -84,7 +84,7 @@ class Place:
                 last = run; dx, dy = D[i][0] - D[i - 1][0], D[i][1] - D[i - 1][1]; d = math.hypot(dx, dy) or 1; at = t0 + (t1 - t0) * i / n
                 for sd in sides:
                     k = (1 if sd == 'L' else -1) * (w / 2 + 1.25 + r.uniform(0, .3)); x, y = D[i][0] - dy / d * k, D[i][1] + dx / d * k; kind, u = r.choice((1, 2, 3)), r.random()
-                    if any(math.dist((x, y), o[:2]) < 2.45 for o in out) or any(math.dist((x, y), o) < 3.6 for o in taken) or any(math.dist((x, y), a) < 1.45 for a in Q) or any(inside(P, x + a, y + b) for P, m in s.rooms.values() for a in (-1.4, 0, 1.4) for b in (-1.6, 0, 1.2)) or any(inside(P, x + a, y + b) for P, m, *_ in s.water + s.lawns for a in (-1.2, 1.2) for b in (-1, 1)): continue
+                    if any(m_[0] == 'hedgemaze' and s.key == 'river' and m_[1] - 1.5 < x < m_[1] + m_[3] + 1.5 and m_[2] - 1.3 < y < m_[2] + m_[4] + 1.3 for m_ in s.marks) or any(math.dist((x, y), o[:2]) < 2.45 for o in out) or any(math.dist((x, y), o) < 3.6 for o in taken) or any(math.dist((x, y), a) < 1.45 for a in Q) or any(inside(P, x + a, y + b) for P, m in s.rooms.values() for a in (-1.4, 0, 1.4) for b in (-1.6, 0, 1.2)) or any(inside(P, x + a, y + b) for P, m, *_ in s.water + s.lawns for a in (-1.2, 1.2) for b in (-1, 1)): continue
                     out.append((x, y, kind, u, at))
         s.built = out + [(x, y, 2, .35 + j * .3, -1) for j, (x, y) in enumerate(s.keep)]; return s.houses(t)
 
@@ -109,30 +109,38 @@ def courts():
     # the town: older than the lab
     S = p.street; S([(-19, 2.35), (47, 2.35)], -40, 14, 'R', .1); p.paths.pop(); S([(6.9, 2), (6.9, -8), (9, -16), (9, -31)], -20, 120); S([(-19, -6.4), (0, -6.8), (18, -6.4), (46, -7.2)], -20, 60)
     for y, a, b in ((-15.8, 16, 110), (-23.2, 50, 190), (-30, 90, 235)): S([(8.6, y), (-6, y + .3), (-18.4, y + .6)], a, b); S([(9, y), (24, y + .5), (45.6, y - .4)], a + 6, b + 4)
-    S([(-12, 2), (-12.4, -30)], 12, 190); S([(28, 2), (28.4, -30)], 20, 190); p.big += [('school', 19.5, -12.0, 100), ('clinic', -4.6, -12.2, 100), ('church', 13.4, -11.6, -9), ('shop', 2.8, 1.0, -9), ('shop', 11.4, 1.0, -9)]
+    S([(-12, 2), (-12.4, -30)], 12, 190); S([(28, 2), (28.4, -30)], 20, 190); p.street([(-22, 3.6), (-26, 4.0), (-32, 5.6)], 90, 236, 'LR', 1.1, 2.75); p.big += [('school', 19.5, -12.0, 100), ('clinic', -4.6, -12.2, 100), ('church', 13.4, -11.6, -9), ('shop', 2.8, 1.0, -9), ('shop', 11.4, 1.0, -9)]
     return p
 
 
 def river():
-    p = Place('river', 'The lab across the river', 'You on one bank, the rooms on the other; every paper crosses the bridge, and one day the Machine is built on it.', 'A harbour village on your bank. A launch brings the staff, barges bring the racks and take the robots down to the sea.'); R = p.room; P = p.path; p.all = (-23, -19, 43, 84); p.home = (-.2, -.9)
-    L = smooth([(-34, 15.4, 4.6), (-22, 17.0, 4.8), (-12, 17.4, 5.0), (-4, 17.7, 5.6), (3, 18.1, 6.2), (11.4, 18.8, 8), (19, 20.0, 6.4), (26, 23.6, 6.0), (33, 30.4, 6.6), (39, 40, 9), (44, 53, 16), (47, 70, 26), (50, 92, 38)]); p.L = L; p.water += [(ribbon(L), 0, 'river'), (ell(11.4, 18.5, 8.8, 6.3, 60), 0, 'lake')]; p.C = (11.4, 18.0); p.lawn(ell(11.4, 18.0, 4.5, 4.3), 0, 'island'); R('machine', ell(11.4, 18.0, 3.9, 3.9, 32))
-    # your bank: the desk by the water, Mazes behind it, grading where the bridge lands
-    R('office', rrect(0, 23.0, 5.4, 4.8, (0, 1.6, 0, 0))); R('maze', rrect(0, 29.1, 8.8, 7.0, (0, 0, 2.6, 0))); R('grading', rrect(13.4, 26.6, 9.6, 5.1, (2.0, 0, 0, 0))); R('break', ell(-4.0, 30.8, 2.7, 2.3)); p.lawn(rrect(6.6, 26.2, 5.4, 2.0, .9), 0, 'green'); p.marks += [('glasshouse', 7.2, 26.3, 4.0, 1.7, 84), ('quay', 16.6, 23.7, 6.0, 1.4, 4), ('launch', 18.6, 22.0, 0, 0, 4), ('hedgemaze', -18.4, 27.4, 10.4, 9.4, 160)]
-    P(smooth([(5.9, 28.2), (6.1, 25.7), (8.2, 25.2), (11.6, 25.5), (12.8, 25.8), (16.6, 25.7), (23, 25.7)]), 1.2, 4); P([(0, 28.5), (5.8, 28.5), (9.2, 28.9), (12.6, 28.9), (12.6, 25.8)], 1.15, 0); P(smooth([(9.6, 28.9), (9.9, 31.2), (12.6, 32.4), (16, 32.5), (23.6, 32.4)]), 1.25, 0); P([(0, 28.5), (-2.0, 28.8)], 1.1, 26); P([(-1.0, 28.6), (-1.4, 27.0), (-9.6, 26.4)], 1.1, 115); R('lounge', rrect(-9.8, 21.4, 7.6, 4.4, (0, 0, 0, 1.8)))
-    p.bridges += [((11.8, 25.7), (11.8, 22.3), 1.5, 8), ((11.8, 15.1), (11.8, 11.8), 1.5, 8)]; P([(11.8, 22.6), (11.8, 14.8)], 1.4, 8)
-    # the far bank: a landing where the bridge comes in, block towers standing forward on it, the rest at their own depths round it, two of them on the water
-    p.lawn(ell(11.7, 9.6, 3.6, 1.5), 8, 'green'); R('sort', apse(0, 7.8, 6.0, 5.9, 'S')); R('servers', [(16.4, 8.2), (23, 7.6), (23, 14.9), (19.6, 14.3), (17.4, 12.9), (16.4, 11.6)]); R('arith', rrect(0, .3, 5.7, 5.9, (0, 0, -1.6, 0))); R('tower', ngon(10.6, 4.4, 3.0, 3.0, 8)); R('circuit', rrect(15.3, .2, 7.7, 5.5, (2.6, 0, 0, 0)))
-    P(smooth([(11.8, 12.4), (11.7, 10.4), (9.4, 8.8), (6.6, 7.2), (2.6, 6.95), (-1.0, 6.9)]), 1.3, 8); P(smooth([(11.8, 11.2), (13.6, 8.8), (15.4, 7.2), (19, 6.7), (24.4, 6.6)]), 1.25, 8); P([(-1.0, 6.9), (-1.4, 5.2), (-3.0, 4.4), (-8.6, 4.4)], 1.3, 14)
-    # a lane climbs away from the river and bends: the later rooms on either side of it
-    P([(6.6, 7.2), (6.6, 0)], 1.1, 20); P(smooth([(6.6, 0), (6.8, -4.0)]), 1.1, 52); P(smooth([(6.8, -4.0), (8.0, -7.0), (12.6, -7.8)]), 1.1, 62); P(smooth([(12.6, -7.8), (18.8, -8.3), (25, -8.2)]), 1.1, 74); P([(8.0, -6.7), (6.6, -8.8)], 1.1, 80)
-    R('fold', ell(2.8, -4.7, 3.7, 3.2)); R('draw', rrect(9.2, -6.6, 7.6, 4.9, (0, 2.4, 0, 0))); R('kernel', rrect(18.8, -7.1, 6.4, 5.7, (0, 0, -1.4, 0))); R('code', rrect(-.4, -15.4, 7.8, 5.8, (2.6, 0, 0, 0))); R('arc', ngon(12.6, -11.4, 3.0, 3.0, 6)); R('games', ell(21.6, -12.6, 4.6, 3.4))
-    R('power', rrect(25.4, 2.6, 5.6, 4.6, (0, 1.6, 0, 0))); R('cooling', rrect(25.4, 10.4, 6.0, 5.2, (0, 0, 1.6, 0))); P([(24.4, 6.6), (24.5, 14.2)], 1.0, 24); P([(24.4, 8.8), (30, 8.8)], .9, 36); R('data', ell(-4.6, .3, 3.2, 2.8))
-    # the robots: the shed on the water beside the first rooms, one wharf in front of it that reaches into the home view; exam room and hall behind
-    R('workshop', rrect(-8.8, 5.8, 7.0, 7.4)); R('factory', rrect(-21.0, 5.8, 19.2, 7.4, (0, 0, 0, 0))); R('exam', rrect(-7.8, -9.6, 6.6, 5.8)); R('hall', apse(-18.0, -9.6, 8.0, 12.2, 'N')); P([(-1.0, 6.9), (-1.0, 14.2)], 1.0, 78); P([(-8.6, 4.4), (-9.0, 1.0), (-9.0, -4.0), (-8.4, -5.4)], 1.1, 120); P([(-8.6, 4.4), (-19, 4.4)], 1.2, 150)
-    p.marks += [('quay', -9.6, 13.95, 13.0, 1.45, 78), ('barge', 2.7, 16.7, 0, 0, 30), ('barge', -13.0, 16.9, 0, 0, 170), ('bell', -1.4, 23.4, 0, 0, 140)]
-    # the village: cottages down your bank to the harbour; the quay street, the hill behind
-    S = p.street; S(smooth([(15, 32.5), (23.6, 32.4), (28, 36.8), (31.6, 43), (34.0, 50), (34.6, 57)]), -90, 60, 'LR', 1.3); S(smooth([(15.6, 32.8), (16.2, 40), (22, 45.6), (28, 48.4), (33.6, 48.8)]), -60, 110); S(smooth([(16.6, 40.4), (9, 42.0), (0, 42.6), (-10, 45)]), 5, 130); S(smooth([(22, 45.8), (20, 53), (22, 61), (28, 65), (34.6, 65.4)]), 60, 200); S(smooth([(4, 43), (4.6, 52), (10, 58.6), (20.4, 57.6)]), 85, 190); S(smooth([(5, 53), (-6, 55), (-16, 60)]), 130, 240); S(smooth([(22, 62), (18, 72), (22, 82), (30, 87)]), 110, 240); S(smooth([(10, 59), (6, 68), (8, 78), (4, 88)]), 160, 240); S(smooth([(18, 73), (27, 74.6), (34.6, 73)]), 140, 240)
-    p.big += [('church', 26.4, 42.0, -9), ('school', 13.0, 48.6, 100), ('clinic', 27.6, 54.2, 100), ('shop', 30.6, 46.6, 20)]; p.marks += [('quay', 35.6, 47.4, 1.8, 7.0, 0), ('launch', 39.4, 49, 0, 0, 60), ('boats', 40.6, 52, 0, 0, 0), ('light', 42.0, 66.0, 0, 0, 0)]
+    """You, Mazes and grading on the top bank with the village behind, the Machine on the bridge, the other rooms round two greens below. Written out for
+    the game by `python3 tools/art/concept/places.py docs/design/river.json`; every reason is in docs/design/RIVER.md."""
+    p = Place('river', 'The lab across the river', 'You on one bank, the rooms on the other; every paper comes up over the bridge, and one day the Machine is built on it.', 'One street of a village behind you. Staff walk over the bridge. How goods come and go is not decided.'); P = p.path; p.all = (-30, -4, 51, 55); p.home = (-.2, 0)
+    # the first hour's minutes are those of a player who is always there (sim.ts active); later ones lie between that player's and the casual one's
+    mins = dict(office=0, maze=0, grading=0, servers=4, sort=6, data=7, arith=10, power=14, cooling=15, **{'break': 18}, tower=22, circuit=41, workshop=78, fold=94, draw=110, lounge=115, kernel=125, code=130, exam=140, machine=150, hall=165, games=168, factory=180, arc=186)
+    def R(i, Q, door): p.room(i, Q, mins[i]); D = [(a[0] + (b[0] - a[0]) * j / 40, a[1] + (b[1] - a[1]) * j / 40) for a, b in zip(Q, Q[1:] + Q[:1]) for j in range(40)]; p.doors[i] = min(D, key=lambda a: math.dist(a, door))
+    L = smooth([(-36, 9.6, 4.6), (-22, 10.4, 4.8), (-12, 11.8, 5.0), (-4, 13.2, 5.4), (3, 14.9, 5.8), (12.2, 18.8, 8), (19, 21.2, 6.2), (26, 23.8, 6.2), (34, 26.0, 8), (42, 28.4, 13), (56, 31, 26)]); p.L = L; p.water += [(ribbon(L), 0, 'river'), (ell(12.2, 18.8, 6.8, 5.8, 60), 0, 'lake')]; p.C = (12.2, 18.8); p.lawn(ell(12.2, 18.8, 4.2, 4.0), 0, 'island'); R('machine', ell(12.2, 18.8, 3.6, 3.6, 32), (12.2, 22.4)); p.site = 88
+    # your bank: the desk, Mazes, grading where the bridge comes in, and a small green with the coffee cart
+    R('office', rrect(0, 4.8, 5.4, 4.9, (2.0, 0, 0, 0)), (3.2, 9.7)); R('maze', rrect(6.2, 4.5, 8.4, 7.0), (10.4, 11.5)); R('grading', rrect(16.2, 7.3, 6.8, 5.7, (0, 0, 1.8, 0)), (18.2, 13.0)); p.lawn(rrect(16.3, 4.2, 6.6, 2.7, .9), 0, 'coffee green'); p.marks += [('cafe', 17.6, 4.55, 4.6, 2.0, 80)]
+    P(smooth([(-1.4, 10.7), (3, 10.6), (6.4, 12.1), (10, 12.4), (15.4, 12.5), (17.4, 13.7), (20, 14.4), (24.2, 14.6)]), 1.1, 0); P([(15.4, 3.6), (15.4, 12.5)], 1.0, 0); P([(24.2, 14.6), (25.6, 13.4)], 1.0, 18); R('break', ell(27.8, 11.8, 2.8, 2.4), (25.8, 13.4)); P([(24.2, 14.6), (33.0, 14.8)], 1.0, 115); R('lounge', rrect(32.4, 9.4, 5.0, 4.4, (0, 1.8, 0, 0)), (32.9, 13.8)); p.marks += [('hedgemaze', -10.4, 4.6, 9.4, 4.6, 95), ('bell', 24.8, 6.6, 0, 0, 140)]; P([(-1.4, 10.7), (-.75, 9.8), (-.75, 4.0)], .9, 0)
+    p.bridges += [((12.2, 12.8), (12.2, 15.2), 1.6, 0), ((12.2, 22.4), (12.2, 25.1), 1.6, 0)]; P([(12.2, 14.9), (12.2, 22.7)], 1.4, 0)
+    # the first green opens on the bridge. Beside the bridge two pieces of the best ground are kept: a kitchen garden until Games comes, a picnic meadow until Abstraction
+    p.lawn(ell(11.7, 28.5, 3.7, 1.7), 0, 'first green'); p.lawn(ell(3.0, 22.3, 3.0, 2.7), 0, 'kitchen garden, kept for games'); p.lawn(ell(19.95, 27.9, 2.9, 2.5), 0, 'picnic meadow, kept for arc'); R('games', ell(3.0, 22.4, 3.0, 2.8), (3.0, 25.2)); R('arc', ngon(19.95, 28.1, 2.5, 2.65, 6), (17.4, 28.1))
+    # round it: the servers first, because they are the second thing a new player builds
+    R('servers', rrect(17.1, 31.4, 5.9, 5.4, (0, 0, -1.3, 0)), (17.1, 34.0)); R('sort', apse(0, 26.2, 5.9, 5.0, 'E'), (5.9, 28.7)); R('arith', rrect(0, 32.2, 6.1, 4.7), (6.1, 34.6)); R('tower', ngon(11.6, 33.8, 2.75, 2.75, 8), (11.6, 36.6))
+    P([(12.2, 25), (12.2, 26.2)], 1.5, 0); P(smooth([(12.2, 26.0), (15.0, 26.3), (16.3, 28.2), (16.3, 31.4)]), 1.1, 4); P([(16.3, 31.4), (16.3, 37.6)], 1.0, 4); P(smooth([(12.2, 26.0), (9.2, 26.3), (7.2, 27.9), (7.1, 31.4)]), 1.1, 6); P([(7.1, 31.4), (7.1, 37.6)], 1.0, 10); P([(16.3, 37.6), (24, 37.6)], 1.1, 14); P([(7.1, 37.6), (16.3, 37.6)], 1.1, 22); P([(-1.2, 37.6), (7.1, 37.6)], 1.1, 78)
+    # one works for power and cooling, beside the servers they feed: its west half first, its east half when cooling comes. Circuits opposite, over the path
+    R('power', rrect(24.8, 31.0, 4.4, 5.8), (27.0, 36.8)); R('cooling', rrect(29.2, 31.0, 4.4, 5.8, (0, 1.6, 0, 0)), (31.4, 36.8)); P([(24.0, 37.6), (32, 37.8)], 1.0, 14)
+    R('circuit', [(25.7, 38.8), (30.0, 38.8), (30.0, 39.6), (30.8, 39.6), (30.8, 43.3), (30.0, 43.3), (30.0, 44.1), (25.7, 44.1), (25.7, 43.3), (24.9, 43.3), (24.9, 39.6), (25.7, 39.6)], (27.85, 38.8))   # stepped corners, as a chip in its socket
+    # the archive: as near home on this side as a room can stand without being cut by the home view's edge
+    P(smooth([(7.0, 28.2), (6.4, 25.6), (3, 25.55), (-1.0, 25.6), (-2.4, 27.6)]), .9, 7); R('data', apse(-5.9, 28.4, 5.0, 5.2, 'W'), (-2.6, 28.4))
+    # the second green, further down: the later rooms
+    p.lawn(rrect(8.3, 39.6, 7.0, 10.4, 1.6), 90, 'second green'); P([(7.2, 37.6), (7.2, 45.6)], 1.0, 94); P([(16.3, 37.6), (16.3, 45.6)], 1.0, 110); P([(7.2, 45.6), (7.2, 51.0)], 1.0, 125); P([(16.3, 45.6), (16.3, 51.0), (7.2, 51.0)], 1.0, 130); R('fold', ell(3.0, 42.3, 3.5, 3.1), (6.5, 42.3)); R('draw', rrect(17.2, 39.2, 6.4, 5.4, (0, 2.4, 0, 0)), (17.2, 42.0)); R('kernel', rrect(-.2, 46.9, 6.6, 5.4, (0, 0, 0, -1.4)), (6.4, 49.4)); R('code', rrect(17.2, 46.8, 6.8, 5.4, (0, 0, 2.4, 0)), (17.2, 49.4))
+    # the robots, a step to the left: the shed that becomes the factory (12 by 9), exam room and great hall behind it
+    P([(-2.4, 27.6), (-16.0, 27.7)], 1.1, 78); R('workshop', rrect(-9.6, 19.5, 7.0, 7.4), (-6.1, 26.9)); R('factory', rrect(-14.6, 17.9, 12.0, 9.0), (-8.6, 26.9)); R('exam', rrect(-15.4, 28.8, 7.0, 5.4), (-11.9, 28.8)); R('hall', apse(-23.2, 20.4, 7.2, 11.6, 'N'), (-16.0, 27.7))
+    # one street: the first houses along the top of the home view, the school and the clinic at its near end
+    p.street(smooth([(12, 3.2), (3, 3.2), (-6, 3.0), (-14, 2.6), (-22, 3.6)]), -120, 235, 'LR', 1.1, 2.75); p.street(smooth([(12, 3.2), (23, 3.2), (30, 4.4), (37, 6.6), (39.4, 11), (38.6, 17)]), -90, 200, 'LR', 1.1, 2.75); p.street([(-22, 3.6), (-26, 4.0), (-32, 5.6)], 90, 236, 'LR', 1.1, 2.75); p.big += [('school', 27.0, .6, 100), ('clinic', -6.0, .2, 100), ('church', 33.4, 1.8, -9)]
     return p
 
 
@@ -158,3 +166,24 @@ def rings():
 
 
 ALL = {'courts': courts, 'river': river, 'rings': rings}
+
+
+# ---- the river, written out for the game ----
+SIM = dict(servers=(4.5, 10), sort=(5.5, 10), data=(6.5, 20), arith=(9.5, 20), power=(14, 20), cooling=(14.5, 30), **{'break': (18.5, 30)}, tower=(22, 40), circuit=(40.5, 70), fold=(63, 100), lounge=(77.5, 120), draw=(88, 130), code=(104.5, 150), kernel=(114.5, 160), games=(123, 180), machine=(137, 210), arc=(146, 210))   # node src/sim/sim.ts active|casual --reveals --seed 1, 24 Dec 2026
+def export(p):
+    """The plan as plain data. Tiles, x east and y south, (0, 0) at the north-west corner of your office's plot."""
+    n = lambda v: int(round(v, 2)) if round(v, 2) == int(round(v, 2)) else round(v, 2); pts = lambda Q: [[n(a[0]), n(a[1])] for a in Q]; mn = lambda t: max(0, round(t)); rooms = {}
+    for i, (Q, t) in sorted(p.rooms.items(), key=lambda a: a[1][1]):
+        xs, ys = [a[0] for a in Q], [a[1] for a in Q]; x, y = p.doors[i]; gap = lambda s_, a, b: (abs(a - b), s_); side = min(gap('N', y, min(ys)), gap('S', y, max(ys)), gap('W', x, min(xs)), gap('E', x, max(xs)))[1]
+        rooms[i] = dict(name=getattr(p, 'names', {}).get(i, NAME[i]), minute=mn(t), box=[n(min(xs)), n(min(ys)), n(max(xs) - min(xs)), n(max(ys) - min(ys))], furniture=[n(a) for a in fit(Q)], door=[n(x), n(y)], side=side, outline=pts(Q))
+        if i in SIM: rooms[i]['sims'] = dict(active=SIM[i][0], casual=SIM[i][1])
+    rooms['machine'].update(site=p.site, doors=[[12.2, 15.2], [12.2, 22.4]]); rooms['power']['building'] = rooms['cooling']['building'] = 'works'; rooms['workshop']['becomes'] = 'factory'
+    until = {'kitchen garden, kept for games': 'games', 'picnic meadow, kept for arc': 'arc'}
+    return dict(comment='Made by: python3 tools/art/concept/places.py docs/design/river.json. Do not edit by hand. Read docs/design/RIVER.md first.', units='tiles; x east, y south. minute: when it comes in the plan; the game goes by its own state.', home=dict(x=p.home[0], y=p.home[1], w=23.2, h=37.4, bench=13.5), rooms=rooms,
+        paths=[dict(minute=mn(t), width=w, kind=dict(stone='path').get(k, k), line=pts(L)) for L, w, t, k in p.paths], bridges=[dict(minute=mn(t), width=w, line=pts((a, b))) for a, b, w, t in p.bridges],
+        water=dict(line=[[n(v) for v in a] for a in p.L], outlines=[dict(kind=k, outline=pts(Q)) for Q, t, k in p.water]), greens=[dict(name=k, minute=mn(t), outline=pts(Q), **({'until': until[k]} if k in until else {})) for Q, t, k in p.lawns],
+        houses=[dict(x=n(x), y=n(y), model=k, minute=mn(t), dark=round(100 + 350 * u) if u <= .4 else None, row='first' if -1.5 < x < 24.5 and y < 3 else None) for (x, y, k, _), (_, _, _, u, t) in zip(p.houses(999), p.built)],
+        buildings=[dict(name=a, x=n(x), y=n(y), minute=mn(t)) for a, x, y, t in p.big], things=[dict(name=a, x=n(x), y=n(y), w=w, h=h, minute=mn(t)) for a, x, y, w, h, t in p.marks])
+if __name__ == '__main__':
+    import json, re, sys
+    d = json.dumps(export(river()), indent=1); d = re.sub(r'\[[^\[\]{}]*\]', lambda a: re.sub(r'\s+', ' ', a[0]).replace('[ ', '[').replace(' ]', ']'), d); d = re.sub(r'\[(\s*\[[^\[\]{}]*\],?)+\s*\]', lambda a: re.sub(r'\s+', ' ', a[0]).replace('[ [', '[[').replace('] ]', ']]'), d); open(sys.argv[1], 'w').write(d + '\n'); print('wrote', sys.argv[1], len(d) // 1024, 'KB')

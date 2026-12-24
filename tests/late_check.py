@@ -136,7 +136,7 @@ async def late_pictures(browser, saves):
     """A late sheet is asked for when one of its pictures is first wanted, or at the start if the last visit wanted it. A new
     game wants none and never waits; somebody coming back waits half a second at most. Not found: asked for once. Cut off:
     asked for again, more and more slowly, and at once when the browser is back online. When a sheet comes, the rooms are
-    painted with it and nothing moves. Meanwhile the lab plays with no errors."""
+    painted with it, one standing picture a frame, and nothing moves. The ground, the dearest picture to make, never needs one. Meanwhile the lab plays with no errors."""
     bad, site = [], Site(build()); files = [f for f in site.files if f.endswith('.webp')]
     names = {n for f in glob.glob(os.path.join(HERE, 'src', 'study', 'atlas-*.json')) if not f.endswith('-site.json') for n in json.load(open(f))['at']}
     say = lambda text: bad.append('late pictures: ' + text)
@@ -176,14 +176,26 @@ async def late_pictures(browser, saves):
     await page.route('**/*.webp', slow); await page.goto(site.url)  # nothing was wanted before: not asked for until the first paint wants it, then remembered
     await until(page, "the page's own pictures did not come", lambda p, q: True)
     if asked(): say('they were asked for before one was wanted')
-    await step(page, 600); at = await where(page); made = set((await pics(page))['made']); come.set()
+    await step(page, 600); at = await where(page); seen = {'block', 'hall', 'south'}; made = set((await pics(page))['made']); come.set()
     if await until(page, 'they did not come when they were wanted', lambda p, q: any(s['here'] for s in q) and p['all']):
-        await step(page, 1); new = set((await pics(page))['made']) - made
+        n = await page.evaluate('()=>{const n=[];for(let i=0;i<60;i++){const a=__back().made;__step(1,1000/60);n.push(__back().made-a)}return n}')  # all in one frame, they stopped the lab for a fifth of a second
+        if max(n) > 1: say(f'they came and {max(n)} standing pictures were made again in one frame ({n[:12]})')
+        if left := [k for k in await page.evaluate('()=>__back().lacking') if k in seen]: say(f'a second after they came, these in view still stood without them: {left}')
+        new = set((await pics(page))['made']) - made
         if len(new & names) < 10: say(f'they came and the rooms were not painted with them: {sorted(new)}')
         if (to := await where(page)) != at: say(f'the map moved when they came: {at} -> {to}')
         await page.reload(); await until(page, 'the next visit did not ask for them at the start', lambda p, q: any(s['asked'] and not s['missed'] for s in q))
     if errors: say(f'errors: {errors[:3]}')
     await ctx.close()
+
+    more = await asyncio.gather(*(asyncio.to_thread(golden.sh, 'node', 'src/sim/state.ts', str(m), '--seed', '1') for m in (30, 60, 120, 240)))
+    for m, save in ((90, saves.get(90)), *zip((30, 60, 120, 240), more)):  # what the ground holds must be in the page: it takes far longer to make than any other picture
+        if save is None: continue
+        ctx, page, errors = await lab(save.strip(), 404); await page.goto(site.url); await until(page, f"at {m} minutes the page's own pictures did not come", lambda p, q: True)
+        await step(page, 120); lack = await page.evaluate('()=>__back().lacking')
+        if 'ground' in lack: say(f'at {m} minutes the ground holds a picture that comes after the page')
+        if not lack: say(f'at {m} minutes nothing wanted a late picture, so the check proves nothing')
+        await ctx.close()
 
     ctx, page, errors = await lab(saves[200], 404); await page.goto(site.url)  # not found
     if await until(page, 'a sheet that is not found was not given up', lambda p, q: all(s['gone'] for s in q)):
@@ -215,7 +227,7 @@ async def main():
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
-        saves = {200: golden.sh('node', 'src/sim/state.ts', '200', '--seed', '1').strip()}
+        saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in (90, 200)}
         ok = [await late_pictures(b, saves), await offline(b)]; await b.close()
     sys.exit(0 if all(ok) else 1)
 
