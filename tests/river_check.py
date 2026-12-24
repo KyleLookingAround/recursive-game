@@ -4,7 +4,8 @@
 and 240 minutes: the page opens clean and the clock runs; every room that stands can be reached and tapped; for half a minute of
 play nobody and nothing on wheels is in the water; the ground is painted once and copied, within its memory; the view does not
 move when the bench opens. `crossing`: papers and people really cross the bridge, each on their own side, staff come over it in
-the morning and go home over it at dusk, and only thin strokes of light move on the water.
+the morning and go home over it at dusk, and only thin strokes of light move on the water. `village`: a house for every two of the
+staff, everybody goes home to a door of their own or to the bus, and nobody walks through a house.
 
 Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
@@ -82,7 +83,7 @@ async def river(browser, saves, m):
     if b['made'] - a['made'] > 0 or b['joined'] - a['joined'] > 0: out.append(f"{name}: at rest the ground was painted again ({b['made'] - a['made']} squares, joined {b['joined'] - a['joined']} times)")
     if b['mb'] > MB: out.append(f"{name}: the ground holds {b['mb']:.0f} MB (at most {MB})")
     # a lamp stands only by a way that is laid, or by the street, or is one of the island's two
-    dark = await p.evaluate("()=>{const r=__river();return r.lamps.filter(([x,y])=>y>5&&!r.paths.some(w=>w.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.05){const p=w[i-1];if(Math.hypot(p[0]+(q[0]-p[0])*t-x,p[1]+(q[1]-p[1])*t-y)<1.8)return true}return false}))&&!r.isle.some(q=>q[0]===x&&q[1]===y))}")
+    dark = await p.evaluate("()=>{const r=__river();return r.lamps.filter(([x,y])=>y>5&&![...r.paths,r.street].some(w=>w.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.05){const p=w[i-1];if(Math.hypot(p[0]+(q[0]-p[0])*t-x,p[1]+(q[1]-p[1])*t-y)<1.8)return true}return false}))&&!r.isle.some(q=>q[0]===x&&q[1]===y))}")
     if dark: out.append(f'{name}: lamps with no path by them, at {dark[:3]}')
     # nobody is in the water
     seen = 0; bad = []
@@ -128,6 +129,33 @@ async def crossing(browser, saves):
     ctx, p, errors = await open_page(browser, saves[60], '?river&still')
     if await p.evaluate("()=>{let n=0;for(let i=0;i<60;i++){__step(1,1000/60);n+=__river().glints}return n}"): out.append('river: the water moves though it was told to lie still')
     await ctx.close(); return out + errors
+
+
+# who walks through a house: inside its walls, and not on its step
+INSIDE = "()=>{const H=__village().houses;return __folk().filter(p=>H.some(h=>Math.abs(p.x-h.x)<.8&&p.y>h.y-.8&&p.y<h.y+.7)).map(p=>[p.role,+p.x.toFixed(1),+p.y.toFixed(1)])}"
+async def village(browser, saves):
+    """The village at dusk and in the morning, at 60 and 240 minutes: a house stands for every two of the staff, whoever goes home goes in at a door or to the bus stop, and nobody walks through a house or the water."""
+    async def one(m, clock):
+        ctx, p, out = await open_page(browser, saves[m], '?river', clock); name = f'river, the village at {m} min'; last, seen, bad = {}, 0, []
+        s = json.loads(saves[m]); s = s.get('s', s); staff = sum(r['res'] for r in s['st']) + s['graders'] + s['engineers'] + (s['curators'] or 0)
+        v = await p.evaluate("()=>__village()"); want = max(8, min(v['all'], -(-staff // 2)))
+        if len(v['houses']) != want: out.append(f"{name}: {len(v['houses'])} houses stand for {staff} staff, not {want}")
+        for q in range(18):
+            await p.evaluate("()=>__step(1,590000)")
+            for _ in range(8):
+                await p.evaluate("()=>__step(24,1000/60)"); bad += await p.evaluate(INSIDE)
+                now = {i: (x, y) for i, x, y in await p.evaluate("()=>__folk().filter(p=>p.leaving).map(p=>[p.role+p.room+p.spot,p.x,p.y])")}
+                for i, (x, y) in last.items():
+                    if i in now: continue
+                    seen += 1  # gone since: it was within two steps of a door, or of the stop
+                    if not any(abs(x - h['x']) < 2.7 and abs(y - h['y']) < 3 for h in v['houses']) and not (abs(x - 31.6) < 2.6 and abs(y - 4.3) < 2): out.append(f'{name}: somebody going home vanished at {x:.1f}, {y:.1f}')
+                last = now; bad += [w for w in await p.evaluate(WET, await p.evaluate(MOVING))]
+        if clock > '2026-06-01T12' and seen < 6: out.append(f'{name}: only {seen} went home at dusk')
+        if bad: out.append(f'{name}: in a house or in the water: {bad[:3]} ({len(bad)} times)')
+        await ctx.close(); return out
+    out = []
+    for m, clock in ((60, '2026-06-01T16:20:00Z'), (240, '2026-06-01T16:20:00Z'), (240, '2026-06-01T07:20:00Z')): out += await one(m, clock)
+    return out
 
 
 async def going_up(browser, saves):
@@ -230,7 +258,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

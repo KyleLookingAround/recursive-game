@@ -736,7 +736,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
   LAMP3.draw = (c, x, y) => { if (ready) into(c, () => pic(c, 'post', x, y + .1, false, .8)); };
   // night: the whole picture is multiplied by the night's blue, less where there is light: lit rooms, lamps, screens, desks at work, the hallways' lamps, the posts outside
   /* The night's light is one standing picture of the whole campus, 8 px a tile (light is soft), made again only when a light changes, and in steps while one fades: a frame multiplies it over the map. */
-  const NB = [-30, -30, 92, 104], NPX = 8; let nmKey = ''; const NM = 256, ns: { el: HTMLCanvasElement | null; s: number; x: number; y: number } = { el: null, s: 0, x: 0, y: 0 }; let nsWas = 0; const lampPool: { el: HTMLCanvasElement | null; k: string; a: number } = { el: null, k: '', a: 0 };
+  const NB = RIVER ? [-36, -30, 98, 104] : [-30, -30, 92, 104], NPX = 8; let nmKey = ''; const NM = 256, ns: { el: HTMLCanvasElement | null; s: number; x: number; y: number } = { el: null, s: 0, x: 0, y: 0 }; let nsWas = 0; const lampPool: { el: HTMLCanvasElement | null; k: string; a: number } = { el: null, k: '', a: 0 };
   NIGHT3.draw = (c, night0, lit, V) => { nightNow = night0; const night = Math.round(night0 * 50) / 50, key = night + (s.machine ? 'm' : '') + (ready ? '' : '?') + (RIVER ? standsKey() : '') + southLit + checkLamps().map(Number).join('') + V.map(v => v.id + (v.site ? '-' : Math.round(lit(v.id) * 20))).join();
     if (key !== nmKey) { nmKey = key; nightMap(night, lit, V); ns.s = 0; }
     /* Stretching the map over the screen is what costs (4 ms of a frame's 6 here), so that too is kept: the map at the screen's scale, a margin wider than the screen,

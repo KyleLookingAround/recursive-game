@@ -21,8 +21,8 @@ One kind of cargo each, so seeing it come tells you what you bought or who you h
 | **On foot** | whoever lives in the village: down the street in the morning, home at dusk, and to their first day | the first hire, in the first minute | – |
 | **Boat** | racks, generators, chillers | the first rack, about minute 5 | a small jetty on the far bank, at home's right edge: about x 23 to 24.4, y 26. The boat lies in front of the meadow, so it is in the home view |
 | **Van** | licensed data, in crates | the first licence | the street, by the lane down past Mazes. A cart takes the crates on, over the bridge |
-| **Train** | a hire who moves here, with a case; later, somebody who leaves, with a box | the first hire after the front row's eight houses are full | a halt at the village's left end, behind the houses. Not in the home view |
-| **Bus** | staff who found no house: in the morning, back at dusk, by the lab's clock | the first hire after every house is taken | the street, right end |
+| **Train** | a hire who moves here, with a case; later, somebody who leaves, with a box | the first hire after the front row's eight houses are full | a halt behind the houses, one short drag left of home (x -8.4), with the village growing round and past it. Not in the home view |
+| **Bus** | staff who found no house (two live in each): in the morning, back at dusk, by the lab's clock | the first hire after every house is taken | the street, right end |
 
 The order is what the game makes it. If hiring brings the train before the first licence brings the van, good.
 
