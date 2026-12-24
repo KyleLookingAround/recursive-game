@@ -16,10 +16,10 @@ import { PLACES, WORKS_G } from './gardens.ts';
 import { gradBusy } from './graduation.ts';
 import { LAY, TS, doorOf } from './layout.ts';
 import { buzz } from './modals.ts';
-import { NOTES, note } from './notes.ts';
+import { contentEvent } from './notes.ts';
 import { LABEL, alpha } from './paint.ts';
 import { closeSheet, hint, setSheet, sheet, show } from './panels.ts';
-import { $, s, ui } from './state.ts';
+import { $, s } from './state.ts';
 import { NODES, WALK_X, smooth, via } from './walks.ts';
 import type { P } from './walks.ts';
 
@@ -99,7 +99,7 @@ export const rise = () => Math.min(1, risen / 3.5);
 function move(w: Walker, dt: number) { const by = Math.min(V * dt, w.len - w.d); w.d += by; w.run += by; let t = w.d;
   for (let i = 1; i < w.road.length; i++) { const a = w.road[i - 1]!, b = w.road[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (t <= l && l > 0 || i === w.road.length - 1) { const f = l ? Math.min(1, t / l) : 1; w.x = a[0] + (b[0] - a[0]) * f; w.y = a[1] + (b[1] - a[1]) * f; if (l) w.a = Math.atan2(b[1] - a[1], b[0] - a[0]); return; } t -= l; } }
 /** What the loaded lab already has is there: nobody walks for it. A thing finished while its last robots were still walking gets its line in the log now. */
-function settle() { walkers.length = 0; for (const o of ORDERS) here[o.id] = sentTo(s, o.id); onGrass = s.shed?.wait || 0; engs = s.shed?.at != null ? 2 : 0; risen = 9; told = s.shed?.at != null; for (const o of ORDERS) if (finished(o.id) && NOTES[LINE[o.id]!] && !ui.notes.some(n => n.k === LINE[o.id])) ui.notes.push({ k: LINE[o.id]!, t: s.t }); }
+function settle() { walkers.length = 0; for (const o of ORDERS) here[o.id] = sentTo(s, o.id); onGrass = s.shed?.wait || 0; engs = s.shed?.at != null ? 2 : 0; risen = 9; told = s.shed?.at != null; for (const o of ORDERS) if (finished(o.id)) contentEvent({ built: o.id }); }
 /** Once a frame. `ran`: the seconds of the lab's time this frame was given. (Read from the lab's own clock, which moves in steps of a tenth, one frame in
  *  five looked fast, and every robot on its way was gone.) */
 export function stepWorkshop(dt: number, ran: number) { if (whose !== s) { whose = s; rung = 9; settle(); } const w = s.shed, fast = ran > dt * 2.5; if (!w || w.at == null) { risen = 0; engs = 0; return; }
@@ -117,9 +117,7 @@ export function stepWorkshop(dt: number, ran: number) { if (whose !== s) { whose
 const DONE: Partial<Record<OrderId, string>> = { jetty: 'The jetty is finished. The pond has somewhere to stand.', canopy: 'The roof at the coffee cart is up. Lunch is outside now.', maze: 'The hedge maze is planted. People go in, and most come out.', glasshouse: 'The glasshouse is finished. Something in it is already growing.', tower: 'The bell tower is finished. It will ring once for each room that passes.' };
 let rung = 9; /** A room has passed its exam: the bell swings once. */ export function ring() { if (finished('tower')) rung = 0; }
 /** The bell's tilt now, in radians. */ export const swing = () => rung > 5 ? 0 : .55 * Math.sin(rung * 4.2) * Math.exp(-rung * .75);
-/** The line each finished thing leaves in the log (content/notes.json). */
-const LINE: Partial<Record<OrderId, string>> = { jetty: 'builtJetty', canopy: 'builtRoof', maze: 'builtMaze', glasshouse: 'builtGlass' };
-function arrive(id: OrderId, n: number, seen: boolean) { here[id] = n; if (!finished(id)) return; if (LINE[id]) note(LINE[id]); hint(DONE[id] || 'The robots have finished ' + orderOf(id).name + '.');
+function arrive(id: OrderId, n: number, seen: boolean) { here[id] = n; if (!finished(id)) return; contentEvent({ built: id }); /* its line in the log */ hint(DONE[id] || 'The robots have finished ' + orderOf(id).name + '.');
   if (seen) for (let i = 0; i < 3; i++) { const r = [...SITES[id]!.road().slice().reverse(), ...FAC.slice().reverse().slice(1), ...fromShed().reverse()]; r[0] = SITES[id]!.work[i % 2]!; send('home', r); walkers[walkers.length - 1]!.wait = 0; walkers[walkers.length - 1]!.d = -i * 1.2; } }
 /** Where the two engineers stand: at each end of the line. */
 export const engAt = (i: number): P => [SHED.x + (i ? 1 : -1) * (SHED.w / 2 - .3), SHED.y + 1.05];

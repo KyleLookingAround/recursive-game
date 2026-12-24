@@ -9,15 +9,15 @@ import { roomIndex } from '../data/rooms.ts';
 import { REGULATOR } from '../data/content.ts';
 export { COMPUTE_MARKS } from './logic.ts';
 
-/** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice. */
-export interface TriggerCtx { catchK?: number; event?: string; choice?: number; }
+/** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice, an order whose last robot has got there. */
+export interface TriggerCtx { catchK?: number; event?: string; choice?: number; built?: string; }
 const cmp = (v: number, t: { gte?: number; gt?: number }) => (t.gte == null || v >= t.gte) && (t.gt == null || v > t.gt) && (t.gte != null || t.gt != null || v > 0);
 const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
   'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe',
-  'examRoom', 'workshop', 'robotHello', 'flops', 'regulatorLine']);
+  'examRoom', 'workshop', 'robotHello', 'orderBuilt', 'flops', 'regulatorLine']);
 
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
@@ -59,6 +59,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'examRoom': return examRoomLit(s); // the building over the road lights up: a room improves itself (exam.ts)
     case 'workshop': return s.shed?.at != null; // the shed by the railway stands (workshop.ts)
     case 'robotHello': return s.shed?.hello === 2; // the first robot has stood in the player's office
+    case 'orderBuilt': return ctx.built === t.order; // its last robot has reached it on the map (ui/workshop.ts), not only set out
     case 'flops': return (s.flops || 0) >= FLOP.marks[t.passes]; // the compute counter passes a mark from the Epoch timeline
     case 'regulatorLine': return (s.flops || 0) >= REGULATOR.line; // and the Registry's line (fiction; the Strict regulator trait waits for traits)
     default: return false; // not in the game yet
