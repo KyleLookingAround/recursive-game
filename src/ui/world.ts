@@ -24,7 +24,7 @@ import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
 import { drawDots, dotAt } from './dots.ts';
 import { drawDoorLamp, drawRoomShade } from './lights.ts';
-import { BUILD3, buildFx, drawBuildFx, drawNames, drawWallTags, drawFittings, drawRoom, fitKey, mon, setFrameDt, stars, nameFoot, nameAt } from './rooms.ts';
+import { BUILD3, NAMES, buildFx, drawBuildFx, drawNames, drawWallTags, drawFittings, drawRoom, fitKey, mon, setFrameDt, stars, nameFoot, nameAt } from './rooms.ts';
 import { drawLamps, drawLawn } from './grounds.ts';
 import { cause, held, stepSupply } from './supply.ts';
 import { GROUNDS, PLACES, POND3, SPY as GROUND_SPY, drawEdges, drawGrounds, groundKey } from './gardens.ts';
@@ -261,7 +261,7 @@ let keep: string | null=null;
    growth 1, again only when the set of rooms changes). */
 let kmaxKey='',kmax=Infinity;
 function labelMax(V: Visible[]){const key=V.map(v=>v.id+(v.site?'*':'')).join()+document.fonts.status;if(key===kmaxKey)return kmax;kmaxKey=key;kmax=Infinity;
-  const c=lx;c.save();for(const v of V){const W=LAY[v.id].w*TS-8-2*nameIn(v.id);c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
+  const c=lx;c.save();for(const v of V){const under=NAMES.under&&!v.site&&v.id!=='hall',W=LAY[v.id].w*TS-(under?6.5-.15*TS:8+2*nameIn(v.id)); /* a name hung under its room starts at the wall and may run over half the gap to the next room */c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
     kmax=Math.min(kmax,W/c.measureText(v.site?'+ '+roomName(v.id):roomName(v.id).toLowerCase()).width);}c.restore();return kmax;}
 /* A label is drawn only in the free part of the window, where no overlay cuts it: not across the band of the note
    line's edge, nor the map bar's fade, nor the bench's edge (the auto camera keeps names
