@@ -1690,3 +1690,20 @@ Every frame blurred the shadows of the table and its walls anew, and drew the ne
 - **One frame at the start of each run makes the pictures**: Mazes 16 ms against 9 at minute 12 and 23 against 15 at 240 (medians); Sorting 11 against 10 and 15 against 13.
 - The late bench also had the next card sticking out behind it as a black edge, when that one was a run of the room's own routine. It is gone.
 - **Not measured:** a real phone, whose blur may cost more or less than this machine's.
+
+### Today's card, its shadow drawn once (24 Dec 2026)
+
+The card everybody plays blurred the shadow round its frame anew every frame. The frame is the same for every run, so it is one picture now. The old card, the same page again, and the new card, a round of three played over and over, on the page without the river; median / slowest 5% in ms, one browser, nothing else running, two rounds of measuring.
+
+| | Old | New | |
+|---|---|---|---|
+| Mazes, 12 min | 6.5 / 9.8 | 4.7 / 7.4 | -28% / -25% |
+| Sorting, 12 min | 6.3 / 10.6 | 4.9 / 7.7 | -22% / -27% |
+| Mazes, 240 min | 11.5 / 16.7 | 9.2 / 13.7 | -20% / -18% |
+| Kernels, 240 min | 11.4 / 18.0 | 9.6 / 14.1 | -16% / -22% |
+
+- The table has a settled reading for each; the other round, settled or not, agreed (12% to 30% cheaper). No run has a slower first frame: the picture is made once for all.
+- **The picture is the same:** all eleven rooms' cards, old against new, are alike to the last dot at rest at a pixel ratio of 2 and 2.625 (which draws at 2), and within one step of shade at 1.5. While a card is swiped, at most 0.15% of the dots differ by a little.
+- `reveal_tell` now fails if any shadow is blurred while a run plays or its card flies off, in any room.
+- **Not measured:** a real phone.
+- What the tables cost (above) was read against the old card. Against this one they have less of a lead.

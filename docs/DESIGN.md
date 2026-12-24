@@ -117,7 +117,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `boards.ts` | the slips, the plots' price tags and the words at the screen's edge, as page elements; `lay()` places them all |
 | `inside.ts` | buying from inside a room (`?river&panels`): the dock, and the blueprints of what is for sale where it will stand. The buying itself is the sheet's (`INSIDE` in `src/ui/panels.ts`) |
 | `src/ui/tasks/sorttable.ts` | a run of Sorting drawn as the room's own bench, seen from the front; `tables.ts` lists the rooms that have a table and which of their runs lie on it |
-| `src/ui/tasks/still.ts` | the parts of a table that stand still while its run plays, kept as pictures |
+| `src/ui/tasks/still.ts` | the parts of a card or a table that stand still while its run plays, kept as pictures |
 | `src/ui/tasks/mazetable.ts` | a run of Mazes drawn as the room's own table, for the bench (`?river&panels`); `bench.ts` decides which runs lie on one (`onTable`) |
 | `ground.ts` | the ground as squares near the screen, joined into one picture while the scale holds, and the glints on the water. Loaded last, through `PLACE3` in `world.ts` |
 
