@@ -3853,7 +3853,7 @@ async def at_once(checks, jobs=None):
 async def run(browser, url=None, first=(), checks=True, share=None):
     """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
     listed order. `checks`: False runs only `first` (test.py --part smoke).
-    `share`: 0 or 1 runs every other check, starting with the first or the second (test.py --part ui-1, ui-2). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
+    `share`: (which, of how many) runs every so-manieth check, starting with that one, counted from 0 (test.py --part ui-1, ui-2, ui-3). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m, *more):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), *more, '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
@@ -3870,7 +3870,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
     if share is not None:
-        todo = todo[share::2]
+        todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
@@ -3882,7 +3882,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         else:
             problems += got
     sys.stdout.flush()
-    if checks and share in (None, 0):
+    if checks and (share is None or share[0] == 0):
         problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:
