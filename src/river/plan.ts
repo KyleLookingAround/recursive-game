@@ -62,11 +62,11 @@ export const JETTY = { x0: 23, x1: 24.3, y0: 24.55, y1: 26.7, stern: [22.72, 24.
 export const NODES: Record<string, P> = {
   gate: [15.4, 3.2], lane: [-.75, 3.15], west: [-10, 2.72], east: [29, 4.25], bw: [-1.4, 10.7], bo: [3.24, 10.66], bm: [10.4, 12.42], head: [12.2, 12.5], bc: [15.4, 12.55], bg: [18.2, 13.95], be: [24.2, 14.6],
   isle: [12.2, 15.2], isle2: [12.2, 22.4], foot: [12.2, 25.8], ws: [7.09, 28.7], wa: [7.1, 34.55], wt: [7.1, 37.6], t: [11.6, 37.6], et: [16.3, 37.6], es: [16.3, 33.96], ea: [16.37, 28.23], pw: [24, 37.6],
-  farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
+  stop: [22.6, 3.2], farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
 };
 export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
   { a: 'farw', b: 'west', via: [[-26, 4], [-22, 3.6], [-14, 2.6]] }, { a: 'east', b: 'fare', via: [[30, 4.4], [37, 6.6], [39.4, 11]] }, // the street past the first row, both ways: for who lives there
-  { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'east', via: [[23, 3.2], [26, 3.6]], always: true }, // along the village street
+  { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'stop', always: true }, { a: 'stop', b: 'east', via: [[26, 3.6]], always: true }, // along the village street
   { a: 'lane', b: 'bw', via: [[-.8, 6.5], [-.9, 9.4]], always: true }, { a: 'bw', b: 'bo', always: true }, { a: 'bo', b: 'bm', via: [[4.8, 11.35], [6.4, 12.1]], always: true }, { a: 'bm', b: 'head', always: true }, { a: 'head', b: 'bc', always: true },
   { a: 'gate', b: 'bc', always: true }, { a: 'bc', b: 'bg', via: [[16.9, 13.35]], always: true }, { a: 'bg', b: 'be', via: [[20, 14.4], [22, 14.5]] }, { a: 'be', b: 'd:break' }, { a: 'd:break', b: 'd:lounge' },
   { a: 'bo', b: 'd:office', always: true }, { a: 'bm', b: 'd:maze', always: true }, { a: 'bg', b: 'd:grading', always: true },

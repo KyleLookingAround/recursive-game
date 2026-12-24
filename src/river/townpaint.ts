@@ -35,9 +35,9 @@ function trodden(c: Ctx, way: [number, number][], w: number) { const l = way.sli
 /** The bus's road over the meadow, running into the street's bend. */
 function country(c: Ctx, near: Near) { if (!COUNTRY.some(p => near(p[0], p[1], 2))) return; const bend = STREET.filter(p => p[0] > 35.4 && p[1] < 9.5), draw = (l: P[], w: number, col: string) => { c.beginPath(); l.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.strokeStyle = col; c.lineWidth = w * TS; c.stroke(); };
   c.lineCap = 'butt'; c.lineJoin = 'round'; draw(COUNTRY, 1.9, alpha('void', .3)); draw(COUNTRY, 1.74, L.road[0]); draw(COUNTRY, 1.58, L.road[1]); draw(bend, 1.66, L.road[1]); }
-/** The bus stop: a slab by the kerb, a bench, and a sign on a post. */
+/** The bus stop: a slab by the kerb, a bench, and a sign on a post, low enough to show in front of the bus. */
 function stop(c: Ctx) { const [x, y] = STOP; box(c, alpha('void', .3), x - 1.1, y - .55, 2.24, 1.02); box(c, L.kerb[0], x - 1.15, y - .6, 2.3, .95); box(c, LOOK.walk.stone, x - 1.1, y - .6, 2.2, .85);
-  if (ready) into(c, () => pic(c, 'bench', x - .3, y + .3, false, .8)); box(c, L.post, x + .92, y - 1.35, .07, 1.55); c.fillStyle = COL.data; c.beginPath(); c.arc((x + .955) * TS, (y - 1.4) * TS, .27 * TS, 0, 7); c.fill(); box(c, COL.paper, x + .8, y - 1.48, .31, .16); }
+  if (ready) into(c, () => pic(c, 'bench', x - .3, y + .3, false, .8)); box(c, L.post, x + .92, y - .4, .07, .95); c.fillStyle = COL.data; c.beginPath(); c.arc((x + .955) * TS, (y - .4) * TS, .25 * TS, 0, 7); c.fill(); box(c, COL.paper, x + .81, y - .47, .29, .14); }
 
 /** A house's windows after dark: larger and warmer than by day, with a glow on the wall, or from home the low houses looked dark beside the tall ones. */
 const PANES: Record<number, P[]> = { 1: [[-.51, 1.26], [.68, 1.26]], 2: [[-.42, 1.26], [.56, 1.26], [-.36, .88], [.36, .88], [0, .6]], 3: [[-.63, 1.26], [.84, 1.26]] };
