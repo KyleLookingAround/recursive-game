@@ -47,6 +47,8 @@ VIEWS = {
     # every room that improves itself has passed its exam: no sim reaches that by 200 minutes with every room in frame, and what a passed room draws (Sorting's belt along
     # every corridor, the opened envelopes) was in no golden when the belt was found to cost a third of a frame (docs/PLAYTESTS.md, "What a passed room costs a frame")
     'passed':      (200, NOON, 120, None, "s.grad=s.st.map(x=>x.built&&x.auto>=3?1:0)"),
+    # the east side (Games, the data archive, the lounge) lies off the right edge of every other view: Games was furnished with no golden to show it
+    'east':        (240, NOON, 120, "const c=__g().cam;c.user=1;c.ts=c.s=18/22;c.ux=c.x=15*22-10/c.s;c.uy=c.y=-2*22-48/c.s"),
     'ending':      (330, NOON, 60, "showEnding(ending(__g().s))"),
 }
 

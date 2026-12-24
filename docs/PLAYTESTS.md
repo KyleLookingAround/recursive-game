@@ -1225,4 +1225,4 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 - Weight: 9.3 KB of page by `gzip -9` (7.1 by the build's own figure). The racks, boxes and stools are kept at half size.
 
 - The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
-- No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. A view that shows the east rooms is still to add.
+- No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. The `east` view (240 minutes, 18 px a tile, Games, the data archive and the lounge in frame) was added for this the same day.
