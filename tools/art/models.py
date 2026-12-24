@@ -855,3 +855,30 @@ def game_own(k):
     for x, c in ((-.2, 0), (.2, 1)):
         k.cyl(x, n[1] * .05, 1.57 + n[2] * .05 - .008, .16, .016, '#f3f1ea', rot=(a, 0, 0)); k.cyl(x, n[1] * .062, 1.57 + n[2] * .062 - .006, .05, .012, PLAY[c], rot=(a, 0, 0))
     k.box(0, -.22 * math.cos(a) + n[1] * .05, 1.57 - .22 * math.sin(a) + n[2] * .05 - .01, .7, .03, .02, mat(MADE, .4, 2), .004, 0, None, a)
+
+# ---- the river's centrepieces (docs/design/RIVER.md, part 3): one large thing in the middle of each room, known from home without its name. They came from concept/place3d.py; what the game lights itself has no glow here.
+def r_row(k):
+    """Sorting: a belt with blocks in order, small to tall."""
+    k.box(0, 0, 0, 3.2, .9, .36, '#39434a', .05); k.box(0, 0, .34, 3.5, 1.0, .1, '#23282c', .04); [k.box(a, -.46, .44, .12, .06, .06, '#9fb0b6', 0) for a in (-1.5, -.9, -.3, .3, .9, 1.5)]
+    for i in range(8): k.box(-1.44 + i * .41, 0, .44, .32, .5, .14 + i * .13, mat('#e9e4d4' if i % 2 else '#7fc6bf', .5), .03)
+def r_beads(k):
+    """Arithmetic: a counting frame as wide as the table, leaning back so its rows read from above."""
+    k.box(0, 0, 0, 3.0, 1.7, .3, '#4a4238', .05); t = .62; Y = lambda v: (-.75 + v * math.cos(t), .34 + v * math.sin(t))
+    for x in (-1.45, 1.45): k.rod((x, *Y(0)), (x, *Y(1.75)), .075, '#c8b98e')
+    for v in (0, 1.75): k.rod((-1.45, *Y(v)), (1.45, *Y(v)), .075, '#c8b98e')
+    for j, (c, n) in enumerate((('#cfc8b2', 3), ('#5fa0d8', 6), ('#e8cf5a', 2), ('#cfc8b2', 7), ('#5fa0d8', 4))):
+        y, z = Y(.26 + j * .31); k.rod((-1.4, y, z), (1.4, y, z), .016, '#d8d8dc'); [k.ball(-1.24 + i * .25 if i < n else 1.24 - (8 - i) * .25, y, z, .135, mat(c, .4), (.85, 1, 1)) for i in range(9)]
+def r_board(k):
+    """Circuits: one large board flat on its table: gold lines from a dark chip to the edges."""
+    k.box(0, 0, 0, 2.6, 1.6, .4, '#3a4440', .06); k.box(0, 0, .38, 3.0, 2.2, .1, '#aeb8b0', .05); k.box(0, 0, .48, 2.8, 2.0, .04, mat('#1f7a4c', .5), .02); go = mat('#f0b850', .4, .25)
+    k.box(0, 0, .52, .84, .84, .12, '#16181c', .02); k.box(0, 0, .64, .4, .4, .02, mat('#c9ced6', .3), .01)
+    for sx in (-1, 1):
+        for a in (-.3, -.1, .1, .3):
+            k.box(sx * .62, a, .52, .4, .045, .015, go, 0); k.box(sx * (.82 + abs(a) * .6), a, .523, .5, .045, .015, go, 0); k.cyl(sx * (1.07 + abs(a) * .6), a, .52, .06, .03, go)
+            k.box(a, sx * .55, .52, .045, .28, .015, go, 0); k.cyl(a, sx * .7, .52, .06, .03, go)
+        for b in (-.76, .76): k.box(sx * 1.05, b, .52, .4, .22, .14, '#1a1c20', .02); k.cyl(sx * .62, b, .52, .11, .16, mat('#8fb0d8', .4))
+def r_blocks(k):
+    """Block towers: painted blocks as large as a chair, one on the other and a little askew, the next ones lying ready."""
+    k.box(0, 0, 0, 2.4, 1.7, .3, '#3a4250', .05); k.box(0, 0, .28, 2.7, 2.0, .08, '#5a6272', .05)
+    for i, (dx, w_, c) in enumerate(((0, 1.0, '#a87c26'), (.08, .92, '#2f669e'), (-.06, .86, '#a59f8e'), (.1, .8, '#35744f'), (-.02, .74, '#a87c26'), (.06, .68, '#2f669e'))): k.box(dx, .35, .36 + i * .44, w_, .72, .42, mat(c, .6), .04, (-1) ** i * .1)
+    for x, y, c, g in ((-1.0, -.45, '#35744f', .3), (.95, -.5, '#a59f8e', -.4), (1.0, .4, '#2f669e', .1)): k.box(x, y, .36, .52, .44, .4, mat(c, .6), .04, g)

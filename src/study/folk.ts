@@ -42,6 +42,9 @@ import siteTable from './atlas-site.json' with { type: 'json' };
 import siteUrl from './atlas-site.webp';
 import lateTable from './atlas-late.json' with { type: 'json' };
 import lateUrl from './atlas-late.webp?no-inline';
+import riverTable from './atlas-river.json' with { type: 'json' };
+import riverUrl from './atlas-river.webp?no-inline';
+import { RIVER } from '../river/plan.ts';
 interface Table { px: number; at: Record<string, number[]> } // [anchor x, anchor y, w, h, x, y] in atlas px, then the picture's own scale where it is kept smaller than the rest
 const A = json as unknown as Table;
 const load = (u: string) => { const i = new Image(); i.src = u; return i; }, props = load(propsUrl), folk = load(folkUrl), mask = load(maskUrl), site = load(siteUrl);
@@ -62,6 +65,7 @@ function place(name: string, table: unknown, url: string): Sheet { const T = tab
   for (const k in T.at) { const q = T.at[k].slice(); if (T.px !== A.px) q[6] = (q[6] || 1) * T.px / A.px; A.at[k] = q; on[k] = sh; } return sh; }
 place('site', siteTable, siteUrl).img = site; // in the page
 place('late', lateTable, lateUrl); // a sheet more: a line like this one, and its two imports
+const riverSheet = RIVER ? place('river', riverTable, riverUrl) : null; // the river's centrepieces: nothing asks for them without the switch
 /** Whether a picture can be drawn yet; the first time one is wanted, its sheet is asked for. */
 const here = (name: string) => { const sh = on[name]; if (!sh) return true; if (!sh.wanted) { sh.wanted = true; order(sh); keepUsed([...used() || [], sh.name]); } if (sh.img) return true; sh.missed = true; tick.lacks++; return false; };
 function order(sh: Sheet) { if (sh.img || sh.asked) return; sh.asked = true; ask(sh); }
@@ -69,7 +73,7 @@ function order(sh: Sheet) { if (sh.img || sh.asked) return; sh.asked = true; ask
 const USED = 'recursive-sheets', used = (): string[] | null => { try { return JSON.parse(localStorage.getItem(USED)!); } catch (e) { return null; } };
 function keepUsed(names: string[]) { try { localStorage.setItem(USED, JSON.stringify([...new Set(names)].filter(n => sheets.some(sh => sh.name === n)))); } catch (e) { /* storage may be refused */ } }
 /** As the page starts. Somebody coming back (`back`): asks for the sheets their lab has wanted before, or for all if that is not known. */
-export function expectSheets(back: boolean) { const u = used(); keepUsed(u || []); if (back) for (const sh of sheets) if (!u || u.includes(sh.name)) order(sh); }
+export function expectSheets(back: boolean) { const u = used(); keepUsed(u || []); if (riverSheet) order(riverSheet); /* Sorting stands at six minutes: with the switch on it is asked for at once */ if (back) for (const sh of sheets) if (!u || u.includes(sh.name)) order(sh); }
 /** For tools and checks, which judge a whole picture: asks for every sheet. */
 export function wantAll() { sheets.forEach(order); }
 /** Asks for a sheet's file. No answer: again after 5 s, then twice as long each time (each failure is a line in the browser's log), and at once when the browser is back online. Not found (an old page, after a release): never again; the next load brings a page and its own sheets. */

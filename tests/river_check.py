@@ -51,6 +51,8 @@ async def switched_off(browser, saves):
     plots = json.load(open(os.path.join(HERE, 'content', 'rooms.json'))); want = {f['id']: f['plot'] for f in plots['facilities']} | {f's{k}': r['plot'] for k, r in enumerate(plots['rooms'])}
     lay = await p.evaluate("()=>__lay"); out += [f'river, switched off: {i} stands at {lay.get(i)}, not {q}' for i, q in want.items() if lay.get(i) != q]
     if await p.evaluate("()=>!!window.__river"): out.append('river, switched off: its ground is loaded')
+    if 'river' in await p.evaluate("()=>Object.keys(__pics().sheets)"): out.append('river, switched off: its sheet of pictures is known to the page')
+    if 'atlas-river' in open(os.path.join(HERE, 'dist', 'sw.js')).read(): out.append("river, switched off: everybody's offline copy holds the river's pictures")
     await ctx.close(); return out
 
 
