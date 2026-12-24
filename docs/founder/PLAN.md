@@ -63,12 +63,12 @@ The third direction in `docs/design/PANELS.md`, with the first one's dock for wh
 
 ### Waiting for sums, in this order
 
-None of these is promised. Each needs two ways of playing it that both do well.
+None of these is promised. Each needs two ways of playing it that both do well. **Asked of every new choice first (24 Dec):** *what do I have at the end that the other player hasn't?* Three ideas in a row only changed the order or the speed of the same things, and those always have one right answer.
 
 1. ~~**Half the shopping.**~~ *Dropped, 24 Dec, both ways.* As a choice: rooms first and agents last won on 8 of 8 seeds. As a comfort (agents in crews of ten): all four of Code repair's cheats were met on 54 of 80 seeds, then on 58 with crews only until the first room improves itself; 68 asked, 71 today. The fives stay. Fewer taps is now the panels' job.
 2. ~~**Teach your graders.**~~ *Dropped, 24 Dec:* good runs from five rooms was the best answer on nearly every seed. Mazes already learns from how you grade.
-3. **Two rooms at once, one crew.** In all 16 games checked the rooms opened in the same order.
-4. **A cheat you keep catching changes its trick.** From 30 to 60 minutes a casual player hardly meets a new one.
+3. ~~**Two rooms at once, one crew.**~~ *Dropped, 24 Dec:* Circuits first was never slower, and sooner on 13 of 16 games.
+4. **A cheat you keep catching changes its trick.** Mazes and Block towers only: what you catch, it stops doing. Not a choice. Designed in `docs/ideas/TRICK.md`.
 5. **Sign here.** After the Machine, read it or sign it. In place of the late rounds, once the exams no longer need them.
 6. **One light on.** Time away is banked and nothing happens in it, so what would the light do? "Sleep on it" may be the better form; only one of them is built.
 

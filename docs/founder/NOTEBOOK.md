@@ -16,6 +16,11 @@ Rules checked against `3b44f66`, 22 Dec 2026, and the exams that replaced the ke
 
 ## How I play now
 
+**Two rules for myself, 24 Dec.**
+
+- **Any new choice: what do I have at the end that the other player hasn't?** If the answer is "the same, but sooner", there is one right way and it isn't a choice. Crews, taught graders and two rooms at once all fell on this.
+- **Every last look starts at minute 0,** on the smallest phone as well (360×640), and I tap every sign the game gives me. I began the river from a new game, by the "next:" line, and never tapped its first badge: it did nothing for two minutes.
+
 **The first hour.** Grade by hand until money comes, hire a grader before anything clever, then a second room. [me, `7d3c175`, 0 to 20] I have only played it once, and it is being changed (round 10), so I don't trust my habits here.
 
 **What I buy first, later on.** [helper's order, and I agree with it]
