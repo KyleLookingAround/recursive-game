@@ -896,4 +896,18 @@ def r_boat(k, size=0):
     for i in range(int(L * 3)): b(-L * .42 + i * .3, 0, .391, .02, W * .76, .004, '#7f5e3e', 0) if -L * .42 + i * .3 < L * .3 else None
     x = -L * .5 + .52; b(x, 0, .38, .66, W * .6, .5, TRIM, .04); b(x, 0, .62, .68, W * .62, .17, '#24303a', .01); b(x, 0, .87, .8, W * .74, .06, '#4a5a66', .03); k.rod((*T(x - .1, .1), .9), (*T(x - .1, .1), 1.3), .02, '#c9c2b2'); k.ball(*T(x - .1, .1), 1.32, .05, mat('#ffe2a4', .3, 1))
     for q in (-.36, -.02, .3): [k.ball(*T(L * q * .7, sy * W * .53), .2, .09, '#1d2226') for sy in (-1, 1)]
-
+def r_core(k):
+    """The Machine on the river: its core alone, large, in the middle of the way, with a dark mouth to the south where the papers' belt goes in and one to the north where it comes out. Its rooms' cabinets are `r_cab`, round the walls; the page draws the belt, the cables and the light."""
+    IRON, STONE, BRASS = '#222127', '#3d3b46', '#b98a4a'; fire = lambda g=2.2: mat('#ff6a14', .5, g)
+    k.cyl(0, 0, 0, 1.72, .12, '#35323c', n=64); k.cyl(0, 0, .12, 1.6, .06, '#423e4b', n=64); z = .18
+    for i, (r, h) in enumerate(((1.46, .5), (1.2, .34), (.94, .3), (.7, .24))):
+        k.cyl(0, 0, z, r, h, IRON if i % 2 == 0 else STONE, n=64); z += h; k.cyl(0, 0, z, r - .1, .08, fire(1.0 + i * .3), n=64); z += .08
+        for j in range(12): a = j / 12 * math.tau + .2618; k.box((r + .01) * math.cos(a), (r + .01) * math.sin(a), z - h - .08, .1, .1, h, BRASS, .01, a)
+    k.cyl(0, 0, z, .56, .1, BRASS, n=48); k.ball(0, 0, z + .46, .46, fire(1.7), (1, .72, .85))
+    for j in range(4): a = j / 4 * math.tau + .785; x, y = .54 * math.cos(a), .54 * math.sin(a); k.rod((x, y, z + .08), (x * .93, y * .93, z + .68), .032, IRON); k.rod((x * .93, y * .93, z + .68), (0, 0, z + 1.12), .032, IRON)
+    k.ball(0, 0, z + 1.14, .08, BRASS)
+    for sy in (-1, 1): k.box(0, sy * 1.42, .1, 1.24, .5, .74, STONE, .05); k.box(0, sy * 1.66, .14, .98, .06, .58, '#08080a', .02); k.box(0, sy * 1.5, .84, 1.34, .6, .07, BRASS, .02)
+def r_cab(k):
+    """One of the Machine's cabinets, one for every training room: a dark rack with a pane the page fills with small lights, its fans on top."""
+    k.box(0, 0, 0, .74, .56, 1.5, '#23252d', .03); k.box(0, -.285, .1, .62, .02, 1.3, '#0b0c10', .01); k.box(0, -.29, 1.42, .74, .02, .05, '#b98a4a', .005)
+    for x in (-.17, .17): k.cyl(x, .02, 1.5, .14, .03, '#454955')
