@@ -63,7 +63,7 @@ The third direction in `docs/design/PANELS.md`, with the first one's dock for wh
 
 None of these is promised. Each needs two ways of playing it that both do well.
 
-1. **Half the shopping.** From half an hour to an hour in, fewer and bigger buys, each seen in the lab. First, because it is the first hour.
+1. ~~**Half the shopping.**~~ *Dropped as a choice, 24 Dec: rooms and automation first, agents last, won on 8 of 8 seeds.* Kept as a comfort: agents and automated graders come in crews of up to ten, about 40% fewer taps from minute 30 to 60. The first in a room comes alone, a crew is seen walking in, and the button says how many and for how much.
 2. **Teach your graders.** You show a new grader five runs you judged. They catch what you showed them, and wave through what you do. In place of some of the grading upgrades.
 3. **Two rooms at once, one crew.** In all 16 games checked the rooms opened in the same order.
 4. **A cheat you keep catching changes its trick.** From 30 to 60 minutes a casual player hardly meets a new one.
