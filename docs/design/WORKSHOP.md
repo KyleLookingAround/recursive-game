@@ -27,5 +27,5 @@ For whoever takes it over. What it is for: `docs/founder/PLAN.md`, part 3. The r
 - **The station, the clinic, the school and the great hall** have rules and no pictures. The great hall's ground is kept clear on the plan.
 - **One balance check is red, and left so by agreement:** `tools/balance/red.ts`, seed 7, 79.97% where 80 is asked. Measure it again after the tens; don't tune round it.
 - **The page's weight:** about 794 KB of 800. No more pictures until the late loader is in; then the workshop's sheet goes through it, and its own loading code goes.
-- **It runs dry** about 20 minutes after the last job, and the four jobs feel alike (`docs/ROADMAP.md`, the founder's plan, 1).
+- **It runs dry:** in the founder's sitting all four jobs were done at 117 minutes. And the four jobs feel alike (`docs/ROADMAP.md`, the founder's plan, 1).
 - **Not tried:** a real phone; rain with robots out; the picture sheet arriving late or not at all; the bell swinging.
