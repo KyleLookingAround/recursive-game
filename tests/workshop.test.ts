@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
 import { ORDERS, WORKS, buildShed, builtGain, canShed, lineIdle, lineRate, nextRobot, onOffer, orderDone, orderOf, pointAt, sentTo, shedOpen } from '../src/sim/workshop.ts';
-import { D } from '../src/sim/num.ts';
+import type { OrderId } from '../src/sim/workshop.ts';
 import { accrue, newBank, spend } from '../src/ui/bank.ts';
 import { nonFinite } from '../src/sim/sim.ts';
 
@@ -51,14 +51,28 @@ test('orders come in pairs: the other one stays on offer, and the next pair wait
   assert.ok(pointAt(s, 'canopy') && !pointAt(s, 'canopy')); robots(s, 5); assert.strictEqual(sentTo(s, 'canopy'), 1);
   assert.ok(pointAt(s, 'jetty')); robots(s, 1); assert.strictEqual(sentTo(s, 'canopy'), 1, 'what it has had it keeps'); assert.ok(pointAt(s, 'canopy')); robots(s, 2);
   assert.ok(orderDone(s, 'canopy')); assert.deepStrictEqual(ids(), ['jetty']); assert.ok(!pointAt(s, 'canopy')); pointAt(s, 'jetty'); robots(s, 2); assert.deepStrictEqual(ids(), ['maze', 'glasshouse']);
-  pointAt(s, 'maze'); robots(s, 10); pointAt(s, 'glasshouse'); robots(s, 10); assert.deepStrictEqual(ids(), [], 'the town\'s pair waits for the town'); assert.strictEqual(WORKS.pairs, 2);
+  pointAt(s, 'maze'); robots(s, 10); pointAt(s, 'glasshouse'); robots(s, 10); assert.deepStrictEqual(ids(), [], 'nothing else is open yet'); assert.ok(!pointAt(s, 'tower'));
+  opened(['tower'], () => { assert.deepStrictEqual(ids(), ['tower'], 'one alone is fine'); pointAt(s, 'tower'); robots(s, 20); assert.deepStrictEqual(ids(), []); });
 });
-test('both of a pair ask as many robots and pay the same: 1, 2 and 3% on the rooms that improve themselves, and nothing else', () => {
-  for (const p of [0, 1, 2]) { const [a, b] = ORDERS.filter(o => o.pair === p); assert.strictEqual(a!.need, b!.need); }
+/** Runs `f` with more things open to build. */
+const opened = (ids: OrderId[], f: () => void) => { const was = WORKS.open; WORKS.open = [...was, ...ids]; try { f(); } finally { WORKS.open = was; } };
+test('what opens later takes its place in the order: the station beside or after the tower, then the clinic and the school', () => {
+  const s = works(), ids = () => onOffer(s).map(o => o.id); s.shed!.sent = { jetty: 3, canopy: 3, maze: 10, glasshouse: 10 };
+  opened(['tower', 'station'], () => assert.deepStrictEqual(ids(), ['tower', 'station'])); s.shed!.sent.tower = 20; assert.deepStrictEqual(ids(), []);
+  opened(['tower', 'station', 'clinic', 'school'], () => { assert.deepStrictEqual(ids(), ['station']); s.shed!.sent.station = 20; assert.deepStrictEqual(ids(), ['clinic', 'school']); });
+});
+test('once its ground is free, robots with nothing chosen build the great hall; an order tapped comes first; it is never on offer', () => {
+  const s = works(); play(s, 3600); const w = s.shed!, was = w.wait; assert.ok(was > 0 && sentTo(s, 'greathall') === 0);
+  opened(['greathall'], () => { play(s, 1); whole(s); assert.strictEqual(sentTo(s, 'greathall'), was, 'those on the grass go too'); assert.strictEqual(w.wait, 0); assert.ok(!onOffer(s).some(o => o.id === 'greathall') && !pointAt(s, 'greathall'));
+    pointAt(s, 'jetty'); robots(s, 3); assert.ok(orderDone(s, 'jetty')); assert.strictEqual(sentTo(s, 'greathall'), was); robots(s, 1); assert.strictEqual(sentTo(s, 'greathall'), was + 1);
+    const m = builtGain(s), E = play(s, 41 * 73); whole(s); assert.ok(orderDone(s, 'greathall')); assert.strictEqual(E.filter(e => e.type === 'order').length, 1); assert.ok(Math.abs(builtGain(s) / m - 1.04) < 1e-9); assert.ok(w.wait > 0, 'then they wait'); });
+});
+test('both of a pair ask as many robots and pay the same: 1, 2, 3 and 3% on the rooms that improve themselves, and nothing else', () => {
+  for (const p of [0, 1, 2, 3]) { const [a, b] = ORDERS.filter(o => o.pair === p); assert.strictEqual(a!.need, b!.need); assert.strictEqual(a!.gain, b!.gain); }
   const s = works(), G = L.derive(s), k = s.st.findIndex(x => x.auto >= 3); assert.ok(k >= 0);
   for (const id of ['jetty', 'canopy'] as const) { s.shed!.sent = { [id]: 2 }; assert.strictEqual(builtGain(s), 1, 'not before it is finished'); s.shed!.sent = { [id]: 3 };
     const H = L.derive(s); assert.ok(Math.abs(H.sd[k]!.selfRate / G.sd[k]!.selfRate - 1.01) < 1e-9); assert.ok(H.income.eq(G.income)); assert.strictEqual(H.compute, G.compute); assert.strictEqual(H.sd[k]!.f, G.sd[k]!.f); }
-  s.shed!.sent = Object.fromEntries(ORDERS.map(o => [o.id, o.need])); assert.ok(Math.abs(builtGain(s) - (1.01 * 1.02 * 1.03) ** 2) < 1e-9);
+  s.shed!.sent = Object.fromEntries(ORDERS.map(o => [o.id, o.need])); assert.ok(Math.abs(builtGain(s) - (1.01 * 1.02 * 1.03 * 1.03) ** 2 * 1.04) < 1e-9);
 });
 test('a finished order says so once', () => {
   const s = works(); pointAt(s, 'jetty'); const E = play(s, 1500); assert.deepStrictEqual(E.filter(e => e.type === 'order').map(e => e.msg), ['jetty']); assert.strictEqual(E.filter(e => e.type === 'robot').length, s.shed!.made);
