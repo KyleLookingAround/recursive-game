@@ -8,10 +8,11 @@ import { ROOMUPS, STATION_UPS, keyOf, look, offers, shownUps } from '../sim/offe
 import { into, here, pic, reach } from '../study/folk.ts';
 import type { Ctx } from '../ui/canvas.ts';
 import { COL } from '../ui/colours.ts';
-import { LAY, TS, isBuilt, roomName, siteK } from '../ui/layout.ts';
+import { LAY, TS, isBuilt, roomName, siteId, siteK } from '../ui/layout.ts';
 import { buzz } from '../ui/modals.ts';
-import { INSIDE, closeSheet, openRoom, setSheet, show, stepAt, upRow, updSheet } from '../ui/panels.ts';
+import { INSIDE, bdDown, closeSheet, openRoom, setSheet, sheet, show, shownAt, stepAt, upRow, updSheet } from '../ui/panels.ts';
 import { BOARDS3, NAMES } from '../ui/rooms.ts';
+import { DESK_OVER } from '../ui/comps.ts';
 import { $, s } from '../ui/state.ts';
 import { OVER, cam, inside } from '../ui/world.ts';
 import { WARES } from './boards.ts';
@@ -23,39 +24,43 @@ import { STOCK } from './stands.ts';
 const ROOMS = ['s0', 'grading'];
 /** After the dock's words change, how long (ms) its buttons take no press: a second tap must never buy what it did not mean to. */
 const CALM = 330;
+/** What a row's two lines hold, in letters. */
+const LONG = 82;
 type Bit = [string, number, number, number];
 let picked = '', hot = '', calm = 0, whole = false;
 const upsOf = (id: string) => siteK(id) >= 0 ? STATION_UPS : ROOMUPS[id];
 const statOf = (id: string) => siteK(id) >= 0 ? s.st[siteK(id)] : null;
-/** The way the tags name what a press buys, `n` of it. */
-const SAYS: Record<string, (n: number) => string> = { res: () => 'A researcher', agents: n => n > 1 ? n + ' AI agents' : 'An AI agent', desks: () => '2 more desks', graders: () => 'A grader', tier: () => 'Better checks', bots: n => n > 1 ? n + ' auto graders' : 'An auto grader', gradingRoom: () => '3 more desks' };
-
 /* ---- the dock ---- */
 function draw(id: string) { const k = siteK(id), x = statOf(id), n = k >= 0 ? k : undefined, at = ROOMS.filter(isBuilt), i = at.indexOf(id), way = (r: string | undefined, l: boolean) => `<button data-go="${r || ''}" ${r ? '' : 'disabled'}>${r ? (l ? '\u2039 ' : '') + roomName(r).replace(' office', '') + (l ? '' : ' \u203a') : ''}</button>`;
   const auto = x && x.auto < 3 && (x.auto > 0 || s.rooms.servers) ? `<div class="up" id="autoRow"><div class="l"><div class="t">Automate the ${AUTO[x.auto].job.toLowerCase()}</div><div class="ds" id="aT"></div></div><button class="c" id="aBtn"></button></div>` : '';
   INSIDE.on = true; show(`<button class="x" id="xBtn" aria-label="Back to the lab">\u2715</button><h2>${roomName(id)}<small id="dkL"></small><button data-more>more</button></h2><p class="rd2" id="dkP"></p><div class="rows">${auto}${shownUps(s, upsOf(id), n).map(u => upRow(keyOf(u, n))).join('')}</div><div class="rooms">${way(at[i - 1], true)}<button data-go="lab">The lab</button>${way(at[i + 1], false)}</div>`
     + (k >= 0 ? '<div hidden><i id="aP"></i><b id="sSk"></b><b id="sF"></b><b id="sG"></b><b id="sJ"></b><b id="sR"></b><b id="sPay"></b></div>' : '')); /* figures the sheet writes and the dock does not show */ }
-function enter(id: string): boolean { if (whole || !ROOMS.includes(id) || !isBuilt(id)) { whole = false; return false; }
+function enter(id: string): boolean { if (whole && id === inside.id || !ROOMS.includes(id) || !isBuilt(id)) return false; whole = false;
   const k = siteK(id), first = inside.id !== id; if (first) { picked = hot = ''; calm = performance.now(); } setSheet(k >= 0 ? { type: 'st', k } : { type: 'room', id }); draw(id); inside.id = NAMES.hide = id; inside.foot = $('sheet').offsetTop - $('lab').getBoundingClientRect().top; updSheet(derive(s)); return true; }
 /** The row the room needs most, if any of it matters now: what the "next:" line names when that is here, else the dearest that matters. It is the one orange thing. */
 function best(id: string, G: Derived): string { const st = stepAt(), k = siteK(id), L = look(s, G), all = [...offers(s, id, L)]; if (st?.at === id && st.btn && all.some(o => o.button === st.btn)) return st.btn; const eased = all.find(o => o.matters && o.button !== 'aBtn' && L.eases.has(o.button.slice(2).split('@')[0])); if (eased) return eased.button; /* what a shortage asks for */ const good = all.filter(o => o.matters); if (good.some(o => o.button === hot)) return hot; if (good.some(o => o.button === 'aBtn')) return 'aBtn';
   const c = (b: string) => weighed(s, b.slice(2).split('@')[0], k >= 0 ? k : undefined, G); return good.sort((a, b) => c(b.button).cmp(c(a.button)))[0]?.button || ''; }
-function fill(G: Derived) { const id = inside.id; if (!id || !$('dkP')) return; const k = siteK(id), x = statOf(id), d = k >= 0 ? G.sd[k] : null; hot = best(id, G);
+function fill(G: Derived) { const id = inside.id; if (!id || whole || !$('dkP')) return; const k = siteK(id), x = statOf(id), d = k >= 0 ? G.sd[k] : null; hot = best(id, G);
   const tick = (i: number) => x!.auto > i ? '<i class="on">\u2713 ' + AUTO[i].job + '</i>' : '<i>' + AUTO[i].job + '</i>', u = Math.max(0, G.genTotal * (1 - judgedShare(G)));
   $('dkL').textContent = d ? 'lv' + (d.level + 1) : ''; const why = picked && document.getElementById(picked)?.querySelector('.ds')?.textContent;
   const h = why ? why.replace(/</g, '&lt;') : d ? [0, 1, 2].map(tick).join(' &nbsp; ') + '<br>' + fmt(d.gen) + ' runs a second, ' + (d.judged >= d.gen * .995 ? 'every one judged' : Math.round(d.judged / Math.max(1e-9, d.gen) * 100) + '% of them judged') : fmt(G.genTotal - u) + ' of ' + fmt(G.genTotal) + ' runs a second get judged.' + (u >= .5 ? '<br>The other ' + fmt(u) + ' count for nothing.' : '');
   if ($('dkP').dataset.t !== h) { $('dkP').dataset.t = h; $('dkP').innerHTML = h; }
   const a = document.getElementById('aBtn'); if (a && !(a as HTMLButtonElement).disabled) a.textContent = a.textContent!.replace(/^.*\$/, '$'); /* the row has said "automate" */
-  for (const e of $('sheet').querySelectorAll<HTMLElement>('.up')) { const b = e.id === 'autoRow' ? 'aBtn' : e.id; e.classList.toggle('hot', b === hot); e.classList.toggle('picked', b === picked); } }
-function leave() { if (!inside.id) return; inside.id = NAMES.hide = ''; picked = hot = ''; $('modal').classList.remove('dock'); }
+  for (const e of $('sheet').querySelectorAll<HTMLElement>('.up')) { const b = e.id === 'autoRow' ? 'aBtn' : e.id, w = e.querySelector<HTMLElement>('.ds'); if (w) brief(w); e.classList.toggle('hot', b === hot); e.classList.toggle('picked', b === picked); } }
+/** A sentence too long for a row's two lines gives up what stands in brackets, then what follows its last colon: never half a sentence. */
+function brief(e: HTMLElement) { const n = e.firstChild; if (!n || n.nodeType !== 3 || n.textContent!.length <= LONG) return; let q = n.textContent!.replace(/ \([^)]*\)/g, ''); const i = q.lastIndexOf(': '); if (q.length > LONG && i > 20) q = q.slice(0, i) + '.'; if (q !== n.textContent) n.textContent = q; }
+/** A sheet closed: the way out of the room. */
+function leave() { if (!inside.id) return; whole = false; inside.id = NAMES.hide = ''; picked = hot = ''; $('modal').classList.remove('dock'); }
 
 /* ---- the blueprints: where what is for sale will stand ---- */
 const key = (id: string) => { const x = statOf(id); return [id, x && [x.res, x.agents, x.lvl, x.auto], s.graders, s.bots, s.tier, s.rlvl.grading].join(); };
 /** What only makes way for it, or comes with it. */
 const MOVED = /^(chair|boxes|bench_packed)/;
+/** A desk still wrapped is drawn as the desk it is. */
+const shape = (n: string) => { if (!n.startsWith('desk_new')) return n; const kind = n.slice(9); return (DESK_OVER[kind] ? 'desk_off' : 'desk_n') + (kind && '_' + kind); };
 /** What a buy would add to the room: what stands there with it, less what stands there now. The buy is made and taken back within the call. */
 function brings(id: string, u: string, n: number): Bit[] { if (!STOCK.of) return []; const x = statOf(id), was = new Set(STOCK.of(id).map(String)), keep = x && { ...x }, all = { graders: s.graders, bots: s.bots, tier: s.tier, grading: s.rlvl.grading };
-  try { if (u === 'aBtn') x!.auto++; else for (let i = 0; i < n; i++) BUY[u].buy(s, x as Station); return STOCK.of(id).filter(b => !was.has(String(b)) && !MOVED.test(b[0])) as Bit[]; }
+  try { if (u === 'aBtn') x!.auto++; else for (let i = 0; i < n; i++) BUY[u].buy(s, x as Station); return STOCK.of(id).filter(b => !was.has(String(b)) && !MOVED.test(b[0])).map((b): Bit => [shape(b[0]), b[1], b[2], b[3]]); }
   finally { if (x) Object.assign(x, keep); s.graders = all.graders; s.bots = all.bots; s.tier = all.tier; s.rlvl.grading = all.grading; } }
 interface Plan { bits: Bit[]; box: [number, number, number, number]; el?: HTMLCanvasElement; a?: number }
 const plans: Record<string, Plan> = {}; let of = '';
@@ -68,19 +73,26 @@ function paint(c: Ctx, p: Plan, strong: boolean) { const m = c.getTransform(), a
   if (!p.el || p.a !== a && cam.s === was) { if (!p.bits.every(b => here(b[0]))) { c.restore(); return; } const mk = () => { const e = document.createElement('canvas'); e.width = Math.ceil(w * TS * a) + 2 * E; e.height = Math.ceil(h * TS * a) + 2 * E; return e; }, one = mk(), out = mk(), g = one.getContext('2d')!, o = out.getContext('2d')!;
     g.setTransform(a, 0, 0, a, E - x * TS * a, E - y * TS * a); into(g, () => { for (const [n, bx, by, k] of p.bits) pic(g, n, bx, by, false, k); }); g.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; const flat = mk(), f = flat.getContext('2d')!; f.drawImage(one, 0, 0); f.globalCompositeOperation = 'source-in'; f.fillStyle = COL.blueLine; f.fillRect(0, 0, flat.width, flat.height); { const d = f.getImageData(0, 0, flat.width, flat.height), D = d.data; for (let i = 3; i < D.length; i += 4) D[i] = D[i] > 190 ? 255 : 0; f.putImageData(d, 0, 0); } /* the thing without its shadow */
     for (let i = 0; i < 8; i++) o.drawImage(flat, Math.round(Math.cos(i * Math.PI / 4) * 2), Math.round(Math.sin(i * Math.PI / 4) * 2)); o.globalCompositeOperation = 'destination-out'; o.drawImage(flat, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = .3; o.drawImage(flat, 0, 0); o.globalAlpha = .35; o.globalCompositeOperation = 'source-atop'; o.drawImage(one, 0, 0); p.el = out; p.a = a; }
-  const z = 1 / p.a!; c.drawImage(p.el, x * TS - E * z, y * TS - E * z, p.el.width * z, p.el.height * z); c.restore(); }
-let was = 0; const shownNow: { p: Plan; strong: boolean }[] = [];
+  const z = 1 / p.a!; laid++; c.drawImage(p.el, x * TS - E * z, y * TS - E * z, p.el.width * z, p.el.height * z); c.restore(); }
+let was = 0, laid = 0; const shownNow: { p: Plan; strong: boolean }[] = [];
+let onSale: Ware[] = [], asked = -1e9, sold = '';
+/** `wares`, asked four times a second and whenever something was bought or picked: at every frame it cost a tenth of the frame. */
+function selling(G: Derived): Ware[] { const now = performance.now(), k = inside.id + key(inside.id || 's0') + picked + hot; if (k !== sold || now - asked > 250 || now < asked) { sold = k; asked = now; onSale = wares(G); } return onSale; }
+/** A press on a price or a blueprint in the room: what can be paid for is bought, as by its row; what cannot has its words read out. */
+function press(b: string, btn: HTMLButtonElement, rich: boolean) { buzz(8); if (rich) { btn.click(); calm = performance.now(); } else { picked = picked === b ? '' : b; fill(derive(s)); } }
 /** What is for sale here and would be seen to stand somewhere, with its price: what can be bought, and what only money holds back. */
-function wares(G: Derived): Ware[] { shownNow.length = 0; const id = inside.id; if (!id) return []; const k = siteK(id), n = k >= 0 ? k : undefined, out: Ware[] = [];
+function wares(G: Derived): Ware[] { shownNow.length = 0; const id = inside.id; if (!id || whole) return []; const k = siteK(id), n = k >= 0 ? k : undefined, out: Ware[] = [], found: Record<string, Plan> = {};
   for (const e of $('sheet').querySelectorAll<HTMLElement>('.up')) { const auto = e.id === 'autoRow', b = auto ? 'aBtn' : e.id, u = auto ? 'aBtn' : b.slice(2).split('@')[0], btn = auto ? $<HTMLButtonElement>('aBtn') : e as HTMLButtonElement, rich = !btn.disabled; if (!rich && !e.classList.contains('short') || !rich && auto || e.classList.contains('gfull')) continue;
-    const by = auto ? null : bulk(s, u, n, G), p = planOf(id, b, u, by?.n || 1); if (!p) continue; const price = auto ? btn.textContent!.replace(/^.*\$/, '$') : '$' + fmt(by!.cost); shownNow.push({ p, strong: b === hot || b === picked });
-    out.push({ id: b, text: (auto ? 'Automate the ' + AUTO[statOf(id)!.auto].job.toLowerCase() : SAYS[u](by!.n)) + '\n' + price, hot: b === hot && rich, picked: b === picked, rich, at: p.box, tap: () => { buzz(8); picked = picked === b ? '' : b; fill(derive(s)); } }); }
-  return out.sort((a, b) => +b.hot - +a.hot); }
+    const by = auto ? null : bulk(s, u, n, G), p = planOf(id, b, u, by?.n || 1); if (!p) continue; found[b] = p; const price = auto ? btn.textContent!.replace(/^.*\$/, '$') : '$' + fmt(by!.cost); out.push({ id: b, text: e.querySelector('.t')!.textContent!.replace(/ · .*$/, '') + (by && by.n > 1 ? ' +' + by.n : '') + '\n' + price, hot: b === hot && rich, picked: b === picked, rich, at: p.box, tap: () => press(b, btn, rich) }); }
+  out.sort((a, b) => +b.hot - +a.hot); for (const w of out) shownNow.push({ p: found[w.id], strong: w.hot || w.picked }); return out; }
 
-if (PANELS) { INSIDE.open = enter; INSIDE.shut = leave; INSIDE.upd = fill; WARES.now = wares; OVER.push(c => { if (inside.id) for (const q of shownNow) paint(c, q.p, q.strong); was = cam.s; });
+if (PANELS) { INSIDE.open = enter; INSIDE.shut = leave; INSIDE.upd = fill; WARES.now = selling; INSIDE.other = () => { if (!whole || (sheet?.type === 'st' ? siteId(sheet.k!) : sheet?.id) !== inside.id) leave(); };
+  inside.tap = (x, y) => { onSale.find((_, i) => { const p = shownNow[i].p, on = ([a, b, w, h]: number[]) => x > a - .2 && x < a + w + .2 && y > b - .2 && y < b + h + .2; return p.bits.length ? p.bits.some(([n, bx, by, k]) => { const [l, t, r, d] = reach(n).map(q => q * k); return on([bx - l, by - t, l + r, t + d]); }) : on(p.box); })?.tap(); }; // on the things themselves, not on the floor between them
+  $('modal').addEventListener('click', e => { const t = e.target as HTMLElement; if (!whole || !inside.id || !(t.id === 'xBtn' || t.id === 'modal' && bdDown && performance.now() - shownAt > 250)) return; e.stopImmediatePropagation(); const id = inside.id; whole = false; $('modal').classList.remove('show'); openRoom(id); }, true); /* closing "more" comes back to the room */
+  OVER.push(c => { if (inside.id) for (const q of shownNow) paint(c, q.p, q.strong); was = cam.s; });
   inside.leave = () => { cam.user = 1; cam.ts = cam.s; cam.ux = cam.x; cam.uy = cam.y; closeSheet(); }; // the player took hold of the map: the dock goes and the view stays where it is
-  $('sheet').addEventListener('click', e => { if (!inside.id) return; const b = (e.target as HTMLElement).closest('button'), to = b?.dataset.go; if (b && 'more' in b.dataset) { buzz(8); wholeSheet(inside.id); return; } if (b && b.id !== 'xBtn' && !to && performance.now() - calm < CALM) { e.stopImmediatePropagation(); return; } if (b?.id === 'aBtn') calm = performance.now(); if (to) { buzz(8); if (to === 'lab') closeSheet(); else openRoom(to); } }, true);
+  $('sheet').addEventListener('click', e => { if (!inside.id || whole) return; const b = (e.target as HTMLElement).closest('button'), to = b?.dataset.go; if (b && 'more' in b.dataset) { buzz(8); wholeSheet(inside.id); return; } if (b && b.id !== 'xBtn' && !to && performance.now() - calm < CALM) { e.stopImmediatePropagation(); return; } if (b?.id === 'aBtn') calm = performance.now(); if (to) { buzz(8); if (to === 'lab') closeSheet(); else openRoom(to); } }, true);
 }
-if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __inside: () => ({ id: inside.id, hot, picked, plans: shownNow.map(q => ({ box: q.p.box, bits: q.p.bits.map(b => b[0]) })) }) });
+if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __inside: () => ({ id: inside.id, hot, picked, whole, laid, plans: shownNow.map(q => ({ box: q.p.box, bits: q.p.bits.map(b => b[0]) })) }) });
 /** Today's whole sheet for the room, with everything there is to read in it. */
-const wholeSheet = (id: string) => { closeSheet(); whole = true; openRoom(id); };
+const wholeSheet = (id: string) => { whole = true; $('modal').classList.remove('show'); openRoom(id); }; // `show` gone: it is a new sheet, with its own height

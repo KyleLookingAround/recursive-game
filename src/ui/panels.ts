@@ -30,14 +30,14 @@ import type { TaskDef } from './tasks/util.ts';
 export interface Sheet { type: 'room' | 'st' | 'site' | 'menu' | 'works'; id?: string; k?: number; }
 export let sheet: Sheet | null=null,mcb: (() => void) | null=null;
 export function setSheet(v: Sheet | null){sheet=v;}
-/** With ?river&panels a room is bought in from inside (src/river/inside.ts): `open` takes a room over from its sheet and says so, `on` marks what it shows as the dock, `shut` hears that the dock is gone, `upd` that the figures are new. */
-export const INSIDE: {open?: (id: string)=>boolean;shut?: ()=>void;upd?: (G: Derived)=>void;on?: boolean}={};
+/** With ?river&panels a room is bought in from inside (src/river/inside.ts): `open` takes a room over from its sheet and says so, `on` marks what it shows as the dock, `shut` hears that a sheet is closed and `other` that another is shown over it, `upd` that the figures are new. */
+export const INSIDE: {open?: (id: string)=>boolean;shut?: ()=>void;other?: ()=>void;upd?: (G: Derived)=>void;on?: boolean}={};
 export function setMcb(v: (() => void) | null){mcb=v;}
 
 // A sheet keeps the height it opened with while it stays open (new rows scroll inside it), so its header never moves.
 // Another sheet taking its place is a new one, with its own height (round 9b: the ending opened as tall as the short
 // Omega sheet it replaced, its buttons below the fold), and opens at its top, not at the last sheet's scroll. Only a room, training room or plot is ever drawn again in place.
-export let shownAt=0,shownKey='';export function show(h: string){h=said(h);const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;{const dock=!!INSIDE.on;INSIDE.on=false;$('modal').classList.toggle('dock',dock);if(!dock)INSIDE.shut?.();}
+export let shownAt=0,shownKey='';export function show(h: string){h=said(h);const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;{const dock=!!INSIDE.on;INSIDE.on=false;$('modal').classList.toggle('dock',dock);if(!dock)INSIDE.other?.();}
   if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again){sh.style.height=sh.offsetHeight+'px';sh.scrollTop=0;}}
 export function closeSheet(){INSIDE.shut?.();$('modal').classList.remove('show');$('sheet').style.height='';sheet=null;}
 export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});

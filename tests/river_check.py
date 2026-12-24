@@ -469,6 +469,18 @@ async def inside(browser, saves):
         if len(high) > 1: say(f'the dock is {sorted(high)} px high')
         await p.evaluate("()=>{openRoom('grading');__step(90,1000/60)}"); await p.evaluate("()=>{const c=document.getElementById('lc'),f=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:5,clientX:x,clientY:y,bubbles:true}));f('pointerdown',200,300);f('pointermove',200,340);f('pointermove',200,360);f('pointerup',200,360);__step(5,1000/60)}")
         if await p.evaluate("()=>__inside().id||document.querySelector('.modal.show')!=null"): say('a drag on the map left the dock open')
+        # a price in the room buys at a tap, as its row does, and "more" comes back to the room
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(1e6);s.st[0].lvl=1;s.st[0].res=4;openRoom('s0');__step(120,1000/60)}"); g = await p.evaluate("()=>[__inside().laid,__inside().plans.flatMap(q=>q.bits)]")
+        if not g[0] or 'desk_off_seat' not in g[1]: say(f'the two stools for sale at the table are not drawn: {g}')
+        tag = p.locator('.ptag.two', has_text='Expand the room'); await tag.tap()
+        if await p.evaluate("()=>__g().s.st[0].lvl") < 2: say('a tap on the price in the room did not buy')
+        await p.evaluate("()=>__step(60,1000/60)"); cut = await p.evaluate("()=>[...document.querySelectorAll('#sheet .up .ds')].filter(e=>e.scrollHeight>e.clientHeight+1).map(e=>e.textContent)")
+        if cut: say(f'a sentence is cut: {cut}')
+        await p.locator('#sheet [data-more]').tap()
+        if await p.evaluate("()=>document.querySelector('.modal.dock')!=null"): say('"more" did not open the whole sheet')
+        await p.evaluate("()=>__step(24,1000/60)"); await p.locator('#xBtn').tap()
+        if await p.evaluate("()=>[__inside().id,document.querySelector('.modal.dock.show')!=null]") != ['s0', True]: say('closing "more" did not come back to the room')
+        await p.evaluate("()=>{closeSheet();__step(90,1000/60)}")
         await ctx.close(); out += errors
     if not seen: out.append('river, inside: no room showed what it sells where it will stand')
     ctx, p, errors = await open_page(browser, saves[90], '?river'); await p.evaluate("()=>{openRoom('grading');__step(5,1000/60)}")
