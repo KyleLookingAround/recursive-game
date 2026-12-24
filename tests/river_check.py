@@ -169,8 +169,9 @@ async def boards(browser, saves):
     out, tags, walls, said = [], 0, 0, 0
     for m in BOARD_MINS:
         ctx, p, errors = await open_page(browser, saves[m], '?river'); name = f'river, boards ({m} min)'
-        for what, js in (('as it is', '0'), ('data and judging short', "(()=>{const g=__g(),G=g.derive(g.s);g.s.rooms.data=true;g.s.data=Math.max(1,(G.dNeed-G.dSupply)*80);const j=__boards().judged;j.until=g.s.t+80})()"), ('dragged to the east', "(()=>{const c=__g().cam;c.user=1;c.ux=c.x=c.x+190})()")):
+        for what, js in (('as it is', '0'), ('data and judging short', "(()=>{const g=__g(),G=g.derive(g.s);g.s.rooms.data=true;g.s.data=Math.max(1,(G.dNeed-G.dSupply)*80);const j=__boards().judged;j.until=g.s.t+80})()"), ('with the orange tag at grading', "__tag({id:'grading',text:'Graders judge faster $6.00M',ok:true,share:1})"), ('with a dark tag at Mazes', "__tag({id:'s0',text:'Mazes learns faster $2.10K in 40 s',ok:false,share:.4})"), ('dragged to the east', "(()=>{__tag(null);const c=__g().cam;c.user=1;c.ux=c.x=c.x+190})()")):
             await p.evaluate(f"()=>{{{js};__step(40,1000/60)}}"); q = await p.evaluate(BOARDS); tags += q['n']; walls = max(walls, q['b']); out += [f'{name}, {what}: {e}' for e in q['out']]
+            if 'tag at' in what and m > 1 and not await p.evaluate("()=>getComputedStyle(document.querySelector('.otag')).visibility==='visible'"): out.append(f'{name}, {what}: the tag found no place')
         slip = await p.evaluate("()=>{const b=__boards().on.find(b=>!b.site);if(!b)return null;[...document.querySelectorAll('.slip')].find(e=>e.textContent===b.text).click();__step(10,1000/60);const s=__sheetOf();return [b.id,s&&(s.id||'s'+s.k)]}")
         if slip and slip[0] != slip[1]: out.append(f'{name}: a tap on the slip of {slip[0]} opened {slip[1]}')
         # a room caught cheating says how on its board, in letters that can be read
