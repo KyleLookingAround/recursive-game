@@ -1286,6 +1286,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 **"All correct" over the next card** (the founder, 24 Dec 2026). A result stayed four seconds and the next card came after one or two, so its foot, where a maze's exit is, was covered as the player began to look. The result now goes as the next card comes; an excuse or a warning, which takes longer to read, moves to the line above the card for the rest of its four seconds (`bench_foot`).
 
+**The ending over a card in play** (the founder, 24 Dec 2026). An era's sheet, Omega's with the ending behind it, and the Machine's opened over a round being played, and the Machine's threw the round away. They wait now until its results have shown, as an event card does (`playing()`; a round nobody has touched for a minute holds nothing up), no new round is dealt meanwhile, and two that come together show one after the other: the second used to replace the first unread. What waits is saved (`ui.next`).
+
 **The "next:" line with the fast-forward chip up** (the founder, 24 Dec 2026) opened the road's page, not the thing it names. The row has a tap area taller than itself, laid over it, and the words stood above that area only while no chip and no record shared the row; the checks pressed the words by script, which never met it. The row now reads where the finger fell, and `next_taps` uses one.
 
 **A rack with no power for it** (the founder, 24 Dec 2026). The row sold it without a word, and then every rack slowed down. It now says so first, in orange: "No power for another rack", or "Power for only 4 more" when a press buys ten (`rackWarn()`). It can still be bought. Water is told the same way, and when both are short the row names the one that runs out first (`racksFit()`).

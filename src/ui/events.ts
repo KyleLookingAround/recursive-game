@@ -10,7 +10,7 @@ import type { Effect, LabEventDef } from '../data/types.ts';
 import { buzz, toast } from './modals.ts';
 import { contentEvent, note } from './notes.ts';
 import { reportErr } from './report.ts';
-import { $, R, pick, s } from './state.ts';
+import { $, R, pick, s, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { roomIndex } from '../data/rooms.ts';
 /** Events the game can run: every effect of every choice is supported (effects.ts). */
@@ -20,7 +20,7 @@ export let evNext=EVENT_TIMING.firstAfter,evCur: { e: LabEventDef & { def: numbe
 export let evK: number | null=null;
 const fill=(t: string)=>t.replace('{room}',evK!=null?TK[evK].name.toLowerCase():'').replace('{cheat}',evK!=null?TK[evK].cheat:'').replace('{line}',REGULATOR.lineText);
 /** Whether the lab is about to ask for a decision, or is asking: the bench deals no round meanwhile (bench.ts). */
-export const eventSoon=()=>!!evCur||(!!s.rv.events&&evNext<=0);
+export const eventSoon=()=>!!evCur||!!ui.next?.length||!!ui.due||(!!s.rv.events&&evNext<=0);
 /** Count down to the next card, and open it when its turn comes; while `wait` (a round is being played) it stays due. */
 export function maybeEvent(dt: number,wait=false){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0||wait)return;const G=derive(s),o=EVENTS.filter(e=>triggered(e.when,s,G)&&(!e.room||built(s).length>0));if(!o.length){evNext=EVENT_TIMING.retryAfter;return;}
   const e=pick(o);evK=e.room?pick(built(s)).k:null;evCur={e:Object.assign({def:e.default},e),t:EVENT_TIMING.decideWithin,pay:e.choices.map(cost)};
