@@ -1256,6 +1256,8 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 
 **The "next:" line with the fast-forward chip up** (the founder, 24 Dec 2026) opened the road's page, not the thing it names. The row has a tap area taller than itself, laid over it, and the words stood above that area only while no chip and no record shared the row; the checks pressed the words by script, which never met it. The row now reads where the finger fell, and `next_taps` uses one.
 
+**A rack with no power for it** (the founder, 24 Dec 2026). The row sold it without a word, and then every rack slowed down. It now says so first, in orange: "No power for another rack", or "Power for only 4 more" when a press buys ten (`rackWarn()`). It can still be bought. Water isn't told this way yet.
+
 
 ## The works move west (24 Dec 2026)
 
