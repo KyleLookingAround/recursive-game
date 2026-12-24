@@ -2,6 +2,7 @@
 import { AUTO, judgedShare, OPEN_AFTER, BUY, FIVES, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, fmtBeside, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Press, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
+import type { Decimal } from '../sim/num.ts';
 import { ROOMUPS, STATION_UPS, keyOf, look, offers, first, shownUps as rowsShown } from '../sim/offers.ts';
 import * as logic from '../sim/logic.ts';
 import { JOB_K, askOf, examWaits, exams, roundLit } from '../sim/exam.ts';
@@ -347,6 +348,10 @@ function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shor
   if(rid){const {c,n}=priced(buy!,undefined,G);return sv(s.c.gte(c),{long:roomName(rid)+': '+n+p(c),short:n+' $'+fmt(c),at:rid,btn:'u_'+buy,kind:sh.kind});} // the row the hint names
   return null;} // advice that is not a buy ("deploy fewer agents") stays a hint: the line names only what can be pressed, and never waits on what cannot
 export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
+/** What the orange tag names (tag.ts, on the river): the line's own step, and once the line is done a shortage's advice, if that is a buy. */
+export const tagStep=(G: Derived): Step | null=>s.ended?null:lineOn()?nextStep(G):shortStep(G);
+/** What a step's button costs now, or null if it buys nothing. */
+export function stepCost(n: Step,G: Derived): Decimal | null {const b=n.btn,k=siteK(n.at);if(b==='aBtn')return k>=0&&s.st[k].auto<3?D(autoCost(s.st[k])):null;if(b==='siteBtn')return D(siteCost(n.at));return b?.startsWith('u_')?D(priced(b.slice(2).split('@')[0],k>=0?k:undefined,G).c):null;}
 let stepNow: Step | null=null;
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
 export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };
@@ -384,7 +389,7 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(sheet)updSheet(G);}
 
 // Checks make a room ready for its exam (built, improving itself at full depth, its cards called right) and read how it stands.
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__adv=(sec: number)=>{for(let i=0;i<sec;i++)logic.advance(s,1000);};W.__next=()=>{const n=stepNow;if(!n)return null;const b=n.btn,c=b==='aBtn'?(s.st[siteK(n.at)].auto<3?autoCost(s.st[siteK(n.at)]):null):b==='siteBtn'?toNum(siteCost(n.at)):b&&b.startsWith('u_')?toNum(priced(b.slice(2).split('@')[0],siteK(n.at)>=0?siteK(n.at):undefined,derive(s)).c):null;return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__examInfo=(k: number)=>exams(s)[k];if(W.__test)W.__examReady=(k: number)=>{const x=s.st[k],a=askOf(k);x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__adv=(sec: number)=>{for(let i=0;i<sec;i++)logic.advance(s,1000);};W.__next=()=>{const n=stepNow;if(!n)return null;const c=stepCost(n,derive(s));return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__examInfo=(k: number)=>exams(s)[k];if(W.__test)W.__examReady=(k: number)=>{const x=s.st[k],a=askOf(k);x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;(s.marks||(s.marks=[]))[k]=Array.from({length:a.cards},(_,i)=>({ok:i%3?1 as const:0 as const,hack:i%2?1 as const:0 as const}));return exams(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});
