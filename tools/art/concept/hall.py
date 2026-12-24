@@ -30,15 +30,15 @@ for x in (1.6, 3.1, 8.9, 10.4):  # tall windows: the evening outside, a little w
     box('#ffd890', x, .02, 1.0, .5, .06, 1.9, **lit(.5)); box(STONE2, x, .03, 1.0, .08, .1, 1.9); box(CAP, x, .05, .9, .7, .14, .1)
 # what the Machine has learned: a cable in from under the window, down the aisle and along each row, lit as far as it has gone
 rows = [3.9 + i * 1.28 for i in range(9)]; wave = 4
-box(p.OR, W / 2, 0.1, .3, .28, .2, 1.1, **lit(4)); rect(p.OR, W / 2 - .16, .2, W / 2 + .16, rows[wave] + .62, .28 if 0 else .02, .03, **lit(4))
-rect(p.OR, W / 2 - .16, .2, W / 2 + .16, 2.5, .28, .03, **lit(4)); rect('#3a2a22', W / 2 - .16, rows[wave] + .62, W / 2 + .16, D - .4, .02, .03)
+box(p.OR, W / 2, 0.1, .3, .28, .2, 1.1, **lit(1.8)); rect(p.OR, W / 2 - .16, .2, W / 2 + .16, rows[wave] + .62, .28 if 0 else .02, .03, **lit(1.8))
+rect(p.OR, W / 2 - .16, .2, W / 2 + .16, 2.5, .28, .03, **lit(1.8)); rect('#3a2a22', W / 2 - .16, rows[wave] + .62, W / 2 + .16, D - .4, .02, .03)
 for i, y in enumerate(rows):
     on = i <= wave
     for x0, x1 in ((.8, W / 2 - .16), (W / 2 + .16, W - .8)):
-        if on: rect(p.OR, x0, y + .52, x1, y + .66, .02, .03, **lit(4 if i < wave else 1.6))
+        if on: rect(p.OR, x0, y + .52, x1, y + .66, .02, .03, **lit(1.8 if i < wave else .7))
         else: rect('#3a2a22', x0, y + .52, x1, y + .66, .02, .03)
 put(m.pylon, 4.4, 1.3, z=.28); put(m.pylon, 7.6, 1.3, z=.28); put(p.lectern, W / 2, 1.5, z=.28)
-for x in (4.4, 7.6): box('#ff8a3c', x, 1.3, 1.27, .26, .26, .05, **lit(5))
+for x in (4.4, 7.6): box(p.OR, x, 1.3, 1.27, .26, .26, .05, **lit(2.4))
 # the rows. Awake at the window's end, waking where the light has just come, dark towards the door; the last rows still filling
 q = random.Random(4)
 for i, y in enumerate(rows):
@@ -58,7 +58,7 @@ rect('#35323c', -.5, 2.9, .1, 4.3, .0, 3.0) if 0 else None
 put(p.android, 1.3, 2.9, 'walk', 2, 'W', 'awake'); put(p.android, 3.2, 2.95, 'walk', 6, 'W', 'awake'); put(p.android, -1.6, 3.4, 'walk', 4, 'SW', 'awake'); rect('#39332e', -6, 2.6, -.5, 4.2, -.02, .03)
 person(10.3, 15.1, 'stand', 0, 'N', 'ines', 2)   # one person, by the door
 # light: the window is the brightest thing; a lamp on each side wall; the evening at the door
-light(W / 2, .9, 3.0, 2200, (1, .36, .1), .9); light(W / 2, 2.2, 1.6, 300, (1, .6, .3), .4)
+light(W / 2, .9, 3.0, 2600, (1, .34, .08), .9); light(W / 2, 2.2, 1.6, 300, (1, .6, .3), .4)
 for y in (5, 9, 13):
     for x, s in ((.15, 1), (W - .15, -1)): put(p.sconce, x, y - .5); light(x + s * .3, y - .5, 1.45, 28, (1, .8, .5), .1)
 light(W / 2, D + 1.5, 2.2, 60, (.6, .75, 1), .6); light(-1.4, 3.4, 1.9, 40, (1, .8, .5), .2); put(m.post, -1.2, 4.6); put(m.post, W / 2 + 2.2, D + 1.6); light(W / 2 + 2.2, D + 1.9, 1.7, 40, (1, .8, .5), .1)

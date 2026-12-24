@@ -56,10 +56,10 @@ PZ = [0]
 def path(pts, w, col=STONE, kerb=True, z=0):
     PZ[0] += .004; z += PZ[0]   # no two paths lie in one plane where they cross
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        L = math.hypot(x1 - x0, y1 - y0); r = math.atan2(-(y1 - y0), x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        L = math.hypot(x1 - x0, y1 - y0); r = math.atan2(-(y1 - y0), x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; PZ[0] += .003; z += .003
         if kerb: B(KERB).box(cx, cy, z + .03, L + w, w + .2, .012, r)
         B(col).box(cx, cy, z + .03, L + w, w, .02, r)
-def lampost(x, y, w=20): put(m.post, x, y); light(x, y + .32, 1.7, w, (1, .8, .52), .1)
+def lampost(x, y, w=110): put(m.post, x, y); light(x, y + .32, 1.7, w, (1, .8, .52), .1)
 def tree(x, y, s=None): put(m.tree, x, y, *q.choice(((1, 1.0), (6, .85), (11, 1.15), (23, .7))), s=s or q.uniform(1.25, 1.65))
 def windows(x0, x1, y, z, n, w=.3, h=.6, p=.7, g=1.1):
     for i in range(n):
@@ -87,7 +87,7 @@ def room(i):
         if n == 'chair_n' and q.random() < .75:
             if STAGE == 4 and q.random() < .45: put(p.android, X + px, Y + py - .05, 'type', 0, 'N', 'awake', True)
             elif STAGE < 4 or q.random() < .6: person(X + px, Y + py - .05, 'type', 0, 'N', {'grading': 'grader', 'evals': 'grader', 'data': 'curator', 'servers': 'engineer'}.get(i, 'research'), q.randrange(4))
-    if i == 'maze': rect('#b9a6e8', X + 4.2 - 1.7, Y + 3.2 - 1.68, X + 4.2 + 1.7, Y + 3.2 + 1.68, .575, .01, ); [rect(p.OR, X + 3 + a * .45, Y + 2.2 + a * .5, X + 3.6 + a * .45, Y + 2.32 + a * .5, .59, .01, **lit(4)) for a in range(4)]
+    if i == 'maze': rect('#4d4572', X + 4.2 - 1.7, Y + 3.2 - 1.68, X + 4.2 + 1.7, Y + 3.2 + 1.68, .575, .01, ); [rect(p.OR, X + 3 + a * .45, Y + 2.2 + a * .5, X + 3.6 + a * .45, Y + 2.32 + a * .5, .59, .01, **lit(1.8)) for a in range(4)]
     if i in TRAIN:
         sx = min(w - 1.4, max(1.4, r['scr'][1] if 'scr' in r else w * .55)); put(p.wallscreen, X + sx, Y + .08, 2.2, TRAIN.index(i))
         for a in range(min(5, int(w) - 2) if STAGE > 2 else 0): put(m.robot, X + 1.2 + a * .9, Y + h - .75, 'N')
@@ -123,13 +123,13 @@ def range_roof(ids, north):
 
 def court(x0, y0, x1, y1, big=1.9):
     """The court between two ranges: a lawn inside a stone walk, one big tree. old: a cloister roof down each end. new: wide steps along its north side."""
-    take(x0, y0, x1, y1, .2); rect(STONE, x0, y0, x1, y1, 0, .03); rect(LAWN, x0 + 1.0, y0 + (.9 if OLD else 1.7), x1 - 1.0, y1 - .9, .03, .03); cx = x0 + (x1 - x0) * .62; cy = (y0 + y1) / 2 + .2
-    put(m.tree, cx, cy, 11, 1.15, s=big); put(m.bench, cx - 2.6, cy + .6); lampost(x0 + 1.2, y1 - 1.0, 7); lampost(x1 - 1.2, y0 + 1.1, 7)
+    take(x0, y0, x1, y1, .2); rect(STONE, x0, y0, x1, y1, 0, .03); rect(LAWN, x0 + 1.0, y0 + (.9 if OLD else 2.1), x1 - 1.0, y1 - .9, .03, .03); cx = x0 + (x1 - x0) * .62; cy = (y0 + y1) / 2 + .2
+    put(m.tree, cx, cy, 11, 1.15, s=big); put(m.bench, cx - 2.6, cy + .6); lampost(x0 + 1.2, y1 - 1.0, 120); lampost(x1 - 1.2, y0 + 1.1, 120)
     if OLD:
         rect(STONE, (x0 + x1) / 2 - 3.3, y0 + .9, (x0 + x1) / 2 - 2.7, y1 - .9, .035, .03)
         for sx in (x0 + .1, x1 - .1): roof(sx - .6, y0 + .2, sx + .6, y1 - .2, 1.3, 1.75, ns=True); [box(TRIM, sx + (.5 if sx < (x0 + x1) / 2 else -.5), y0 + .4 + a * 1.05, 0, .14, .14, 1.3) for a in range(int((y1 - y0 - .6) / 1.05) + 1)]
     else:
-        for a in range(3): rect(('#9a9c9f', '#85878b', '#74767a')[a], x0 + .4, y0 + .35 + a * .42, x1 - .4, y0 + .77 + a * .42, .03 + (2 - a) * .05, .05)
+        for a in range(3): rect(('#c4c5c7', '#a5a7aa', '#8b8d91')[a], x0 + .4, y0 + .3 + a * .55, x1 - .4, y0 + .85 + a * .55, .03 + (2 - a) * .07, .07)
         for a in range(3): box(m.W3, x0 + 3 + a * 4.4, y1 - 1.3, .03, 2.4, .4, .3)
 
 def mat_glow(): return m.mat('#ffb060', .5, 4)
@@ -147,7 +147,7 @@ paved = {1: -3.4, 2: 17.5, 3: 60.5, 4: 60.5}[STAGE]; take(WX - 1, -3.4, WX + 1, 
 path([(WX, paved), (WX, RAIL - 1)], .9, EARTH, False)
 if STAGE > 1:
     path([(WX, -3.4), (WX, paved)], 1.9, '#6e655a')
-    for y in range(-1, int(paved), 4): lampost(WX - 1.2, y, 55); (lampost(WX + 1.2, y + 2, 55) if not (0 < y + 2 < 17 or 28 < y + 2 < 46) else None); (tree(WX - 2.3, y + 2, 1.35) if STAGE > 2 and not (16 < y < 24 or 42 < y) else None)
+    for y in range(-1, int(paved), 4): lampost(WX - 1.2, y, 230); (lampost(WX + 1.2, y + 2, 230) if not (0 < y + 2 < 17 or 28 < y + 2 < 46) else None); (tree(WX - 2.3, y + 2, 1.35) if STAGE > 2 and not (16 < y < 24 or 42 < y) else None)
 # rooms and what makes them buildings
 for i in PLAN:
     if have(i): room(i)
@@ -155,7 +155,7 @@ range_roof(('office', 'maze', 'sort'), True); range_roof(('grading', 'break', 's
 range_roof(('arc', 'code'), True); range_roof(('games',), True); range_roof(('data',), True); range_roof(('lounge',), True); range_roof(('evals',), True); range_roof(('cooling', 'power'), True)
 if STAGE >= 2: court(-.4, 6.2, 21 if STAGE > 2 else 12.8, 10.9)
 if STAGE >= 3: court(-.4, 34.4, 19, 39.6, 2.2)
-if STAGE == 1: [tree(x, y, s) for x, y, s in ((6.4, 2.6, 1.7), (-3.6, 4.6, 1.5), (5.6, 7.2, 1.3))]; lampost(2.4, 6.5, 14); path([(WX, 6.3), (2.4, 6.3)], .7, EARTH, False)
+if STAGE == 1: [tree(x, y, s) for x, y, s in ((6.4, 2.6, 1.7), (-3.6, 4.6, 1.5), (5.6, 7.2, 1.3))]; lampost(2.4, 6.5, 160); path([(WX, 6.3), (2.4, 6.3)], .7, EARTH, False)
 if not have('evals') or STAGE < 3: pass
 path([(WX, -3.4), (WX, -6.4)], 1.4)
 
@@ -166,7 +166,7 @@ if STAGE >= 3:
     put(m.machine, cx, cy + .2, s=.92); light(cx, cy + .2, 3.4, 2200, (1, .42, .12), .8); light(cx, cy + 1.8, 1.2, 240, (1, .5, .2), .4)
     for a in range(13):
         t = (a + .5) / 13 * 6.2832; px, py = cx + r * .74 * math.cos(t), cy + .2 - r * .74 * math.sin(t); put(m.pylon, px, py, s=.8); on = STAGE == 4 or a % 3 != 1
-        if on: box('#ff8a3c', px, py, .78, .2, .2, .04, **lit(5)); B(p.OR, **lit(3)).box((px + cx) / 2, (py + cy + .2) / 2, .08, math.hypot(px - cx, py - cy - .2), .07, .02, math.atan2(-(cy + .2 - py), cx - px))
+        if on: box(p.OR, px, py, .78, .2, .2, .04, **lit(2.4)); B(p.OR, **lit(1.8)).box((px + cx) / 2, (py + cy + .2) / 2, .08, math.hypot(px - cx, py - cy - .2), .07, .02, math.atan2(-(cy + .2 - py), cx - px))
     if OLD:
         for a in range(n):  # the drum: tall round the back, low at the front
             (x0, y0), (x1, y1) = P[a], P[(a + 1) % n]; back = (y0 + y1) / 2 < cy - .5; side = abs((y0 + y1) / 2 - cy) <= .5; wall(x0, y0, x1, y1, 2.3 if back else 1.2 if side else .3, .34)
@@ -212,7 +212,7 @@ if STAGE == 4:
         for b in range(n):
             if b == 0 or ((a, b), (a, b - 1)) not in opened: box('#2f5a38', hx + (a + .5) * cs, hy + b * cs, 0, cs + .3, .3, .5)
             if a == 0 or ((a, b), (a - 1, b)) not in opened: box('#274c30', hx + a * cs, hy + (b + .5) * cs, 0, .3, cs + .3, .5)
-    box('#2f5a38', hx + 4.5, hy + 9, 0, 9.3, .3, .5); box('#274c30', hx + 9, hy + 3.9, 0, .3, 7.5, .5); path([(WX, hy + 8.3), (hx + 9, hy + 8.3)], .9); lampost(hx + 9.6, hy + 7.4, 8)
+    box('#2f5a38', hx + 4.5, hy + 9, 0, 9.3, .3, .5); box('#274c30', hx + 9, hy + 3.9, 0, .3, 7.5, .5); path([(WX, hy + 8.3), (hx + 9, hy + 8.3)], .9); lampost(hx + 9.6, hy + 7.4, 110)
     path([(WX, 20.3), (-3.6, 20.3)], 1.0); path([(WX, 14), (24, 14.4), (27.6, 16.4)], .8) if 0 else None
 
 # ---- the hall where robots wake ----
@@ -231,19 +231,22 @@ if STAGE == 4:
         for sx in (X - .15, X + w + .15): wall(sx, Y, sx, Y + h * .4, 2.0, .25); wall(sx, Y + h * .4, sx, Y + h, .6, .25)
         box('#ff6a14', X + w / 2, Y - .03, .4, 1.5, .05, 2.9, **lit(3.3)); [box(TRIM, X + .5 + a * .5, Y - .02, .2, .14, .08, 3.2) for a in list(range(5)) + list(range(10, 15))]; rect(ROOF, X - .6, Y - 2.4, X + w + .6, Y - .35, 3.6, .16); rect('#294a30', X - .2, Y - 2.1, X + w + .2, Y - .7, 3.76, .06)
     for a, b in ((X, X + w / 2 - .9), (X + w / 2 + .9, X + w)): wall(a, Y + h + .2, b, Y + h + .2, .35, .4)
-    rect(p.OR, X + w / 2 - .12, Y + .2, X + w / 2 + .12, Y + 6.3, .05, .02, **lit(4)); light(X + w / 2, Y + .8, 2.5, 800, (1, .45, .14), .6)
+    rect(p.OR, X + w / 2 - .12, Y + .2, X + w / 2 + .12, Y + 6.3, .05, .02, **lit(1.8)); light(X + w / 2, Y + .8, 2.5, 800, (1, .45, .14), .6)
     for a in range(7):
         y = Y + 2.4 + a * 1.1
         for cx in (X + 2.05, X + w - 2.05):
             put(p.pew, cx, y, 2.9)
             for b in range(4):
                 if a < 6 or b < 2: put(p.android, cx - 1.1 + b * .73, y + .08, 'sit', 0, 'S', 'awake' if a < 4 else 'blank')
-        if a < 4: rect(p.OR, X + .6, y + .5, X + w - .6, y + .6, .05, .02, **lit(4)); light(X + w / 2, y + .5, .5, 12, (1, .5, .2), .2)
+        if a < 4: rect(p.OR, X + .6, y + .5, X + w - .6, y + .6, .05, .02, **lit(1.8)); light(X + w / 2, y + .5, .5, 12, (1, .5, .2), .2)
     path([(X + w / 2, Y + h), (X + w / 2, Y + h + 2.2), (FACT[0], FACT[1] + 5.6)], 1.0); path([(X, Y + 1.6), (WX, Y + 1.6)], 1.0); lampost(X + w / 2 + 1.4, Y + h + 1.2)
     for a in range(9): t = a / 9; put(p.android, X + w / 2 + 1 + (FACT[0] - X - w / 2 - 1) * t, Y + h + 2.2 + (FACT[1] + 5.6 - Y - h - 2.2) * t - .1, 'walk', a % 8, 'W', 'blank')
     for a in range(3): put(p.android, X + w / 2 + q.uniform(-.2, .2), Y + h - .6 + a * 1.0, 'walk', a * 3, 'N', 'blank')
-    for a in range(3): put(p.android, X - .6 - a * .9, Y + 1.6, 'walk', a * 3, 'W', 'awake')
-    for a, (y, way) in enumerate(((54, 'S'), (56.6, 'S'), (59, 'S'), (47, 'N'), (43.5, 'N'), (38, 'N'))): put(p.android, WX + (.35 if way == 'S' else -.35), y, 'walk', a * 2 % 8, way, 'awake', way == 'N')
+    # out at the west door, awake. Those in gowns turn up the walk to the training rooms; the rest go down to the train
+    for a in range(3): put(p.android, X - .6 - a * .9, Y + 1.6 + (a % 2) * .15, 'walk', a * 3, 'W', 'awake', a != 1)
+    for a, y in enumerate((50.3, 48.7, 46.9, 45.2, 43.4, 41.6, 39.2, 36.0, 31.5)): put(p.android, WX + (.62 if a % 2 else -.62), y, 'walk', (a * 3) % 8, 'N', 'awake', True)
+    for a, y in enumerate((52.9, 55.0, 57.4, 59.6)): put(p.android, WX + (-.5 if a % 2 else .5), y, 'walk', (a * 3 + 2) % 8, 'S', 'awake')
+    person(WX, 47.9, 'carry', 2, 'S', '#5fc2b8', 1)   # somebody walking down to the station, a box in her arms
 
 # ---- the factory by the railway: bodies come off a line; its chimney is seen from everywhere ----
 if STAGE >= 3:
@@ -264,7 +267,7 @@ if STAGE >= 3:
     cx, cy = X + w - 1.6, Y - 1.7; light(cx - 1.2, cy + 1, 4.5, 260, (1, .7, .45), .4, 50)
     if OLD: put(lambda k: (k.box(0, 0, 0, 1.5, 1.5, .8, BR2, .02), k.cyl(0, 0, .8, .56, 7.6, BR, .36, n=16), k.cyl(0, 0, 8.4, .42, .22, BR2, n=16), k.ball(.2, -.3, 8.5, .1, m.mat('#ff5a3a', .5, 5))), cx, cy, key='chimney')
     else: put(lambda k: (k.cyl(0, 0, 0, .34, 8.4, '#b4b8be', n=16), k.cyl(0, 0, 3, .4, .1, DARKC, n=16), k.cyl(0, 0, 6, .4, .1, DARKC, n=16), k.ball(.2, -.3, 8.4, .1, m.mat('#ff5a3a', .5, 5))), cx, cy, key='stack')
-    person(X + w * .5, Y + .7, 'lean', 0, 'S', 'engineer', 1, z=0); lampost(X - .9, Y + h + .8, 12)
+    person(X + w * .5, Y + .7, 'lean', 0, 'S', 'engineer', 1, z=0); lampost(X - .9, Y + h + .8, 160)
     # the goods siding, with a freight train in
     rect('#2a2622', X - 2, RAIL - 1.9, X + w + 6, RAIL - 1.3, .0, .04); put(m.dock, X + 6, RAIL - 2.3); put(m.loco, X + 12.4, RAIL - 1.5); [put(m.freight, X + 8.9 - a * 3.5, RAIL - 1.5) for a in range(2)]
 
@@ -295,10 +298,9 @@ if STAGE >= 3:
     rect(m.STEEL, WX - .6, RAIL - 1.6, WX + .6, RAIL + 2.8, 2.0, .14); [rect(DARKC, WX + sx - .04, RAIL - 1.6, WX + sx + .04, RAIL + 2.8, 2.14, .4) for sx in (-.6, .6)]
     for a in range(4): put(m.train, 1.8 + a * 3.4 - 6.4 if 0 else -7.4 + a * 3.4, RAIL, a == 3)
     for a, (x, y) in enumerate(((1.2, 63.4), (2.4, 64.6), (3.3, 63.2), (4.4, 64.9), (0.2, 65.0))[:5 if STAGE == 4 else 0]): put(p.android, x, y, 'stand' if a % 2 else 'walk', a, 'S' if a % 2 else 'SE', 'awake')
-    if STAGE == 4: person(WX + .1, 58.2, 'carry', 2, 'S', 'curator', 1)   # somebody walking down to the station, a box in her arms
-    lampost(x0 + .8, y0 + .8, 12); lampost(x1 - .8, y0 + .8, 12); lampost(2.6, RAIL - 1.6, 12)
+    lampost(x0 + .8, y0 + .8, 200); lampost(x1 - .8, y0 + .8, 200); lampost(2.6, RAIL - 1.6, 200); lampost(3.4, 62.4, 200)
 else:
-    rect('#57504a', WX - 2.5, RAIL - 1.2, WX + 2.5, RAIL - .6, 0, .2); lampost(WX + 1.6, RAIL - 1.4, 14)   # a halt: a short platform at the end of the track
+    rect('#57504a', WX - 2.5, RAIL - 1.2, WX + 2.5, RAIL - .6, 0, .2); lampost(WX + 1.6, RAIL - 1.4, 200)   # a halt: a short platform at the end of the track
 
 # ---- the town over the railway, and the city it is the edge of ----
 NT = {1: 3, 2: 8, 3: 17, 4: 26}[STAGE]; take(-34, TOWN - 1, 24, 130, 0)
@@ -312,7 +314,7 @@ for n_, (x, dy, kind) in enumerate(SPOTS[:NT]):
     y = TOWN + dy
     if n_ in dark: put(dark_house, x, y, kind if isinstance(kind, int) else 1); continue
     put(m.house, x, y, kind) if isinstance(kind, int) else put(getattr(m, kind), x, y)
-    if n_ % 3 == 0: lampost(x + 1.8, y + 1.7, 7)
+    if n_ % 3 == 0: lampost(x + 1.8, y + 1.7, 90)
 for n_ in range(NT): x, dy, _ = SPOTS[n_]; (tree(x + q.choice((-2, 2.1)), TOWN + dy - .6, 1.1) if n_ % 2 else put(m.bush, x - 1.6, TOWN + dy + .6))
 CITY = {1: 99, 2: 95, 3: 89, 4: 84}[STAGE]; g = random.Random(8); y = CITY
 while y < 122:
@@ -339,4 +341,5 @@ for _ in range(9000):
     if not edge and STAGE > 2 and q.random() < .55: continue
     T.append((x, y)); tree(x, y)
 print('trees', len(T), flush=True)
-kit.render(out, -31, -15.5, 33, 99.5, ppt, bloom=.7)
+crop = [float(v) for v in sys.argv[6].split(',')] if len(sys.argv) > 6 else (-31, -15.5, 33, 99.5)   # a closer look at part of it: x0,y0,x1,y1
+kit.render(out, *crop, ppt, bloom=.7 if len(sys.argv) <= 6 else .5)
