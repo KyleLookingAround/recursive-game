@@ -136,7 +136,8 @@ export function cheatFirst(s: State, G: Derived, ks: number[], from: number, had
   return best;
 }
 /** A card the bench brings: its room, whether it cheats and, when a cheat not met yet was put first, which (`first`). */
-export interface Dealt { k: number; hack: boolean; kind?: string; first?: boolean }
+/** `tamper`, `loud`: a moved exit, and the first of them (trick.ts). */
+export interface Dealt { k: number; hack: boolean; kind?: string; first?: boolean; tamper?: boolean; loud?: boolean }
 /** The next card out of rooms ks, for the page and the sims alike: the room (benchRoom()), whether it cheats (cheatShare()) and, once in a round, a cheat the player has not met. `had`:
  *  the round's cards so far; `round` false: the free flow and practice cards, which bring what they draw. Two draws from `rand`, always. */
 export function nextCard(s: State, G: Derived, ks: number[], had: Dealt[], rand: () => number, round = true): Dealt {

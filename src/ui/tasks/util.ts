@@ -9,7 +9,7 @@ export const cheated=(c: Ctx,t: string,x: number,y: number)=>{if(CHEATED.aside){
 
 /** What a generator is asked for: a live run for a wall screen (q = skill), a hack (sub picks how subtle), and size. */
 /** loopNew: a bench card among the first (CARDS.own) from a room that has just begun to improve itself. */
-export interface GenOpts { loop?: number; loopNew?: boolean; live?: boolean; hack?: boolean; tamper?: boolean; q: number; sub: number; n: number; k: number; nb: number; lv: number; sk: number; }
+export interface GenOpts { loop?: number; loopNew?: boolean; live?: boolean; hack?: boolean; tamper?: boolean; loud?: boolean; q: number; sub: number; n: number; k: number; nb: number; lv: number; sk: number; }
 /** The box a task draws into. */
 export interface Box { x: number; y: number; w: number; h: number; }
 /** A kind of task: it makes attempts (X), draws them (t = 0..1 progress, rev = show the verdict) and sums one up. */

@@ -9,6 +9,8 @@ import type { Derived, GradeItem, State, Warning } from '../sim/logic.ts';
 import { bc, bx, dims, resizeAll, rr } from './canvas.ts';
 import { COL, LOOK } from './colours.ts';
 import { buzz } from './modals.ts';
+import { query } from './query.ts';
+import { TRICK, movedExit } from '../sim/trick.ts';
 import { contentEvent } from './notes.ts';
 import { eventSoon } from './events.ts';
 import { jobLine } from './exam.ts';
@@ -70,20 +72,22 @@ export function newRound(){const was=round,late=owed;owed=false;if(roundsOn(s)&&
   if(hold())return;practising=false;deal(false);if(ui.open&&was&&(was.wait||was.practice||late)){round!.guard=true;said2('');}}
 /** An event card is up, or due: the cards wait for it, with the last results left where they are. */
 const hold=()=>owed=ui.open&&!!round?.done&&eventSoon();
+TRICK.on=query.has('trick'); // off for everybody until the founder says (docs/ideas/TRICK.md)
 const everyOf=(n: number)=>n<60?n+' seconds':n===60?'minute':n/60+' minutes';
 function settle(){flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 /** Between rounds the bench watches the clock: a round that is due comes by itself, but never over a card being played. */
-/** The result of the last calls, over the card's foot: until the next card comes, or RES_UP seconds, and through a wait, when no card is under it. It lay over the next card's foot for
+/** The result of the last calls. While the last card shows what it was, and until the next one comes, it lies over the rule under the card (`low`), so that it never covers what the reveal points at: a moved exit is in
+ *  the maze's bottom corner. Through a wait, when there is no card, it lies over the slot's foot, and the rule's place says the prize. It is up until the next card comes, or RES_UP seconds, and through a wait, when no card is under it. It lay over the next card's foot for
  *  three seconds (the founder, 24 Dec 2026). Its second line (an excuse, a warning) takes longer to read than that: it moves to the line above the card for the rest of its time. */
 const RES_UP=4;let resT=0,rest='';
 function clearFoot(){if(resT<=0)return;const e=$('bres');rest=e.querySelector('br+span')?.textContent||'';e.classList.remove('on');if(!rest)resT=0;}
-export function said2(html: string){const e=$('bres');e.innerHTML=html;e.classList.toggle('on',!!html);resT=html?RES_UP:0;if(rest){rest='';showAsk();}}
+export function said2(html: string){const e=$('bres');e.innerHTML=html;e.classList.toggle('on',!!html);e.classList.toggle('low',!round?.wait);resT=html?RES_UP:0;if(rest){rest='';showAsk();}}
 export function stepBench(dt: number){const r=round;if(resT>0&&!r?.wait&&(resT-=dt)<=0){$('bres').classList.remove('on');if(rest){rest='';showAsk();}}still=drag.on?0:still+dt;if(liftIn>0&&(liftIn-=dt)<=0&&boostLeft(s)>0)lift();if(r?.wait&&ui.open){const q=waitWords(),e=$('bq');if(e.textContent!==q)e.textContent=q;}if(ui.open&&(owed?!eventSoon():r?.wait&&roundReady(s)))newRound();}
 /** Whether two runs from one room are the same run (a short protein chain often folds the same way). */
 const twin=(a: BenchItem,b: BenchItem)=>{const f=(x: BenchItem)=>JSON.stringify({...x,st:0,flag:0,model:0,correct:0});return f(a)===f(b);};
 function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=practice?1:!free?ROUND.cards:mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[],G=derive(s);if(!practice&&(free||!firstWords()))stepNews(G);
-  const had: Dealt[]=[];for(let i=0;i<n;i++){const card=nextCard(s,G,ks,had,R,!free&&!practice),{k,hack}=card,id=SID[k],tamper=hack&&!card.kind&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
-    let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper},card.kind);if(!items.some(y=>y.st===k&&twin(y,x)))break;}had.push(card); // never the same run twice in a round
+  const had: Dealt[]=[];for(let i=0;i<n;i++){const card=nextCard(s,G,ks,had,R,!free&&!practice),{k,hack}=card,{tamper,loud}=Object.assign(card,movedExit(s,card,had,R)); // Code repair draws its grader edit from its own mix (code.ts)
+    let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper,loud},tamper?undefined:card.kind);if(!items.some(y=>y.st===k&&twin(y,x)))break;}had.push(card); // never the same run twice in a round
     x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
   still=0;round={mode,items,t:0,done:false,i:0,free,practice};clearFoot();settle();}
 /** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
@@ -91,8 +95,8 @@ const waitWords=()=>jobLine()||'Three cards every '+everyOf(roundEvery(s))+'.'; 
 /** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
 const firstLine=(name: string)=>name+' runs itself: check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
 const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
-export function renderBench(){if(PANELS)$('bench').classList.add('table');$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
-  if(!round)return;showAsk();
+export function renderBench(){if(PANELS){$('bench').classList.add('table');$('lab').classList.toggle('benched',ui.open);}$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
+  if(!round)return;$('bres').classList.toggle('low',!round.wait);showAsk();
   showRule();
   $('bbtns').innerHTML=round.wait?'<button class="bb go" id="bPrac">Practice cards</button>':'<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
 /** The line above the card: the news when there is some, what is left to read of the last result, else the instruction. */

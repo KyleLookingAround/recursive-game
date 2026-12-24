@@ -43,6 +43,12 @@ test('an earned pass stands while the room waits its turn: cards called wrong me
   pass(s, L.GRAD.gap - 5); assert.ok(!passed(s, k), 'not before its turn'); pass(s, 10); assert.ok(passed(s, k));
   const early = lab(); call(early, 3, 6, 6); call(early, 3, 6, 1); assert.strictEqual(rightOf(early, 3), 1, 'before the Machine every card still counts');
 });
+test('a room passes a minute after its own loop closed, no sooner; Mazes at once; and a room whose loop is older goes first', () => {
+  const G = L.GRAD, s = lab(); s.machine = 1; s.loopAt = s.st.map(() => 0); s.t = 1e4; s.loopAt[4] = s.t; call(s, 4, 6, 4); pass(s, G.after - 2); assert.ok(!passed(s, 4), 'its loop would hide it'); assert.strictEqual(exams(s)[4]!.right, 4); pass(s, 4); assert.ok(passed(s, 4));
+  const two = lab(); two.machine = 1; two.t = 1e4; two.loopAt = two.st.map(() => 0); two.loopAt[5] = two.t; call(two, 5, 6, 4); call(two, 2, 6, 4); pass(two, 1); assert.ok(passed(two, 2) && !passed(two, 5)); pass(two, G.gap + 1); assert.ok(passed(two, 5));
+  const maze = lab(); maze.t = 1e4; maze.loopAt = [maze.t]; call(maze, 0, 12, 9); pass(maze, 1); assert.ok(passed(maze, 0), 'its scene is both at once');
+  const old = lab(); old.machine = 1; delete old.loopAt; call(old, 4, 6, 4); pass(old, 1); assert.ok(passed(old, 4), 'a save from before loops were timed');
+});
 test('a room keeps the cards it passed on, the wrong ones too; a call after that changes nothing', () => {
   const s = lab(); call(s, 0, 12, 9); pass(s, 1); const was = JSON.stringify(marksOf(s, 0)); call(s, 0, 5, 0); assert.strictEqual(JSON.stringify(marksOf(s, 0)), was);
   assert.strictEqual(marksOf(s, 0).map(m => m.ok).join(''), '00011111111', 'the cards up to the one that earned it, the three wrong ones too: it stood from there'); assert.strictEqual(rightOf(s, 0), JOB.right);

@@ -52,7 +52,7 @@ export function settle(desks: number[], n: number): void {
   const fresh = !place.size, here = new Set(desks); staff = n;
   for (const d of place.keys()) if (!here.has(d) || place.get(d)! >= n) place.delete(d);
   const taken = new Set(place.values()), some = desks.filter(d => d && !place.has(d));
-  some.forEach((d, i) => { let k = fresh ? Math.floor((i + .5) * n / some.length) : n - 1; while (k > 0 && taken.has(k)) k--; if (taken.has(k)) while (taken.has(k)) k++; place.set(d, k); taken.add(k); });
+  some.forEach((d, i) => { let k = fresh ? Math.floor((i + .5) * n / some.length) : Math.max(0, n - 1) /* a new lab draws somebody at the first desk before anybody is hired: they live in the first house */; while (k > 0 && taken.has(k)) k--; if (taken.has(k)) while (taken.has(k)) k++; place.set(d, k); taken.add(k); });
 }
 /** A lab loaded afresh, and for checks: nobody has a place yet. */
 export function empty(): void { place.clear(); staff = 0; }

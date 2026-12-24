@@ -68,7 +68,9 @@ type Hardware = { racks: number; gens: number; chillers: number; lic: number; gp
 /** The plots drawn as rooms or sites this frame. */
 const shownNow=new Set<string>();
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:3,y:6.5,dir:1,leg:0},lastHW: Hardware | null=null;
-export function nightness(){const d=new Date(),h=(window as unknown as {__hour?: number}).__hour??d.getHours()+d.getMinutes()/60; // __hour: the phone speed page times day and night in one sitting (tools/phone_test.py)
+/** The hour where the player is. __hour: the phone speed page times day and night in one sitting (tools/phone_test.py). */
+export function hourNow(){const d=new Date();return (window as unknown as {__hour?: number}).__hour??d.getHours()+d.getMinutes()/60;}
+export function nightness(){const h=hourNow();
   return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}
 /** The lab's sign, west of the gate (world px). */
 const SIGN={x:GATE_X*TS-78,y:-1.9*TS,w:64,h:11};
@@ -363,12 +365,14 @@ export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
    graduation's toast sat on an event's button, then jumped to the top). Only what would cover it (a sheet opened or closed, the bench
    opening under it) moves it, and it fades out and in again rather than jump. */
 let slot='',slotFor='',slotCover='',slotFade=0;
+let toastOff=0; /* seconds until a toast that was taken down has faded out */
 function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){const t=toastEl,on=t.classList.contains('show');
   const lab=$('lab').getBoundingClientRect(),shut=!$('modal').classList.contains('show'),card=eventTop(),sh=shut?0:Math.min(card,$('sheet').offsetTop);
   const bot=Math.min(free.bottom,card-lab.top-8);
   const cover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   if(slotFade>0){slotFade-=dt;if(slotFade>0)return;t.style.opacity='';t.classList.remove('gone');slotFor='';} // faded out: place it afresh, then let it fade in
   else if(on&&slotFor===t.textContent&&t.style.opacity!=='0'){if(cover!==slotCover){t.style.opacity='0';t.classList.add('gone');slotFade=.35;}return;}
+  if(on)toastOff=.4;else if((toastOff-=dt)>0){slotFor='';return;} // still fading (.35 s): it keeps its place, and the note line under it waits
   if(!on){slotFor='';$('log').classList.remove('under');t.classList.remove('slot');return;}
   t.style.opacity='';
   let low=true;const cs=cam.user?cam.ts:fitScale(hold?hold.V:V.filter(v=>!outside(v.id)),W),cy=cam.user?cam.uy:cam.uy+free.top/cam.s-free.top/cs; // where the camera is going
