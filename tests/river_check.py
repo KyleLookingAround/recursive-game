@@ -1082,6 +1082,60 @@ async def dock_mid_round(browser, saves):
     return out
 
 
+async def three(browser, saves):
+    """Ines, Otto and Bisi (docs/design/PEOPLE.md), behind `people`: exactly one of each on the map, always, in a room or out of it, on a reload, before nine in the morning and while Ines is the exam's courier; whoever
+    comes back at nine in the evening sees all three in the home view, at their habits, within the first minute; nobody else takes the island's bench; nobody walks on water; a tap on one says their name, but not where a
+    price tag or your bench is; their houses say who lives there. Without the switch there are no three."""
+    out = []; WHO = ['bisi', 'ines', 'otto']; look = "()=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),f=__free;return __named().map(q=>({...q,seen:(X=>X>8&&X<innerWidth-8)((q.x*22-c.x)*c.s+L.left)&&(Y=>Y>f.top&&Y<f.bottom)((q.y*22-c.y)*c.s)}))}"
+    ctx, p, errors = await open_page(browser, saves[60], '?river'); out += errors
+    if await p.evaluate("()=>!!window.__named||__says().some(t=>/Ines|Otto|Bisi/.test(t))"): out.append('without the switch one of the three is there')
+    await ctx.close()
+    for m, clock in ((60, '2026-06-01T21:00:00Z'), (12, '2026-06-01T07:00:00Z'), (240, '2026-06-01T21:00:00Z')):
+        ctx, p, errors = await open_page(browser, saves[m], '?river&people', clock); out += errors; name = f'the three ({m} min, {clock[11:16]})'; seen, habit, bench, bad = set(), set(), 0, set()
+        for i in range(420 if m == 60 else 150):  # a second at a time
+            L = await p.evaluate(look); who = sorted(q['who'] for q in L)
+            if who != WHO: bad.add(f'{name}: on the map are {who}')
+            if i < 60:
+                seen |= {q['who'] for q in L if q['seen']}; habit |= {q['who'] for q in L if q['who'] == 'ines' and q['pose'] or q['who'] == 'otto' and q['carry'] == 'paper' and q['y'] > 13.5 or q['who'] == 'bisi' and (q['out'] or m == 240)}
+            bench += any(q['who'] == 'ines' and q['pose'] == 'p_sit_S_0' for q in L)
+            wet = await p.evaluate(f"()=>({WET})(__named().map(q=>[q.who,q.x,q.y]))")
+            if wet: bad.add(f'{name}: in the water: {wet[0]}')
+            if m != 240 and await p.evaluate("()=>[...__strolls().map(q=>[q[0],q[1]]),...__folk().filter(p=>p.out&&!(p.role==='res'&&p.room==='s0'&&!p.spot)).map(p=>[p.x,p.y])].some(([x,y])=>Math.hypot(x-9.6,y-19.4)<.8)"): bad.add(f'{name}: somebody else is on the bench on the island')
+            await p.evaluate("()=>__step(60,1000/60)")
+        out += sorted(bad)
+        if seen != set(WHO): out.append(f'{name}: in the first minute only {sorted(seen)} came into the home view')
+        if m == 60 and habit != set(WHO): out.append(f'{name}: in the first minute only {sorted(habit)} did what they do')
+        if m == 60 and not 100 <= bench <= 300: out.append(f'{name}: Ines sat on the island for {bench} s of 420')
+        says = await p.evaluate("()=>__says()")
+        for w in ('Ines', 'Otto', 'Bisi'):
+            if sum(w in t for t in says) != 1: out.append(f'{name}: {w} lives in {sum(w in t for t in says)} houses')
+        await ctx.close()
+    # a tap: on one of the three it says the name; under a price tag and in your office it is the tag's and the bench's
+    ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out += errors; await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60)}")
+    for w in WHO:
+        for _ in range(300):  # a tap wants them in the open, where no tag lies
+            q = next(q for q in await p.evaluate(look) if q['who'] == w); at = await p.evaluate("([x,y])=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),X=(x*22-c.x)*c.s+L.left,Y=((y-.5)*22-c.y)*c.s+L.top;return [X,Y,document.elementFromPoint(X,Y)?.id]}", [q['x'], q['y']])
+            if q['seen'] and at[2] == 'lc': break
+            await p.evaluate("()=>__step(60,1000/60)")
+        else: out.append(f'{w} was never in the open for a tap'); continue
+        await p.touchscreen.tap(at[0], at[1]); await p.evaluate("()=>__step(30,1000/60)"); t = await p.evaluate("()=>document.getElementById('toast').textContent")
+        if not t.startswith(w.capitalize() + '. '): out.append(f'a tap on {w} says "{t}"')
+        if await p.evaluate("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'a tap on {w} opened a sheet')
+        await p.evaluate("()=>__step(400,1000/60)")
+    if await p.evaluate("()=>__tapNamed(__lay.office.x+2.4,__lay.office.y+2.4)"): out.append('a tap on your desk is taken by one of the three')
+    # Ines carries the exam's envelope herself, there and back
+    await p.evaluate("""()=>{const s=__g().s,x=s.st[0],D=s.c.constructor;x.auto=2;delete s.grad;delete s.job;delete s.gradAt;s.boostT=0;s.roundT=600;s.seen=s.seen||[];s.seen[0]=78;s.marks=[Array.from({length:12},(_,i)=>({ok:i<9?1:0,hack:i%2}))];if(x.T.lt(1e8)){x.T=new D(1e8);x.P=new D(1e8)}s.c=new D(1e12);
+      document.getElementById('modal').classList.remove('show');__step(60,1000/60);openRoom('s0');__step(6,1000/60);document.getElementById('aBtn').click()}"""); held = False; after = 0
+    for _ in range(500):
+        await p.evaluate("()=>__step(12,1000/60)"); L = await p.evaluate("()=>__named()"); q = [x for x in L if x['who'] == 'ines']; held |= any(x['carry'] == 'set' for x in q); after = after + 1 if held and q and q[0]['role'] == 'res' else 0
+        if len(q) != 1: out.append(f"the exam: {len(q)} of Ines ({[(x['role'], round(x['x'], 1), round(x['y'], 1)) for x in q]})"); break
+        if await p.evaluate("()=>__folk().filter(p=>p.role==='courier').length") > 1: out.append('the exam: a second courier'); break
+        if after > 60: break
+    if not held: out.append('the exam: Ines never carried the envelope')
+    elif after <= 60: out.append('the exam: Ines did not go back to her work')
+    await ctx.close(); return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
@@ -1089,7 +1143,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
