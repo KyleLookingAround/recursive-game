@@ -6,7 +6,7 @@
 
 ## Who they are
 
-| | You see, from home | A tap | Once the Machine is lit |
+| | You see, from home | A tap | Once the Machine is built |
 |---|---|---|---|
 | **Ines,** first hired, Mazes. Mustard jacket | eats alone on the island's bench | "Ines. She was here first. She eats on the island." | stands at the water on your side, looking at it. "Ines. She eats by the water now." |
 | **Otto,** first grader. White hair, plum cardigan | carries one paper over the bridge, on foot, at half speed | "Otto. He reads every one twice." | the same walk. "Otto. He still reads them twice." |
@@ -33,7 +33,7 @@ The village keeps the player's real clock. At eight in the evening 3 of a 26-str
 |---|---|---|
 | On the map: Ines, Otto, Bisi | minute 0, 2, 10 | 0, 2, 7 |
 | Ines comes to your desk | 50 to 70 | 50 to 70 |
-| The Machine is lit, and her bench is gone | 130 to 140 | 88 |
+| The Machine is built, and her bench is gone | 130 to 140 | 88 |
 
 (Eight seeds each, in the sims.)
 
