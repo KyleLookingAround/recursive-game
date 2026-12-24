@@ -98,6 +98,17 @@ Never and late are for right 7 in 10. Paired by seed, the third card changes the
 
 **Not every casual run sees all eleven rooms pass.** Seeds 1 to 3 do, and the sims hold them to it. Over seeds 1 to 160, before the workshop and now: a room never passes on 16 and on 13; on 9 more, both times, the last exam comes under 5 minutes before Omega (paired, 95%: 12 fewer to 6 more, and 7 fewer to 7 more). The aim is all 160, and it isn't met. With the workshop's shorter game and nothing done about it, it was 14 of the first 48 against 6: nearly always Abstraction, the last training room to open, short of right cards and never waiting its turn. The Machine to the ending takes 42.3 minutes on average, not 45.6 (seeds 1 to 48), and an ending that comes seconds into a visit costs that visit's second round. Two things mend it, both in play: the round's third card goes to the same room when no other can use it, and an earned pass can't be lost while it waits its turn. All 160 seeds are spent: judge the next change from 161. **Open:** which of the workshop's pay, the power room and agents in tens shortens the end.
 
+**A pass waits a minute after its loop: proposed, not built** (24 Dec 2026). The founder saw Abstraction's loop and its pass come six seconds apart, so that the second hid the first. The rule: a room other than Mazes passes only once 60 s have gone since it began to improve itself (`s.loopAt`, already in the save): one more condition in `stepExams()`. Mazes keeps its scene, which is both at once. Paired by seed, the same game with and without it, seeds 161 to 320 (now spent):
+
+| Player | Passes under 60 s after the loop | Rooms passed | Never all eleven, seeds | Honest, seeds |
+|---|---|---|---|---|
+| casual | 25 on 24 seeds, then 0 | 10.85, same | 18, same | 159, same |
+| guesser | 70 on 68 seeds, then 0 | 7.38, same | 149, same | 45, same |
+| pure coin | 86 on 75 seeds, then 0 | 7.71, then 7.73 | 147, same | 2 (1 in 80), same |
+| active, 16 seeds | 6 on 6 seeds, then 0 | 11, same | 0, same | 16, same |
+
+The coin's +0.03 rooms has a 95% range of -0.01 to +0.07. The guesser is above 7.22 with and without it, so the rule neither mends nor worsens that. The ending moves by under two seconds on average. The cheats' guard (`met.ts`, 80 seeds) gives the same table with it, as it must: only Mazes passes before the Machine. In the sims the rooms are GPU kernels and Code repair for casual, nearly always the same two for the guesser and the coin, and Abstraction for active. While a room waits its minute another may pass first, and then it also waits that room's three minutes. Not measured: how it looks in play, and the other guards of `test.py --sims`, which run when it is built.
+
 Every profile that grades sits the exams with the cards it calls; one that stops grading stops passing. The sims print every pass under its pacing row (`exams passed`), and `--reveals` lists them.
 
 **Saving for the Machine:** once the lab has the rooms the Machine needs, every profile stops buying and saves for it, but still takes any room's next automation that costs under a tenth of its price (`SMALL_STEP`), as the next goal tells a player to. Games has to loop before the Machine can be built, so its automations are never skipped.

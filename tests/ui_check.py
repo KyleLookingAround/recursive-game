@@ -3225,6 +3225,29 @@ NOTES_LOG = r"""() => { const sh = document.getElementById('sheet'), x = documen
     last: (() => { const p = [...sh.querySelectorAll('.notes p')].pop(); return p ? p.getBoundingClientRect().bottom - s.bottom : 0; })() }; }"""
 
 
+async def note_after(browser, saves):
+    """A log line is never typed over a small message (the founder, 24 Dec 2026): while the message lies in the line's slot, and until it has faded, the line waits, and then it is typed from its start. Watched frame by frame. The page's fades are off in these checks, so a message counts as fading for the .35 s its style gives it (.toast, styles.css)."""
+    out = []; p = await open_page(browser, None, saves[90], False); await p.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show')}"); faded = 0
+    at = """()=>{__step(1,16);const t=document.getElementById('toast'),x=document.getElementById('logT'),a=t.getBoundingClientRect(),b=x.getBoundingClientRect();
+      return {up:t.classList.contains('show'),o:+getComputedStyle(t).opacity,on:a.top<b.bottom&&a.bottom>b.top,line:getComputedStyle(x).visibility==='visible',text:x.textContent}}"""
+    for k in range(2):
+        await p.ev("(k)=>__news('Test: small news '+k+'.')", k)
+        for _ in range(300):
+            q = await p.ev(at)
+            if q['up'] and q['on'] and q['o'] > .9 and 'Test' in await p.ev("()=>document.getElementById('toast').textContent"): break
+        else: continue
+        await p.ev("()=>{const u=__g().ui;u.notes=u.notes.filter(n=>n.k!=='audit');__note('audit')}"); over = first = None; gone = 0
+        for _ in range(500):
+            q = await p.ev(at); gone = 0 if q['up'] else gone + 1; fading = 0 < gone <= 21; faded += fading  # 16 ms a frame
+            if (q['up'] or fading) and q['on'] and q['line'] and not over: over = (gone, q['text'])
+            if q['line'] and q['text'].endswith('▍'): first = q['text']; break
+        if over: out.append(f'note after: the line shows under a message that has not gone: {over}')
+        if first is None or len(first) > 4: out.append(f'note after: the line was not typed from its start once the message had gone: {first!r}')
+    if not faded: out.append('note after: no message was seen fading in the slot, so this proves nothing')
+    await p.ctx.close(); print('ui note after ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def notes_log(browser, saves):
     """The notes log (founder review 2026-12-22-0410, brief W1): opened from the menu, every note so far, newest first
     under its lab day, text of 15 px or more, header and close button in view while it scrolls to its last note; a note that
@@ -4093,7 +4116,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

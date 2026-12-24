@@ -24,6 +24,7 @@ export function note(key: string){if(!NOTES[key]||ui.notes.some(n=>n.k===key))re
 const NOTE_NEW=14;let newT=0;
 export function drawLog(dt: number){stepContent(dt);const el=$('logT');
   if(!typeTxt){if(newT>0){newT-=dt;if(newT<=0)$('log').classList.remove('new');}const l=latest();if(l&&el.textContent!==NOTES[l.k])el.textContent=NOTES[l.k];return;}
+  if($('log').classList.contains('under'))return; // a toast lies over the line: it is typed once that has gone
   if(!newT){$('log').classList.add('new');}newT=NOTE_NEW;typeT+=dt*45;const n=Math.min(typeTxt.length,Math.floor(typeT));el.textContent=typeTxt.slice(0,n)+(n<typeTxt.length?'▍':'');if(n>=typeTxt.length)typeTxt='';}
 
 /** A milestone reached: its toast (≤ 48 characters) and its story note. The page takes them one at a time. */

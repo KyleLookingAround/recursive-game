@@ -354,12 +354,14 @@ export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
    graduation's toast sat on an event's button, then jumped to the top). Only what would cover it (a sheet opened or closed, the bench
    opening under it) moves it, and it fades out and in again rather than jump. */
 let slot='',slotFor='',slotCover='',slotFade=0;
+let toastOff=0; /* seconds until a toast that was taken down has faded out */
 function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){const t=toastEl,on=t.classList.contains('show');
   const lab=$('lab').getBoundingClientRect(),shut=!$('modal').classList.contains('show'),card=eventTop(),sh=shut?0:Math.min(card,$('sheet').offsetTop);
   const bot=Math.min(free.bottom,card-lab.top-8);
   const cover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   if(slotFade>0){slotFade-=dt;if(slotFade>0)return;t.style.opacity='';t.classList.remove('gone');slotFor='';} // faded out: place it afresh, then let it fade in
   else if(on&&slotFor===t.textContent&&t.style.opacity!=='0'){if(cover!==slotCover){t.style.opacity='0';t.classList.add('gone');slotFade=.35;}return;}
+  if(on)toastOff=.4;else if((toastOff-=dt)>0){slotFor='';return;} // still fading (.35 s): it keeps its place, and the note line under it waits
   if(!on){slotFor='';$('log').classList.remove('under');t.classList.remove('slot');return;}
   t.style.opacity='';
   let low=true;const cs=cam.user?cam.ts:fitScale(hold?hold.V:V.filter(v=>!outside(v.id)),W),cy=cam.user?cam.uy:cam.uy+free.top/cam.s-free.top/cs; // where the camera is going
