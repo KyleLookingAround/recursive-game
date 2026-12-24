@@ -244,6 +244,9 @@ async def dock(browser, saves):
         if b['card']: out.append('an event card opened over the dock')
         await p.touchscreen.tap(195, 330); await step(240); b = await p.evaluate(look); now = await p.evaluate("()=>[__g().cam.x,__g().cam.y]")
         if b['open'] or max(abs(x - y) for x, y in zip(home, now)) > 1: out.append(f'a tap on the map does not close it and go home ({b["open"]}, {home} -> {now})')
+    await ctx.close(); ctx, p, more = await open_page(browser, saves[60], '?river'); errors += more  # one voice: while a tag is up the hint line names no goal, for five minutes of the lab
+    n = await p.evaluate("()=>{let up=0,both=0;__g().s.c=__g().s.c.mul(50);__g().s.tier++;for(let i=0;i<900;i++){__step(20,1000/60);const t=document.getElementById('toast'),g=t.classList.contains('show')&&/^Next goal/.test(t.textContent);if(__dock().tag){up++;if(g)both++;}}return [up,both]}")
+    if n[0] < 100 or n[1] > 1: out.append(f'with the tag up on {n[0]} looks, the hint line named a goal on {n[1]}')
     await ctx.close()
     for m in (None, 240):
         ctx, p, more = await open_page(browser, saves[m] if m else None, '?river'); errors += more; await p.evaluate("()=>__step(120,1000/60)")

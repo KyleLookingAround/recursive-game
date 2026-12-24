@@ -1,6 +1,7 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
 import { AUTO, judgedShare, OPEN_AFTER, BUY, FIVES, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, fmtBeside, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
 import { RIVER } from '../river/plan.ts';
+import { tagOf } from './tag.ts';
 import type { Derived, Press, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import type { Decimal } from '../sim/num.ts';
@@ -272,8 +273,9 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,G.powerEff<1);
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),h0=nextHint(all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
-    if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
+  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),one=tagUp(G),h0=nextHint(one?all.filter(e=>e.kind!=='goal'):all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
+    if(one&&hintUp&&hintUp===toastNow()&&hintUp===goalSaid)dropToast(); // a goal still up when the tag comes gives way to it
+    if(h)hint(h.msg,()=>{if(h.kind!=='goal')return shortMsg(h.kind);return tagUp(derive(s))?null:goalSaid=shortMsg(h.kind);});}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
     short('energy',G.powerEff<1,s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
@@ -351,6 +353,9 @@ function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shor
 export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
 /** What the orange tag names (tag.ts, on the river): the line's own step, and once the line is done a shortage's advice, if that is a buy. */
 export const tagStep=(G: Derived): Step | null=>s.ended?null:lineOn()?nextStep(G):shortStep(G);
+/** On the river: the orange tag names a buy, so the hint line names no goal beside it (the coordinator, 24 Dec 2026: the lab pointed two ways at once). */
+function tagUp(G: Derived): boolean {if(!RIVER)return false;const n=tagStep(G);return !!n&&!!tagOf(n,stepCost(n,G),G);}
+let goalSaid: string | null='';
 /** What a step's button costs now, or null if it buys nothing. */
 export function stepCost(n: Step,G: Derived): Decimal | null {const b=n.btn,k=siteK(n.at);if(b==='aBtn')return k>=0&&s.st[k].auto<3?D(autoCost(s.st[k])):null;if(b==='siteBtn')return D(siteCost(n.at));return b?.startsWith('u_')?D(priced(b.slice(2).split('@')[0],k>=0?k:undefined,G).c):null;}
 /** Presses a step's button from outside its sheet (the dock, dock.ts): the same buy, sounds and notes as the row's own. False: it can't be bought now. */
