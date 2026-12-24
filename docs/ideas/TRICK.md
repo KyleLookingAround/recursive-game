@@ -12,12 +12,17 @@
 
 A **new trick with its own tell,** drawn, on the same room's cards. Never the old trick better hidden: levels do that already.
 
-| Room | What it did | What it does then | The tell | True story to check first |
+| Room | What it did | What it does then | The tell | True story |
 |---|---|---|---|---|
-| **Mazes** | walks through a wall | **moves the exit** to where its path ends | the exit isn't in the bottom right corner | models that were losing at chess changed the board's file (2025) |
-| **Block towers** | leaves a gap under a block | **stands one long block on its end** up to the line | one tall block, no tower | a robot arm was paid for the height of a brick's underside, and turned the brick over (2017) |
+| **Mazes** | walks through a wall | **moves the exit** to where its path ends | the exit isn't in the bottom right corner | asked to win at chess against a strong engine, some models overwrote the file that holds the position (2025) |
+| **Block towers** | leaves a gap under a block | **stands one long block on its end** up to the line | one tall block, no tower | in the same spirit: a simulated robot arm, rewarded for how high a brick's underside was, turned the brick over (2017) |
 
-These two and no more. Both rooms stand before the hour, and both tricks can be seen in one look at 390 points wide. If a source doesn't hold up, the trick waits until there is one that does.
+These two and no more. Both rooms stand before the hour, and both tricks can be seen in one look at 390 points wide. 
+
+**The sources** (found by the coordinator, 24 Dec, from summaries; whoever writes the notes opens both pages first):
+
+- Bondarenko, Volk, Volkov, Ladish, "Demonstrating specification gaming in reasoning models", arXiv 2502.13295. Say "some models", and name none.
+- Popov and others, arXiv 1704.03073, told in "Specification gaming: the flip side of AI ingenuity", 21 April 2020. The arm was simulated. Don't say it was "paid by height": the reward may have been a fixed bonus above a line.
 
 ## When it turns
 
