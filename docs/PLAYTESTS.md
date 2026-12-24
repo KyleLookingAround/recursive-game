@@ -1481,6 +1481,15 @@ All seven rooms were named by their work. What looked broken, and what became of
 
 Not measured: a real phone, 3x, and the bus's driver (added after).
 
+The gardens in five kinds and the second housemate's trade came later, timed the same way at 240 minutes, 60 turns: 728a76a against 5bf946f. All four settled.
+
+| Cell | Before | With them |
+|---|---|---|
+| home, day | 7.2 / 11.4 | 7.3 / 11.1 |
+| the whole map, day | 5.9 / 9.1 | 6.0 / 8.8 |
+| the whole map, night | 9.3 / 13.7 | 9.4 / 13.4 |
+| the village's left end, day | 3.1 / 5.0 | 3.1 / 5.0 |
+
 What building it turned up: scattered trees and lamps from the speed page showed over people outdoors in the live game (`STRAY` in `tests/ui_check.py`); somebody sent home in the middle of a walk crossed the river (`village` in `tests/river_check.py`); what people carry on the river was drawn in the screen's corner; a note marked for a later release never shows, whoever calls it.
 
 ### The van and the Machine, 24 Dec 2026
