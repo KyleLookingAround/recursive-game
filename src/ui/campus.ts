@@ -37,7 +37,7 @@ export function hallAt(wx: number, wy: number, m: number) {
 }
 
 const DASH_POWER = [5, 4], DASH_WATER = [4, 3], NONE: number[] = [];
-export const LINE_X = GATE_X - 2; // the power line runs up the lawn on the lab's west side
+export const LINE_X = -21 + GATE_X * 0; // the power line runs up the lawn on the lab's west side
 /** The cooling water's header: out of the plant, east along the lawn, then south beside the power line, between it and the first house: clear of the west wing's walls. */
 const WATER_X = LINE_X + .55, WATER_TURN = 9.4, WATER_Y = 31 + DROP;
 /** For checks: the trunks of the campus's power and water lines, in tiles, and the room each comes from. */

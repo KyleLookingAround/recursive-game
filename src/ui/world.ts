@@ -247,7 +247,7 @@ function measureFree(H: number){let note=0,top=0,bot: number;
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
   free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);}
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
-function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[-.9,HOME.early];}
+function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
 function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(hallsOnline(s.racks||0)>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);return[x0,y0,x1,y1];}
 /** The farthest zoom out: the whole campus, and always a good step out from home, however small the lab. */
@@ -479,7 +479,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
         for(const v of L)if(v.site)drawSite(c,v.id,ready(v),soon(v));else{drawStill(c,v.id);if(!bakeAll)drawFittings(c,v.id);bakeOf?.(c,v.id);}if(b.hall&&HALL3.draw)HALL3.draw(c,b,isUp);},bakePrep?()=>{let ok=true;const mx=zx+W/2/zs,my=zy+H/2/zs,far=(v: Visible)=>{const r=LAY[v.id];return Math.hypot((r.x+r.w/2)*TS-mx,(r.y+r.h/2)*TS-my);}; // nearest the middle of the screen first
           for(const v of L.filter(v=>!v.site).sort((a,b)=>far(a)-far(b))){if(!prepStill(v.id))ok=false;if(!bakePrep!(v.id))ok=false;}return ok;}:null);}setRoofs(roofs,VA.filter(v=>!v.site&&!BUILDINGS.some(q=>q.hall&&q.rooms.includes(v.id))).map(v=>{const d=doorOf(v.id);return[d.x*TS,d.yCor*TS];}));}
   // utility lines: power and water to the server room
-  if(s.rooms.servers){const line=(from: string,dx: number)=>{c.beginPath();feed(from,dx).forEach(([x,y],i)=>i?c.lineTo(x*TS,y*TS):c.moveTo(x*TS,y*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // along the paths and the hallways, each in a lane of its own at the edge
+  if(s.rooms.servers&&!HALL3.draw){const line=(from: string,dx: number)=>{c.beginPath();feed(from,dx).forEach(([x,y],i)=>i?c.lineTo(x*TS,y*TS):c.moveTo(x*TS,y*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // along the paths and the hallways, each in a lane of its own at the edge
     if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.5)';c.lineWidth=1.5;c.setLineDash([4,3]);c.lineDashOffset=-now/50;line('cooling',.52);}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has graduated

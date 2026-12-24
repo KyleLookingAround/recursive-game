@@ -10,7 +10,10 @@ import { alpha, hash } from './paint.ts';
 import { block } from './setdress.ts';
 import { s } from './state.ts';
 import { outline } from './theme.ts';
-import { pathsFor } from './walks.ts';
+import { WALK_W, WALK_X, kindOf, pathsFor } from './walks.ts';
+import { LAMPS } from './grounds.ts';
+import { isBuilt, partsOf } from './layout.ts';
+import { floorOf } from './shell.ts';
 
 /** The grounds (tiles): how far the lawn's picture and the player's drag reach. */
 export const GROUNDS = { x0: -24, y0: -12.6, x1: 41.5, y1: 47.6 + DROP };
@@ -18,8 +21,8 @@ const SOWN_Y = 46.6 + DROP - GROUNDS.y0; // trees and the lawn's patches were so
 /** Places to be outdoors, [x, y] in tiles, each with the ground it takes ([left, top, right, bottom] of x, y) and the seats it has: what stands there, and from when. */
 export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean }
 export const PLACES: Place[] = [
-  { id: 'table', x: 14.63, y: 18.1, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: () => true },
-  { id: 'pond', x: 17.1, y: 21.1, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: () => true },
+  { id: 'table', x: 14.63, y: 18.1, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: f => f('servers') },
+  { id: 'pond', x: 17.1, y: 21.1, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: f => f('servers') },
   { id: 'cart', x: 12.57, y: 22, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6], [1.9, .9], [-1.1, -.1]], open: f => f('break') },
   { id: 'steps', x: 29.3, y: 21.43, box: [-2, -.5, 2, .1], seats: [[-1.4, -.25], [1.3, -.25], [2, -.2]], open: f => f('data') },
   { id: 'court', x: 17.9, y: 17.8, box: [-1.4, -.8, 1.4, 1.65], seats: [[-.7, .1], [.9, .4], [.1, 1], [-.9, 1.2], [.4, -.4]], open: f => f(siteId(4)) },
@@ -73,17 +76,18 @@ function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS; if (GROUND3
 }
 /* The trees: scattered once over the grounds, clear of every path, place and yard. One on ground a room or a building will
    take stands until it does. */
-interface Tree { x: number; y: number; r: number; seed: number; on: string }
-let trees: Tree[] | null = null;
-function forest(): Tree[] {
-  const out: Tree[] = [], walks = pathsFor(Object.keys(LAY)).flat(), keep: [number, number, number, number][] = [[-.57, -3, 21.6, 2.6], [GROUNDS.x0 - .4, -5, GROUNDS.x1 - GROUNDS.x0 + .8, 3], [-4, 31 + DROP, 24.5, 13.6], [GROUNDS.x0 - .4, 44 + DROP, GROUNDS.x1 - GROUNDS.x0 + .8, 3], [22.9, 25.2, 3, 8.9], [25.6, 30.2, 9, 5.4], [-9.4, 36 + DROP, 6, 5], [-4.6, 34.9, 3.4, 3.6], [8.9, 39.5, 3.3, 1.8]];
-  for (const p of PLACES) keep.push([p.x - 2.7, p.y - 1.6, 5.4, 4]);
-  for (const id in RESERVED) { const q = RESERVED[id]; keep.push([q.x, q.y, q.w, q.h]); }
-  for (let i = 0; i < 1500 && out.length < 170; i++) { const x = GROUNDS.x0 + hash(i * 3 + 9000) * (GROUNDS.x1 - GROUNDS.x0), y = GROUNDS.y0 + hash(i * 3 + 9001) * SOWN_Y, r = .4 + .55 * hash(i * 3 + 9002) ** 2;
-    if (keep.some(k => x > k[0] - r && x < k[0] + k[2] + r && y > k[1] - r && y < k[1] + k[3] + r) || walks.some(w => Math.hypot(w[0] - x, w[1] - y) < r + .75) || out.some(t => Math.hypot(t.x - x, t.y - y) < (t.r + r) * 1.25)) continue;
-    let on = ''; for (const id in LAY) { const q = LAY[id]; if (x > q.x - .6 - r && x < q.x + q.w + .6 + r && y > q.y - .6 - r && y < q.y + q.h + .8 + r) on = id; }
-    for (const b of BUILDINGS) if (b.hall && !on && Math.abs(y - b.hall.y) < 1 + r && x > Math.min(b.hall.door, b.hall.far) - r && x < Math.max(b.hall.door, b.hall.far) + r) on = b.rooms[0];
-    out.push({ x, y, r, seed: i, on }); }
+interface Tree { x: number; y: number; r: number; seed: number }
+/** The green: the lawn beside the Machine hall (tiles). It is a glade from the first minute and never grows over. */
+export const GREEN_BOX = [10.1, 15.75, 12.3, 8.9];
+/** Trees by rule: woods stand wherever nothing is built, mown or walked, and come close; none stands where its crown would hide a room, a path or a place.
+    `clear`: boxes kept open, [x, y, w, h] in tiles, each with room for a crown north of it. */
+function forest(clear: number[][], lines: [number, number][]): Tree[] {
+  const out: Tree[] = [], G = GROUNDS, step = 1.75;
+  for (let j = 0; G.y0 + j * step < G.y1; j++) for (let i = 0; G.x0 + i * step < G.x1; i++) { const k = i * 131 + j * 977, x = G.x0 + (i + .15 + .7 * hash(k)) * step, y = G.y0 + (j + .15 + .7 * hash(k + 1)) * step, v = hash(k + 2);
+    const thin = hash(((i / 4) | 0) * 31 + ((j / 4) | 0) * 57 + 5); if (v > .7 + thin * .3) continue; // woods with gaps, never an even sprinkle
+    if (clear.some(q => x > q[0] - 1.5 && x < q[0] + q[2] + 1.5 && y > q[1] - .9 && y < q[1] + q[3] + 3.3)) continue;
+    if (lines.some(w => x > w[0] - 2.5 && x < w[0] + 1.5 && y > w[1] - 1.9 && y < w[1] + 2.9)) continue; // nor where its shadow, which falls to the south-east, would lie across a path
+    out.push({ x, y, r: .5 + .45 * hash(k + 3), seed: k }); }
   return out.sort((a, b) => a.y - b.y);
 }
 /** The 3D look paints the paths and the trees itself, where the game's rules put them. */
@@ -92,17 +96,73 @@ export const POND3 = { dy: .2, rx: 2.2, ry: 1.25, k: .92, bench: [-.25, 2.05] as
 export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null; place: ((c: Ctx, id: string, x: number, y: number) => boolean) | null; works: ((c: Ctx) => void) | null } = { paths: null, tree: null, place: null, works: null };
 /** Everything the grounds' picture depends on besides the camera. */
 export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null);
-/** The grounds, whole: lawn, paths, places, groundworks and trees. `ids`: the plots shown as rooms or for sale. */
+/** The grounds, whole. Ground in three kinds, by rule (docs/design/CAMPUS.md): wild meadow under the woods wherever nothing stands; mown lawn only round what
+    stands, and on the green; stone where people walk, and as an apron under every building. `ids`: the plots shown as rooms or for sale. */
 export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
-  const shown = (id: string) => ids.includes(id), G = GROUNDS; c.beginPath(); c.rect(G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); lawnFill(c, night);
-  for (let i = 0; i < 90; i++) { const x = G.x0 + hash(i * 3 + 70) * (G.x1 - G.x0), y = G.y0 + hash(i * 3 + 71) * SOWN_Y, r = 1.5 + 3.5 * hash(i * 3 + 72); c.fillStyle = i % 3 ? alpha('leaf', night ? .05 : .1) : alpha('void', .12); c.beginPath(); c.ellipse(x * TS, y * TS, r * TS, r * .55 * TS, hash(i) * .8 - .4, 0, 7); c.fill(); } // long and short grass, in soft patches
-  c.lineCap = c.lineJoin = 'round'; const P: [number, number][][] = pathsFor(ids.concat('grading')).slice(), B = BUILDINGS.find(b => b.id === 'block')!, on = B.rooms.filter(shown);
+  const shown = (id: string) => ids.includes(id), G = GROUNDS, R = (x: number, y: number, w: number, h: number, r: number) => c.roundRect(x * TS, y * TS, w * TS, h * TS, r * TS);
+  c.beginPath(); c.rect(G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); lawnFill(c, night);
+  // what stands: each building's parts, and the single rooms
+  const up = ids.filter(id => LAY[id]), parts: number[][] = []; for (const b of BUILDINGS) parts.push(...partsOf(b, shown)); for (const id of up) if (!BUILDINGS.some(b => b.hall && b.rooms.includes(id))) { const r = LAY[id]; parts.push([r.x - .42, r.y - .42, r.w + .84, r.h + .84]); }
+  const east = shown('servers') || shown(siteId(1)), n = nextK(), hallSite = !shown('hall') && s.firstAuto != null;
+  // mown lawn: round what stands, and the green once the east house stands beside it. Everywhere else is meadow: the same turf, longer and darker, and the mown grass ends softly in it
+  const mown: number[][] = parts.map(([x, y, w, h]) => [x - 1.9, y - 2.2, w + 3.8, h + 4.2]); if (east) mown.push(GREEN_BOX); mown.push([WALK_X - 1.6, -2.9, 3.4, 3.6]);
+  { const el = meadow(mown, night); c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(el, G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); c.restore(); }
+  if (east) { c.save(); c.beginPath(); R(GREEN_BOX[0] + .5, GREEN_BOX[1] + .5, GREEN_BOX[2] - 1, GREEN_BOX[3] - 1, 1.6); c.clip(); c.fillStyle = alpha('leafLight', .03); for (let i = -14; i < 16; i += 2) { c.beginPath(); c.moveTo((10 + i) * TS, 25 * TS); c.lineTo((11 + i) * TS, 25 * TS); c.lineTo((21 + i) * TS, 15 * TS); c.lineTo((20 + i) * TS, 15 * TS); c.fill(); } c.restore(); } // the green is mown in stripes
+  // the track: older than the lab, worn through the grass from the road to the railway. Two ruts that come and go, grass between them, no edge
+  const paved = up.some(id => isBuilt(id) && !BUILDINGS[0].rooms.includes(id)), ty0 = -2.9, ty1 = 46 + DROP, k = c.getTransform().a;
+  { c.save(); c.lineCap = 'round'; const wob = (y: number, d: number) => (Math.sin(y * .43 + d * 5) * .1 + Math.sin(y * 1.31 + d * 2.3) * .045 + Math.sin(y * .17 + 1) * .12) * (1 - Math.max(0, 1 - Math.abs(y - 6.5) / 9)), X = (y: number, d: number) => (WALK_X + d + wob(y, d)) * TS; // straight where it passes the house
+    c.shadowColor = 'rgba(96,86,54,.3)'; c.shadowBlur = .45 * TS * k; c.strokeStyle = 'rgba(96,86,54,.14)'; c.lineWidth = .7 * TS; c.beginPath(); for (let y = ty0; y <= ty1; y += .5) c.lineTo(X(y, 0), y * TS); c.stroke(); c.shadowColor = 'transparent'; // the grass between is shorter and drier
+    for (const d of [-.3, .3]) { const rut = (col: string, wd: number, dash: number[], off: number) => { c.strokeStyle = col; c.lineWidth = wd * TS; c.setLineDash(dash.map(v => v * TS)); c.lineDashOffset = off * TS; c.beginPath(); for (let y = ty0; y <= ty1; y += .5) c.lineTo(X(y, d), y * TS); c.stroke(); }, o = d > 0 ? 2.3 : 0;
+      rut('rgba(80,64,45,.22)', .34, [], 0); rut('rgba(80,64,45,.2)', .3, [4.1, 2.3], o); rut('rgba(58,44,32,.3)', .15, [6.3, 1.1], o * 2); rut('rgba(50,38,28,.34)', .13, [2.2, 3.4], o + 1); rut('rgba(44,34,26,.3)', .2, [1.2, 6.7], o * 3 + .7); } // worn deeper in places, almost grown over in others
+    c.restore(); }
+  // stone: one floor for the walk, the apron under every building, the doorsteps and the Machine's terrace, so that they join with no line between them
+  const P: [number, number][][] = pathsFor(ids.concat('grading')).filter(p => paved || kindOf(p) !== 'main'), B = BUILDINGS.find(b => b.id === 'block')!, on = B.rooms.filter(shown);
   if (on.length && B.hall && P.some(p => p.some(q => Math.hypot(q[0] - B.hall!.far - .4, q[1] - walkOf(B)) < .1))) P.push([[B.hall.far + .4, walkOf(B)], [Math.max(...on.map(id => LAY[id].x + LAY[id].w)) + .2, walkOf(B)]]); // the path goes on to the training block's wall until the block has grown out to it
-  if (GROUND3.paths) GROUND3.paths(c, P); else for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }
-  if (!GROUND3.paths) { c.strokeStyle = alpha('wallCap', .13); c.lineWidth = .8; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => { if (i % 2 && i < p.length - 1) { const [qx, qy] = p[i - 1], l = Math.hypot(x - qx, y - qy) || 1, nx = (y - qy) / l * .42, ny = -(x - qx) / l * .42; c.moveTo((x - nx) * TS, (y - ny) * TS); c.lineTo((x + nx) * TS, (y + ny) * TS); } }); c.stroke(); } c.lineCap = 'butt'; // slabs across the path (the 3D look paves its own: a stroke here would draw the ways themselves again, as a black seam)
+  const S: number[][] = [], AP = .5, terrace = shown('hall') && isBuilt('hall'); for (const id of up) { const r = LAY[id]; S.push([r.x - AP, r.y - AP, r.w + 2 * AP, r.h + 2 * AP, .45]); }
+  for (const b of BUILDINGS) for (const q of floorOf(b, shown)) S.push([q[0] - .06, q[1] - .1, q[2] + .12, q[3] + .2, .08]);
+  if (paved) S.push([WALK_X - WALK_W / 2, -2.92, WALK_W, 2, .04]); for (const p of P) if (kindOf(p) === 'main') S.push([WALK_X - WALK_W / 2, Math.min(p[0][1], p[1][1]) - .02, WALK_W, Math.abs(p[1][1] - p[0][1]) + .04, .04]);
+  const steps: number[] = []; for (const b of BUILDINGS) if (b.hall && Math.abs(b.hall.door + .51) < .01 && b.rooms.some(shown)) steps.push(walkOf(b));
+  for (const y of steps) S.push(paved ? [WALK_X - WALK_W / 2 - .34, y - 1.15, WALK_W + .9, 2.3, .16] : [-1.02, y - .66, .6, 1.32, .1]); // a doorstep: the walk widens where a building's front door opens on it; until the walk is paved it is one step at the door
+  if (terrace) S.push([LAY.hall.x + LAY.hall.w - .2, 17.3, TERRACE.x1 - LAY.hall.x - LAY.hall.w + .2, 5.6, .2]); // the Machine's terrace, facing the green
+  const shapes = (g: number, dy = 0) => { c.beginPath(); for (const [x, y, w, h, r] of S) R(x - g, y - g + dy, w + 2 * g, h + 2 * g, r + g); };
+  c.save(); c.shadowColor = alpha('void', .55); c.shadowBlur = .32 * TS * k; c.shadowOffsetY = .1 * TS * k; c.fillStyle = APRON.kerb; shapes(.07); c.fill(); c.restore(); // it lies on the ground: a soft shade, then the kerb
+  c.fillStyle = APRON.kerb; shapes(.07); c.fill(); c.fillStyle = APRON.edge; shapes(.035); c.fill();
+  c.lineCap = c.lineJoin = 'round'; if (GROUND3.paths) GROUND3.paths(c, P.filter(p => kindOf(p) !== 'main')); else for (const [w, col] of [[1.12, alpha('void', .3)], [1.02, COL.pathEdge], [.86, COL.path]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = w * TS; c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); }
+  c.lineCap = 'butt'; c.fillStyle = APRON.stone; shapes(0); c.fill();
+  // its slabs: courses that run with the walk, their cross joints staggered, a slab here and there paler or darker. Quiet: nothing reads as a plank
+  { c.save(); shapes(0); c.clip(); const cw = WALK_W / 3, len = .93, x0 = Math.min(...S.map(q => q[0])), x1 = Math.max(...S.map(q => q[0] + q[2])), y0 = Math.min(...S.map(q => q[1])), y1 = Math.max(...S.map(q => q[1] + q[3])), j0 = Math.floor((x0 - WALK_X + WALK_W / 2) / cw), j1 = Math.ceil((x1 - WALK_X + WALK_W / 2) / cw), near = (x: number, y: number) => S.some(q => x > q[0] - cw && x < q[0] + q[2] && y > q[1] - len && y < q[1] + q[3]);
+    for (let j = j0; j < j1; j++) { const x = WALK_X - WALK_W / 2 + j * cw, ph = hash(j * 53 + 7) * len; for (let y = Math.floor((y0 - ph) / len) * len + ph, i = Math.round((y - ph) / len); y < y1; y += len, i++) { if (!near(x, y)) continue; const h = hash(j * 131 + i * 17 + 5);
+        if (h > .7) { c.fillStyle = alpha('white', .028); c.fillRect(x * TS, y * TS, cw * TS, len * TS); } else if (h < .22) { c.fillStyle = alpha('void', .075); c.fillRect(x * TS, y * TS, cw * TS, len * TS); }
+        c.fillStyle = alpha('void', .2); c.fillRect(x * TS, y * TS, cw * TS, .035 * TS); c.fillRect(x * TS, y * TS, .03 * TS, len * TS); } }
+    c.restore(); }
+  for (const y of steps) { c.fillStyle = alpha('void', .25); c.fillRect(-.99 * TS, (y - .52) * TS, .5 * TS, 1.04 * TS); c.fillStyle = APRON.mat; c.fillRect(-.97 * TS, (y - .5) * TS, .46 * TS, TS); } // a mat at the door
+  if (terrace) { const q = LAY.hall, dx = (q.x + q.w) * TS, dy = (q.y + q.h / 2 + .2) * TS, g = c.createRadialGradient(dx, dy, 0, dx, dy, 2.2 * TS); g.addColorStop(0, alpha('or', .22)); g.addColorStop(.5, alpha('or', .07)); g.addColorStop(1, alpha('or', 0)); c.fillStyle = g; c.fillRect(dx, dy - 2.2 * TS, 1.3 * TS, 4.4 * TS); c.fillStyle = APRON.mat; c.fillRect(dx + .12 * TS, dy - .6 * TS, .4 * TS, 1.2 * TS); } // the Machine's light falls out of its door
+  if (terrace) { const x = TERRACE.x1, y = 17.5, h = 5.2; for (let i = 0; i < 3; i++) { c.fillStyle = APRON.kerb; c.fillRect((x + i * .17 - .02) * TS, (y + i * .12 - .02) * TS, .21 * TS, (h - i * .24 + .04) * TS); c.fillStyle = ['#4e463f', '#443d36', '#3a342e'][i]; c.fillRect((x + i * .17) * TS, (y + i * .12) * TS, .17 * TS, (h - i * .24) * TS); } } // three steps down to the green
+  // lamps only on the walk, at doors and round the green: at night they trace the place
+  LAMPS.length = 0; const reach = Math.max(...parts.map(q => q[1] + q[3]), 0); for (const y of steps) LAMPS.push([-.3, y - 1.75], [-.3, y + 1.95]); // on the apron by the wall, clear of the doorstep's corners
+  if (paved) for (let y = -1.4; y < reach + 2; y += 4.15) if (!steps.some(d => Math.abs(d - y) < 3)) LAMPS.push([-.64, y]); // and evenly down the walk as far as it is paved
+  if (east) LAMPS.push([11.5, 16.1], [22.1, 16.3]); if (shown('hall') || on.length) LAMPS.push([11.2, 24.9], [21.3, 23.4]); if (shown('data')) LAMPS.push([24.3, 22.6]); if (on.length) LAMPS.push([22.9, 31.2]);
   for (const p of PLACES) if (p.open(shown)) place(c, p);
   if (!shown(EXAM_ROOM)) shut(c, night);
-  if (!shown('hall') && s.firstAuto != null) { if (GROUND3.works) GROUND3.works(c); else works(c); }
-  const n = nextK(); if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));
-  for (const t of trees ||= forest()) if (!t.on || t.on !== EXAM_ROOM && !shown(t.on) && !(t.on === 'hall' && s.firstAuto != null) && t.on !== siteId(n)) { if (GROUND3.tree) GROUND3.tree(c, t.x, t.y, t.r, t.seed); else drawTree(c, t.x * TS, t.y * TS, t.r * TS, t.seed, 0, night); }
+  if (hallSite) { if (GROUND3.works) GROUND3.works(c); else works(c); }
+  if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));
+  // the woods: everywhere else. Kept open: what stands and its lawn to the south, the plot pegged out next, the green, the road, the south grounds, kept ground
+  const clear: number[][] = parts.map(([x, y, w, h]) => [x - .6, y - 1.2, w + 1.2, h + 2.4]); clear.push([G.x0, -5.6, G.x1 - G.x0, 4.6], [-4, 31 + DROP, 24.5, 13.6], [G.x0, 43.6 + DROP, G.x1 - G.x0, 4]); clear.push([GREEN_BOX[0], GREEN_BOX[1], GREEN_BOX[2], GREEN_BOX[3] - 2.4]);
+  { const q = LAY[EXAM_ROOM]; clear.push([q.x - .6, q.y - 1.6, q.w + 1.2, q.h + 2.6]); } // the building over the road stands from the first day
+  if (n > 0) { const q = LAY[siteId(n)]; clear.push([q.x - .5, q.y - 1.2, q.w + 1, q.h + 2]); } if (hallSite) { const q = LAY.hall; clear.push([q.x - .5, q.y - 1.2, q.w + 1.4, q.h + 2]); }
+  for (const p of PLACES) if (p.open(shown)) clear.push([p.x - 2.2, p.y - 1.4, 4.4, 2.4]);
+  const lines: [number, number][] = P.flat(); for (let y = ty0; y <= ty1; y += 1) lines.push([WALK_X, y]);
+  const wood = forest(clear, lines); if (paved) for (let y = 1.2; y < reach + 1; y += 3.4) if (!clear.some(q => -2.55 > q[0] - .4 && -2.55 < q[0] + q[2] + .4 && y > q[1] - .2 && y < q[1] + q[3] + 2.2) && !steps.some(d => d - y > -1.4 && d - y < 4.6)) wood.push({ x: -2.7, y, r: .7, seed: 3 + Math.round(y) * 2 }); wood.sort((a, b) => a.y - b.y); // a row of trees down the walk's west side, as far as it is paved
+  for (const t of wood) { if (GROUND3.tree) GROUND3.tree(c, t.x, t.y, t.r, t.seed); else drawTree(c, t.x * TS, t.y * TS, t.r * TS, t.seed, 0, night); }
 }
+/** The apron's stone, the doorstep's and its mat. */
+const APRON = { stone: '#433c36', edge: '#574f46', kerb: '#25211e', mat: '#5a3a22' };
+/** The Machine's terrace: where its east edge is (tile x). */
+export const TERRACE = { x1: 10.9 };
+/** The meadow's shade: the grass darker wherever it is not mown, in soft patches, its edge to the mown lawn feathered. Painted small and laid over the turf stretched: nothing in it has an edge to lose. */
+const MEADOW: { key: string; el: HTMLCanvasElement | null } = { key: '', el: null };
+function meadow(mown: number[][], night: boolean): HTMLCanvasElement { const G = GROUNDS, q = 5, key = mown.join() + night; if (MEADOW.el && MEADOW.key === key) return MEADOW.el; const el = MEADOW.el || document.createElement('canvas'); el.width = Math.ceil((G.x1 - G.x0) * q); el.height = Math.ceil((G.y1 - G.y0) * q); const g = el.getContext('2d')!, FAR = 4096;
+  g.fillStyle = alpha('void', .34); g.fillRect(0, 0, el.width, el.height);
+  for (let i = 0; i < 220; i++) { const x = hash(i * 3 + 70) * el.width, y = hash(i * 3 + 71) * el.height, r = (1.5 + 3.5 * hash(i * 3 + 72)) * q, gr = g.createRadialGradient(x, y, 0, x, y, r), col = i % 3 ? 'leaf' : 'void', a = i % 3 ? (night ? .05 : .09) : .2; gr.addColorStop(0, alpha(col, a)); gr.addColorStop(1, alpha(col, 0)); g.fillStyle = gr; g.save(); g.translate(x, y); g.scale(1, .55); g.translate(-x, -y); g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore(); }
+  g.globalCompositeOperation = 'destination-out'; g.shadowColor = '#000'; g.shadowBlur = 1.1 * q; g.shadowOffsetX = FAR; g.fillStyle = '#000'; g.beginPath(); for (const [x, y, w, h] of mown) g.roundRect((x - G.x0) * q - FAR, (y - G.y0) * q, w * q, h * q, 1.6 * q); g.fill();
+  MEADOW.key = key; return MEADOW.el = el; }

@@ -6,10 +6,14 @@ import { BUILDINGS, GATE_X, LAY, doorOf, walkOf } from './layout.ts';
 /** A point in tiles. */
 export type P = [number, number];
 interface Edge { a: string; b: string; pts: P[]; len: number; out: boolean }
+/** The long walk: the one straight way, from the road past the first house's front door to the railway (docs/design/CAMPUS.md). Its middle (tile x), its width, and the kinds of path the ground paints: `pts.kind`. */
+export const WALK_X = -1.2, WALK_W = 1.4;
+export type Kind = 'main' | 'side';
+export const kindOf = (p: P[]): Kind => (p as P[] & { kind?: Kind }).kind || 'side';
 const W = (id: string) => walkOf(BUILDINGS.find(b => b.id === id)!); // a hallway's walking line
 const node: Record<string, P> = {
-  road: [GATE_X, -2.8], /* under the road's kerb, so the entrance path joins the road and does not end in a round stub short of it */ gate: [GATE_X, -1], hw: [-.85, W('house')], he: [13.86, W('house')], ew: [13.87, W('east')], ee: [22.4, W('east')],
-  terrace: [5.36, 15.7], ne: [11.2, 15.2], green: [12.98, 19.2], lawn: [16.89, 23.3], bw: [-.91, W('block')], be: [21.77, W('block')], wd: [-2.72, W('west')], south: [19.96, 41.2],
+  road: [WALK_X, -2.8], w1: [WALK_X, W('house')], w2: [WALK_X, 15.55], w3: [WALK_X, W('west')], w4: [WALK_X, W('block')], w5: [WALK_X, 40.6], gs: [10.75, 24.25], /* under the road's kerb, so the entrance path joins the road and does not end in a round stub short of it */ gate: [WALK_X, -1], hw: [-.85, W('house')], he: [13.86, W('house')], ew: [13.87, W('east')], ee: [22.4, W('east')],
+  terrace: [5.36, 15.7], ne: [11.2, 15.2], green: [10.55, 20.1], lawn: [16.6, 24.3], bw: [-.91, W('block')], be: [21.77, W('block')], wd: [-2.72, W('west')], south: [19.96, 41.2],
   lib: [24.6, 21.5], libe: [34.2, 21.4], gd: [25.3, W('games')], works: [-3.5, 8], north: [GATE_X, -5.4],
 };
 const edges: Edge[] = [];
@@ -21,7 +25,7 @@ function smooth(c: P[]): P[] {
     for (let j = 1; j <= n; j++) { const t = j / n, f = (k: 0 | 1) => .5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t); out.push([f(0), f(1)]); } }
   return out;
 }
-function link(a: string, b: string, via: P[] = [], out = true, far = 1) { const pts = smooth([node[a], ...via, node[b]]); let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i - 1], pts[i]); edges.push({ a, b, pts, len: len * far, out }); }
+function link(a: string, b: string, via: P[] = [], out = true, far = 1, kind: Kind = 'side') { const pts = kind === 'main' ? [node[a], node[b]] : smooth([node[a], ...via, node[b]]); (pts as P[] & { kind?: Kind }).kind = kind; let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i - 1], pts[i]); edges.push({ a, b, pts, len: len * far, out }); }
 /** A room's door, as a point of the network. */
 const D = (id: string) => 'd:' + id;
 // the hallways: from the building's front door past every room's door (and out of the other end where there is one)
@@ -30,12 +34,12 @@ for (const id in LAY) { const d = doorOf(id); node[D(id)] = [d.x, d.yCor]; }
 for (const b of BUILDINGS) { const e = ENDS[b.id]; if (!e) continue; const sg = node[e[0]][0] < node[D(b.rooms[0])][0] ? 1 : -1, ds = b.rooms.slice().sort((p, q) => (node[D(p)][0] - node[D(q)][0]) * sg);
   let at = e[0]; for (const id of ds) { link(at, D(id), [], false); at = D(id); } if (e[1]) link(at, e[1], [], false); }
 // the paths: curving round the lawn, never quite straight
-link('road', 'gate'); link('gate', 'hw', [[-1.25, 2], [-1.02, 5]]); link('north', 'road'); link('north', D('evals')); link('he', 'ew', [], false);
-link('hw', D('hall'), [[-1.7, 11.2], [-.72, 15.3], [2.27, 15.55]], true, 4); link(D('hall'), 'ne', [[8.3, 15.7]], true, 4); /* the Machine hall's door is behind its back wall, hard against the first house: these two count four times their length, so that only who goes to the hall takes them, and nobody passes through out of sight */ link('he', 'ne', [[13.72, 9.2], [13.65, 13.3], [13.1, 14.5]]); // between the two houses: a passage a tile wide
-link('ne', 'green', [[11.6, 17]]); link('green', 'lawn', [[13.8, 21.4]]); link('lawn', 'be', [[19.6, 24.7], [21.2, 27], [21.9, 29.8]]); link('green', 'bw', [[10.71, 22.8], [8.4, 24.3], [5, 24.42], [.62, 24.4], [-1.47, 28]]); // under the Machine hall: its south wall is at 24, Block towers' back wall stands up from 24.6
-link('hw', 'wd', [[-2.15, 11.4], [-1.4, 15.8], [-1.85, 19.6]]); link('wd', 'bw', [[-1.59, 22.3], [-2.15, 26.4], [-1.7, 30.2]]);
-link('ne', 'lib', [[15.0, 15.1], [19.6, 15.2], [22.7, 17.2]]); link('lawn', 'lib', [[20.6, 22.9]]); link('ee', 'lib', [[23.5, 10.4], [23.5, 16]]); link('ee', 'gd', [[23.9, 7]]); link('lib', D('data'), [[26.8, 21.35]]); link(D('data'), 'libe', [[32.2, 21.35]]);
-link('hw', 'works', [[-1.9, 6.4]]); link('works', D('power')); link(D('power'), D('cooling'), [[-10, 7.1]]); link('be', 'south', [[22.2, 34.2], [21.95, 38], [20.9, 40.2]]);
+const main = (a: string, b: string) => link(a, b, [], true, 1, 'main');
+main('road', 'gate'); main('gate', 'w1'); main('w1', 'w2'); main('w2', 'w3'); main('w3', 'w4'); main('w4', 'w5'); link('w1', 'hw'); link('w4', 'bw'); link('w3', 'wd'); link('north', 'road'); link('north', D('evals')); link('he', 'ew', [], false);
+link('w2', D('hall'), [[2.27, 15.62]], true, 4); link(D('hall'), 'ne', [[8.3, 15.7]], true, 4); /* the Machine hall's door is behind its back wall, hard against the first house: these two count four times their length, so that only who goes to the hall takes them */ link('he', 'ne', [[13.72, 9.2], [13.65, 13.3], [13.1, 14.5]]); // between the two houses: a passage a tile wide
+link('ne', 'green', [[10.5, 16.6]]); link('green', 'gs', [[10.45, 22.6]]); link('gs', 'lawn', [[13.6, 24.05]]); link('lawn', 'be', [[19.8, 24.5], [21.75, 26.4], [22, 29.8]]); // the green: down the Machine's terrace and along its south edge, bending; nothing crosses the lawn
+link('ne', 'lib', [[15.0, 15.1], [19.6, 15.2], [22.7, 17.2]]); link('lawn', 'lib', [[20.9, 23.6]]); link('ee', 'lib', [[23.5, 10.4], [23.5, 16]]); link('ee', 'gd', [[23.9, 7]]); link('lib', D('data'), [[26.8, 21.35]]); link(D('data'), 'libe', [[32.2, 21.35]]);
+link('w1', 'works', [[-2.6, 7.75]]); link('works', D('power')); link(D('power'), D('cooling'), [[-10, 7.1]]); link('be', 'south', [[22.2, 34.2], [21.95, 38], [20.9, 40.2]]);
 if (dist(node[D('data')], node[D('lounge')]) > .01) link(D('data'), D('lounge'));
 // a room added since: its door joins the nearest point
 for (const id in LAY) if (!edges.some(e => e.a === D(id) || e.b === D(id))) { const p = node[D(id)]; let best = '', bd = 1e9; for (const n in node) if (n !== D(id) && !n.startsWith('d:') && dist(node[n], p) < bd) { bd = dist(node[n], p); best = n; } link(best, D(id)); }
@@ -75,6 +79,6 @@ export function wayOut(from: string | null, x: number, y: number): P[] { let bes
 /** The outdoor paths in use when these rooms are up: from the gate and to the grading office. */
 export function pathsFor(ids: string[]): P[][] {
   const use = new Set<Edge>(); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); }
-  if (ids.some(id => BUILDINGS.find(b => b.id === 'block')!.rooms.includes(id))) for (const e of edges) if ((e.a === 'green' && e.b === 'bw') || (e.a === 'ne' && e.b === 'green')) use.add(e); // and the way round the green to the training block's west door
+  if (ids.some(id => BUILDINGS.find(b => b.id === 'block')!.rooms.includes(id))) for (const e of edges) if (['ne', 'green', 'gs'].includes(e.a) && ['green', 'gs', 'lawn'].includes(e.b)) use.add(e); // and the paths round the green
   return [...use].filter(e => e.out).map(e => e.pts);
 }
