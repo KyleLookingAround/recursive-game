@@ -693,7 +693,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
     const GREEN: [string, number, number, number][] = [['bench', H1.x + 1.3, H1.y - .95, .8], ['picnic', H1.x + 3.3, H1.y - .9, .7], ['bush', H1.x + 4.6, H1.y - 1, .9]]; // seats on the lawn by the lane, north of the second hall: upwind of the towers' steam
     let hallWas = -1; const up: { i: number; t: number; at: number; ph: number; a: Actor[]; out: P } = { i: -1, t: 0, at: 0, ph: 0, a: [], out: [0, 0] }; // the hall going up, if one is
     SOUTH3.hall = (c, i, k, gen, hot, short) => { const r = hallRoom(i, k);
-          if (i === 1) { const d = r.x + r.dx!; slab(c, d - 1.2, r.y + r.h + .25, 2.4, .55); if (ready) into(c, () => { pic(c, 'crate', d - .75, r.y + r.h + .8, false, .7); pic(c, 'trolley', d + .6, r.y + r.h + .85, false, .8); }); } // its loading bay
+          if (i === 1) { const d = r.x + r.dx!; const by = RIVER ? .55 : 0 /* there the hall's name lies beside them */; slab(c, d - 1.2 + by, r.y + r.h + .25, 2.4 - by, .55); if (ready) into(c, () => { pic(c, 'crate', RIVER ? d + .95 : d - .75, r.y + r.h + .8, false, .7); pic(c, 'trolley', RIVER ? d + .1 : d + .6, r.y + r.h + .85, false, .8); }); } // its loading bay
           c.save(); shell(c, r); c.restore(); c.save(); back(c, r);
           if (ready) into(c, () => { for (const [m, x, y] of r.props) pic(c, m, r.x + x, r.y + y, false, RK); });
           if (!short) { c.save(); c.globalCompositeOperation = 'lighter'; for (let row = 0; row * 10 < k; row++) pool(c, r.x + r.w / 2, r.y + 1.7 + row * .95 - .75, 3.1, .16, 'water', .3); c.restore(); // each row stands in its aisle's cold light, and every rack that runs shows its lamps
