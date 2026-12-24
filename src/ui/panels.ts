@@ -25,7 +25,7 @@ import { TK } from './tasks/index.ts';
 import type { TaskDef } from './tasks/util.ts';
 /* ============ sheets ============ */
 /** The open sheet: a room, a training room (st, k), a construction site, or a menu. */
-export interface Sheet { type: 'room' | 'st' | 'site' | 'menu'; id?: string; k?: number; }
+export interface Sheet { type: 'room' | 'st' | 'site' | 'menu' | 'works'; id?: string; k?: number; }
 export let sheet: Sheet | null=null,mcb: (() => void) | null=null;
 export function setSheet(v: Sheet | null){sheet=v;}
 export function setMcb(v: (() => void) | null){mcb=v;}

@@ -1325,6 +1325,8 @@ def off_the_ways(w):
             if deep and id not in own and not at_door(id, x, y): return f"inside {id}, which it is not entering"
             if w['look3'] and top and r['x'] < x < r['x'] + r['w'] and r['y'] - .9 < y < r['y'] - .1 and not at_door(id, x, y): return f"behind the back wall of {id}"
         p = w['pond']
+        d = (p or {}).get('dry')  # the finished jetty's boards: the only dry way over the water, and only once robots have finished it
+        if d and d[0] <= x <= d[0] + d[2] and d[1] <= y <= d[1] + d[3]: p = None
         if p and ((x - p['x']) / p['rx']) ** 2 + ((y - p['y']) / p['ry']) ** 2 < 1: return 'in the pond'
         return ''
     def on_name(x, y):
@@ -3583,6 +3585,79 @@ async def load_over(browser, saves):
     return out
 
 
+async def workshop(browser, saves):
+    """The robot workshop on the map (docs/founder/PLAN.md, part 3; src/ui/workshop.ts). The first robot's walk up to the window waits while a round is being
+    played, happens once, and never moves the camera: it is where the same lab's camera is without the walk, frame by frame. Every robot the rules count is on the
+    line, in an order or on the grass, after a save and a load too, and what stands is never further built than the robots sent. Nobody uses a thing before it
+    is finished, and somebody does once it is. A tap on an outline points the robots at it and moves nothing in the layout; a tap on the shed opens its
+    sheet, whole, with buttons big enough for a thumb."""
+    out = []
+    def lab(shed, extra=''):  # the 100 minute lab with a workshop in this state
+        o = json.loads(saves[100]); s = o['s']; s['rv']['shed'] = True; s['shed'] = {'price': '76000000', 'at': s['t'] - 9000, 'made': 0, 'part': .1, 'line': 0, 'wait': 0, 'sent': {}, **shed}; s['roundT'] = 1e6; o['ui']['open'] = False
+        return json.dumps(o)
+    cam = "()=>{const c=__g().cam;return [c.x,c.y,c.s,c.user]}"
+    hello = "()=>__works().walkers.filter(q=>q.to==='hello')"
+    whole = "()=>{const w=__g().s.shed,n=Object.values(w.sent).reduce((a,b)=>a+b,0),h=__works();return w.made===w.line+n+w.wait&&Object.keys(h.here).every(k=>h.here[k]<=(w.sent[k]||0))}"
+    first = {'made': 1, 'line': 1}
+    # the first walk: not during a round
+    p = await open_page(browser, None, lab(first), True)
+    await p.ev("()=>{const g=__g();g.s.shed.hello=undefined;g.s.roundT=0}")
+    await p.step(5); held = playing = 0
+    for _ in range(20):
+        await p.step(30)
+        if await p.ev("()=>{const g=__g();return g.ui.open&&!!g.round&&!g.round.wait}"):
+            playing += 1; held += 0 if await p.ev(hello) else 1
+    if playing < 5: out.append(f'workshop: a round was in play on only {playing} looks of 20, so the walk had nothing to wait for')
+    await p.ctx.close()
+    # the walk, beside the same lab without it
+    a, b = await open_page(browser, None, lab(first), False), await open_page(browser, None, lab({**first, 'hello': 2}), False)
+    top = 99; seen = False
+    for _ in range(130):
+        await a.step(60); await b.step(60)
+        ca, cb, h = await a.ev(cam), await b.ev(cam), await a.ev(hello)
+        if max(abs(x - y) for x, y in zip(ca, cb)) > .01: out.append(f'workshop: the first robot\'s walk moves the camera: {ca} beside {cb}'); break
+        if h: seen = True; top = min(top, h[0]['y'])
+        if await a.ev(whole) is not True: out.append('workshop: a robot is lost or made up during the walk'); break
+        if seen and not h: break
+    if not seen or not 3.5 < top < 5.5: out.append(f'workshop: the first robot never stood at the window (it came as far as y {top})')
+    if await a.ev(hello) or await a.ev("()=>__g().s.shed.hello") != 2: out.append('workshop: the first robot did not come home, or would walk again')
+    await a.step(1200)
+    if await a.ev(hello): out.append('workshop: the first robot walked up twice')
+    await a.ctx.close(); await b.ctx.close()
+    # taps, the layout and the sheet
+    p = await open_page(browser, None, lab({'made': 6, 'line': 4, 'wait': 2, 'hello': 2}), False)
+    at = "(id)=>{const c=__g().cam,b=__works().sites[id],L=document.getElementById('lab').getBoundingClientRect();return [((b.x+b.w/2)*22-c.x)*c.s+L.x,((b.y+b.h*.6)*22-c.y)*c.s+L.y]}"
+    boxes = await p.ev(BOXES); x, y = await p.ev(at, 'canopy')
+    if not (0 < x < 390 and 160 < y < 780): out.append(f'workshop: the roof\'s outline is off the home view, at {x:.0f}, {y:.0f}')
+    await p.page.touchscreen.tap(x, y); await p.step(30)
+    if await p.ev("()=>__g().s.shed.on") != 'canopy': out.append('workshop: a tap on the roof\'s outline does not point the robots at it')
+    if await p.ev("()=>document.getElementById('modal').classList.contains('show')"): out.append('workshop: a tap on an outline opened a sheet')
+    out += [f'workshop: a tap on an outline moves the layout: {d}' for d in diff(boxes, await p.ev(BOXES))]
+    use = "(id)=>[...__strolls().filter(q=>q[3]!==3&&q[4].startsWith(id)),...__outdoors().out.filter(q=>q.seat.startsWith(id))].length"
+    done = used = 0
+    for i in range(110):
+        await p.step(60)
+        n = await p.ev("()=>__works().here.canopy||0"); u = await p.ev(use, 'canopy')
+        if n < 3 and u: out.append(f'workshop: somebody makes for the roof with {n} of its 3 robots there'); break
+        if await p.ev(whole) is not True: out.append('workshop: the robots do not add up'); break
+        if n >= 3: done = 1; used += u
+        if used: break
+        if i == 40: await p.ev("()=>{__g().s.shed.wait+=1;__g().s.shed.made+=1;__g().s.shed.sent.canopy=3;__g().s.shed.wait-=1;delete __g().s.shed.on}") # the third is made now, not in a minute's time
+    if not done: out.append('workshop: the roof was never finished')
+    save = await p.ev("()=>JSON.stringify({s:{...__g().s,events:[]},ui:__g().ui})"); await p.ctx.close()
+    q = await open_page(browser, None, save, False)
+    if await q.ev(whole) is not True or await q.ev("()=>JSON.stringify(__works().here.canopy)") != '3': out.append('workshop: a saved workshop loads as another one')
+    for name, shed in (('building', None), ('for sale', "delete __g().s.shed.at;__g().s.shed.price=__g().s.c.mul(.5);")):
+        if shed: await q.ev('()=>{' + shed + '}')
+        await q.ev("()=>__tapWorks('shed')"); await q.step(20)
+        r = await q.ev("""()=>{const s=document.getElementById('sheet'),R=s.getBoundingClientRect();return{over:s.scrollHeight-s.clientHeight,small:[...s.querySelectorAll('.wko,#wkB')].map(b=>b.getBoundingClientRect()).filter(b=>b.width<44||b.height<44||b.bottom>R.bottom+1||b.right>R.right+1).length,n:s.querySelectorAll('.wko,#wkB').length}}""")
+        if r['over'] > 1 or r['small'] or not r['n']: out.append(f'workshop: the sheet ({name}) is cut off, or has a small button or none: {r}')
+        await q.ev("()=>closeSheet()")
+    await q.ctx.close()
+    print('ui workshop  ' + ('ok (the walk, the taps, who uses it, the sheet)' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def buy_dots(browser, saves):
     """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
     other: full where something matters now, an outline where nothing does. On screen it is whole, about the same size at every zoom and clear of all map text and of the wall
@@ -3706,7 +3781,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
     if share is not None:
         todo = todo[share::2]
     results = await at_once(list(first) + (todo if checks else []))

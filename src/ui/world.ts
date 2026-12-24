@@ -40,6 +40,7 @@ import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
+import { boards, worksBox, drawOutlines, drawWorks, setFly, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainLights, trainsMidway, trainsOut } from './trains.ts';
@@ -69,7 +70,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=NI
   c.fillStyle=COL.card;c.fillRect(SIGN.x,SIGN.y,SIGN.w,SIGN.h);c.strokeStyle=COL.edge;c.strokeRect(SIGN.x,SIGN.y,SIGN.w,SIGN.h);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SIGN.x+4,SIGN.y+8);
   // the campus south of the lab: data halls, the substation and the lines (under the trees)
   drawNorth(c); // the building across the road (examroom.ts)
-  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt); // what graduated rooms built, on their plots (graduation.ts)
+  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt);drawWorks(c,now); // the workshop and what its robots build (workshop.ts); what graduated rooms built, on their plots (graduation.ts)
   drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(23.4+(i%2)*1.1)*TS,py=(25.6+((i/2)|0)*1.2)*TS;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
@@ -225,6 +226,9 @@ export function lookRoom(id: string,sec=LOOK*2){if(!shownNow.has(id))return;over
 /** Whether room `id` is in the free part of the window (the scene in Mazes waits for it: exam.ts). */
 export const inView=(id: string)=>!over&&onScreen(LAY[id],camW);
 /** Fly to a building tapped on the whole campus: the camera becomes the player's, at the home scale, with the building in the middle. */
+/** The player's own camera goes to a box on the map (tiles) and stays theirs: only ever for a tap that asked for it. Fit brings it home. */
+function flyBox(b: Box){over=false;fitY=null;fitNext=false;if(!cam.user){cam.user=1;cam.ts=cam.s;}const w=(b.w+3)*TS,h=(b.h+4)*TS,fh=free.bottom-free.top;cam.ts=clamp(Math.min(camW/w,fh/h),minScale(),Math.max(cam.s,1.1));cam.ux=(b.x+b.w/2)*TS-camW/2/cam.ts;cam.uy=(b.y+b.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
+setFly(flyBox);
 function flyTo(id: string){const b=BUILDINGS.find(b=>b.rooms.includes(id))!,P=partsOf(b,i=>shownNow.has(i));if(!P.length)return;over=false;const V=visibleRooms().filter(v=>!outside(v.id)),x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
   cam.user=1;cam.ts=clamp(Math.min(view.w/((x1-x0+1.6)*TS),(free.bottom-free.top)/((y1-y0+1.6)*TS)),fitScale(V,view.w),1.7);cam.ux=(x0+x1)/2*TS-view.w/2/cam.ts;cam.uy=(y0+y1)/2*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
 function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number): number | null {
@@ -342,7 +346,7 @@ const edgeEl=$('edge'),edgeA=$('edgeA'),edgeT=$('edgeT');let edgeId: string | nu
 const gradSeen=new Float32Array(freshGrad.length);
 type Box={x: number;y: number;w: number;h: number};
 /** A badge target's box in tiles: a plot ('servers', 's8') or what room k built ('g3'). */
-function edgeBox(id: string): Box {return /^g\d/.test(id)?gradPlot(+id.slice(1))!:LAY[id.replace('!','')];}
+function edgeBox(id: string): Box {return id[0]==='@'?worksBox(id.slice(1)):/^g\d/.test(id)?gradPlot(+id.slice(1))!:LAY[id.replace('!','')];}
 /** Whether a box (tiles) is whole in the free part of the window at the camera as drawn. */
 function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
   return x0>=-2&&x1<=W+2&&y0>=free.top-2&&y1<=free.bottom+2;}
@@ -363,6 +367,7 @@ function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: s
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   // then the newest training room, while it is not whole on the screen (outside the home view, under the open bench, or in the lowest row of a lab that hangs from its top row) and its next automation can be bought
   if(!id){const k=siteK(frontier(V)||'');if(k>=0&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&!onScreen(LAY[siteId(k)],W))id=siteId(k);}
+  if(!id){const w=worksBadge();if(w&&!onScreen(worksBox(w),W))id='@'+w;} // the factory's ground, or an outline while robots wait for one
   if(!id&&pinOut&&!onScreen(LAY[pinOut],W))id='!'+pinOut; // and where a shortage is mended, while it lasts
   if(!id)for(const k in cause)if(cause[k].on&&!onScreen(LAY[k],W))id='!'+k;
   return id;}
@@ -375,7 +380,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const calm=
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}
-edgeEl.addEventListener('click',()=>{if(!edgeId)return;const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
+edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(edgeId[0]==='@'){edgeKey='';buzz(8);flyBox(worksBox(edgeId.slice(1)));return;}const id=edgeId.replace('!',''),gone=/^g\d/.test(id);edgeKey='';over=false;buzz(8);
   if(gone||outside(id)){const r=edgeBox(id);if(gone)freshGrad[+id.slice(1)]=0;
     // from the auto camera it is a timed look that goes home by itself, as a hint toast's tap is: it used to make the
     // camera the player's until Fit, and every graduation show after it played off the screen (round 9b, must-fix 2)
@@ -492,7 +497,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf){crowdOf(c,people,VA);drawMarks(c);}else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   if(night>0&&NIGHT3.draw){NIGHT3.draw(c,night,id=>litNow[id]??1,VA);trainLights(c);}if(HALL3.draw)drawEdges(c,zx-view.x/zs,zy-view.y/zs,zx+(CW-view.x)/zs,zy+(CH-view.y)/zs);
-  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawDots(c,VA,G,now,zs);drawGradFx(c);drawExam(c,now);
+  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawOutlines(c);drawDots(c,VA,G,now,zs);drawGradFx(c);drawExam(c,now);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
     for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,nameFoot(v.id)-2-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names
@@ -514,6 +519,7 @@ export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClient
     if(d<=m&&d<bd){bd=d;best=v;}});return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
+  {const r=$('lab').getBoundingClientRect(),w=worksAt((cx-r.left)/cam.s+cam.x,(cy-r.top)/cam.s+cam.y,8/cam.s);if(w){lastTap=now;if(over)flyBox(worksBox(w));else tapWorks(w);buzz(8);return;}} // the shed, or an outline its robots can build (workshop.ts)
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
   const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);closeSheet();toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
@@ -544,4 +550,4 @@ $('zFit').onclick=()=>{if(cam.user)cam.user=0;else fitNext=true;};
 /** The back button over the sub-lab: shown while zoomed in, at the top of the free window. */
 // checks read the traffic pools and the room names (tests set window.__test before load)
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount});W.__ways=()=>({look3:PLAN.look3,ground:GROUND_SPY,rects:Object.fromEntries(visibleRooms().map(v=>[v.id,[LAY[v.id].x,LAY[v.id].y,LAY[v.id].w,LAY[v.id].h]])),names:nameAt,taps:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,TAPS3.of?TAPS3.of(v.id):[]])),lines:[...(s.rooms.servers&&s.rooms.power?[{name:'power to the servers',from:'power',to:'servers',pts:feed('power',-.52)}]:[]),...(s.rooms.servers&&s.rooms.cooling?[{name:'water to the servers',from:'cooling',to:'servers',pts:feed('cooling',.52)}]:[]),...(hallsOnline(s.racks||0)>0?trunks().filter(t=>t.from!=='cooling'||s.rooms.cooling):[])],
-    building:Object.keys(buildFx),lookSecs:LOOK,south:SOUTH_SPY&&{...SOUTH_SPY,plots:[...HALLS,SUB,YARD].map(p=>[p.x,p.y,p.w,p.h]),kept:Object.entries(RESERVED).map(([id,p])=>[id,p.x,p.y,p.w,p.h])},pond:(()=>{const p=PLACES.find(q=>q.id==='pond')!;return PLAN.look3?{x:p.x,y:p.y+POND3.dy,rx:POND3.rx,ry:POND3.ry,bench:[p.x+POND3.bench[0],p.y+POND3.bench[1]],seats:p.seats.map(q=>[p.x+q[0],p.y+q[1]])}:null;})(),doors:Object.fromEntries(Object.keys(LAY).map(id=>[id,doorOf(id)])),rooms:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,LAY[v.id]]))});W.__folk=()=>people.map(p=>({role:p.role,room:p.room,spot:p.spot,x:p.x,y:p.y,cur:p.cur,dest:p.dest??null,state:p.state,job:p.jobRoom||null,out:!!p.outside,led:!!p.led,carry:p.carry}));W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__hung=()=>!cam.user&&!over&&hung;W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&(hung||outside(siteId(k)))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;}}
+    building:Object.keys(buildFx),lookSecs:LOOK,south:SOUTH_SPY&&{...SOUTH_SPY,plots:[...HALLS,SUB,YARD].map(p=>[p.x,p.y,p.w,p.h]),kept:Object.entries(RESERVED).map(([id,p])=>[id,p.x,p.y,p.w,p.h])},pond:(()=>{const p=PLACES.find(q=>q.id==='pond')!;return PLAN.look3?{x:p.x,y:p.y+POND3.dy,rx:POND3.rx,ry:POND3.ry,dry:boards(),bench:[p.x+POND3.bench[0],p.y+POND3.bench[1]],seats:p.seats.map(q=>[p.x+q[0],p.y+q[1]])}:null;})(),doors:Object.fromEntries(Object.keys(LAY).map(id=>[id,doorOf(id)])),rooms:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,LAY[v.id]]))});W.__folk=()=>people.map(p=>({role:p.role,room:p.room,spot:p.spot,x:p.x,y:p.y,cur:p.cur,dest:p.dest??null,state:p.state,job:p.jobRoom||null,out:!!p.outside,led:!!p.led,carry:p.carry}));W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__hung=()=>!cam.user&&!over&&hung;W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&(hung||outside(siteId(k)))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;}}

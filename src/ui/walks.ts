@@ -23,7 +23,7 @@ const node: Record<string, P> = {
 const edges: Edge[] = [];
 const dist = (p: P, q: P) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 /** A smooth line through the points (Catmull-Rom), a point about every half tile. */
-function smooth(c: P[]): P[] {
+export function smooth(c: P[]): P[] {
   if (c.length < 3) return c; const out: P[] = [c[0]];
   for (let i = 0; i < c.length - 1; i++) { const p0 = c[Math.max(0, i - 1)], p1 = c[i], p2 = c[i + 1], p3 = c[Math.min(c.length - 1, i + 2)], n = Math.max(2, Math.round(dist(p1, p2) / .55));
     for (let j = 1; j <= n; j++) { const t = j / n, f = (k: 0 | 1) => .5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t); out.push([f(0), f(1)]); } }
@@ -85,6 +85,9 @@ export function wayFrom(x: number, y: number, to: string | null): P[] {
 /** The way from a room's door (or from the gate) to a spot on the grounds: along the paths to the point nearest it, then over the grass. */
 /** Where the outdoor paths meet (tiles), by name: from one of these somebody steps off onto the grass. */
 export const MEETS: Record<string, P> = { green: node.green, ne: node.ne, lawn: node.lawn, lib: node.lib, libe: node.libe };
+/** Points of the network by name (`d:` and a room's id is its door), and the way between two of them: for the workshop's robots, whose ways start and end off the network (workshop.ts). */
+export const NODES: Readonly<Record<string, P>> = node;
+export function via(from: string, to: string, prefer?: Named): P[] { return between(from, to, prefer); }
 export function wayOut(from: string | null, x: number, y: number): P[] { let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.x, d.yIn]); } return [...out, [x, y]]; }
 /** A hallway's end, and the building it is the door of. */
 const END_OF: Record<string, string> = {}; for (const id in ENDS) for (const n of ENDS[id]) if (n) END_OF[n] = id;

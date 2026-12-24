@@ -20,7 +20,10 @@ import { floorOf } from './shell.ts';
 export const GROUNDS = { x0: -24, y0: -12.6, x1: 41.5, y1: 47.6 + DROP };
 const SOWN_Y = 46.6 + DROP - GROUNDS.y0; // trees and the lawn's patches were sown down to the first railway line: the strip added south of it (the through line, and room for the town) moves none of them
 /** Places to be outdoors, [x, y] in tiles, each with the ground it takes ([left, top, right, bottom] of x, y) and the seats it has: what stands there, and from when. */
-export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean }
+export interface Place { id: string; x: number; y: number; box: [number, number, number, number]; seats: [number, number][]; open: (shown: (id: string) => boolean) => boolean;
+  /** The way to seat i from a room's door (null: the gate), for a place nobody can cross the grass to: over a jetty, through a maze. */ road?: (from: string | null, i: number) => [number, number][] }
+/** What the workshop adds to the ground (workshop.ts): its paths, ground it keeps clear of trees, [x, y, w, h], and what the picture then depends on. */
+export const WORKS_G: { key: () => string; paths: () => [number, number][][]; clear: () => number[][] } = { key: () => '', paths: () => [], clear: () => [] };
 export const PLACES: Place[] = [
   { id: 'table', x: 14.63, y: 18.1, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: f => f('servers') },
   { id: 'pond', x: 17.1, y: 21.1, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: f => f('servers') },
@@ -110,7 +113,7 @@ export function drawEdges(c: Ctx, vx0: number, vy0: number, vx1: number, vy1: nu
   band(x0, 0, x0 + W, 0, x0, y0, W, y1 - y0); band(x1, 0, x1 - W, 0, x1 - W, y0, W, y1 - y0); band(0, y0, 0, y0 + N, x0, y0, x1 - x0, N); band(0, y1, 0, y1 - W, x0, y1 - W, x1 - x0, W); }
 /** For checks: what the ground last laid. `ends`: path ends that are no door, road or junction; `lamps`: each with its distance to the nearest laid path or door (tiles). */
 export const SPY: { trees: number[][]; ends: number[][]; paths: number[][][]; lamps: number[][]; paved: boolean } | null = (window as unknown as { __test?: boolean }).__test ? { trees: [], ends: [], paths: [], lamps: [], paved: false } : null;
-export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null) + hallsUp();
+export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null) + hallsUp() + WORKS_G.key();
 /** The grounds, whole. Ground in three kinds, by rule (docs/design/CAMPUS.md): wild meadow under the woods wherever nothing stands; mown lawn only round what
     stands, and on the green; stone where people walk, and as an apron under every building. `ids`: the plots shown as rooms or for sale. */
 export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
@@ -133,6 +136,7 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   // stone: one floor for the walk, the apron under every building, the doorsteps and the Machine's terrace, so that they join with no line between them
   const P: [number, number][][] = pathsFor(ids.concat('grading'), isBuilt, halls).filter(p => paved || kindOf(p) !== 'main'), B = BUILDINGS.find(b => b.id === 'block')!, on = B.rooms.filter(shown);
   if (on.length && B.hall && P.some(p => p.some(q => Math.hypot(q[0] - B.hall!.far - .4, q[1] - walkOf(B)) < .1))) P.push([[B.hall.far + .4, walkOf(B)], [Math.max(...on.map(id => LAY[id].x + LAY[id].w)) + .2, walkOf(B)]]); // the path goes on to the training block's wall until the block has grown out to it
+  P.push(...WORKS_G.paths());
   const S: number[][] = [], AP = .5, terrace = shown('hall') && isBuilt('hall'); for (const id of up) { const r = LAY[id]; S.push([r.x - AP, r.y - AP, r.w + 2 * AP, r.h + 2 * AP, .45]); }
   for (const b of BUILDINGS) for (const q of floorOf(b, shown)) S.push([q[0] - .06, q[1] - .1, q[2] + .12, q[3] + .2, .08]);
   if (paved) S.push([WALK_X - WALK_W / 2, -2.92, WALK_W, 2, .04]); for (const p of P) if (kindOf(p) === 'main') S.push([WALK_X - WALK_W / 2, Math.min(p[0][1], p[1][1]) - .02, WALK_W, Math.abs(p[1][1] - p[0][1]) + .04, .04]);
@@ -168,7 +172,7 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   { const q = LAY[EXAM_ROOM]; clear.push([q.x - .6, q.y - 1.6, q.w + 1.2, q.h + 2.6]); } // the building over the road stands from the first day
   if (n > 0) { const q = LAY[siteId(n)]; clear.push([q.x - .5, q.y - 1.2, q.w + 1, q.h + 2]); } if (hallSite) { const q = LAY.hall; clear.push([q.x - .5, q.y - 1.2, q.w + 1.4, q.h + 2]); }
   for (const p of PLACES) if (p.open(shown)) clear.push([p.x - 2.2, p.y - 1.4, 4.4, 2.4]);
-  const lines: [number, number][] = P.flat(); for (let y = ty0; y <= ty1; y += 1) lines.push([WALK_X, y]);
+  clear.push(...WORKS_G.clear()); const lines: [number, number][] = P.flat(); for (let y = ty0; y <= ty1; y += 1) lines.push([WALK_X, y]);
   const wood = forest(clear, lines); if (SPY) { SPY.trees = wood.map(t => [t.x, t.y, t.r]); SPY.ends = pathEnds(ids.concat('grading'), isBuilt, halls).filter(e => !e.ok).map(e => [e.at[0], e.at[1]]); SPY.paths = P.map(p => p.map(q => [q[0], q[1]])); SPY.paved = paved;
     const doors = up.filter(isBuilt).map(id => { const d = doorOf(id); return [d.x, d.yCor]; }).concat(steps.map(y => [-.9, y])), seg = (l: number[], a: number[], b: number[]) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((l[0] - a[0]) * dx + (l[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + dx * t - l[0], a[1] + dy * t - l[1]); };
     SPY.lamps = LAMPS.map(l => { let d = 1e9; for (const q of doors) d = Math.min(d, Math.hypot(q[0] - l[0], q[1] - l[1])); for (const p of P) for (let i = 1; i < p.length; i++) d = Math.min(d, seg(l, p[i - 1], p[i])); return [l[0], l[1], d]; }); } if (paved) for (let y = 1.2; y < foot - 1; y += 3.4) if (!clear.some(q => -2.55 > q[0] - .4 && -2.55 < q[0] + q[2] + .4 && y > q[1] - .2 && y < q[1] + q[3] + 2.2) && !doorsEver.some(d => d - y > -1.4 && d - y < 4.6)) wood.push({ x: -2.7, y, r: .7, seed: 3 + Math.round(y) * 2 }); wood.sort((a, b) => a.y - b.y); // a row of trees down the walk's west side, as far as it is paved

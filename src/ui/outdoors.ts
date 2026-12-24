@@ -10,6 +10,7 @@ import type { Person } from './people.ts';
 import { CR, s } from './state.ts';
 import { held } from './supply.ts';
 import { wayOut } from './walks.ts';
+import type { P } from './walks.ts';
 
 /** The most people outdoors at once. */
 export const MAX_OUT = 24;
@@ -31,9 +32,9 @@ function spare(p: Person, G: Derived): boolean {
 function hungry(p: Person): boolean { const h = clockHour(); if (h < 12 || h >= 13.5) { lunched.clear(); return false; } return h >= 12 + hash(deskId(p.role, p.room, p.spot) + 77) ** 2 * 1.25 && !lunched.has(p); }
 function reason(p: Person, G: Derived): Why | null { return p.energy <= .2 && (!s.rooms.break || CR() < .5) ? 'tired' : spare(p, G) ? 'waiting' : hungry(p) ? 'lunch' : null; }
 /** The free seats now: a place opens with the lab, and the ones nearest the first house fill first. */
-function freeSeats(): { id: string; x: number; y: number }[] {
-  const ids = new Set(visibleRooms().map(v => v.id)), L: { id: string; x: number; y: number }[] = [];
-  for (const p of PLACES) if (p.open(id => ids.has(id))) p.seats.forEach(([dx, dy], i) => { const id = p.id + i; if (!out.some(o => o.seat === id)) L.push({ id, x: p.x + dx, y: p.y + dy }); });
+function freeSeats(): { id: string; x: number; y: number; road?: (from: string | null) => P[] }[] {
+  const ids = new Set(visibleRooms().map(v => v.id)), L: { id: string; x: number; y: number; road?: (from: string | null) => P[] }[] = [];
+  for (const p of PLACES) if (p.open(id => ids.has(id))) p.seats.forEach(([dx, dy], i) => { const id = p.id + i; if (!out.some(o => o.seat === id)) L.push({ id, x: p.x + dx, y: p.y + dy, ...(p.road && { road: (from: string | null) => p.road!(from, i) }) }); });
   return L;
 }
 /** Send people out and call them back. Once a frame, after dispatch(). */
@@ -48,14 +49,14 @@ export function stepOutdoors(dt: number, G: Derived) {
     if (p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || (p.job && p.job !== 'runs')) continue;
     const why = reason(p, G); if (!why) continue;
     const seat = seats[Math.min(seats.length - 1, Math.floor(CR() * Math.min(5, seats.length)))]; if (why === 'lunch') lunched.add(p);
-    out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why); break; }
+    out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why, seat.road?.(p.cur)); break; }
 }
 let G0: Derived | null = null;
 /** The rates the outings are judged by: the latest. */
 export function outdoorRates(G: Derived) { G0 = G; }
-function sit(p: Person, x: number, y: number, why: Why) {
-  const path = wayOut(p.cur, x, y); p.outside = true; go(p, p.room, x, y, null, () => { p.cur = null; act(p, why === 'lunch' ? 150 + CR() * 150 : why === 'waiting' ? 45 + CR() * 40 : 18 + CR() * 14, why === 'lunch' ? 'coffee' : null, () => { p.energy = 1; p.outside = false; goHome(p); }); });
+function sit(p: Person, x: number, y: number, why: Why, road?: P[]) {
+  const path = road || wayOut(p.cur, x, y); p.outside = true; go(p, p.room, x, y, null, () => { p.cur = null; act(p, why === 'lunch' ? 150 + CR() * 150 : why === 'waiting' ? 45 + CR() * 40 : 18 + CR() * 14, why === 'lunch' ? 'coffee' : null, () => { p.energy = 1; p.outside = false; goHome(p); }); });
   p.path = path; p.dest = null;
 }
 /** For checks: who is outdoors, why and where (world px), and whether it is too wet to be. */
-export function outdoorState() { return { wet, out: out.map(o => ({ role: o.p.role, why: o.why, x: o.p.x * TS, y: o.p.y * TS, sitting: o.p.state === 'act' })) }; }
+export function outdoorState() { return { wet, out: out.map(o => ({ role: o.p.role, why: o.why, seat: o.seat, x: o.p.x * TS, y: o.p.y * TS, sitting: o.p.state === 'act' })) }; }
