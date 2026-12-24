@@ -82,7 +82,19 @@ All profiles grade for the first 4 minutes, as the intro asks.
 
 **The exams, and Mazes' job** (the founder, 23 Dec 2026; `docs/ideas/FIRST-JOB.md`; `src/sim/exam.ts`): a room that improves itself passes once the player has called enough of its last cards right. Nothing is pressed or paid. Mazes: `JOB.right` (8) of `JOB.cards` (12), as soon as it improves itself. The others: 4 of 6 (`JOB.late`), once the Machine is on and their loop is deep enough (`gradDepth()`). The cards of the room nearest its exam come first on the bench (`examNext()`), two of a round's three; once the Machine stands the third goes to the next room that lacks only cards, or to the same room when no other does. A room that has earned its pass keeps it while it waits its turn: a card called wrong meanwhile doesn't count (`mark()`). From its exam on Mazes grades a round of three, as often right as the player has been (`taught()`): 10 seconds of the lab's ×1.5 a call (`JOB.each`; the player's are worth 40), on the same clock, five minutes at most. A round comes every 5 minutes, then 2, 1 and 30 seconds from Mazes' levels 6, 8 and 10 (`JOB.level`, `JOB.every`).
 
-**Measure the next change to the exams or the cards against 7.22 rooms for a guesser, the game before the workshop, not against what the game gives now.** A casual player right 5 times in 10 passed 7.22 of the eleven rooms before the workshop, and 7.47 since (24 Dec 2026, seeds 1 to 160, paired: +0.26, 95% range +0.06 to +0.45; on seeds 49 to 160 alone +0.29, +0.06 to +0.51, over the founder's bar of +0.50 at the top). The gain is real. The founder knew it and accepted it, once: the middle is the same on both sets, and a careful player loses nothing.
+**Measure the next change to the exams or the cards against 7.22 rooms for a guesser, the game before the workshop, not against what the game gives now.** A guesser (casual, right 8 times in 10 for the first four minutes as every player in the sims is, then 5 in 10: a good start, then a coin) passed 7.22 of the eleven rooms before the workshop, and 7.47 since (24 Dec 2026, seeds 1 to 160, paired: +0.26, 95% range +0.06 to +0.45; on seeds 49 to 160 alone +0.29, +0.06 to +0.51, over the founder's bar of +0.50 at the top). The gain is real. The founder knew it and accepted it, once: the middle is the same on both sets, and a careful player loses nothing.
+
+**What each of the two rules does** (24 Dec 2026, casual seeds 1 to 48, a diagnosis on seeds already spent):
+
+| Rules | Never passes, seeds | Late, seeds | Guesser's rooms |
+|---|---|---|---|
+| neither | 14 | 3 | 6.79 |
+| the third card to the same room | 9 | 3 | 6.81 |
+| an earned pass stands | 8 | 2 | 7.46 |
+| both, as it is | 6 | 2 | 7.46 |
+| before the workshop | 6 | 2 | 7.27 |
+
+Never and late are for right 7 in 10. Paired by seed, the third card changes the guesser's rooms by +0.02 (95% range -0.02 to +0.06), the earned pass by +0.67 (+0.43 to +0.90). So whoever wants the guesser lower looks at the earned pass, and it was kept for fairness: a pass once earned isn't taken away while the room waits its turn.
 
 **Not every casual run sees all eleven rooms pass.** Seeds 1 to 3 do, and the sims hold them to it. Over seeds 1 to 160, before the workshop and now: a room never passes on 16 and on 13; on 9 more, both times, the last exam comes under 5 minutes before Omega (paired, 95%: 12 fewer to 6 more, and 7 fewer to 7 more). The aim is all 160, and it isn't met. With the workshop's shorter game and nothing done about it, it was 14 of the first 48 against 6: nearly always Abstraction, the last training room to open, short of right cards and never waiting its turn. The Machine to the ending takes 42.3 minutes on average, not 45.6 (seeds 1 to 48), and an ending that comes seconds into a visit costs that visit's second round. Two things mend it, both in play: the round's third card goes to the same room when no other can use it, and an earned pass can't be lost while it waits its turn. All 160 seeds are spent: judge the next change from 161. **Open:** which of the workshop's pay, the power room and agents in tens shortens the end.
 
