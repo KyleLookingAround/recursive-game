@@ -48,6 +48,8 @@ robot, and round again
 
 **The exam room: you match.** Two lessons out of eleven. Mazes and Sorting make a postman; Arithmetic and Sorting run the station; Mazes and Games drive the bus; Block towers and Circuits run the line; Code repair and Abstraction make a researcher. A pair with no job waters the plants, happily, until you bring it back. What you let through goes in too: badly graded Mazes, and it walks through the hedge.
 
+**The great hall: you vouch.** It comes with the whole factory, as the biggest order: robots build the hall they will wake in. The exam room makes one of a kind; the hall makes ninety of it. You send one robot you woke to the front, its two lessons light in the round window, and row by row the hall wakes as that robot, with whatever you let through in ninety heads instead of one. One person sits at the back and watches: Ines. *Test first:* if players always send the one with the best record, it is a scene and asks nothing.
+
 **The researchers: you ask.** One question at a time, and the other two wait: *how do we build faster? how can one person watch more? what aren't you telling us?*
 
 **One person watches X.** Two at first, doubling with every second room that passes. Robots ÷ X is how many people the lab needs; when that falls below who is there, somebody is spare. You never set it.
