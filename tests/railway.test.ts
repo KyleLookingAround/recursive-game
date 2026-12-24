@@ -22,7 +22,8 @@ test('it comes from the right, stops at the halt, sets everybody down on the pla
 });
 test('whoever is hired while it is out waits for the next one, and the next asks its turn', () => {
   fresh(); send([{ place: 16, desk: 1 }]); stepRail(DT, () => {}); send([{ place: 17, desk: 2 }]); let r = run(); assert.deepStrictEqual(r.off.map(q => q.desk), [1]); assert.ok(coming(2));
-  setOut('boat', true); setOut('van', true); setOut('bus', false); for (let i = 0; i < 60; i++) stepRail(DT, () => {}); assert.strictEqual(train(), null, 'three are out already'); nobody(); r = run(); assert.deepStrictEqual(r.off.map(q => q.desk), [2]);
+  setOut('boat', true); setOut('van', true); setOut('another', false); // not the bus: it and the van are never out together
+  for (let i = 0; i < 60; i++) stepRail(DT, () => {}); assert.strictEqual(train(), null, 'three are out already'); nobody(); r = run(); assert.deepStrictEqual(r.off.map(q => q.desk), [2]);
 });
 test('one trip stands for many, but everybody who is drawn at a desk comes', () => {
   fresh(); send(Array.from({ length: 40 }, (_, i) => ({ place: 16 + i, desk: i < 3 ? i + 1 : undefined }))); const r = run(); assert.strictEqual(r.off.length, MOST_OFF); assert.strictEqual(r.off.filter(q => q.desk != null).length, 3); assert.ok(![1, 2, 3].some(coming));
