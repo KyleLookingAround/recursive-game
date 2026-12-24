@@ -1,7 +1,10 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
 import { AUTO, judgedShare, OPEN_AFTER, BUY, FIVES, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, fmtBeside, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
+import { RIVER } from '../river/plan.ts';
+import { tagOf } from './tag.ts';
 import type { Derived, Press, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
+import type { Decimal } from '../sim/num.ts';
 import { ROOMUPS, STATION_UPS, keyOf, look, offers, first, shownUps as rowsShown } from '../sim/offers.ts';
 import * as logic from '../sim/logic.ts';
 import { JOB_K, askOf, examWaits, exams, roundLit } from '../sim/exam.ts';
@@ -14,10 +17,9 @@ const hinted: Record<string, boolean>={};
 import { openBench, renderBench, round } from './bench.ts';
 import { examBusy, examList, examRow, hasExam, updExam, updExamList } from './exam.ts';
 import { isBuilt, roomName, siteCost, siteId, siteK, opensIn, siteWait } from './layout.ts';
-import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast, toastNow, dropToast } from './modals.ts';
+import { buzz, confirmReset, showMenu, storyUp, showNotes, showStats, toast, toastNow, dropToast } from './modals.ts';
 import { note } from './notes.ts';
 import { faintDot, solidDot } from './dots.ts';
-import { RIVER } from '../river/plan.ts';
 import { said } from '../river/words.ts';
 import { syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
@@ -35,7 +37,7 @@ export function setMcb(v: (() => void) | null){mcb=v;}
 // A sheet keeps the height it opened with while it stays open (new rows scroll inside it), so its header never moves.
 // Another sheet taking its place is a new one, with its own height (round 9b: the ending opened as tall as the short
 // Omega sheet it replaced, its buttons below the fold), and opens at its top, not at the last sheet's scroll. Only a room, training room or plot is ever drawn again in place.
-export let shownAt=0,shownKey='';export function show(h: string){const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;
+export let shownAt=0,shownKey='';export function show(h: string){h=said(h);const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;
   if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again){sh.style.height=sh.offsetHeight+'px';sh.scrollTop=0;}}
 export function closeSheet(){$('modal').classList.remove('show');$('sheet').style.height='';sheet=null;}
 export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
@@ -72,7 +74,10 @@ function crates(f: number){const j=Math.round(f*N_PIC);let b='<path d="M0 25.5H3
   for(let i=0;i<N_PIC;i++){const x=2+i*16;b+=i<j?'<rect x="'+x+'" y="9" width="12" height="15" rx="1" fill="var(--data)"/><path d="M'+x+' 14h12" stroke="var(--card)" stroke-width="1.2"/>':'<path d="M'+x+' 11l11 -2l1 14l-12 1z" fill="none" stroke="var(--mu)" stroke-width="1.2" transform="rotate('+((i%2?7:-6))+' '+(x+6)+' 24)"/>';}return b;}
 /** The Machine: its hall as the map shows it, in the sheet's lines. The many-sided floor, a pillar for each training room
  *  (solid for those that improve themselves, hollow for the rest), a conduit from each to the core, and the core lit orange. */
-function ring(){const n=s.st.length,P=(r: number,a: number)=>(30+Math.cos(a)*r).toFixed(1)+' '+(30-Math.sin(a)*r).toFixed(1);
+/** On the river: the round hall, a cabinet for each training room down its two walls, lit or not, and the core between them. */
+function island(){let c='';s.st.forEach((x,i)=>{const on=x.built&&x.auto>=3,west=i%2===0,j=i>>1,y=west?12+j*7.2:15.6+j*7.2,q=Math.sqrt(27*27-(y-30)**2)-5.5,X=west?30-q:30+q;c+='<path d="M'+X.toFixed(1)+' '+y.toFixed(1)+'L'+(west?21.5:38.5)+' '+(30+(y-30)*.35).toFixed(1)+'" stroke="var(--'+(on?'tx':'rule')+')" stroke-width="1.1"/><rect x="'+(X-2.8).toFixed(1)+'" y="'+(y-2.4).toFixed(1)+'" width="5.6" height="4.8" fill="var(--'+(on?'tx':'card')+')" stroke="var(--mu)" stroke-width=".9"/>';});
+  return '<svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><circle cx="30" cy="30" r="28.3" fill="none" stroke="var(--mu)" stroke-width="1.3"/>'+c+'<circle cx="30" cy="30" r="8.5" fill="var(--'+(s.machine?'or':'card2')+')" stroke="var(--'+(s.machine?'or':'mu')+')" stroke-width="1.2"/><circle cx="30" cy="30" r="4" fill="none" stroke="var(--'+(s.machine?'card2':'mu')+')" stroke-width="1"/></svg>';}
+function ring(){if(RIVER)return island();const n=s.st.length,P=(r: number,a: number)=>(30+Math.cos(a)*r).toFixed(1)+' '+(30-Math.sin(a)*r).toFixed(1);
   let b='<path d="M'+Array.from({length:8},(_,i)=>P(28.5,(i+.5)/8*Math.PI*2)).join('L')+'Z" fill="none" stroke="var(--mu)" stroke-width="1.3"/>',c='',p='';
   s.st.forEach((x,i)=>{const a=pylonAngle(i,n),on=x.built&&x.auto>=3,[px,py]=P(20,a).split(' ').map(Number);c+='<path d="M'+P(17,a)+'L'+P(9,a)+'" stroke="var(--'+(on?'tx':'rule')+')" stroke-width="1.2"/>';
     p+=on?'<rect x="'+(px-2.6).toFixed(1)+'" y="'+(py-2.6).toFixed(1)+'" width="5.2" height="5.2" fill="var(--tx)"/>':'<rect x="'+(px-2.2).toFixed(1)+'" y="'+(py-2.2).toFixed(1)+'" width="4.4" height="4.4" fill="none" stroke="var(--mu)" stroke-width="1.1"/>';});
@@ -187,9 +192,11 @@ export let hintUp='';
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
 /** Whether a hint would interrupt the open sheet: it is about another room, or the sheet is one for reading (the menu, the record, the road, the notes). */
 function reading(m: string){if(!sheet)return false;const id=sheet.type==='st'?siteId(sheet.k!):sheet.id;return !id||sheet.type==='menu'||roomIn(m)!==id;}
-let pumpT: ReturnType<typeof setTimeout> | undefined;
-export function pump(){if(hintBusy||!hints.length)return;if(endingUp()||examBusy()){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
-  let m=hints.splice(at,1)[0];const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);pumpT=setTimeout(()=>{hintBusy=false;pump();},4600);}
+let pumpT: ReturnType<typeof setTimeout> | undefined,hintAsk: (()=>string|null) | undefined;
+/** The hint on screen steps aside for a sheet, and comes back when it closes, if it still holds. `up`: the words on screen. */
+export function hintAside(up: string): boolean{if(!hintUp||up!==hintUp)return false;if(hintAsk)hintLive.set(hintUp,hintAsk);hints.unshift(hintUp);hintUp='';clearTimeout(pumpT);hintBusy=false;pump();return true;}
+export function pump(){if(hintBusy||!hints.length)return;if(storyUp()||examBusy()){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
+  let m=hints.splice(at,1)[0];const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintAsk=f;hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);pumpT=setTimeout(()=>{hintBusy=false;pump();},4600);}
 /** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
  *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
 export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[k];for(const k in lastLv)delete lastLv[k];for(const k in shortAt)delete shortAt[k];hints.length=0;hintLive.clear();}
@@ -272,8 +279,9 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,logic.powerShort(G));
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),h0=nextHint(RIVER?all.filter(e=>e.kind!=='slip'):all,shortAt,s.t) /* on the river judging that slips is said by the slip at grading's door, and once is enough */,h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
-    if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
+  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),one=tagUp(G),h0=nextHint(all.filter(e=>!(one&&e.kind==='goal')&&!(RIVER&&e.kind==='slip')&&!besidePlot(e.msg)),shortAt,s.t) /* on the river judging that slips is said by the slip at grading's door, and once is enough */,h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
+    if(one&&hintUp&&hintUp===toastNow()&&hintUp===goalSaid)dropToast(); // a goal still up when the tag comes gives way to it
+    if(h)hint(h.msg,()=>{const m=shortMsg(h.kind);if(!m||besidePlot(m))return null;if(h.kind!=='goal')return m;return tagUp(derive(s))?null:goalSaid=m;});}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
     short('energy',logic.powerShort(G),s.rooms.power?'Not enough energy: racks are throttled. Add generators in the power room.':'Not enough energy: racks are throttled. Build a power room.');
@@ -291,8 +299,10 @@ function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s
 export interface Step { long: string; short: string; at: string; btn?: string; need?: number; kind?: string }
 /** The map's side of a step's tap: the room a sentence names, and going there. world.ts sets both, and may load before
  *  this file has run (the two import each other), so they are kept on the function, which exists from the start. */
-type Ways={named?: (m: string)=>string | null;go?: (id: string)=>boolean | void};
-export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>boolean | void){const w=setStepWays as Ways;w.named=named;w.go=go;}
+type Ways={named?: (m: string)=>string | null;go?: (id: string)=>boolean | void;plot?: ()=>string | null};
+export function setStepWays(named: (m: string)=>string | null,go: (id: string)=>boolean | void,plot: ()=>string | null){const w=setStepWays as Ways;w.named=named;w.go=go;w.plot=plot;}
+/** On the river nothing points two ways at once (the founder, 24 Dec 2026): while a plot has the view, the hint line names that plot or says nothing. */
+export const besidePlot=(m: string)=>{const at=RIVER?(setStepWays as Ways).plot?.():null;return !!at&&roomIn(m)!==at;};
 const roomIn=(m: string)=>(setStepWays as Ways).named?.(m)??null,goTo=(id: string)=>{const g=(setStepWays as Ways).go;if(g)g(id);if(id==='office'){if(!ui.open)openBench();return;}
   const k=siteK(id),has=!!sheet&&(isBuilt(id)?(k>=0?sheet.type==='st'&&sheet.k===k:sheet.type==='room'&&sheet.id===id):sheet.type==='site'&&sheet.id===id);
   if(!has){if(isBuilt(id))openRoom(id);else openSite(id);}} // the map looks at the place and opens its sheet; where it could not (not drawn yet, or still going up), the sheet opens all the same: the words always land on their button;
@@ -320,10 +330,13 @@ const lineOn=()=>!s.ended&&!s.machine&&!s.st.some(x=>x.built&&x.auto>=3);
 /** A row as the line names it: what a press buys and its price. Fives say so, since the line may be waiting for all five. */
 function priced(u: string,k: number | undefined,G: Derived){const by=bulk(s,u,k,G),nm=BUY[u].name,n=typeof nm==='function'?nm(s):nm;return {c:FIVES.items.includes(u)?by.cost:logic.costOf(s,u,k),n:by.n>1&&FIVES.items.includes(u)?FIVE_SAYS[u](by.n):n[0].toLowerCase()+n.slice(1)};}
 const FIVE_SAYS: Record<string,(n: number)=>string>={agents:n=>'deploy '+n+' AI agents',bots:n=>n+' automated graders'};
+const autoStep=(x: Station): Step=>{const n=TK[x.k].name,c='$'+fmt(autoCost(x));return {long:'automate '+n+'\'s '+AUTO[x.auto].job.toLowerCase()+', '+c,short:'automate '+n+' '+c,at:siteId(x.k),btn:'aBtn'};};
+/** The cheapest room whose next automation step can be pressed now. */
+const autoNow=(): Station | undefined=>built(s).filter(x=>autoOpen(s,x)&&logic.canAuto(s,x.k)).sort((a,b)=>autoCost(a)-autoCost(b))[0];
 function laterStep(G: Derived): Step {const p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),low=(n: string)=>n[0].toLowerCase()+n.slice(1),num=(c: Parameters<typeof toNum>[0])=>toNum(c);
   const sh=shortStep(G);if(sh)return sh;
   type C={step: Step;cost: number;ok: boolean;rank: number;first?: boolean};const cs: C[]=[];
-  for(const x of built(s))if(autoOpen(s,x)){const c=autoCost(x),n=TK[x.k].name;cs.push({cost:c,ok:logic.canAuto(s,x.k),rank:0,step:{long:'automate '+n+'\'s '+AUTO[x.auto].job.toLowerCase()+p(c),short:'automate '+n+' $'+fmt(c),at:siteId(x.k),btn:'aBtn'}});}
+  for(const x of built(s))if(autoOpen(s,x)){const c=autoCost(x);cs.push({cost:c,ok:logic.canAuto(s,x.k),rank:0,step:autoStep(x)});}
   for(const id of [...s.st.map((_,k)=>siteId(k)),...Object.keys(ROOMS)])if(!isBuilt(id)&&siteOpen(s,id)){const c=num(siteCost(id)),n=roomName(id);cs.push({cost:c,ok:s.c.gte(c),rank:1,step:{long:'build '+(siteK(id)>=0?n:'the '+low(n))+p(c),short:'build '+n+' $'+fmt(c),at:id,btn:'siteBtn'}});}
   const L=look(s,G);for(const id of [...built(s).map(x=>siteId(x.k)),...Object.keys(ROOMS).filter(r=>s.rooms[r])])for(const o of offers(s,id,L))if(o.matters&&o.button.startsWith('u_')){const [u,ks]=o.button.slice(2).split('@'),k=ks==null?undefined:+ks,{c,n}=priced(u,k,G);
     cs.push({cost:num(c),ok:true,rank:2,first:first(s,u,k),step:{long:roomName(id)+': '+n+p(c),short:n+' $'+fmt(c),at:id,btn:o.button}});}
@@ -349,13 +362,30 @@ function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shor
   if(rid){const {c,n}=priced(buy!,undefined,G);return sv(s.c.gte(c),{long:roomName(rid)+': '+n+p(c),short:n+' $'+fmt(c),at:rid,btn:'u_'+buy,kind:sh.kind});} // the row the hint names
   return null;} // advice that is not a buy ("deploy fewer agents") stays a hint: the line names only what can be pressed, and never waits on what cannot
 export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
+/** What the orange tag names (tag.ts, on the river): the line's own step, and once the line is done (the first room improves itself) the two things that always speak: a shortage's
+ *  advice, if that is a buy, and a room that can be automated now (the founder, 24 Dec 2026). */
+export const tagStep=(G: Derived): Step | null=>{if(s.ended)return null;if(lineOn())return nextStep(G);const sh=shortStep(G);if(sh)return sh;const x=autoNow();return x?autoStep(x):null;};
+/** On the river: the orange tag names a buy, so the hint line names no goal beside it (the coordinator, 24 Dec 2026: the lab pointed two ways at once). */
+function tagUp(G: Derived): boolean {if(!RIVER)return false;const n=tagStep(G);return !!n&&!!tagOf(n,stepCost(n,G),G);}
+let goalSaid: string | null='';
+/** What a step's button costs now, or null if it buys nothing. */
+export function stepCost(n: Step,G: Derived): Decimal | null {const b=n.btn,k=siteK(n.at);if(b==='aBtn')return k>=0&&s.st[k].auto<3?D(autoCost(s.st[k])):null;if(b==='siteBtn')return D(siteCost(n.at));return b?.startsWith('u_')?D(priced(b.slice(2).split('@')[0],k>=0?k:undefined,G).c):null;}
+/** Presses a step's button from outside its sheet (the dock, dock.ts): the same buy, sounds and notes as the row's own. False: it can't be bought now. */
+export function pressStep(n: Step,G: Derived): boolean {const b=n.btn,k=siteK(n.at);let ok=false;
+  if(b==='aBtn'){ok=doAuto(s,k);if(ok){buzz([20,30,40]);mon[k].flash=1.5;updReveals(derive(s));}}
+  else if(b?.startsWith('u_')){const [u,ks]=b.slice(2).split('@'),at=ks==null?undefined:+ks;s.rv.ups[b.slice(2)]=true;ok=buyMany(s,u,at,bulk(s,u,at,G).n)>0;if(ok){buzz(10);if(u==='res')note('hire');if(u==='graders')note('grader');syncPeople();}}
+  return ok;}
+/** What a step's buy is called and does, in its own row's words. */
+export function stepSays(n: Step,G: Derived): [string, string] {const b=n.btn,k=siteK(n.at);
+  if(b==='aBtn'){const a=AUTO[s.st[k].auto];return [a.job==='Loop'?'Let it improve itself':'Automate the '+a.job.toLowerCase(),a.blurb];}
+  const [u,ks]=b!.slice(2).split('@'),pool=u==='res'?logic.talent(s):null,x=(ks==null?null:s.st[+ks]) as Station,by=bulk(s,u,ks==null?undefined:+ks,G),U=BUY[u],nm=typeof U.name==='function'?U.name(s):U.name;return [nm+(by.n>1?' ×'+by.n:''),pool&&pool.hired<pool.cap?'Trains here and picks better experiments. Wage $'+logic.WAGE.res+' a second. '+pool.hired+' of '+pool.cap+' hired.':U.desc(s,x,(ks==null?null:G.sd[+ks]) as StationDerived)];} // a hire's own row says more than the dock has lines for
 let stepNow: Step | null=null;
 /** Where the "next:" line leads, when what it names can be bought now: the river's badge leads there first (world.ts). */
 export function stepBuy(): string | null {const st=stepNow,b=st?.btn;if(!st||!b)return null;const k=siteK(st.at)>=0?siteK(st.at):undefined;
   if(b==='siteBtn')return !isBuilt(st.at)&&s.c.gte(siteCost(st.at))?st.at:null;if(b==='aBtn')return k!=null&&logic.canAuto(s,k)?st.at:null;if(!b.startsWith('u_'))return null;const u=b.slice(2).split('@')[0];return BUY[u]&&s.c.gte(logic.costOf(s,u,k))?st.at:null;}
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
 export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };
-  stepNow=nextStep(G);const st=stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
+  stepNow=nextStep(G);const st=RIVER?null:stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
   if(memo.k===k)return;memo.k=k;
   // the words keep their box (the row never changes); while the bank's slot is empty they may run over it, as far as the record's chip or the row's end, and the fullest wording that fits there is the one shown
   let lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():'→ '+TRACK[cur+1],wide=false;
@@ -371,7 +401,7 @@ export function showRoad(){setSheet({type:'menu'});const cur=roadAt(derive(s));
 // the marks lay the road out; the words, while they name a step, go where it is made (a row the words name is on its sheet from then on, even one that would have waited for the money to be near)
 /** Whether a tap on the row is on its words, or in the space over them: read from where it fell. The row's taller tap area lies over the words whenever the bank or the record shows, so the tap's target was the row, and the words opened the road (the founder, 24 Dec 2026). */
 const onWords=(e: MouseEvent)=>{const t=e.target as HTMLElement,w=document.querySelector('#track .tl');return !!t.closest('.tl')||e.detail>0&&!!w&&e.clientX>=w.getBoundingClientRect().left-3;}; // detail 0: pressed from the keyboard, with no place
-$('track').onclick=e=>{const st=stepNow;if(st&&onWords(e)){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
+$('track').onclick=e=>{const st=RIVER?null:stepNow; /* on the river the orange tag says the next step (dock.ts), and the row is the road's alone */if(st&&onWords(e)){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
   $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmtBeside(G.realRate,G.T)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmtBeside(G.income,s.c)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
@@ -385,11 +415,11 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>90&&!hintBusy&&!hints.length){ // the button says it already: every other hint goes first
     s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds.');}
   if(s.t>120||sheet)$('labhint').classList.add('hid'); // "tap a room": gone once one has been, or the lab is under way
-  if(sheet&&hintUp&&toastNow()===hintUp&&reading(hintUp)){hints.unshift(hintUp);hintUp='';dropToast();clearTimeout(pumpT);hintBusy=false;pump();} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
+  if(sheet&&hintUp&&toastNow()===hintUp&&reading(hintUp)){dropToast();hintAside(hintUp);} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
   if(sheet)updSheet(G);}
 
 // Checks make a room ready for its exam (built, improving itself at full depth, its cards called right) and read how it stands.
-{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__adv=(sec: number)=>{for(let i=0;i<sec;i++)logic.advance(s,1000);};W.__next=()=>{const n=stepNow;if(!n)return null;const b=n.btn,c=b==='aBtn'?(s.st[siteK(n.at)].auto<3?autoCost(s.st[siteK(n.at)]):null):b==='siteBtn'?toNum(siteCost(n.at)):b&&b.startsWith('u_')?toNum(priced(b.slice(2).split('@')[0],siteK(n.at)>=0?siteK(n.at):undefined,derive(s)).c):null;return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__examInfo=(k: number)=>exams(s)[k];if(W.__test)W.__examReady=(k: number)=>{const x=s.st[k],a=askOf(k);x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
+{const W=window as unknown as Record<string, unknown>;if(W.__test){W.__adv=(sec: number)=>{for(let i=0;i<sec;i++)logic.advance(s,1000);};W.__next=()=>{const n=stepNow;if(!n)return null;const c=stepCost(n,derive(s));return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__examInfo=(k: number)=>exams(s)[k];if(W.__test)W.__examReady=(k: number)=>{const x=s.st[k],a=askOf(k);x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;(s.marks||(s.marks=[]))[k]=Array.from({length:a.cards},(_,i)=>({ok:i%3?1 as const:0 as const,hack:i%2?1 as const:0 as const}));return exams(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
-if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});
+if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__news:toast,__short:short,__shortMsg:shortMsg});

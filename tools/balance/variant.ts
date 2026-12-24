@@ -63,6 +63,7 @@ export function load(knobs: Knobs = {}) {
     writeFileSync(join(dir, 'cards.ts'), num(readFileSync(join(ROOT, 'src/sim/cards.ts'), 'utf8'))); // sim.ts imports it (the bench's draw); it reads only the rooms
     writeFileSync(join(dir, 'exam.ts'), num(readFileSync(join(ROOT, 'src/sim/exam.ts'), 'utf8'))); // logic.ts and cards.ts import it (the exams, and Mazes' job)
     writeFileSync(join(dir, 'workshop.ts'), num(readFileSync(join(ROOT, 'src/sim/workshop.ts'), 'utf8'))); // logic.ts and sim.ts import it (the robots)
+    writeFileSync(join(dir, 'waking.ts'), num(readFileSync(join(ROOT, 'src/sim/waking.ts'), 'utf8'))); // exam.ts imports it (what each room let through)
     writeFileSync(join(dir, 'rounds.ts'), readFileSync(join(ROOT, 'src/sim/rounds.ts'), 'utf8')); // logic.ts and sim.ts import it (types only from logic.ts)
     return { L: await import(pathToFileURL(join(dir, 'logic.ts')).href), S: await import(pathToFileURL(join(dir, 'sim.ts')).href) };
   })());

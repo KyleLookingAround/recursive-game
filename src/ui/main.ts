@@ -1,4 +1,6 @@
 // The frame loop (rules tick, events, people, drawing, HUD) and start-up. Imported last, through src/main.ts.
+import { stepHabits } from './habits.ts';
+import { stepWaking, wakeBusy } from './waking.ts';
 import { SUF, advance, built, derive, ending, fmt, powerShort } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
@@ -16,7 +18,7 @@ import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
 import { ring, rising, stepWorkshop, updWorks, visiting } from './workshop.ts';
 import { examBusy, stepExam } from './exam.ts';
 import { NORTH, courier } from './examroom.ts';
-import { IGNITES, RIVER } from '../river/plan.ts';
+import { RIVER, SWITCH, WORDS_AT } from '../river/plan.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
@@ -26,6 +28,7 @@ import { boostOf } from '../sim/rounds.ts';
 import { cam, drawLab, hwCheck, looking, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
 import { drawStudy, studying } from '../study/study.ts'; // last: the study must not change the order the game's own files start in
 import '../river/boards.ts';
+import { docked } from './dock.ts';
 import '../river/ground.ts'; // after it: the river's ground (?river), painted with the look's own pictures
 import '../river/boat.ts'; // the boat and its jetty
 import '../river/moving.ts'; // the train
@@ -59,6 +62,14 @@ function updBank(){
 /** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
 function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000,true);return add;} // held: hints wait behind it
 
+/** The Machine's sheet and the eras', one after the other, and then the ending. Nobody is interrupted in a round (the founder, 24 Dec 2026): they wait while cards are being played, as an event card
+ *  does (playing(): a round nobody has touched for a minute is not), and no more cards are dealt meanwhile (eventSoon()). Nor is a robot being woken interrupted (wakeBusy()). What waits is saved. */
+let lit=-1; /* seconds until the river's Machine is alight and has its say, once it has begun; -1: it hasn't */
+function showNext(dt: number){if(!ui.next?.length){lit=-1;return;}if(playing()||wakeBusy())return;const k=ui.next[0]!,over=$('modal').classList.contains('show');if(over&&sheet===null)return; // over a sheet of the player's own, as ever; after another of these
+  if(k==='machine'&&RIVER){if(lit<0){closeSheet();lookRoom('hall',WORDS_AT+1);gradWait(WORDS_AT+1);lit=WORDS_AT;newRound();return;}if((lit-=dt)>0)return;lit=-1;} // on the river the view goes to it, as to a room just built, and it is seen to light first, with two seconds of nothing but the light. It leaves the queue only as its words open, so a page closed in those seconds lights it again and says them
+  ui.next.shift();
+  if(k==='machine'){modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');if(!RIVER)newRound();}
+  else{const I=ERAINFO[+k.slice(3)];if(I)modal(I[0],I[1],[I[2]],'Continue');}}
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
 export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
   {const G0=lastG,short=!!G0&&(G0.dataEff<1||powerShort(G0)||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
@@ -70,17 +81,18 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     else if(e.type==='graduate')ring(); // the bell tower's bell (workshop.ts)
     else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Install a rack there: AI agents run on it.');}
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3&&e.msg.k!==JOB_K)hint(TK[e.msg.k].name+' now improves itself.');}
-    else if(e.type==='machine'){note('machine');const say=()=>modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');if(RIVER){closeSheet();lookRoom('hall',IGNITES+2);gradWait(IGNITES+1);setTimeout(say,IGNITES*1000);}else say();newRound();} // on the river the view goes to it, as to a room just built, and it is seen to light first
-    else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
+    else if(e.type==='machine'){note('machine');(ui.next||=[]).push('machine');}
+    else if(e.type==='era'){note('era'+e.msg);(ui.next||=[]).push('era'+e.msg);}
     else if(e.type==='ending')ui.due=e.msg;}
   s.events.length=0;
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
-  if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()||visiting()||$('modal').classList.contains('show')||rising()||looking()||Object.keys(buildFx).length>0); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench. It also stays due while a sheet is open, while a room or the shed goes up, and until the view has come home from it: it opened behind the sheet, and its 30 seconds ran out unseen or it stood over what was just bought
+  SWITCH.wait=RIVER&&lit<0&&!!ui.next?.includes('machine');showNext(dt); /* dark for a frame at least, so that it lights from the start after a load too */
+  if(ui.due&&!playing()&&!wakeBusy()&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()||visiting()||docked()||wakeBusy()||$('modal').classList.contains('show')||rising()||looking()||Object.keys(buildFx).length>0); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench. It also stays due while a sheet is open, while a room or the shed goes up, and until the view has come home from it: it opened behind the sheet, and its 30 seconds ran out unseen or it stood over what was just bought
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepExam(dt);}catch(err){reportErr(err);} // the scene in Mazes (exam.ts)
-  try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);stepWorkshop(dt,ran);}catch(err){reportErr(err);}
+  try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);stepWorkshop(dt,ran);stepWaking(dt);stepHabits(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height the bank's row took (brief J)
   const G=derive(s);lastG=G;try{drawLog(dt);if(studying)drawStudy(now,dt);else drawLab(now,dt,G);drawBench(dt);} /* the note line first: the camera fits the lab under it */catch(err){reportErr(err);}
   uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updWorks();updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}

@@ -49,7 +49,7 @@ export const hedges: { way: 'E' | 'N'; x: number; y: number }[] = (() => { const
     if (y < m) for (let x = 0; x <= n; x++) if (x === 0 || x === n && y !== MAZE.door || x > 0 && x < n && !cells.has(y * n + x - 1 + ',' + (y * n + x))) out.push({ way: 'N', x: MAZE.x + x, y: MAZE.y + y + .5 }); }
   return out; })();
 /** The way through the maze from its door to a cell, in tiles. */
-function through(to: number): P[] { const n = MAZE.n, from = MAZE.door * n + n - 1, by = new Map<number, number>([[from, -1]]), q = [from]; for (const c of q) for (const d of [c + 1, c - 1, c + n, c - n]) if (cells.has(Math.min(c, d) + ',' + Math.max(c, d)) && !by.has(d)) { by.set(d, c); q.push(d); }
+export function through(to: number): P[] { const n = MAZE.n, from = MAZE.door * n + n - 1, by = new Map<number, number>([[from, -1]]), q = [from]; for (const c of q) for (const d of [c + 1, c - 1, c + n, c - n]) if (cells.has(Math.min(c, d) + ',' + Math.max(c, d)) && !by.has(d)) { by.set(d, c); q.push(d); }
   const out: P[] = []; for (let c = to; c >= 0; c = by.get(c)!) out.unshift([MAZE.x + c % n + .5, MAZE.y + ((c / n) | 0) + .27]); return out; }
 
 /* ---- what is built, and where ---- */
@@ -186,7 +186,8 @@ export function drawWorks(c: Ctx, now: number) { if (s.shed) WORK3.ground?.(c, n
 /** Under an outline's name: how long until a robot sets out for it, then how many are there. With nothing chosen: how many it takes. */
 const sub = (o: Order) => s.shed!.on === o.id && !sentTo(s, o.id) ? 'in ' + Math.max(1, Math.ceil(firstOut(s) / 60)) + ' min' : arrived(o.id) || s.shed!.on === o.id ? arrived(o.id) + ' of ' + o.need : o.need + ' robots';
 const names: Record<string, string> = { jetty: 'jetty', canopy: 'roof', maze: 'hedge maze', glasshouse: 'glasshouse', tower: 'bell tower' };
-function tag(c: Ctx, x: number, y: number, name: string, sub: string, hot: boolean) { const X = x * TS, Y = y * TS, h = 11 * LABEL.k, h2 = sub ? 9 * LABEL.k : 0; c.textAlign = 'left'; c.font = LABEL.name; let w = c.measureText(name).width; c.font = LABEL.tag; w = Math.max(w, sub ? c.measureText(sub).width : 0) + 7;
+function tag(c: Ctx, x: number, y: number, name: string, sub: string, hot: boolean) { let X = x * TS; const Y = y * TS, h = 11 * LABEL.k, h2 = sub ? 9 * LABEL.k : 0; c.textAlign = 'left'; c.font = LABEL.name; let w = c.measureText(name).width; c.font = LABEL.tag; w = Math.max(w, sub ? c.measureText(sub).width : 0) + 7;
+  if (RIVER) { const m = c.getTransform(), edge = (c.canvas.width - m.e) / m.a - 3; if (X < edge && X + w > edge) X = edge - w; } // it keeps itself inside the glass
   c.fillStyle = alpha('void', .75); c.fillRect(X, Y, w, h + h2); c.fillStyle = hot ? COL.or : COL.edge; c.fillRect(X, Y, 1.4, h + h2); c.font = LABEL.name; c.fillStyle = COL.soft; c.fillText(name, X + 4, Y + h - 2.5); if (sub) { c.font = LABEL.tag; c.fillStyle = hot ? COL.or2 : COL.mu; c.fillText(sub, X + 4, Y + h + h2 - 3); } }
 function dashed(c: Ctx, b: Box, hot: boolean) { c.setLineDash([5, 4]); c.lineWidth = 1.6; c.strokeStyle = hot ? COL.or : alpha('paper', .62); c.beginPath(); c.roundRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS, 5); c.stroke(); c.setLineDash([]); }
 /** `words`: false on the whole campus, where each building goes by one plate (drawSigns, world.ts) and small words can't be read. */
