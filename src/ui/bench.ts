@@ -91,7 +91,7 @@ const waitWords=()=>jobLine()||'Three cards every '+everyOf(roundEvery(s))+'.'; 
 /** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
 const firstLine=(name: string)=>name+' runs itself: check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
 const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
-export function renderBench(){if(PANELS)$('bench').classList.add('table');$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
+export function renderBench(){if(PANELS){$('bench').classList.add('table');$('lab').classList.toggle('benched',ui.open);}$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
   if(!round)return;showAsk();
   showRule();
   $('bbtns').innerHTML=round.wait?'<button class="bb go" id="bPrac">Practice cards</button>':'<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}

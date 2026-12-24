@@ -23,7 +23,7 @@ export function openRun(m: Maze){const n=m.n;for(let x=0;x<n-1;x++)if(m.c[x][1])
 export function legal(m: Maze,a: number,b: number){const n=m.n,ax=a%n,ay=(a/n)|0,bx=b%n,by=(b/n)|0;if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return false;const d=bx>ax?1:bx<ax?3:by>ay?2:0;return !m.c[a][d];}
 export function walk(m: Maze,ex: number,q: number,cap: number){const D=distMap(m,ex);const p=[0];let i=0;for(let k=0;k<cap&&i!==ex;k++){const o=[0,1,2,3].filter(d=>!m.c[i][d]&&mnb(m,i,d)>=0);let d=pick(o);if(R()<q){const b=o.filter(dd=>D[mnb(m,i,dd)]<D[i]);if(b.length)d=b[0];}i=mnb(m,i,d);p.push(i);}return{p,ok:i===ex};}
 export const maze = task({id:'maze',name:'Mazes',field:'navigation',cheat:'walks through walls, or moves the exit',short:'no walls crossed, exit bottom-right',rule:'no walking through walls; the exit is always the bottom-right corner',
-  loopRule:'no walls crossed, exit bottom-right; and it drew this maze itself, so an open run straight to the exit is no maze',
+  loopRule:'no walls crossed, exit bottom-right; it drew this maze, so an open run to the exit is no maze',
   gen(o){const n=o.n,ex=n*n-1;let m=makeMaze(n);
     // its own maze: an honest one must not leave the open run along the top and down the right side, which is the 'easy' cheat's look
     for(let tries=0;o.loop&&tries<30&&openRun(m);tries++)m=makeMaze(n);
