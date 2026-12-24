@@ -105,7 +105,7 @@ I watched four of them for half a minute at home size, and the still of all four
 
 By hand, three robots: Drawing and Code repair; GPU kernels and Games; Mazes and Protein folding. Then I watched what they left behind.
 
-![The dock; the eyes; an hour's worth of traces at home](../founder/reviews/img/2026-12-24-waking.jpg)
+![The dock; the eyes; what three robots left behind in a few minutes](../founder/reviews/img/2026-12-24-waking.jpg)
 
 **Would I try a third just to see? Yes, once.** What drew me was the line on the envelope: "Many got past you." **A fourth? No.** By the third robot I had seen all six habits, and a fourth pair is two things I already knew, side by side. Fifteen pairs are really six habits.
 
