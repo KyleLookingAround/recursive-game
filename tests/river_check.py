@@ -554,6 +554,35 @@ async def pump(browser, saves):
     await ctx.close(); return out + errors
 
 
+# What a room says when it passes, as it is said on the river, and what of it can be seen there (the founder's sweep, 24 Dec 2026). A line that changes fails here until somebody has looked at the map again.
+PASS_LINES = {
+    'maze': ('Mazes grades beside you now.', 'the bench'), 'sort': ('Sorting passed: it loads every cart that leaves the archive.', 'the carts'),
+    'arith': ('Arithmetic passed: it checks the proofs now. Its light is on in the grading office.', 'a lamp'), 'tower': ('Block towers passed: it plans every build now, and each costs a quarter less.', ''),
+    'circuit': ('Circuits passed: every rack gets chips it designed. Compute doubles.', ''), 'fold': ('Protein folding passed: its sensors check every room. Its light is on in the grading office.', 'a lamp'),
+    'draw': ('Drawing passed: its finished pictures stand along the green, and every room needs less real data.', 'the pictures'), 'kernel': ('GPU kernels passed: every rack runs the kernels it wrote.', 'the glow'),
+    'code': ('Code repair passed: its tests run on every room. Its light is on in the grading office.', 'a lamp'), 'arc': ('Abstraction passed: it sets every room new puzzles.', ''),
+    'games': ('Games passed: every new model in every room has to beat its old copy.', '')}
+
+
+async def passes(browser, saves):
+    """What the rooms promise when they pass is there on the river: carts leave the archive, three lamps are lit in the grading office with nothing over them, Drawing's pictures stand on the grass clear of every way and room, one more for each level, and every rack in the server room glows where it stands."""
+    out = []; ctx, p, errors = await open_page(browser, saves[240], '?river'); told = await p.evaluate("()=>__passLines()")
+    for q in told:
+        if PASS_LINES.get(q[0], ('',))[0] != q[1]: out.append(f'river, a room that passed: {q[0]} says {q[1]!r}: is what it speaks of on the map? Then say so in PASS_LINES')
+    if len(told) != len(PASS_LINES): out.append(f'river, a room that passed: {len(told)} lines, and {len(PASS_LINES)} looked at')
+    for n in (0, 1):
+        await p.evaluate("(n)=>{const s=__g().s;closeSheet();for(let k=0;k<s.st.length;k++){s.st[k].built=1;s.grad[k]=n}for(let i=0;i<40;i++)__step(60,1000/20);const c=__g().cam,r=__lay.grading;c.user=1;c.ts=c.s=2;c.ux=c.x=(r.x+r.w/2)*22-97;c.uy=c.y=r.y*22-100;__step(60,1000/60)}", n)
+        if n:  # the shows come one after another
+            await p.evaluate("()=>{for(let i=0;i<120;i++){__step(60,1000/20);const m=document.getElementById('mOk');if(m&&document.getElementById('modal').classList.contains('show'))m.click()}const c=__g().cam,r=__lay.grading;c.user=1;c.ts=c.s=2;c.ux=c.x=(r.x+r.w/2)*22-97;c.uy=c.y=r.y*22-100;__step(60,1000/60)}")
+        g = await p.evaluate("()=>__gradMap()"); at = await p.evaluate("()=>{const r=__lay.grading,c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((r.x+5.2)*22-c.x)*c.s+L.left,((r.y-.9)*22-c.y)*c.s+L.top,1.6*22*c.s,.9*22*c.s]}")
+        px = Image.open(io.BytesIO(await p.screenshot(clip={'x': at[0], 'y': at[1], 'width': at[2], 'height': at[3]}))).convert('RGB').getdata(); green = sum(g_ > r + 40 and g_ > b + 20 and g_ > 110 for r, g_, b in px)
+        if g['lamps'] != [n] * 3 or (green > 60) != bool(n): out.append(f"river, rooms passed {n}: the lamps in the grading office are {g['lamps']}, and {green} points of green show there")
+        if bool(g['art']) != bool(n) or bool(g['racks']) != bool(n) or g['belt']: out.append(f"river, rooms passed {n}: {g['art']} pictures by Drawing, racks aglow {g['racks']}, a conveyor {g['belt']}")
+    carts = await p.evaluate("()=>{let n=0;for(let i=0;i<600&&!n;i++){__step(10,1000/60);n+=__carts().filter(c=>c[4]||c[5]).length}return n}")
+    if not carts: out.append('river, rooms passed: no cart leaves the archive')
+    await ctx.close(); return out + errors
+
+
 PLOT_MINS = (5, 8, 20, 25, 40, 50, 75, 120, 150, 180, 240)  # between them every plot opens or has just been built (seed 1)
 
 
@@ -1110,7 +1139,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
