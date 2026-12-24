@@ -184,6 +184,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 
 These are findings, not secrets. Each belongs in a review until the game teaches it.
 
+- That a room is ready and only waiting its turn. The exam room's list says "Protein folding 6 of 4", which reads as a mistake. (Asked for: "ready", 24 Dec.)
 - What a room's pass is for. Eight came within 17 minutes of the Machine, and I couldn't say what any of them gave me. [seen, 24 Dec] (`PLAN.md`: lessons.)
 - That compute stops mattering. At 256 minutes 604 of 16.0M was in use, and the row still sold me racks and newer GPUs. [seen, 24 Dec]
 - That a record under 85% early on is the messy start, not me. It is only red. (Asked for, `bb70adb`.)
@@ -213,5 +214,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 24 Dec, the river | `10c7a84` | 35 | 0–60 with `?river`; two cards, two rooms, every badge [me], the rest [helper] | not reached | – | tap every sign the game gives me, and see if the view moves |
 | 24 Dec, the river again | `d619c8f` | 25 | 0–61 with `?river` [helper], badge, line and zoom [me] | not reached | – | write down every word the screen says and when; doubles show up at once |
 | 24 Dec, the waking again | `58d329e` | 8 | 222 on with `?river&waking`: three robots, one brought back [me] | not reached | – | when the view leaves without me, ask what took it |
+| 24 Dec, live with the workshop | `abb02fc` | 25 | 150 to the ending on seed 1, right 3 in 4 [helper], every line on the screen read afterwards [me] | 266, honest 95% | all eleven, 232 to 259 | read the whole log in one go: that is where "6 of 4" stood out |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.
