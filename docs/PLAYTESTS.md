@@ -1237,6 +1237,15 @@ Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the
 - Not measured: the ground's picture is 11% wider (72.5 tiles, was 65.5). The speed table on the other machine will say what it costs.
 - Weak: the power room and the cooling plant are bought before any hall stands, and are then the only buildings south-west of the lab, at the end of a long path. The freight dock stands in the woods until the first hall is built.
 
+## The pictures the game keeps get a ceiling (24 Dec 2026)
+
+Counting the page's canvases for the works' move turned up something older: pictures of people in their own colours were never let go.
+
+- A 240 minute lab left alone at home went from 5 MB of them to 73 in eight game minutes, still rising: every person in every pose is one picture, and nothing removed any. The store came in on 22 Dec with the 3D look.
+- Now both stores have a ceiling (`KEEP`, src/study/folk.ts): 16 MB of dyed people, 32 of pictures at the map's scale. What was used longest ago goes first. In the two minutes the check watches, about one picture in twelve is dyed a second time.
+- `picture_store` watches two game minutes and fails on the old store (43 MB, 17 allowed).
+- Not looked at: how much a real iPhone allows. The buildings' standing pictures (24 MB each at most) and the rooms' soft shadows (about 20 MB at any zoom) are what is left.
+
 ## A pass is shown in its room (24 Dec 2026)
 
 Docs/founder/CUTS.md, 5: the flat drawings that passes left on the lawn are gone. Looked at from the 240 minute save with every room passed and with none, home, whole and close, by day, in the 3D look and the flat one; and one show (Block towers) frame by frame.

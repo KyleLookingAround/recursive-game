@@ -50,7 +50,7 @@ import { PLACES } from '../ui/gardens.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, looks, pic, picFit, pics, pictureOf, prepPic, reach, ready, step, townLook } from './folk.ts';
+import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, kept, looks, pic, picFit, pics, pictureOf, prepPic, reach, ready, step, townLook } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
@@ -536,7 +536,7 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
       c.restore(); into(c, () => { for (const p of [...cw.a].sort((a, b) => a.y - b.y)) { if (ph === 3 && Math.hypot(p.x - OUT[0], p.y - OUT[1]) < .15) continue; const [n, flip] = pictureOf(p); pic(c, n, p.x, p.y + FEET, flip, BIG, p.look); } });
       if (t - dt / BUILD3.secs <= 0) delete crews[id]; }; } }
 /** For checks and tools: whether the pictures are decoded (wait for this, not for a number of frames), and how many times a room was painted before they were. */
-let early = 0; if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __pics: () => ({ ready, early, drawn: stats.drawn }) });
+let early = 0; if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __pics: () => ({ ready, early, drawn: stats.drawn, kept: kept() }) });
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
 /* The phone test: one page that changes its look while it runs, so today's drawing and the new one are timed on the same phone, in the same minute. */
 let homeCam: typeof cam | null = null;
