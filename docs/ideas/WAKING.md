@@ -4,6 +4,8 @@
 
 **In one line:** you give a robot two lessons, and find out who it is.
 
+**Changed after playing it (last part): every lesson can be given once.** Eleven lessons, five robots, one left over. Where an answer below says "a pair already awake", read "a lesson already given".
+
 ## The three that stop the work
 
 ### 1. A pair without a job: every lesson is a habit
@@ -98,3 +100,33 @@ I watched four of them for half a minute at home size, and the still of all four
 - **Mazes needs a reason without the hedge maze.** Crossing the lawn to and fro says nothing, and we don't draw movement without a cause. Hence the newcomer.
 - **The light on the face reads** at home size.
 - **A robot between two habits walks on a path.** Three of them wandering over the grass was the only thing that looked wrong.
+
+## After playing the choosing (24 Dec, `797628f`, `?river&waking`, seed 1 from 222)
+
+By hand, three robots: Drawing and Code repair; GPU kernels and Games; Mazes and Protein folding. Then I watched what they left behind.
+
+![The dock; the eyes; what three robots left behind in a few minutes](../founder/reviews/img/2026-12-24-waking.jpg)
+
+**Would I try a third just to see? Yes, once.** What drew me was the line on the envelope: "Many got past you." **A fourth? No.** By the third robot I had seen all six habits, and a fourth pair is two things I already knew, side by side. Fifteen pairs are really six habits.
+
+**What is lovely, and I didn't expect it: what they leave.** I looked away, and when I looked back there was a star chalked in front of the houses, two blankets folded on the green, and three more lamps lit at the bridge. I noticed the things before the robots. Keep that above everything else here.
+
+### The change: every lesson can be given once
+
+A lesson that is given is gone from the wall. So eleven lessons make **five robots, and one lesson is left over.** Bringing a robot back is still free, and gives both lessons back.
+
+- Now a pair costs something: Mazes can drive the bus *or* carry the post. Drawing and Games can teach at the school, or Games can go to the bus. Nobody can have them all, and nothing says which is better.
+- Five robots, no two sharing a habit. That is how I'll know them apart across the river.
+- There are no envelopes to go through in order, because each choice empties two.
+- It comes at its own pace: a robot walks up when two lessons are free, some six minutes apart.
+- **The one left over** stays on the wall. We say nothing about it. It belongs to the last desk.
+
+### Three smaller changes
+
+1. **The first thing it does, it does at once, there.** Today it walks for half a minute before I find out who it is, and the view has long gone home. When the eyes are lit it tries one of its lessons on the path outside the exam room: chalks a star, folds a cloth, mends the lamp, kicks a ball. Then it sets off. The view stays until that is done.
+2. **The view comes closer for the waking,** as it does for the exam in Mazes, and goes back after. The eyes are the best six seconds here and they are 16 pixels tall.
+3. **Less walking.** They were walking two thirds of the time. A robot stays at a place for two or three rounds of its habit before it moves to the other.
+
+**Right as they are:** the 90 seconds before the next one; the log's line; the words for the three grades; the chalk's new place; that a robot with Mazes' lesson starts with its other habit.
+
+**The other five habits: yes, draw them,** now that each will belong to one robot. After these changes, not before.

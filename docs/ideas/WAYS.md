@@ -38,7 +38,8 @@ The order is what the game makes it. If hiring brings the train before the first
 - **Goods don't touch your bridge.** It is for people and papers, and the data's cart. Nothing goes under it either: boats from the right turn back at the jetty, robots' boats go left from the shed.
 - **At ×5 and over,** one trip stands for many. If it couldn't be followed by eye, it isn't drawn.
 - **No track, no road, no quay inside the lab.** The one path from the jetty to the servers and the works is a path.
-- **Tap one and it says one line:** "Four racks for the server room."
+- **Tap one and it says one line:** "Four racks for the server room." More than one kind: "Two racks and a generator, just off the river." On its way back: "Empty now. It'll be back when you buy something heavy."
+- **At night each carries its own light.** The boat has one warm lamp on its cabin.
 
 **How much moves at once, at minute 60, in the home view:** two vehicles at most, and no more on foot and on the bridge than today. A third waits outside the view until one has gone. On the whole campus, three.
 
