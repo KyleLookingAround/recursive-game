@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { CHURCH, FIRST, FULL, HOMES, PER, RAIL, STOP, comesBy, doorWay, empty, houseOf, lived, placeOf, settle, standFor, standing, yardOf } from '../src/river/village.ts';
-import { wet } from '../src/river/plan.ts';
+import { PLOTS, wet } from '../src/river/plan.ts';
 
 test('the first row stands from the start, and the rest go up one by one as people move in', () => {
   assert.strictEqual(FIRST, 8); assert.strictEqual(standFor(0), FIRST); assert.strictEqual(standFor(FIRST * PER), FIRST); assert.strictEqual(standFor(FIRST * PER + 1), FIRST + 1); assert.strictEqual(standFor(1e4), HOMES.length);
@@ -29,6 +29,7 @@ test('no house, door or way home is in the water, and no two houses stand in eac
   for (const h of HOMES) { for (const [x, y] of [[h.x, h.y], ...doorWay(h)]) assert.ok(!wet(x, y, -.1), `${h.x}, ${h.y}: ${x}, ${y} is wet`);
     for (const o of [...HOMES, CHURCH]) if (o !== h) assert.ok(Math.abs(o.x - h.x) > 2.1 || Math.abs(o.y - h.y) > 2, `${h.x}, ${h.y} and ${o.x}, ${o.y}`); }
   assert.ok(!wet(...STOP, -.5));
+  for (const h of HOMES) for (const [id, r] of Object.entries(PLOTS)) assert.ok(h.x + .75 < r.x || h.x - .75 > r.x + r.w || h.y + 1.6 < r.y - 1.35 /* a wall stands a tile high, and more at a round corner */ || h.y - 1.6 > r.y + r.h, `${id}'s wall hides the house at ${h.x}, ${h.y}`);
 });
 test('a garden fills with the time a house has been lived in, and never stands in the water, on the line or in a room', () => {
   const at = (n: number) => { empty(); settle(Array.from({ length: Math.min(n, 5) }, (_, i) => i + 1), n); return HOMES.map((_, i) => lived(i)); };

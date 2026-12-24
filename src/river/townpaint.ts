@@ -49,7 +49,7 @@ function town(c: Ctx, near: Near, night: boolean, house: Paint): void { const he
   rail(c, near);
   if (near(RAIL.halt, 0, 4)) { trodden(c, [[RAIL.halt, RAIL.y + 1.75], ...HALTWAY.slice(1)], .62); if (ready) into(c, () => pic(c, 'bench', RAIL.from + 1.3, RAIL.y + 1.25, false, .8)); }
   country(c, near); if (busRuns() && near(...STOP, 3)) stop(c);
-  for (const h of here) if (h.row !== 'first') trodden(c, doorWay(h), .42);
+  for (const h of here) if (h.row !== 'first') trodden(c, doorWay(h).slice(0, h.x > 42 ? 2 : 9), .42);
   if (!ready) return; const all: [number, () => void][] = here.map(h => [h.y, () => { house(h.model, h.x, h.y + .8, HOMES.indexOf(h) % 4); if (night) panes(c, h); garden(c, h, HOMES.indexOf(h)); }]);
   if (near(CHURCH.x, CHURCH.y, 4)) all.push([CHURCH.y, () => into(c, () => pic(c, 'tower', CHURCH.x, CHURCH.y + .8, false, .95))]);
   all.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); }

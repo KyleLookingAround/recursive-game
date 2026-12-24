@@ -1481,4 +1481,6 @@ All seven rooms were named by their work. What looked broken, and what became of
 
 Not measured: a real phone, 3x, and the bus's driver (added after).
 
+The gardens in five kinds and the second housemate's trade came after these figures; both stand still or answer a tap.
+
 What building it turned up: scattered trees and lamps from the speed page showed over people outdoors in the live game (`STRAY` in `tests/ui_check.py`); somebody sent home in the middle of a walk crossed the river (`village` in `tests/river_check.py`); what people carry on the river was drawn in the screen's corner; a note marked for a later release never shows, whoever calls it.
