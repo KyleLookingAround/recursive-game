@@ -95,7 +95,8 @@ function held(i: number) {
   return false;
 }
 const cFree: boolean[] = []; // whether a cart set out with nobody pushing it: decided once, as it leaves its room, so no robot ever vanishes from behind a cart on its way
-function spawnCart(k: number) { let out = 0; for (let i = 0; i < MAXC; i++) if (ck[i] >= 0 && cQ[i] === -1) out++; if (out >= OUT) return; /* the walk is for people: a few carts are out at a time */ for (let i = 0; i < MAXC; i++) if (ck[i] < 0) { ck[i] = k; cT[i] = 0; cQ[i] = -1; cFree[i] = !!CART3.self && CART3.self(); return; } }
+export const cartFrom: {say: ((k: number) => void) | null} = { say: null }; // told as a cart sets out
+function spawnCart(k: number) { let out = 0; for (let i = 0; i < MAXC; i++) if (ck[i] >= 0 && cQ[i] === -1) out++; if (out >= OUT) return; /* the walk is for people: a few carts are out at a time */ for (let i = 0; i < MAXC; i++) if (ck[i] < 0) { ck[i] = k; cT[i] = 0; cQ[i] = -1; cFree[i] = !!CART3.self && CART3.self(); cartFrom.say?.(k); return; } }
 /** A cart sets out from room k now (the scene in Mazes: the first cart that drives itself). It carries nothing the rules count. */
 export function sendCart(k: number) { if (R_CART[k]) spawnCart(k); }
 function deliver(i: number) { const k = ck[i]; ck[i] = -1; cQ[i] = -1; if (owed[k] > 0 && onRun) { owed[k]--; onRun(k); } }

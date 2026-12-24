@@ -11,6 +11,7 @@ import { GROUND3 } from '../ui/gardens.ts';
 import { LAY, TS, doorOf, isBuilt } from '../ui/layout.ts';
 import { alpha, hash } from '../ui/paint.ts';
 import { PLACE3, nightness } from '../ui/world.ts';
+import { SENT } from '../ui/people.ts';
 import { riverPaths, way } from '../ui/walks.ts';
 import { after, into, pic, ready } from '../study/folk.ts';
 import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, HOUSES, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
@@ -84,11 +85,11 @@ function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { c
   if (GROUND3.tree) for (const [tx, ty, r, k] of S.trees) if (near(tx, ty, 3.2)) GROUND3.tree(c, tx, ty, r, k);
   c.restore(); }
 
-/** A house, its roof in a dark tone of its own: the picture's roof is brick red, and on the river red is a cheat's. The roof is all of it above the front wall, turned grey and dyed. */
-const EAVES = [0, -.17, .62, -.17]; /* how far north of its foot each model's roof ends */ let hut: HTMLCanvasElement | null = null;
-function house(c: Ctx, model: number, x: number, y: number, roof: string) { const a = c.getTransform().a, n = Math.ceil(4 * TS * a), el = hut ||= document.createElement('canvas'); el.width = el.height = n; const g = el.getContext('2d')!; g.setTransform(a, 0, 0, a, -(x - 2) * TS * a, -(y - 3.2) * TS * a); into(g, () => pic(g, 'house' + model, x, y));
-  g.beginPath(); g.rect((x - 2) * TS, (y - 3.2) * TS, 4 * TS, (3.2 - EAVES[model]) * TS); g.clip(); g.globalCompositeOperation = 'saturation'; g.fillStyle = COL.void; g.globalAlpha = 1; g.fillRect((x - 2) * TS, (y - 3.2) * TS, 4 * TS, 4 * TS); g.globalCompositeOperation = 'multiply'; g.fillStyle = roof; g.fillRect((x - 2) * TS, (y - 3.2) * TS, 4 * TS, 4 * TS);
-  g.globalCompositeOperation = 'destination-in'; into(g, () => pic(g, 'house' + model, x, y)); c.drawImage(el, (x - 2) * TS, (y - 3.2) * TS, n / a, n / a); }
+/** A house, its roof in a dark tone of its own: the picture's is brick red, and on the river red is a cheat's. Whatever in it is that red takes the tone, as light or dark as it was. */
+let hut: HTMLCanvasElement | null = null;
+function house(c: Ctx, model: number, x: number, y: number, roof: string) { const a = c.getTransform().a, n = Math.ceil(4 * TS * a), el = hut ||= document.createElement('canvas'); el.width = el.height = n; const g = el.getContext('2d', { willReadFrequently: true })!; g.setTransform(a, 0, 0, a, -(x - 2) * TS * a, -(y - 3) * TS * a); into(g, () => pic(g, 'house' + model, x, y));
+  const I = g.getImageData(0, 0, n, n), D = I.data, [r, k, b] = [1, 3, 5].map(q => parseInt(roof.slice(q, q + 2), 16)); for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const f = Math.max(0, Math.min(1, (D[i] / (D[i + 1] + 1) - 1.25) / .25)); if (!f) continue; const l = (D[i] * .5 + D[i + 1] * .35 + D[i + 2] * .15) / 150; D[i] += (r * l - D[i]) * f; D[i + 1] += (k * l - D[i + 1]) * f; D[i + 2] += (b * l - D[i + 2]) * f; }
+  g.putImageData(I, 0, 0); c.drawImage(el, (x - 2) * TS, (y - 3) * TS, n / a, n / a); }
 
 /* ---- the squares ---- */
 interface Square { el: HTMLCanvasElement; key: string; q: number; i: number; j: number; used: number }
@@ -144,4 +145,4 @@ function glints(c: Ctx, now: number, x0: number, y0: number, x1: number, y1: num
   c.restore(); }
 
 if (RIVER) { PLACE3.draw = (c, now, dt, _G, ids) => draw(c, now, dt, ids); after.push(() => { if (scene) scene.key = ''; });
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, wet, bridge: BRIDGE, home: HOME_R, way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, wet, bridge: BRIDGE, home: HOME_R, sent: [...SENT], way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }

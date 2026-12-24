@@ -303,6 +303,8 @@ The lab's next place (docs/founder/reviews/2026-12-24-the-place.md; the plan, fl
 - **Colours** are `LOOK.river` in `colours.ts`. The water is dark blue and never brighter than a lit room.
 - **On the bridge** people keep to the west side and papers to the east.
 - **Rooms** have the outlines in the plan (`SHAPES`), doors in side walls and curved ones too, timber walls (0.2 of a tile, a tile high at the back) on a stone kerb, and a floor each of their own in two close tones (`LOOK.river.floor`), never red and never our orange. The walls' inner faces take most of their floor's hue. The maze table is 4.3 tiles.
+- **Furniture** is today's, moved to fit (`furnish` in `src/river/rooms.ts`): a few rooms are set out afresh there, and whatever falls outside an outline is moved in. Wall screens are signs 3.5 by 1.3 tiles, and a name lies across its room's front wall, so neither covers the room next to it.
+- **A room going up** stays in view until its first paper has set off for the bridge, or 12 seconds with nobody hired (`firsts` in `world.ts`), and then the view goes home.
 - **A cheat** turns the whole room red, as if under a red lamp: floor, furniture, walls and their tops, the doorstep and the ground before it (`redRoom` in `study.ts`), eased in and out with the word HACK.
 - **Grading's sign** rests dark. Its tick lights for a run that passed, its cross for one that was caught, and both fade (`VERDICT` in `people.ts`).
 - **The first houses** stand along the top of home, their roofs dyed dark: red is a cheat's.

@@ -18,7 +18,7 @@ import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
-import { atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
+import { SENT, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
@@ -32,12 +32,13 @@ import { nameIn, nameUp } from './theme.ts';
 import { boxOf, drawBuilding, drawSite, duskIn, HALL3 } from './shell.ts';
 import { backCount, drawPicture, drawStill, prepStill, setStillView } from './still.ts';
 import { forgetRacks, startRefit } from './racks.ts';
-import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
+import { cartFrom, cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 import { RESERVED } from '../data/rooms.ts';
 import { RIVER, HOME_R } from '../river/plan.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
+if(RIVER)cartFrom.say=k=>sentFrom(siteId(k));
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
@@ -155,7 +156,10 @@ function lookAt(){if(lookCur&&look[lookCur]>0)return lookCur;lookCur=null;for(co
 function lookNow(id: string,t: number){look[id]=t;lookCur=id;}
 /** Whether room or plot id's sheet is open: a look the player asked for waits while they read it. */
 function sheetOn(id: string){return !!sheet&&(sheet.id===id||sheet.type==='st'&&siteId(sheet.k!)===id);}
-function stepLooks(dt: number,V: Visible[]){const cur=lookAt();let n=0;for(const k in look)n++;for(const k in look){if((k===cur||cam.user)&&!(benchCover&&sheetOn(k)))look[k]-=dt*(n>1&&!cam.user?2:1);if(look[k]<=0||!V.some(v=>v.id===k))delete look[k];}}
+/** On the river the view stays on a room that has just gone up until its first paper has set off for the bridge, or for so long (seconds): somebody hired walks there from the village first, and with nobody hired there is no paper to wait for. */
+const firsts: Record<string, number>={},FIRST={hired:50,empty:12};
+function stepLooks(dt: number,V: Visible[]){if(RIVER)for(const id in firsts){firsts[id]+=dt;if(!look[id]||cam.user||benchCover||SENT.has(id)||firsts[id]>(s.st[siteK(id)]?.res?FIRST.hired:FIRST.empty)){if(look[id]&&SENT.has(id))look[id]=Math.min(look[id],2);delete firsts[id];}else{look[id]=Math.max(look[id],2);hurryFirst(id);}}
+  const cur=lookAt();let n=0;for(const k in look)n++;for(const k in look){if((k===cur||cam.user)&&!(benchCover&&sheetOn(k)))look[k]-=dt*(n>1&&!cam.user?2:1);if(look[k]<=0||!V.some(v=>v.id===k))delete look[k];}}
 /* A hint toast about a room points the camera at it while it shows: the room named in it (a training room by its
    name, or any room by its name: the one named last, where the hint says to act), else the room its words belong to. Only hints (what to do next), not news such as a graduation, which has its
    own show and keeps the camera still. Data halls are on the campus, not in the lab. */
@@ -424,7 +428,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
-  for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);} // with the bench open, only while the player's own tap has the camera there
+  for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);if(RIVER&&siteK(id)>=0){SENT.delete(id);firsts[id]=0;}} // with the bench open, only while the player's own tap has the camera there
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover){focus=v.id;look[v.id]=LOOK;}}
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)

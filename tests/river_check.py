@@ -117,6 +117,31 @@ async def crossing(browser, saves):
     await ctx.close(); return out + errors
 
 
+async def going_up(browser, saves):
+    """A room goes up whole in view, and the view stays on it until its first paper has set off (12 seconds, with nobody hired), then goes home. Arithmetic stands in the home view, Circuits outside it."""
+    out = []
+    for m, room, k in ((12, 's2', 2), (60, 's4', 4)):
+        ctx, p, errors = await open_page(browser, saves[m], '?river')
+        await p.evaluate("()=>{const g=__g();g.s.c=g.s.c.add(1e9);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(150,1000/60)}"); home = await p.evaluate("()=>{const c=__g().cam;return [c.x,c.y,c.s]}")
+        said = await p.evaluate("(id)=>{openSite(id);__step(20,1000/60);const b=[...document.querySelectorAll('#sheet button')].find(b=>/build/i.test(b.textContent)&&!b.disabled);if(!b)return false;b.click();closeSheet();return true}", room)
+        if not said: out.append(f'river, going up: {room} has no button to build it at {m} minutes'); await ctx.close(); continue
+        await p.evaluate("(k)=>{const x=__g().s.st[k];x.res=1}", k)  # somebody is hired into it
+        whole, left, sent = 0, None, None
+        for f in range(200):
+            await p.evaluate("()=>__step(20,1000/60)")
+            q = await p.evaluate("""(id)=>{const r=__lay[id],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),X=x=>(x*22-c.x)*c.s+L.left,Y=y=>(y*22-c.y)*c.s;return {whole:X(r.x)>=0&&X(r.x+r.w)<=innerWidth&&Y(r.y-1)>=__free.top-3&&Y(r.y+r.h)<=__free.bottom+3,sent:__river().sent.includes(id),cam:[c.x,c.y,c.s],built:__g().s.st[+id.slice(1)].built}}""", room)
+            if not q['built']: out.append(f'river, going up: {room} was not built'); break
+            if q['whole']: whole += 1
+            elif whole and left is None: left = f
+            if q['sent'] and sent is None: sent = f
+        if whole < 12: out.append(f'river, going up: {room} was whole in view for only {whole / 3:.0f} seconds')
+        if sent is None: out.append(f'river, going up: no paper left {room} in a minute')
+        elif left is not None and left < sent: out.append(f'river, going up: the view left {room} {(sent - left) / 3:.1f} s before its first paper set off')
+        if max(abs(a - b) for a, b in zip(q['cam'], home)) > 1: out.append(f"river, going up: the view did not come home from {room}: {q['cam']} and not {home}")
+        await ctx.close(); out += errors
+    return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in MINS}
@@ -124,7 +149,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

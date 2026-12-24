@@ -54,8 +54,12 @@ export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): 
   if(p.cur!==room||!room){const from=p.cur;if(from){const d=doorOf(from);pts.push([d.xIn,d.yIn]);}const w=from?way(from,room):wayFrom(p.x,p.y,room);pts.push(...(RIVER?keepSide(w,KEEP.people):w));if(room){const d=doorOf(room);pts.push([d.xIn,d.yIn]);}}
   if(!room){if(RIVER){const h=houseOf(p);pts.push([h[0],NODES.gate[1]],h);}else pts.push([GATE_X,-1.6]);return pts;}
   pts.push([tx!,ty!]);return pts;}
+/** Rooms that have sent a paper off since they went up: on the river the view waits for a new room's first (world.ts). */
+export const SENT=new Set<string>();export function sentFrom(room: string){SENT.add(room);}
+/** A room whose first paper the view is waiting for: it sets off as soon as somebody there can carry it. */
+export function hurryFirst(room: string){const k=siteK(room);if(k>=0)acc[k]=Math.max(acc[k]||0,.98);}
 // send a person somewhere with something, and do something on arrival
-export function go(p: Person,room: string,tx: number,ty: number,carry: string | null,then: () => void){p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}
+export function go(p: Person,room: string,tx: number,ty: number,carry: string | null,then: () => void){if(carry==='paper')sentFrom(p.jobRoom||p.room);p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}
 export function goHome(p: Person){const h=homeOf(p);go(p,p.jobRoom||p.room,h[0],h[1],null,()=>{p.state='work';p.carry=null;});}
 export function act(p: Person,secs: number,icon: string | null,then: () => void){p.state='act';p.t=secs;p.icon=icon;p.after=then;}
 export function idle(role: string,room?: string){const L=people.filter(p=>p.role===role&&p.state==='work'&&(!room||p.room===room)&&(!p.job||p.job==='runs'));return L.length?cpick(L):null;}
@@ -157,7 +161,8 @@ export function afterGrading(k: number,real: boolean,caught: boolean){VERDICT.go
 export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share-realShare(s))/.2,(s.audits-1)/HONEST.audits)));}
 /** An audit: the Compute Registry's car drives up, two auditors walk in and go through the grading office's books
     (longer when the record looks dishonest), then walk back out to the car. */
-export function spawnAuditors(){const secs=6+18*dishonesty();inspectorArrive(2,()=>{pop(PARK_X/TS+.6,-2.2,'Compute Registry',DIM);
+export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,true),r=LAY.grading,h=homeAt(0);p.x=h[0]+i*.4;pop(p.x,p.y-1,i?'':'Compute Registry',DIM); // on the river they come on foot, down the village street
+    go(p,'grading',r.x+2.6+i*.7,r.y+3,'audit',()=>act(p,secs,'audit',()=>{sendHome(p);}));people.push(p);}return;}inspectorArrive(2,()=>{pop(PARK_X/TS+.6,-2.2,'Compute Registry',DIM);
   for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=PARK_X/TS+.3+i*.3;p.y=-1.5;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
     go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([GATE_X,-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
 /** Who stands still for now, wherever they are (the scene in Mazes holds everybody in the room until it is over). */

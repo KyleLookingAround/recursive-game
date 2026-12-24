@@ -50,11 +50,12 @@ export const HOUSES = D.houses.filter(h => h.row === 'first');
 export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
 /** The village street, west to east. Staff live along it: they come to work from a house on it, and go home to it. */
 export const STREET: P[] = smooth<P>([[-34, 6], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.6, 17], [37.4, 20.6]]);
+/** The archive's way runs half a tile north of the plan's, which lay on the top of Sorting's back wall (a wall stands a tile high). */
 /** The network's points, and its ways: [from, to, points between]. `d:room` is a room's door. A way is laid once somebody takes it; `always` are the bank's own. */
 export const NODES: Record<string, P> = {
   gate: [15.4, 3.2], lane: [-.75, 3.15], west: [-10, 2.72], east: [29, 4.25], bw: [-1.4, 10.7], bo: [3.24, 10.66], bm: [10.4, 12.42], head: [12.2, 12.5], bc: [15.4, 12.55], bg: [18.2, 13.95], be: [24.2, 14.6],
   isle: [12.2, 15.2], isle2: [12.2, 22.4], foot: [12.2, 25.8], ws: [7.09, 28.7], wa: [7.1, 34.55], wt: [7.1, 37.6], t: [11.6, 37.6], et: [16.3, 37.6], es: [16.3, 33.96], ea: [16.37, 28.23], pw: [24, 37.6],
-  arch: [-2.4, 27.6], garden: [3, 25.55], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04],
+  arch: [-2.4, 27.6], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04],
 };
 export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
   { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'east', via: [[23, 3.2], [26, 3.6]], always: true }, // along the village street
@@ -65,7 +66,7 @@ export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
   { a: 'foot', b: 'ws', via: [[9.2, 26.3], [7.35, 27.7]] }, { a: 'ws', b: 'd:sort' }, { a: 'ws', b: 'wa' }, { a: 'wa', b: 'd:arith' }, { a: 'wa', b: 'wt' },
   { a: 'foot', b: 'ea', via: [[15, 26.3], [16.1, 27.4]] }, { a: 'ea', b: 'd:arc' }, { a: 'ea', b: 'es' }, { a: 'es', b: 'd:servers' }, { a: 'es', b: 'et' },
   { a: 'wt', b: 't' }, { a: 't', b: 'et' }, { a: 't', b: 'd:tower' }, { a: 'et', b: 'pw' }, { a: 'pw', b: 'd:power' }, { a: 'd:power', b: 'd:cooling' }, { a: 'd:power', b: 'd:circuit' },
-  { a: 'ws', b: 'garden', via: [[6.6, 26.3], [5, 25.65]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'arch', via: [[.4, 25.6], [-1.4, 25.9]] }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
+  { a: 'ws', b: 'garden', via: [[6.7, 26.1], [5.2, 25.05]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'arch', via: [[.2, 24.98], [-1.5, 25.9]] }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
   { a: 'wt', b: 'f1' }, { a: 'f1', b: 'd:fold' }, { a: 'f1', b: 'k1' }, { a: 'k1', b: 'd:kernel' }, { a: 'et', b: 'dr' }, { a: 'dr', b: 'd:draw' }, { a: 'dr', b: 'c1' }, { a: 'c1', b: 'd:code' },
 ];
 /** Places to sit, as gardens.ts lists its own: on the island, on the first green, in the meadow, by the coffee cart, in the kitchen garden. */

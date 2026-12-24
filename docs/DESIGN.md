@@ -96,9 +96,10 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | Module | What it holds |
 |---|---|
 | `plan.ts` | `RIVER`, the switch, and the plan in tiles, with no drawing, read from `docs/design/river.json` (how to change it: `docs/design/RIVER.md`): `PLOTS` (a training room by its own id; a door may be in a side wall), the stream, the island, the bridge. Its own: `NODES` and `WAYS` (the network people and papers take, laid along the designer's paths), `STREET`, `SEATS`; `wet()`, `keepSide()` (on the bridge people keep west, papers east), `homeAt()` (the house each member of staff walks from and to) |
+| `rooms.ts` | `furnish()`: where each room's furniture and places go in the river's plots |
 | `ground.ts` | the ground as squares near the screen, joined into one picture while the scale holds, and the glints on the water. Loaded last, through `PLACE3` in `world.ts` |
 
-What the switch changes elsewhere is one `RIVER` test at each seam: `LAY`, `HOME` and `BUILDINGS` (`layout.ts`), the network (`walks.ts`), `GROUNDS` and `PLACES` (`gardens.ts`), the way out (`people.ts`), and in `world.ts` everything outside the rooms, the zoom's stop and the home view's width. `refit()` in `comps.ts` moves a room's furniture to the river's plot sizes. Not there yet, as how goods come is the owner's to choose: trucks, trains, car park, bus, inspector's car, data halls. Guard: `tests/river_check.py`.
+What the switch changes elsewhere is one `RIVER` test at each seam: `LAY`, `HOME` and `BUILDINGS` (`layout.ts`), the network (`walks.ts`), `GROUNDS` and `PLACES` (`gardens.ts`), the way out (`people.ts`), and in `world.ts` everything outside the rooms, the zoom's stop and the home view's width. `refit()` in `comps.ts` scales a room's furniture to its plot, for `furnish()`. Not there yet, as how goods come is the owner's to choose: trucks, trains, car park, bus, inspector's car, data halls. Guard: `tests/river_check.py`.
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 

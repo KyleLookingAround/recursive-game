@@ -6,7 +6,8 @@ import { AT, HOME_R, PLOTS, RIVER, SHAPES } from '../river/plan.ts';
 import type { Plot } from '../river/plan.ts';
 import { s } from './state.ts';
 import { TK } from './tasks/index.ts';
-import { compOf, refit } from './comps.ts';
+import { compOf } from './comps.ts';
+import { furnish } from '../river/rooms.ts';
 import type { Place } from './comps.ts';
 export const TS=22; // world px per tile
 /** A plot on the lab's tile grid (TS px per tile); rooms open at the bottom unless `door` says otherwise. On the river a door may be in a side wall, `dy` tiles down it. */
@@ -15,7 +16,7 @@ export interface Visible { id: string; site: boolean; }
 /** Every plot on the floor, by id, in drawing order: content/rooms.json (training rooms are 's0', 's1'...). */
 export const LAY: Record<string, Plot>=RIVER?riverPlan():floorPlan();
 /** The river's plots under the lab's own ids, north to south. A room the river's plan does not name yet keeps its plot from the file, far off to the side. */
-function riverPlan(){const old=floorPlan(),out: Record<string, Plot>={};for(const n in PLOTS){const k=roomIndex(n);AT[n]=k>=0?siteId(k):n;SHAPES[AT[n]]=SHAPES[n];}const L=Object.keys(PLOTS).sort((a,b)=>PLOTS[a].y+PLOTS[a].h-PLOTS[b].y-PLOTS[b].h);for(const n of L){const o=old[AT[n]],p=PLOTS[n];out[AT[n]]={...p};if(o)refit(n,p.w/o.w,p.h/o.h);}for(const id in old)if(!out[id])out[id]={...old[id],x:old[id].x+60};return out;}
+function riverPlan(){const old=floorPlan(),out: Record<string, Plot>={};for(const n in PLOTS){const k=roomIndex(n);AT[n]=k>=0?siteId(k):n;SHAPES[AT[n]]=SHAPES[n];}const L=Object.keys(PLOTS).sort((a,b)=>PLOTS[a].y+PLOTS[a].h-PLOTS[b].y-PLOTS[b].h);for(const n of L){const o=old[AT[n]],p=PLOTS[n];out[AT[n]]={...p};if(o)furnish(n,p.w/o.w,p.h/o.h);}for(const id in old)if(!out[id])out[id]={...old[id],x:old[id].x+60};return out;}
 export { siteId, siteK };
 /** The entrance path from the road (tile x). */
 export const GATE_X=-1.2;
