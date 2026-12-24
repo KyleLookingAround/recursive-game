@@ -271,6 +271,34 @@ async def words(browser, saves):
     return out
 
 
+async def rests(browser, saves):
+    """What ends a run of buys, and what speaks after the first loop (the founder, 24 Dec 2026). A run that comes to a plot rests there: the dock closes and the plot is whole in view, for a few
+    seconds, and then the view goes home. Once a room improves itself the tag says two things only: a shortage's advice, and a room that can be automated now."""
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '240', '--plot', '3', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; cam = lambda: p.evaluate("()=>[__g().cam.x,__g().cam.y]")
+    at = "id=>{const c=__g().cam,L=__ways().rects[id],l=document.getElementById('lab').getBoundingClientRect(),b=document.getElementById('benchBtn')?.getBoundingClientRect().top||844;return L&&[(L[0]*22-c.x)*c.s,(L[1]*22-c.y)*c.s+l.top,((L[0]+L[2])*22-c.x)*c.s,((L[1]+L[3])*22-c.y)*c.s+l.top,l.top]}"
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0
+    for _ in range(12):
+        if not await p.evaluate("()=>__dock().open"): break
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(30); await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+    n = await p.evaluate("()=>__next()"); box = await p.evaluate(at, n['at']) if n else None
+    if not n or n['btn'] != 'siteBtn' or await p.evaluate("()=>__dock().open"): out.append(f'after {buys} buys the run came to no plot, so the check proves nothing ({n})')
+    else:
+        await step(60); box = await p.evaluate(at, n['at'])
+        if box[0] < -2 or box[2] > 392 or box[1] < box[4] - 2 or box[3] > 844: out.append(f"the view does not rest on {n['at']}'s plot ({[round(v) for v in box]})")
+        if await p.evaluate("()=>document.querySelector('.otag')?.style.visibility==='visible'"): out.append('an orange tag beside the plot')
+        await step(900); now = await cam()
+        if max(abs(x - y) for x, y in zip(home, now)) > 1: out.append(f'the view does not go home from the plot ({home} -> {now})')
+    await ctx.close(); ctx, p, more = await open_page(browser, saves[90], '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    quiet = "()=>{const s=__g().s;s.c=s.c.mul(1e9);s.graders=900;s.st.forEach(x=>{if(x.auto<3)x.T=x.T.min(1);x.agents=Math.min(x.agents,2)});s.licenses=20;s.data=1e15;s.gens=300;s.chillers=300;s.engineers=60}"
+    await p.evaluate(quiet); await step(120); a = await p.evaluate("()=>[__shortMsgs().map(m=>m[0]),__dock().tag&&__dock().tag.text]")
+    if not a[0] and a[1]: out.append(f'after the first loop, with nothing short and nothing to automate, the tag says {a[1]!r}')
+    k = await p.evaluate("()=>{const s=__g().s,x=s.st.find(x=>x.built&&x.auto===1);if(!x)return -1;x.T=x.T.max(1e9);x.P=x.P.max(x.T);return x.k}"); await step(60); b = await p.evaluate("()=>[__shortMsgs().map(m=>m[0]),__dock().tag&&[__dock().tag.id,__dock().tag.btn,__dock().tag.text]]")
+    if a[0] or b[0]: out.append(f'the lab is short of {a[0] or b[0]}, so the check proves nothing')
+    elif k < 0 or not b[1] or b[1][1] != 'aBtn' or 'Every run counts triple' not in b[1][2]: out.append(f'after the first loop a room that can be automated has no tag (room {k}: {b[1]})')
+    await ctx.close(); return [f"river, the tag's rests: {o}" for o in out + errors]
+
+
 async def dock_mid_round(browser, saves):
     """A tap on the orange tag with the bench open closes the bench (dock.ts, closeBench()), and the round waits as it was: the same cards, the same one on top, the same calls,
     whether none, one or two have been called, and whatever was bought meanwhile. Played out, it is one round and three graded cards, no more."""
@@ -311,7 +339,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

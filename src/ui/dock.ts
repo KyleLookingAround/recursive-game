@@ -19,6 +19,8 @@ import { fmt } from '../sim/logic.ts';
 
 /** How long "Buy it" takes no tap after its words change (ms), so that a second tap never buys by mistake. */
 const LOCK = 333;
+/** How long the view rests on the plot a run of buys comes to (seconds). */
+const REST = 8;
 /** How often the tag's buy is worked out again (ms): it is asked for every frame. */
 const EVERY = 250;
 let tag: Tag | null = null, step: Step | null = null, asked = -1, whose: unknown = null, open = false, words = '', changed = 0, slid = '', bought = 0;
@@ -32,7 +34,8 @@ function shut() { if (!open) return; open = false; words = slid = ''; el?.classL
 function goIn() { const id = step?.at; if (!id) return; shut(); if (siteK(id) >= 0) openStation(siteK(id)); else openRoom(id); }
 function buy() { if (!step || !tag?.ok || performance.now() - changed < LOCK) return; const G = derive(s); if (!pressStep(step, G)) return; bought++; ask(derive(s), performance.now(), true); draw(derive(s)); }
 const set = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
-function draw(G: Derived) { if (!open) return; if (!tag || !step) { shut(); return; } const [name, does] = stepSays(step, G), cost = stepCost(step, G)!, key = tag.id + '|' + tag.btn + '|' + name + '|' + fmt(cost) + '|' + tag.ok;
+/** The dock's words, or its end: with nothing left to buy it closes, and a run that comes to a plot rests there, the view on it a while. */
+function draw(G: Derived) { if (!open) return; if (!tag || !step) { const n = tagStep(G); shut(); if (n?.btn === 'siteBtn') lookRoom(n.at, REST); return; } const [name, does] = stepSays(step, G), cost = stepCost(step, G)!, key = tag.id + '|' + tag.btn + '|' + name + '|' + fmt(cost) + '|' + tag.ok;
   if (key !== words) { words = key; changed = performance.now(); } // other words under the thumb: no tap for a third of a second
   set('dkN', name); set('dkR', roomName(tag.id).toLowerCase()); set('dkT', does); const b = $<HTMLButtonElement>('dkB'); set('dkB', tag.ok ? 'Buy it $' + fmt(cost) : '$' + fmt(cost) + inTime(cost.sub(s.c).div(G.income.max(1e-9)).toNumber())); b.classList.toggle('dark', !tag.ok); b.setAttribute('aria-disabled', String(!tag.ok)); }
 /** Opens it on the tag's buy. The bench and any sheet close: one thing under the thumb at a time. */

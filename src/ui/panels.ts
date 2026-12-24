@@ -322,10 +322,13 @@ const lineOn=()=>!s.ended&&!s.machine&&!s.st.some(x=>x.built&&x.auto>=3);
 /** A row as the line names it: what a press buys and its price. Fives say so, since the line may be waiting for all five. */
 function priced(u: string,k: number | undefined,G: Derived){const by=bulk(s,u,k,G),nm=BUY[u].name,n=typeof nm==='function'?nm(s):nm;return {c:FIVES.items.includes(u)?by.cost:logic.costOf(s,u,k),n:by.n>1&&FIVES.items.includes(u)?FIVE_SAYS[u](by.n):n[0].toLowerCase()+n.slice(1)};}
 const FIVE_SAYS: Record<string,(n: number)=>string>={agents:n=>'deploy '+n+' AI agents',bots:n=>n+' automated graders'};
+const autoStep=(x: Station): Step=>{const n=TK[x.k].name,c='$'+fmt(autoCost(x));return {long:'automate '+n+'\'s '+AUTO[x.auto].job.toLowerCase()+', '+c,short:'automate '+n+' '+c,at:siteId(x.k),btn:'aBtn'};};
+/** The cheapest room whose next automation step can be pressed now. */
+const autoNow=(): Station | undefined=>built(s).filter(x=>autoOpen(s,x)&&logic.canAuto(s,x.k)).sort((a,b)=>autoCost(a)-autoCost(b))[0];
 function laterStep(G: Derived): Step {const p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),low=(n: string)=>n[0].toLowerCase()+n.slice(1),num=(c: Parameters<typeof toNum>[0])=>toNum(c);
   const sh=shortStep(G);if(sh)return sh;
   type C={step: Step;cost: number;ok: boolean;rank: number;first?: boolean};const cs: C[]=[];
-  for(const x of built(s))if(autoOpen(s,x)){const c=autoCost(x),n=TK[x.k].name;cs.push({cost:c,ok:logic.canAuto(s,x.k),rank:0,step:{long:'automate '+n+'\'s '+AUTO[x.auto].job.toLowerCase()+p(c),short:'automate '+n+' $'+fmt(c),at:siteId(x.k),btn:'aBtn'}});}
+  for(const x of built(s))if(autoOpen(s,x)){const c=autoCost(x);cs.push({cost:c,ok:logic.canAuto(s,x.k),rank:0,step:autoStep(x)});}
   for(const id of [...s.st.map((_,k)=>siteId(k)),...Object.keys(ROOMS)])if(!isBuilt(id)&&siteOpen(s,id)){const c=num(siteCost(id)),n=roomName(id);cs.push({cost:c,ok:s.c.gte(c),rank:1,step:{long:'build '+(siteK(id)>=0?n:'the '+low(n))+p(c),short:'build '+n+' $'+fmt(c),at:id,btn:'siteBtn'}});}
   const L=look(s,G);for(const id of [...built(s).map(x=>siteId(x.k)),...Object.keys(ROOMS).filter(r=>s.rooms[r])])for(const o of offers(s,id,L))if(o.matters&&o.button.startsWith('u_')){const [u,ks]=o.button.slice(2).split('@'),k=ks==null?undefined:+ks,{c,n}=priced(u,k,G);
     cs.push({cost:num(c),ok:true,rank:2,first:first(s,u,k),step:{long:roomName(id)+': '+n+p(c),short:n+' $'+fmt(c),at:id,btn:o.button}});}
@@ -351,8 +354,9 @@ function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shor
   if(rid){const {c,n}=priced(buy!,undefined,G);return sv(s.c.gte(c),{long:roomName(rid)+': '+n+p(c),short:n+' $'+fmt(c),at:rid,btn:'u_'+buy,kind:sh.kind});} // the row the hint names
   return null;} // advice that is not a buy ("deploy fewer agents") stays a hint: the line names only what can be pressed, and never waits on what cannot
 export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
-/** What the orange tag names (tag.ts, on the river): the line's own step, and once the line is done a shortage's advice, if that is a buy. */
-export const tagStep=(G: Derived): Step | null=>s.ended?null:lineOn()?nextStep(G):shortStep(G);
+/** What the orange tag names (tag.ts, on the river): the line's own step, and once the line is done (the first room improves itself) the two things that always speak: a shortage's
+ *  advice, if that is a buy, and a room that can be automated now (the founder, 24 Dec 2026). */
+export const tagStep=(G: Derived): Step | null=>{if(s.ended)return null;if(lineOn())return nextStep(G);const sh=shortStep(G);if(sh)return sh;const x=autoNow();return x?autoStep(x):null;};
 /** On the river: the orange tag names a buy, so the hint line names no goal beside it (the coordinator, 24 Dec 2026: the lab pointed two ways at once). */
 function tagUp(G: Derived): boolean {if(!RIVER)return false;const n=tagStep(G);return !!n&&!!tagOf(n,stepCost(n,G),G);}
 let goalSaid: string | null='';
@@ -366,7 +370,7 @@ export function pressStep(n: Step,G: Derived): boolean {const b=n.btn,k=siteK(n.
 /** What a step's buy is called and does, in its own row's words. */
 export function stepSays(n: Step,G: Derived): [string, string] {const b=n.btn,k=siteK(n.at);
   if(b==='aBtn'){const a=AUTO[s.st[k].auto];return [a.job==='Loop'?'Let it improve itself':'Automate the '+a.job.toLowerCase(),a.blurb];}
-  const [u,ks]=b!.slice(2).split('@'),x=(ks==null?null:s.st[+ks]) as Station,by=bulk(s,u,ks==null?undefined:+ks,G),U=BUY[u],nm=typeof U.name==='function'?U.name(s):U.name;return [nm+(by.n>1?' ×'+by.n:''),U.desc(s,x,(ks==null?null:G.sd[+ks]) as StationDerived)];}
+  const [u,ks]=b!.slice(2).split('@'),pool=u==='res'?logic.talent(s):null,x=(ks==null?null:s.st[+ks]) as Station,by=bulk(s,u,ks==null?undefined:+ks,G),U=BUY[u],nm=typeof U.name==='function'?U.name(s):U.name;return [nm+(by.n>1?' ×'+by.n:''),pool&&pool.hired<pool.cap?'Trains here and picks better experiments. Wage $'+logic.WAGE.res+' a second. '+pool.hired+' of '+pool.cap+' hired.':U.desc(s,x,(ks==null?null:G.sd[+ks]) as StationDerived)];} // a hire's own row says more than the dock has lines for
 let stepNow: Step | null=null;
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
 export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };

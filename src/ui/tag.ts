@@ -18,7 +18,7 @@ export const WHY: Record<string, string> = {
   curators: 'Raw data gets sorted', license: 'Clean data keeps coming', crawler: 'More data, but messy', dataRoom: 'Desks for more curators',
   chillers: 'Keeps the racks cool', recyc: 'Cooling water, used again', coolRoom: 'Space for more chillers' };
 /** The three steps of a training room, by the step it is at. */
-export const WHY_AUTO = ['{room} runs itself', '×3 progress a run', '{room} improves itself'];
+export const WHY_AUTO = ['{room} runs itself', 'Every run counts triple', '{room} improves itself'];
 if (WHY_AUTO.length !== AUTO.length) throw new Error('tag: a reason for each automation step');
 
 /** The tag now: the room it belongs to, its words (the reason, then the price on a line of its own), whether there is money for it, how much of it there is (0 to 1), and the button that buys it. */
