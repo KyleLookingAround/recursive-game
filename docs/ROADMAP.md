@@ -62,6 +62,13 @@ After the workshop, in this order, each measured alone:
 1. **The sims count the last visit's round: dropped, there is none to count** (24 Dec 2026). They grade a round in the second it opens, so one that is open when the ending comes has counted already. What a shorter game costs is a round that would have come later, and no player gets that one either: the rooms that never pass are real, 13 of 160 casual games. Playing a round that stood ready at the ending was tried on those 160: still 13, and only a guesser passed more rooms.
 2. **The ending and the Machine wait for the round on the bench.** Omega's sheet opens over a card in play, and buying the Machine starts a new round and drops the old one (`frame()` in `src/ui/main.ts`). Both wait until the round is done or nobody is playing, by the bench's own `playing()`, as an event's card does. A check has a round open when each comes. This one is for real players, who need time for three cards; the sims can't show its effect.
 
+## Ideas the sums said no to (24 Dec 2026)
+
+An idea for a choice needs two ways of playing it that both do well. All of these were played in the sims, casual and active, and none is in the game.
+
+- **Half the shopping** (AI agents and automated graders by the crew, up to ten a press). As a choice: buying agents last won on 8 of 8 seeds, with crews and without. As plain comfort it was tried twice, from minute 30 on, and from minute 30 until the first room improves itself. For one who follows the "next:" line it took 31% fewer taps from 30 to 60 minutes and was never slower than one by one to the first self-improving room or the Machine (seeds 1 to 24). But a casual player then met all four of Code repair's cheats by the Machine on 54 and on 58 of 80 seeds, where 68 are asked and 71 come today. Crews all game spend what was being saved for the next room, so Code repair opens a visit later; crews for that half hour bring the Machine a visit sooner on a third of the seeds. **What it teaches:** Code repair has about 58 minutes before the Machine and needs them. Whatever speeds up the first hour takes from that, so run `tools/balance/met.ts` first.
+- **Teach your graders** (what you show a new grader decides what it catches). Showing runs from as many rooms as possible beat showing one room's, and quick graders beat careful ones on every seed while still ending honest. It matters a great deal and has one right answer.
+
 ## Working with the owner
 
 - They play on an **iPhone**, so design for 390×844 portrait and touch first.
