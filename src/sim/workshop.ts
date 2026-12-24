@@ -11,9 +11,9 @@ import type { Derived, State } from './logic.ts';
 
 /** after: seconds from Mazes' pass to the open ground. worth: the shed's price, in seconds of the lab's income when the ground opens.
  *  first: seconds the first robot takes. crew: how many stay on the line, each making it `faster` faster. grass: the most
- *  that wait; the line stops there until there is something to build. open: what can be built now. The bell tower waits for its pay to be measured, the station for a town of
+ *  that wait; the line stops there until there is something to build. told: seconds after the Machine until the log says what it makes of the robots' work (machineLearns()). open: what can be built now. The bell tower waits for its pay to be measured, the station for a town of
  *  twelve houses, the clinic and the school for the town, the great hall for its ground: each joins the list when it can be drawn. */
-export const WORKS = { after: 300, worth: 300, first: 240, crew: 4, faster: 0.35, grass: 20, open: ['jetty', 'canopy', 'maze', 'glasshouse'] as OrderId[] };
+export const WORKS = { after: 300, worth: 300, first: 240, crew: 4, faster: 0.35, grass: 20, told: 240, open: ['jetty', 'canopy', 'maze', 'glasshouse'] as OrderId[] };
 /** The orders, in pairs of one size and one pay; a pair is on offer once all that is open of the one before is built. gain: what it adds,
  *  finished, to the rooms that improve themselves. The great hall is in no pair and never on offer: robots with nothing chosen build it. */
 export interface Order { id: OrderId; pair: number; need: number; gain: number; name: string; }
@@ -62,6 +62,8 @@ function send(s: State) { const w = s.shed!;
     w.wait -= n; w.sent[id] = sentTo(s, id) + n; if (orderDone(s, id)) { if (w.on === id) delete w.on; ev(s, 'order', id); } } }
 /** Point the robots at an order. Another one can be half done: it keeps what it has had. */
 export function pointAt(s: State, id: OrderId): boolean { if (s.shed?.on === id || !onOffer(s).some(o => o.id === id)) return false; s.shed!.on = id; send(s); return true; }
+/** The Machine learns from what the robots built, and the lab knows it: told `told` seconds after the Machine was switched on, so never in its scene, and only if something stands. */
+export const machineLearns = (s: State) => s.machine > 0 && s.t - (s.machineAt ?? 0) >= WORKS.told && ORDERS.some(o => orderDone(s, o.id));
 /** How much faster the rooms that improve themselves run for what the robots have built (1: nothing yet). */
 export const builtGain = (s: State) => { let m = 1; if (s.shed) for (const o of ORDERS) if (orderDone(s, o.id)) m *= 1 + o.gain; return m; };
 

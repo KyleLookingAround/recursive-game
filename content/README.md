@@ -58,6 +58,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `robotHello` | | the first robot has stood in the player's office | `s.shed.hello` |
 | `woken` | | a robot has been given two lessons (`src/sim/waking.ts`) | `s.woken` |
 | `orderBuilt` | `order` | the workshop's robots have finished that order (an id from `ORDERS`): the moment the last of them gets there | |
+| `machineLearns` | | a few minutes after the Machine was switched on, if the robots have finished anything (`machineLearns()`) | |
 | `act` | `gte` | the current act (1 to 5) | |
 | `audits` | `gte` | audits so far this run | `s.audits` |
 | `fakeShare` | `gt` | fake progress as a share of the total | `G.gap` |
