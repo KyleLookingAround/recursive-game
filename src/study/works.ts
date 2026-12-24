@@ -6,10 +6,11 @@ import { COL } from '../ui/colours.ts';
 import { TS } from '../ui/layout.ts';
 import { drawPicture, inView } from '../ui/still.ts';
 import { s } from '../ui/state.ts';
+import { ROOM_DEFS } from '../data/rooms.ts';
 import { orderOf } from '../sim/workshop.ts';
 import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
-import { fast, lamps, minds } from '../ui/habits.ts';
+import { CHALK, GOALS, REST, blankets, chalks, fast, idle, lamps, minds } from '../ui/habits.ts';
 import { alpha } from '../ui/paint.ts';
 import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
@@ -63,12 +64,28 @@ export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: numbe
   if (finished('canopy') && inView(CANOPY.x * TS, CANOPY.y * TS, 60)) add({ n: 'w_canopy', x: CANOPY.x, y: CANOPY.y + .72, p: null, f: false, k: CANOPY.k }); } // over whoever sits under it
 /** The eyes of a woken robot, warm white, like a lamp in a window; from behind there are none. By the picture it walks in: where the face is in it (tiles, from the foot). */
 function eyes(c: Ctx, x: number, y: number, way: string, west: boolean) { if (way === 'N') return; const X = x * TS, Y = (y - .86 * K) * TS, d = .1 * TS; for (const e of way === 'S' ? [-d, d] : [(west ? -1 : 1) * d * 1.3]) { const g = c.createRadialGradient(X + e, Y, 0, X + e, Y, 5); g.addColorStop(0, alpha('lamp', .7)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.fillRect(X + e - 5, Y - 5, 10, 10); c.fillStyle = COL.paper; c.beginPath(); c.arc(X + e, Y, 1.25, 0, 7); c.fill(); } }
+/** The ball, `t` of the way through a kick. */
+const ball = (add: (b: WorkBit) => void, x: number, y: number, t = 1) => add({ n: '', x, y, p: null, f: false, k: 1, over: c => { const X = x * TS, Y = y * TS; c.fillStyle = COL.void; c.globalAlpha = .4; c.beginPath(); c.ellipse(X + 1, Y + 1, 3.4, 1.7, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.fillStyle = COL.paper; c.beginPath(); c.arc(X, Y - 2.4 - Math.sin(Math.min(1, t) * Math.PI) * 5, 2.7, 0, 7); c.fill(); } });
+/** A small goal by the middle of its foot: two posts, a bar and a net. */
+function goal(c: Ctx, x: number, y: number) { const X = x * TS, Y = y * TS, w = 17, h = 13; if (!inView(X, Y, 30)) return; c.fillStyle = alpha('void', .3); c.fillRect(X - w, Y - 1, 2 * w + 5, 3); c.strokeStyle = alpha('paper', .28); c.lineWidth = .6; c.beginPath(); for (let i = -w + 3.4; i < w; i += 3.4) { c.moveTo(X + i, Y); c.lineTo(X + i, Y - h); } for (let i = 3; i < h; i += 3) { c.moveTo(X - w, Y - i); c.lineTo(X + w, Y - i); } c.stroke();
+  c.strokeStyle = COL.paper2; c.lineWidth = 1.7; c.lineCap = 'round'; c.beginPath(); c.moveTo(X - w, Y); c.lineTo(X - w, Y - h); c.lineTo(X + w, Y - h); c.lineTo(X + w, Y); c.stroke(); }
+/** The field on the river's second green (it opens with Protein folding's room): there before any robot plays. */
+function field(add: (b: WorkBit) => void) { if (!RIVER || !s.st.some(q => q.built && ROOM_DEFS[q.k]!.id === 'fold')) return; for (const [x, y] of GOALS) if (inView(x * TS, y * TS, 40)) add({ n: '', x, y, p: null, f: false, k: 1, over: c => goal(c, x, y) }); if (idle()) ball(add, REST[0], REST[1]); }
 /** The woken robots and what they have to do with (src/ui/habits.ts). */
-export function mindBits(add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { if (!minds.length || !worksIn()) return;
+export function mindBits(add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { field(add); if (!minds.length || !worksIn()) return;
+  add({ n: '', x: 0, y: -1e3, p: null, f: false, k: 1, over: lying }); // on the ground, under everybody
   if (minds.some(m => m.ids.includes('code'))) for (const l of lamps) if (l.state !== 'gone') { const [x, y] = l.at; add({ n: 'post', x, y, p: null, f: false, k: .8, over: l.state === 'lit' ? c => glow(c, x, y - 1.2) : undefined }); }
   for (const m of minds) {
-    if (m.ball) { const b = m.ball; add({ n: '', x: b.x, y: b.y, p: null, f: false, k: 1, over: c => { c.fillStyle = COL.void; c.globalAlpha = .4; c.beginPath(); c.ellipse(b.x * TS + 1, b.y * TS + 1, 3.4, 1.7, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.fillStyle = COL.paper; c.beginPath(); c.arc(b.x * TS, b.y * TS - 2.4 - Math.sin(Math.min(1, b.t) * Math.PI) * 5, 2.7, 0, 7); c.fill(); } }); }
+    if (m.ball) ball(add, m.ball.x, m.ball.y, m.ball.t);
     if (!inView(m.x * TS, m.y * TS, 40)) continue; const [n, f] = builder(m.a, m.run, m.load, m.still), way = WAY4(m.a); dark(m.x, m.y, K); if (fast(m) && !m.still) { upright(n, f); add({ n: '', x: m.x, y: m.y, p: null, f, k: K, over: c => running(c, m, n, f, way) }); } else add({ n, x: m.x, y: m.y, p: null, f, k: K, over: c => eyes(c, m.x, m.y, way[0], way[1]) }); } }
+/** Chalk on the path, and blankets on the grass. */
+function lying(c: Ctx) { c.lineCap = c.lineJoin = 'round';
+  for (const q of chalks) { const l = CHALK[q.pic]!, S = 1.25 * TS, X = q.at[0] * TS, Y = q.at[1] * TS, all = l.reduce((n, p, i) => i ? n + Math.hypot(p[0] - l[i - 1]![0], p[1] - l[i - 1]![1]) : 0, 0); let d = all * q.part; if (!inView(X, Y, 30) || d <= 0) continue; c.strokeStyle = alpha('paper', .62); c.lineWidth = 1.7; c.beginPath(); c.moveTo(X + l[0]![0] * S, Y + l[0]![1] * S * .8);
+    for (let i = 1; i < l.length && d > 0; i++) { const [ax, ay] = l[i - 1]!, [bx, by] = l[i]!, n = Math.hypot(bx - ax, by - ay), f = Math.min(1, d / n); c.lineTo(X + (ax + (bx - ax) * f) * S, Y + (ay + (by - ay) * f) * S * .8); d -= n; } c.stroke(); }
+  if (minds.some(m => m.ids.includes('fold'))) for (const b of blankets) { const X = b.at[0] * TS, Y = b.at[1] * TS; if (!inView(X, Y, 30)) continue; c.fillStyle = alpha('void', .35);
+    if (b.state === 'knot') { c.beginPath(); c.ellipse(X + 1, Y + 3, 9, 4, 0, 0, 7); c.fill(); c.strokeStyle = COL.water; c.lineWidth = 4.2; c.beginPath(); c.moveTo(X - 11, Y + 4); c.quadraticCurveTo(X - 4, Y - 8, X + 3, Y + 1); c.quadraticCurveTo(X + 7, Y + 7, X, Y + 4); c.quadraticCurveTo(X - 7, Y - 1, X + 3, Y - 5); c.lineTo(X + 12, Y - 6); c.stroke(); c.strokeStyle = COL.paper2; c.lineWidth = 1; c.stroke(); continue; }
+    const f = b.state === 'folded' ? 1 : b.part, half = Math.min(1, f * 2), quarter = Math.max(0, f * 2 - 1), w = 30 - 15 * half, h = 21 - 10 * quarter, x = X - 15, y = Y - 10, up = 1 + 2.5 * f; // folded over from the right, then up from the foot
+    c.beginPath(); c.roundRect(x + 1, y + 2, w, h, 2); c.fill(); c.fillStyle = COL.rule; c.fillRect(x, y, w, h); c.fillStyle = COL.water; c.beginPath(); c.roundRect(x, y - up, w, h, 1.5); c.fill(); c.fillStyle = alpha('paper', .75); for (let i = 4; i < w - 2; i += 7) c.fillRect(x + i, y - up, 2, h); c.fillStyle = alpha('paper', .5); for (let i = 4; i < h - 2; i += 7) c.fillRect(x, y - up + i, w, 1.4); } }
 /** One that runs leans the way it goes and leaves dust behind, so a still shows it. Its picture is turned by the page, about its foot. */
 const LEAN = .26, tilted = new Map<string, HTMLCanvasElement>(), TD = 4;
 /** Its picture, made before the crowd is drawn (while it is, pic() draws straight onto the map). */

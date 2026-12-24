@@ -1299,6 +1299,12 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 ![The four on the river](ideas/waking/river-habits.jpg)
 
+**Drawing and Protein folding, and a field** (24 Dec 2026). Chalk pictures along the village street, left half done when badly taught; blankets on the coffee green, folded square or left in a knot. All four halves read in a still at home size, and on the river both stand in the home view. The second green has two small goals and a ball from the day it opens (`?river`), and a badly taught Games robot runs round the edge while the ball lies there.
+
+![Drawing and Protein folding: the river above, today's ground below](ideas/waking/drawing-folding.jpg)
+
+![The field](ideas/waking/field.jpg)
+
 **The founder's play of the tag and the dock** (24 Dec 2026, `?river`): yes to both. Mended from it: once a room improves itself the tag speaks only for a shortage or a room that can be automated now (that second one was silent); a run of buys that comes to a plot closes the dock and leaves the view on the plot for eight seconds; "×3 progress a run" is "Every run counts triple"; a researcher's words take two lines in the dock, not four. Seen while checking: the hint line can name another plot as the next goal while the view rests on this one.
 
 **Advice that only tried one buy at a time** (the founder, 24 Dec 2026). With two racks and no engineer the lab was short of compute from minute 12 to 36, over $352K and a rack at $422, and the hint said "Deploy fewer agents": a rack alone adds nothing without an engineer, and an engineer nothing without a rack. When no single buy helps, the hint now looks at what helps together and names the first ("Hire an engineer: the next rack needs one"). The same fault hid in two more: a rack with no power left for it, and an expansion of the power room or the cooling plant that costs more than a tenth of the money, which was tried without the generator or chiller it is for. Checked against every affordable set of three buys, in some 2,700 labs. A player who buys only what the "next:" line names, one buy every 20 s, was short of compute for 30 to 39 minutes of the first hour on six seeds; now for 20 seconds.
