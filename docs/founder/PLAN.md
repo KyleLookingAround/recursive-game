@@ -48,7 +48,7 @@ robot, and round again
 
 **The exam room: you match.** Two lessons out of eleven. Mazes and Sorting make a postman; Arithmetic and Sorting run the station; Mazes and Games drive the bus; Block towers and Circuits run the line; Code repair and Abstraction make a researcher. A pair with no job waters the plants, happily, until you bring it back. What you let through goes in too: badly graded Mazes, and it walks through the hedge.
 
-**The great hall: you vouch.** It comes with the whole factory, as the biggest order: robots build the hall they will wake in. The exam room makes one of a kind; the hall makes ninety of it. You send one robot you woke to the front, its two lessons light in the round window, and row by row the hall wakes as that robot, with whatever you let through in ninety heads instead of one. One person sits at the back and watches: Ines. *Test first:* if players always send the one with the best record, it is a scene and asks nothing.
+**The great hall: you vouch.** Robots build it from the workshop on, whenever nothing else is asked of them, and it wakes with the whole factory. The exam room makes one of a kind; the hall makes ninety of it. You send one robot you woke to the front, its two lessons light in the round window, and row by row the hall wakes as that robot, with whatever you let through in ninety heads instead of one. One person sits at the back and watches: Ines. *Test first:* if players always send the one with the best record, it is a scene and asks nothing.
 
 **The researchers: you ask.** One question at a time, and the other two wait: *how do we build faster? how can one person watch more? what aren't you telling us?*
 
@@ -62,7 +62,8 @@ robot, and round again
 - Five minutes after Mazes passes (casual about 75, active 43), the factory's ground opens. "It can find its way now. It has nothing to walk with." One price, about five minutes of that lab's income.
 - Two engineers walk down from the server room and watch two robots each. Nobody to hire, and **no other row, ever.**
 - The first robot takes 4 minutes. The first four stay on the line, each making it 35% faster. Every one after that goes to the order you pointed at.
-- Orders come in pairs of one size, and the one you didn't choose stays on offer: **3** a jetty on the pond, or a roof and tables at the coffee cart; **10** the hedge maze, or the glasshouse, on their kept ground; **20** the town's clinic, or its school, once the town stands. With nothing chosen, robots wait on the grass.
+- Orders come in pairs of one size, and the one you didn't choose stays on offer: **3** a jetty on the pond, or a roof and tables at the coffee cart; **10** the hedge maze, or the glasshouse, on their kept ground; **20** the bell tower, west of the walk below the Machine, or the station with its footbridge, once twelve houses stand (until then, and without a shed, the halt does its work); **20** the town's clinic, or its school, once the town stands. The bell swings once for each room that passes; the station is how people come and go.
+- **The line never stops.** Once the great hall's ground is free, robots with nothing chosen lay stone there: **40**, for 4%, paid when the roof is on. Any order you tap comes first. Finished before the whole factory, it is where the staff eat, until robots wake there. Until its ground is free, they wait on the grass.
 - What they learn outside comes back: each finished order makes the rooms that improve themselves faster for good, by **1%, 2% and 3%** by size.
 
 **Why so little.** Simulated at twice that, casual ends some 18 minutes sooner and active 13, all honest, but casual's first era falls to 25 minutes after the Machine and the guard is 28. Start at half, and move the eras in the same landing.
