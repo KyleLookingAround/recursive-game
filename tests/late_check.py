@@ -1,12 +1,13 @@
-"""The pictures that come after the page. Run by test.py with the smoke tests.
+"""The pictures that come after the page, and the offline copy of both. Run by test.py with the smoke tests.
 
-The built page is served from a small site under /recursive-game/, as GitHub Pages does, which can refuse a file or cut
-the connection. `late_pictures`: each sheet is fetched when it is first wanted, and a lab whose late pictures are slow,
-not found or cut off still paints and plays.
+The built page is served from a small site under /recursive-game/, as GitHub Pages does, which can put out another
+release, refuse a file, or go dead. `offline`: a page and its late pictures are kept together or not at all, for a new
+player, for one with the worker of 24 Dec 2026, and through updates that fail half way. `late_pictures`: each sheet is
+fetched when it is first wanted, and a lab whose late pictures are slow, not found or cut off still paints and plays.
 
-Covers: src/study/folk.ts (sheets that come after the page), vite.config.ts
+Covers: src/sw.js, src/study/folk.ts (sheets that come after the page), vite.config.ts
 """
-import asyncio, glob, http.server, json, os, sys, threading
+import asyncio, glob, hashlib, http.server, json, os, sys, threading
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -17,6 +18,17 @@ PHONE = {'viewport': {'width': 390, 'height': 844}, 'device_scale_factor': 2, 'h
 
 def build():
     return {os.path.basename(f): open(f, 'rb').read() for f in glob.glob(os.path.join(HERE, 'dist', '*')) if os.path.isfile(f)}
+
+
+def release(n):
+    """The build as release `n`: the same page and pictures under a mark and names of its own, with the worker the build would write for them."""
+    files, old = build(), hashlib.sha256(build()['index.html']).hexdigest()
+    for f in [f for f in files if f.endswith('.webp')]:
+        new = f.replace('.webp', f'-{n}.webp'); files[new] = files.pop(f)
+        for t in ('index.html', 'sw.js'): files[t] = files[t].replace(f.encode(), new.encode())
+    files['index.html'] = files['index.html'].replace(b'<html', b'<html data-release="%s"' % n.encode(), 1)
+    files['sw.js'] = files['sw.js'].replace(old.encode(), hashlib.sha256(files['index.html']).hexdigest().encode())
+    return files
 
 
 class Site:
@@ -47,6 +59,77 @@ class Site:
         self.url = f'http://127.0.0.1:{self.srv.server_address[1]}/recursive-game/'
 
     def times(self, end): return sum(a.endswith(end) for a in self.asked)
+
+
+# From a page's start: how the worker that this visit brings ends, 'activated' or 'redundant' (its install failed). Chrome looks for a new worker once the page has loaded, but on
+# a slow machine not while the page keeps drawing (seen here for 40 s on end), so a visit ends as a player's does: `__away` stops the drawing, as leaving the tab does.
+WORKER = """window.__test=true;{const raf=requestAnimationFrame;window.requestAnimationFrame=f=>window.__away?0:raf(f);}
+  window.__worker=new Promise(ok=>{setTimeout(()=>ok('none in 15 s'),15000);navigator.serviceWorker?.getRegistration().then(r=>{if(!r)return;
+  const see=()=>{const w=r.installing;if(!w)return;const at=()=>/activated|redundant/.test(w.state)&&ok(w.state);w.addEventListener('statechange',at);at();};r.addEventListener('updatefound',see);see();});});"""
+KEPT = "()=>caches.keys()"
+
+
+async def offline(browser):
+    bad = []
+
+    async def player(files):
+        site = Site(files); ctx = await browser.new_context(**PHONE); await ctx.add_init_script(WORKER)
+        page = await ctx.new_page(); errors = []; page.on('pageerror', lambda e: errors.append(str(e)))
+        await page.goto(site.url); await page.evaluate('()=>navigator.serviceWorker.ready')
+        return site, ctx, page, errors
+
+    async def visit(site, page, files=None):
+        """The player comes back, to a new release if one is given: what became of its worker."""
+        if files is not None: site.files = files
+        await page.goto(site.url); await page.wait_for_timeout(500); return await page.evaluate('()=>{window.__away=true;return __worker}')
+
+    async def without(site, page, errors, what, want, pictures=True):
+        """With the server dead, the page must open as release `want`, with that release's own pictures if `pictures`, and play."""
+        site.down = True
+        try:
+            await page.goto(site.url); await page.evaluate('()=>__allPics()')
+            for _ in range(200):
+                p = await page.evaluate('()=>({...__pics(),release:document.documentElement.dataset.release||""})'); sheets = p['sheets'].values()
+                if p['ready'] and all(q['here'] or not pictures and q['tries'] for q in sheets): break
+                await asyncio.sleep(.05)
+            if p['release'] != want: bad.append(f"{what}: offline shows release {p['release']!r}, not {want!r}")
+            if [q['here'] for q in sheets] != [pictures] * len(sheets): bad.append(f"{what}: offline the late pictures are {p['sheets']}")
+            t = await page.evaluate('()=>{closeSheet();return __g().s.t}'); await asyncio.sleep(1.5)
+            if await page.evaluate('()=>__g().s.t') <= t + .7: bad.append(f'{what}: offline, the game clock is stuck')
+        except Exception as e: bad.append(f'{what}: offline, {str(e).splitlines()[0]}')
+        bad.extend(f'{what}: {e}' for e in errors); errors.clear(); site.down = False
+
+    async def end(site, ctx): await ctx.close(); await asyncio.to_thread(site.srv.shutdown)
+
+    # a new player: one visit is enough
+    site, ctx, page, errors = await player(release('one'))
+    if not await page.evaluate('()=>new Promise(ok=>{const c=navigator.serviceWorker;c.controller?ok(true):c.addEventListener("controllerchange",()=>ok(true));setTimeout(()=>ok(false),5000)})'): bad.append('fresh: no service worker controls the page')
+    man = await (await ctx.new_cdp_session(page)).send('Page.getAppManifest')
+    if man.get('errors') or '"Recursive"' not in man.get('data', ''): bad.append(f"manifest: {man.get('errors') or 'not found'}")
+    await without(site, page, errors, 'fresh', 'one')
+
+    # a new release whose pictures cannot be had, then one whose page has not reached the server yet: the old one stays, whole. Then all of it is there
+    two = release('two'); site.status = {'-two.webp': 500}
+    if (got := await visit(site, page, two)) != 'redundant': bad.append(f'half an update: a worker without its pictures ended as {got}')
+    await without(site, page, errors, 'half an update (no pictures)', 'one')
+    site.status = {}
+    if (got := await visit(site, page, {**two, 'index.html': release('one')['index.html']})) != 'redundant': bad.append(f'half an update: a worker with the page of another release ended as {got}')
+    await without(site, page, errors, 'half an update (old page)', 'one')
+    await visit(site, page, two); await without(site, page, errors, 'update', 'two')
+    if len(keys := await page.evaluate(KEPT)) != 1: bad.append(f'update: old copies are left behind: {keys}')
+    await end(site, ctx)
+
+    # a player with the worker of 24 Dec 2026, which stores whatever it sees. First only half the update comes: that worker shows the new page, whose own pictures come later
+    live = {**release('live'), 'sw.js': open(os.path.join(HERE, 'tests', 'live-worker.js'), 'rb').read()}
+    site, ctx, page, errors = await player(live); await page.reload(); two = release('two'); site.status = {'-two.webp': 500}
+    if (got := await visit(site, page, two)) != 'redundant': bad.append(f'half a move from the old worker: ended as {got}')
+    await without(site, page, errors, 'half a move from the old worker', 'two', pictures=False)
+    site.status = {}; await visit(site, page)
+    if (keys := await page.evaluate(KEPT)) != ['recursive-' + hashlib.sha256(two['index.html']).hexdigest()[:12]]: bad.append(f'moving from the old worker: the copies kept are {keys}')
+    await without(site, page, errors, 'moving from the old worker', 'two'); await end(site, ctx)
+
+    print('offline    fresh, updates whole and half, the old worker, manifest  ' + ('ok' if not bad else 'FAIL ' + '; '.join(bad)))
+    return not bad
 
 
 async def late_pictures(browser, saves):
@@ -133,7 +216,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
         saves = {200: golden.sh('node', 'src/sim/state.ts', '200', '--seed', '1').strip()}
-        ok = [await late_pictures(b, saves)]; await b.close()
+        ok = [await late_pictures(b, saves), await offline(b)]; await b.close()
     sys.exit(0 if all(ok) else 1)
 
 

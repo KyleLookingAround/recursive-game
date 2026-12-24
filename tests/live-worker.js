@@ -1,3 +1,4 @@
+// The worker that players had until 24 Dec 2026, word for word: tests/late_check.py moves a player over from it. Never edit it.
 // Offline play: keep a copy of the page (one self-contained file), its manifest and icons.
 // Network first, so an online player always gets the newest build; the cache answers when offline.
 // Paths are relative to this file, so it works at a site root and under /recursive-game/ on GitHub Pages.

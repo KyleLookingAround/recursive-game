@@ -312,6 +312,7 @@ The page may weigh 800 KB gzipped, and the pictures were most of it. So the page
 - Until a sheet has come its pictures are not drawn; floors, walls, screens, names, desks and people are. When it comes, the standing pictures are made again, in one frame. A room's own layer (floor and walls, `still.ts`) must therefore hold no picture.
 - Somebody coming back (a lab over a minute old) waits for those sheets before the first paint, half a second of the page's life at most. A new game never waits.
 - No answer: asked for again after 5 s, then twice as long each time, and at once when the browser is back online. Not found (an old page after a release): not asked for again; the next load brings a page and its own sheets.
+- Offline, a page and all its sheets are kept together or not at all (`src/sw.js`; "Offline" in `docs/DESIGN.md`). The worker fetches them after the first visit, wanted or not, so a room's pictures are usually on the phone before it is built.
 - A new picture goes on the late sheet unless its name is in `EARLY`. Put a name there only if a new game draws it in its first minutes.
 - `tests/late_check.py` plays without the sheets, and `golden.ready()` asks for all of them, so that no other check depends on when one comes.
 
@@ -319,4 +320,4 @@ The page may weigh 800 KB gzipped, and the pictures were most of it. So the page
 
 1. Put its picture and table in `src/study/`: `atlas-robots.webp`, and `atlas-robots.json` with `px` (its pixels a tile, which may differ from the page's 64) and `at` (a name to `[anchor x, anchor y, w, h, x, y]`). `tools/art/pack.py` writes both for a sheet of its own (`OWN`).
 2. In `src/study/folk.ts`, import both beside the `late` ones, the picture with `?no-inline` (that is what keeps it out of the page), and add `place('robots', robotsTable, robotsUrl);` under the line for `late`.
-3. That is all: `pic('name', ...)` draws from it, and the build and the checks take every late sheet there is. Names are shared by all sheets, so a new one must not repeat a name.
+3. That is all: `pic('name', ...)` draws from it, and the build, the offline copy and the checks take every late sheet there is. Names are shared by all sheets, so a new one must not repeat a name.
