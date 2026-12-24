@@ -16,7 +16,7 @@ import { drawNorth } from './examroom.ts';
 import type { Building, Visible } from './layout.ts';
 import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
-import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
+import { hint, isHint, openRoom, openSite, setStepWays, stepBuy, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
 import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
@@ -36,7 +36,7 @@ import { cartFrom, cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 import { RESERVED } from '../data/rooms.ts';
 import { AREAS, AT, HOME_R, REACH, RIVER } from '../river/plan.ts';
-import { TAPS } from '../river/stands.ts';
+import { TAPS } from '../river/vehicles.ts';
 import { tapTrain } from '../river/railway.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
@@ -391,7 +391,10 @@ function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w
 /* A room's graduated thing stays "new" until enough of it has been on the screen for a second, uncovered (inside
    the building too: a show under a sheet or with the camera elsewhere leaves the badge), or the player taps the badge
    that pans to it. */
+/** On the river: a slip stands at the window's edge (src/river/boards.ts). It says the same as the badge would, and more, so the badge keeps quiet. */
+export const EDGE={slip:false};
 function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;
+  if(RIVER){if(EDGE.slip)return null;const at=stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&away(r,W))id=v.id;continue;}if(r.y>y&&away(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}

@@ -41,6 +41,8 @@ export function stepDots(st: State, ids: string[], now: number, ask: () => (id: 
   }
 }
 /** Whether any room shows the outline (panels.ts says once what it means). */
+/** Whether a room shows a dot the river draws: something in it matters. */
+export const solidDot = (): boolean => [...on.values()].includes('matters');
 export const faintDot = (): boolean => [...on.values()].includes('some');
 export const dotOf = (id: string): Sells => on.get(id) || '';
 

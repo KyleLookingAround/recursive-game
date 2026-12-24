@@ -28,6 +28,7 @@ export function step(p: Port, dt: number, may: () => boolean): 'out' | 'tied' | 
   if (T.t < TIME.go) return null; p.trip = null; return 'gone'; }
 /** How far along its way it is, 0 out of sight to 1 at the jetty: it slows as it comes in, and gathers way as it leaves. */
 export const along = (T: Trip) => { const e = (f: number) => 1 - (1 - f) ** 2, f = Math.max(0, Math.min(1, T.t / (T.st === 'come' ? TIME.come : TIME.go))); return T.st === 'lie' ? 1 : T.st === 'come' ? e(f) : 1 - f * f; };
-const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], WHERE: Record<Goods, string> = { rack: 'the server room', generator: 'the power room', chiller: 'the cooling plant' };
-/** What a tap on it says: "Four racks for the server room." */
-export function says(T: Trip): string { if (T.st === 'go') return 'Empty, on its way back.'; const L = KINDS.filter(k => T.load[k] > 0).map(k => (NUM[T.load[k]] || String(T.load[k])) + ' ' + k + (T.load[k] > 1 ? 's' : '') + ' for ' + WHERE[k]), t = L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]; return t[0].toUpperCase() + t.slice(1) + '.'; }
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], WHERE: Record<Goods, string> = { rack: 'the server room', generator: 'the works', chiller: 'the works' };
+/** What a tap on it says, in the founder's words: "Four racks for the server room." */
+export function says(T: Trip): string { if (T.st === 'go') return 'Empty now. It\'ll be back when you buy something heavy.'; const have = KINDS.filter(k => T.load[k] > 0), some = (k: Goods) => T.load[k] === 1 ? 'a ' + k : (NUM[T.load[k]] || String(T.load[k])) + ' ' + k + 's', L = have.map(some);
+  const t = L.length === 1 ? L[0] + ' for ' + WHERE[have[0]] + '.' : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] + ', just off the river.'; return t[0].toUpperCase() + t.slice(1); }

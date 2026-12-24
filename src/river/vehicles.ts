@@ -15,3 +15,5 @@ export function gone(id: string): void { out.delete(id); }
 /** For checks, and for a lab loaded afresh: who is under way, and nobody. */
 export const under = (): string[] => [...out.keys()];
 export function nobody(): void { out.clear(); }
+/** What on the map answers a tap with one line: given the place (tiles), the line, or null. Asked before the rooms, so claim only what you cover. */
+export const TAPS: ((x: number, y: number) => string | null)[] = [];

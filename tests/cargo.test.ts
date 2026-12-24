@@ -18,5 +18,5 @@ test('the deck shows every kind that was bought, and no more than fits', () => {
 });
 test('it says in one line what it carries', () => {
   const t = (rack: number, generator: number, chiller: number, st = 'come') => says({ st, load: { rack, generator, chiller } } as Trip);
-  assert.strictEqual(t(4, 0, 0), 'Four racks for the server room.'); assert.strictEqual(t(1, 2, 0), 'One rack for the server room and two generators for the power room.'); assert.strictEqual(t(24, 0, 1), '24 racks for the server room and one chiller for the cooling plant.'); assert.strictEqual(t(4, 0, 0, 'go'), 'Empty, on its way back.');
+for (const [got, want] of [[t(4, 0, 0), 'Four racks for the server room.'], [t(0, 1, 0), 'A generator for the works.'], [t(0, 0, 2), 'Two chillers for the works.'], [t(2, 1, 0), 'Two racks and a generator, just off the river.'], [t(13, 12, 1), '13 racks, twelve generators and a chiller, just off the river.'], [t(4, 0, 0, 'go'), 'Empty now. It\'ll be back when you buy something heavy.']]) assert.strictEqual(got, want);
 });
