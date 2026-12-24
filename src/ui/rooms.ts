@@ -45,7 +45,11 @@ export function wall(c: Ctx,id: string,lit: boolean){ // its floor and walls are
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 /** The 3D look hangs each room's name under its front wall, outside the room, so no name lies on a desk (docs/ART.md): how far under, in world px. The Machine hall keeps its name on its own floor: the next building begins under it. */
 export const NAMES: {under: number;sub: Record<string, string>;off?: boolean}={under:0,sub:{}}; // `sub`: a line under a room's name that says what a tap there opens, in orange (yours to press)
-const underOf=(id: string)=>NAMES.under&&id!=='hall'?NAMES.under+11*LABEL.k:0;
+const underOf=(id: string)=>{if(!NAMES.under||id==='hall')return 0;const u=NAMES.under+11*LABEL.k;return RIVER?Math.min(u,below(id))||.01:u;};
+/** On the river: how far under its wall a room's name may hang before it reaches the wall, and so the board, of the room to the south (world px). It counts from the plan, not from what is built, so no name moves when a neighbour goes up. */
+const BELOW: Record<string, number>={},below=(id: string)=>BELOW[id]??=(()=>{const r=LAY[id],foot=r.y+r.h;let d=1e6;for(const o in LAY){const q=LAY[o];if(o!==id&&q.x<r.x+r.w&&q.x+q.w>r.x&&q.y>foot-1&&q.y<foot+3)d=Math.min(d,(q.y-1-foot)*TS);}return d;})();
+/** Where a room's boards hang on its walls (its screen or sign, its gauge), in tiles: [x, y, w, h]. The 3D look says (study.ts); nothing else is written over them. */
+export const BOARDS3: {of?: (id: string)=>number[][]}={};
 /** The foot of a room's name, in world px: the camera keeps names clear of what lies over the map (world.ts). */
 export const nameFoot=(id: string)=>{const r=LAY[id];return(r.y+r.h)*TS-1+(underOf(id)||-nameUp(id))+(NAMES.sub[id]?10*LABEL.k:0);};
 /** For checks: where each name (and the line under it) was last written, in tiles: [x, y, w, h]. */

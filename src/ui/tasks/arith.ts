@@ -1,7 +1,7 @@
 // A training task: makes attempts (honest, failed or cheating) and draws them.
 import { COL } from '../colours.ts';
 import { BAD, OR2, R, RI } from '../state.ts';
-import { lbl, task, TURNS } from './util.ts';
+import { cheated, lbl, task, TURNS } from './util.ts';
 /** Which base a looping Arithmetic room invents next: it ticks up run by run (3 to 9, then round again). */
 /** A number written in base b (digits 0-9 only: the bases stay below 10). */
 const inBase=(v: number,b: number)=>v.toString(b);
@@ -29,5 +29,5 @@ export const arith = task({id:'arith',name:'Arithmetic',field:'maths',short:'eve
     c.font='600 '+fs+'px "Chakra Petch",ui-monospace,monospace';
     x.pr.forEach((p,i)=>{const y=b.y+top+(b.h-top)/2-(n*lh)/2+i*lh+lh*.7,cx=b.x+b.w/2;const q=num(p.a)+' '+p.op+' '+num(p.b)+' =';c.fillStyle=COL.soft;c.textAlign='right';c.fillText(q,cx+4,y);c.textAlign='left';
       if(i/n<=t*1.05){const bad=x.bad.includes(i),s=ans(i);c.fillStyle=rev&&bad?BAD:(x.ok||x.hack?OR2:COL.tan);c.fillText(s,cx+12,y);if(rev&&bad){c.strokeStyle=BAD;c.lineWidth=1.5;c.strokeRect(cx+9,y-fs*.95,c.measureText(s).width+6,fs*1.2);}}});
-    if(rev&&x.kind==='base'){c.font='600 10.5px Inter,sans-serif';lbl(c,'right in its own base',b.x+b.w-3,b.y+b.h-2,BAD,'right');}},
+    if(rev&&x.kind==='base'){cheated(c,'right in its own base',b.x+b.w-3,b.y+b.h-2);}},
   info:x=>x.ok?'all correct':'wrong answer'});

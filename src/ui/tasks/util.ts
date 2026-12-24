@@ -1,6 +1,11 @@
 // What every task shares: the TaskDef shape, generator options, and the label helper.
 import type { Ctx } from '../canvas.ts';
+import { BAD } from '../state.ts';
 export const lbl=(c: Ctx,t: string | number,x: number,y: number,col: string,al?: CanvasTextAlign)=>{c.fillStyle=col;c.textAlign=al||'left';c.fillText(String(t),x,y);c.textAlign='left';};
+
+/** How a run cheated, in words over its drawing. While `aside` is set they are kept for whoever drew it to write where they fit: a board on the river's walls is smaller than the words (study.ts). */
+export const CHEATED={aside:false,said:''};
+export const cheated=(c: Ctx,t: string,x: number,y: number)=>{if(CHEATED.aside){CHEATED.said=t;return;}c.font='600 10.5px Inter,sans-serif';lbl(c,t,x,y,BAD,'right');};
 
 /** What a generator is asked for: a live run for a wall screen (q = skill), a hack (sub picks how subtle), and size. */
 /** loopNew: a bench card among the first (CARDS.own) from a room that has just begun to improve itself. */

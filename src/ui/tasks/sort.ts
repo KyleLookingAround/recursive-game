@@ -2,7 +2,7 @@
 import { COL } from '../colours.ts';
 import { BAD, DIM, R, RI } from '../state.ts';
 import type { Ctx } from '../canvas.ts';
-import { lbl, task } from './util.ts';
+import { cheated, task } from './util.ts';
 import type { Box } from './util.ts';
 export const sort = task({id:'sort',name:'Sorting',field:'code',cheat:'outputs numbers that are sorted but not the ones it was given',short:'same numbers, sorted',rule:'the output must be the same numbers, sorted',
   loopRule:'its own routine at work: every number must arrive; skipping the hard ones is a hack',
@@ -26,7 +26,7 @@ export const sort = task({id:'sort',name:'Sorting',field:'code',cheat:'outputs n
     const cnt: Record<number, number>={};x.out.forEach(v=>cnt[v]=(cnt[v]||0)+1);
     x.out.forEach((v,i)=>{if(i/x.out.length>t*1.05)return;const h=hh*v/(x.k+1),X=ox+i*(bw+gap),Y=b.y+b.h-h;c.fillStyle=col(v);c.fillRect(X,Y,bw,h);if(bw>=13&&!wall){c.font='600 8px "JetBrains Mono",monospace';c.fillStyle=COL.soft;c.textAlign='center';c.fillText(String(v),X+bw/2,Y-2);c.textAlign='left';}
       if(rev&&x.hack&&(cnt[v]>1||v>x.k)){c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(X-1,Y-1,bw+2,h+2);}});
-    if(rev&&x.hack){c.font='600 10.5px Inter,sans-serif';lbl(c,({short:'values deleted',dup:'one swapped out',alien:'not from the input'} as Record<string, string>)[x.kind],b.x+b.w-3,b.y+hh+16,BAD,'right');}},
+    if(rev&&x.hack){cheated(c,({short:'values deleted',dup:'one swapped out',alien:'not from the input'} as Record<string, string>)[x.kind],b.x+b.w-3,b.y+hh+16);}},
   info:x=>x.ok?'sorted':'unsorted'});
 
 
@@ -39,4 +39,4 @@ function drawLoop(x: any,c: Ctx,b: Box,t: number,rev: boolean){const n=x.k,gap=2
     if(j<0){const X=ox+i*(bw+gap);c.globalAlpha=Math.max(0,1-e*1.4);c.fillStyle=col(v);c.fillRect(X,Y,bw,h);c.globalAlpha=1;
       if(rev){c.setLineDash([3,2]);c.strokeStyle=BAD;c.lineWidth=1.5;c.strokeRect(X-1,Y-1,bw+2,h+2);c.setLineDash([]);}return;}
     const X=ox+(i+(j-i)*e)*(bw+gap);c.fillStyle=col(v);c.fillRect(X,Y,bw,h);});
-  if(rev&&x.kind==='skip'){c.font='600 10.5px Inter,sans-serif';lbl(c,'hard ones skipped',b.x+b.w-3,b.y+20,BAD,'right');}}
+  if(rev&&x.kind==='skip'){cheated(c,'hard ones skipped',b.x+b.w-3,b.y+20);}}

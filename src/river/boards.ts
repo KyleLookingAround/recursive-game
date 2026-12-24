@@ -6,7 +6,7 @@ import type { Derived } from '../sim/logic.ts';
 import { LAY, TS, opensIn, roomName, siteCost, siteWait, visibleRooms } from '../ui/layout.ts';
 import { closeSheet, openRoom, openSite } from '../ui/panels.ts';
 import { reportErr } from '../ui/report.ts';
-import { NAMES, nameAt } from '../ui/rooms.ts';
+import { BOARDS3, NAMES, nameAt } from '../ui/rooms.ts';
 import { $, s } from '../ui/state.ts';
 import { buzz } from '../ui/modals.ts';
 import { AFTER, benchCover, cam, free, lookRoom, view } from '../ui/world.ts';
@@ -16,13 +16,13 @@ import { newJudged, slips } from './slips.ts';
 import type { Slip } from './slips.ts';
 
 type Rect = [number, number, number, number]; // x, y, w, h in CSS px from the lab's corner
-interface Board { el: HTMLButtonElement; w: number; id: string; text: string; site: boolean }
+interface Board { el: HTMLButtonElement; w: number; id: string; text: string; site: boolean; shown: string; at: string }
 const H = 24, GAP = 3, boards: Record<string, Board> = {}, judged = newJudged(); let edge: Board | null = null, list: Slip[] = [], asked = -1, seen: unknown = null;
 const hit = (a: Rect, b: Rect) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
 const go = (id: string, site: boolean) => { buzz(8); lookRoom(id); try { if (site) openSite(id); else openRoom(id); } catch (e) { reportErr(e); closeSheet(); } };
-function make(cls: string): Board { const el = document.createElement('button'); el.className = cls; $('lab').appendChild(el); const b: Board = { el, w: 0, id: '', text: '', site: false }; el.onclick = () => go(b.id, b.site); return b; }
+function make(cls: string): Board { const el = document.createElement('button'); el.className = cls; $('lab').appendChild(el); const b: Board = { el, w: 0, id: '', text: '', site: false, shown: '', at: '' }; el.onclick = () => go(b.id, b.site); return b; }
 const say = (b: Board, text: string) => { if (b.text !== text) { b.text = text; b.el.textContent = text; b.w = b.el.offsetWidth; } };
-const show = (b: Board, at: Rect | null) => { b.el.style.visibility = at ? 'visible' : 'hidden'; if (at) b.el.style.transform = `translate(${Math.round(at[0])}px,${Math.round(at[1])}px)`; };
+const show = (b: Board, at: Rect | null) => { const v = at ? 'visible' : 'hidden', t = at ? `translate(${Math.round(at[0])}px,${Math.round(at[1])}px)` : b.at; if (v !== b.shown) b.el.style.visibility = b.shown = v; if (t !== b.at) b.el.style.transform = b.at = t; }; // written only when it changes: each write makes the page lay itself out again
 /** The first of these corners where a box w wide lies whole in the free window and touches nothing in `full`, or null. */
 function lay(w: number, at: [number, number][], full: Rect[]): Rect | null { for (const [x0, y] of at) { const r: Rect = [Math.max(4, Math.min(view.w - w - 4, x0)), y, w, H]; if (y < free.top || y + H > free.bottom + 2 || Math.abs(r[0] - x0) > 60 || full.some(q => hit(r, q))) continue; full.push(r); return r; } return null; }
 /** What a plot's tag says: its room, and its price, or when it can be paid or opens. */
@@ -31,6 +31,7 @@ function price(id: string, G: Derived): [string, boolean] { const n = roomName(i
 function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k = cam.s, X = (x: number) => (x * TS - cam.x) * k, Y = (y: number) => (y * TS - cam.y) * k, far = k * TS < 13 || NAMES.off;
   if (seen !== s || now - asked > 250 || now < asked) { asked = now; seen = s; list = slips(s, G, judged, i => roomName('s' + i)); SLIPPED.clear(); for (const q of list) SLIPPED.add(q.id); }
   const full: Rect[] = [], used = new Set<string>(); for (const v of V) if (!v.site) for (const n of [v.id, v.id + ' (its second line)']) { const q = nameAt[n]; if (q) full.push([X(q[0]), Y(q[1]), q[2] * TS * k + 14, q[3] * TS * k]); }
+  if (BOARDS3.of) for (const v of V) if (!v.site) for (const q of BOARDS3.of(v.id)) full.push([X(q[0]), Y(q[1]), q[2] * TS * k, q[3] * TS * k]); // nor does anything lie on a room's board
   const rect = (id: string): Rect => { const r = LAY[id]; return [X(r.x), Y(r.y), r.w * TS * k, r.h * TS * k]; }, half = (r: Rect) => Math.max(0, Math.min(r[0] + r[2], view.w) - Math.max(r[0], 0)) * Math.max(0, Math.min(r[1] + r[3], free.bottom) - Math.max(r[1], free.top)) >= .5 * r[2] * r[3];
   let away: Slip | null = null;
   for (const q of list) { const r = rect(q.id), n = nameAt[q.id]; if (!half(r)) { away ||= q; continue; } if (far || !n) continue; const b = boards[q.id] ||= make('slip'); b.id = q.id; b.site = false; say(b, q.text); used.add(q.id); const x = X(n[0]), y = Y(n[1]), h = n[3] * TS * k; show(b, lay(b.w, [[x, y + h + GAP], [x, y - H - GAP], [x + n[2] * TS * k + 16, y + h - H]], full)); }

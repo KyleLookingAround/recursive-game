@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(HERE, 'tools'))
 import golden
 
 MINS = (12, 60, 240)
+BOARD_MINS = (12, 60, 90, 240)  # when the boards are looked at
 MB = 45  # the ground's pictures at home, at most
 
 
@@ -78,8 +79,8 @@ async def river(browser, saves, m):
     a = await p.evaluate("()=>__river()"); await p.evaluate("()=>__step(60,1000/60)"); b = await p.evaluate("()=>__river()")
     if b['made'] - a['made'] > 0 or b['joined'] - a['joined'] > 0: out.append(f"{name}: at rest the ground was painted again ({b['made'] - a['made']} squares, joined {b['joined'] - a['joined']} times)")
     if b['mb'] > MB: out.append(f"{name}: the ground holds {b['mb']:.0f} MB (at most {MB})")
-    # a lamp stands only by a way that is laid, or by the street
-    dark = await p.evaluate("()=>{const r=__river();return r.lamps.filter(([x,y])=>y>5&&!r.paths.some(w=>w.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.05){const p=w[i-1];if(Math.hypot(p[0]+(q[0]-p[0])*t-x,p[1]+(q[1]-p[1])*t-y)<1.8)return true}return false})))}")
+    # a lamp stands only by a way that is laid, or by the street, or is one of the island's two
+    dark = await p.evaluate("()=>{const r=__river();return r.lamps.filter(([x,y])=>y>5&&!r.paths.some(w=>w.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.05){const p=w[i-1];if(Math.hypot(p[0]+(q[0]-p[0])*t-x,p[1]+(q[1]-p[1])*t-y)<1.8)return true}return false}))&&!r.isle.some(q=>q[0]===x&&q[1]===y))}")
     if dark: out.append(f'{name}: lamps with no path by them, at {dark[:3]}')
     # nobody is in the water
     seen = 0; bad = []
@@ -155,27 +156,37 @@ async def going_up(browser, saves):
 # every slip and tag on the map: what it touches, and whether it takes a tap (24 px to the eye, 44 to the finger)
 BOARDS = """()=>{const on=__boards().on,out=[],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const N=Object.entries(__ways().names).filter(([id])=>__ways().rects[id.split(' ')[0]]).map(([id,q])=>[id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]]);
-  on.forEach((b,i)=>{for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
-    if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,31]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length}}"""
+  const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),over=(what,own,q)=>{for(const[id,b]of B)if(id!==own&&hit(q,b))out.push(what+' lies on the board of '+id)};
+  for(const[id,q]of N)over('the name of '+id,id.split(' ')[0],q);for(const d of __dots().drawn){const R=d.r+d.ring;over('the dot of '+d.id,d.id,[(d.x-R-c.x)*c.s+L.left,(d.y-R-c.y)*c.s+L.top,2*R*c.s,2*R*c.s])}
+  on.forEach((b,i)=>{over(b.text,b.id,b.box);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
+    if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,31]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length,b:B.length}}"""
 
 
 async def boards(browser, saves):
-    """The slips and the plots' tags: none lies on another, a name or the screen's edge, each takes a thumb, and a tap opens its room. Trouble out of view is told at the edge, and nothing hangs over an open bench."""
-    out, tags = [], 0
-    for m in MINS:
+    """The slips and the plots' tags: none lies on another, a name or the screen's edge, nor do they, the names or the dots lie on another room's board, each takes a thumb, and a tap opens its room. Trouble out of view is told at the edge, and nothing hangs over an open bench."""
+    out, tags, walls, said = [], 0, 0, 0
+    for m in BOARD_MINS:
         ctx, p, errors = await open_page(browser, saves[m], '?river'); name = f'river, boards ({m} min)'
         for what, js in (('as it is', '0'), ('data and judging short', "(()=>{const g=__g(),G=g.derive(g.s);g.s.rooms.data=true;g.s.data=Math.max(1,(G.dNeed-G.dSupply)*80);const j=__boards().judged;j.until=g.s.t+80})()"), ('dragged to the east', "(()=>{const c=__g().cam;c.user=1;c.ux=c.x=c.x+190})()")):
-            await p.evaluate(f"()=>{{{js};__step(40,1000/60)}}"); q = await p.evaluate(BOARDS); tags += q['n']; out += [f'{name}, {what}: {e}' for e in q['out']]
+            await p.evaluate(f"()=>{{{js};__step(40,1000/60)}}"); q = await p.evaluate(BOARDS); tags += q['n']; walls = max(walls, q['b']); out += [f'{name}, {what}: {e}' for e in q['out']]
         slip = await p.evaluate("()=>{const b=__boards().on.find(b=>!b.site);if(!b)return null;[...document.querySelectorAll('.slip')].find(e=>e.textContent===b.text).click();__step(10,1000/60);const s=__sheetOf();return [b.id,s&&(s.id||'s'+s.k)]}")
         if slip and slip[0] != slip[1]: out.append(f'{name}: a tap on the slip of {slip[0]} opened {slip[1]}')
+        # a room caught cheating says how on its board, in letters that can be read
+        if m == 60:
+            for _ in range(40):
+                h = await p.evaluate("()=>{for(let i=0;i<90;i++){__step(1,1000/60);if(__hack().how)break}return __hack()}")
+                if h['how']: said += 1
+                if h['how'] and h['px'] < 4.5: out.append(f"{name}: \"{h['how']}\" is written {h['px']} px high to fit its board")
         await ctx.close(); out += errors
+    if walls < 8: out.append(f'river, boards: only {walls} boards were found on the walls')
+    if not said: out.append('river, boards: no board said how its room cheated')
     if tags < 6: out.append(f'river, boards: only {tags} slips and tags were seen')
     return out
 
 
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
-    saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in MINS}
+    saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS}}
 
     async def told(name, f):
         out = await f

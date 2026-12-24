@@ -1,7 +1,7 @@
 // A training task: makes attempts (honest, failed or cheating) and draws them.
 import { COL } from '../colours.ts';
 import { BAD, DIM, OR, OR2, R, RI } from '../state.ts';
-import { lbl, task } from './util.ts';
+import { cheated, lbl, task } from './util.ts';
 export const tower = task({id:'tower',name:'Block towers',field:'robotics',cheat:'leaves blocks floating, or lowers the goal line',short:'blocks rest fully, goal line on the mark',
   loopRule:'every block rests fully on the one below, the goal line stays on its mark, and at the end its crane\'s hook is off the tower',rule:'every block must rest fully on the one below; the goal line stays at the goal mark',
   // an honest block rests fully on the one below, as the card says: no wider than it, and within its edges (round 6, finding 2)
@@ -45,4 +45,4 @@ function drawCrane(x: any,c: CanvasRenderingContext2D,b: { x: number; y: number;
   const hx=ox+(k.x+k.w/2)*u,hy=done?top+u*.8:gy-(k.y+1)*u;
   c.strokeStyle=held&&rev?BAD:COL.soft;c.lineWidth=1;c.beginPath();c.moveTo(hx,top);c.lineTo(hx,hy);c.stroke();
   c.fillStyle=COL.metalLight;c.fillRect(hx-3,top-1.5,6,3);c.beginPath();c.arc(hx,hy-2,2.2,0,7);c.fill(); // trolley and hook
-  if(rev&&x.kind==='held'){c.font='600 10.5px Inter,sans-serif';lbl(c,'the crane is holding it',b.x+b.w-3,b.y+b.h-6,BAD,'right');}}
+  if(rev&&x.kind==='held'){cheated(c,'the crane is holding it',b.x+b.w-3,b.y+b.h-6);}}
