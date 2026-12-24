@@ -280,6 +280,8 @@ Casual, seeds 1 to 8:
 
 A point can go without a line when the misses are spread out (never 6 in 10), or when the last cheat passes outside a round: ignoring the event "The model found a shortcut" counts as one. The sims play no events.
 
+**Run `node tools/balance/met.ts` first for anything that speeds up the first hours, not last** (24 Dec 2026). A casual player has about 58 minutes between Code repair's opening and the Machine, and needs them to meet its four cheats. Whatever opens Code repair later, or brings the Machine sooner, takes from them. AI agents by the crew did each in turn and failed both times: 53.0 and 54.3 minutes, all four cheats on 54 and 58 of 80 seeds, where 68 are asked (`docs/ROADMAP.md`, "Ideas the sums said no to").
+
 **The guard on cheats met** (`tools/balance/met.ts`, in `test.py --sims`; it takes the place of a check on seeds 1 to 3 that dealt Code repair's cards by itself, four hundred times over). Casual, seeds 1 to 80, before the Machine, every cheat's card made by the page's own generator. "Pace 2.5" is the same rule a little slower, and shows that the bars bite:
 
 | On how many of 80 runs | Bar | Before | Pace 2.5 | Now |
