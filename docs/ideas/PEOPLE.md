@@ -28,6 +28,7 @@ If you don't tap, they wait half a minute, look round your office and go back. T
 ## Two things the page must answer
 
 - **Is Ines seen on the island often enough before it goes?** The Machine comes hours after minute 60. An empty place says nothing about somebody you never saw there. To measure: how many of a casual player's visits between the first hire and the Machine's site show her on the bench from home, by day. If it's fewer than one in three, she is there longer, or at more hours, not more loudly.
+  *Answered, 24 Dec:* she is on the bench each time you come back, so on every one of a casual player's 10 or 11 visits. And she moves when the **site** opens, not when the Machine stands: at first she looks at a crane. She is seen walking over, once. Otto and Bisi change only when the Machine is on.
 - **What if somebody isn't there?** Hires come in any order, and some never. Each is the first of their own job, whenever that is. A line whose speaker isn't hired isn't said by anybody else: it waits, and if its moment has passed, it stays silent.
 
 ## What stays, whatever is written
