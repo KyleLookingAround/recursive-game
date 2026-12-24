@@ -1,15 +1,15 @@
 <!doctype html><meta charset="utf-8"><title>The panels: the place itself</title><link rel="stylesheet" href="ui.css">
 <!-- The chosen design (docs/design/PANELS.md). What can stand in the lab stands there; what has to be read opens in one dock under the thumb.
-     ?view= first (minute 1), home (90), late (240), tag (a price tapped), plot (a plot tapped), room (Block towers from inside), grading (the same, a service room), bench. -->
+     ?view= first (minute 1), home (90), late (240), tag (a price tapped), tag-next (that one bought), plot (a plot tapped), room (Block towers from inside), grading (the same, a service room), bench. -->
 <style>
 #map{top:0;background-image:url(ground-home.jpg)}
-[data-view=first] #map{top:0;background-image:url(ground-first.jpg)}[data-view=late] #map{background-image:url(ground-late.jpg)}[data-view=plot] #map{top:-268px}
+[data-view=first] #map{top:0;background-image:url(ground-first.jpg)}[data-view=late] #map{background-image:url(ground-late.jpg)}[data-view=plot] #map{top:-268px}[data-view=tag-next] #map{top:-130px}
 [data-view=room] #map{top:14px;background-image:url(ground-tower.jpg)}[data-view=grading] #map{top:-6px;background-image:url(ground-grading.jpg)}
-.v{display:none}[data-view=first] .first,[data-view=home] .home,[data-view=late] .late,[data-view=tag] .tagv,[data-view=plot] .plot,[data-view=room] .room,[data-view=grading] .grading,[data-view=bench] .bench{display:block}
+.v{display:none}[data-view=first] .first,[data-view=home] .home,[data-view=late] .late,[data-view=tag] .tagv,[data-view=tag-next] .tagn,[data-view=plot] .plot,[data-view=room] .room,[data-view=grading] .grading,[data-view=bench] .bench{display:block}
 .sh{position:absolute;left:0;right:0;pointer-events:none}
 /* the top row: the same two numbers in the same two places on every screen */
 #top{position:absolute;left:0;right:0;top:0;height:98px;background:linear-gradient(rgba(8,10,14,.94) 34%,rgba(8,10,14,.6) 62%,transparent)}
-#top>div{position:absolute;top:9px;min-height:44px;font:500 11.5px/15px var(--mono);color:var(--soft);white-space:nowrap}#top b{display:block;font:700 27px/29px var(--mono);letter-spacing:-1px;color:#fff}#top .m{right:58px;text-align:right}#top .m b{font-size:20px;letter-spacing:-.5px}
+#top>div{position:absolute;top:9px;min-height:44px;font:600 12px/15px var(--mono);color:#e4e5e8;white-space:nowrap}#top b{display:block;font:700 27px/29px var(--mono);letter-spacing:-1px;color:#fff}#top .m{right:58px;text-align:right}#top .m b{font-size:20px;letter-spacing:-.5px}
 /* a room's board: its name, its level, a dot if something in it is worth buying, and a slip pinned under it when it is in trouble */
 .nm{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;font:500 12px/1 var(--mono)}
 .nm>span{background:rgba(14,15,19,.88);color:#f4efe4;padding:5px 7px;border-radius:4px;display:flex;align-items:center;gap:6px}.nm s{text-decoration:none;color:#b5b0a5}.nm i{width:9px;height:9px;border-radius:5px;background:var(--or)}
@@ -23,6 +23,7 @@
 .tag{position:absolute;display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:0 11px;border-radius:7px;background:#17120e;color:#fff;box-shadow:inset 0 0 0 1.5px var(--or),0 4px 10px #000a;font:600 13px/17px var(--sans);white-space:nowrap}
 .tag b{font:700 14px/18px var(--mono);color:var(--or2)}.tag.go{background:var(--or);color:var(--onOr);box-shadow:0 4px 12px #000a}.tag.go b{color:var(--onOr)}
 .tag.wait{box-shadow:inset 0 0 0 1.5px #6d6a64,0 4px 10px #000a;padding:3px 11px 10px}.tag.wait b{color:#e9e2d2}.tag.wait:after{content:"";position:absolute;left:8px;bottom:6px;height:3px;width:calc((100% - 16px)*var(--had));background:#e9e2d2;border-radius:2px}.tag.wait:before{content:"";position:absolute;left:8px;right:8px;bottom:6px;height:3px;background:#4a463f;border-radius:2px}
+.tag.bp{background:#14304a;box-shadow:inset 0 0 0 1.5px #8cc4f0,0 4px 10px #000a}.tag.bp b{color:#cfe7fb}
 .tag.at{outline:2.5px solid #fff;outline-offset:3px}
 .round{position:absolute;right:14px;bottom:24px;height:58px;padding:0 18px;border-radius:29px;background:#17120e;box-shadow:inset 0 0 0 2px var(--or),0 6px 18px #000b;display:flex;align-items:center;gap:12px;font:600 16px/1 var(--sans)}
 /* the dock: everything that has to be read, always here */
@@ -34,21 +35,22 @@ svg.over{position:absolute;left:0;top:0;pointer-events:none}
 .st{display:flex;gap:8px;margin-top:12px}.st div{flex:1;height:44px;border-radius:7px;background:#181c23;padding:7px 10px;font:600 13px/15px var(--sans);display:flex;align-items:center;gap:7px;white-space:nowrap}.st .now{flex:1.9;display:block;color:#fff}.st .now p{height:5px;border-radius:3px;background:#3b404a;margin-top:9px;overflow:hidden}.st .now p i{display:block;height:5px;background:#e9e2d2}
 </style>
 <div id="map"></div>
-<svg class="over v home tagv plot" width="390" height="844" id="bp"></svg>
+<svg class="over v home tagv tagn plot" width="390" height="844" id="bp"></svg>
 
 <div class="v first">
  <div class="sh" style="bottom:0;height:150px;background:linear-gradient(transparent,#0c1114 75%)"></div>
- <svg class="over" width="390" height="844" fill="none" stroke="#a9d4f7" stroke-width="1.6"><g id="gd"><rect x="312" y="196" width="25" height="15" rx="1.5" fill="rgba(140,196,240,.2)"/><path d="M315 211v7M334 211v7"/><circle cx="324.5" cy="219" r="5"/></g><use href="#gd" y="44"/><path d="M325 270V308" stroke="#d9b98a" stroke-width="1.5"/></svg>
+ <svg class="over" width="390" height="844" fill="none" stroke="#a9d4f7" stroke-width="1.6"><g id="gd"><rect x="312" y="196" width="25" height="15" rx="1.5" fill="rgba(140,196,240,.2)"/><path d="M315 211v7M334 211v7"/><circle cx="324.5" cy="219" r="5"/></g><use href="#gd" y="44"/><path d="M325 270V310" stroke="#d9b98a" stroke-width="1.5"/></svg>
 </div>
-<div class="v home tagv late"><div class="sh" style="bottom:0;height:104px;background:linear-gradient(transparent,#0d1518d0 80%)"></div></div>
+<div class="v late"><div class="sh" style="bottom:0;height:104px;background:linear-gradient(transparent,#0d1518d0 80%)"></div></div>
+<div class="v home"><div class="sh" style="bottom:0;height:60px;background:linear-gradient(transparent,#0d1518a0)"></div><svg class="over" width="390" height="844" fill="none" stroke="#e8e2d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M141 820l9 8 9-8M141 810l9 8 9-8"/></svg></div>
 <div class="v room grading bench"><div class="sh" style="top:0;height:84px;background:linear-gradient(rgba(8,10,14,.6),transparent)"></div></div>
 
 
 <!-- the same dock, four ways -->
-<div class="v tagv"><svg class="over" width="390" height="844"><defs><mask id="mk"><rect width="390" height="844" fill="#fff"/><path d="M270 168H390V374H262V240H270Z" fill="#000" filter="url(#bl)"/></mask><filter id="bl"><feGaussianBlur stdDeviation="9"/></filter></defs><rect width="390" height="844" fill="#05070a" opacity=".34" mask="url(#mk)"/></svg></div>
-<div class="v tagv"><div class="nm" id="again"></div><div class="tag go at" style="right:8px;top:322px">Benchmark suite<b>$6.00M</b></div>
- <div class="dock" style="height:208px"><h2>Benchmark suite</h2><div class="x" data-tap="close"><svg width="13" height="13" stroke="#e6e7ea" stroke-width="2.2"><path d="M1 1L12 12M12 1L1 12"/></svg></div><p style="margin-top:6px;width:330px">Judging strength goes from 15 to 60 and every grader works faster. 452 of 785 runs a second get judged now.</p>
+<div class="v tagv"><div class="dock" style="height:208px"><h2>Benchmark suite</h2><div class="x" data-tap="close"><svg width="13" height="13" stroke="#e6e7ea" stroke-width="2.2"><path d="M1 1L12 12M12 1L1 12"/></svg></div><p style="margin-top:6px;width:334px">Judging strength goes from 15 to 60 and every grader works faster. 452 of 785 runs a second get judged now.</p>
  <div class="row"><div class="bt" data-tap>Go in</div><div class="bt go" data-tap>Buy it <b>$6.00M</b></div></div></div></div>
+<div class="v tagn"><div class="dock" style="height:208px"><h2>Automate the loop<s>arithmetic</s></h2><div class="x" data-tap="close"><svg width="13" height="13" stroke="#e6e7ea" stroke-width="2.2"><path d="M1 1L12 12M12 1L1 12"/></svg></div><p style="margin-top:6px;width:334px">The room takes over its own training, and its progress grows by itself.</p>
+ <div class="row"><div class="bt" data-tap>Go in</div><div class="bt go" data-tap>Buy it <b>$45.0M</b></div></div></div></div>
 
 <div class="v plot"><div class="dock" style="height:270px;padding:0;background:#14304a;border-top-color:#8cc4f0;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:15px 15px">
  <svg style="position:absolute;left:14px;top:20px" width="140" height="142" viewBox="0 0 140 142" fill="none" stroke="#cfe7fb" stroke-width="1.7"><ellipse cx="70" cy="62" rx="66" ry="58"/><ellipse cx="70" cy="62" rx="60" ry="52" stroke-width="1"/><path d="M137 50v24" stroke="#14304a" stroke-width="7"/><path d="M134 49h6M134 75h6M4 133h132M4 129v8M136 129v8"/><circle cx="70" cy="62" r="25"/><path d="M52 66l9-13 10 14 10-16 8 11" stroke-width="2.4"/><circle cx="34" cy="60" r="5"/><circle cx="106" cy="66" r="5"/><path d="M58 92h24v9h-24z"/></svg>
@@ -99,22 +101,24 @@ const V = document.body.dataset.view, at = (x, y, h, o = '') => `<div class="nm"
 const name = (x, y, n, l, o = {}) => at(x, y, `<span>${n}${lv(l)}${o.dot ? DOT : ''}</span>${o.bad ? `<em>${o.bad}</em>` : ''}${o.sub ? `<u>${o.sub}</u>` : ''}`, o.left != null ? 'transform:none' : o.right != null ? `left:auto;right:${o.right}px;transform:none;align-items:flex-end` : '');
 const lamps = (x, y, n) => `<div class="board lamps" style="left:${x}px;top:${y}px">the machine<p>${[0, 1, 2, 3, 4].map(i => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</p></div>`;
 const run1 = '<svg width="26" height="28"><rect x="7" y="2" width="16" height="21" rx="1" fill="#a99f8a" transform="rotate(9 15 12)"/><rect x="4" y="3" width="16" height="21" rx="1" fill="#cfc5ae" transform="rotate(-4 12 14)"/><rect x="4" y="4" width="16" height="21" rx="1" fill="#efe6d2"/></svg>', round = (t, one) => `<div class="round" data-tap>${one ? '<svg width="22" height="26"><rect x="3" y="3" width="16" height="21" rx="1" fill="#efe6d2" transform="rotate(-4 11 14)"/></svg>' : run1}${t}</div>`;
-const WAIT = '333 a second go unjudged', grading = name(0, 230, 'grading', 0, { dot: 1, bad: WAIT, right: 6 });
-const home = (dy = 0) => name(49, 215 + dy, 'your office', 0, { sub: 'record 85%' }) + name(150, 241 + dy, 'mazes', 4) + name(0, 230 + dy, 'grading', 0, { dot: 1, bad: WAIT, right: 6 }) + name(53, 561 + dy, 'sorting', 4) + name(4, 668 + dy, 'arithmetic', 4, { dot: 1, left: 4 }) + name(201, 660 + dy, 'block towers', 3) + name(340, 668 + dy, 'servers') + lamps(208, 446 + dy, 3);
+const WAIT = '333 a second go unjudged';
+const home = (dy = 0, next) => name(49, 215 + dy, 'your office', 0, { sub: 'record 85%' }) + name(150, 241 + dy, 'mazes', 4) + name(0, 230 + dy, 'grading', 0, { bad: next ? '' : WAIT, right: 6 }) + (next ? '' : `<div data-tap="slip" style="position:absolute;right:6px;top:${234 + dy}px;width:178px;height:44px"></div>`) + name(53, 561 + dy, 'sorting', 4) + name(4, 668 + dy, 'arithmetic', 4, { dot: !next, left: 4 }) + name(201, 660 + dy, 'block towers', 3) + name(340, 668 + dy, 'servers') + lamps(208, 446 + dy, 3);
 const EDGE = `<div class="edge" data-tap style="right:6px;top:62px"><em>grading: ${WAIT}<svg width="11" height="11" stroke="#1a1712" stroke-width="2.2" fill="none"><path d="M2 9L9 2M3 2H9V8"/></svg></em></div>`;
 const P = {
- first: [['83', '+0.38/s'], ['$79', '+1.80/s'], name(62, 286, 'your office') + name(188, 327, 'mazes', 1) + name(0, 364, 'grading', 0, { right: 0 }) + lamps(286, 580, 1) + '<div class="tag wait" data-tap style="right:44px;top:306px;--had:.66">2 more desks<b>$120 in 23 s</b></div><p style="position:absolute;left:18px;bottom:33px;width:150px;font:500 14px/20px var(--sans);color:#d6d7da">Tap a room to go in.</p>' + round('Check a run', 1)],
- home: [['39.4M', '+66.8K/s'], ['$447M', '+1.01M/s'], home() + '<div class="tag go" data-tap style="right:8px;top:322px">Benchmark suite<b>$6.00M</b></div><div class="tag" data-tap style="left:4px;top:772px">Protein folding<b>$128M</b></div>' + round('3 runs to check')],
+ first: [['83', '+0.38/s'], ['$79', '+1.80/s'], name(62, 286, 'your office') + name(180, 327, 'mazes', 1) + lamps(286, 580, 1) + '<div class="tag wait" data-tap style="right:8px;top:308px;--had:.66">Mazes learns faster<b>$120 in 23 s</b></div><p style="position:absolute;left:18px;bottom:33px;width:150px;font:500 14px/20px var(--sans);color:#d6d7da">Tap a room to go in.</p>' + round('Check a run', 1)],
+ home: [['39.4M', '+66.8K/s'], ['$447M', '+1.01M/s'], home() + '<div class="tag go" data-tap style="right:8px;top:308px">Graders judge faster<b>$6.00M</b></div><div class="tag bp" data-tap style="left:114px;top:706px">A new room<b>$128M</b></div>' + round('3 runs to check')],
  late: [['3.63e27', '+70.8Sp/s<br>×1.5 for 3:06'], ['$816Sx', '+13.5Sx/s'], name(49, 215, 'your office', 0, { sub: 'record 95%' }) + name(150, 241, 'mazes', 14) + name(0, 230, 'grading', 0, { right: 6 }) + name(56, 466, 'games', 9) + name(53, 561, 'sorting', 12) + name(0, 561, 'abstraction', 7, { right: 4 }) + name(4, 668, 'arithmetic', 12, { left: 4 }) + name(201, 660, 'block towers', 12) + name(340, 668, 'servers') + name(54, 810, 'folding', 10) + name(0, 731, 'drawing', 10, { right: 4 }) + lamps(208, 446, 4) + round('3 runs to check')],
  tag: null, plot: null,
  room: [['39.4M', '+66.8K/s'], ['$447M', '+1.01M/s'], EDGE],
  grading: [['39.4M', '+66.8K/s'], ['$447M', '+1.01M/s'], at(98, 437, `<em>${WAIT}</em>`)],
  bench: [['39.4M', '+66.8K/s'], ['$447M', '+1.01M/s'], name(49, 215, 'your office') + name(318, 230, 'grading')],
 };
-P.tag = [...P.home.slice(0, 2), home()]; P.plot = [...P.home.slice(0, 2), home(-268).replace(/<div class="nm" style="left:\d+px;top:-\d+px.*?<\/span>(<em>.*?<\/em>)?(<u>.*?<\/u>)?<\/div>/g, '') + EDGE];
+P.tag = [...P.home.slice(0, 2), home() + '<div class="tag go at" data-tap style="right:8px;top:308px">Graders judge faster<b>$6.00M</b></div>'];
+P['tag-next'] = [P.home[0], ['$441M', '+1.01M/s'], home(-130, 1) + '<div class="tag go at" data-tap style="left:8px;top:570px">Arithmetic improves itself<b>$45.0M</b></div>']; P.plot = [...P.home.slice(0, 2), home(-268).replace(/<div class="nm" style="left:\d+px;top:-\d+px.*?<\/span>(<em>.*?<\/em>)?(<u>.*?<\/u>)?<\/div>/g, '') + EDGE];
 document.getElementById('cap').innerHTML = `<b>${P[V][0][0]}</b>capability ${P[V][0][1]}`; mon.innerHTML = `<b>${P[V][1][0]}</b>${P[V][1][1]}`; names.innerHTML = P[V][2];
-if (V === 'tag') again.outerHTML = grading;
-document.querySelectorAll('.tagv,.plot').forEach(e => e.querySelector('mask, .dock') && document.body.append(e)); document.body.append(document.getElementById('top')); // the shade and the dock lie over the names, the two numbers over all
+document.querySelectorAll('.tagv,.tagn,.plot').forEach(e => e.querySelector('.dock') && document.body.append(e)); document.body.append(document.getElementById('top')); // the dock lies over the names, the two numbers over all
 // the next room's plot: its own outline, as a blueprint lies on the ground
-bp.innerHTML = `<g transform="translate(0 ${V === 'plot' ? -268 : 0})" fill="none" stroke="#a9d4f7" stroke-width="1.6"><path d="M12.3 734.0L19.2 728.6L27.1 724.4L35.6 721.2L44.5 719.4L53.8 718.7L63.0 719.4L71.9 721.2L80.5 724.4L88.4 728.6L95.3 734.0L101.4 740.2L106.2 747.1L109.8 754.7L112.0 762.8L112.6 770.8L112.0 778.9L109.8 787.0L106.2 794.5L101.4 801.4L95.3 807.6L88.4 813.0L80.5 817.2L71.9 820.4L63.0 822.3L53.8 822.9L44.5 822.3L35.6 820.4L27.1 817.2L19.2 813.0L12.3 807.6L6.2 801.4L1.3 794.5L-2.2 787.0L-4.4 778.9L-5.0 770.8L-4.4 762.8L-2.2 754.7L1.3 747.1L6.2 740.2Z" fill="rgba(90,160,225,.17)" stroke-dasharray="7 4"/><g opacity=".75"><circle cx="54" cy="764" r="24"/><circle cx="54" cy="764" r="17"/><path d="M10 752h13v17h-13zM85 752h13v17h-13z"/></g></g>`;
+const UP = { plot: -268, 'tag-next': -130 }[V] ?? 0;
+const TIE = (room, cord) => `<g transform="translate(0 ${UP})" fill="none" stroke="#ff8a3c" stroke-linejoin="round"><path d="${room}" stroke="#ff8a3c" stroke-opacity=".25" stroke-width="8"/><path d="${room}" stroke-width="2.4"/><path d="${cord}" stroke-width="3"/></g>`;
+bp.innerHTML = `<g transform="translate(0 ${UP})" fill="none" stroke="#a9d4f7" stroke-width="1.6"><path d="M12.3 734.0L19.2 728.6L27.1 724.4L35.6 721.2L44.5 719.4L53.8 718.7L63.0 719.4L71.9 721.2L80.5 724.4L88.4 728.6L95.3 734.0L101.4 740.2L106.2 747.1L109.8 754.7L112.0 762.8L112.6 770.8L112.0 778.9L109.8 787.0L106.2 794.5L101.4 801.4L95.3 807.6L88.4 813.0L80.5 817.2L71.9 820.4L63.0 822.3L53.8 822.9L44.5 822.3L35.6 820.4L27.1 817.2L19.2 813.0L12.3 807.6L6.2 801.4L1.3 794.5L-2.2 787.0L-4.4 778.9L-5.0 770.8L-4.4 762.8L-2.2 754.7L1.3 747.1L6.2 740.2Z" fill="rgba(90,160,225,.17)" stroke-dasharray="7 4"/><g opacity=".75"><circle cx="54" cy="764" r="24"/><circle cx="54" cy="764" r="17"/><path d="M10 752h13v17h-13zM85 752h13v17h-13z"/></g></g>` + (V === 'home' || V === 'tag' ? TIE('M270.7 167.5L395.0 167.5L395.0 254.0L394.0 261.9L391.0 269.2L386.1 275.4L379.9 280.3L372.6 283.3L364.7 284.3L270.7 284.3Z', 'M364 284V310') + (V === 'home' ? '<path d="M104 745L116 736" stroke="#a9d4f7" stroke-width="2"/>' : '') : V === 'tag-next' ? TIE('M-1.6 586.0L110.9 586.0L110.9 686.0L-1.6 686.0Z', 'M60 686V702') : '');
 </script>
