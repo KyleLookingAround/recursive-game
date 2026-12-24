@@ -885,12 +885,14 @@ def r_kern(k):
     for i in range(12): a = i * math.pi / 6; k.box(1.15 + math.sin(a) * .41, -.232, 1.45 + math.cos(a) * .41 - .03, .035 if i % 3 else .06, .012, .06, '#4a4650', 0)
     k.cyl(1.15, -.12, 2.0, .07, .12, '#8d8894')
 def r_bugs(k):
-    """Code repair: the board of what is broken: cards in four columns, fewer the further they have got."""
+    """Code repair: a page of code as large as the wall, stepped in and out as code is, one line knocked out of its place; and beside it the cards of what is still broken."""
     for x in (-1.4, 1.4): k.box(x, .05, 0, .1, .72, .08, '#3a4250', .02); k.box(x, .05, 0, .08, .08, 2.0, '#3a4250', .02)
-    k.box(0, 0, .36, 2.94, .09, 1.66, '#6d7a90', .03); k.box(0, -.05, .42, 2.8, .02, 1.54, '#e6e3d8', 0); r = random.Random(4); C = ('#f0d36a', '#8fbfe0', '#a9cf9c')
-    for c in range(4):
-        k.box(-1.04 + c * .69, -.07, 1.82, .56, .012, .08, '#56637a', 0); c < 3 and k.box(-.695 + c * .69, -.066, .48, .02, .008, 1.4, '#b9b6ab', 0)
-        for j in range((4, 3, 1, 2)[c]): x, z = -1.04 + c * .69 + r.uniform(-.03, .03), 1.45 - j * .325; k.box(x, -.075, z, .56, .014, .27, C[c % 3], 0); k.box(x - .05, -.086, z + .16, .36, .006, .035, '#5b5a52', 0); k.box(x - .11, -.086, z + .08, .24, .006, .03, '#5b5a52', 0)
+    k.box(0, 0, .36, 2.94, .09, 1.66, '#6d7a90', .03); k.box(-.36, -.05, .42, 2.08, .02, 1.54, '#1d2430', 0); k.box(1.07, -.05, .42, .66, .02, 1.54, '#e6e3d8', 0)
+    P, B, G, D = '#efe6cf', '#7fb4de', '#86c79a', '#7d8798'
+    for j, (ind, bits) in enumerate(((0, ((.42, B), (.62, P))), (1, ((.3, B), (.5, P), (.3, G))), (2, ((.56, P), (.4, G))), (2, ((.3, B), (.72, P))), (1, ((.44, B), (.4, G))), (1, ((.62, P),)), (0, ((.5, B), (.3, P))))):
+        z, x, off = 1.74 - j * .205, -1.1 + ind * .22, j == 3; k.box(-1.31, -.066, z, .05, .008, .085, D, 0)
+        for w, c in bits: k.box(x + w / 2 + (.34 if off else 0), -.07 - (.05 if off else 0), z - (.045 if off else 0), w, .012, .11, c, 0, 0, None); x += w + .08
+    for j in range(4): k.box(1.07, -.075, 1.5 - j * .36, .5, .014, .28, '#f0d36a' if j % 2 else '#8fbfe0', 0); k.box(1.02, -.086, 1.66 - j * .36, .32, .006, .035, '#5b5a52', 0); k.box(.97, -.086, 1.58 - j * .36, .22, .006, .03, '#5b5a52', 0)
 def r_track(k):
     """Games: a race track on a table, with three small cars on it."""
     k.box(0, 0, 0, 3.0, 2.1, .42, '#3a3440', .06); k.box(0, 0, .4, 3.4, 2.5, .12, '#d8d2dc', .06); k.box(0, 0, .5, 3.2, 2.3, .03, mat('#2e5a3c', .8, .1), 0)
