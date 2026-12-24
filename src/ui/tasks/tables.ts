@@ -1,13 +1,12 @@
 // The runs that are judged on their room's own table instead of a card (?river&panels; docs/design/PANELS.md, 11), by task. bench.ts asks
 // here whether a run has one, and for its picture. A task that is not here keeps its card, in the same frame.
-import { SORTING } from '../../river/plan.ts';
 import type { Ctx } from '../canvas.ts';
 import { drawBlankTable, paintMazeTable } from './mazetable.ts';
 import { paintSortBench, paintSortTable } from './sorttable.ts';
 
 /** `fits`: whether this run can lie on the table (Sorting's own routine at work cannot: it keeps its card). `paint`: the run on it, `t` of the way through, `rev` with the truth shown, `own` on the robots' table. `blank`: the next table, empty. */
 interface Table { fits?: (x: any) => boolean; paint: (c: Ctx, x: any, X: number, Y: number, size: number, t: number, rev: boolean, own: boolean) => void; blank: (c: Ctx, X: number, Y: number, size: number, own: boolean) => void }
-const TABLES: Record<string, Table> = { maze: { paint: paintMazeTable, blank: drawBlankTable }, sort: { fits: x => SORTING && !(x.loop && x.own), paint: paintSortTable, blank: paintSortBench } };
+const TABLES: Record<string, Table> = { maze: { paint: paintMazeTable, blank: drawBlankTable }, sort: { fits: x => !(x.loop && x.own), paint: paintSortTable, blank: paintSortBench } };
 export const hasTable = (id: string, x: unknown): boolean => !!TABLES[id] && (TABLES[id].fits?.(x) ?? true);
 export const blankTable = (id: string, c: Ctx, X: number, Y: number, size: number, own: boolean) => TABLES[id].blank(c, X, Y, size, own);
 let kept: { x: unknown; key: string; el: HTMLCanvasElement } | null = null; const EDGE = 26;

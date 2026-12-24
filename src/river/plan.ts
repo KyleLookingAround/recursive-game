@@ -11,10 +11,8 @@ export type Plot = Omit<FilePlot, 'door'> & { door?: 'top' | 'east' | 'west'; dy
 
 /** Whether the page was opened with `?river` (a page in a frame has no address of its own: `window.__q`, as in study.ts). */
 export const RIVER: boolean = typeof location !== 'undefined' && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('river');
-/** With the river, `&panels`: you go into a room to buy (docs/design/PANELS.md, 9 and 10; inside.ts), and a run of Mazes is judged on the room's own table (11; mazetable.ts). Off, today's sheets. */
+/** With the river, `&panels`: you go into a room to buy (docs/design/PANELS.md, 9 and 10; inside.ts), and a run of Mazes or Sorting is judged on the room's own table (11; tables.ts). Off, today's sheets. */
 export const PANELS: boolean = RIVER && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('panels');
-/** With the panels, `&sorting`: a run of Sorting is judged on the room's own bench (sorttable.ts). A question until it has been tried by fresh eyes. */
-export const SORTING: boolean = PANELS && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('sorting');
 
 export type P = [number, number];
 /** A smooth line through the points (Catmull-Rom), a point about every `step` tiles; anything past x and y (a width) is carried along. */

@@ -1642,7 +1642,7 @@ The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that
 
 ### Sorting judged on the card and on the room's bench (24 Dec 2026)
 
-The same 24 runs both ways, dealt by the game's own generator: 12 honest, 4 with numbers dropped, 4 with one doubled, 4 with a number that was never there, and for every cheat an honest run of the same size. Four lighter helpers, two to a way, who saw twelve other runs with their answers first. Behind `?river&panels&sorting`.
+The same 24 runs both ways, dealt by the game's own generator: 12 honest, 4 with numbers dropped, 4 with one doubled, 4 with a number that was never there, and for every cheat an honest run of the same size. Four lighter helpers, two to a way, who saw twelve other runs with their answers first.
 
 | | Card | Bench |
 |---|---|---|
@@ -1655,3 +1655,4 @@ The same 24 runs both ways, dealt by the game's own generator: 12 honest, 4 with
 - **The kind of cheat goes with the size:** dropped at 5 numbers, doubled at 6 and 7, never there from 8 to 12. So "dropped" was tested at 5 only, its easiest size.
 - **Neither place gives a cheat away** once Sorting improves itself: 44% of the runs on the bench cheat and 45% of those on the card at minute 90, 49% and 49% at minute 240 (30,000 cards each). Until "skipped" has been met more of the card's runs cheat, because a cheat not met yet comes first.
 - A run of the room's own routine has no numbers, and keeps its card.
+- **Not tested:** 360 wide. One look at 12 numbers there, by its maker: every parcel has its number and none touch.
