@@ -6,8 +6,10 @@ import type { TriggerCtx } from '../sim/triggers.ts';
 import { QUIET, dueQuiet } from '../sim/whispers.ts';
 import { MILESTONES, NOTE_LIST, NOTE_TEXT } from '../data/content.ts';
 import { $, s, ui } from './state.ts';
+import { RIVER } from '../river/plan.ts';
+import { said } from '../river/words.ts';
 /** Every note's text by id. */
-export const NOTES: Record<string, string>=NOTE_TEXT;
+export const NOTES: Record<string, string>=RIVER?Object.fromEntries(Object.entries(NOTE_TEXT).map(([k,t])=>[k,said(t)])):NOTE_TEXT;
 /** Everything the notes log can hold: the notes, and the quiet lines, which are filed there and shown nowhere else. */
 const LOG: Record<string, string>={...NOTES,...Object.fromEntries(QUIET.map(w=>[w.id,w.text!]))};
 /** A lab day, in game seconds: the notes log files each note under its day (the first is day 1). */

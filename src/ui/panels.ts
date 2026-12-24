@@ -18,6 +18,7 @@ import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast, to
 import { note } from './notes.ts';
 import { faintDot, solidDot } from './dots.ts';
 import { RIVER } from '../river/plan.ts';
+import { said } from '../river/words.ts';
 import { syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
 import { $, s, ui, pylonAngle } from './state.ts';
@@ -178,7 +179,7 @@ $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closes
 export let rvQuiet=true;export const hints: string[]=[];export let hintBusy=false;
 /** `live`: says the hint again at the moment it shows, from the state then, or null if it no longer holds (a goal
    already built, a shortage over). A hint can wait seconds behind others, minutes of game time at ×20. */
-export function hint(m: string,live?: ()=>string|null){if(live)hintLive.set(m,live);hints.push(m);pump();}
+export function hint(m: string,live?: ()=>string|null){m=said(m);if(live)hintLive.set(m,live);hints.push(m);pump();}
 const hintLive=new Map<string,()=>string|null>();
 /** The hint on screen last (the camera shows the room it is about while it shows: world.ts). */
 export let hintUp='';
