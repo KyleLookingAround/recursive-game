@@ -78,6 +78,9 @@ async def river(browser, saves, m):
     a = await p.evaluate("()=>__river()"); await p.evaluate("()=>__step(60,1000/60)"); b = await p.evaluate("()=>__river()")
     if b['made'] - a['made'] > 0 or b['joined'] - a['joined'] > 0: out.append(f"{name}: at rest the ground was painted again ({b['made'] - a['made']} squares, joined {b['joined'] - a['joined']} times)")
     if b['mb'] > MB: out.append(f"{name}: the ground holds {b['mb']:.0f} MB (at most {MB})")
+    # a lamp stands only by a way that is laid, or by the street
+    dark = await p.evaluate("()=>{const r=__river();return r.lamps.filter(([x,y])=>y>5&&!r.paths.some(w=>w.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.05){const p=w[i-1];if(Math.hypot(p[0]+(q[0]-p[0])*t-x,p[1]+(q[1]-p[1])*t-y)<1.8)return true}return false})))}")
+    if dark: out.append(f'{name}: lamps with no path by them, at {dark[:3]}')
     # nobody is in the water
     seen = 0; bad = []
     for _ in range(90):

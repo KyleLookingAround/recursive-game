@@ -26,7 +26,9 @@ let scene: Scene | null = null;
 
 /* ---- what stands where ---- */
 /** The lamps: along the street and the bank, at the bridge's ends, and round the first green once it is there. */
-function lamps(up: (id: string) => boolean) { LAMPS.length = 0; LAMPS.push([-1.9, 4.1], [5.8, 4.15], [14.6, 4.15], [23.9, 4.3], [-.4, 11.6], [8.2, 13.25], [16.6, 14.4], [22.9, 15.5], [11.1, 13], [13.3, 13], [11.1, 25.1], [13.3, 25.1], [8.1, 26.1], [16.2, 26.2], [6.3, 31.7], [15.5, 31.1]); if (up(AT.tower)) LAMPS.push([8, 38.5], [15.4, 38.5]); if (up('power')) LAMPS.push([23.9, 38.5]); if (up('data')) LAMPS.push([-2.4, 26.5]); if (up('break')) LAMPS.push([24.2, 15.6]); }
+function lamps(up: (id: string) => boolean, paths: P[][]) { LAMPS.length = 0; LAMPS.push([-1.9, 4.1], [5.8, 4.15], [14.6, 4.15], [23.9, 4.3], [-.4, 11.6], [8.2, 13.25], [16.6, 14.4], [22.9, 15.5], [11.1, 13], [13.3, 13], [11.1, 25.1], [13.3, 25.1], [8.1, 26.1], [16.2, 26.2], [6.3, 31.7], [15.5, 31.1]); if (up(AT.tower)) LAMPS.push([8, 38.5], [15.4, 38.5]); if (up('power')) LAMPS.push([23.9, 38.5]); if (up('data')) LAMPS.push([-2.4, 26.5]); if (up('break')) LAMPS.push([24.2, 15.6]);
+  const ways = [...paths, STREET], by = ([x, y]: number[]) => ways.some(w => w.some((q, i) => { if (!i) return false; const p = w[i - 1], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y) < 1.7; })); // a lamp stands only by a way that is laid
+  for (let i = LAMPS.length - 1; i >= 0; i--) if (!by(LAMPS[i])) LAMPS.splice(i, 1); }
 /** Trees, scattered once and always the same: none in the water, on a way, on a lawn, where houses will stand or where something stands. */
 function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene['trees'] = [], step = 1.85, boxes = ids.map(id => LAY[id]).filter(Boolean), pts = [...paths.flat(), ...STREET];
   for (let j = 0; B.y0 + j * step < B.y1; j++) for (let i = 0; B.x0 + i * step < B.x1; i++) { const k = i * 131 + j * 977, x = B.x0 + (i + hash(k)) * step, y = B.y0 + (j + hash(k + 1)) * step, thin = hash(((i / 4) | 0) * 31 + ((j / 4) | 0) * 57 + 5), home = x > -1.5 && x < 24.5 && y < 38.5;
@@ -36,7 +38,7 @@ function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene
     if (pts.some(p => x > p[0] - 1.9 && x < p[0] + 1.3 && y > p[1] - 1 && y < p[1] + 2.4)) continue; out.push([x, y, .45 + .45 * hash(k + 3), k]); }
   out.push([9.4, 17.2, .7, 3], [15.2, 20.9, .6, 8], [8.9, 28.2, .55, 5], [14.3, 28.3, .6, 2]); return out.sort((a, b) => a[1] - b[1]); }
 function look(ids: string[], night: boolean): Scene { const key = ids.map(id => id + (isBuilt(id) ? '+' : '-')).join() + (night ? 'n' : 'd' + sun()) + (ready ? '' : '?'); if (scene && scene.key === key) return scene;
-  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join(), paths = same ? was.paths : riverPaths(ids); lamps(up); return scene = { ids, up, night, key, paths, trees: same ? was.trees : scatter(ids, paths) }; }
+  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join(), paths = same ? was.paths : riverPaths(ids); lamps(up, paths); return scene = { ids, up, night, key, paths, trees: same ? was.trees : scatter(ids, paths) }; }
 
 /* ---- painting ---- */
 const ell = (c: Ctx, x: number, y: number, rx: number, ry: number) => { c.beginPath(); c.ellipse(x * TS, y * TS, rx * TS, ry * TS, 0, 0, 7); };
@@ -145,4 +147,4 @@ function glints(c: Ctx, now: number, x0: number, y0: number, x1: number, y1: num
   c.restore(); }
 
 if (RIVER) { PLACE3.draw = (c, now, dt, _G, ids) => draw(c, now, dt, ids); after.push(() => { if (scene) scene.key = ''; });
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, wet, bridge: BRIDGE, home: HOME_R, sent: [...SENT], way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, wet, bridge: BRIDGE, home: HOME_R, sent: [...SENT], lamps: LAMPS.map(l => [l[0], l[1]]), paths: scene?.paths || [], way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }
