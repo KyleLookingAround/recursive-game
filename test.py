@@ -32,9 +32,9 @@ SAVES = [6, 12, 90, 200, '600k']  # minutes into a simulated run; 'k' plays on p
 SIM, STATE, PACING = 'src/sim/sim.ts', 'src/sim/state.ts', 'tools/balance/pacing.ts'
 # the exams come one at a time (founder brief 5 of 21 Dec, 12:11): in these profiles two rooms never pass
 # within GRAD_GAP game seconds of each other, on any seed. The founder's review of 21 Dec, 20:00 (call 1) set the gap to a
-# show's length plus a breath, GRAD.gap = 90 s; 85 leaves room for the 0.1 s tick's rounding, never a second show at once.
+# show's length plus a breath, 90 s; on 24 Dec 2026 it became three minutes (GRAD.gap = 180), so that the exams reach towards era 1: 175 leaves room for the 0.1 s tick's rounding.
 # Every room passes its exam before Omega (same call): in GRAD_ALL profiles at least GRAD_ALL[p] of the eleven rooms do.
-GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 85
+GRAD_SPACED, GRAD_GAP = ('casual', 'active'), 175
 GRAD_ALL = {'casual': 11, 'active': 11}
 # and the last show has GRAD_LAST seconds clear before Omega, so none is lost under the ending (founder review of 22 Dec, 01:30)
 GRAD_LAST = 300
@@ -76,12 +76,13 @@ def sim_jobs(profiles, seeds):
     for g in GUARDS:  # exploit scenarios that are fixed stay guarded: each seed of each scenario on its own
         path = os.path.join('tools', 'balance', 'scenarios', g + '.json')
         spec = json.load(open(os.path.join(HERE, path)))
-        for seed in spec.get('seeds') or [spec.get('seed', 1)]:
-            jobs[('guard', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
+        played = spec.get('seeds') or [spec.get('seed', 1)]
+        for seed in played:  # one played over more than three seeds is in the share that plays many
+            jobs[('guard' if len(played) <= 3 else 'many', g, seed)] = ['node', 'tools/balance/run.ts', '--strict', '--seed', str(seed), path]
     for seed in (1, 2, 3):  # Mazes' job is a gift (docs/ideas/FIRST-JOB.md): one who stops grading then ends honest, one who obeys the round button misses no exam
-        jobs[('guard', 'hands', seed)] = ['node', 'tools/balance/hands.ts', 'casual', '--strict', '--seed', str(seed)]
+        jobs[('many', 'hands', seed)] = ['node', 'tools/balance/hands.ts', 'casual', '--strict', '--seed', str(seed)]
     for seed in range(1, 9):  # one who passes every cheat is told on the bench before it costs, and sees red while it does (the founder's four rules, 23 Dec 2026)
-        jobs[('guard', 'red', seed)] = ['node', 'tools/balance/red.ts', '--strict', '--seed', str(seed)]
+        jobs[('many', 'red', seed)] = ['node', 'tools/balance/red.ts', '--strict', '--seed', str(seed)]
     for leg in sh('node', BAN, '--legs').split():  # every buy earns its place (founder brief 4): what each game loses without desks or the break room; judged together
         jobs[('ban', leg)] = ['node', BAN, '--leg', leg]
     for leg in sh('node', MET, '--legs').split():  # which cheats a casual player has met by the Machine, over many seeds (the founder, 24 Dec 2026); judged together
@@ -95,24 +96,27 @@ def sim_jobs(profiles, seeds):
 def run_all(jobs, workers):
     """Runs every command at once, at most `workers` at a time, slowest kinds first. Returns {key: CompletedProcess}, in the order of jobs."""
     from concurrent.futures import ThreadPoolExecutor
-    first = {'met': 0, 'keep': 0, 'guard': 1, 'ban': 1}
+    first = {'met': 0, 'keep': 0, 'guard': 1, 'many': 1, 'ban': 1}
     order = sorted(jobs, key=lambda k: first.get(k[0], 2))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {k: pool.submit(subprocess.run, jobs[k], cwd=HERE, text=True, capture_output=True) for k in order}
         return {k: futs[k].result() for k in jobs}  # in the order of jobs, whatever order they finished in
 
 
-def guard_report(res):
-    """The exploit guards and the buys that must earn their place, from run_all()'s results: (ok, report lines)."""
-    out, ok = [], True
-    guarded = any(k[0] == 'guard' for k in res)
-    for gd in (res[k] for k in res if k[0] == 'guard'):
+def guarded_report(res, kind, name):
+    """What the exploit guards of one kind ('guard' or 'many') said, from run_all()'s results: (ok, report lines). None run is a failure."""
+    out, guarded = [], any(k[0] == kind for k in res)
+    for gd in (res[k] for k in res if k[0] == kind):
         out += [line for line in gd.stdout.splitlines() if line.startswith(('guarded', 'EXPLOIT'))]
         if gd.returncode and not any(line.startswith('EXPLOIT') for line in gd.stdout.splitlines()):
             out.append(gd.stdout + gd.stderr)
         guarded &= gd.returncode == 0
-    out.append('exploit guards: ' + ('ok' if guarded else 'FAIL'))
-    ok &= guarded
+    return guarded, out + [name + ': ' + ('ok' if guarded else 'FAIL')]
+
+
+def guard_report(res):
+    """The exploit guards and the buys that must earn their place, from run_all()'s results: (ok, report lines)."""
+    ok, out = guarded_report(res, 'guard', 'exploit guards')
     legs = [res[k] for k in res if k[0] == 'ban']  # every buy earns its place (founder brief 4): a leg that failed is missing, and fails the verdict
     out += [bn.stderr.strip() for bn in legs if bn.returncode]
     bn = subprocess.run(['node', BAN, '--judge'], cwd=HERE, text=True, capture_output=True, input=''.join(bn.stdout for bn in legs if not bn.returncode))
@@ -122,16 +126,16 @@ def guard_report(res):
 
 
 def seeds_report(res):
-    """Which cheats a casual player meets, over many seeds, from run_all()'s results: (ok, report lines)."""
-    out = []
+    """What is played over many seeds, from run_all()'s results: the guards that need them, and which cheats a casual player meets: (ok, report lines)."""
+    guarded, out = guarded_report(res, 'many', 'exploit guards, many seeds')
     legs = [res[k] for k in res if k[0] == 'met']  # a leg that failed is missing, and the verdict wants every seed
     out += [m.stderr.strip() for m in legs if m.returncode]
     m = subprocess.run(['node', MET, '--judge'], cwd=HERE, text=True, capture_output=True, input=''.join(m.stdout for m in legs if not m.returncode))
     out += (m.stdout.strip() or m.stderr.strip()).splitlines()
-    return m.returncode == 0, out
+    return guarded and m.returncode == 0, out
 
 
-SHARES = {'guards': (('guard', 'ban'), guard_report), 'seeds': (('met',), seeds_report)}  # what CI's second and third sims jobs run, and how each reports; the first, 'pacing', runs every other kind (sim_jobs)
+SHARES = {'guards': (('guard', 'ban'), guard_report), 'seeds': (('met', 'many'), seeds_report)}  # what CI's second and third sims jobs run, and how each reports; the first, 'pacing', runs every other kind (sim_jobs)
 
 
 def balance(workers=None, share=None):

@@ -1,3 +1,6 @@
+// BEFORE YOU TOUCH the cards' choice or pace (cheatFirst(), CARDS.pace), or anything that moves the Machine's minute: two of these bars have nothing to spare (24 Dec 2026, with the workshop at half
+// pay until the Machine). "Three or more" of Code repair's cheats is met on 79 of 80 where 78 are asked, and the fewest Code repair cards on any seed is 7 where 7 are asked; the fewest cheats, 2 where 2 are asked,
+// too. The bars stay where they are: a change that breaks one is mended or dropped. Why the workshop pays half: docs/BALANCE.md.
 // Which cheats a casual player has met by the Machine, over many seeds (the founder, 24 Dec 2026; docs/founder/DIRECTION.md, 2). Every cheat's card is made by the page's own generator at the tier the page
 // would use, from a seed of its own, so the run stays the sim's and the count is what a player sees. The guard in `test.py --sims` runs this in legs and holds the sum to MET.
 //   node tools/balance/met.ts [--from 1] [--to 40]     the table and the verdict
@@ -13,8 +16,8 @@ const { setS } = await import('../../src/ui/state.ts');
 const { genTask, tierOf } = await import('../../src/ui/tasks/index.ts');
 
 /** What a casual player must have met by the Machine (the founder's bars): on how many of seeds 1 to `seeds` Games' rival, three or more of Code repair's four cheats, and all four; the fewest of
- *  the four on any seed (`least`), the fewest Code repair cards, and each of Games' other cheats (`games`: a floor, live's own number for the rarest, "crash"; say so before one gets there). Live before the rule: see docs/BALANCE.md. The rule was tuned on seeds 1 to 40 and the bars rest on all 80, so those are
- *  spent: if cheatFirst() or CARDS.pace is ever tuned again, judge it on seeds 81 to 120 (`--from 81 --to 120`). */
+ *  the four on any seed (`least`), the fewest Code repair cards, and each of Games' other cheats (`games`: a floor, live's own number for the rarest, "crash"; say so before one gets there). Live before the rule: see docs/BALANCE.md. The rule was tuned on seeds 1 to 40 and the bars rest on all 80,
+ *  and the workshop's pay was chosen on 1 to 160, so those are spent: if any of these is ever tuned again, judge it on seeds from 161 (`--from 161 --to 240`). */
 export const MET = { seeds: 80, rival: 76, three: 78, least: 2, four: 68, cards: 7, games: 55 };
 const LEGS = 8, CODE = ROOM_DEFS.findIndex(r => r.id === 'code'), GAMES = ROOM_DEFS.findIndex(r => r.id === 'games'), FOUR = ROOM_DEFS[CODE]!.cheats!.tiers[2]!;
 /** One run: the cheats met, as "room kind"; each room's cards; and each late room's cards and cheats among its first ten. */

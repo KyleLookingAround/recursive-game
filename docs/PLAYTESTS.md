@@ -1228,6 +1228,14 @@ The scene's camera eased towards the room and never arrived: the scale went on c
 
 The twelve cards were drawn afresh every frame while they lay on the table, twelve small mazes at the bench's size: 2 ms of each frame for two seconds. Each is drawn once and copied (`exCards` in `src/study/study.ts`).
 
+## Before the workshop is drawn (24 Dec 2026)
+
+Minutes 62 to 90 on the page, a casual lab from the sims, at ×5 with the helpers' hand and their shopping. Rules only: the shed has no picture and nothing to tap yet.
+
+- Mazes passed at 62.5 and the ground opened at about 68. The price, $39M, was a real choice at 75 (money $11.8M, Block towers' Loop at $10M, a fifth room at $3.2M) and small change by 86. Five minutes' income is right if it is seen when it opens.
+- The helpers' shop never buys the shed, because it only opens room sheets. It has to learn to when the shed gets its tap.
+- Between 71 and 90 nothing on the map changed but numbers and one new room: what the robots are for.
+
 ## Sorting furnished (24 Dec 2026)
 
 Sorting was four crates, a board of parcels and one desk. Now it shows sorting before its name is read: a long table with parcels tipped out at the west end and stood in order towards the east; a waist-high rail with five slots as each person's desk, two on each side wall; a run of parcels small to large left by each level, on a low shelf under the screen and then on pallets along the front wall; and, once the room improves itself, one long pale oval track in the table's place, robots along both long sides.
@@ -1253,6 +1261,30 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 
 - The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
 - No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. The `east` view (240 minutes, 18 px a tile, Games, the data archive and the lounge in frame) was added for this the same day.
+
+## The workshop on the map (24 Dec 2026)
+
+Looked at from stills of the built page, by day and at night, at home size and close up, in every state from bare ground to all four things built; the founder's list from the first stills is done.
+
+- The first robot stands about six seconds at the office wall, and the player's figure turns from the desk to it. At 16 px a tile the two are small, and it is the turn of the head that shows something is happening. The log line comes as it leaves.
+- The first twelve minutes build nothing outdoors, and "0 of 3" read as broken. The chosen outline now counts down ("in 9 min"). The line never slows, so the number is exact in the lab's time (`firstOut()`, `tests/workshop.test.ts`).
+- Found by the new check (`workshop` in `tests/ui_check.py`): both notes were dated for a later release, so neither ever showed; and the sheet was measured before its words were in, which cut off the Build button.
+- Not tried: a real phone; rain with robots out.
+
+**After the founder's sitting, minutes 55 to 130.** The robots standing in rows at night are the best picture in it. What was wrong, and what holds it now (`workshop` in `tests/ui_check.py` unless it says otherwise):
+
+- Robots never walked to a job, they appeared there. Whether the lab was running fast was read from its clock, frame by frame, and that clock moves in steps of a tenth: one frame in five looked fast, and every robot on its way was removed. The page now passes on the seconds the frame was given. The check follows each robot by its number, frame by frame, with frames as uneven as a phone's.
+- The first robot stood outside the wall and was missed at home size. It comes in and stands on the rug, beside the lamp and on the visitor's side of the desk; behind the edge of the desk it was half hidden, so it stands in front of its corner. An event card covered it: one that is up keeps it at the door, and none opens until it has left. A sheet left open keeps it outside too, and then it holds no card back: at first it did, and `grad_event` found a lab whose events had gone quiet behind an open sheet.
+- The plot's announcement opened the lab notes, and nothing led to the plot for six minutes. A tap on it now shows the plot and its price; until the plot has been seen once, the badge ("new") leads there. The first try showed the plot with its price behind the bottom bar, so the check measures the price's place too.
+- A finished job leaves a line in the log.
+- The shed's name lay over the second row of robots. It stands over the roof now, on the whole map too.
+- The founder's last look (24 Dec): an event card opened behind an open sheet, where its 30 seconds ran out, so whoever read a sheet for half a minute lost the choice without having seen it; or it stood over the shed or the room just bought. It is in the live game too. A due card now waits while a sheet is open, while a room or the shed goes up, and until the view is home from the shed; then it opens once with all its time (`event_waits`). The count to the next card runs on meanwhile: at first it stopped while the first robot waited at the door behind a sheet, and `grad_event` found it.
+- With the workshop's picture sheet taken away the lab plays on: the path, the names, the outlines and the shed's sheet are there, the shed and the robots are not.
+- Its pictures are a late sheet now, and at first every new game fetched them: the crowd pass asked whether the sheet was there before it asked whether there was a shed, and asking sends for it. `tests/late_check.py` found it.
+
+**The ending names a room that never passed** (the founder, 24 Dec 2026). About one casual run in seven ends with one, and the ending never said so. It says it once, after the honesty: one to three rooms by name, a number from four on, nothing if all passed or a room was never built (`neverPassedLine()` in `src/sim/exam.ts`). Looked at with the three longest names in all three endings: the text and both buttons are whole at 390×844; at 390×568 the text scrolls and the buttons stay.
+
+**"All correct" over the next card** (the founder, 24 Dec 2026). A result stayed four seconds and the next card came after one or two, so its foot, where a maze's exit is, was covered as the player began to look. The result now goes as the next card comes; an excuse or a warning, which takes longer to read, moves to the line above the card for the rest of its four seconds (`bench_foot`).
 
 **The "next:" line with the fast-forward chip up** (the founder, 24 Dec 2026) opened the road's page, not the thing it names. The row has a tap area taller than itself, laid over it, and the words stood above that area only while no chip and no record shared the row; the checks pressed the words by script, which never met it. The row now reads where the finger fell, and `next_taps` uses one.
 
@@ -1383,6 +1415,10 @@ In milliseconds here the slowest frames of a held pinch are 8 at minute 12 (toda
 - **In and out:** a fill and the small picture lay whole under the stretched one, two screens more to paint in every frame. Only the strips that show are drawn now.
 - **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
 - The water's glints cost nothing that shows in a pinch.
+
+### The river with its village, train, bus and boat, on `0519f59` (24 Dec 2026)
+
+Against the same build without the switch, 24 or 40 turns; median, slowest 5%. None had settled but the picture is the same as before them: 12 at home -14%, -2%; 12 pinched in and out -3%, -2%; 60 at home -7%, -7%; 60 pinched in and out -28%, -21%.
 
 ### The founder's second hour on the river: what was mended (24 Dec 2026)
 

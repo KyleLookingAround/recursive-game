@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { load } from './variant.ts';
 import { play } from './play.ts';
 
-export const GUARDED = ['desks', 'room:break'], LEAST = 0.01;
+export const GUARDED = ['desks', 'room:break', 'shed'], LEAST = 0.01;
 /** One game as it is, and again without each purchase: when it ended, in minutes (null: it never did). */
 export interface Leg { leg: string; end: number | null; without: Record<string, number | null>; }
 const PROFILES = {
@@ -59,7 +59,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     if (one) console.log(JSON.stringify(run(one, ids)));
     else if (strict) verdict(LEGS.map(l => run(l, ids)));
     else { // a look at one game of each profile, every purchase
-      const all = args.length ? args : ['res', 'desks', 'room:break', 'room:lounge', 'curators', 'dataRoom', 'recyc', 'crawler', 'license', 'gpu', 'bots', 'fabs', 'swarm', 'probes', 'shells', 'omega', 'improve'];
+      const all = args.length ? args : ['res', 'desks', 'room:break', 'shed', 'room:lounge', 'curators', 'dataRoom', 'recyc', 'crawler', 'license', 'gpu', 'bots', 'fabs', 'swarm', 'probes', 'shells', 'omega', 'improve'];
       const n = (t: number | null) => m(t) ?? NaN, signed = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1);
       for (const leg of ['active-30-1', 'casual-600-1']) { const base = game(leg, []);
         console.log(`${leg}: machine ${n(base.machine).toFixed(0)}, ending ${n(base.end).toFixed(0)}`);
