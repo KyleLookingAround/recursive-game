@@ -9,12 +9,12 @@ export const FIELD = { x: 11.8, y: 44.8, rx: 2.9, ry: 4.4 };
 /** The way they come onto it and leave, from the path in the west: x0, y0, x1, y1. */
 export const WAYIN = [7.75, 41.8, 9, 44.9];
 export const BENCH: P[] = [[-.27, -.05], [.27, -.05]], TABLE: P[] = [[-.5, -.75], [.5, -.75], [-.5, .75], [.5, .75]];
-/** Each room by its name in content/rooms.json, where one sits because of it, and the lamps along its stretch of path. */
+/** Each room by its name in content/rooms.json, where one sits because of it, and the lamps along its stretch of path. Four lamps for the whole green, with the one at its foot: seven cost a tenth of a frame at night, since the light of each is laid anew every frame. */
 export const COMES: { room: string; table: boolean; at: P; lamps: P[] }[] = [
-  { room: 'fold', table: false, at: [9.3, 40.7], lamps: [[8.15, 41]] },
-  { room: 'draw', table: true, at: [14.75, 40.7], lamps: [[15.4, 42.9]] },
-  { room: 'kernel', table: false, at: [9.2, 49.4], lamps: [[8.15, 45.2], [8.15, 49.2]] },
-  { room: 'code', table: true, at: [14.55, 48.95], lamps: [[15.4, 46.6]] },
+  { room: 'fold', table: false, at: [9.3, 40.7], lamps: [[8.15, 41.3]] },
+  { room: 'draw', table: true, at: [14.75, 40.7], lamps: [[15.4, 44.6]] },
+  { room: 'kernel', table: false, at: [9.2, 49.4], lamps: [[8.15, 47.4]] },
+  { room: 'code', table: true, at: [14.55, 48.95], lamps: [] },
 ];
 /** One more where the way round closes, at the foot of the green. */
 export const FOOT: P = [11.8, 50.7];
