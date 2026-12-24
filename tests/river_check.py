@@ -235,13 +235,15 @@ async def going_up(browser, saves):
 BOARDS = """()=>{const on=__boards().on,out=[],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const N=Object.entries(__ways().names).filter(([id])=>__ways().rects[id.split(' ')[0]]).map(([id,q])=>[id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]]);
   const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),over=(what,own,q)=>{for(const[id,b]of B)if(id!==own&&hit(q,b))out.push(what+' lies on the board of '+id)};
+  N.forEach(([id,q],i)=>{for(const[o,r]of N.slice(i+1))if(id.split(' ')[0]!==o.split(' ')[0]&&hit(q,r))out.push('the name of '+id+' lies on that of '+o);const r=__ways().rects[id.split(' ')[0]],x=(r[0]*22-c.x)*c.s,w=r[2]*22*c.s;if(x>-2&&x+w<innerWidth+2&&(q[0]<-1||q[0]+q[2]>innerWidth))out.push('the name of '+id+' runs off the screen');});
+  for(const v of visibleRooms()){const w=__ways().says[v.id];if(!v.site&&/^s\\d/.test(v.id)&&w&&!/ lv\\d+$/.test(w))out.push('the name of '+v.id+' says no level');}
   for(const[id,q]of N)over('the name of '+id,id.split(' ')[0],q);for(const d of __dots().drawn){const R=d.r+d.ring;over('the dot of '+d.id,d.id,[(d.x-R-c.x)*c.s+L.left,(d.y-R-c.y)*c.s+L.top,2*R*c.s,2*R*c.s])}
   on.forEach((b,i)=>{over(b.text,b.id,b.box);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
     if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,b.box[3]+7]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length,b:B.length}}"""
 
 
 async def boards(browser, saves):
-    """The slips and the plots' tags: none lies on another, a name or the screen's edge, nor do they, the names or the dots lie on another room's board, each takes a thumb, and a tap opens its room. Trouble out of view is told at the edge, and nothing hangs over an open bench."""
+    """The slips and the plots' tags: none lies on another, a name or the screen's edge, nor do they, the names or the dots lie on another room's board, each takes a thumb, and a tap opens its room. Trouble out of view is told at the edge, and nothing hangs over an open bench. A training room's level stands beside its name, no name lies on another, and each is whole on the screen where its room is."""
     out, tags, walls, said = [], 0, 0, 0
     for m in BOARD_MINS:
         ctx, p, errors = await open_page(browser, saves[m], '?river'); name = f'river, boards ({m} min)'
