@@ -859,6 +859,8 @@ async def main():
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import late_check  # the pictures that come after the page, and the offline copy of both (tests/late_check.py)
         smoke += [lambda: late_check.late_pictures(browser, saves), lambda: late_check.offline(browser)]
+        import river_check  # the river, behind its switch (tests/river_check.py)
+        smoke += river_check.smoke(browser)
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
         ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only != 'smoke',
                                  share=(UI_PARTS.index(only), len(UI_PARTS)) if only in UI_PARTS else None)

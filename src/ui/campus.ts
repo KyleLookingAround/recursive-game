@@ -13,6 +13,7 @@ import { FONT, alpha } from './paint.ts';
 import { MAX_RACKS, drawRackBody, drawRackLights, rackSt, tierOf } from './racks.ts';
 import { s } from './state.ts';
 import { STOP_X } from './trains.ts';
+import { RIVER } from '../river/plan.ts';
 import { YARD } from './plant.ts';
 import { GROUNDS } from './gardens.ts';
 import { LIGHT } from './theme.ts';
@@ -37,7 +38,7 @@ export function worksOpen(): number[][] { const racks = shownRacks(), n = hallsO
 export const LANE_X = (HALLS[0].x + HALLS[1].x + HALLS[1].w) / 2;
 /** How many data halls stand now. */
 export function hallsUp() { return hallsOnline(shownRacks()); }
-export function hallsOnline(racks: number) { let n = 0; for (let i = 0; i < HALLS.length; i++) if (racks > MAX_RACKS + HALL_RACKS * i) n++; return n; }
+export function hallsOnline(racks: number) { let n = 0; if (RIVER) return 0; /* the river's plan has no data halls yet */ for (let i = 0; i < HALLS.length; i++) if (racks > MAX_RACKS + HALL_RACKS * i) n++; return n; }
 export function hallRacks(i: number, racks: number) { return Math.max(0, Math.min(HALL_RACKS, racks - MAX_RACKS - HALL_RACKS * i)); }
 /** The hall under a world point (px), or -1. Only halls that are online answer taps. */
 export function hallAt(wx: number, wy: number, m: number) {

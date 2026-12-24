@@ -1,0 +1,34 @@
+// The river's slips (docs/design/PANELS.md, "The slip"): trouble at a room, in a few words, before it runs short and never
+// after. This file is the whole rule and draws nothing; boards.ts puts the words on the map. Pure, no DOM.
+import { judgedShare } from '../sim/logic.ts';
+import type { Derived, State } from '../sim/logic.ts';
+
+/** A slip: the plot it hangs at, and its words. */
+export interface Slip { id: string; text: string }
+/** `below`: grading's bar, the share of runs judged. `worse`: how much further it must fall to be told again. `after`: seconds it
+ *  stays once the share stops falling. `every`: seconds between two looks at the share; `fell`: a fall that counts. `left`: a
+ *  supply is told this many seconds before it runs out; `near`: power and water, this much of what there is. */
+export const SLIP = { below: .75, worse: .1, after: 90, every: 10, fell: .004, left: 120, near: .95 };
+/** What grading's slip remembers. */
+export interface Judged { was: number; at: number; until: number; told: number; of: State | null }
+export const newJudged = (): Judged => ({ was: 1, at: -1, until: -1, told: 0, of: null });
+/** Whether grading's slip shows now. One function, and nothing else decides it: while the share judged is under the bar and falling, and
+ *  a little after; not told again until it has recovered, or is clearly worse than when it was told. `t`: the lab's clock. */
+export function judgedSlip(m: Judged, share: number, t: number, of: State | null = m.of): boolean {
+  if (m.of !== of || m.at < 0 || t < m.at) { m.of = of; m.was = share; m.at = t; m.until = -1; m.told = 0; return false; }
+  if (share >= SLIP.below) { m.told = 0; m.until = -1; }
+  if (t - m.at >= SLIP.every) { const falling = share < m.was - SLIP.fell; m.was = share; m.at = t;
+    if (share < SLIP.below && falling && (t < m.until || !m.told || share < m.told - SLIP.worse)) { if (t >= m.until) m.told = share; m.until = t + SLIP.after; } }
+  return t < m.until;
+}
+const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+/** The slips to show now, the most urgent first. `name`: what a training room is called. */
+export function slips(s: State, G: Derived, m: Judged, name: (k: number) => string): Slip[] {
+  const out: Slip[] = [], left = G.dNeed > G.dSupply ? s.data / (G.dNeed - G.dSupply) : Infinity, share = judgedShare(G), slipping = judgedSlip(m, share, s.t, s);
+  if (s.rooms.data && G.dataEff >= 1 && left <= SLIP.left) out.push({ id: 'data', text: 'data: ' + clock(left) + ' left' });
+  const spare = (need: number, have: number) => have > 0 && need / have >= SLIP.near && need <= have ? Math.max(0, Math.round((1 - need / have) * 100)) : -1, p = spare(G.eDemand, G.eSupply), w = spare(G.wDemand, G.wSupply);
+  if (s.rooms.power && p >= 0) out.push({ id: 'power', text: 'power: ' + p + '% spare' }); if (s.rooms.cooling && w >= 0) out.push({ id: 'cooling', text: 'water: ' + w + '% spare' });
+  if (s.rooms.servers && G.computeRatio < .98 && G.powerEff >= 1 && G.coolEff >= 1) { let k = -1; for (const x of s.st) if (x.built && x.auto >= 1 && (k < 0 || x.agents > s.st[k].agents)) k = x.k; if (k >= 0) out.push({ id: 'servers', text: name(k) + ' waits for a rack' }); }
+  if (slipping) out.push({ id: 'grading', text: Math.max(1, Math.round((1 - share) * 100)) + '% go unjudged' });
+  return out;
+}

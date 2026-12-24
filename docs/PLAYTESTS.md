@@ -1290,3 +1290,49 @@ Docs/founder/CUTS.md, 5: the flat drawings that passes left on the lawn are gone
 
 ![Home and the whole map, before and after, 240 minutes](playtests/img/pass-in-room.png)
 - **A check that looked once (24 Dec 2026).** "At least three at lunch just after noon" went red when agents began to sell in tens, though the lawn was as full as before: it fills one by one to six or seven over some minutes, on three seeds with and without the tens, and the check counted at one moment on the way up (two to four by luck). It now watches the whole lunch and asks for five; with lunch for four people in ten it finds two and fails.
+
+## The river, step 1: the ground measured (24 Dec 2026)
+
+`tools/frames.py`, today's build (`dbfb5d2`) against `?river` at `b044296`, the same save in both, one cell at a time on a quiet machine, 14 or 26 turns of 60 frames. No graphics chip here, so the shares count and not the milliseconds. The rooms stood plain on their new plots, so both pages drew the same lab. The bar is +10% on the median and on the slowest 5%.
+
+| Minute, view | Today, median ms | River | Slowest 5% |
+|---|---|---|---|
+| 12, home at rest | 2.8 | -4% | +7% (the base against itself +5%) |
+| 12, held close up | 2.5 | -24% | -24% |
+| 12, pinch in and out | 3.5 | +6% | +12% (the base against itself +8%: not settled) |
+| 60, home at rest | 3.8 | -8% | -7% |
+| 60, held close up | 2.7 | -15% | -17% (not settled) |
+| 60, dragged up and down | 4.2 | -19% | -16% |
+| 90, home at rest | 4.2 | -14% | -13% |
+| 240, home at rest | 6.6 | -8% | -7% |
+| 240, pinch in and out | 8.7 | -10% | -7% |
+
+- **The moving glints** cost between 2 and 12% of a frame against the same page with its water still (`?river&still`), measured one build earlier with more of them. They stay.
+- **What was dear was the number of copies, not the water.** Drawn as twenty squares a frame, home at minute 12 cost +26%. Joined into one picture a margin wider than the screen it is even. A pinch did the same until it stretched the joined picture too.
+- **The ground holds** about 20 MB at home and 37 MB close up.
+- Not measured: a real phone (`tools/phone_test.py`).
+
+Pictures: `docs/ideas/river-build/step1-12.jpg`, `step1-60.jpg`, `step1-60-night.jpg`.
+
+## The river, step 3: the first green furnished (24 Dec 2026)
+
+`tools/frames.py`, the same build (`84c4ce8`) without and with `?river`, the same save in both, one cell at a time, 14 to 40 turns of 60 frames. No graphics chip here, so the shares count and not the milliseconds. The bar is +10% on the median and on the slowest 5%.
+
+| Minute, view | Today, median ms | River | Slowest 5% |
+|---|---|---|---|
+| 12, home at rest | 2.4 | 0% | +9% |
+| 12, held close up | 2.1 | -24% | -23% |
+| 12, pinch, first run | 3.1 | -3% | +14% (not settled) |
+| 12, pinch, second run | 3.2 | +3% | +10% |
+| 60, home at rest | 3.5 | -11% | -4% |
+| 60, close up, first run | 2.9 | -3% | +14% |
+| 60, close up, second run | 2.8 | -14% | +5% |
+| 60, pinch in and out | 5.2 | -15% | +8% (not settled) |
+| 240, home at rest | 7.2 | -13% | -3% (not settled) |
+
+- **The pinch at minute 12 sits on the bar**, not under it: a young lab is cheap to draw, so the ground is a bigger share of it.
+- **A square of the ground** (363 px at home) takes 4 to 8 ms at the median, one a frame; the dearest, which lays the grass and the shade first, 67 to 79 ms. The joined picture is 1100x2008 px at home. All of it together is 240 to 310 ms, most of it before the first frame shows.
+- **The small picture of the whole** was about 120 ms in one frame each time a room opened. A square a frame, its worst piece was 14 ms.
+- Not measured: a real phone. Not done: a whole hour played by hand.
+
+Pictures: `docs/ideas/river-build/step3-*.jpg`.

@@ -4,6 +4,7 @@ import { ROOM_DEFS, roomAct } from '../data/rooms.ts';
 import type { Colour } from './colours.ts';
 import type { Ctx } from './canvas.ts';
 import { LAY, TS, siteK } from './layout.ts';
+import { RIVER, inside, shapeOf } from '../river/plan.ts';
 
 /** The one light: ceiling lamps, seen from the south, so every upright thing shows a top and a front, and its shadow
    falls below it. World px and opacities. */
@@ -51,7 +52,7 @@ export const nameIn = (id: string) => (lookOf(id).corners?.bl || 0) * TS * .3;
 /** A clear spot in a room's north-east corner (world px), on the back wall, for a mark no bigger than 3 px across the
    middle: nothing else is drawn there. */
 /** How far in and down from its plot's north-east corner a room's wall stands, where the corner is cut or rounded (world px). */
-export const cornerIn = (id: string) => { const L = lookOf(id); return (L.corners?.tr || 0) * TS * (L.round ? .3 : .5); };
+export const cornerIn = (id: string) => { if (RIVER) { const r = LAY[id], o = shapeOf(id)?.poly; let d = 0; if (o) while (d < 2.5 && !inside(o, r.x + r.w - .12 - d, r.y + .05 + d)) d += .05; return d < .06 ? 0 : d * TS; } const L = lookOf(id); return (L.corners?.tr || 0) * TS * (L.round ? .3 : .5); };
 export function markAt(id: string): { x: number; y: number } {
   const r = LAY[id], d = 5 + cornerIn(id); return { x: (r.x + r.w) * TS - d, y: r.y * TS + d };
 }
@@ -59,6 +60,7 @@ export function markAt(id: string): { x: number; y: number } {
    stroke the walls); else the closed shape (to fill or clip). The caller begins the path. Everything that draws, lights
    or shades a room goes through here; its plot stays a rectangle, so taps, doors and paths don't care. */
 export function outline(c: Ctx, id: string, gap = false, ox = 0, oy = 0) {
+  if (RIVER && shapeOf(id)) { shapeOf(id).poly.forEach(([x, y], i) => i ? c.lineTo(x * TS + ox, y * TS + oy) : c.moveTo(x * TS + ox, y * TS + oy)); c.closePath(); return; }
   const r = LAY[id], L = lookOf(id), k = L.corners || {}, x0 = r.x * TS + ox, y0 = r.y * TS + oy, x1 = x0 + r.w * TS, y1 = y0 + r.h * TS;
   const mid = x0 + (r.dx ?? r.w / 2) * TS, top = r.door === 'top';
   const P: [number, number, number][] = [[x1, y1, k.br || 0], [x1, y0, k.tr || 0], [x0, y0, k.tl || 0], [x0, y1, k.bl || 0]]; // from a south door, anticlockwise

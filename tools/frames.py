@@ -38,10 +38,11 @@ import golden
 import ui_check
 
 # The player's camera, moved every frame: `pan` drags up and down the lab at the home scale, `side` across the campus, `south` holds the south grounds (halls, yard, railway) across the screen, `zoom` pinches between 0.8 and 1.6
-# times it. Set as a finger does: the drawn camera follows at once.
+# times it, `close` holds still at 1.8 times it. Set as a finger does: the drawn camera follows at once.
 MOVES = {'rest': '', 'pan': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+20*Math.sin(i/47);c.uy=c.y=y0+150*Math.sin(i/60);",
          'side': "c.user=1;c.ts=c.s=s0;c.ux=c.x=x0+260*Math.sin(i/70);c.uy=c.y=y0+20*Math.sin(i/47);",
          'south': "c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-70+12*Math.sin(i/47);c.uy=c.y=37.6*22-200/c.s;",
+         'close': "c.user=1;c.ts=c.s=s0*1.8;c.ux=c.x=x0+40;c.uy=c.y=y0+60;",
          'zoom': "c.user=1;c.ts=c.s=s0*(1.2+.4*Math.sin(i/60));c.ux=c.x=x0;c.uy=c.y=y0;",
          'pinch': "c.user=1;c.ts=c.s=s0*(1.2-.4*Math.cos(Math.PI*(((i/75)|0)+Math.min(1,(i%75)/30))));c.ux=c.x=x0;c.uy=c.y=y0;"}  # in or out for half a second, then held, so the pictures are made again
 
@@ -79,7 +80,7 @@ def at(v, q): return sorted(v)[int(len(v) * q)]
 
 
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--old-tree', help="a checkout of the base's commit (src, content, node_modules): the base loads a save made by its own rules"); a.add_argument('--set', default='', help='JavaScript done to both saves before the pages load them, with `s` the state'); a.add_argument('--same-lab', action='store_true', help="with --old-tree: the base's save takes the new save's counts and levels, and no round's boost runs in either"); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
+    a = argparse.ArgumentParser(); a.add_argument('pages', nargs='+'); a.add_argument('--old-tree', help="a checkout of the base's commit (src, content, node_modules): the base loads a save made by its own rules"); a.add_argument('--set', default='', help='JavaScript done to both saves before the pages load them, with `s` the state'); a.add_argument('--same-lab', action='store_true', help="with --old-tree: the base's save takes the new save's counts and levels, and no round's boost runs in either"); a.add_argument('--mins', default='90,240'); a.add_argument('--turns', type=int, default=16); a.add_argument('--frames', type=int, default=75, help='in a turn'); a.add_argument('--move', default='rest', help='rest, pan, side, close, zoom, pinch, or several with commas'); a.add_argument('--dpr', type=float, default=2, help='device pixels per CSS pixel: most phones are 2, 2.625 or 3 (the map is drawn at 2 at most)'); a.add_argument('--view', default='390x844', help='the window, CSS px'); a.add_argument('--night', action='store_true', help='at one at night by the lab\'s clock')
     o = a.parse_args(); pages = o.pages if len(o.pages) > 1 else o.pages + [os.path.join(HERE, 'dist', 'index.html')]
     if o.same_lab and not o.old_tree: a.error('--same-lab needs --old-tree: without it both builds load the same save already')
     if pages[1] != pages[0]: pages.insert(1, pages[0])  # the base beside itself: what the machine's noise alone makes of this cell
