@@ -95,14 +95,14 @@ robot, and round again
 | **Is** | a body, dark face, tall as a person | the same body, eyes lit | one of those who went back up |
 | **Only it can** | build outdoors | do a whole job unasked | make something new |
 | **Arrives** | soon after Mazes passes | once the Machine runs | when the late rooms have passed |
-| **Needed for** | orders | the station, the post, the bus, the line | the next robot and the last eras |
+| **Needed for** | orders | the bus, the post, the line, the station | the next robot and the last eras |
 | **Takes** | tasks: carrying, lifting. Nobody leaves | jobs: one kind of staff at a time | the thinking. Then only your job is left |
 
 **The university: you judge.** Cards, as today. A room that passes gives a *lesson*, as good as your record in it. Its small white AI agents stay as they are.
 
 **The factory: you point.** Money builds rooms; robots build everything else. Tap one of two dashed outlines on the map. **Why ever more robots:** the Machine can think of anything and lift nothing, so each step of its growth is an order. First a jetty, a hedge maze, a clinic; later longer trains, for vaguer reasons.
 
-**The exam room: you match.** Two lessons out of eleven. Mazes and Sorting make a postman; Arithmetic and Sorting run the station; Mazes and Games drive the bus; Block towers and Circuits run the line; Code repair and Abstraction make a researcher. A pair with no job waters the plants, happily, until you bring it back. What you let through goes in too: badly graded Mazes, and it walks through the hedge.
+**The exam room: you match.** Two lessons out of eleven. Mazes and Games drive the evening bus; Mazes and GPU kernels carry the post; Block towers and Circuits run the line; Arithmetic and Sorting run the station; Code repair and Abstraction make a researcher; two more go with the school and the clinic. **Every lesson is a habit you can see,** so a pair without a job is somebody too, and none of them is wrong (`docs/ideas/WAKING.md`). What you let through goes in too: badly graded Mazes, and it walks through the hedge.
 
 **The great hall: you vouch.** Robots build it from the workshop on, whenever nothing else is asked of them, and it wakes with the whole factory. The exam room makes one of a kind; the hall makes ninety of it. You send one robot you woke to the front, its two lessons light in the round window, and row by row the hall wakes as that robot, with whatever you let through in ninety heads instead of one. One person sits at the back and watches: Ines. *Test first:* if players always send the one with the best record, it is a scene and asks nothing.
 
