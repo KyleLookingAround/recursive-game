@@ -314,7 +314,7 @@ async def van(browser, saves):
     elif not (door[0] - 1 < last[0] < door[0] + door[2] + 1 and door[1] - 1.5 < last[1] < door[1] + door[3]): out.append(f'river, the van: its cart ended at {last[:2]}, not at the archive {door}')
     if not bus: out.append('river, the van: no bus came after it, so the check proves little')
     if both: out.append(f'river, the van: the bus was on the street with it {both} times')
-    if not line or 'Two licensed data sets for the archive.' not in line[0]: out.append(f'river, the van: a tap on it says {line}')
+    if not line or 'Two licensed datasets for the archive.' not in line[0]: out.append(f'river, the van: a tap on it says {line}')
     elif not (0 < line[1] < 390): out.append(f'river, the van: it stops out of the home view, at x {line[1]:.0f}')
     if max(abs(a - b) for a, b in zip(home, await p.evaluate(CAM))) > .5: out.append('river, the van: home moved for it')
     await ctx.close(); return out + errors
