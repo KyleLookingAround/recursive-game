@@ -6,7 +6,7 @@
 
 ## Who they are
 
-| | You see, from home | A tap | Once the Machine is built |
+| | You see, from home | A tap | Once the Machine's site takes the island |
 |---|---|---|---|
 | **Ines,** first hired, Mazes. Mustard jacket | eats alone on the island's bench | "Ines. She was here first. She eats on the island." | stands at the water on your side, looking at it. "Ines. She eats by the water now." |
 | **Otto,** first grader. White hair, plum cardigan | carries one paper over the bridge, on foot, at half speed | "Otto. He reads every one twice." | the same walk. "Otto. He still reads them twice." |
@@ -21,7 +21,9 @@
 
 The village keeps the player's real clock. At eight in the evening 3 of a 26-strong lab are in, and by their desks' hours none of the three would be: Bisi leaves at 16:33, Ines at 18:56, Otto at 19:01. Lunch is from 12 to 13:30. Somebody who plays after work would never meet them.
 
-**So the three keep your hours, not the clock's:** they are in whenever you are. This gives up "the last to leave in the evening". Each time you come back, Ines is already on her bench. After that she eats for two minutes in every six. Otto and Bisi each cross about every four.
+**So the three keep your hours, not the clock's:** they are in whenever you are. This gives up "the last to leave in the evening". Each time you come back, Ines is already on her bench, and her two minutes start when you first see the lab, not behind a sheet. After that she eats for two minutes in every six. Otto and Bisi each cross about every four.
+
+**Is she seen there often enough?** A casual player comes back 10 or 11 times before the bench goes, and by this rule she is on it every time; an active one sees her a third of the time. By today's clock it would be only the visits between 12 and 13:30: none at all for somebody who plays in the evening. (The visits are measured. The rule isn't built.)
 
 - **At night:** the same, and the lamp by the bench is on. Their windows are lit, like everybody's.
 - **In the rain:** everybody else goes in. Ines stays. Nobody says why.
@@ -33,13 +35,15 @@ The village keeps the player's real clock. At eight in the evening 3 of a 26-str
 |---|---|---|
 | On the map: Ines, Otto, Bisi | minute 0, 2, 10 | 0, 2, 7 |
 | Ines comes to your desk | 50 to 70 | 50 to 70 |
-| The Machine is built, and her bench is gone | 130 to 140 | 88 |
+| The Machine's site opens, and her bench is gone | 106 to 116 | 75 to 80 |
+| The Machine is built | 130 to 140 | 88 |
 
 (Eight seeds each, in the sims.)
 
 - **Ines comes in the first five quiet minutes after 50,** with a maze on paper: "I've looked at this one for an hour. I can't find anything wrong with it. That's what I don't like."
-- **Changed: the other two wait until she has been.** Bisi's shortage comes at 13 to 32 minutes and Otto's sometimes at 28, so either would have come first. They come the next time it happens.
+- **Changed: the other two wait until she has been.** Bisi's shortage comes at 13 to 32 minutes and Otto's sometimes at 28, so either would have come first. They come the next time it happens, or never.
 - **Changed: Bisi comes only when cooling runs short,** not power: "I opened a window. That isn't a plan."
+- **Somebody not hired yet** is simply not there. Each is the first of their own job, whenever that is. Nobody else says their line: it waits, and if its moment has passed it stays silent.
 - **A lab loaded at 200 minutes** has all three at once, with Ines at the water. She comes in its first quiet five minutes. Nothing is caught up or explained.
 
 ## How you learn a name unasked
@@ -79,7 +83,7 @@ Each says something about the person, never a number, so it can't turn false. On
 A list, not a change:
 
 1. A house each in the first row that stays theirs. Today a reload can move them.
-2. The island's bench kept for Ines, and a place at the water at (9.2, 12.8) once the hall stands.
+2. The island's bench kept for Ines, and a place at the water at (9.2, 12.8) once the site opens.
 3. The three left out of shifts, and Ines out of the rain's call.
 4. A walking speed for each person, and a tap on a person that comes before the room's.
 5. No mustard, plum or bright green on anybody else. The exam's courier already wears Ines's colours: let it be her.
