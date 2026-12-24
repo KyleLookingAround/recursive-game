@@ -6,7 +6,7 @@ import type { Ctx } from './canvas.ts';
 import { COL, LOOK } from './colours.ts';
 import { drawTree, lawnFill, sun } from './grounds.ts';
 import { BUILDINGS, DROP, EXAM_ROOM, LAY, TS, siteId, walkOf } from './layout.ts';
-import { alpha, hash } from './paint.ts';
+import { alpha, hash, mix } from './paint.ts';
 import { block } from './setdress.ts';
 import { s } from './state.ts';
 import { outline } from './theme.ts';
@@ -106,9 +106,9 @@ function forest(clear: number[][], lines: [number, number][]): Tree[] {
 export const POND3 = { dy: .2, rx: 2.2, ry: 1.25, k: .92, bench: [-.25, 2.05] as [number, number] };
 export const GROUND3: { paths: ((c: Ctx, P: [number, number][][]) => void) | null; tree: ((c: Ctx, x: number, y: number, r: number, seed: number) => void) | null; place: ((c: Ctx, id: string, x: number, y: number) => boolean) | null; works: ((c: Ctx) => void) | null } = { paths: null, tree: null, place: null, works: null };
 /** Everything the grounds' picture depends on besides the camera. */
-/** The grounds have no hard edge: the ground goes down into the dark before each side, with the road and the railway, and nothing shows cut in half
- *  (docs/design/CAMPUS.md; the town and the city stand there in a later step). Laid last, over the night. `view`: the screen in world px, so that only the sides in sight are painted. */
-export function drawEdges(c: Ctx, vx0: number, vy0: number, vx1: number, vy1: number) { const G = GROUNDS, x0 = G.x0 * TS, x1 = G.x1 * TS, y0 = G.y0 * TS, y1 = G.y1 * TS, W = 4.2 * TS, N = 2.8 * TS, D = alpha('edgeDark', 1), D0 = alpha('edgeDark', 0);
+/** The grounds have no hard edge: before each side the ground, the road and the railway go over into plain meadow, which goes on for ever, and nothing shows cut in half
+ *  (docs/design/CAMPUS.md; the town and the city stand there in a later step). One flat colour, by day `edgeDay`, by night `edgeNight`: `night` 0 to 1. Laid last, over the night. `view`: the screen in world px, so that only the sides in sight are painted. */
+export function drawEdges(c: Ctx, vx0: number, vy0: number, vx1: number, vy1: number, night: number) { const G = GROUNDS, x0 = G.x0 * TS, x1 = G.x1 * TS, y0 = G.y0 * TS, y1 = G.y1 * TS, W = 4.2 * TS, N = 2.8 * TS, n = Math.round(night * 20) / 20, D = mix('edgeDay', 'edgeNight', n, 1), D0 = mix('edgeDay', 'edgeNight', n, 0);
   if (vx0 > x0 + W && vx1 < x1 - W && vy0 > y0 + N && vy1 < y1 - W) return; // no side is in sight: the home view pays nothing
   const band = (ax: number, ay: number, bx: number, by: number, x: number, y: number, w: number, h: number) => { const g = c.createLinearGradient(ax, ay, bx, by); g.addColorStop(0, D); g.addColorStop(1, D0); c.fillStyle = g; c.fillRect(x, y, w, h); };
   c.fillStyle = D; if (vx0 < x0) c.fillRect(vx0 - 2, vy0 - 2, x0 - vx0 + 3, vy1 - vy0 + 4); if (vx1 > x1) c.fillRect(x1 - 1, vy0 - 2, vx1 - x1 + 3, vy1 - vy0 + 4); if (vy0 < y0) c.fillRect(x0, vy0 - 2, x1 - x0, y0 - vy0 + 3); if (vy1 > y1) c.fillRect(x0, y1 - 1, x1 - x0, vy1 - y1 + 3);

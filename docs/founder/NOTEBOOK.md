@@ -140,6 +140,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 
 ## What I got wrong
 
+- **My script stood still for eighteen minutes, again,** and this time half of it was the game: with the fast-forward chip up, the "next:" words open the road's page. [`10c7a84`, and live] Two layouts, same save, same tap: that settled whose fault each thing was.
 - **My script skipped two buys the line asked for,** because a long line drops the word "next:". From minute 6 to 13 that lab was slower than a player's, so I don't judge its pace. Look for the price, not the word.
 
 - **My script followed the "next:" line for nine minutes and bought nothing,** because it didn't know the button when it saw it. I nearly blamed the game. When nothing at all happens, check my own hands first.
@@ -207,5 +208,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 24 Dec, later | `a2bfb40` | 40 | the workshop: 55–130; every robot job [me], cards and shopping [helper], the jetty on with the walk mended | not reached | – | tap the outline, not the sheet; go and look at the shed at night |
 | 24 Dec, own session | `98b4521` | 25 | 0–13 and 90–103; nine cards and the new room [me], the rest [helper] | not reached | – | look where the view rests after a buy, not only at the show |
 | 24 Dec, last look | `49a60fd` | 20 | the workshop: 77–93, the shed and the roof [me], then left alone at ×1 and followed by a script [seen] | not reached | – | force the thing I'm afraid of, don't wait for it |
+| 24 Dec, the river | `10c7a84` | 35 | 0–60 with `?river`; two cards, two rooms, every badge [me], the rest [helper] | not reached | – | tap every sign the game gives me, and see if the view moves |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.

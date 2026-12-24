@@ -865,7 +865,6 @@ Review: `docs/founder/reviews/2026-12-23-look3d.md`. "It is the look the game sh
 - **The office's whiteboard** is back.
 - Found by the check on the way: someone walking to the archive's steps cut through the archive's wall (the walk over the grass now starts from the nearest meeting of paths).
 
-
 ### The interface, pass 3: room by room (22 Dec 2026)
 
 Stills: `docs/playtests/img/ui-pass3-pictures.jpg` (the six readings).
@@ -1014,7 +1013,6 @@ With no roofs in the 3D look, rain fell on the floors. It now keeps off every fl
 
 Still weak: in grading the count "staff ×30" is half hidden by the paper stack; it goes when the rooms fill.
 
-
 ### Rooms that fill: Mazes, grading, Arithmetic (23 Dec 2026)
 
 The founder: the office, Mazes and grading were the same picture at 60, 160 and 240 minutes, and the desks the game tells a newcomer to buy never appeared. Two sheets of plain blocks came first (racks of parked robots were refused: a robot in a rack reads as switched off, and ten rooms with the same racks are all alike). What is built is in docs/ART.md, "Rooms that fill". Counts are the seeded game's, seed 1:
@@ -1033,8 +1031,6 @@ Weak, and said to the coordinator:
 - No speed table yet: 11 more graders and about 30 more standing pictures are drawn at 240.
 
 After the founder's look ("Mazes is the model for the rest"): the robots' own table was a thin teal line round the same wood and was missed at home size, and teal already means data. It is now a different table in a different material with a light of its own (pale violet), and the test is a still of the home view with the title boards covered. Grading's benches read as a choir (nine standing shoulder to shoulder): now five seats a bench, seated, each seat a share of five graders. Its six desks touched and read as two counters: they are drawn a little smaller with a chair's width between. Its last row and lowest gates stood on the front wall: everything is inside the floor. The three researchers in a column by the desks are researchers lent to grading (the rules' own role); they now stand at the papers they came for, the tray and the pigeonholes. Not looked at in a still: the "not hired yet" desk (no seeded save has one in these rooms).
-
-
 
 ### The line keeps going (23 Dec 2026)
 
@@ -1090,7 +1086,6 @@ Guard: `desks_appear` buys desks in every room that has places for them and fail
 - **Three things the rooms build stood where nobody could see them.** The wet lab was under Protein folding, the studio under Drawing and half the stadium under the lounge, since the campus was laid out again. No check opened a late lab in which rooms had graduated. They stand on clear ground now, and `ui grad map` fails if one is under a room.
 - **People called back in walked through walls.** Someone on a path went in a straight line to the nearest crossing (`wayFrom()`), through the break room. They now join the path where they are. `ui keeps to ways` caught it once the 240-minute lab was a different one: a check that samples one save finds only that save's bugs.
 - **Speeding up a stretch pulls the next one closer.** With the exams passing in the first visits after the Machine, the first era came 20 minutes after it. `ERA_GAP` caught it; the eras moved. With the few extra minutes, a player who gets half their calls right lost an honest ending they had by a hair (seeds 3 and 6).
-
 
 ### Bigger rooms (23 Dec 2026)
 
@@ -1201,6 +1196,18 @@ When the sheet of late pictures reached a lab already on screen, every standing 
 - Every other frame costs the same: 240 at rest 10.6 to 10.7 ms and zooming 11.0 to 11.1, 90 at rest 5.1 to 4.9, each with the base's copy within 4%.
 - The first part alone left 90 minutes at 217: the ground held the building ground and its crane.
 - Two labs, one with the sheet from the start and one that got it late, differed in some 800 pixels at home and 11,000 zoomed in, all thin edges. A standing picture is set down on whole pixels, so one made at another moment can sit a pixel aside. With every picture made again at the same moment, no pixel differs.
+
+## Zooming out to the whole game (24 Dec 2026)
+
+The owner: "should be able to zoom out to see the entire game". Pinching out used to stop at the farthest scale wherever the fingers had left the map, with the works cut off, in a black frame.
+
+- **All the way out is the view of everything**, by pinch, wheel or "-", from anywhere: every room and plot, the works and the exam room, with 8 px free at the sides so no name is cut. It is the same view as ⤢'s: it follows the lab as it grows, and a tap flies to a building (`reachFar` in `world.ts`).
+- **It gets there without a jump.** How far the map may hang over an edge shrinks steadily from the home scale to nothing at the farthest (`clampCam`).
+- **⤢ shows everything first and goes home second, from anywhere.** The button then always does the same two things. The cost is a second tap to go home after a drag. With the bench open it is as before: too little window for everything.
+- Looked at: 5, 60 and 240 minutes by day, 240 by night, the river at 60 and 240.
+- What the farthest view costs (240 minutes, at rest, against the view before): 9.7 and 9.7 ms by day, 11.7 and 11.7 by night.
+
+Guard: `zoom_far` in `tests/ui_check.py` starts from the corners of the map at 5, 60, 90 and 240 minutes, and on the river at 60 and 240.
 
 ## The stop after every drag (24 Dec 2026)
 

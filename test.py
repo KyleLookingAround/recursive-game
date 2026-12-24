@@ -57,7 +57,7 @@ PAIR, PAIR_APART = (8, 7), {'casual': 600, 'active': 600}
 # exploit scenarios that are fixed: each must stay guarded (tools/balance/run.ts --strict; see docs/balance/exploits.md)
 BAN = os.path.join('tools', 'balance', 'ban.ts')  # the buys that must earn their place
 MET = 'tools/balance/met.ts'
-GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '08-speedrun', '11-blind-at-90']
+GUARDS = ['01-dishonest-scored-honest', '02-blind-bench-spam', '03-agents-past-grading', '04-lean-build', '05-machine-power', '08-speedrun', '11-blind-at-90', '12-power-for-sale']
 
 
 def sim_jobs(profiles, seeds):
