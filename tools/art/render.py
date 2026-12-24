@@ -50,6 +50,7 @@ def plan():
     for kind, n, ways in pose.SHEET:
         for w in ways:
             for f in range(n): add(f'p_{kind}_{w}_{f}', m.person, kind, f, w, box=(2.2, 3.4))
+    import works; works.plan(add)
     return P
 
 def render(out, names):
@@ -74,7 +75,7 @@ def render(out, names):
         if names and not any(name.startswith(n) for n in names): continue
         t = time.time(); k = m.Kit(root); fn(k, *a, **kw)
         if name in ('tray', 'board', 'board_blank', 'cheat', 'maze_made', 'maze_made2', 'slate', 'slate2', 'brass', 'maze_hand'): floor.hide_render = True
-        W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] != 'p_' else bh / 2 - .7
+        W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] not in ('p_', 'w_') else bh / 2 - .7
         if name in ('pond', 'maze_table', 'maze_own', 'picnic', 'fountain', 'rug', 'runner'): up = .3
         if name == 'machine': up = .9
         if name.startswith(('tree', 'post', 'lamp', 'house', 'cart', 'crac', 'rack', 'crate', 'clinic', 'shop')): up -= .5
