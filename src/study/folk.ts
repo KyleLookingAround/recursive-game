@@ -131,6 +131,8 @@ const name0 = (key: string) => key.replace(/[<>][\d.]+/, '|'); // the same pictu
    sets the transform and puts it back, which costs a tenth of a millisecond for sixty of them. */
 export function pics(c: Ctx) { run = true; c.setTransform(1, 0, 0, 1, 0, 0); }
 export function done(c: Ctx) { run = false; c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
+/** Between pics() and done(): draws in the map's own px, over what is there. */
+export function world(c: Ctx, f: (c: Ctx) => void) { c.save(); c.setTransform(T.a, 0, 0, T.a, T.e, T.f); f(c); c.restore(); }
 /** One picture, its foot at (x, y) in tiles. */
 export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q || !here(name)) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest : ''); let r = slots.get(key);
   if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, flip, k, look, r); r.used = frame;

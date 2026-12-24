@@ -301,6 +301,26 @@ async def rests(browser, saves):
     await ctx.close(); return [f"river, the tag's rests: {o}" for o in out + errors]
 
 
+async def habits(browser, saves):
+    """The woken robots' first four habits (src/ui/habits.ts), on today's ground behind `?waking`: over seven minutes a pair does both of its habits, one after the other; well taught it never does the bad half,
+    badly taught it does both; it keeps out of the water and never leaps; and without the switch there is nobody."""
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '150', '--seed', '1').strip()
+    look = """()=>{const o={},pond=[17.1,21.3];let was=null,leap=0,wet=0;for(let i=0;i<9000;i++){__habits(.05);for(const m of __minds()){if(m.key!==__minds()[0].key)continue;const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;
+      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(((m.x-pond[0])/2)**2+((m.y-pond[1])/1.1)**2<1)wet++;}}return {o,leap,wet}}"""
+    for pair, grade in (('maze-games', 0), ('maze-games', 2), ('kernel-code', 0), ('kernel-code', 2)):
+        ctx, p, errors = await open_page(browser, save, f'?waking={pair}:{grade}'); r = await p.evaluate(look); o = r['o']; at = f"the habits, {pair} {'badly' if grade else 'well'} taught"
+        for h in pair.split('-'):
+            if h not in o: out.append(f'{at}: it never does {h} ({list(o)})')
+            if (h + ' bad' in o) != (grade == 2): out.append(f"{at}: {h}'s bad half {'never shows' if grade else 'shows'}")
+        if r['leap'] > .25 or r['wet']: out.append(f"{at}: a leap of {r['leap']:.2f} tiles, {r['wet']} looks in the water")
+        c, b = o.get('code'), o.get('code bad')
+        if c and not c['lamp'].get('lit') or b and (b['lamp'].get('lit') or not b['lamp'].get('gone') or not b['load']): out.append(f'{at}: the lamp: {c}, {b}')
+        await ctx.close(); out += errors
+    ctx, p, errors = await open_page(browser, save, ''); await p.evaluate("()=>__step(120,1000/60)")
+    if await p.evaluate("()=>__minds().length"): out.append('the habits: somebody is awake without the switch')
+    await ctx.close(); return out + errors
+
+
 async def dock_mid_round(browser, saves):
     """A tap on the orange tag with the bench open closes the bench (dock.ts, closeBench()), and the round waits as it was: the same cards, the same one on top, the same calls,
     whether none, one or two have been called, and whatever was bought meanwhile. Played out, it is one round and three graded cards, no more."""
@@ -341,7 +361,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

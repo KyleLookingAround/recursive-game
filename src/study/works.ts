@@ -9,6 +9,8 @@ import { s } from '../ui/state.ts';
 import { orderOf } from '../sim/workshop.ts';
 import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
+import { minds } from '../ui/habits.ts';
+import { alpha } from '../ui/paint.ts';
 import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
 import { RIVER } from '../river/plan.ts';
@@ -19,7 +21,7 @@ const worksIn = () => here('w_shed');
 const LAMP = [SHED.x + SHED.w / 2 + .75, SHED.y + 2.15] as const;
 const K = 1.04, BIG = 1.12; // a builder is as tall as the people (BIG, study.ts)
 /** One thing to draw among the people, by its foot. */
-export interface WorkBit { n: string; x: number; y: number; p: null; f: boolean; k: number; look?: Look }
+export interface WorkBit { n: string; x: number; y: number; p: null; f: boolean; k: number; look?: Look; over?: (c: Ctx) => void }
 const box = (b: { x: number; y: number; w: number; h: number }, m = 1.4) => ({ x: (b.x - m) * TS, y: (b.y - m) * TS, w: (b.w + 2 * m) * TS, h: (b.h + 2 * m) * TS });
 const clip = (c: Ctx, x: number, y: number, w: number, h: number, f: () => void) => { c.save(); c.beginPath(); c.rect(x * TS, y * TS, w * TS, h * TS); c.clip(); into(c, f); c.restore(); };
 /** What stands of an order with `a` of its robots there. */
@@ -59,6 +61,14 @@ export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: numbe
   for (const q of workers(now)) bot(q.x, q.y, q.a, q.run, q.load);
   for (const q of walkers) if (q.d >= 0) { const still = !!q.still; if (q.to === 'eng') man(q.x, q.y, q.i, q.a, q.run); else bot(q.x, q.y, q.a, q.run, q.load, still); }
   if (finished('canopy') && inView(CANOPY.x * TS, CANOPY.y * TS, 60)) add({ n: 'w_canopy', x: CANOPY.x, y: CANOPY.y + .72, p: null, f: false, k: CANOPY.k }); } // over whoever sits under it
+/** The eyes of a woken robot, warm white, like a lamp in a window; from behind there are none. By the picture it walks in: where the face is in it (tiles, from the foot). */
+function eyes(c: Ctx, x: number, y: number, way: string, west: boolean) { if (way === 'N') return; const X = x * TS, Y = (y - .86 * K) * TS, d = .1 * TS; for (const e of way === 'S' ? [-d, d] : [(west ? -1 : 1) * d * 1.3]) { const g = c.createRadialGradient(X + e, Y, 0, X + e, Y, 5); g.addColorStop(0, alpha('lamp', .7)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.fillRect(X + e - 5, Y - 5, 10, 10); c.fillStyle = COL.paper; c.beginPath(); c.arc(X + e, Y, 1.25, 0, 7); c.fill(); } }
+/** The woken robots and what they have to do with (src/ui/habits.ts). */
+export function mindBits(add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { if (!minds.length || !worksIn()) return;
+  for (const m of minds) { if (m.lamp && m.lamp !== 'gone') { const [x, y] = m.at, lit = m.lamp === 'lit'; add({ n: 'post', x, y, p: null, f: false, k: .8, over: lit ? c => glow(c, x, y - 1.2) : undefined }); }
+    if (m.ball) { const b = m.ball; add({ n: '', x: b.x, y: b.y, p: null, f: false, k: 1, over: c => { c.fillStyle = COL.void; c.globalAlpha = .4; c.beginPath(); c.ellipse(b.x * TS + 1, b.y * TS + 1, 3.4, 1.7, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.fillStyle = COL.paper; c.beginPath(); c.arc(b.x * TS, b.y * TS - 2.4 - Math.sin(Math.min(1, b.t) * Math.PI) * 5, 2.7, 0, 7); c.fill(); } }); }
+    if (!inView(m.x * TS, m.y * TS, 40)) continue; const [n, f] = builder(m.a, m.run, m.load, m.still), way = WAY4(m.a); dark(m.x, m.y, K); add({ n, x: m.x, y: m.y, p: null, f, k: K, over: c => eyes(c, m.x, m.y, way[0], way[1]) }); } }
+const glow = (c: Ctx, x: number, y: number) => { const X = x * TS, Y = y * TS, g = c.createRadialGradient(X, Y, 0, X, Y, 26); g.addColorStop(0, alpha('lamp', .75)); g.addColorStop(1, alpha('lamp', 0)); c.fillStyle = g; c.fillRect(X - 26, Y - 26, 52, 52); };
 /** Lit at night, [x, y, how far, how strong]: the shed over its line, and the glasshouse. */
 export const workLights = (): [number, number, number, number][] => RIVER || s.shed?.at == null || !worksIn() ? [] : [[LAMP[0], LAMP[1] + .3, 4.6, 1], [SHED.x + 1.2, SHED.y + 2.9, 4.2, .8], [SHED.x - 2.4, SHED.y + 2.9, 3.6, .7], ...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];
 export const workKey = () => RIVER || s.shed?.at == null || !worksIn() ? '' : 'w' + (finished('glasshouse') ? 'g' : '');

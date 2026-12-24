@@ -20,7 +20,7 @@ import { TAPS3 } from '../ui/world.ts';
 import { HALL3, PAD } from '../ui/shell.ts';
 import { GROUND3, POND3 } from '../ui/gardens.ts';
 import { SOUTH_Y, WALK_W, WALK_X, kindOf } from '../ui/walks.ts';
-import { workBits, workKey, workLights } from './works.ts';
+import { mindBits, workBits, workKey, workLights } from './works.ts';
 import { visited } from '../ui/workshop.ts';
 const WALKC = { kerb: LOOK.walk.edge, stone: LOOK.walk.stone, stone2: LOOK.walk.stone2 };
 import { CART3, sendCart, setKerb } from '../ui/traffic.ts';
@@ -55,7 +55,7 @@ import { VERDICT } from '../ui/people.ts';
 import { SHIRT, drawItem, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, expectSheets, into, kept, looks, madeNames, pic, picFit, pics, pictureOf, prepPic, reach, ready, settled, sheetStates, step, townLook, wantAll, worthWaiting } from './folk.ts';
+import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, expectSheets, into, kept, looks, madeNames, pic, picFit, pics, pictureOf, world, prepPic, reach, ready, settled, sheetStates, step, townLook, wantAll, worthWaiting } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
@@ -473,7 +473,7 @@ const lampAt = (i: number): P => [(LAY.grading.x + PANEL.x + (i - 1) * PANEL.dx 
 /* ?all: the real game, with everything it draws today and, over it, every sprite the new look needs: people, desks and
    chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
    most the new look could cost. */
-interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean; k?: number; look?: Look }
+interface Bit { n: string; x: number; y: number; p: Person | null; f: boolean; k?: number; look?: Look; over?: (c: Ctx) => void }
 if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, number, number][] = []; for (let i = 0; i < 400 && G.length < 110; i++) { const x = -20 + hash(i * 3) * 56, y = -16 + hash(i * 3 + 1) * 62; if (!Object.values(LAY).some(r => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 2)) G.push([['tree1', 'tree2', 'bush', 'post', 'bench', 'tree2'][i % 6], x, y]); }
   // what stands still: baked into its building's picture, and drawn again over the people only while someone is behind it
   /** Where more robots stand when a room's own places are taken: along its side walls and its front, clear of its furniture, its people and its door. */
@@ -531,8 +531,8 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
     for (const v of V) if (!v.site) { const r = LAY[v.id], k = siteK(v.id); for (const b of bits(v.id)) if (!LIES.test(b.n) && inView(b.x * TS, b.y * TS, 40) && (all || hides(b, L))) add(b.n, b.x, b.y, null, b.k);
 }
     if (GAME && exStage() === 1 && V.some(v => v.id === siteId(JOB_K))) sceneCast(b => live.push(b));
-    for (const p of L) add('', p.x, p.y, p); if (GAME) { const now = performance.now(); stepHauls(Math.max(0, Math.min(.1, (now - haulAt) / 1000))); stepStrolls(Math.max(0, Math.min(.1, (now - haulAt) / 1000)), nightNow > .5); nightNow = 0; /* the night's own drawing says each frame whether it is dark */ haulAt = now; haulBits(b => live.push(b)); strollBits(b => live.push(b)); under.length = 0; workBits(now, b => live.push(b), (x, y, k) => under.push([x, y, k])); }
-    live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const [x, y, k] of under) pic(c, 'w_shadow', x, y, false, k); for (const b of live) if (b.p) drawPerson(c, b.p); else pic(c, b.n, b.x, b.y, b.f, b.k, b.look); done(c); });
+    for (const p of L) add('', p.x, p.y, p); if (GAME) { const now = performance.now(); stepHauls(Math.max(0, Math.min(.1, (now - haulAt) / 1000))); stepStrolls(Math.max(0, Math.min(.1, (now - haulAt) / 1000)), nightNow > .5); nightNow = 0; /* the night's own drawing says each frame whether it is dark */ haulAt = now; haulBits(b => live.push(b)); strollBits(b => live.push(b)); under.length = 0; const dark = (x: number, y: number, k: number) => under.push([x, y, k]); workBits(now, b => live.push(b), dark); mindBits(b => live.push(b), dark); }
+    live.sort((a, b) => a.y - b.y); stats.drawn = live.length; stats.people = L.length; pics(c); for (const [x, y, k] of under) pic(c, 'w_shadow', x, y, false, k); for (const b of live) if (b.p) drawPerson(c, b.p); else { if (b.n) pic(c, b.n, b.x, b.y, b.f, b.k, b.look); if (b.over) world(c, b.over); } done(c); });
   /* ---- a room going up: what the player waits for after paying. In order: builders come in at the door, the slab is laid, the back wall rises where they work at it,
      the floor is finished, the furniture is set down piece by piece off a trolley, and they leave by the door as the room starts work. It plays inside the camera's
      look at the new room (world.ts), so it holds the camera no longer than the old wipe did. Each thing that moves is a builder or what a builder puts down. */

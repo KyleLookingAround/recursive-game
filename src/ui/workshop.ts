@@ -49,7 +49,7 @@ export const hedges: { way: 'E' | 'N'; x: number; y: number }[] = (() => { const
     if (y < n) for (let x = 0; x <= n; x++) if (x === 0 || x === n && y !== MAZE.door || x > 0 && x < n && !cells.has(y * n + x - 1 + ',' + (y * n + x))) out.push({ way: 'N', x: MAZE.x + x, y: MAZE.y + y + .5 }); }
   return out; })();
 /** The way through the maze from its door to a cell, in tiles. */
-function through(to: number): P[] { const n = MAZE.n, from = MAZE.door * n + n - 1, by = new Map<number, number>([[from, -1]]), q = [from]; for (const c of q) for (const d of [c + 1, c - 1, c + n, c - n]) if (cells.has(Math.min(c, d) + ',' + Math.max(c, d)) && !by.has(d)) { by.set(d, c); q.push(d); }
+export function through(to: number): P[] { const n = MAZE.n, from = MAZE.door * n + n - 1, by = new Map<number, number>([[from, -1]]), q = [from]; for (const c of q) for (const d of [c + 1, c - 1, c + n, c - n]) if (cells.has(Math.min(c, d) + ',' + Math.max(c, d)) && !by.has(d)) { by.set(d, c); q.push(d); }
   const out: P[] = []; for (let c = to; c >= 0; c = by.get(c)!) out.unshift([MAZE.x + c % n + .5, MAZE.y + ((c / n) | 0) + .27]); return out; }
 
 /* ---- what is built, and where ---- */
