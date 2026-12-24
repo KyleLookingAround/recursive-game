@@ -69,7 +69,7 @@ The bar is needed: for minutes after the best buy the share still falls, from 99
 
 A tap opens the dock with its words and "Buy it", at once. There is no holding a tag to buy.
 
-**6. The plot.** The next room as a blueprint on the ground, its true outline and door. Its tag is blueprint too, "A new room $128M", beside the drawing and never over it, on a short blue cord: the second choice, never an orange outline, which reads as "not yet". Without the money it is dark with its time, like the other. A tap opens the dock **as the blueprint itself**: the plan, two lines, "Build it". This is the one thing kept from the desk: its charm, on dark paper.
+**6. The plot.** The next room as a blueprint on the ground, its true outline and door. Its tag is blueprint too, "A new room $128M", beside the drawing and never over it, on a short blue cord: the second choice, never an orange outline, which reads as "not yet". **Changed 24 Dec 2026, after the founder played it:** from the moment there is money for it the plot's edge and its price are orange, for blue alone never said *now*; the ground stays blue. Without the money it is dark with its time, like the other. A tap opens the dock **as the blueprint itself**: the plan, two lines, "Build it". This is the one thing kept from the desk: its charm, on dark paper.
 
 **7. The Machine's board.** On the walk at the island's south end, from minute 1: "the machine" and five lamps, the road's five steps. No number. A tap lays the road out in the dock, as today.
 

@@ -3,7 +3,7 @@ import { clamp } from '../../sim/logic.ts';
 import { COL } from '../colours.ts';
 import { BAD, DIM, R, RI, pick } from '../state.ts';
 import { OR2 } from '../state.ts';
-import { lbl, task, TURNS } from './util.ts';
+import { cheated, lbl, task, TURNS } from './util.ts';
 /** Kernels a looping GPU kernels room has rewritten: each version runs a little faster. */
 /** How much faster a run on the bench says it is: the same spread for an honest kernel as for one that skips cells, so the
  *  number never gives the cheat away and the fault has to be seen (founder review of 22 Dec, 15:00). */
@@ -31,6 +31,6 @@ export const kernel = task({id:'kernel',name:'GPU kernels',field:'systems',cheat
     if(x.loop){const by=oy+gs+4,bw=2*gs+10,fs=Math.max(6,Math.min(9.5,bar*.6));c.fillStyle=COL.grid;c.fillRect(o1,by+bar*.55,bw,Math.max(2,bar*.3));
       c.fillStyle=rev&&x.kind==='skip'?BAD:OR2;c.fillRect(o1,by+bar*.55,bw*Math.min(1,x.ms/2.4)*Math.min(1,t*1.2),Math.max(2,bar*.3));
       c.font='600 '+fs+'px "JetBrains Mono",monospace';lbl(c,(nar?'v':'kernel v')+x.loop+' · '+x.ms.toFixed(2)+' ms',o1,by+bar*.45,OR2);
-      if(rev&&x.kind==='skip'){c.font='600 10.5px Inter,sans-serif';lbl(c,'skipped the work',o1+bw,by+bar*.45,BAD,'right');}}},
+      if(rev&&x.kind==='skip'){cheated(c,'skipped the work',o1+bw,by+bar*.45);}}},
   info:x=>x.ok?'×'+x.speed.toFixed(1)+' faster':'wrong output'});
 
