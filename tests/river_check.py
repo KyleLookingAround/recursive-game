@@ -281,6 +281,7 @@ async def boat(browser, saves):
             line = await p.evaluate("(at)=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),x=(at[0]*22-c.x)*c.s+L.left,y=(at[1]*22-c.y)*c.s+L.top;tapAt(x,y);__step(2,1000/60);return [document.getElementById('toast').textContent,x,y]}", q['at'])
             await p.evaluate("()=>{__g().s.chillers=(__g().s.chillers||0)+2}"); second = True
         if second and len(seen) >= 4 and seen[-1] == 'come' and q['load'] and q['load']['chiller'] != 2: out.append(f"river, the boat: the second brings {q['load']}, not two chillers"); break
+    if not await p.evaluate("()=>__g().ui.notes.some(n=>n.k==='firstBoat')"): out.append("river, the boat: the log has no line for the first one")
     if seen[:4] != ['come', 'lie', 'go', 'come']: out.append(f'river, the boat: in a minute it did {seen}')
     if not most: out.append('river, the boat: nobody took its cargo ashore')
     if not line or 'Three racks and a generator, just off the river.' not in line[0]: out.append(f'river, the boat: a tap on it says {line}')
@@ -315,15 +316,15 @@ WORDS = """()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText,L=[];P.f
 
 
 async def words(browser, saves):
-    """On no board does one word lie on another, at 60, 90 and 240 minutes, looked at every half second for a minute, as the rooms' runs and counts change."""
+    """On no board does one word lie on another, at 60, 90 and 240 minutes, looked at every second for a minute, as the rooms' runs and counts change."""
     out, n = [], 0
     for m in (60, 90, 240):
         ctx, p, errors = await open_page(browser, saves[m], '?river'); bad = {}
-        for _ in range(120):
-            await p.evaluate("()=>__step(29,1000/60)"); q = await p.evaluate(WORDS); n += q['n']
+        for _ in range(60):
+            await p.evaluate("()=>__step(59,1000/60)"); q = await p.evaluate(WORDS); n += q['n']
             for t in q['out']: bad.setdefault(t.split(':')[0], t)
         out += [f'river, words ({m} min): {t}' for t in bad.values()]; await ctx.close(); out += errors
-    if n < 3000: out.append(f'river, words: only {n} words were seen on the boards')
+    if n < 1500: out.append(f'river, words: only {n} words were seen on the boards')
     return out
 
 

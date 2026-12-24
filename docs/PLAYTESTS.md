@@ -1390,7 +1390,7 @@ In milliseconds here the slowest frames of a held pinch are 8 at minute 12 (toda
 - **"Judging is slipping"** is no hint on the river: the slip on grading says it.
 - **The data slip** says "Data: 1 minute left", then "Data: nearly out". Nothing counts down by the second.
 - **The hint about the dots** speaks of one kind of dot there.
-- **Words on words:** `words` in the same file looks at every board at 60, 90 and 240 for a minute. It found four boards: the staff count under the robots' on Abstraction's, the gates of Circuits (two drawings) and Protein folding's labels. Today's screens are a third higher.
+- **Words on words:** `words` in the same file looks at every board at 60, 90 and 240, once a second for a minute. It found four boards: the staff count under the robots' on Abstraction's, the gates of Circuits (two drawings) and Protein folding's labels. Today's screens are a third higher.
 
 ### What the boat costs (24 Dec 2026)
 
