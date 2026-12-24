@@ -41,9 +41,9 @@ export const examRoomLit = (s: State) => s.st.some(x => x.built && x.auto >= 3);
  *  as deep as what they build needs (gradDepth()). */
 export const mayPass = (s: State, k: number, loops = loopDepth(s.st[k]!)) => { const x = s.st[k]!; return !!ROOM_DEFS[k]!.grad && x.built && x.auto >= 3 && !passed(s, k) && (k === JOB_K || (!!s.machine && loops >= gradDepth(k, s))); };
 /** The room whose cards come first on the bench: of those that improve themselves and have not earned their exam, one that could sit it now
- *  before one that can't yet, and then the nearest to it (-1: none). */
-export function examNext(s: State): number { let k = -1, by = Infinity;
-  for (const x of s.st) if (x.built && x.auto >= 3 && !passed(s, x.k) && ROOM_DEFS[x.k]!.grad) { const short = askOf(x.k).right - rightOf(s, x.k), at = short + (mayPass(s, x.k) ? 0 : 100); if (short > 0 && at < by) { by = at; k = x.k; } }
+ *  before one that can't yet, and then the nearest to it (-1: none). `not`: a room to leave out. */
+export function examNext(s: State, not = -1): number { let k = -1, by = Infinity;
+  for (const x of s.st) if (x.k !== not && x.built && x.auto >= 3 && !passed(s, x.k) && ROOM_DEFS[x.k]!.grad) { const short = askOf(x.k).right - rightOf(s, x.k), at = short + (mayPass(s, x.k) ? 0 : 100); if (short > 0 && at < by) { by = at; k = x.k; } }
   return k; }
 /** Once the Machine is on: the room that lacks only cards for its exam, whose cards the next round brings (-1: none). The round button says so. */
 export const examWaits = (s: State) => { const k = s.machine ? examNext(s) : -1; return k >= 0 && mayPass(s, k) ? k : -1; };

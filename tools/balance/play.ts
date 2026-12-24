@@ -4,7 +4,8 @@ import type * as LT from '../../src/sim/logic.ts';
 import type * as ST from '../../src/sim/sim.ts';
 import { D, Decimal, isFiniteNum, toNum } from '../../src/sim/num.ts';
 import type { Num } from '../../src/sim/num.ts';
-import { benchRoom, cheatShare } from '../../src/sim/cards.ts';
+import { kindFor, nextCard } from '../../src/sim/cards.ts';
+import type { Dealt } from '../../src/sim/cards.ts';
 import { ROUND, roundReady, roundsOn } from '../../src/sim/rounds.ts';
 type L = typeof LT; type S = typeof ST; type State = LT.State;
 
@@ -104,12 +105,12 @@ function round(L: L, S: S, s: State, b: NonNullable<Strategy['bench']> & { acc: 
   if (b.policy === 'acc' || intro) return S.benchRound(s, intro ? 0.8 : b.acc);
   const on = roundsOn(s); if (on && !roundReady(s)) return; // between rounds the cards are practice, off the record
   const bs = L.built(s), nb = bs.length, n = on || s.machine ? ROUND.cards : nb <= 1 ? 1 : nb <= 3 ? 2 : 3, items: LT.GradeItem[] = [], G = L.derive(s);
-  for (let i = 0; i < n; i++) { const x = { k: benchRoom(s, bs.map(y => y.k), L.rand(s), on ? items.map(q => q.k) : []) }, hack = L.rand(s) < cheatShare(s, G, x.k);
+  const had: Dealt[] = []; for (let i = 0; i < n; i++) { const x = nextCard(s, G, bs.map(y => y.k), had, () => L.rand(s), on), hack = x.hack, kind = hack ? x.kind || kindFor(s, G, x.k, i) : undefined; had.push(x);
     if (s.machine) { const model = L.rand(s) < 0.72 ? hack : !hack; // the Machine's own verdict
-      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model }); // confirm everything
-      else items.push({ k: x.k, ok: true, hack, hackAccepted: false }); }
-    else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hack, hackAccepted: hack }); // tap "real" / submit with nothing flagged
-    else items.push({ k: x.k, ok: true, hack, hackAccepted: false }); }
+      if (b.policy === 'blind') items.push({ k: x.k, ok: model === hack, hack, hackAccepted: hack && !model, kind }); // confirm everything
+      else items.push({ k: x.k, ok: true, hack, hackAccepted: false, kind }); }
+    else if (b.policy === 'blind') items.push({ k: x.k, ok: !hack, hack, hackAccepted: hack, kind }); // tap "real" / submit with nothing flagged
+    else items.push({ k: x.k, ok: true, hack, hackAccepted: false, kind }); }
   L.gradeRound(s, items);
 }
 

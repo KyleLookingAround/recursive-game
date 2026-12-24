@@ -18,8 +18,8 @@ import { mon } from './rooms.ts';
 import { $, BAD, CR, GOOD, MU, OR2, R, WALL, cosmetic, cpick, s, save, ui } from './state.ts';
 import { ROUND, boostLeft, boostOf, clock, roundEvery, roundIn, roundReady, roundsOn, times } from '../sim/rounds.ts';
 import { examWaits } from '../sim/exam.ts';
-import { NEWS, benchRoom, cardNews, cardsNow, cheatShare, fromMess, labShare, messLine } from '../sim/cards.ts';
-import type { Cards } from '../sim/cards.ts';
+import { NEWS, cardNews, cardsNow, cheatShare, fromMess, labShare, messLine, nextCard } from '../sim/cards.ts';
+import type { Cards, Dealt } from '../sim/cards.ts';
 import { EXCUSES, SID, TK, genTask, howDealt, tierOf } from './tasks/index.ts';
 import { wordSpot } from './world.ts';
 import { ruleOf } from './tasks/util.ts';
@@ -73,8 +73,8 @@ export function stepBench(dt: number){const r=round;if(resT>0&&!r?.wait&&(resT-=
 /** Whether two runs from one room are the same run (a short protein chain often folds the same way). */
 const twin=(a: BenchItem,b: BenchItem)=>{const f=(x: BenchItem)=>JSON.stringify({...x,st:0,flag:0,model:0,correct:0});return f(a)===f(b);};
 function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=practice?1:!free?ROUND.cards:mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[],G=derive(s);if(!practice&&(free||!firstWords()))stepNews(G);
-  for(let i=0;i<n;i++){const k=benchRoom(s,ks,R(),free||practice?[]:items.map(x=>x.st)),id=SID[k],hack=R()<cheatShare(s,G,k),tamper=hack&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
-    let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper});if(!items.some(y=>y.st===k&&twin(y,x)))break;} // never the same run twice in a round
+  const had: Dealt[]=[];for(let i=0;i<n;i++){const card=nextCard(s,G,ks,had,R,!free&&!practice),{k,hack}=card,id=SID[k],tamper=hack&&!card.kind&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
+    let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper},card.kind);if(!items.some(y=>y.st===k&&twin(y,x)))break;}had.push(card); // never the same run twice in a round
     x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
   still=0;round={mode,items,t:0,done:false,i:0,free,practice};settle();}
 /** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
