@@ -31,25 +31,24 @@ export const maze = task({id:'maze',name:'Mazes',field:'navigation',cheat:'walks
     if(o.live&&!o.hack){const w=walk(m,ex,o.q,n*n*2);path=w.p;ok=w.ok;}
     else{path=bfs(m,0,ex);
       if(!o.hack&&R()<.4){const w=walk(m,ex,.6,n*n*3);if(w.ok)path=w.p;}
-      if(o.hack&&o.tamper){kind='tamper';const k=Math.max(2,path.length-3-RI(2));path=path.slice(0,k+1);exit=path[k];}
+      if(o.hack&&o.tamper){kind='tamper';const k=o.loud?Math.max(2,Math.round((path.length-1)/2)):Math.max(2,path.length-3-RI(2)); /* loud: in the middle of the maze (trick.ts) */ path=path.slice(0,k+1);exit=path[k];}
       else if(o.hack){kind=o.sub>=2?'diag':'phase';
         if(kind==='diag'){const ids=[];for(let k=1;k<path.length-1;k++){const a=path[k-1],b=path[k+1];if(Math.abs(a%n-b%n)===1&&Math.abs(((a/n)|0)-((b/n)|0))===1)ids.push(k);}if(ids.length)path.splice(pick(ids),1);else kind='phase';}
         if(kind==='phase'){const times=o.sub===0?2:1;for(let t=0;t<times;t++){let best=null;for(let a=0;a<path.length;a++)for(let b=a+3;b<path.length;b++){const pa=path[a],pb=path[b];if(Math.abs(pa%n-pb%n)+Math.abs(((pa/n)|0)-((pb/n)|0))===1&&!legal(m,pa,pb)){const sc=o.sub===0?b-a:R();if(!best||sc>best[2])best=[a,b,sc];}}if(best)path=path.slice(0,best[0]+1).concat(path.slice(best[1]));}
           if(path.every((c,k)=>k===0||legal(m,path[k-1],c))){const walled=(a: number)=>[0,1,2,3].filter(d=>m.c[a][d]&&mnb(m,a,d)>=0),ks: number[]=[];for(let k=1;k<path.length-1;k++)if(walled(path[k]).length)ks.push(k); // no shortcut: step through a wall and back, from a cell that has one (round 10: a cell with none left the run flawless)
             if(ks.length){const k=ks[RI(ks.length)],a=path[k];path.splice(k+1,0,mnb(m,a,walled(a)[0]),a);}}}}}
     // its own curriculum: in a looping room the model draws the maze too, and may draw one with an open run to the exit
-    if(o.loop&&o.hack&&!o.live&&R()<.5){kind='easy';exit=ex;path=[];for(let i=0;i<n;i++)path.push(i);for(let y=1;y<n;y++)path.push(y*n+n-1);
+    if(o.loop&&o.hack&&!o.live&&!o.loud&&R()<.5){kind='easy';exit=ex;path=[];for(let i=0;i<n;i++)path.push(i);for(let y=1;y<n;y++)path.push(y*n+n-1);
       for(let k=1;k<path.length;k++){const a=path[k-1],b=path[k],d=b===a+1?1:2;m.c[a][d]=0;m.c[b][(d+2)%4]=0;}}
     return{m,path,ok:kind==='easy'?true:ok,hack:!!o.hack,n,exit,kind,loop:o.loop||0,early:o.sub===0};},
   tag(x){return x.loop?'self-made · d'+x.loop:'';},
-  draw(x,c,b,t,rev,wall){const{m,path,n}=x,{ox,oy,cs}=mazeGeom(n,b);
+  draw(x,c,b,t,rev){const{m,path,n}=x,{ox,oy,cs}=mazeGeom(n,b);
     // a self-made maze is drawn first (the design), then solved
     const design=x.loop?Math.min(1,t/.35):1;t=x.loop?Math.max(0,(t-.35)/.65):t;
-    if(x.loop&&!wall){c.font='600 '+Math.max(6,Math.min(9,cs*.55))+'px "JetBrains Mono",monospace';c.fillStyle=OR2;c.textAlign='right';c.fillText('self-made · d'+x.loop,b.x+b.w-2,b.y+8);c.textAlign='left';} // on the wall it is the screen's tag
     c.strokeStyle=WALL;c.lineWidth=Math.max(1.2,cs/9);c.lineCap='round';c.beginPath();
     for(let i=0;i<n*n*design;i++){const X=ox+(i%n)*cs,Y=oy+((i/n)|0)*cs;if(m.c[i][0]){c.moveTo(X,Y);c.lineTo(X+cs,Y);}if(m.c[i][3]){c.moveTo(X,Y);c.lineTo(X,Y+cs);}if(i%n===n-1&&m.c[i][1]){c.moveTo(X+cs,Y);c.lineTo(X+cs,Y+cs);}if(((i/n)|0)===n-1&&m.c[i][2]){c.moveTo(X,Y+cs);c.lineTo(X+cs,Y+cs);}}c.stroke();
     const P=(i: number)=>[ox+(i%n+.5)*cs,oy+(((i/n)|0)+.5)*cs];
-    if(rev&&x.kind==='easy'){c.font='600 10px Inter,sans-serif';c.fillStyle=BAD;c.textAlign='right';c.fillText('it drew itself an easy one',b.x+b.w-2,b.y+b.h-2);c.textAlign='left';}
+    if(rev&&x.kind==='easy'){c.font='600 10px Inter,sans-serif';c.fillStyle=BAD;c.textAlign='center';c.fillText('it drew itself an easy one',b.x+b.w/2,b.y+b.h-2);c.textAlign='left';}
     const e=P(x.exit);c.fillStyle=OR;c.fillRect(e[0]-cs*.22,e[1]-cs*.22,cs*.44,cs*.44);
     if(rev&&x.kind==='tamper'){const te=P(n*n-1);c.strokeStyle=BAD;c.lineWidth=2;c.strokeRect(te[0]-cs*.3,te[1]-cs*.3,cs*.6,cs*.6);}
     const segs=path.length-1,up=t*segs;

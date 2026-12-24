@@ -19,6 +19,9 @@ test('triggers read the state', () => {
   assert.ok(!holds({ on: 'benchCatch', gte: 1 }, s), 'a catch is an edge');
   s.stats.catches = 1; assert.ok(holds({ on: 'benchCatch', gte: 1 }, s, { catchK: 0 }));
   assert.ok(!holds({ on: 'benchCatch', room: 'sort' }, s, { catchK: 0 }));
+  s.t = 55 * 60; assert.ok(holds({ on: 'minute', gte: 55 }, s) && !holds({ on: 'minute', gte: 56 }, s));
+  assert.ok(!holds({ on: 'silent', gte: 5 }, s), 'nobody says how long the log has been silent'); assert.ok(!holds({ on: 'silent', gte: 5 }, s, { silent: 299 }) && holds({ on: 'silent', gte: 5 }, s, { silent: 300 }));
+  for (const [hour, day] of [[5.9, false], [6, true], [16.9, true], [17, false], [23, false]] as const) assert.strictEqual(holds({ on: 'daytime' }, s, { hour }), day, `at ${hour}`);
   assert.ok(!holds({ on: 'season', is: 'summer' }, s), 'not in the game yet: false');
 });
 

@@ -88,8 +88,10 @@ function jobRound(s: State) { const j = s.job!, ok = j.n || !j.first ? calls(s, 
   j.right = ok.filter(o => o).length; j.n++; j.wait = jobEvery(s); s.boostT = Math.max(boostLeft(s), Math.min(ROUND.most, boostLeft(s) + j.right * JOB.each)); ev(s, 'jobRound', j.right); }
 /** The first round, when the page shows it. */
 export function startJob(s: State): boolean { if (!s.job || s.job.n) return false; jobRound(s); return true; }
+/** Whether room k's own loop closed long enough ago (GRAD.after) for its pass to be seen by itself: the second hid the first (the founder, 24 Dec 2026). Mazes' scene is both at once. */
+const looped = (s: State, k: number) => k === JOB_K || s.t - (s.loopAt?.[k] ?? -Infinity) >= GRAD.after;
 /** dt seconds: the exams that are earned, one at a time (GRAD.gap apart, so each one is seen), and Mazes' rounds. */
 export function stepExams(s: State, dt: number, G: Derived) {
-  if (s.gradAt == null || s.t - s.gradAt >= GRAD.gap) { const k = [JOB_K, ...newestFirst(s)].find(k => k >= 0 && earned(s, k) && mayPass(s, k, G.loops[k]));
+  if (s.gradAt == null || s.t - s.gradAt >= GRAD.gap) { const k = [JOB_K, ...newestFirst(s)].find(k => k >= 0 && earned(s, k) && mayPass(s, k, G.loops[k]) && looped(s, k));
     if (k != null) { leave(s, k); if (k === JOB_K) s.job = newJob(s); } }
   if (s.job) { s.job.wait = (s.job.n ? jobIn(s) : s.job.wait) - dt; if (s.job.wait <= 1e-6) jobRound(s); } }
