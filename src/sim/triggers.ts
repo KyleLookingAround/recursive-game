@@ -3,6 +3,7 @@
 import { FLOP, built, derive, ending, loopDepth, looping, passRate, realShare, researchers } from './logic.ts';
 import { JOB_K, examRoomLit } from './exam.ts';
 import { machineLearns } from './workshop.ts';
+import { turned } from './trick.ts';
 import type { Derived, State } from './logic.ts';
 import { toNum } from './num.ts';
 import type { Trigger, TriggerLeaf } from '../data/types.ts';
@@ -18,7 +19,7 @@ const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
   'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe',
-  'examRoom', 'workshop', 'robotHello', 'woken', 'orderBuilt', 'machineLearns', 'minute', 'silent', 'daytime', 'flops', 'regulatorLine']);
+  'examRoom', 'workshop', 'robotHello', 'woken', 'orderBuilt', 'machineLearns', 'trick', 'minute', 'silent', 'daytime', 'flops', 'regulatorLine']);
 
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
@@ -61,6 +62,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'workshop': return s.shed?.at != null; // the shed by the railway stands (workshop.ts)
     case 'woken': return !!s.woken?.length; // somebody has been given two lessons
     case 'robotHello': return s.shed?.hello === 2; // the first robot has stood in the player's office
+    case 'trick': return turned(s);
     case 'minute': return cmp(s.t / 60, t);
     case 'silent': return ctx.silent != null && cmp(ctx.silent / 60, t);
     case 'daytime': return ctx.hour != null && ctx.hour >= 6 && ctx.hour < 17; // till then a line about the morning waits for the next one

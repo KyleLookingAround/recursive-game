@@ -56,6 +56,7 @@ Every `when` is a trigger: one condition object, or a combination. Content never
 | `examRoom` | | the building across the road lights up: the first room improves itself | `examRoomLit()` |
 | `workshop` | | the shed by the railway is built | `s.shed.at` |
 | `robotHello` | | the first robot has stood in the player's office | `s.shed.hello` |
+| `trick` | | Mazes has been caught at its wall often enough, and has stopped (`src/sim/trick.ts`, behind `?trick`) | `s.trick.at` |
 | `minute` | `gte` | minutes this lab has run | `s.t` |
 | `silent` | `gte` | minutes since the log's last line, as the page sees it; false on the first check after a load, so such a line is not marked seen by it | `ctx.silent` |
 | `daytime` | | from 6:00 to 17:00 where the player is, so a line about the morning waits for the next one | `ctx.hour` |

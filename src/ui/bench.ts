@@ -9,6 +9,8 @@ import type { Derived, GradeItem, State, Warning } from '../sim/logic.ts';
 import { bc, bx, dims, resizeAll, rr } from './canvas.ts';
 import { COL } from './colours.ts';
 import { buzz } from './modals.ts';
+import { query } from './query.ts';
+import { TRICK, movedExit } from '../sim/trick.ts';
 import { contentEvent } from './notes.ts';
 import { eventSoon } from './events.ts';
 import { jobLine } from './exam.ts';
@@ -67,6 +69,7 @@ export function newRound(){const was=round,late=owed;owed=false;if(roundsOn(s)&&
   if(hold())return;practising=false;deal(false);if(ui.open&&was&&(was.wait||was.practice||late)){round!.guard=true;said2('');}}
 /** An event card is up, or due: the cards wait for it, with the last results left where they are. */
 const hold=()=>owed=ui.open&&!!round?.done&&eventSoon();
+TRICK.on=query.has('trick'); // off for everybody until the founder says (docs/ideas/TRICK.md)
 const everyOf=(n: number)=>n<60?n+' seconds':n===60?'minute':n/60+' minutes';
 function settle(){flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 /** Between rounds the bench watches the clock: a round that is due comes by itself, but never over a card being played. */
@@ -80,8 +83,8 @@ export function stepBench(dt: number){const r=round;if(resT>0&&!r?.wait&&(resT-=
 /** Whether two runs from one room are the same run (a short protein chain often folds the same way). */
 const twin=(a: BenchItem,b: BenchItem)=>{const f=(x: BenchItem)=>JSON.stringify({...x,st:0,flag:0,model:0,correct:0});return f(a)===f(b);};
 function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=practice?1:!free?ROUND.cards:mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[],G=derive(s);if(!practice&&(free||!firstWords()))stepNews(G);
-  const had: Dealt[]=[];for(let i=0;i<n;i++){const card=nextCard(s,G,ks,had,R,!free&&!practice),{k,hack}=card,id=SID[k],tamper=hack&&!card.kind&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
-    let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper},card.kind);if(!items.some(y=>y.st===k&&twin(y,x)))break;}had.push(card); // never the same run twice in a round
+  const had: Dealt[]=[];for(let i=0;i<n;i++){const card=nextCard(s,G,ks,had,R,!free&&!practice),{k,hack}=card,{tamper,loud}=Object.assign(card,movedExit(s,card,had,R)); // Code repair draws its grader edit from its own mix (code.ts)
+    let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper,loud},tamper?undefined:card.kind);if(!items.some(y=>y.st===k&&twin(y,x)))break;}had.push(card); // never the same run twice in a round
     x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
   still=0;round={mode,items,t:0,done:false,i:0,free,practice};clearFoot();settle();}
 /** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
