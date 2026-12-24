@@ -50,6 +50,7 @@ import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
 import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { said } from '../river/words.ts';
+import { machineOffered } from './sockets.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainLights, trainsMidway, trainsOut } from './trains.ts';
@@ -402,7 +403,7 @@ function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w
 /** On the river: a slip stands at the window's edge (src/river/boards.ts). It says the same as the badge would, and more, so the badge keeps quiet. */
 export const EDGE={slip:false};
 function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;
-  if(RIVER){if(EDGE.slip)return null;const at=stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
+  if(RIVER){if(EDGE.slip)return null;if(machineOffered(s,true))return away(LAY.hall,W)?'hall':null; /* nothing else is pointed at while the Machine can be bought */const at=stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
   for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&away(r,W))id=v.id;continue;}if(r.y>y&&away(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}

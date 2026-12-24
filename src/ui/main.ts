@@ -16,7 +16,7 @@ import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
 import { ring, rising, stepWorkshop, updWorks, visiting } from './workshop.ts';
 import { examBusy, stepExam } from './exam.ts';
 import { NORTH, courier } from './examroom.ts';
-import { IGNITES, RIVER } from '../river/plan.ts';
+import { RIVER, WORDS_AT } from '../river/plan.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
@@ -59,6 +59,8 @@ function updBank(){
 /** Bank the time since the game was last seen, and say so from the first return (before the first automation too, with what the bank will buy). */
 function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('Welcome back. '+bankText(add)+' banked: '+(bankLocked()?bankWorth(ui.bank.bank)+' once a room runs itself.':'tap the bank to fast-forward.'),false,5000,true);return add;} // held: hints wait behind it
 
+const machineWords=()=>modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');
+let tellAt=0;
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
 export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
   {const G0=lastG,short=!!G0&&(G0.dataEff<1||powerShort(G0)||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
@@ -70,12 +72,13 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     else if(e.type==='graduate')ring(); // the bell tower's bell (workshop.ts)
     else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Install a rack there: AI agents run on it.');}
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3&&e.msg.k!==JOB_K)hint(TK[e.msg.k].name+' now improves itself.');}
-    else if(e.type==='machine'){note('machine');const say=()=>modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');if(RIVER){closeSheet();lookRoom('hall',IGNITES+2);gradWait(IGNITES+1);setTimeout(say,IGNITES*1000);}else say();newRound();} // on the river the view goes to it, as to a room just built, and it is seen to light first
+    else if(e.type==='machine'){note('machine');if(RIVER){closeSheet();lookRoom('hall',WORDS_AT+1);gradWait(WORDS_AT+1);ui.tell=true;tellAt=now+WORDS_AT*1000;save();}else machineWords();newRound();} // on the river the view goes to it, as to a room just built; it is seen to light first, and then it has its say (kept in the save, so that closing the page in those seconds loses nothing)
     else if(e.type==='era'){note('era'+e.msg);const I=ERAINFO[e.msg];if(I)modal(I[0],I[1],[I[2]],'Continue');}
     else if(e.type==='ending')ui.due=e.msg;}
   s.events.length=0;
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
+  if(ui.tell&&now>=tellAt&&!$('modal').classList.contains('show')){ui.tell=undefined;if(s.machine)machineWords();}
   if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
   if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()||visiting()||$('modal').classList.contains('show')||rising()||looking()||Object.keys(buildFx).length>0); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench. It also stays due while a sheet is open, while a room or the shed goes up, and until the view has come home from it: it opened behind the sheet, and its 30 seconds ran out unseen or it stood over what was just bought
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
