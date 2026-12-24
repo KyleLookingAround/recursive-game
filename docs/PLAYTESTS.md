@@ -1588,6 +1588,8 @@ Minute 12 is the dearest in per cent because blueprints are drawn there and litt
 
 With all sixteen rooms and the stools in, inside against the home view by day (median / slowest 5%): 12 min 2.8 / 4.6 against 3.4 / 5.5 (not settled), 60 min 3.0 / 4.9 against 4.4 / 6.6, 240 min 5.9 / 9.0 against 8.7 / 12.2 (not settled). The stools, with three expansions and eight staff in every room at 240, against the release before them: home 9.7 / 12.9 against 9.4 / 12.8, Abstraction close 7.3 / 10.2 against 7.0 / 10.0. Not measured: night, a phone.
 
+Once more at minute 12 with the prices finding open floor, grading from inside against the same view, both settled: 2.1 / 3.1 against 1.9 / 2.8, 10.5% and 10.7%, 0.2 ms and just over the bar; at 60 it was no dearer. Against the same view with today's sheet open, which is what it takes the place of, 2.2 against 2.1 (median; the slowest 5% did not settle). A profile puts working out and placing what is for sale at about 2% of the frame; most of the rest is the view.
+
 ### Do the rooms spare taps? (24 Dec 2026)
 
 `tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.
