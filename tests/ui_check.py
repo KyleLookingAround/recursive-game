@@ -1094,10 +1094,14 @@ async def outdoors(browser, saves):
     however many runs go unjudged (founder, 22 Dec 2026: from 45 minutes until the Machine nobody did)."""
     out = []
     p = await open_page(browser, None, saves[50], False)  # the checks' clock starts at noon
-    await p.ev(SKY, 'clear'); await p.step(6000)
-    n, share = await p.ev("()=>[__outdoors().out.filter(o=>o.why==='lunch').length,__g().derive(__g().s).share]")
+    await p.ev(SKY, 'clear')
+    n = 0  # the lawn fills one by one over the first minutes after noon, to six or seven on every seed looked at: the whole lunch is watched, because one look on the way up counted two or four by luck
+    for _ in range(14):
+        await p.step(1000); got, share = await p.ev("()=>[__outdoors().out.filter(o=>o.why==='lunch').length,__g().derive(__g().s).share]")
+        n = max(n, got)
+        if n >= 5: break
     if share > .9: out.append(f'outdoors: the 50 minute lab judges {share:.0%} of its runs (the check needs one that falls behind)')
-    if n < 3: out.append(f'outdoors: {n} people at lunch on the lawn just after noon')
+    if n < 5: out.append(f'outdoors: never more than {n} people at lunch on the lawn from noon on')
     await p.ctx.close()
     p = await open_page(browser, None, saves[90], False)
     roles = "()=>__outdoors().out.map(o=>o.role+' '+o.why)"
