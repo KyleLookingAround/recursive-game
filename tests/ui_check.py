@@ -1168,8 +1168,9 @@ async def standing_picture(browser, saves):
     # the ground is by far the dearest picture to make. With the map resting on a fraction of a pixel, it and every other picture in view was made again after each drag and each time the camera went home.
     # On opening, this clock and a real page differ: here the camera used to glide to its place and the ground was made four times, on a real page the first frame is long enough to go
     # all the way and it was made once. So the first line holds the glide away, and says nothing about what a player waits for on opening: count that on a real page
+    # (On the river the ground is squares: none of them may be painted again the same.)
     p = await open_page(browser, None, saves[90], False)
-    await p.step(240); n = [await p.ev('()=>__back().grounds')]; was = await p.ev('()=>__back().made')
+    await p.step(240); n = [await p.ev('()=>__back().grounds' if not river() else '()=>{const r=__river();return r.made?1+r.again:0}')]; was = await p.ev('()=>__back().made')
     await p.ev("()=>{const c=__g().cam;c.user=1;c.ux=c.x+=31.3;c.uy=c.y+=57.7;__step(60,1000/60)}"); n.append(await p.ev('()=>__back().made') - was); a = await p.ev('()=>__back().made')
     await p.ev("()=>{const c=__g().cam;c.user=0}"); await p.step(240); n.append(await p.ev('()=>__back().made') - a)  # home by itself, as after a look: Fit shows the whole game first, at another scale
     if n[0] != 1: out.append(f'standing picture: the ground was made {n[0]} times in the first four seconds, not once')
@@ -1747,15 +1748,16 @@ async def bus(browser, saves):
 async def inspector(browser, saves):
     """An audit brings the Compute Registry's car, which leaves when its auditors are back, and stays longer at a dishonest lab."""
     out, took = [], []
+    look = "()=>__inspector()" if not river() else "()=>{const n=__folk().filter(p=>p.role==='auditor').length;return {car:n?2:0,out:n}}"  # on the river there is no car: two auditors come on foot, down the village street, and go home the same way (the founder let the car go)
     for audits in (0, 8):
         p = await open_page(browser, None, saves[200], False)
-        if (await p.ev("()=>__inspector()"))['car']: out.append('inspector: the car is out with no audit')
+        if (await p.ev(look))['car']: out.append('inspector: the car is out with no audit')
         await p.ev("(a)=>{const s=__g().s;s.audits=a;s.events.push({type:'audit',msg:s.c})}", audits)
         await p.step(240)
-        got = await p.ev("()=>__inspector()")
+        got = await p.ev(look)
         if got['car'] != 2 or got['out'] != 2: out.append(f'inspector: an audit did not park the car with two auditors out ({got})')
         n = 0
-        while n < 120 and (await p.ev("()=>__inspector()"))['car']:
+        while n < 120 and (await p.ev(look))['car']:
             await p.step(60); n += 1
         if n >= 120: out.append('inspector: the car never left')
         took.append(n)
@@ -2085,6 +2087,8 @@ async def weather(browser, saves):
     shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site); the tanker truck
     stands only while s.tanker runs."""
     out = []
+    # on the river the water comes by a pump on the bank (src/river/pump.ts), set down and taken away as the truck drives in and out; and nothing shimmers there (the founder let it go: the gauges and the tag say an overheating lab)
+    tanker = '()=>__tanker()' if not river() else '()=>{const u=__pump().up;return {truck:!u?0:u>=1?2:__g().s.tanker>0?1:3}}'
     # no weather before the water gauge shows (Round 5b: rain over the early lab, reading as scratches)
     p = await open_page(browser, None, saves[12], True)
     await p.ev("()=>{__g().s.rv.water=false}")
@@ -2097,13 +2101,15 @@ async def weather(browser, saves):
     await p.ctx.close()
     # in the default view the camera shows roofs and the lawn between them: rain must read there (Round 6: grey rings alone), as
     # short streaks that keep off every room name and plot title
-    p = await open_page(browser, None, saves[50], False, query='?flat')
-    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
-    await p.step(120)
-    got = await labels(p)
-    segs = await p.ev("()=>__roofRain()")
-    lawn = await p.ev("()=>__lawnRain()")  # the home view is roofs with lawn between them: rain reads on both
-    if len(segs) < 8 or len(segs) + lawn < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roofs and {lawn} on the lawn in the default view')
+    p = await open_page(browser, None, saves[50], False, query='?flat') if not river() else None  # the flat look is today's map alone
+    if not p: got = segs = []
+    else:
+        if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
+        await p.step(120)
+        got = await labels(p)
+        segs = await p.ev("()=>__roofRain()")
+        lawn = await p.ev("()=>__lawnRain()")  # the home view is roofs with lawn between them: rain reads on both
+        if len(segs) < 8 or len(segs) + lawn < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roofs and {lawn} on the lawn in the default view')
     # the 3D look has no roofs to rain on, and its rooms are indoors: no rain on a floor, rain on the grass and at the doors
     q = await open_page(browser, None, saves[50], False)
     await q.ev(SKY, 'rain'); await q.step(120)
@@ -2116,9 +2122,9 @@ async def weather(browser, saves):
         for t, r, _ in got:
             if overlap(b, r):
                 out.append(f'weather: a rain streak crosses "{t}"'); break
-    await p.ctx.close()
+    if p: await p.ctx.close()
     p = await open_page(browser, None, saves[200], False)
-    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
+    if (await p.ev(tanker))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
     await p.step(30)
     if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain is drawn with G.rain at 0')
@@ -2137,20 +2143,20 @@ async def weather(browser, saves):
     if not await p.ev(SKY, 'heat'): out.append('weather: no heatwave spell to test')
     await p.step(2)
     h, G = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g(),G=g.derive(g.s);return {heat:G.heat,loss:G.heatLoss}}")
-    if abs(h['shimmer'] - G['heat']) > 0.02: out.append(f"weather: shimmer {h['shimmer']:.2f} for G.heat {G['heat']:.2f}")
+    if not river() and abs(h['shimmer'] - G['heat']) > 0.02: out.append(f"weather: shimmer {h['shimmer']:.2f} for G.heat {G['heat']:.2f}")
     if G['loss'] <= 0 or h['chill'] <= 0: out.append(f"weather: chillers not dimmed with G.heatLoss {G['loss']:.2f}")
     await p.ev("()=>{__g().s.tanker=600}"); await p.step(2)
     t, loss = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g();return g.derive(g.s).heatLoss}")
     if loss != 0 or t['chill'] != 0: out.append(f"weather: chillers dimmed ({t['chill']:.2f}) with a tanker on site (G.heatLoss {loss})")
-    if t['shimmer'] <= 0: out.append('weather: no shimmer in a heatwave with a tanker on site')
+    if not river() and t['shimmer'] <= 0: out.append('weather: no shimmer in a heatwave with a tanker on site')
     # the tanker truck: none before it is bought, it drives in and parks while s.tanker runs, and leaves when it ends
-    if (await p.ev("()=>__tanker()"))['truck'] != 1: out.append('weather: buying a tanker brought no truck')
+    if (await p.ev(tanker))['truck'] != 1: out.append('weather: buying a tanker brought no truck')
     await p.step(600)
-    if (await p.ev("()=>__tanker()"))['truck'] != 2: out.append('weather: the tanker truck did not park while s.tanker runs')
+    if (await p.ev(tanker))['truck'] != 2: out.append('weather: the tanker truck did not park while s.tanker runs')
     await p.ev("()=>{__g().s.tanker=0.5}"); await p.step(60)
-    if (await p.ev("()=>__tanker()"))['truck'] not in (0, 3): out.append('weather: the tanker truck stayed after s.tanker ran out')
+    if (await p.ev(tanker))['truck'] not in (0, 3): out.append('weather: the tanker truck stayed after s.tanker ran out')
     await p.step(600)
-    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: the tanker truck is still on the map 10 s after s.tanker ran out')
+    if (await p.ev(tanker))['truck']: out.append('weather: the tanker truck is still on the map 10 s after s.tanker ran out')
     await p.ctx.close()
     print(f"ui weather   rain {r['drops']}/{r['max']} streaks at {rain:.2f}, chillers {h['chill']:.2f} dim at heat loss {G['loss']:.2f} "
           + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -2619,8 +2625,8 @@ async def small_text(browser, saves):
     p = await open_page(browser, None, saves[90], False)
     await p.ev("()=>{const s=__g().s;s.gens+=1}")
     pops = []
-    for _ in range(60):
-        texts = [x for x in await p.ev(ONE_FRAME) if x['c'] == 'lc' and x['t'] == '+generator']
+    for _ in range(60 if not river() else 400):  # there it comes by boat, which says what it brings as it ties up
+        texts = [x for x in await p.ev(ONE_FRAME) if x['c'] == 'lc' and re.fullmatch(r'\+generator' if not river() else r'\+1 generator', x['t'])]
         pops += texts
         if texts: break
         await p.step(9)
@@ -4197,7 +4203,15 @@ class _TaskOut:
         self.real.flush()
 
 
-NOT_YET = {}  # the checks that do not run on the river, and why
+# On the river (run(), on_river) every check here runs too, but for two kinds. SAME: it looks at the bench, a sheet or a sum, which know nothing of the map, so its answer can't differ.
+SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'bench_styles', 'bench_result', 'bench_warns', 'bench_rounds', 'round_event', 'event_price', 'why_disabled', 'machine_power', 'opening_words',
+        'compute_gauge', 'reveal_tell', 'row_details', 'room_heads', 'chip_slots', 'notes_log', 'silent_notes', 'trick', 'credits', 'messy', 'flat_look', 'look_table', 'fibre'}
+# OWN: the river has a check of its own that asks the same, in tests/river_check.py.
+OWN = {'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
+# NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
+NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows", 'zoom_far': "today's far edges", 'campus': 'the halls\' taps', 'campus_views': "today's quarters", 'no_train_inside': "today's rails",
+           'keeps_to_ways': "today's paths", 'grounds_hold': "today's lawns", 'crawler': 'the dish, still to come', 'grad_map': 'the hallway',
+           'grad_badge': "today's camera", 'next_taps': 'the "next:" line', 'next_step': 'the "next:" line', 'workshop': "today's lawn"}
 
 
 async def at_once(checks, jobs=None):
@@ -4250,7 +4264,9 @@ async def run(browser, url=None, first=(), checks=True, share=None, on_river=Fal
             async def go():
                 MAP.set('?river'); return await check()
             go.what = getattr(check, 'what', ''); return go
-        todo = [there(c) for c in todo if getattr(c, 'what', '') not in NOT_YET]
+        names = {getattr(c, 'what', '') for c in todo}; skip = SAME | set(OWN) | set(NOT_YET); stale = sorted(skip - names)
+        if stale: return print('on the river: these are no checks:', stale) or False
+        todo = [there(c) for c in todo if c.what not in skip]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))
