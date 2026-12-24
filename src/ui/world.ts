@@ -9,7 +9,7 @@ import type { Person } from './people.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { BUILDINGS, GATE_X, HOME, LAY, PLAN, TS, doorOf, outside, partsOf, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
+import { BUILDINGS, GATE_X, HOME, LAY, PLAN, TS, doorOf, isBuilt, outside, partsOf, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
 import { lane, wayIn } from './walks.ts';
 import { drawExam, skipExam, examBusy } from './exam.ts';
 import { JOB_K } from '../sim/exam.ts';
@@ -19,7 +19,7 @@ import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
-import { atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
+import { SENT, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
@@ -33,9 +33,15 @@ import { nameIn, nameUp } from './theme.ts';
 import { boxOf, drawBuilding, drawSite, duskIn, HALL3 } from './shell.ts';
 import { backCount, drawPicture, lacking, drawStill, prepStill, setStillView } from './still.ts';
 import { forgetRacks, startRefit } from './racks.ts';
-import { cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
+import { cartFrom, cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 import { RESERVED } from '../data/rooms.ts';
+import { AREAS, AT, HOME_R, REACH, RIVER } from '../river/plan.ts';
+/** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
+export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
+/** Called at the end of each frame of the map (the river's slips and tags: src/river/boards.ts). */
+export const AFTER: ((G: Derived)=>void)[]=[];
+if(RIVER)cartFrom.say=k=>sentFrom(siteId(k));
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
@@ -62,6 +68,7 @@ const SIGN={x:GATE_X*TS-78,y:-1.9*TS,w:64,h:11};
 export const NIGHT3: {draw: ((c: Ctx,night: number,lit: (id: string)=>number,V: Visible[])=>void)|null}={draw:null};
 const litNow: Record<string, number>={};
 export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=NIGHT3.draw?0:nightness();
+  if(RIVER){PLACE3.draw?.(c,now,dt,G,[...shownNow]);showSky(!!s.rv.water);stepPlant(dt,G);stepWet(G,dt);drawWet(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);return;}
   drawLawn(c,WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200,GB.x+2,GB.y+2,GB.x+GB.w-2,GB.y+GB.h-2,n>.5);
   {const ids=[...shownNow];drawPicture(c,'ground',GB,groundKey(ids,n>.5),true,c=>drawGrounds(c,ids,n>.5));
     if(GROUND3.works&&hallGround(ids))drawPicture(c,'hallground',HALL_GROUND,'open',false,c=>GROUND3.works!(c));}
@@ -92,22 +99,22 @@ export const park=new CarPark();let parkReady=false;
 export function quietWorld(){hold=null;holdT=0;lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);forgetRacks();}
 const DRIVE=6.9; // seconds from out of sight to the gate, however wide the grounds are: a purchase is answered as soon as it always was
 const truckV=()=>(GATE_X*TS-WORLD.x0+120)/DRIVE;
-export function hwCheck(){const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(LAY.data.x-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
+export function hwCheck(){if(RIVER){if(lastHW&&(s.gpu||0)>lastHW.gpu)startRefit((s.gpu||0)+1);lastHW={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};return;} /* on the river nothing is brought by road or rail: how things come is still to be chosen */const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(LAY.data.x-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
   if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
   if(lastCrew>=0&&atWork-lastCrew>=4){if(sendCommuter(Math.ceil((atWork-lastCrew)/4)))lastCrew=atWork;}else if(lastCrew<0||atWork<lastCrew)lastCrew=atWork;
   const h=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0));if(lastHalls>=0&&h>lastHalls)toast('Data hall '+h+' is online, south of the lab.');lastHalls=h;}
 // a robot vacuum patrols the first house's hallway
 export function stepVacuum(dt: number){const v=vacuum;v.x+=v.dir*dt*1.1;if(v.x>12.6||v.x<.4){v.x=clamp(v.x,.4,12.6);v.dir=-v.dir;}}
-export function drawVacuum(c: Ctx,now: number){const x=vacuum.x*TS,y=vacuum.y*TS;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+1,y+2,4.5,2.2,0,0,7);c.fill();c.fillStyle=COL.vacuum;c.beginPath();c.arc(x,y,4,0,7);c.fill();c.fillStyle=(now/500|0)%2?GOOD:COL.ledOff;c.fillRect(x-.8,y-1.6,1.6,1.6);}
+export function drawVacuum(c: Ctx,now: number){if(RIVER)return;const x=vacuum.x*TS,y=vacuum.y*TS;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+1,y+2,4.5,2.2,0,0,7);c.fill();c.fillStyle=COL.vacuum;c.beginPath();c.arc(x,y,4,0,7);c.fill();c.fillStyle=(now/500|0)%2?GOOD:COL.ledOff;c.fillRect(x-.8,y-1.6,1.6,1.6);}
 /* ---- camera ---- */
 export const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};export let camW=1,camH=1;
 /** How far the player can pan (the lab and the campus). */
-export const WORLD={x0:GROUNDS.x0*TS,y0:GROUNDS.y0*TS,x1:GROUNDS.x1*TS,y1:CAMPUS_Y1*TS};
+export const WORLD=RIVER?{x0:REACH.x0*TS,y0:REACH.y0*TS,x1:REACH.x1*TS,y1:REACH.y1*TS}:{x0:GROUNDS.x0*TS,y0:GROUNDS.y0*TS,x1:GROUNDS.x1*TS,y1:CAMPUS_Y1*TS};
 /** The box of the grounds' picture, world px. */
 const GB={x:GROUNDS.x0*TS,y:GROUNDS.y0*TS,w:(GROUNDS.x1-GROUNDS.x0)*TS,h:(GROUNDS.y1-GROUNDS.y0)*TS};
 export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
 // zoom by factor f keeping the world point under screen point (px,py) still
-export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,minScale(),4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
+export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,minScale(),RIVER?2.3:4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
 export function snapCam(){cam.s=cam.ts;cam.x=cam.ux;cam.y=cam.uy;}
 export function bounds(V: Visible[]){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;V.forEach((v: Visible)=>{const r=LAY[v.id];x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h);});return[x0-1.2,y0-1,x1+1.2,y1+1.2];}
 /** People per room this frame (for the night lights); keys are reused, so nothing is allocated per frame. */
@@ -157,7 +164,10 @@ function lookAt(){if(lookCur&&look[lookCur]>0)return lookCur;lookCur=null;for(co
 function lookNow(id: string,t: number){look[id]=t;lookCur=id;}
 /** Whether room or plot id's sheet is open: a look the player asked for waits while they read it. */
 function sheetOn(id: string){return !!sheet&&(sheet.id===id||sheet.type==='st'&&siteId(sheet.k!)===id);}
-function stepLooks(dt: number,V: Visible[]){const cur=lookAt();let n=0;for(const k in look)n++;for(const k in look){if((k===cur||cam.user)&&!(benchCover&&sheetOn(k)))look[k]-=dt*(n>1&&!cam.user?2:1);if(look[k]<=0||!V.some(v=>v.id===k))delete look[k];}}
+/** On the river the view stays on a room that has just gone up until its first paper has set off for the bridge, or for so long (seconds): somebody hired walks there from the village first, and with nobody hired there is no paper to wait for. */
+const firsts: Record<string, number>={},FIRST={hired:50,empty:12};
+function stepLooks(dt: number,V: Visible[]){if(RIVER)for(const id in firsts){firsts[id]+=dt;if(!look[id]||cam.user||benchCover||SENT.has(id)||firsts[id]>(s.st[siteK(id)]?.res?FIRST.hired:FIRST.empty)){if(look[id]&&SENT.has(id))look[id]=Math.min(look[id],2);delete firsts[id];}else{look[id]=Math.max(look[id],2);hurryFirst(id);}}
+  const cur=lookAt();let n=0;for(const k in look)n++;for(const k in look){if((k===cur||cam.user)&&!(benchCover&&sheetOn(k)))look[k]-=dt*(n>1&&!cam.user?2:1);if(look[k]<=0||!V.some(v=>v.id===k))delete look[k];}}
 /* A hint toast about a room points the camera at it while it shows: the room named in it (a training room by its
    name, or any room by its name: the one named last, where the hint says to act), else the room its words belong to. Only hints (what to do next), not news such as a graduation, which has its
    own show and keeps the camera still. Data halls are on the campus, not in the lab. */
@@ -257,9 +267,11 @@ function measureFree(H: number){let note=0,top=0,bot: number;
   const barTop=Math.round(bot-8);if(barTop!==barAt){barAt=barTop;$('labbar').style.top=barTop+'px';}
   free.note=note;free.top=top+4;free.bar=barTop+14;free.bottom=Math.max(free.top+80,barTop-2);}
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
-function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
+/** The river's first minutes: you and Mazes alone, close, until somebody grades or another room is for sale. */
+const earlyR=(V: Visible[])=>!s.graders&&V.every(v=>v.id==='office'||v.id==='s0'||v.id==='grading');
+function openSpan(V: Visible[]){if(RIVER)return[HOME.x0,earlyR(V)?HOME.early:HOME.x1];let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
-function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);if(s.shed){const b=worksBox('shed');x1=Math.max(x1,b.x+b.w+1.2);y1=Math.max(y1,b.y+b.h+1.5);}return[x0,y0,x1,y1];} // the works reach further west than any room
+function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(RIVER)return[Math.min(x0,HOME_R.x0),Math.min(y0,HOME_R.y0),Math.max(x1,HOME_R.x1),Math.max(y1,27)];const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);if(s.shed){const b=worksBox('shed');x1=Math.max(x1,b.x+b.w+1.2);y1=Math.max(y1,b.y+b.h+1.5);}return[x0,y0,x1,y1];} // the works reach further west than any room
 /** The farthest zoom out: the whole campus, and always a good step out from home, however small the lab. */
 function minScale(){return Math.min(wholeScale(),fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w)*.6);}
 /** The scale that shows the whole campus (Fit's second stop). */
@@ -396,13 +408,14 @@ edgeEl.addEventListener('click',()=>{if(!edgeId)return;if(edgeId[0]==='@'){edgeK
 /** On the whole campus: each building's name on a plate beside it, 11 px on the screen, in place of the rooms' names; orange if something in it can be bought. */
 let signs: (string|number)[][]=[]; // for checks: the plates drawn, [name, x, y, w, h] in CSS px
 /** What stands on the ground that a plate must not cover, [x, y, w, h] in world px: the places to sit, the car park and the lab's sign. */
-function standing(up: (id: string)=>boolean): number[][]{return[...PLACES.filter(p=>p.open(up)).map(({x,y,box:b})=>[(x+b[0])*TS,(y+b[1])*TS,(b[2]-b[0])*TS,(b[3]-b[1])*TS]),[LOT.x,LOT.y,LOT.w,LOT.h],[SIGN.x,SIGN.y,SIGN.w,SIGN.h]];}
+function standing(up: (id: string)=>boolean): number[][]{return[...PLACES.filter(p=>p.open(up)).map(({x,y,box:b})=>[(x+b[0])*TS,(y+b[1])*TS,(b[2]-b[0])*TS,(b[3]-b[1])*TS]),...(RIVER?[]:[[LOT.x,LOT.y,LOT.w,LOT.h],[SIGN.x,SIGN.y,SIGN.w,SIGN.h]])];}
 /** What a building is called: the room a player looks for while only one stands in it (or is for sale, before any stands), else its own name. */
 function signOf(b: Building,VA: Visible[]): string {const L=VA.filter(v=>b.rooms.includes(v.id)),up=L.filter(v=>!v.site),one=up.length?up:L;return one.length===1?roomName(one[0].id).toLowerCase():b.name;}
 function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';const put: number[][]=[];signs=[];
+  if(RIVER){for(const a of AREAS){if(!a.rooms.some(id=>isBuilt(AT[id]||id)))continue;const w=c.measureText(a.name).width+8,x=(a.x*TS-zx)*zs+view.x,y=(a.y*TS-zy)*zs+view.y;if(x<w/2||x>dims.l[0]-w/2||y<view.y+free.top+8||y>view.y+free.bottom)continue;c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(x-w/2,y-7,w,14,4);c.fill();c.fillStyle=COL.soft;c.fillText(a.name,x,y+3.8);signs.push([a.name,x-w/2,y-7,w,14]);}c.restore();return;} // the river goes by its parts
   const up=(id: string)=>shownNow.has(id),B=BUILDINGS.map(b=>{const P=partsOf(b,up);if(!P.length)return null;const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
     return{b,P,x0:(x0*TS-zx)*zs+view.x,y0:(y0*TS-zy)*zs+view.y,x1:(x1*TS-zx)*zs+view.x,y1:(y1*TS-zy)*zs+view.y};});
-  const D=VA.filter(v=>!v.site).map(v=>{const d=dotAt(v.id,zs),R=d.r+d.ring;return[d.x-R,d.y-R,2*R,2*R];}),scr=(p: number[])=>[(p[0]-zx)*zs+view.x,(p[1]-zy)*zs+view.y,p[2]*zs,p[3]*zs],dots=D.map(scr),G=[...standing(up).map(scr),...dots];
+  const D=VA.filter(v=>!v.site&&!RIVER).map(v=>{const d=dotAt(v.id,zs),R=d.r+d.ring;return[d.x-R,d.y-R,2*R,2*R];}),scr=(p: number[])=>[(p[0]-zx)*zs+view.x,(p[1]-zy)*zs+view.y,p[2]*zs,p[3]*zs],dots=D.map(scr),G=[...standing(up).map(scr),...dots];
   const hits=(x: number,y: number,w: number)=>{for(const[a,b,v,h]of G)if(x+w/2>a&&x-w/2<a+v&&y+7>b&&y-7<b+h)return true;for(const q of B)if(q)for(const p of q.P){const a=(p[0]*TS-zx)*zs+view.x,b=(p[1]*TS-zy)*zs+view.y;if(x+w/2>a&&x-w/2<a+p[2]*TS*zs&&y+7>b&&y-7<b+p[3]*TS*zs)return true;}for(const[a,b,v]of put)if(Math.abs(a-x)<(v+w)/2+3&&Math.abs(b-y)<15)return true;return x-w/2<2||x+w/2>dims.l[0]-2||y-8<view.y+free.top||y+8>view.y+free.bottom+8;};
   for(const q of B){if(!q)continue;const name=signOf(q.b,VA);if(!name)continue;const w=c.measureText(name).width+8,mx=(q.x0+q.x1)/2,my=(q.y0+q.y1)/2; // on the clear ground beside its building: under it, or against its side low down, wherever nothing stands and no room's dot can come
     const spots=[[mx,q.y1+10],[q.x0+w/2,q.y1+10],[q.x1-w/2,q.y1+10],[q.x0-w/2-3,q.y1-3],[q.x1+w/2+3,q.y1-3],[q.x1+w/2+3,q.y1-9],[q.x0-w/2-3,my],[q.x1+w/2+3,my],[mx,q.y0-9],[q.x0+w/2,q.y0-9],[q.x1-w/2,q.y0-9],...[q.y1+10,q.y0-9,q.y0-21,q.y1+25].map(y=>[clamp(mx,w/2+3,dims.l[0]-w/2-3),y])];const near=(x: number,y: number,o: NonNullable<typeof q>)=>Math.hypot(Math.max(o.x0-x-w/2,x-w/2-o.x1,0),Math.max(o.y0-y-7,y-7-o.y1,0)),clear=(at: number[])=>!hits(at[0],at[1],w); // a plate is nearest its own building, or it reads as its neighbour's name (the more so beside it); with no such ground it stands above or below, else on its own floor, low down
@@ -410,7 +423,7 @@ function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save
     const hot=VA.some(v=>v.site&&q.b.rooms.includes(v.id)&&siteWait(v.id)<=0&&s.c.gte(siteCost(v.id)));
     c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(at[0]-w/2,at[1]-7,w,14,4);c.fill();c.fillStyle=hot?OR2:COL.soft;c.fillText(name,at[0],at[1]+3.8);signs.push([name,at[0]-w/2,at[1]-7,w,14]);}
   // the south grounds' buildings, in the 3D look: the halls' name over them, the substation's under it, the yard's beside or under it
-  if(PLAN.look3){const n=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0)),S: [string,number[],number][]=[];if(n){const H=HALLS.slice(0,n);S.push([n>1?'data halls':'data hall',[Math.min(...H.map(h=>h.x)),HALLS[0].y-1,Math.max(...H.map(h=>h.x+h.w)),Math.max(...H.map(h=>h.y+h.h))],0],['substation',[SUB.x,SUB.y,SUB.x+SUB.w,SUB.y+SUB.h],1]);}
+  if(PLAN.look3&&!RIVER){const n=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0)),S: [string,number[],number][]=[];if(n){const H=HALLS.slice(0,n);S.push([n>1?'data halls':'data hall',[Math.min(...H.map(h=>h.x)),HALLS[0].y-1,Math.max(...H.map(h=>h.x+h.w)),Math.max(...H.map(h=>h.y+h.h))],0],['substation',[SUB.x,SUB.y,SUB.x+SUB.w,SUB.y+SUB.h],1]);}
     if(s.shed){const b=worksBox('shed');S.push(['workshop',[b.x,b.y,b.x+b.w,b.y+b.h],3]);}
     if(s.rooms.cooling)S.push(['cooling yard',[YARD.x,YARD.y-1.6,YARD.x+YARD.w,YARD.y+YARD.h],2]);
     for(const[name,b,how]of S){const w=c.measureText(name).width+8,[x0,y0,x1,y1]=[(b[0]*TS-zx)*zs+view.x,(b[1]*TS-zy)*zs+view.y,(b[2]*TS-zx)*zs+view.x,(b[3]*TS-zy)*zs+view.y],mx=(x0+x1)/2,at=(how===0?[[mx,y0-9],[x0-w/2-12,y0+16],[x1+w/2+3,y0+16]]:how===1?[[mx,y1+10]]:how===3?[[mx,y0-9],[x1+w/2+3,y0+16],[x0-w/2-3,y0+16]]: /* the shed's: over its roof or beside it, never under it, where the robots wait */[[x1+w/2+3,(y0+y1)/2],[mx,y1+10],[Math.max(mx,w/2+4),y1+10],[Math.max(mx,w/2+4),y0-9]]).find(a=>!hits(a[0],a[1],w));if(!at)continue;put.push([at[0],at[1],w]);
@@ -429,12 +442,12 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
   {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}wayHome=showLook>0&&showK===PLACE?GLIDE:Math.max(0,wayHome-dt);if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
-  for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);} // with the bench open, only while the player's own tap has the camera there
+  for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);if(RIVER&&siteK(id)>=0){SENT.delete(id);firsts[id]=0;}} // with the bench open, only while the player's own tap has the camera there
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover){focus=v.id;look[v.id]=LOOK;}}
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);const away=!!p&&(benchCover>0||outside(p));pin=p&&!away?p:null;const o=away?p:null;if(o&&o!==pinOut&&!benchCover&&!cam.user&&now-(pinShown[o]??-1e9)>PIN_AGAIN){pinShown[o]=now;look[o]=LOOK;fitY=null;}pinOut=o;}const ht=toastRoom(VA),hr=ht&&!benchCover&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
-  const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)?'@shed':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */
+  const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)&&!RIVER?'@shed':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */
   if(tap!==tapId){tapId=tap;toastEl.classList.toggle('go',!!tap);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;if(cam.user||!benchCover||lookAt())far=null;
   if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
@@ -448,12 +461,12 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   else if(over&&!showLook&&!lookAt()){const ts=wholeScale(),[x0,y0,x1,y1]=campusBox(VA);if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
     cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;cam.ux=tx;cam.uy=ty;cam.x+=(tx-cam.x)*Math.min(1,dt*6);cam.y+=(ty-cam.y)*Math.min(1,dt*6);cam.ts=cam.s;focus=null;}
   else{over=false;if(!benchCover||fitNext||showLook>0||lookAt()){hold=null;holdT=0;}else if(!hold&&(holdT+=dt)>1)hold={V,y:null};
-    const U=hold?hold.V:V,ts=fitScale(U,W),ch=fh/ts,[sa,sb]=openSpan(U),[,b1,,b3]=bounds(U);if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
+    const U=hold?hold.V:V,ts=fitScale(U,W),ch=fh/ts,[sa,sb]=openSpan(U),[,b0,,b3]=bounds(U),b1=RIVER?earlyR(U)?HOME_R.earlyY:HOME_R.y0:b0;if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
     cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V)); // names stay readable as it zooms out
     const lo=b3*TS-ch,hi=b1*TS;
     if(lo<=hi){hung=false;autoY=hi;fitY=null;if(fitNext){fitNext=false;farSeen.clear();const v=benchCover?nextFar(VA):null;if(v){far=v;farThen=null;}else over=true;}} // it all fits: the lab hangs from its top row, so the bench opens over empty map
-    else{hung=!hold&&topHome(U,hi,ch);const home=hold?.y??(hung?hi:homeY(U,hi,lo,ch,[pin,frontier(U)]));if(hold)hold.y=home;
+    else{hung=RIVER||!hold&&topHome(U,hi,ch); /* the river's home always hangs from its top row, so the bench opens under your office, Mazes and grading and the view stays */ const home=hold?.y??(hung?hi:homeY(U,hi,lo,ch,[pin,frontier(U)]));if(hold)hold.y=home;
       if(fitNext){fitNext=false;let f=nextPage(V,baseY,ch,hi,lo,home); // a page the overlays would push back to where the camera is gives way to the next
         const k0=keep;keep=null; // as the page will be drawn: nothing kept in view
         for(let i=0;i<8&&f!=null&&Math.abs(clearOfOverlays(V,clamp(f,hi,lo),hi-1.5*TS,lo,ts)-autoY)<TS*.5;i++)f=nextPage(V,f,ch,hi,lo,home);
@@ -461,7 +474,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
       let y=fitY!=null?clamp(fitY,hi,lo):home;baseY=y;
       const la=lookAt(),tgt=fitY==null?(la&&!outside(la)?la:null)||hr:null;keep=tgt||(fitY==null?pin:null); // home, moved just enough to show what the game points at; a page the player asked for wins (a hint never freezes fit)
       if(tgt){const r=LAY[tgt],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS;if(y1>y+ch)y=y1-ch;if(y0<y)y=y0;}
-      autoY=clearOfOverlays(U,clamp(y,hi,lo),hi-1.5*TS,lo+TS,ts);} // it may hang the lab a little lower rather than lift its top row under the note line
+      autoY=RIVER&&!tgt&&fitY==null?y:clearOfOverlays(U,clamp(y,hi,lo),hi-1.5*TS,lo+TS,ts);} // it may hang the lab a little lower rather than lift its top row under the note line
     // a room or a plot outside the home column (another building, or the evals office over the road): the camera goes
     // there for its look, sideways as well as up or down, then comes home (the auto camera otherwise keeps to it)
     let tx=((sa+sb)/2)*TS-W/2/cam.s;
@@ -513,7 +526,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // the lab shows only in its window: above it, under the HUD and the note line's solid backing, the map is blanked
   // (Round 6 finding 5: room names showed faintly under the tracker when the camera panned); beside and below the
   // window it runs on. A fill, not a clip, so the canvas checks still tell a wall screen's clip from the window's edge.
-  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));
+  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));for(const f of AFTER)f(G);
   }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
@@ -558,4 +571,4 @@ $('zFit').onclick=()=>{if(cam.user)cam.user=0;else fitNext=true;};
 /** The back button over the sub-lab: shown while zoomed in, at the top of the free window. */
 // checks read the traffic pools and the room names (tests set window.__test before load)
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__back=()=>({...backCount,lacking:lacking()});W.__ways=()=>({look3:PLAN.look3,ground:GROUND_SPY,rects:Object.fromEntries(visibleRooms().map(v=>[v.id,[LAY[v.id].x,LAY[v.id].y,LAY[v.id].w,LAY[v.id].h]])),names:nameAt,taps:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,TAPS3.of?TAPS3.of(v.id):[]])),lines:[...(s.rooms.servers&&s.rooms.power?[{name:'power to the servers',from:'power',to:'servers',pts:feed('power',-.52)}]:[]),...(s.rooms.servers&&s.rooms.cooling?[{name:'water to the servers',from:'cooling',to:'servers',pts:feed('cooling',.52)}]:[]),...(hallsOnline(s.racks||0)>0?trunks().filter(t=>t.from!=='cooling'||s.rooms.cooling):[])],
-    building:Object.keys(buildFx),lookSecs:LOOK,south:SOUTH_SPY&&{...SOUTH_SPY,plots:[...HALLS,SUB,YARD].map(p=>[p.x,p.y,p.w,p.h]),kept:Object.entries(RESERVED).map(([id,p])=>[id,p.x,p.y,p.w,p.h])},pond:(()=>{const p=PLACES.find(q=>q.id==='pond')!;return PLAN.look3?{x:p.x,y:p.y+POND3.dy,rx:POND3.rx,ry:POND3.ry,dry:boards(),bench:[p.x+POND3.bench[0],p.y+POND3.bench[1]],seats:p.seats.map(q=>[p.x+q[0],p.y+q[1]])}:null;})(),doors:Object.fromEntries(Object.keys(LAY).map(id=>[id,doorOf(id)])),rooms:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,LAY[v.id]]))});W.__folk=()=>people.map(p=>({role:p.role,room:p.room,spot:p.spot,x:p.x,y:p.y,cur:p.cur,dest:p.dest??null,state:p.state,job:p.jobRoom||null,out:!!p.outside,led:!!p.led,carry:p.carry}));W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__hung=()=>!cam.user&&!over&&hung;W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&(hung||outside(siteId(k)))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;}}
+    building:Object.keys(buildFx),lookSecs:LOOK,south:SOUTH_SPY&&{...SOUTH_SPY,plots:[...HALLS,SUB,YARD].map(p=>[p.x,p.y,p.w,p.h]),kept:Object.entries(RESERVED).map(([id,p])=>[id,p.x,p.y,p.w,p.h])},pond:(()=>{const p=PLACES.find(q=>q.id==='pond')!;return PLAN.look3&&p?{x:p.x,y:p.y+POND3.dy,rx:POND3.rx,ry:POND3.ry,dry:boards(),bench:[p.x+POND3.bench[0],p.y+POND3.bench[1]],seats:p.seats.map(q=>[p.x+q[0],p.y+q[1]])}:null;})(),doors:Object.fromEntries(Object.keys(LAY).map(id=>[id,doorOf(id)])),rooms:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,LAY[v.id]]))});W.__folk=()=>people.map(p=>({role:p.role,room:p.room,spot:p.spot,x:p.x,y:p.y,cur:p.cur,dest:p.dest??null,state:p.state,job:p.jobRoom||null,out:!!p.outside,led:!!p.led,carry:p.carry}));W.__over=isOver;W.__signs=()=>signs.map(q=>[...q]);W.__standing=()=>standing(id=>shownNow.has(id));W.__supply=()=>({held:held.map(m=>m.v),cause:Object.fromEntries(Object.entries(cause).map(([k,m])=>[k,m.v]))});W.__traffic=trafficCounts;W.__carts=cartSpy;W.__trains=trainsOut;railSpy=spyRail();W.__rail=()=>({rail:railSpy!.map(r=>r.slice()),shell:shellAt});W.__trainsMidway=trainsMidway;W.__plant=plantState;W.__bus=busState;W.__inspector=inspectorState;W.__crawler=crawlerState;W.__crates=crateState;W.__fibre=fibreState;W.__rain=rainState;W.__roofRain=roofStreaks;W.__lawnRain=lawnStreaks;W.__heat=heatState;W.__tanker=tankerState;W.__roomName=roomName;W.__hint=hint;W.__look=()=>lookAt();W.lookRoom=lookRoom;W.__houses=()=>BUILDINGS.map(b=>b.rooms);W.__pin=()=>pin||pinOut;W.__tapId=()=>tapId;W.__frontier=()=>frontier(visibleRooms().filter(v=>!outside(v.id)));W.__hung=()=>!cam.user&&!over&&hung;W.__far=()=>{const k=siteK(frontier(visibleRooms())||'');return k>=0&&(hung||outside(siteId(k)))&&(s.st[k].built?s.st[k].auto<3&&canAuto(s,k):canBuild(s,k))?siteId(k):null;};W.__edge=()=>edgeEl.classList.contains('hid')?null:edgeId;W.__sheetOf=()=>sheet&&{type:sheet.type,id:sheet.id??null,k:sheet.k??null};W.__free=free;W.__lay=LAY;W.__gradMap=gradState;W.__gradBusy=gradBusy;}}

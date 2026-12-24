@@ -20,9 +20,13 @@ import { contentEvent } from './notes.ts';
 import { LABEL, alpha } from './paint.ts';
 import { closeSheet, hint, setSheet, sheet, show } from './panels.ts';
 import { $, s } from './state.ts';
-import { NODES, WALK_X, smooth, via } from './walks.ts';
+import { POINTS, WALK_X, smooth, via as between } from './walks.ts';
 import type { P } from './walks.ts';
+import { RIVER } from '../river/plan.ts';
 
+/** The river's plan (?river) has no ground for the workshop yet, nor the paths it names here. The rules run there as ever; nothing of it is drawn, walked or
+ *  tapped, and what robots build is there at once, unseen. These stand in for the paths, and are not used. */
+const NODES: Record<string, P> = RIVER ? new Proxy({}, { get: () => [0, 0] }) : POINTS, via: typeof between = (...a) => RIVER ? [[0, 0], [0, 0]] : between(...a);
 /** A box in tiles. */
 export interface Box { x: number; y: number; w: number; h: number }
 const F = RESERVED.factory!;
@@ -51,7 +55,7 @@ function through(to: number): P[] { const n = MAZE.n, from = MAZE.door * n + n -
 /* ---- what is built, and where ---- */
 /** A thing robots build: its foot, the box its outline takes and a tap reads, the way there from the block's east door, where they work, and whoever uses it once it is finished. */
 interface Site { at: P; box: Box; road: () => P[]; work: P[]; seats: { at: P; way: () => P[] }[]; meet: string }
-const POND = PLACES.find(p => p.id === 'pond')!, HEDGE_DOOR: P = [MAZE.x + MAZE.n + .55, MAZE.y + MAZE.door + .6], GH = RESERVED.glasshouse!, M = NODES as Record<string, P>;
+const POND = PLACES.find(p => p.id === 'pond') || { x: 0, y: 0 }, HEDGE_DOOR: P = [MAZE.x + MAZE.n + .55, MAZE.y + MAZE.door + .6], GH = RESERVED.glasshouse!, M = NODES;
 export const JETTY = { x: POND.x + 1.1, y: POND.y + 1.62, k: .84, step: .62 * .84, w: .84 }, CANOPY = { x: 14.25, y: 23.05, k: .7 }, GLASS = { x: GH.x + GH.w / 2, y: GH.y + 2.5 }, TOWER = { x: -3.05, y: 29.35, top: 6.15 };
 const lawnTo = (...p: P[]) => () => [...via('be', 'bend', 'east').slice(1), [19.4, 24.55] as P, ...p];
 export const SITES: Partial<Record<OrderId, Site>> = {
@@ -97,14 +101,14 @@ export const engineers = () => engs;
 /** How far the shed itself has gone up, 0 to 1, just after it is bought. */
 export const rise = () => Math.min(1, risen / 3.5);
 /** It is going up now: nothing may open over it (main.ts). */
-export const rising = () => s.shed?.at != null && rise() < 1;
+export const rising = () => !RIVER && s.shed?.at != null && rise() < 1;
 function move(w: Walker, dt: number) { const by = Math.min(V * dt, w.len - w.d); w.d += by; w.run += by; let t = w.d;
   for (let i = 1; i < w.road.length; i++) { const a = w.road[i - 1]!, b = w.road[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (t <= l && l > 0 || i === w.road.length - 1) { const f = l ? Math.min(1, t / l) : 1; w.x = a[0] + (b[0] - a[0]) * f; w.y = a[1] + (b[1] - a[1]) * f; if (l) w.a = Math.atan2(b[1] - a[1], b[0] - a[0]); return; } t -= l; } }
 /** What the loaded lab already has is there: nobody walks for it. A thing finished while its last robots were still walking gets its line in the log now. */
 function settle() { walkers.length = 0; for (const o of ORDERS) here[o.id] = sentTo(s, o.id); onGrass = s.shed?.wait || 0; engs = s.shed?.at != null ? 2 : 0; risen = 9; told = s.shed?.at != null; for (const o of ORDERS) if (finished(o.id)) contentEvent({ built: o.id }); }
 /** Once a frame. `ran`: the seconds of the lab's time this frame was given. (Read from the lab's own clock, which moves in steps of a tenth, one frame in
  *  five looked fast, and every robot on its way was gone.) */
-export function stepWorkshop(dt: number, ran: number) { if (whose !== s) { whose = s; rung = 9; settle(); } const w = s.shed, fast = ran > dt * 2.5; if (!w || w.at == null) { risen = 0; engs = 0; return; }
+export function stepWorkshop(dt: number, ran: number) { if (whose !== s) { whose = s; rung = 9; settle(); } if (RIVER) { for (const o of ORDERS) if (arrived(o.id) < sentTo(s, o.id)) arrive(o.id, sentTo(s, o.id), false); return; } const w = s.shed, fast = ran > dt * 2.5; if (!w || w.at == null) { risen = 0; engs = 0; return; }
   risen += dt; rung += dt; if (!told) { told = true; hint('Tap a dashed outline on the map: the robots will build that.'); }
   if (fast) { const busy = walkers.filter(q => q.to !== 'hello'); for (const q of busy) walkers.splice(walkers.indexOf(q), 1); for (const o of ORDERS) if (arrived(o.id) < sentTo(s, o.id)) arrive(o.id, sentTo(s, o.id), false); onGrass = w.wait; engs = 2; } // at several times the speed nobody could be followed: they are where they were sent
   gap -= dt; const out = walkers.length;
@@ -132,23 +136,23 @@ export function workers(now: number): { x: number; y: number; a: number; run: nu
 export const boards = () => finished('jetty') ? [JETTY.x - JETTY.w / 2, JETTY.y - 3 * JETTY.step, JETTY.w, 3 * JETTY.step] : null;
 /** Everything about the workshop the ground's picture depends on. */
 const begun = (id: OrderId) => arrived(id) > 0 || onOffer(s).some(o => o.id === id);
-WORKS_G.key = () => s.shed ? '|w' + (s.shed.at != null ? 1 : 0) + (begun('maze') ? 'm' : '') + (begun('glasshouse') ? 'g' : '') + (begun('tower') ? 't' : '') : '';
+if (!RIVER) { WORKS_G.key = () => s.shed ? '|w' + (s.shed.at != null ? 1 : 0) + (begun('maze') ? 'm' : '') + (begun('glasshouse') ? 'g' : '') + (begun('tower') ? 't' : '') : '';
 WORKS_G.paths = () => s.shed?.at == null ? [] : [FAC, ...(begun('maze') ? [MAZE_WAY] : []), ...(begun('glasshouse') ? [GLASS_WAY] : [])];
 WORKS_G.clear = () => { if (!s.shed) return []; const out = [[F.x - 1, F.y - 1.5, F.w + 2, F.h + 4]]; for (const id of ['maze', 'glasshouse', 'tower'] as OrderId[]) if (s.shed.at != null && begun(id)) { const b = SITES[id]!.box; out.push([b.x, b.y, b.w, b.h]); } return out; };
 for (const id of ['jetty', 'canopy', 'maze', 'glasshouse'] as OrderId[]) { const S = SITES[id]!, [x, y] = S.at; PLACES.push({ id, x, y, box: [S.box.x - x, S.box.y - y, S.box.x + S.box.w - x, S.box.y + S.box.h - y], seats: S.seats.map(q => [q.at[0] - x, q.at[1] - y] as [number, number]), open: () => !!s.shed && whose === s && finished(id),
-  road: (from, i) => [...via(from ? 'd:' + from : 'gate', S.meet), ...S.seats[i]!.way(), S.seats[i]!.at] }); }
+  road: (from, i) => [...via(from ? 'd:' + from : 'gate', S.meet), ...S.seats[i]!.way(), S.seats[i]!.at] }); } }
 
 /* ---- the player's hand ---- */
 export const FACTORY: Box = { x: SHED.x - SHED.w / 2 - .2, y: SHED.y - 3, w: SHED.w + .4, h: 4.8 };
 /** What a look at the shed must show: its ground, the name over the roof, and the price under the plot. */
 export const FACTORY_VIEW: Box = { x: FACTORY.x - .6, y: FACTORY.y - 3, w: FACTORY.w + 1.2, h: FACTORY.h + 6.5 };
 /** What the workshop has at a point on the map (world px), within `m` of it: the shed, or an outline that can be pointed at. */
-export function worksAt(wx: number, wy: number, m: number): 'shed' | OrderId | null { if (!s.shed) return null; const on = (b: Box) => wx > b.x * TS - m && wx < (b.x + b.w) * TS + m && wy > b.y * TS - m && wy < (b.y + b.h) * TS + m;
+export function worksAt(wx: number, wy: number, m: number): 'shed' | OrderId | null { if (!s.shed || RIVER) return null; const on = (b: Box) => wx > b.x * TS - m && wx < (b.x + b.w) * TS + m && wy > b.y * TS - m && wy < (b.y + b.h) * TS + m;
   if (s.shed.at != null) for (const o of onOffer(s)) if (SITES[o.id] && on(SITES[o.id]!.box)) return o.id; return on(FACTORY) ? 'shed' : null; }
 export const worksBox = (id: string): Box => id === 'shed' ? FACTORY : SITES[id as OrderId]!.box;
 /** The player has seen the plot, so the badge no longer leads there until the shed can be paid for. */ export const sawPlot = () => { if (shedOpen(s)) s.rv.plotSeen = true; };
 /** What the edge badge should point at: the ground until it has been seen once and again while the shed can be bought, or an outline while robots stand about for want of one. */
-export function worksBadge(): string | null { return shedOpen(s) ? canShed(s) || !s.rv.plotSeen ? 'shed' : null : s.shed && !s.shed.on && s.shed.wait > 0 ? onOffer(s).find(shows)?.id ?? null : null; }
+export function worksBadge(): string | null { return RIVER ? null : shedOpen(s) ? canShed(s) || !s.rv.plotSeen ? 'shed' : null : s.shed && !s.shed.on && s.shed.wait > 0 ? onOffer(s).find(shows)?.id ?? null : null; }
 export function choose(id: OrderId) { if (pointAt(s, id)) buzz(10); }
 /** The player taps one of them. */
 export function tapWorks(id: 'shed' | OrderId) { if (id === 'shed' || s.shed?.on === id) openWorks(); else choose(id); }
@@ -172,7 +176,7 @@ $('sheet').addEventListener('click', e => { if (sheet?.type !== 'works') return;
 /* ---- drawn over the night: outlines and their words ---- */
 /** The look: `ground` paints what stands (under the people), `bits` the robots and whatever stands before somebody, `card` the picture on a card in the sheet. */
 export const WORK3: { ground: ((c: Ctx, now: number) => void) | null; card: ((id: OrderId) => HTMLCanvasElement | null) | null } = { ground: null, card: null };
-export function drawWorks(c: Ctx, now: number) { if (s.shed) WORK3.ground?.(c, now); }
+export function drawWorks(c: Ctx, now: number) { if (s.shed && !RIVER) WORK3.ground?.(c, now); }
 /** Under an outline's name: how long until a robot sets out for it, then how many are there. With nothing chosen: how many it takes. */
 const sub = (o: Order) => s.shed!.on === o.id && !sentTo(s, o.id) ? 'in ' + Math.max(1, Math.ceil(firstOut(s) / 60)) + ' min' : arrived(o.id) || s.shed!.on === o.id ? arrived(o.id) + ' of ' + o.need : o.need + ' robots';
 const names: Record<string, string> = { jetty: 'jetty', canopy: 'roof', maze: 'hedge maze', glasshouse: 'glasshouse', tower: 'bell tower' };
@@ -180,7 +184,7 @@ function tag(c: Ctx, x: number, y: number, name: string, sub: string, hot: boole
   c.fillStyle = alpha('void', .75); c.fillRect(X, Y, w, h + h2); c.fillStyle = hot ? COL.or : COL.edge; c.fillRect(X, Y, 1.4, h + h2); c.font = LABEL.name; c.fillStyle = COL.soft; c.fillText(name, X + 4, Y + h - 2.5); if (sub) { c.font = LABEL.tag; c.fillStyle = hot ? COL.or2 : COL.mu; c.fillText(sub, X + 4, Y + h + h2 - 3); } }
 function dashed(c: Ctx, b: Box, hot: boolean) { c.setLineDash([5, 4]); c.lineWidth = 1.6; c.strokeStyle = hot ? COL.or : alpha('paper', .62); c.beginPath(); c.roundRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS, 5); c.stroke(); c.setLineDash([]); }
 /** `words`: false on the whole campus, where each building goes by one plate (drawSigns, world.ts) and small words can't be read. */
-export function drawOutlines(c: Ctx, words: boolean) { if (!s.shed) return; c.save();
+export function drawOutlines(c: Ctx, words: boolean) { if (!s.shed || RIVER) return; c.save();
   if (s.shed.at == null) { const b = FACTORY, ok = canShed(s); c.fillStyle = alpha('or', .06); c.fillRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS); dashed(c, b, true); if (words) tag(c, b.x + .3, b.y + b.h + .15, 'workshop', (ok ? 'build it · $' : 'needs $') + fmt(s.shed.price), ok); }
   else { if (words) tag(c, FACTORY.x + .1, FACTORY.y - .1 - 11 * LABEL.k / TS, 'workshop', '', false); /* over the roof: the grass under the shed is where robots wait */
     for (const o of onOffer(s)) { const S = SITES[o.id]; if (!S) continue; const hot = s.shed.on === o.id; dashed(c, S.box, hot); if (words && (hot || !s.shed.on)) /* with one chosen, the other keeps its outline and gives up its words */ tag(c, S.box.x, o.id === 'jetty' ? S.box.y + S.box.h + .1 : S.box.y - .12 - 20 * LABEL.k / TS, names[o.id]!, sub(o), hot); } }

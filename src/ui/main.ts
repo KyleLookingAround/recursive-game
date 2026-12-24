@@ -24,6 +24,8 @@ import { JOB_K } from '../sim/exam.ts';
 import { boostOf } from '../sim/rounds.ts';
 import { cam, drawLab, hwCheck, looking, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
 import { drawStudy, studying } from '../study/study.ts'; // last: the study must not change the order the game's own files start in
+import '../river/boards.ts';
+import '../river/ground.ts'; // after it: the river's ground (?river), painted with the look's own pictures
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */

@@ -12,12 +12,13 @@ import { s } from './state.ts';
 import { outline } from './theme.ts';
 import { HALT_Y, WALK_W, WALK_X, kindOf, pathEnds, pathsFor } from './walks.ts';
 import { LAMPS } from './grounds.ts';
+import { BOUNDS, RIVER, SEATS } from '../river/plan.ts';
 import { hallsUp, worksOpen } from './campus.ts';
 import { doorOf, isBuilt, partsOf } from './layout.ts';
 import { floorOf } from './shell.ts';
 
 /** The grounds (tiles): how far the lawn's picture and the player's drag reach. */
-export const GROUNDS = { x0: -31, y0: -12.6, x1: 41.5, y1: 59 }; // seven tiles wider to the west since the works stand there (docs/design/CAMPUS.md, step 3)
+export const GROUNDS = RIVER ? BOUNDS : { x0: -31, y0: -12.6, x1: 41.5, y1: 59 }; // seven tiles wider to the west since the works stand there (docs/design/CAMPUS.md, step 3)
 const WEST = 4; // the woods' columns added on the west side: every tree east of them is sown where it was
 const SOWN_Y = 46.6 + DROP - GROUNDS.y0; // trees and the lawn's patches were sown down to the first railway line: the strip added south of it (the through line, and room for the town) moves none of them
 /** Places to be outdoors, [x, y] in tiles, each with the ground it takes ([left, top, right, bottom] of x, y) and the seats it has: what stands there, and from when. */
@@ -25,7 +26,7 @@ export interface Place { id: string; x: number; y: number; box: [number, number,
   /** The way to seat i from a room's door (null: the gate), for a place nobody can cross the grass to: over a jetty, through a maze. */ road?: (from: string | null, i: number) => [number, number][] }
 /** What the workshop adds to the ground (workshop.ts): its paths, ground it keeps clear of trees, [x, y, w, h], and what the picture then depends on. */
 export const WORKS_G: { key: () => string; paths: () => [number, number][][]; clear: () => number[][] } = { key: () => '', paths: () => [], clear: () => [] };
-export const PLACES: Place[] = [
+export const PLACES: Place[] = RIVER ? SEATS : [
   { id: 'table', x: 14.63, y: 18.1, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: f => f('servers') },
   { id: 'pond', x: 17.1, y: 21.1, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: f => f('servers') },
   { id: 'cart', x: 12.57, y: 22, box: [-.6, -.8, .6, .6], seats: [[1.2, .5], [1.9, .2], [-1.1, .6], [1.9, .9], [-1.1, -.1]], open: f => f('break') },

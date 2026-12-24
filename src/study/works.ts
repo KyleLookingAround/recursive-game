@@ -11,6 +11,7 @@ import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
 import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
+import { RIVER } from '../river/plan.ts';
 
 /** The workshop's sheet is here. The first time this is asked, as the plot opens, the sheet is sent for: it has come long before the shed is paid for. */
 const worksIn = () => here('w_shed');
@@ -48,7 +49,7 @@ const WAY4 = (a: number): [string, boolean] => { const h = ((Math.round(a / (Mat
 function builder(a: number, run: number, load: boolean, still = false): [string, boolean] { const [w, west] = WAY4(a); if (still && w === 'S') return ['w_stand_S', false]; const f = still ? 2 : Math.floor(run * 8) % 8, flip = w === 'E' ? west : f > 3; return [`w_${load && w !== 'N' ? 'carry' : 'walk'}_${w}_${f % 4}`, flip]; }
 const ENG = [looks('eng', 1), looks('eng', 4)];
 /** Everything of the workshop's that goes among the people: `add` for each, by its foot; `dark` for the shadows, which lie under them all. */
-export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { if (s.shed?.at == null || !worksIn()) return; /* the shed first: asking for the sheet sends for it, and a new game wants none */
+export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { if (RIVER || s.shed?.at == null || !worksIn()) return; /* the shed first: asking for the sheet sends for it, and a new game wants none */
   const bot = (x: number, y: number, a: number, run: number, load: boolean, still = false) => { if (!inView(x * TS, y * TS, 40)) return; const [n, f] = builder(a, run, load, still); dark(x, y, K); add({ n, x, y, p: null, f, k: K }); };
   const man = (x: number, y: number, i: number, a: number, run: number) => { if (!inView(x * TS, y * TS, 40)) return; const h = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; add({ n: run >= 0 ? `p_walk_${W8[h]}_${Math.floor(run * 8) % 8}` : 'p_talk_E_' + (Math.floor(now / 700 + i * 2) % 4), x, y, p: null, f: run >= 0 ? h > 2 && h < 6 : i === 1, k: BIG, look: ENG[i]! }); };
   if (rise() >= 1 && inView(SHED.x * TS, SHED.y * TS, 7 * TS)) { const w = s.shed, n = onLine(); for (let i = 0; i < n; i++) bot(padX(i), PAD_Y - .62, Math.PI / 2, 0, false, true); // the robots on the line, each behind its place
@@ -59,7 +60,7 @@ export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: numbe
   for (const q of walkers) if (q.d >= 0) { const still = !!q.still; if (q.to === 'eng') man(q.x, q.y, q.i, q.a, q.run); else bot(q.x, q.y, q.a, q.run, q.load, still); }
   if (finished('canopy') && inView(CANOPY.x * TS, CANOPY.y * TS, 60)) add({ n: 'w_canopy', x: CANOPY.x, y: CANOPY.y + .72, p: null, f: false, k: CANOPY.k }); } // over whoever sits under it
 /** Lit at night, [x, y, how far, how strong]: the shed over its line, and the glasshouse. */
-export const workLights = (): [number, number, number, number][] => s.shed?.at == null || !worksIn() ? [] : [[LAMP[0], LAMP[1] + .3, 4.6, 1], [SHED.x + 1.2, SHED.y + 2.9, 4.2, .8], [SHED.x - 2.4, SHED.y + 2.9, 3.6, .7], ...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];
-export const workKey = () => s.shed?.at == null || !worksIn() ? '' : 'w' + (finished('glasshouse') ? 'g' : '');
+export const workLights = (): [number, number, number, number][] => RIVER || s.shed?.at == null || !worksIn() ? [] : [[LAMP[0], LAMP[1] + .3, 4.6, 1], [SHED.x + 1.2, SHED.y + 2.9, 4.2, .8], [SHED.x - 2.4, SHED.y + 2.9, 3.6, .7], ...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];
+export const workKey = () => RIVER || s.shed?.at == null || !worksIn() ? '' : 'w' + (finished('glasshouse') ? 'g' : '');
 WORK3.card = id => { if (!ready || !worksIn()) return null; const S = id === 'tower' ? { x: TOWER.x - 1.2, y: TOWER.y - 5.2, w: 2.4, h: 6.4 } : SITES[id]!.box, D = 2, W = 132, H = 78, k = Math.min(W / (S.w + .6), H / (S.h + .5)) / TS, el = document.createElement('canvas'); el.width = W * D; el.height = H * D; el.style.width = W + 'px'; el.style.height = H + 'px'; const c = el.getContext('2d')!; c.setTransform(k * D, 0, 0, k * D, (W / 2 - (S.x + S.w / 2) * TS * k) * D, (H / 2 - (S.y + S.h / 2) * TS * k) * D);
   into(c, () => { if (id === 'jetty') pic(c, 'pond', JETTY.x - 1.1, JETTY.y - 1.42, false, .92); }); thing(c, id, orderOf(id).need); if (id === 'canopy') into(c, () => pic(c, 'w_canopy', CANOPY.x, CANOPY.y, false, CANOPY.k)); if (id === 'tower') bell(c); return el; };

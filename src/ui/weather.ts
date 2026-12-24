@@ -9,6 +9,7 @@ import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { DROP, PLAN, TS } from './layout.ts';
 import { alpha, hash } from './paint.ts';
+import { RIVER } from '../river/plan.ts';
 
 /* ---- rain: streaks in screen space, so the shower looks the same at any zoom ---- */
 const MAXR = 110;
@@ -30,8 +31,8 @@ export function stepWet(G: Derived, dt: number) {
 }
 
 /** Puddles on the lawns and pads (tiles): they show with the wet ground and take the drops while it rains. */
-const PUDDLES = [[-3.6, 10, 0.9], [-4.4, 24.8, 0.7], [22.9, 12.4, 0.8], [22.3, 24.2, 0.7], [11.6, 18.2, 0.8], [15.2, 23.8, 0.6],
-  [19.8, 33.6, 0.9], [2.4, 43.6, 0.8], [15.5, 46.1, 0.7], [19.6, 40.2, 0.6], [6.5, -2.5, 0.8], [14.2, -2.4, 0.7]].map(([x, y, r]) => [x, y > 30 ? y + DROP : y, r]); // south of the lab they move down with its rows
+const PUDDLES = (RIVER ? [] : [[-3.6, 10, 0.9], [-4.4, 24.8, 0.7], [22.9, 12.4, 0.8], [22.3, 24.2, 0.7], [11.6, 18.2, 0.8], [15.2, 23.8, 0.6],
+  [19.8, 33.6, 0.9], [2.4, 43.6, 0.8], [15.5, 46.1, 0.7], [19.6, 40.2, 0.6], [6.5, -2.5, 0.8], [14.2, -2.4, 0.7]]).map(([x, y, r]) => [x, y > 30 ? y + DROP : y, r]); // south of the lab they move down with its rows
 
 /** Outside, under the building and over the lawns: the wet ground and the puddles. Draw before the night veil. */
 export function drawWet(c: Ctx, G: Derived, now: number, x0: number, y0: number, x1: number, y1: number) {
