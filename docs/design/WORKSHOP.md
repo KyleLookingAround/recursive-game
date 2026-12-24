@@ -25,6 +25,6 @@ For whoever takes it over. What it is for: `docs/founder/PLAN.md`, part 3. The r
 
 - **The bell tower** is drawn and switched off. To open it add `tower` to `WORKS.open`, and give it a log line. Its pay isn't settled: with 3% a casual player's first era comes 27.3 minutes after the Machine on one seed, and the guard is 28. If the guard still breaks after the tens, lower the pay and keep the sizes. Measure twice: the tower alone, and everything open.
 - **The station, the clinic, the school and the great hall** have rules and no pictures. The great hall's ground is kept clear on the plan.
-- **The tightest balance check:** `tools/balance/red.ts`, seed 7, 80.3% where 80 is asked (it was 79.97 before the bench's fairer cards). Look at it first after any change to the pay.
+- **The tightest balance checks:** `tools/balance/red.ts`, seed 7 (80.7% with agents sold in tens, where 80 is asked), and casual's first era on seed 2 (27.9 minutes after the Machine, where 28 is asked; the exams' spacing is to mend it). Look at both first after any change to the pay.
 - **It runs dry:** in the founder's sitting all four jobs were done at 117 minutes. And the four jobs feel alike (`docs/ROADMAP.md`, the founder's plan, 1).
 - **Not tried:** a real phone; rain with robots out; the bell swinging.

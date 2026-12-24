@@ -2895,7 +2895,7 @@ async def grad_event(browser, saves):
     await p.ev("(ks)=>{const g=__g().s.grad;for(const k of ks)g[k]=1}", ks)
     busy_seen = came = False
     for i in range(90 * 2):  # 90 s, half a second at a time
-        await p.step(30)
+        await p.step(30); await p.ev("()=>{if(document.getElementById('modal').classList.contains('show'))closeSheet()}")  # as a player does: a card waits for an open sheet too (event_waits)
         busy, card = await p.ev("()=>[__gradBusy(),document.getElementById('evc').classList.contains('show')]")
         busy_seen |= busy
         if busy and card:
@@ -2906,6 +2906,26 @@ async def grad_event(browser, saves):
     if not came and not out: out.append('grad event: no event card came after the shows')
     await p.ctx.close()
     print('ui grad event ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def event_waits(browser, saves):
+    """The founder, 24 Dec 2026: a due event card opened behind an open sheet, where its 30 seconds ran out unseen, or it stood over the shed or the room the
+    sheet had just sold. It waits, on every frame, while a sheet is open, while a room or the shed goes up and until the view is home from the shed; then it
+    opens once, with all its time left."""
+    out = []; o = json.loads(saves[100]); s = o['s']; s['rv']['shed'] = True; s['shed'] = {'price': '1000', 'made': 0, 'part': 0, 'line': 0, 'wait': 0, 'sent': {}}; s['roundT'] = 1e6; o['ui']['open'] = False
+    for what, sheet, press, up in (('the shed', "__openWorks()", 'wkB', "false"), ('a room', "{const g=__g(),v=visibleRooms().find(v=>v.site&&/^s\\d/.test(v.id));g.s.c=g.s.c.add(1e30);openSite(v.id)}", 'siteBtn', "__ways().building.length>0")):
+        p = await open_page(browser, None, json.dumps(o), False)
+        r = await p.ev("""()=>{const on=id=>document.getElementById(id).classList.contains('show'),card=()=>on('evc'),home=()=>{const c=__g().cam;return [c.x,c.y]};__step(60,16);const h0=home(),out={};
+            SHEET;__step(3,16);out.open=on('modal');__eventDue();out.behind=0;for(let i=0;i<2400;i++){__step(1,16);if(card())out.behind++;}
+            const b=document.getElementById('PRESS');out.press=!!b&&!b.disabled;b&&b.click();out.closed=!on('modal');out.over=0;let i=0,rose=0;for(;i<2400&&!card();i++){__step(1,16);if(UP)rose++;if(card()&&(UP))out.over++;}
+            out.after=i*16/1000;out.rose=rose;out.came=card();out.left=parseFloat(document.getElementById('evT')?.style.width||'100');out.off=Math.hypot(home()[0]-h0[0],home()[1]-h0[1]);
+            document.getElementById('evB').click();out.again=0;for(let j=0;j<900;j++){__step(1,16);if(card())out.again++;}return out;}""".replace('SHEET', sheet).replace('PRESS', press).replace('UP', up))
+        if not (r['open'] and r['press'] and r['closed']): out.append(f'event waits: {what} was not bought from its sheet, so the check proves nothing: {r}')
+        elif r['behind'] or r['over'] or r['after'] < 3 or what == 'the shed' and r['off'] > 30: out.append(f'event waits: a card opened behind a sheet or over {what} as it went up: {r}')
+        elif not r['came'] or r['left'] < 98 or r['again']: out.append(f'event waits: the card that waited for {what} did not open once with its time whole: {r}')
+        await p.ctx.close()
+    print('ui ev waits  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -3868,7 +3888,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

@@ -13,7 +13,7 @@ import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI, gaugeRoom } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
 import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
-import { ring, stepWorkshop, updWorks, visiting } from './workshop.ts';
+import { ring, rising, stepWorkshop, updWorks, visiting } from './workshop.ts';
 import { examBusy, stepExam } from './exam.ts';
 import { NORTH, courier } from './examroom.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
@@ -22,7 +22,7 @@ import { $, CR, fresh, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { JOB_K } from '../sim/exam.ts';
 import { boostOf } from '../sim/rounds.ts';
-import { cam, drawLab, hwCheck, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
+import { cam, drawLab, hwCheck, looking, roomAt, setBenchCover, stepVacuum, tapAt, toastLow, lookRoom } from './world.ts';
 import { drawStudy, studying } from '../study/study.ts'; // last: the study must not change the order the game's own files start in
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
@@ -71,7 +71,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
   if(ui.due&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
-  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow()&&!visiting())maybeEvent(dt,playing()); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench
+  if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()||visiting()||$('modal').classList.contains('show')||rising()||looking()||Object.keys(buildFx).length>0); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench. It also stays due while a sheet is open, while a room or the shed goes up, and until the view has come home from it: it opened behind the sheet, and its 30 seconds ran out unseen or it stood over what was just bought
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}
   try{stepExam(dt);}catch(err){reportErr(err);} // the scene in Mazes (exam.ts)
   try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);stepWorkshop(dt,ran);}catch(err){reportErr(err);}

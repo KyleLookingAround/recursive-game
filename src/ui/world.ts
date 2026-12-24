@@ -139,7 +139,7 @@ export let autoY=0,focus: string | null=null;
 const PLACE=1e3;let place: {x: number;y: number;w: number;h: number}|null=null;/** What a timed look is on: what a room built when it passed, or a place (lookAtPlace). */const showBox=(k: number)=>k===PLACE?place:gradPlot(k);
 /** The view goes once to a place on the map (a box in tiles), rests there for `secs`, and comes home by itself. Only for what the player has just done. */
 export function lookAtPlace(b: {x: number;y: number;w: number;h: number},secs=6){over=false;fitY=null;fitNext=false;cam.user=0;place=b;showK=PLACE;showLook=secs;}
-let showK=-1,showWas=-1,showLook=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
+let showK=-1,showWas=-1,showLook=0;/** The view is at a place it was sent to (lookAtPlace), and not home yet. */export const looking=()=>wayHome>0;/** Seconds the glide home from a place takes. */const GLIDE=2;let wayHome=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
 let seenSites: Record<string, 1> | null=null,autoReady=false;
@@ -428,7 +428,7 @@ let crowdOf: ((c: Ctx,L: Person[],V: Visible[])=>void)|null=null;export function
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(PLAN.wait&&PLAN.wait())return; // the map waits for its pictures; the header, the clock and the rules do not
   if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
-  {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
+  {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}wayHome=showLook>0&&showK===PLACE?GLIDE:Math.max(0,wayHome-dt);if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);} // with the bench open, only while the player's own tap has the camera there
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover){focus=v.id;look[v.id]=LOOK;}}

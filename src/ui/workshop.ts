@@ -85,12 +85,10 @@ export const finished = (id: OrderId) => arrived(id) >= orderOf(id).need;
 const OFFICE = doorOf('office'), TO_DOOR: P[] = [...fromShed(0), ...FAC.slice(1), ...via('be', 'w4').slice(1), ...via('w4', 'w1', 'walk').slice(1), ...via('w1', 'd:office').slice(1)], HELLO: P[] = [...TO_DOOR, [OFFICE.x, OFFICE.yIn], [LAY.office!.x + 1.42, LAY.office!.y + 3.32]], DOOR = len(TO_DOOR);
 /** The first robot stands on the rug now, so the player's figure looks up from the desk to it. */
 export const visited = () => walkers.some(q => q.to === 'hello' && !q.back && q.wait > 0);
-/** The first robot is at the player's door or inside: no event card opens over it (main.ts). One kept outside by an open sheet holds no
- *  card back: a sheet can stay open for as long as the player likes, and the lab's events went quiet behind it. */
-export const visiting = () => walkers.some(q => q.to === 'hello' && (q.back ? q.d < q.len - DOOR + .5 : q.d >= DOOR - .5 && !(q.still && q.d < DOOR && sheetUp())));
-const sheetUp = () => $('modal').classList.contains('show');
+/** The first robot is at the player's door or inside: no event card opens over it (main.ts). */
+export const visiting = () => walkers.some(q => q.to === 'hello' && (q.back ? q.d < q.len - DOOR + .5 : q.d >= DOOR - .5));
 /** Something lies over the office, or has the player's eyes: a round, a card, a sheet, a scene. The robot stops at the door until it is gone. */
-const covered = () => playing() || !!evCur || examBusy() || gradBusy() || sheetUp();
+const covered = () => playing() || !!evCur || examBusy() || gradBusy() || $('modal').classList.contains('show');
 const away = (w: Walker['to']) => walkers.some(q => q.to === w);
 /** How many robots stand on the line now: the first is missing while it is out. */
 export const onLine = () => s.shed ? Math.max(0, s.shed.line - (away('hello') ? 1 : 0)) : 0;
@@ -98,6 +96,8 @@ export const waiting = () => onGrass;
 export const engineers = () => engs;
 /** How far the shed itself has gone up, 0 to 1, just after it is bought. */
 export const rise = () => Math.min(1, risen / 3.5);
+/** It is going up now: nothing may open over it (main.ts). */
+export const rising = () => s.shed?.at != null && rise() < 1;
 function move(w: Walker, dt: number) { const by = Math.min(V * dt, w.len - w.d); w.d += by; w.run += by; let t = w.d;
   for (let i = 1; i < w.road.length; i++) { const a = w.road[i - 1]!, b = w.road[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (t <= l && l > 0 || i === w.road.length - 1) { const f = l ? Math.min(1, t / l) : 1; w.x = a[0] + (b[0] - a[0]) * f; w.y = a[1] + (b[1] - a[1]) * f; if (l) w.a = Math.atan2(b[1] - a[1], b[0] - a[0]); return; } t -= l; } }
 /** What the loaded lab already has is there: nobody walks for it. A thing finished while its last robots were still walking gets its line in the log now. */

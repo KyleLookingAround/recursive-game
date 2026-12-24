@@ -1260,6 +1260,7 @@ Looked at from stills of the built page, by day and at night, at home size and c
 - The plot's announcement opened the lab notes, and nothing led to the plot for six minutes. A tap on it now shows the plot and its price; until the plot has been seen once, the badge ("new") leads there. The first try showed the plot with its price behind the bottom bar, so the check measures the price's place too.
 - A finished job leaves a line in the log.
 - The shed's name lay over the second row of robots. It stands over the roof now, on the whole map too.
+- The founder's last look (24 Dec): an event card opened behind an open sheet, where its 30 seconds ran out, so whoever read a sheet for half a minute lost the choice without having seen it; or it stood over the shed or the room just bought. It is in the live game too. A due card now waits while a sheet is open, while a room or the shed goes up, and until the view is home from the shed; then it opens once with all its time (`event_waits`). The count to the next card runs on meanwhile: at first it stopped while the first robot waited at the door behind a sheet, and `grad_event` found it.
 - With the workshop's picture sheet taken away the lab plays on: the path, the names, the outlines and the shed's sheet are there, the shed and the robots are not.
 - Its pictures are a late sheet now, and at first every new game fetched them: the crowd pass asked whether the sheet was there before it asked whether there was a shed, and asking sends for it. `tests/late_check.py` found it.
 
