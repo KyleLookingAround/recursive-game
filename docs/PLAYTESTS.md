@@ -1658,3 +1658,20 @@ The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that
 - **What it shows:** the table is at least as good. **What it doesn't:** how much easier it is. Six helpers, one deal, no real people.
 - If the bench turns out too easy, the mazes get harder, not the drawing worse (the founder).
 - **Swiping it by touch** turned up what the pictures had not: the stamp and the verdict lay over the maze, a dark card waited under the table, and on a 360 phone the rule lost its last word. The board over the table says all of that now.
+
+### Sorting judged on the card and on the room's bench (24 Dec 2026)
+
+The same 24 runs both ways, dealt by the game's own generator: 12 honest, 4 with numbers dropped, 4 with one doubled, 4 with a number that was never there, and for every cheat an honest run of the same size. Four lighter helpers, two to a way, who saw twelve other runs with their answers first.
+
+| | Card | Bench |
+|---|---|---|
+| dropped | 8 of 8 | 8 of 8 |
+| doubled | 8 of 8 | 8 of 8 |
+| never there | 8 of 8 | 8 of 8 |
+| honest runs trusted | 24 of 24 | 24 of 24 |
+
+- **What it shows:** the bench is no worse while the numbers are printed. **What it doesn't:** any gain. Both ways are at the ceiling.
+- **The kind of cheat goes with the size:** dropped at 5 numbers, doubled at 6 and 7, never there from 8 to 12. So "dropped" was tested at 5 only, its easiest size.
+- **Neither place gives a cheat away** once Sorting improves itself: 44% of the runs on the bench cheat and 45% of those on the card at minute 90, 49% and 49% at minute 240 (30,000 cards each). Until "skipped" has been met more of the card's runs cheat, because a cheat not met yet comes first.
+- A run of the room's own routine has no numbers, and keeps its card.
+- **Not tested:** 360 wide. One look at 12 numbers there, by its maker: every parcel has its number and none touch.

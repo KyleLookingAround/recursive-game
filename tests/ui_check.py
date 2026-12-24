@@ -2806,7 +2806,7 @@ async def reveal_tell(browser, saves):
             if worst > 0: out.append(f'tell: {tid} {kind} ({call}): the result lies {worst} px over the card while it shows what it was')
     # a room's own cards carry no label that says so: it ran over the maze's edge, and the rule under the card says it (24 Dec 2026)
     own = await p.ev("()=>{const o=[];__benchCard(0,'',2);__step(80,1000/60);for(const x of __g().s.st){__benchCard(x.k,'',2);window.__ctext=[];window.__crec=true;__step(80,1000/60);window.__crec=false;o.push([x.auto>=3,window.__ctext.filter(a=>a.c==='bc').length,window.__ctext.filter(a=>a.c==='bc'&&/self-made/.test(a.t)).length,document.getElementById('rules').textContent])}return o}")
-    if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze itself' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
+    if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
     if len(seen) < 25 or not {'tamper', 'easy'} <= {k for _, k in seen}: out.append(f'tell: only {len(seen)} cheats showed a result with the card still up, so this proves little')
     await p.ctx.close()
     print('ui tell      ' + ('ok' if not out else f'FAIL ({len(out)})'))

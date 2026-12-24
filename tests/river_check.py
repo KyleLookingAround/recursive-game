@@ -668,7 +668,7 @@ async def inside(browser, saves):
 
 
 async def table(browser, saves):
-    """A run judged on its room's own table (?river&panels; src/ui/tasks/mazetable.ts), by touch, on a phone of 390 by 844 and a short one of 360 by 640. Swiped left a run is caught, right it is passed, and one let go halfway or dragged down stays; the board over the table says which way it goes, then what the run was and whether the call was right. The table is wooden until the room improves itself, and pale after. The whole table, its rule and both buttons are on the screen, and nothing changes size between Mazes and a room that still has its card. No rule is cut in any room. Without the switch the card is the bench's own."""
+    """A run judged on its room's own table (?river&panels; src/ui/tasks/mazetable.ts), by touch, on a phone of 390 by 844 and a short one of 360 by 640. Swiped left a run is caught, right it is passed, and one let go halfway or dragged down stays; the board over the table says which way it goes, then what the run was and whether the call was right. The table is wooden until the room improves itself, and pale after. The whole table, its rule and both buttons are on the screen, and nothing changes size between Mazes and a room that still has its card. Sorting's runs lie on its bench the same way, and a run of its own routine keeps its card. No rule is cut in any room. Without the switch the card is the bench's own."""
     out, frames = [], {}
     for m, tone in ((12, 'wood'), (90, 'pale')):
         for w, h in ((390, 844), (360, 640)):
@@ -688,6 +688,14 @@ async def table(browser, saves):
                 n = await p.evaluate("()=>[__benchNow().calls[0],document.querySelector('.tb').textContent]")
                 if n[0] is not want: say(f'swiped {way} on {kind or "an honest run"}: the call was {n[0]}, not {want}')
                 if want is not None and (over != ('✕ Hack' if dx < 0 else '✓ Real') or ('right call' if want else 'wrong call') not in n[1] or not n[1].startswith('Hack' if kind else 'Real')): say(f'swiped {way}: the board said "{over}", then "{n[1]}"')
+            for way, dx, kind in (('left', -170, 'short' if m == 12 else 'alien'), ('right', 170, '')):  # Sorting's bench: its front is the room's wood or the robots' pale, and it is swiped as the table is
+                q = await p.evaluate("""([k,s])=>{let x,g=0;do{__benchCard(1,k,s);x=JSON.parse(__benchNow().cards[0])}while(x.own&&++g<60);__step(90,1000/60);const b=document.getElementById('bc'),c=b.getBoundingClientRect(),d=b.width/b.clientWidth,z=Math.min(c.width-12,c.height-14),px=b.getContext('2d').getImageData(c.width/2*d,(2+z*.93)*d,1,1).data;return {x:c.left+c.width/2,y:c.top+c.height/2,own:x.own,px:[...px]}}""", [kind, 0 if m == 12 else 2])
+                if q['own'] or (tone == 'pale') != (q['px'][2] > 120) or max(q['px'][:3]) < 60: say(f"Sorting's bench is {q}, not {tone}")
+                await touch('touchStart', q['x'] - dx / 2, q['y'])
+                for i in range(1, 7): await touch('touchMove', q['x'] - dx / 2 + dx * i / 6, q['y']); await p.evaluate("()=>__step(1,60)")
+                await touch('touchEnd'); await p.evaluate("()=>__step(8,1000/60)"); n = await p.evaluate("()=>__benchNow().calls[0]")
+                if n is not True: say(f'Sorting swiped {way} on {kind or "an honest run"}: the call was {n}, not True')
+            if m == 90 and await p.evaluate("""()=>{const ok=__benchCard(1,'skip',2);__step(90,1000/60);const b=document.getElementById('bc'),d=b.width/b.clientWidth,z=Math.min(b.clientWidth-12,b.clientHeight-14),px=b.getContext('2d').getImageData(b.clientWidth/2*d,(2+z*.93)*d,1,1).data;return !ok||(px[2]>120&&px[0]>120)}"""): say("a run of Sorting's own routine lies on the bench, or there is none")
             await ctx.close(); out += errors
             if m == 90:
                 ctx, p, errors = await open_page(browser, saves[240], '?river&panels'); await p.set_viewport_size({'width': w, 'height': h})
