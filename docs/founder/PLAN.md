@@ -50,11 +50,13 @@ robot, and round again
 
 **The great hall: you vouch.** Robots build it from the workshop on, whenever nothing else is asked of them, and it wakes with the whole factory. The exam room makes one of a kind; the hall makes ninety of it. You send one robot you woke to the front, its two lessons light in the round window, and row by row the hall wakes as that robot, with whatever you let through in ninety heads instead of one. One person sits at the back and watches: Ines. *Test first:* if players always send the one with the best record, it is a scene and asks nothing.
 
-**The researchers: you ask.** One question at a time, and the other two wait: *how do we build faster? how can one person watch more? what aren't you telling us?*
+**The researchers: you ask.** One question at a time, and the other two wait: *how do we build faster? how can one person watch more? what aren't you telling us?* **The gown:** a robot woken with a researcher's two lessons comes out of the exam room in a short dark gown and walks down to the teaching rooms. Nobody else ever wears one, and nothing announces it.
 
 **One person watches X.** Two at first, doubling with every second room that passes. Robots ÷ X is how many people the lab needs; when that falls below who is there, somebody is spare. You never set it.
 
-**No robot takes a person's chair.** They have tables of their own. A chair somebody left stays empty.
+**No robot takes a person's chair.** Not in a gown either: they stand at the room's big table. A chair somebody left stays empty.
+
+**When somebody leaves, it is said once.** *The moment:* they walk down to the train with a box, against the others, and the robots make way. *What stays:* their window in the town is dark. Their desk is only cleared: screen off, chair in, nobody there again. No jacket on the chair. No mug at the door either, except one: Ines, the last, leaves hers. (This replaces the row of mugs in the review of 23 Dec.)
 
 ## 3. First: the workshop, ready to build
 
