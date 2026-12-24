@@ -52,6 +52,7 @@ The third direction in `docs/design/PANELS.md`, with the first one's dock for wh
 **After the river has been played, one at a time:** the header goes; you go into a room to buy; the room's own table comes up to be judged, Mazes' first. A room without a table yet shows its card in the same frame.
 
 **What holds throughout**
+- **Inside a room** (tried 24 Dec): a list in the dock, each row bought at one tap; the orange price in the room buys too, under the same name; the first expansions of every room are seen in it. The Machine's board waits for the Machine's plot.
 - Capability stays at the top, beside money.
 - Trouble is told before it bites, in words, and never in red. Red is a cheat.
 - One filled price tag, and the next room's plot. Never a third, and never on the Machine.
@@ -64,8 +65,8 @@ The third direction in `docs/design/PANELS.md`, with the first one's dock for wh
 
 None of these is promised. Each needs two ways of playing it that both do well.
 
-1. ~~**Half the shopping.**~~ *Dropped as a choice, 24 Dec: rooms and automation first, agents last, won on 8 of 8 seeds.* Kept as a comfort: agents and automated graders come in crews of up to ten, about 40% fewer taps from minute 30 to 60. The first in a room comes alone, a crew is seen walking in, and the button says how many and for how much.
-2. **Teach your graders.** You show a new grader five runs you judged. They catch what you showed them, and wave through what you do. In place of some of the grading upgrades.
+1. ~~**Half the shopping.**~~ *Dropped as a choice, 24 Dec: rooms and automation first, agents last, won on 8 of 8 seeds.* Kept as a comfort: agents and automated graders come in crews of up to ten, about a third fewer taps from minute 30 to 60. The first in a room comes alone, a crew is seen walking in, and the button says how many and for how much. *Not in yet (24 Dec, evening):* spent on crews, the next room comes later, and too few labs meet all of Code repair's cheats (54 of 80, 68 asked). One more try: crews only until the first room improves itself. If a guard is still red, they are dropped and today's fives stay.
+2. ~~**Teach your graders.**~~ *Dropped, 24 Dec:* good runs from five rooms was the best answer on nearly every seed. Mazes already learns from how you grade.
 3. **Two rooms at once, one crew.** In all 16 games checked the rooms opened in the same order.
 4. **A cheat you keep catching changes its trick.** From 30 to 60 minutes a casual player hardly meets a new one.
 5. **Sign here.** After the Machine, read it or sign it. In place of the late rounds, once the exams no longer need them.
