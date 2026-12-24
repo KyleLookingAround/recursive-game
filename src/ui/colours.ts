@@ -6,7 +6,7 @@ export const COL={
 bg:'#101214',card:'#17191d',card2:'#1d1f23',line:'#2e3034',edge:'#4f5153',tx:'#f4f5f6',
 mu:'#8c8e91',dim:'#7d7f82',or:'#ed731f',or2:'#ec9353',bad:'#e5534b',good:'#7cc79a',real:'#5fd18f',realBg:'#16301f',
 panel:'#2a2c30',badEdge:'#5a2421',badText:'#ffb0aa',hotEdge:'#5a3418',
-track:'#2b2c32',water:'#5aa9d6',data:'#6fb7b0',rule:'#3a3c3f',ring:'#6a6c6f',void:'#0c0d0f',
+track:'#2b2c32',water:'#5aa9d6',data:'#6fb7b0',rule:'#3a3c3f',ring:'#6a6c6f',void:'#0c0d0f',edgeDark:'#090e0e',
 soft:'#c9cacf',onOr:'#160a02',okEdge:'#7a4a28',menuBg:'#202226',skin1:'#f1c7a5',skin2:'#d9a178',
 skin3:'#b97b52',skin4:'#8d5a3b',skin5:'#5e3b26',hairDark:'#2a1d14',walnut:'#5a3a22',blond:'#c9a060',
 black:'#1a1a1a',auburn:'#8a4a2a',silver:'#d8d8d8',white:'#ffffff',slate:'#9fb3c8',steel:'#7c8ea0',
@@ -35,6 +35,7 @@ export const LOOK={
 wall:{ face: '#2f2c33', face2: '#211f25', cap: '#4b4751', out: '#19181c', foot: '#121114' },
 floor:{ wood: ['#4a3323', '#3d2a1d', '#59402c'], lab: ['#302d2e', '#292627', '#383435'], raised: ['#222e3b', '#1b2530', '#2b394a'], slate: ['#2c333b', '#252b32', '#353d46'], checker: ['#4a3528', '#33241b', '#553e2f'], teal: ['#27403f', '#1e3231', '#2f4b4a'], carpet: ['#3a2c38', '#32252f', '#443441'], concrete: ['#353331', '#2d2b29', '#3d3b38'], dark: ['#211f29', '#1a1821', '#2b2835'] } as Record<string, [string, string, string]>,
 ground:{ grass: '#1d3323', grass2: '#25402b', blade: '#345637', lawn: '#1a2e1f', stone: '#39332e', stone2: '#443d37', kerb: '#211e1b', plinth: '#1b191c', earth: '#3b3027', earth2: '#2c241e', hall: '#242127', hall2: '#2a272e' },
+walk:{ stone: '#433c36', stone2: '#4b443d', edge: '#574f46', kerb: '#25211e', mat: '#5a3a22', step: ['#4e463f', '#443d36', '#3a342e'] }, // the long walk and the one stone floor (docs/design/CAMPUS.md)
 road:['#1d1c1f', '#343238', '#4b4840'], // the road
 rail:['#3a3028', '#6f737b', '#39372f'], // the railway: sleepers, rails, ballast
 town:['#5f5b54', '#b08f45', '#46423c', '#4b3f35', '#453d35', '#5a5044', '#362f28', '#5d5245', '#675b4d'], // the town

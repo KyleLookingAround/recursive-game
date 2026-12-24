@@ -5,7 +5,7 @@ import { dims, lx } from '../ui/canvas.ts';
 import { TS } from '../ui/layout.ts';
 import { LABEL, alpha, hash } from '../ui/paint.ts';
 import { drawPicture, setStillView } from '../ui/still.ts';
-import { HALLS, HALL_RACKS, LINE_X, PYLONS, SOUTH3, SOUTH_SPY, SUB, hallRacks } from '../ui/campus.ts';
+import { HALLS, HALL_RACKS, SOUTH3, SOUTH_SPY, SUB, hallRacks } from '../ui/campus.ts';
 import { CT_AT, PLANT3, WT_AT, YARD } from '../ui/plant.ts';
 import { LINE2_Y, RAIL3, RAIL_Y, STOP_X } from '../ui/trains.ts';
 import { cam, view } from '../ui/world.ts';
@@ -18,6 +18,8 @@ import { BUILD3, NAMES, SCREEN, buildFx, mon, nameAt, setRoomLive } from '../ui/
 import { TAPS3 } from '../ui/world.ts';
 import { HALL3, PAD } from '../ui/shell.ts';
 import { GROUND3, POND3 } from '../ui/gardens.ts';
+import { SOUTH_Y, WALK_W, WALK_X, kindOf } from '../ui/walks.ts';
+const WALKC = { kerb: LOOK.walk.edge, stone: LOOK.walk.stone, stone2: LOOK.walk.stone2 };
 import { CART3, sendCart, setKerb } from '../ui/traffic.ts';
 import { EXAM3, EXAM_AT, examBusy, examOf, examView } from '../ui/exam.ts';
 import { JOB_K, passed } from '../sim/exam.ts';
@@ -91,7 +93,7 @@ const doorAt = (r: Room) => r.x + (r.dx ?? r.w / 2), DOOR = .8;
 /** The wall's runs: every stretch of the outline between doors, as [a, b, faces south]. */
 function runs(r: Room): [P, P, boolean][] { const o = outline(r), L: [P, P, boolean][] = [], d = doorAt(r), dy = r.door === 'n' ? r.y : r.y + r.h;
   for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], south = b[0] < a[0] - 1e-6; // clockwise: a stretch that runs west faces south
-    if (Math.abs(a[1] - dy) < 1e-6 && Math.abs(b[1] - dy) < 1e-6 && Math.min(a[0], b[0]) < d - DOOR && Math.max(a[0], b[0]) > d + DOOR) { const s = Math.sign(b[0] - a[0]); L.push([a, [d - s * DOOR, dy], south], [[d + s * DOOR, dy], b, south]); } else L.push([a, b, south]); } return L; }
+    if (Math.abs(a[1] - dy) < 1e-6 && Math.abs(b[1] - dy) < 1e-6 && Math.min(a[0], b[0]) < d - DOOR && Math.max(a[0], b[0]) > d + DOOR) { const s = Math.sign(b[0] - a[0]); L.push([a, [d - s * DOOR, dy], south], [[d + s * DOOR, dy], b, south]); } else if (r.id === 'hall' && Math.abs(a[0] - r.x - r.w) < 1e-6 && Math.abs(b[0] - r.x - r.w) < 1e-6) { const m = r.y + r.h / 2 + .2; L.push([a, [a[0], m - .8], south], [[a[0], m + .8], b, south]); } /* the Machine hall opens on its terrace: a door in the east wall, facing the green */ else L.push([a, b, south]); } return L; }
 function floor(c: Ctx, r: Room) { const [a, b, hi] = FLOOR[r.floor], x0 = r.x, y0 = r.y; rect(c, a, r.x, r.y, r.w, r.h);
   if (r.floor === 'wood') { for (let j = 0; j < r.h / .36; j++) { let x = -hash(j * 5 + 1) * 1.6; for (let i = 0; x < r.w; i++) { const w = 1.3 + hash(j * 31 + i * 7) * 1.5, q = hash(j * 17 + i * 3 + 9); rect(c, q > .66 ? hi : q > .33 ? b : a, x0 + x, y0 + j * .36, w - .03, .33); rect(c, alpha('void', .28), x0 + x + w - .03, y0 + j * .36, .03, .33); x += w; } rect(c, alpha('void', .3), x0, y0 + j * .36 + .33, r.w, .03); } }
   else if (r.floor === 'checker' || r.floor === 'teal') { const n = .8; for (let j = 0; j * n < r.h; j++) for (let i = 0; i * n < r.w; i++) { rect(c, (i + j) % 2 ? b : hash(i * 7 + j * 13) > .7 ? hi : a, x0 + i * n, y0 + j * n, n, n); } for (let j = 0; j * n < r.h; j++) rect(c, alpha('void', .22), x0, y0 + j * n, r.w, .025); for (let i = 0; i * n < r.w; i++) rect(c, alpha('void', .22), x0 + i * n, y0, .025, r.h); }
@@ -600,8 +602,14 @@ function haulBits(add: (b: Bit) => void) { const robot = s.st.some(x => x.built 
     c.n = (h.st === 1 ? 'datacart_' : 'handcart_') + w; c.x = h.x; c.y = h.y + .2; c.f = flip; c.k = .78; p.x = bx; p.y = by + .2; p.f = robot ? flip : f8; p.k = robot ? .85 : BIG; p.look = robot ? undefined : HAULER;
     p.n = robot ? 'robot_' + w : h.st === 2 ? 'p_stand_' + W8[o] + '_0' : `p_walk_${W8[o]}_${Math.floor(h.run * 8) % 8}`; add(p); add(c); } }
 if (GAME && (window as unknown as { __test?: unknown }).__test) Object.assign(window, { __hauls: () => hauls.filter(h => h.st).map(h => [h.x, h.y, h.k, h.st, h.who.x, h.who.y - .2]), __strolls: () => strolls.map(q => [q.x, q.y, q.room, q.st, q.seat]) }); // for checks: the data carts that are out, and who pushes each
-if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.under = 2; NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1, .3, 2); after.push(forgetStills);
-  GROUND3.paths = (c, P) => { const k = c.getTransform().a; paving((col, wd, dash, blur = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) c.setLineDash(dash.map(v => v * TS)); c.beginPath(); for (const p of P) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); }, .72); };
+if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.under = 2; NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1, .3, 4, 3); after.push(forgetStills);
+  GROUND3.paths = (c, P) => { const k = c.getTransform().a, strokes = (L: P[][]) => (col: string, wd: number, dash?: number[], blur = 0, off = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) { c.setLineDash(dash.map(v => v * TS)); c.lineDashOffset = off * TS; } c.beginPath(); for (const p of L) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); };
+    // side paths: narrow, the same stone, no kerb, bedded soft into the grass; the long walk: flagstones in three courses between kerbs
+    const side = strokes(P.filter(p => kindOf(p) === 'side')); side(alpha('void', .38), 1.0, undefined, .3); side(GROUND.kerb, .96); side(WALKC.kerb, .9); side(WALKC.stone, .8); side(alpha('white', .022), .34);
+    const M = P.filter(p => kindOf(p) === 'main'), main = strokes(M), W = WALK_W; main(alpha('void', .5), W + .12, undefined, .3); c.save(); c.lineCap = 'butt'; const flat = (col: string, wd: number) => { c.strokeStyle = col; c.lineWidth = wd * TS; c.beginPath(); for (const p of M) { c.moveTo(p[0][0] * TS, p[0][1] * TS); c.lineTo(p[1][0] * TS, p[1][1] * TS); } c.stroke(); };
+    flat(GROUND.kerb, W); flat(WALKC.kerb, W - .08); flat(GROUND.kerb, W - .3); flat(WALKC.stone, W - .36); c.restore();
+    for (const d of [-1, 0, 1]) { const L = M.map(p => laneOf(p, d * (W - .36) / 3)); const course = strokes(L); if (d === 0) course(WALKC.stone2, (W - .36) / 3); course(alpha('void', .3), (W - .36) / 3, [.045, 1.15], 0, d * .42); }
+    for (const d of [-.5, .5]) strokes(M.map(p => laneOf(p, d * (W - .36) / 3)))(alpha('void', .2), .035); };
   GROUND3.place = (c, id, x, y) => { if (id === 'court') { c.fillStyle = alpha('leafLight', .09); c.fillRect(x * TS - 30, y * TS - 13, 60, 44); } /* the pitch is mown paler than the lawn; its lines are today's */ if (!ready || id === 'court' || id === 'steps') return false; into(c, () => { if (id === 'table') pic(c, 'picnic', x, y + .6, false, .8); else if (id === 'pond') { pic(c, 'pond', x, y + POND3.dy, false, POND3.k); pic(c, 'bench', x + POND3.bench[0], y + POND3.bench[1], false, .8); } /* the bench is on the bank south of the water, where its two seats are (gardens.ts) */ else if (id === 'cart') pic(c, 'cart', x, y + .6, false, .8); }); return id === 'table' || id === 'pond' || id === 'cart'; };
   // runs go to be judged on a cart a robot pushes (only rooms with robots send carts)
   // another room's exam: for three seconds its envelope stands under its wall screen and opens on its six cards, clear of the level and the bar
@@ -614,6 +622,7 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
       into(c, () => { if (f < 1) pic(c, 'robot_' + (top ? 'S' : 'N'), d.x - .1, d.yCor + (d.yIn - d.yCor) * (.25 + f * 1.1) + .25, false, .8); pic(c, 'runcart_' + w, x, y + .25, dx < -.5, .66); }); return; }
     const park = !dx && !dy, w = park || Math.abs(dx) > Math.abs(dy) ? 'E' : dy < 0 ? 'N' : 'S', flip = dx < -.5, bx = park ? -.48 : -dx * .6, by = park ? 0 : -dy * .6;
     into(c, () => { const bot = () => { if (!park) pic(c, 'robot_' + w, x + bx, y + .25 + by, flip, .8); }, cart = () => pic(c, 'runcart_' + w, x, y + .25, flip, .66); if (by > 0) { cart(); bot(); } else { bot(); cart(); } }); }; // a cart that waits stands alone: nothing moves without a cause, and nothing stands about for none
+  CART3.pile = (c, x, y, n) => { if (ready) into(c, () => { for (let i = 0; i < Math.min(4, Math.ceil(n / 3)); i++) pic(c, 'papers', x + 2.75 + i * .62, y + .62 - (i % 2) * .08, i % 2 === 1, .62 + .22 * Math.min(1, (n - i * 3) / 3)); }); }; // the runs no cart shows: stacks of paper against the grading office's wall, east of its door, one more for every three
   // the Machine hall going up: its slab with steel standing in it, and a tower crane over it
   TAPS3.of = id => { const r = LAY[id], k = siteK(id), out: number[][] = id === 'hall' ? [] : [[r.x, r.y - RISE, r.w, RISE]]; /* the Machine hall's back wall is behind the first house's names */ for (const n of [id, id + ' (its second line)']) if (nameAt[n]) out.push(nameAt[n]);
     const R_ = roomFor(id); if (R_.scr && k >= 0) { const w = scrWide(R_), x = scrX(R_, w); out.push([x - .15, r.y + 1.15 - SH - .5, w + .3, SH + .6]); } return out; };
@@ -643,7 +652,7 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
     const PLATE = [1.3, .3, .3], PLATE_W = 3.1; // on the back wall's west end: the water and the fibre go in east of it
     const H0 = HALLS[0], H1 = HALLS[1], H2 = HALLS[2], LANE = (H0.x + H0.w + H1.x) / 2, SB = { x: -2.6 * TS, y: (H0.y - 2.6) * TS, w: 25.4 * TS, h: (SUB.y + SUB.h + 1.2 - H0.y + 2.6) * TS };
     // between them: a lane from the lab's side down to the dock, a branch to the lawn under the third hall, and seats on the grass for whoever works here
-    const WALKS: [number, number][][] = [[[19.16, 36.4], [18.5, 37.3], [LANE + .7, 37.3], [LANE, 38], [LANE, RAIL_Y - 1.3]]]; // from the path that comes down the training block's east side (`south` in walks.ts), along the halls' north side and down the lane to the dock
+    const WALKS: [number, number][][] = [[[WALK_X + .5, SOUTH_Y], [LANE - .6, SOUTH_Y], [LANE, SOUTH_Y + .6], [LANE, RAIL_Y - 1.3]]]; // from the walk's foot along the first hall's north side and down the lane to the dock
     const GREEN: [string, number, number, number][] = [['bench', H1.x + 1.3, H1.y - .95, .8], ['picnic', H1.x + 3.3, H1.y - .9, .7], ['bush', H1.x + 4.6, H1.y - 1, .9]]; // seats on the lawn by the lane, north of the second hall: upwind of the towers' steam
     let hallWas = -1; const up: { i: number; t: number; at: number; ph: number; a: Actor[]; out: P } = { i: -1, t: 0, at: 0, ph: 0, a: [], out: [0, 0] }; // the hall going up, if one is
     SOUTH3.campus = (c, G, racks, n, gen) => { const hot = G.coolEff < 1 ? Math.ceil((1 - G.coolEff) * 5) : 0, short = G.powerEff < 1; southLit = n + (short ? 's' : '') + (s.rooms.cooling ? 'y' : ''); southN = n; southShort = short; if (SOUTH_SPY) SOUTH_SPY.words.length = 0; if (!n) { hallWas = 0; return; }
@@ -675,7 +684,6 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
           if (q >= .3) { const f = Math.min(1, (q - .3) / .4); c.beginPath(); c.rect(X - 4, Y + H * (1 - f), W_ + 8, H * f + 9); c.clip(); c.save(); shell(c, r); c.restore(); c.save(); back(c, r); front(c, r); c.restore(); } c.restore(); } // its walls, from the ground up
         if (ready) into(c, () => { for (const p of up.a) { if (up.ph && Math.hypot(p.x - up.out[0], p.y - up.out[1]) < .15) continue; const [m, flip] = pictureOf(p); pic(c, m, p.x, p.y + FEET, flip, BIG, p.look); } });
         if (up.t <= 0) { up.i = -1; up.ph = 0; up.a = []; } }
-      if (ready) into(c, () => { for (const y of PYLONS) pic(c, 'mast', LINE_X, y + .35, false, .8); });
       for (let i = 0; i < n; i++) sign(c, HALLS[i].x + (i === 1 ? 0 : .1), HALLS[i].y + HALLS[i].h + .12, 'data hall ' + (i + 1));
       sign(c, SUB.x, SUB.y + SUB.h + .2, 'substation', 'energy ' + Math.round(Math.min(9.99, G.eSupply > 0 ? G.eDemand / G.eSupply : 0) * 100) + '%', G.eSupply > 0 ? G.eDemand / G.eSupply : 0, short ? COL.bad : COL.or); };
     // the cooling yard: the water tower's glass shows what is left in it, each cooling tower its steam; a footing waits for each tower to come

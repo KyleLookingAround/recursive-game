@@ -13,11 +13,11 @@ import { COL } from './colours.ts';
 import { FONT, alpha } from './paint.ts';
 import { DROP, LAY, TS, doorOf, siteId } from './layout.ts';
 import type { Plot } from './layout.ts';
-import { LINE_X } from './campus.ts';
+import { LINE_X, SOUTH3, lid, run } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
 import { toast } from './modals.ts';
 import { pop } from './people.ts';
-import { way } from './walks.ts';
+import { wayParts } from './walks.ts';
 import { buildFx, mon } from './rooms.ts';
 import type { State } from '../sim/logic.ts';
 import { s } from './state.ts';
@@ -28,10 +28,10 @@ const ARENA_AT = GRAD_K.arena >= 0 ? ROOM_DEFS[GRAD_K.arena].plot : { x: 12, y: 
 /** Each kind of thing, on its plot (tiles), reserved from the start. */
 export const GPLOT: Record<Exclude<GradKind, 'grades'>, Plot> = {
   pipeline: { x: 11.6, y: 13.2, w: 13, h: 7.4 }, // Sorting: the conveyor, along the ways from the library to every room; its show is the stretch over the lawn
-  proof: { x: -2.95, y: LAY.grading.y + 1.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
-  crew: { x: 22.3, y: 23.9, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
+  proof: { x: -3.6, y: LAY.grading.y + 1.9, w: 1.5, h: 2 },                                 // Arithmetic: the proof checker, on the lawn by the grading office
+  crew: { x: 23.6, y: 24.6, w: .9, h: .9 },                                  // Block towers: the crane's footing, east of the data halls
   fab: { x: -6.1, y: 37.4 + DROP, w: 3.2, h: 3.4 },                                  // Circuits: the fab, west of the substation, on the power line
-  wetlab: { x: -4.3, y: 35.2, w: 2.8, h: 3 },                                // Protein folding: the wet lab, on the grass west of its room
+  wetlab: { x: -4.9, y: 35.2, w: 2.8, h: 3 },                                // Protein folding: the wet lab, on the grass west of its room
   studio: { x: 9.2, y: 39.8, w: 2.7, h: 1.15 },                              // Drawing: the studio, on the grass south of its room
   kernels: LAY.servers,                                                       // GPU kernels: the server room's racks
   ci: { x: CI_AT.x + 2.2, y: CI_AT.y - 3.2, w: 1.5, h: 2.4 },                          // Code repair: the CI booth, on the west lawn beside the room
@@ -113,7 +113,7 @@ export function drawConveyor(c: Ctx, G: Derived, dt: number) {
     all(c); c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke(); slats(c, B);
     const flow = Math.max(0, Math.min(1, G.dataEff || 0)); beltPhase += dt * 14 * flow;
     if (flow > 0) { c.strokeStyle = alpha('data', .9); c.lineWidth = 2.2; c.setLineDash(DASH_BELT); each(c, -beltPhase); }
-    c.setLineDash(NONE); c.lineDashOffset = 0;
+    c.setLineDash(NONE); c.lineDashOffset = 0; drawHatches(c);
   });
 }
 /* The belt's slats: a faint line across it every 4 px, one px wide, as a dashed stroke would lay them (dash 1, gap 3, from the start of each way). Dashed, they were some 800
@@ -127,20 +127,21 @@ function slats(c: Ctx, B: { pts: [number, number][]; from: number }[]) {
         if (Math.abs(by - ay) < 1e-6) { slatH.setTransform(new DOMMatrix([1, 0, 0, 1, bx > ax ? ax - d : ax + d - 1, 0])); c.strokeStyle = slatH; c.stroke(); }
         else if (Math.abs(bx - ax) < 1e-6) { slatV.setTransform(new DOMMatrix([1, 0, 0, 1, 0, by > ay ? ay - d : ay + d - 1])); c.strokeStyle = slatV; c.stroke(); }
         else { c.strokeStyle = alpha('white', .07); c.setLineDash([1, 3]); c.lineDashOffset = d; c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; } } d += l; } } }
-/* The belt's ways, each stretch once. The ways from the archive to every room share most of their length (eleven rooms: the corridor by the archive was stroked eleven times over,
-   dashes and all, a third of a frame). A way is cut where it leaves what is already laid, keeping the one stretch before the fork so the corner is joined as it was;
-   `from` is how far along its way that is, so the dashes fall exactly where they fell. In world px. */
-let beltKey = '', beltOf: unknown = null, belt: { pts: [number, number][]; from: number }[] = [];
-function beltWays() { let key = ''; for (let k = 0; k < NS; k++) key += s.st[k].built ? 1 : 0; key += Object.keys(s.rooms || {}).length + ' ' + LAY.data.x + ' ' + LAY.data.y; if (key === beltKey && beltOf === LAY) return belt; beltKey = key; beltOf = LAY; belt = []; const seen = new Set<string>(), id = (a: [number, number], b: [number, number]) => a[0].toFixed(1) + ',' + a[1].toFixed(1) + '>' + b[0].toFixed(1) + ',' + b[1].toFixed(1);
-  for (let k = 0; k < NS; k++) if (s.st[k].built) { const P = way('data', siteId(k)).map(([x, y]) => [x * TS, (y + .36) * TS] as [number, number]); let n = 1, d = 0; while (n < P.length && seen.has(id(P[n - 1], P[n]))) n++; if (n >= P.length) continue; /* all of it is laid already */
-    const a = Math.max(0, n - 2); for (let i = 1; i <= a; i++) d += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); for (let i = 1; i < P.length; i++) seen.add(id(P[i - 1], P[i])); belt.push({ pts: P.slice(a), from: d }); }
+/* The belt's ways, each stretch once. The belt runs on the hallways' floors only: between buildings it goes underground, through a hatch at each end (it followed the paths
+   over the lawns in 159 short stretches, which cost 1.3 ms a frame and crossed the walk and the green). `from` is where each stretch's dashes start. In world px. */
+let beltKey = '', beltOf: unknown = null, belt: { pts: [number, number][]; from: number }[] = [], hatches: [number, number][] = [];
+function beltWays() { let key = ''; for (let k = 0; k < NS; k++) key += s.st[k].built ? 1 : 0; key += Object.keys(s.rooms || {}).length + ' ' + LAY.data.x + ' ' + LAY.data.y; if (key === beltKey && beltOf === LAY) return belt; beltKey = key; beltOf = LAY; belt = []; hatches = []; const seen = new Set<string>(), px = ([x, y]: [number, number]) => [x * TS, (y + .36) * TS] as [number, number];
+  const hatch = (p: [number, number]) => { const q = px(p); if (!hatches.some(h => Math.hypot(h[0] - q[0], h[1] - q[1]) < 2)) hatches.push(q); };
+  for (let k = 0; k < NS; k++) if (s.st[k].built) { const W = wayParts('data', siteId(k)); W.forEach((w, i) => { if (w.out) return; if (i === 0 || W[i - 1].out) hatch(w.pts[0]); if (i < W.length - 1 && W[i + 1].out) hatch(w.pts[w.pts.length - 1]); if (seen.has(w.key)) return; seen.add(w.key); belt.push({ pts: w.pts.map(px), from: 0 }); }); if (W.length && W[0].out) hatch(W[0].pts[0]); }
   return belt; }
+/** The hatches where the belt goes under the ground: a steel lid in a frame, set in the floor. */
+function drawHatches(c: Ctx) { for (const [x, y] of hatches) { c.fillStyle = alpha('void', .5); c.fillRect(x - 5, y - 4, 10.6, 8.6); c.fillStyle = COL.steel; c.fillRect(x - 5, y - 4.4, 10, 8); c.fillStyle = COL.panel; c.fillRect(x - 4, y - 3.4, 8, 6); c.fillStyle = alpha('white', .1); c.fillRect(x - 4, y - .6, 8, .7); } }
 /** Arithmetic's proof checker: a booth on the lawn by the grading office; its proof lines check off one by one. */
 function drawProof(c: Ctx, now: number) {
   const p = GPLOT.proof, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
   c.fillStyle = alpha('void', .45); c.fillRect(X + 2, Y + 3, W, H);
   c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .5); c.lineWidth = 1.4; c.strokeRect(X, Y, W, H);
-  c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W, Y + H * .55); c.lineTo(LAY.grading.x * TS, Y + H * .55); c.stroke();
+  if (!SOUTH3.campus) { c.strokeStyle = COL.steel; c.lineWidth = 1; c.beginPath(); c.moveTo(X + W, Y + H * .55); c.lineTo(LAY.grading.x * TS, Y + H * .55); c.stroke(); } // its cable to the office: in the ground in the 3D look, where the walk runs between them
   c.fillStyle = COL.screen; c.fillRect(X + 4, Y + 5, W - 8, H - 16);
   const on = Math.floor(now / 700) % 5;
   for (let i = 0; i < 4; i++) { const ly = Y + 9 + i * 5.5, done = i < on;
@@ -171,7 +172,7 @@ function drawCrane(c: Ctx, now: number, dt: number) {
 function drawFab(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.fab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, short = G.powerEff < 1, fy = Y + H * .5;
   c.strokeStyle = short ? alpha('bad', .7) : alpha('or', .55); c.lineWidth = 1.4; c.setLineDash(DASH_POWER); c.lineDashOffset = short ? 0 : now / 70;
-  c.beginPath(); c.moveTo(LINE_X * TS, fy); c.lineTo(X + W, fy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.beginPath(); run(c, SOUTH3.campus ? X - 1.1 * TS : LINE_X * TS, fy, X + W, fy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; if (SOUTH3.campus) lid(c, X - 1.1 * TS, fy); // the 3D look: the main comes up a step from its wall
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.card2; c.fillRect(X, Y, W, H); c.strokeStyle = COL.edge; c.lineWidth = 2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .05); c.lineWidth = 1; for (let gx = 8; gx < W; gx += 8) { c.beginPath(); c.moveTo(X + gx, Y + 2); c.lineTo(X + gx, Y + H - 2); c.stroke(); }
@@ -187,7 +188,7 @@ function drawFab(c: Ctx, G: Derived, now: number) {
 function drawWet(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.wetlab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, hot = G.coolEff < 1, wy = Y + H * .5;
   c.strokeStyle = hot ? alpha('bad', .7) : alpha('water', .6); c.lineWidth = 1.8; c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); c.moveTo((LINE_X + .55) * TS, wy); c.lineTo(X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
+  c.beginPath(); run(c, SOUTH3.campus ? X - 1.1 * TS : (LINE_X + .55) * TS, wy, X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; if (SOUTH3.campus) lid(c, X - 1.1 * TS, wy);
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.floorCooling; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .45); c.lineWidth = 2.2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .14); c.lineWidth = .6; c.strokeRect(X + 2, Y + 2, W - 4, H - 4);

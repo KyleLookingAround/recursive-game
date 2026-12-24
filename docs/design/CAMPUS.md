@@ -258,7 +258,8 @@ The founder, on seeing it: "It's one place now. The bend after the footbridge is
 - *The walk* (x -1.9 to -0.5) runs straight from the road to the station's square at y 52, a worn track at minute 1, paved from the top. Lamps stand on it every four tiles and carry on over the footbridge and along the high street to the town's square: one string of lights from the gate to the square.
 - *The lab* is as before; the west wing keeps its place and the woods close round it.
 - *The works* (south-west): cooling plant and power room at y 43, the service road at y 51.2 from the town road to the halls' ground, the cooling yard and the substation south of it. Masts leave the picture westward from the substation. Mains run underground: a dashed line shows only from each plant to its yard.
-- *The data halls* stand east of the walk at y 43 to 50, with a narrow stone path from the walk to their doors.
+- *The data halls* stand west of the walk, in the works quarter, with a narrow stone path from the walk to their doors (changed 24 Dec 2026: they were east of the walk at y 43 to 50).
+- *The great hall's ground* (the founder's plan, docs/founder/PLAN.md): east of the walk at y 43 to 50, below the training block, between the factory and the station. It is kept for the hall where robots wake, late in the game: about 8 by 12 tiles, its door to the south and a side door to the walk. Until the hall stands the ground is lawn and trees, never a box or a dashed plot.
 - *The station*: a square (x -3.4 to 7.4, y 52.3 to 57.2) with the station hall on it, a platform, and the footbridge on the walk's line. The freight dock is further east (x 17.5) and dimmer. Before the town has twelve houses there is only a halt: a short platform at the end of the track.
 - *The railway* is at y 58.5 and 59.5, two tiles further south than it was. The town road crosses it on the level at x -23.4.
 - *The town* (y 61 to 73): the street along the line, the high street that bends south-east from the bridge's foot, the square off to the east with the clock tower and the fountain, a back lane, a lane that ends at a gate. Twenty-three houses from ten pictures (five of them the same houses turned gable-end to the street), a shop, a clinic, a school; hedges and garden trees between them.
@@ -290,7 +291,7 @@ Each step is small enough to release by itself and leaves the game whole. The or
    - Guards: a new check that at the home view no ten seconds pass without a person on the walk while staff are at work (stepped clock, seeds 1 to 3); a check that no cart route uses the walk where an east route exists; golden home views at 1, 12 and 240, day and night.
 2. **Service lines off the front.** In the 3D look, mains underground: no pylons, dashed lines or fibre rectangle in front of the lab. Nothing moves yet.
    - Touches: `campus.ts`, `fibre.ts`, `world.ts`. Guards: golden whole view at 240; the south spy's line list empty outside the works.
-3. **The plant goes south-west; the halls step east; the exam building onto the walk's line.** Plots in `content/rooms.json`, the halls, substation and yard in `campus.ts` and `plant.ts`, the service road, the orchard, the car park west of the gate. The tanker, the bus and the graduation's lines are re-aimed here.
+3. **The plant goes south-west; the halls go west of the walk into the works; the exam building onto the walk's line.** The halls' old ground east of the walk is kept for the great hall and stays lawn and trees. Plots in `content/rooms.json`, the halls, substation and yard in `campus.ts` and `plant.ts`, the service road, the orchard, the car park west of the gate. The tanker, the bus and the graduation's lines are re-aimed here.
    - Keeps: what each room does and costs; `python3 test.py --sims` unchanged (looks only).
    - Guards: the layout checks (no plot overlaps a path, a kept plot or another plot); golden whole views at 90 and 240. Saves are untouched (plots are not saved).
 4. **The world grows south: the railway, the halt, the station.** The railway two tiles south, the dock east, the square, platform and footbridge when the town has twelve houses, the level crossing, the faded edges, the taller ground and night pictures.
@@ -303,3 +304,24 @@ Each step is small enough to release by itself and leaves the game whole. The or
 8. **Halim** (an idea for later): the builder stands at every new building from minute 1, and his window is one of the six.
 
 Not in these steps: the neighbours on the north road and the orchard can ride with step 3; the east side's paths under trees were looked at only in the whole view and want their own close review.
+
+## What is built (24 Dec 2026)
+
+Step 1's look and step 2 are in the game. The people on the walk (the rest of step 1) are the next landing.
+
+- **The walk and the network.** `src/ui/walks.ts` holds the walk (`WALK_X`, five stretches from the road to the halls' path) and names two ways: `walk` and `east` (from the first house's east door, round the green and down the training block's east side). `way(from, to, prefer)` counts the other named way four times its length, so a route can prefer one; nothing uses `prefer` yet. The archive's path meets the east path at a bend instead of running beside it.
+- **A path is laid as far as its next door or junction, or it is not laid yet** (`laid()` in `walks.ts`). A door is a built room's or a building with a built room; a plot for sale has none. The walk obeys the same rule: it is a track from the first day, paved to the office door once a second building stands, and paved on as buildings stand along it. Lamps stand only by a laid path or a door, and keep clear from the start of every door the walk will ever pass.
+- **Ground.** Three kinds (mown, meadow, woods), one stone floor, doorsteps, the Machine's terrace: `src/ui/gardens.ts`. The woods thin and shrink towards the green, the first house, the road and the walk, with a clearing in about one stand in five; a tree's size is measured from ground that is open on the first day, so no tree changes when a room goes up. The grounds fade into the dark before every side (`drawEdges`), with the road and the railway: this came forward from step 4.
+- **Mains underground** (the 3D look only; the flat look is as it was). No masts, no trunk up the lawn, no fibre line. A main shows as a short stub from a wall to a lid: at the plant's south wall, west of the substation, at the fab and the wet lab. The halls keep their busbar and water header among themselves, south of the front. The proof checker's cable to the grading office is in the ground.
+- **Sorting's belt** runs on the hallways' floors only, each stretch once, with a hatch where it goes under the ground between buildings (`beltWays` in `src/ui/graduation.ts`).
+- **The south grounds until step 3.** The first data hall stands on the old track, so the walk ends at the halls' own path (`SOUTH_Y`), which runs along the first hall and down the lane to the dock. The track runs on to the railway only while no hall stands.
+- **Carts.** In the 3D look at most three paper carts are out and four wait; the full office takes waiting carts in more slowly, so they are seen waiting. The pile by the grading office follows the share of runs unjudged (the header's "judged"): nothing at 100%, twelve sheets from 60% down (`pileFor` in `src/ui/traffic.ts`).
+- **Checks.** `grounds_hold` in `tests/ui_check.py`: no path ends nowhere; no lamp more than 2.2 tiles from a laid path or a door; no service line inside the front; and from one save to the next no room moves, no laid path moves or goes, no tree moves, grows or appears, and no lamp shifts by less than a tile.
+
+### Stopgaps and what is weak
+
+- **The small flat things look like stickers on this ground:** the proof checker, the CI booth, the wet lab, the fab, the studio, the puzzle board, the arena, the crane and the archive's dishes are flat drawings from the old look. They need models or have to go; the founder decides which. The proof checker and the wet lab were moved half a tile west, off the walk, and the crane's footing off the east path.
+- People still walk to a plot for sale over grass where its path is not laid yet.
+- The halls' water header runs along the south edge of their path for the length of the first hall.
+- The edges fade to dark and nothing stands beyond them until the town (step 5).
+- The belt's hatches and the mains' lids are drawn, not modelled.

@@ -1189,6 +1189,8 @@ Where the 1.5 ms is (f1589f0, beside other work on the machine, load 1.5 to 3; a
 
 The golden `passed` (200 minutes with every self-improving room passed; `tools/golden.py`) shows the belt along the corridors and the lanes, so a change to it is seen from now on. No sim reaches that lab by 200 minutes, so the view changes its save before the page loads it.
 
+Since 24 Dec 2026 the belt runs on the hallways' floors only, each stretch once, and goes under the ground between buildings through a hatch at each end (docs/design/CAMPUS.md, "What is built"). Every stretch is level, so the slats are the repeated tile again and no stretch is dashed across. Not measured here: the speed table for it is taken on the measuring machine, every room passed against none, and its figures belong under this heading when they are in.
+
 ## The scene's slow frames (23 Dec 2026)
 
 While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 minutes and 17.3 at 160, where the same room at rest took 6.3 and 8.0. Timed second by second, the slow frames were all between seconds 5 and 11, when nothing on screen moves.
