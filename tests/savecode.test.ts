@@ -45,6 +45,8 @@ test('the banked-time fixture keeps its bank', () => {
 test('an ending still to show travels with the save; anything else in its place is dropped', () => {
   const s = L.newState(0, 1), due = (v: string) => { const r = decodeSave(encodeSave(s, { due: v })); return r.ok ? r.save.ui.due : 'refused'; };
   assert.strictEqual(due('mostly'), 'mostly'); assert.strictEqual(due('nonsense'), undefined);
+  const next = (v: unknown) => { const r = decodeSave(encodeSave(s, { next: v as string[] })); return r.ok ? r.save.ui.next : 'refused'; }; // the sheets that wait for a round (main.ts)
+  assert.deepStrictEqual(next(['machine', 'era1']), ['machine', 'era1']); assert.deepStrictEqual(next(['era2', '<b>', 7]), ['era2']); assert.strictEqual(next('era1'), undefined); assert.strictEqual(next([]), undefined);
 });
 
 test('a new game round-trips', () => {

@@ -18,6 +18,8 @@
    (24 Dec 2026: the green lost its clearing that way). Write the comment `/* ... */`, or after the last statement.
 8. A CI job for every share test.py splits its work into (UI_PARTS, SHARES): one missing from check.yml would never run,
    and nothing would be red.
+9. No text of the game, its tests, content or docs names the helper tools the work is done with, their branches included (CLAUDE.md;
+   24 Dec 2026: three docs named a branch). NAMING holds the few files that state the rule or need the branch's name.
 
 Usage:  python3 tools/rules.py
 
@@ -174,7 +176,26 @@ def check_shares():
             problems.append(f'.github/workflows/check.yml: the jobs for `{key}` are {has}, and test.py splits its work into {want}')
 
 
+NAMING = ('CLAUDE.md', os.path.join('docs', 'PLAYBOOK.md'), os.path.join('tools', 'releases.py'), os.path.join('tools', 'rules.py'))
+
+
+def check_naming():
+    """Rule 9: the helper tools are not named."""
+    for path in TEXT:
+        if path in NAMING or not os.path.isfile(os.path.join(HERE, path)):
+            continue
+        try:
+            text = read(path)
+        except UnicodeDecodeError:  # a picture or a font
+            continue
+        for i, line in enumerate(text.split('\n'), 1):
+            m = re.search(r'\b(claude|anthropic)\b(?!\.md)', line, re.I)
+            if m:
+                problems.append(f'{path}:{i}: names "{m.group(1)}"; say what was done, or "the shared branch"')
+
+
 def main():
+    check_naming()
     check_shares()
     check_dom()
     check_imports()

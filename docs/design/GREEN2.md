@@ -1,6 +1,6 @@
 # The second green: plan for step 6 of the river
 
-24 Dec 2026. What `RIVER.md` part 3 already settles is not repeated here: outlines, floors, signs. Looked at on f0dd720, at 90 and 240 minutes, by day and by night. Built the same day, on `claude/recursive-green2`.
+24 Dec 2026. What `RIVER.md` part 3 already settles is not repeated here: outlines, floors, signs. Looked at on f0dd720, at 90 and 240 minutes, by day and by night. Built the same day.
 
 ## What is there now
 

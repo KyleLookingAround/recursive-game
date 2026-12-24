@@ -12,6 +12,7 @@ import { $, s } from '../ui/state.ts';
 import { buzz } from '../ui/modals.ts';
 import { AFTER, EDGE, benchCover, cam, free, lookRoom, view } from '../ui/world.ts';
 import { SLIPPED } from '../ui/dots.ts';
+import { wakeClose } from '../ui/waking.ts';
 import { RIVER } from './plan.ts';
 import { newJudged, slips } from './slips.ts';
 import type { Slip } from './slips.ts';
@@ -38,6 +39,7 @@ function price(id: string, G: Derived): [string, boolean] { const n = roomName(i
 /** Once a frame, after the map. */
 function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k = cam.s, X = (x: number) => (x * TS - cam.x) * k, Y = (y: number) => (y * TS - cam.y) * k, far = k * TS < 13 || NAMES.off;
   if (seen !== s || now - asked > 250 || now < asked) { asked = now; seen = s; list = slips(s, G, judged, i => roomName('s' + i)); SLIPPED.clear(); for (const q of list) SLIPPED.add(q.id); }
+  if (wakeClose()) { for (const id in boards) show(boards[id]!, null); if (tag) show(tag, null); if (edge) show(edge, null); EDGE.slip = false; NAMES.line = undefined; return; } // a robot is being woken, in the close view
   thumbs = []; const full: Rect[] = [], used = new Set<string>(); for (const v of V) if (!v.site) for (const n of [v.id, v.id + ' (its second line)']) { const q = nameAt[n]; if (q) full.push([X(q[0]), Y(q[1]), q[2] * TS * k + 14, q[3] * TS * k]); }
   if (BOARDS3.of) for (const v of V) if (!v.site) for (const q of BOARDS3.of(v.id)) full.push([X(q[0]), Y(q[1]), q[2] * TS * k, q[3] * TS * k]); // nor does anything lie on a room's board
   const rect = (id: string): Rect => { const r = LAY[id]; return [X(r.x), Y(r.y), r.w * TS * k, r.h * TS * k]; }, half = (r: Rect) => Math.max(0, Math.min(r[0] + r[2], view.w) - Math.max(r[0], 0)) * Math.max(0, Math.min(r[1] + r[3], free.bottom) - Math.max(r[1], free.top)) >= .5 * r[2] * r[3];

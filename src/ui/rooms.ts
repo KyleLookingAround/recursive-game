@@ -49,15 +49,18 @@ export const NAMES: {under: number;sub: Record<string, string>;off?: boolean;lin
 const underOf=(id: string)=>{if(!NAMES.under||id==='hall')return 0;const u=NAMES.under+11*LABEL.k;return RIVER?Math.min(u,below(id))||.01:u;};
 /** On the river: how far under its wall a room's name may hang before it reaches the wall, and so the board, of the room to the south (world px). It counts from the plan, not from what is built, so no name moves when a neighbour goes up. */
 const BELOW: Record<string, number>={},below=(id: string)=>BELOW[id]??=(()=>{const r=LAY[id],foot=r.y+r.h;let d=1e6;for(const o in LAY){const q=LAY[o];if(o!==id&&q.x<r.x+r.w&&q.x+q.w>r.x&&q.y>foot-1&&q.y<foot+3)d=Math.min(d,(q.y-1-foot)*TS);}return d;})();
+/** On the river: where the next room to the east on the same line begins (world px): a name with its dot ends short of that room's own. From the plan too. */
+const EAST: Record<string, number>={},eastOf=(id: string)=>EAST[id]??=(()=>{const r=LAY[id];let x=1e6;for(const o in LAY){const q=LAY[o];if(o!==id&&q.x>r.x&&Math.abs(q.y+q.h-r.y-r.h)<1)x=Math.min(x,q.x*TS);}return x;})();
 /** Where a room's boards hang on its walls (its screen or sign, its gauge), in tiles: [x, y, w, h]. The 3D look says (study.ts); nothing else is written over them. */
 export const BOARDS3: {of?: (id: string)=>number[][]}={};
 /** The foot of a room's name, in world px: the camera keeps names clear of what lies over the map (world.ts). */
 export const nameFoot=(id: string)=>{const r=LAY[id];return(r.y+r.h)*TS-1+(underOf(id)||-nameUp(id))+(NAMES.sub[id]?10*LABEL.k:0);};
 /** For checks: where each name (and the line under it) was last written, in tiles: [x, y, w, h]. */
-export const nameAt: Record<string, number[]>={};
+export const nameAt: Record<string, number[]>={},nameSays: Record<string, string>={}; // and its words, with the level the river writes beside them
 export function drawNames(c: Ctx,V: Visible[]){if(NAMES.off)return; /* `off`: a picture of the map with no words of its own, to see whether the rooms can be told apart (a check sets it) */const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
-  for(const v of V){if(v.site)continue;const u=underOf(v.id),r=LAY[v.id],X=r.x*TS+(u?0:nameIn(v.id)),Y=r.y*TS-(u?-u:nameUp(v.id)),H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
-    nameAt[v.id]=[(X+.5)/TS,(Y+H-1.5-h)/TS,(w+6)/TS,h/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);
+  for(const v of V){if(v.site)continue;const u=underOf(v.id),r=LAY[v.id],Y=r.y*TS-(u?-u:nameUp(v.id)),H=r.h*TS;let X=r.x*TS+(u?0:nameIn(v.id));if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w0=c.measureText(t).width,d=RIVER&&siteK(v.id)>=0?sd(siteK(v.id)):null,st=d?' lv'+(d.level+1):'',more=st?c.measureText(st).width:0,w=w0+more;
+    if(RIVER)X-=Math.max(0,X+w+6+9*LABEL.k-eastOf(v.id));if(st){const m=c.getTransform();X-=Math.max(0,Math.min(more+9*LABEL.k,X+w+9*LABEL.k-(c.canvas.width-m.e)/m.a));} // on the river the level stands beside the name; at the window's right edge the board slides in by as much as the level made it longer, with room for its dot
+    nameSays[v.id]=t+st;nameAt[v.id]=[(X+.5)/TS,(Y+H-1.5-h)/TS,(w+6)/TS,h/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);if(st){c.fillStyle=COL.mu;c.fillText(st,X+4+w0,Y+H-4);}
     if(NAMES.sub[v.id]){const t2=NAMES.sub[v.id],h2=10*LABEL.k;c.font=LABEL.tag;const w2=c.measureText(t2).width;nameAt[v.id+' (its second line)']=[(X+.5)/TS,(Y+H-1.5)/TS,(w2+7)/TS,h2/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5,w2+6,h2);c.fillStyle=OR;c.fillRect(X+.5,Y+H-1.5,1.4,h2);c.fillStyle=OR2;c.fillText(t2,X+4,Y+H-1.5+h2-3*LABEL.k);c.font=LABEL.name;}
     if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10+(u?.15*TS:0),u);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);

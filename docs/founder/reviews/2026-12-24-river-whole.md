@@ -31,3 +31,9 @@
 ## Can wait
 
 The header stays until a real newcomer passes. The newcomers' walks, the waking, the great hall, the reflections. In the evening people walk in one tight column; I had moved the clock by hand, so it may be mine.
+
+## Afterwards: the second green and the workshop's ground (`394c733`)
+
+Looked at from saves at 81, 112, 170 and 236, by day and at night. **Musts 6 and 7 are met.** The path goes round, the lamps make the green a place at night, and each room has a thing of its own in the middle: the easel, the race track, the clock beside the one tall rack. The two places robots can build stand in the home view, and the jetty is on the water where it should be.
+
+Small: "roof, 3 robots" is cut off by the screen's right edge. The marks on Kernels' wall screen read as dice (known, being mended).

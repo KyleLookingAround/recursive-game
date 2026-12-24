@@ -252,6 +252,8 @@
      "text": "We put up a shed by the railway. Two engineers went down with a box of legs."},
     {"id": "robotHello", "kind": "story", "since": "R1", "when": {"on": "robotHello"},
      "text": "The first one came into my office, stood there, and went back to work. I don't know what it was looking at."},
+    {"id": "wokeFirst", "kind": "story", "since": "R1", "when": {"on": "woken"},
+     "text": "It asked whose lessons they were."},
     {"id": "builtJetty", "kind": "story", "since": "R1", "when": {"on": "orderBuilt", "order": "jetty"},
      "text": "The robots finished the jetty, and nobody had to show them how deep the pond is."},
     {"id": "builtRoof", "kind": "story", "since": "R1", "when": {"on": "orderBuilt", "order": "canopy"},
