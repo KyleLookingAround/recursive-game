@@ -47,6 +47,7 @@ export type TriggerLeaf =
   | { on: 'examRoom' }
   | { on: 'workshop' }
   | { on: 'robotHello' }
+  | { on: 'woken' }
   | { on: 'orderBuilt'; order: string }
   | { on: 'machineLearns' }
   | { on: 'act'; gte?: number }

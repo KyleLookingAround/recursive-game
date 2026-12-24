@@ -29,8 +29,9 @@ export function cosmetic<T>(f: () => T): T {const o=cosmeticDraws;cosmeticDraws=
 /** A lab note the player has seen: its key and when (s.t). */
 export interface SeenNote { k: string; t: number; }
 /** The UI's part of the save: bench open, lab notes seen, the bank of time away (bank.ts), and an ending reached but
- *  not shown yet (`due`: the Omega sheet is still up, or the page was closed on it). */
-export interface UiState { open: boolean; notes: SeenNote[]; bank: Bank; due?: string; }
+ *  not shown yet (`due`: the Omega sheet is still up, or the page was closed on it), and the Machine's and the eras' sheets that wait
+ *  for the round on the bench (`next`: 'machine', 'era1'... in the order they came; main.ts). */
+export interface UiState { open: boolean; notes: SeenNote[]; bank: Bank; due?: string; next?: string[]; }
 /** The game state. Assigned below on load, and replaced by setS() on a reset or a new universe. */
 export let s=null as unknown as State,ui: UiState={open:true,notes:[],bank:newBank(Date.now())};
 export function setS(v: State){s=v;}

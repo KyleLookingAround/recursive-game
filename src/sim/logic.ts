@@ -12,6 +12,7 @@ import { cheatShare, evenPay, inTen, labShare } from './cards.ts';
 import { JOB_K, exams, mark, stepExams } from './exam.ts';
 import type { Job, Mark } from './exam.ts';
 import { builtGain, groundReady, reviveShed, stepShed } from './workshop.ts';
+import type { Tally, Woken } from './waking.ts';
 import type { OrderId, Shed } from './workshop.ts';
 
 export interface Station { k: number; id: string; T: Decimal; P: Decimal; auto: number; agents: number; res: number; lvl: number; labels: number; built: boolean; }
@@ -55,7 +56,7 @@ export interface State {
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   /** The rooms that have passed their exam (1 each), and when the last one did (exam.ts); the cards each exam looks at; and
    *  Mazes' job, the bench's rounds. */
-  grad: number[]; gradAt?: number; marks?: Mark[][]; job?: Job;
+  grad: number[]; gradAt?: number; marks?: Mark[][]; job?: Job; tally?: Record<number, Tally>; woken?: Woken[];
   /** The robot workshop (workshop.ts). Absent until the factory's ground opens. */
   shed?: Shed;
   /** The record: the share of progress that was real, summed tick by tick over honT seconds. */

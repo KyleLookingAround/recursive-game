@@ -10,7 +10,7 @@ import { socketsOf } from '../ui/sockets.ts';
 import { s } from '../ui/state.ts';
 import { way, lane } from '../ui/walks.ts';
 import { into, pic, ready } from '../study/folk.ts';
-import { BELT, BRIDGE, CORE, IGNITES, PLOTS, RIVER } from './plan.ts';
+import { BELT, BRIDGE, CORE, IGNITES, PLOTS, RIVER, SWITCH } from './plan.ts';
 import { STANDS } from './stands.ts';
 import type { P } from './plan.ts';
 
@@ -26,7 +26,7 @@ const loops = (i: number) => !!s.st[i]?.built && s.st[i].auto >= 3;
 let on = 1e3, was = -1; const RISE = 1.6, CORE_AT = IGNITES - RISE - .6, EACH = (CORE_AT - .3) / 11;
 /** How bright the core is, 0 to 1. */
 export const blaze = () => !s.machine ? 0 : Math.max(0, Math.min(1, (on - CORE_AT) / RISE));
-let seen = 0; function clock(now: number) { const dt = Math.min(.1, Math.max(0, now - seen) / 1e3); seen = now; if (was < 0) was = s.machine; if (!was && s.machine) on = 0; else if (!s.machine) on = 1e3; else on += dt; was = s.machine; }
+let seen = 0; function clock(now: number) { const dt = Math.min(.1, Math.max(0, now - seen) / 1e3); seen = now; if (was < 0) was = s.machine; if (!was && s.machine) on = SWITCH.wait ? -1 : 0; else if (!s.machine) on = 1e3; else on = SWITCH.wait ? -1 : on < 0 ? 0 : on + dt; was = s.machine; }
 
 /** What the page lays over a cabinet: a flash as it lights when the Machine is switched on, and a pale frame on a dark one whose room would bring the Machine nearer. Its lights are in its picture. */
 function pane(c: Ctx, i: number) { const [x, y] = CABS[i], can = !loops(i) && socketsOf(s)[i], X = (x - .36) * TS, Y = (y - .72) * TS, w = .72 * TS, h = .5 * TS, f = s.machine && loops(i) ? 1 - (on - i * EACH) / .5 : 0;

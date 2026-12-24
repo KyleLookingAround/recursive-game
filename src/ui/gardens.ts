@@ -26,6 +26,8 @@ export interface Place { id: string; x: number; y: number; box: [number, number,
   /** The way to seat i from a room's door (null: the gate), for a place nobody can cross the grass to: over a jetty, through a maze. */ road?: (from: string | null, i: number) => [number, number][] }
 /** What the workshop adds to the ground (workshop.ts): its paths, ground it keeps clear of trees, [x, y, w, h], and what the picture then depends on. */
 export const WORKS_G: { key: () => string; paths: () => [number, number][][]; clear: () => number[][] } = { key: () => '', paths: () => [], clear: () => [] };
+/** The ball that lies on the court. `out`: a woken robot has it (habits.ts), so the ground's picture has none. */
+export const COURT_BALL = { out: false };
 export const PLACES: Place[] = RIVER ? SEATS : [
   { id: 'table', x: 14.63, y: 18.1, box: [-.75, -.55, .75, .9], seats: [[-.5, -.35], [.5, -.35], [-.5, .75], [.5, .75]], open: f => f('servers') },
   { id: 'pond', x: 17.1, y: 21.1, box: [-2.5, -1.4, 2.5, 1.9], seats: [[-.6, 1.75], [.1, 1.75], [2.9, .2], [-2.9, .2], [-2.3, 1.3], [2.4, 1.4], [-1.9, -1.3]], open: f => f('servers') },
@@ -78,7 +80,7 @@ function place(c: Ctx, p: Place) { const x = p.x * TS, y = p.y * TS; if (GROUND3
     e(54, 30, alpha('steel', .4)); e(49, 25.5, COL.solar, 0, 1); e(26, 9, alpha('water', .2), -10, -6); for (const [dx, dy] of [[20, 7], [27, 2], [-26, 9], [-20, 13]]) e(3.6, 2.2, COL.leafLight, dx, dy); bench(c, x - 20, y + 32, 24); }
   else if (p.id === 'cart') { block(c, x - 13, y - 9, 26, 9, 8, 'orDeep', 'card2'); c.fillStyle = COL.paper2; for (let i = 0; i < 4; i++) c.fillRect(x - 13 + i * 7, y - 9, 3.5, 9); c.fillStyle = COL.ink; for (const dx of [-8, 8]) { c.beginPath(); c.arc(x + dx, y + 9, 3, 0, 7); c.fill(); } c.fillStyle = COL.steel; c.fillRect(x - 4, y + 1, 8, 4); }
   else if (p.id === 'steps') { for (let i = 0; i < 3; i++) block(c, x - 44 + i * 3, y - 11 + i * 3.4, 88 - i * 6, 2, 1.6, 'metal', 'gate'); }
-  else if (p.id === 'court') { c.strokeStyle = alpha('paper', .28); c.lineWidth = 1.2; c.strokeRect(x - 30, y - 13, 60, 44); c.beginPath(); c.arc(x, y + 9, 8, 0, 7); c.moveTo(x - 30, y + 9); c.lineTo(x + 30, y + 9); c.stroke(); c.strokeStyle = COL.paper2; c.lineWidth = 1.6; c.strokeRect(x - 9, y - 17, 18, 4); c.strokeRect(x - 9, y + 31, 18, 4); c.fillStyle = COL.paper; c.beginPath(); c.arc(x + 11, y + 15, 2, 0, 7); c.fill(); }
+  else if (p.id === 'court') { c.strokeStyle = alpha('paper', .28); c.lineWidth = 1.2; c.strokeRect(x - 30, y - 13, 60, 44); c.beginPath(); c.arc(x, y + 9, 8, 0, 7); c.moveTo(x - 30, y + 9); c.lineTo(x + 30, y + 9); c.stroke(); c.strokeStyle = COL.paper2; c.lineWidth = 1.6; c.strokeRect(x - 9, y - 17, 18, 4); c.strokeRect(x - 9, y + 31, 18, 4); if (!COURT_BALL.out) { c.fillStyle = COL.paper; c.beginPath(); c.arc(x + 11, y + 15, 2, 0, 7); c.fill(); } }
 }
 /* The trees: scattered once over the grounds, clear of every path, place and yard. One on ground a room or a building will
    take stands until it does. */
@@ -119,7 +121,7 @@ export const SPY: { trees: number[][]; ends: number[][]; paths: number[][][]; la
 export const hallGround = (ids: string[]) => !ids.includes('hall') && s.firstAuto != null;
 /** Where the 3D look's building ground and its crane reach (world px). Kept apart from the ground's picture, which takes far longer to make: its pictures come after the page. */
 export const HALL_GROUND = { x: .5 * TS, y: 16.6 * TS, w: 11.8 * TS, h: 6.8 * TS };
-export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null) + hallsUp() + worksOpen().length + WORKS_G.key();
+export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null) + hallsUp() + worksOpen().length + WORKS_G.key() + (COURT_BALL.out ? 'b' : '');
 /** The grounds, whole. Ground in three kinds, by rule (docs/design/CAMPUS.md): wild meadow under the woods wherever nothing stands; mown lawn only round what
     stands, and on the green; stone where people walk, and as an apron under every building. `ids`: the plots shown as rooms or for sale. */
 export function drawGrounds(c: Ctx, ids: string[], night: boolean) {

@@ -27,7 +27,8 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
       - *It runs dry (M):* all four jobs were done at 116.6 minutes, and by 130 twelve robots stood on the grass. The sheet now says no more ground is marked out yet; the next pair (the bell tower first) waits for its pay to be measured.
       - *The four jobs feel alike* from one to the next (M).
       - *Nobody is seen to leave,* and no line says so: part of step 4.
-   2. **The waking:** in the exam room a robot is given two rooms' lessons and finds its job.
+   2. **The waking:** in the exam room a robot is given two rooms' lessons and finds its job. What it needs, and the founder's questions first: `docs/design/WAKING.md`.
+      - *With the next change to the exams:* a room's pass waits a minute after its own loop closes (the founder, 24 Dec 2026). On seed 1 Abstraction's loop and its pass came six seconds apart, and the second hid the first. It touches the rules: measure it then.
    3. **Ines, Otto and Bisi** (item 6), with Priya, Wen and Halim after them.
    4. **One person watches so many,** and somebody takes the train home. One hiring limit, one pool of researchers. How somebody leaves is in the founder's review: about 20 seconds, one named person at a time, a mug left at your door, a window that goes dark, a chair nobody sits in again. The newcomers' test (item 4) settles only whether you're asked first.
    5. **One supply:** power, water and compute become one, and waking uses it. Seen in the lab at 130 minutes: 604 of 16.0M compute in use.
