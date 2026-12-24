@@ -35,7 +35,7 @@ import { roomIndex, siteId } from '../data/rooms.ts';
 import type { Place } from '../ui/comps.ts';
 import { forgetStills, inView, refreshPics, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
-import { s, pylonAngle } from '../ui/state.ts';
+import { WRONG, s, pylonAngle } from '../ui/state.ts';
 import { derive } from '../sim/logic.ts';
 import { look, sells } from '../sim/offers.ts';
 import { socketsOf } from '../ui/sockets.ts';
@@ -807,8 +807,8 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
       if (t) { c.font = '500 6px "JetBrains Mono",monospace'; c.textAlign = 'right'; const tw = c.measureText(t).width / TS; let right = r.w - .78; for (const [, x, y, kk] of [...C.props].sort((p, q) => q[1] - p[1])) { const h = .5 * (kk || 1); if (y < 1.2 && x - h < right && x + h > right - tw) right = x - h - .1; } if (LAY[id].door === 'top') { const dx = doorOf(id).x - r.x; if (dx - .75 < right && dx + .75 > right - tw) right = dx - .8; } /* clear of whatever stands against the back wall there (the grading office's filing cabinet stood in front of it), and of a door in that wall (whoever came through it stood in front of the count) */
         c.fillStyle = COL.mu; c.fillText(t, (r.x + right) * TS, (r.y - .6) * TS); c.textAlign = 'left'; } } /* high on the wall, between the heads of whoever stands at the back of the room and the words that hang under the room to the north */
     // what a support room is for, as a gauge on its back wall: how much of the power, the water or the room for data is there; the pile waiting at the grading office; the exam room's wall of envelopes
-    if (id === 'power') meter(c, r, 'power', G.powerEff, G.powerEff < 1 ? COL.bad : COL.or);
-    else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? COL.bad : COL.water); }
+    if (id === 'power') meter(c, r, 'power', G.powerEff, G.powerEff < 1 ? WRONG : COL.or);
+    else if (id === 'cooling') { const hot = chillDim(G); meter(c, r, hot > 0 ? 'water · heatwave' : 'water', G.coolEff, G.coolEff < 1 ? WRONG : COL.water); }
     else if (id === 'data') meter(c, r, 'data', Math.min(1, s.data / Math.max(1, G.dCap)), COL.data, ...(r.poly ? [1.05, -.05, 1.4] : [2.8, -.2]) as [number, number, number?]);
     else if (id === 'grading') { if (r.poly) verdict(c, r, now); const waiting = Math.max(0, G.genTotal - G.J), pile = Math.min(10, Math.ceil(Math.log10(1 + waiting) * 3)), x = (r.x + (r.poly ? 4.95 : 6.25)) * TS, y = (r.y + (r.poly ? 3.05 : 1.75)) * TS; if (pile) { c.fillStyle = alpha('void', .28); c.beginPath(); c.ellipse(x + 6, y + 1.5, 8, 2.6, 0, 0, 7); c.fill(); }
       for (let i = 0; i < pile; i++) { const o = (i * 7 % 3) - 1; c.fillStyle = i % 2 ? COL.paper2 : COL.paper; c.fillRect(x + o, y - 2.3 - i * 2.3, 12, 2.3); c.fillStyle = alpha('void', .22); c.fillRect(x + o, y - .5 - i * 2.3, 12, .5); } }
