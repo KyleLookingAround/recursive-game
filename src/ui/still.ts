@@ -58,6 +58,8 @@ let still = 0, px = 0, py = 0, whole = false, settled = false;
 const MAX_PIC = 6e6;
 /** Forgets every layer and picture: what stands in them has changed (the look study swaps today's furniture for the atlas's). */
 export function forgetStills() { stills.clear(); for (const k in pics) delete pics[k]; }
+/** The furniture has changed and the rooms' own layers have not (a late sheet of pictures came): each standing picture is made again once, and shows as it was until then. */
+export function refreshPics() { for (const k in pics) { pics[k].key = ''; pics[k].w = null; } }
 /** For checks: pictures copied, drawn afresh, and made. */
 export const backCount = { copied: 0, drawn: 0, made: 0 };
 /** Draws one thing's still parts with `draw`, from its cached picture whenever it can. `box`: where it is, in world px;

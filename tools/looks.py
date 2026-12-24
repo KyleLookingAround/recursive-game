@@ -89,7 +89,7 @@ async def shoot(tag, only, page=None):
     d = os.path.join(OUT, tag); os.makedirs(d, exist_ok=True)
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}
-        b = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], env={**os.environ, 'FONTCONFIG_FILE': FONTS}, **opts)
+        b = await p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files', '--font-render-hinting=none'], env={**os.environ, 'FONTCONFIG_FILE': FONTS}, **opts)
         for n in names:
             mins, clock, action = LOOKS[n]
             save = '' if mins is None else ("localStorage.setItem('recursive-v5'," + json.dumps(sv[mins]) + ");localStorage.setItem('recursive-v5-t',String(T0));")

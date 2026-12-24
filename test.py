@@ -2,8 +2,8 @@
 """Smoke test for Recursive.
 
 Runs the rules check (tools/rules.py), the strict type check (npm run check) and the Node tests
-(tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html,
-one self-contained page), then loads it in headless Chrome at phone size, with window.__test set so the page
+(tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html and,
+beside it, the pictures only later rooms need), then loads it in headless Chrome at phone size, with window.__test set so the page
 exposes its state and test functions: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors or console errors, and every
 room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
@@ -846,7 +846,7 @@ async def main():
     ok = True
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}  # else Playwright's own Chromium
-        browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
+        browser = await p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files'], **opts)
         def state(m):
             return sh('node', STATE, str(m).rstrip('k'), *(['--keep-going'] if str(m).endswith('k') else [])).strip()
         saves = dict(zip(SAVES, await asyncio.gather(*(asyncio.to_thread(state, m) for m in SAVES))))
@@ -867,8 +867,9 @@ async def main():
                 smoke.append(lambda save=save: import_quiet(browser, url, save, saves[200]))
                 smoke.append(lambda: play_modes(browser, url, saves))
                 smoke.append(lambda: shop_priority(browser, url))
-        smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
+        import late_check  # the pictures that come after the page (tests/late_check.py)
+        smoke += [lambda: late_check.late_pictures(browser, saves), lambda: offline(browser)]
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
         ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only != 'smoke',
                                  share={'ui-1': 0, 'ui-2': 1}.get(only))

@@ -1245,3 +1245,11 @@ Counting the page's canvases for the works' move turned up something older: pict
 - Now both stores have a ceiling (`KEEP`, src/study/folk.ts): 16 MB of dyed people, 32 of pictures at the map's scale. What was used longest ago goes first. In the two minutes the check watches, about one picture in twelve is dyed a second time.
 - `picture_store` watches two game minutes and fails on the old store (43 MB, 17 allowed).
 - Not looked at: how much a real iPhone allows. The buildings' standing pictures (24 MB each at most) and the rooms' soft shadows (about 20 MB at any zoom) are what is left.
+
+## The later rooms' pictures come after the page (24 Dec 2026)
+
+The page was 763 KB gzipped of the 800 it may weigh, with most of the furniture still to come. It is 604 now, and 159 KB of pictures lie beside it, fetched when a lab first wants one (docs/ART.md, "Pictures that come after the page").
+
+- The pictures are the same ones, packed on two sheets where there was one. Eight goldens moved by up to 1% of their pixels, by the speckle of the packing: no patch of 8 pixels moved by more than 4 levels of 255. Looked at side by side at full size: 6, 12, 90 and 200 minutes, night, the passed lab and the east rooms.
+- A lab at 200 minutes without its late pictures: the Machine hall holds only its lights and spokes, Games' players sit on nothing, and the rooms' own tables are missing. Desks, people, robots, screens, names and buy dots are there, and it plays.
+- When the pictures come late they are painted in within one frame. That frame took 280 to 380 ms at 240 minutes on this machine, which draws in software, against 400 to 510 for the lab's first. The camera does not move.

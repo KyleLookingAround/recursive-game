@@ -1,6 +1,6 @@
 // Vite: the page's source is src/index.html; `npm run build` writes dist/index.html.
-// The build is one self-contained page (scripts, styles and fonts inlined), so it opens straight from disk
-// (tests, playtests); GitHub Pages deploys dist/ from main.
+// The build is one page (scripts, styles, fonts and the first pictures inlined), so it opens straight from disk
+// (tests, playtests), and beside it the pictures only later rooms need; GitHub Pages deploys dist/ from main.
 import { defineConfig, type Plugin } from 'vite';
 
 function singlePage(): Plugin {
@@ -31,10 +31,13 @@ export default defineConfig({
   publicDir: '../public', // manifest, icons and the service worker, copied beside index.html
   base: './',
   plugins: [singlePage()],
+  // A file the script names is found from the page's address, not from the script's: the script is inside the page, and inside a frame made from text (tools/phone_test.py) it has no address of its own.
+  experimental: { renderBuiltUrl: (file, { hostType }) => hostType === 'js' ? { runtime: `new URL(${JSON.stringify(file)}, document.baseURI).href` } : { relative: true } },
   build: {
     outDir: '../dist',
     emptyOutDir: true,
-    assetsInlineLimit: () => true, // fonts go into the stylesheet as data: URLs
+    assetsInlineLimit: 1e8, // fonts and pictures go in as data: URLs, but for the sheets imported with ?no-inline (src/study/folk.ts), which stay files beside the page
     modulePreload: { polyfill: false },
+    rollupOptions: { output: { entryFileNames: '[name]-[hash].js', assetFileNames: '[name]-[hash][extname]' } }, // no assets/ folder: the script ends up inside the page, so a file it names must lie beside the page
   },
 });

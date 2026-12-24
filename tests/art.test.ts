@@ -3,7 +3,7 @@
 // Run: node --test tests/art.test.ts   Covers: src/ui/colours.ts, src/ui/theme.ts, src/styles.css, content/rooms.json
 import test from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { FACILITIES, RESERVED, ROOM_DEFS } from '../src/data/rooms.ts';
 
@@ -61,4 +61,10 @@ test('rooms differ in size by what they do', () => {
   const T = PLOTS.filter(q => q.training).map(q => q.p), area = T.map(p => p.w * p.h), w = T.map(p => p.w); assert.ok(Math.max(...area) / Math.min(...area) >= 1.6 && Math.max(...w) / Math.min(...w) >= 1.4, 'the widest and the smallest training room differ clearly');
   for (const { id, p } of PLOTS) assert.ok(p.w >= 4.8 && p.h >= 3.8, id + ' is under 44 px at the home view');
   const by = Object.fromEntries(PLOTS.map(q => [q.id, q.p])); assert.ok(PLOTS.every(q => q.id === 'hall' || q.p.w * q.p.h < by.hall.w * by.hall.h), 'the Machine hall is the grandest');
+});
+
+test('no two sheets of pictures share a name', () => {
+  const dir = fileURLToPath(new URL('../src/study/', import.meta.url)), seen = new Map<string, string>(); // a picture is drawn by its name alone (src/study/folk.ts), so a second one of that name would take the first one's place
+  for (const f of readdirSync(dir).filter(f => /^atlas.*\.json$/.test(f))) for (const n of Object.keys(JSON.parse(readFileSync(dir + f, 'utf8')).at)) { assert.strictEqual(seen.get(n), undefined, `${n} is in ${f} and in ${seen.get(n)}`); seen.set(n, f); }
+  assert.ok(seen.size > 200);
 });

@@ -52,17 +52,20 @@ VIEWS = {
     'ending':      (330, NOON, 60, "showEnding(ending(__g().s))"),
 }
 
-# True once the 3D look's pictures can be drawn (always true in a page without them). Wait for this before the first frame of any check or render.
-READY = "()=>!window.__pics||__pics().ready"
+# Every browser that opens the page as a file is started with --allow-file-access-from-files: the pictures that come after the page are a file beside it, and without
+# the flag a picture from another file makes the map's canvas unreadable (getImageData throws), which is how the checks look at it. On the web both are one origin.
+# True once all the 3D look's pictures can be drawn (always true in a page without them). Wait for this before the first frame of any check or render.
+READY = "()=>!window.__pics||__pics().ready&&__pics().all!==false"  # `all`: the late sheets that have been asked for are there too
 
 
 async def ready(page, secs=60):
     """Wait for READY. Asked from here in a loop: the page's own timers and frames are the test clock's, so Playwright's
     wait_for_function would never poll."""
+    await page.evaluate("()=>window.__allPics?.()")  # the late sheets come when they are first wanted; what is judged must not depend on when
     for _ in range(secs * 50):
         if await page.evaluate(READY): return
         await asyncio.sleep(.02)
-    raise RuntimeError('the map\'s pictures were not decoded in %d s' % secs)
+    raise RuntimeError('the map\'s pictures were not there in %d s (a copy of the page needs dist/*.webp beside it)' % secs)
 
 CLOCK = r"""
 (() => {
@@ -101,7 +104,7 @@ def sh(*cmd):
 
 
 def page_file():
-    return 'file://' + os.path.join(HERE, 'dist', 'index.html')  # the Vite build: one self-contained page
+    return 'file://' + os.path.join(HERE, 'dist', 'index.html')  # the Vite build: the page, with its late pictures beside it
 
 
 def watch_errors(page, errors):
@@ -196,7 +199,7 @@ async def main():
         if missing:
             print('golden fonts missing (renders will differ): ' + ', '.join(missing) + '\n  sudo apt-get install -y fonts-inter '
                   'fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji fonts-freefont-ttf fonts-liberation')
-        browser = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], env={**os.environ, 'FONTCONFIG_FILE': FONTS}, **opts)
+        browser = await p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files', '--font-render-hinting=none'], env={**os.environ, 'FONTCONFIG_FILE': FONTS}, **opts)
         pinned = open(os.path.join(HERE, 'tools', 'chrome-version')).read().strip()
         print(f'golden browser {browser.version}' + ('' if browser.version == pinned else
               f' (references were made with {pinned}: run with CHROME=$(tools/chrome.sh) for a fair comparison)'))
