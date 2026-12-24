@@ -857,6 +857,55 @@ def game_own(k):
     k.box(0, -.22 * math.cos(a) + n[1] * .05, 1.57 - .22 * math.sin(a) + n[2] * .05 - .01, .7, .03, .02, mat(MADE, .4, 2), .004, 0, None, a)
 
 # ---- the river's centrepieces (docs/design/RIVER.md, part 3): one large thing in the middle of each room, known from home without its name. They came from concept/place3d.py; what the game lights itself has no glow here.
+def r_chain(k):
+    """Protein folding: one long chain of beads laid back and forth on itself on a round table, a run of each colour, its last turn lifting off to find its place."""
+    k.cyl(0, 0, 0, .8, .34, '#4c4250'); k.cyl(0, 0, .34, 1.42, .1, '#d9d2dc', n=64); k.cyl(0, 0, .44, 1.26, .02, '#5d5062', n=64); P = []
+    rows = ((.78, 5), (.47, 7), (.16, 8), (-.15, 8), (-.46, 7), (-.77, 5))
+    for r, (y, n) in enumerate(rows):
+        X = [(i - (n - 1) / 2) * .262 for i in range(n)]; X = X[::-1] if r % 2 else X
+        for i, x in enumerate(X): P.append((x, y + .03 * math.sin(i * 2.1), .6 + .05 * math.sin(i * 1.3 + r) + (0 if r < 5 else .2 * i)))
+        if r < 5: P.append((X[-1] + (.2 if X[-1] > 0 else -.2), y - .155, .62))
+    for a, b in zip(P, P[1:]): k.rod(a, b, .055, '#cfc8d4')
+    for i, q in enumerate(P): k.ball(*q, .135, mat(('#5fa0d8', '#efe6cf', '#6fb98a', '#e8cf5a')[i // 6 % 4], .4))
+def r_easel(k):
+    """Drawing: the room's big easel, its picture half done: the hill, the sky and a house, and beside them bare canvas with only the lines on it."""
+    for x in (-.85, .85): k.rod((x, -.3, .03), (x * .5, .3, 2.25), .06, W2)
+    k.rod((0, .85, .03), (0, .3, 2.2), .055, W2); k.box(0, -.3, .42, 2.4, .2, .08, W2, .02); t = -.3
+    def F(x, z, w, h, c, n): k.box(x, -.02 + (z + h / 2 - 1.24) * math.tan(-t) - .045 - n * .012, z, w, .012, h, c, 0, tip=t)
+    k.box(0, -.02, .5, 2.3, .07, 1.5, '#efeadd', .02, tip=t); F(-.5, .62, 1.16, 1.3, '#8fbcd8', 0); F(-.5, .62, 1.16, .5, '#6f9f6c', 1); F(-.55, .9, .52, .36, '#f2e3bb', 2); F(-.55, 1.26, .66, .16, '#5d4d70', 3); F(-.65, .9, .13, .22, '#5a4636', 3); F(-.42, 1.02, .13, .13, '#5d86a6', 3); F(-.2, 1.6, .2, .18, '#f3efe2', 1)
+    for x, z, w, h in ((.38, .82, .66, .025), (.38, 1.08, .025, .5), (.7, .84, .025, .55), (.38, 1.5, .7, .025), (.95, .7, .025, .85)): F(x, z, w, h, '#77716a', 0)
+    k.box(1.55, -.35, 0, .5, .42, .46, '#6b5a48', .03); [k.cyl(1.4 + i * .15, -.35 + (i % 2) * .1, .46, .07, .13, c) for i, c in enumerate(('#8fbcd8', '#e8cf5a', '#6f9f6c'))]
+def r_kern(k):
+    """GPU kernels: one tall rack out on the floor, its front open on a grid of cells, and beside it a big round clock on a stand: here one thing is made faster, again and again, and timed. The cells are dark and the clock has no hand: the game lights the one, row by row, and turns the other (src/river/)."""
+    k.box(-.55, .1, 0, 2.0, .8, 2.1, '#2a2831', .04); k.box(-.55, -.31, .16, 1.8, .02, 1.82, '#121116', 0)
+    for r in range(6):
+        for c in range(6): k.box(-1.3 + c * .3, -.325, .22 + r * .3, .25, .03, .24, '#4a2a3e', .015)
+    k.box(-.55, .1, 2.1, 1.84, .6, .04, '#3b3944', .01); [k.box(-1.2 + i * .33, .1, 2.14, .16, .46, .02, '#1c1b21', 0) for i in range(5)]
+    k.cyl(1.15, -.1, 0, .36, .07, '#4a4650'); k.cyl(1.15, -.1, .07, .05, 1.0, STEEL); k.cyl(1.15, -.12, 1.4, .56, .14, '#8d8894', rot=(math.pi / 2, 0, 0), n=48); k.cyl(1.15, -.2, 1.43, .49, .04, '#f3efe6', rot=(math.pi / 2, 0, 0), n=48)
+    for i in range(12): a = i * math.pi / 6; k.box(1.15 + math.sin(a) * .41, -.232, 1.45 + math.cos(a) * .41 - .03, .035 if i % 3 else .06, .012, .06, '#4a4650', 0)
+    k.cyl(1.15, -.12, 2.0, .07, .12, '#8d8894')
+def r_bugs(k):
+    """Code repair: the board of what is broken: cards in four columns, fewer the further they have got."""
+    for x in (-1.4, 1.4): k.box(x, .05, 0, .1, .72, .08, '#3a4250', .02); k.box(x, .05, 0, .08, .08, 2.0, '#3a4250', .02)
+    k.box(0, 0, .36, 2.94, .09, 1.66, '#6d7a90', .03); k.box(0, -.05, .42, 2.8, .02, 1.54, '#e6e3d8', 0); r = random.Random(4); C = ('#f0d36a', '#8fbfe0', '#a9cf9c')
+    for c in range(4):
+        k.box(-1.04 + c * .69, -.07, 1.82, .56, .012, .08, '#56637a', 0); c < 3 and k.box(-.695 + c * .69, -.066, .48, .02, .008, 1.4, '#b9b6ab', 0)
+        for j in range((4, 3, 1, 2)[c]): x, z = -1.04 + c * .69 + r.uniform(-.03, .03), 1.45 - j * .325; k.box(x, -.075, z, .56, .014, .27, C[c % 3], 0); k.box(x - .05, -.086, z + .16, .36, .006, .035, '#5b5a52', 0); k.box(x - .11, -.086, z + .08, .24, .006, .03, '#5b5a52', 0)
+def r_track(k):
+    """Games: a race track on a table, with three small cars on it."""
+    k.box(0, 0, 0, 3.0, 2.1, .42, '#3a3440', .06); k.box(0, 0, .4, 3.4, 2.5, .12, '#d8d2dc', .06); k.box(0, 0, .5, 3.2, 2.3, .03, mat('#2e5a3c', .8, .1), 0)
+    C = lambda t: (1.13 * (abs(math.cos(t)) ** .7) * (1 if math.cos(t) > 0 else -1), (.72 * (abs(math.sin(t)) ** .7) if math.sin(t) > 0 else -.72 * (abs(math.sin(t)) ** .7) + .42 * math.exp(-(math.cos(t) / .4) ** 2)))
+    for rad, z, c in ((.27, .53, '#e8e4ec'), (.21, .56, '#55515c')):
+        for a in range(90): k.cyl(*C(a / 90 * math.tau), z + a * .0002, rad, .02, c, n=20)
+    for t, c in ((.6, '#58b8ff'), (2.0, '#f4f0e4'), (4.2, '#f0d44a')): (x, y), (x2, y2) = C(t), C(t + .05); g = math.atan2(y2 - y, x2 - x); k.box(x, y, .59, .46, .26, .14, mat(c, .4, .3), .03, g); k.box(x, y, .72, .22, .22, .1, '#22242a', .02, g)
+    for a in range(8): k.box(1.1 + a * .055, 0, .6, .045, .12, .012, '#111318' if a % 2 else '#ffffff', 0)
+def r_tiles(k):
+    """Abstraction: two squares of coloured tiles on one table, a gap between, the second with a corner still to find."""
+    k.box(0, 0, 0, 3.1, 1.6, .4, '#4a4d54', .06); k.box(0, 0, .38, 3.5, 2.0, .12, '#dfe2e6', .05); C = ('#3f8ae0', '#f0c34a', '#4aa86a', '#22252b')
+    for s in (-.88, .88):
+        k.box(s, 0, .49, 1.5, 1.6, .03, '#17191e', .02)
+        for i in range(4):
+            for j in range(4): (s > 0 and i > 1 and j < 2) or k.box(s - .54 + i * .36, .56 - j * .37, .52, .32, .33, .05, mat(C[(i * j + i + (j if s < 0 else i)) % 4], .4, .15), .01)
 def r_row(k):
     """Sorting: a belt with blocks in order, small to tall."""
     k.box(0, 0, 0, 3.2, .9, .36, '#39434a', .05); k.box(0, 0, .34, 3.5, 1.0, .1, '#23282c', .04); [k.box(a, -.46, .44, .12, .06, .06, '#9fb0b6', 0) for a in (-1.5, -.9, -.3, .3, .9, 1.5)]
