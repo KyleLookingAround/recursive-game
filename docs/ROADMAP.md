@@ -31,8 +31,7 @@ Kept by the coordinator: a brief goes on it the moment it is written, and it cha
    8. **The last desk.**
    - *Dropped from the old order:* the wire; a job for the Machine from every room (Mazes' grading stays); the hedge maze as its own step (robots plant it); the era rows once orders replace them.
    - *Still to watch, from the old item 9:* a casual player who stops grading when Mazes passes has 16 to 20 minutes with nothing new after the Machine; the workshop should fill it. The same player on seed 1 ends at 85.3 against 85.
-14. AI robots and the later orders.
-15. The last desk, then a whole-game panel.
+9. A whole-game panel, once the last desk stands.
 
 *In the gaps, each shipped alone:* **The cuts** (`docs/founder/CUTS.md`): the "fake now" chip; the sums behind the researchers' five jobs left; two leftover lines. (Crunch is gone, and so are the domain experts with their grounding, model collapse and the two event cards that asked nothing. The two old bugs that came with them, a new lab with no bench and racks of the wrong generation after a load, are mended.)
 
