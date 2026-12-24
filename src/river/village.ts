@@ -11,10 +11,10 @@ export interface House { x: number; y: number; model: number; row?: string | nul
 /** How many staff share a house. */
 export const PER = 2;
 const D = json as unknown as { houses: (House & { minute: number })[]; buildings: { name: string; x: number; y: number }[] };
-/** Houses a little off the plan's place, [from x, y, to x, y]: one stood with its step in the river, and the bus's road needs room among the others. */
-const MOVED = [[-27.54, 6.53, -27.54, 6.25], [38.67, 5.43, 38.9, 4.2], [40.88, 8.54, 40.88, 9.6], [41.39, 12.01, 41.39, 12.75], [40.84, 15.2, 40.84, 15.6], [34.24, 7.5, 34.24, 7.75]];
+/** Houses a little off the plan's place, [from x, y, to x, y]: one stood with its step in the river, and the bus's road needs room among the others, and one stood behind the lounge's wall: it is the last to go up, out along that road. */
+const MOVED = [[31.72, 6.69, 31.6, 6.6], [-27.54, 6.53, -27.54, 6.25], [38.67, 5.43, 38.9, 4.2], [40.88, 8.54, 40.88, 9.6], [41.39, 12.01, 41.39, 12.75], [40.84, 15.2, 40.84, 15.6], [34.24, 7.5, 43.4, 4.6]];
 /** Every house of the village, in the order they fill: the first row, then the plan's order. */
-export const HOMES: House[] = D.houses.map((h, i) => ({ h, i })).sort((a, b) => +(b.h.row === 'first') - +(a.h.row === 'first') || a.h.minute - b.h.minute || a.i - b.i).map(({ h }) => { const to = MOVED.find(m => m[0] === h.x && m[1] === h.y); return to ? { ...h, x: to[2], y: to[3] } : h; });
+export const HOMES: House[] = D.houses.map((h, i) => ({ h, i })).sort((a, b) => +(a.h.x === 34.24) - +(b.h.x === 34.24) || +(b.h.row === 'first') - +(a.h.row === 'first') || a.h.minute - b.h.minute || a.i - b.i).map(({ h }) => { const to = MOVED.find(m => m[0] === h.x && m[1] === h.y); return to ? { ...h, x: to[2], y: to[3] } : h; });
 /** The first row: it stands from the first minute, with people of the village in it before the lab has staff. */
 export const FIRST = HOMES.filter(h => h.row === 'first').length;
 /** What a tap on a house says, before anybody of the lab lives in it. */
@@ -67,7 +67,7 @@ export const kerb = (x: number, y: number): P => STREET.reduce((a, b) => Math.hy
 const roadAt = (x: number) => STREET.reduce((a, b) => b[0] < 38 && b[1] < 8 && Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)[1];
 /** From a house's door to the street. A house on the street's far side has its door away from it: the way goes round the house's side. */
 export function doorWay(h: House): P[] { const door: P = [h.x, h.y + .95], r = roadAt(h.x);
-  if (h.x < 37 && r < h.y) return [door, [h.x + 1.33, h.y + .95], [h.x + 1.33, r]]; return [door, h.x < 37 ? [h.x, r] : kerb(h.x, h.y + .95)]; }
+  if (h.x > 42) return [door, [h.x, 6.7], [38.3, 6.7]]; if (h.x < 37 && r < h.y) return [door, [h.x + 1.33, h.y + .95], [h.x + 1.33, r]]; return [door, h.x < 37 ? [h.x, r] : kerb(h.x, h.y + .95)]; }
 /** Where the bus stops: on the street's near side by grading, at the right edge of the home view. Whoever has no house waits here. */
 export const STOP: P = [22.6, 4.75];
 /** The road the bus takes, from the right: over the meadow into the village, and the length of its street. It drives on the street's far side, where no roof stands over the road, and pulls over at the stop; who walks there keeps to the near side (`verge`). */
@@ -80,8 +80,9 @@ export const verge = (l: P[]): P[] => l.map(q => q[0] < 36 && q[1] < 6 && STREET
 /** From where the one at this desk lives, or where the bus sets them down, to the street. */
 export function outOf(desk: number): P[] { const h = houseOf(desk); return h ? doorWay(h) : [STOP, [STOP[0] - 1.2, STOP[1] - .3], [STOP[0] - 1.2, roadAt(STOP[0] - 1.2)]]; }
 
-/** The ground beside a house for its garden, x, y, w, h: behind it, between the house and the railway; to the right of it on the street's bend; before it on the street's near side. null: there is no room. */
-export function yardOf(h: House): [number, number, number, number] | null { const out: [number, number, number, number] = h.x > 40 ? [h.x + 1.45, h.y - .5, 1.9, 1.9] : roadAt(h.x) > h.y || h.x > 37 ? [h.x - 1.15, Math.max(RAIL.y + .8, h.y - 3.2), 2.3, Math.min(1.35, h.y - 1.95 - (RAIL.y + .8))] : [h.x - 1.05, h.y + 1.95, 2.1, 1.3], [x, y, w, d] = out;
+/** The ground beside a house for its garden, x, y, w, h: behind it, between the house and the railway; to the right of it on the street's bend; before it on the street's near side. No two as wide or as deep. null: there is no room. */
+export function yardOf(h: House): [number, number, number, number] | null { const vary = (i: number) => { const q = Math.sin(h.x * 12.9 + h.y * 78.2 + i * 37.7) * 43758.5; return q - Math.floor(q); }, wide = 1.75 + .75 * vary(0), off = .24 * vary(1) - .12;
+  const out: [number, number, number, number] = h.x > 40 ? [h.x + 1.45, h.y - .5, 1.9, 1.9] : roadAt(h.x) > h.y || h.x > 37 ? [h.x - wide / 2 + off, Math.max(RAIL.y + .8, h.y - 3.35 + .55 * vary(2)), wide, 0] : [h.x - 1.05, h.y + 1.95, 2.1, 1.3]; if (!out[3]) out[3] = Math.min(1.45, h.y - 1.95 - out[1]); const [x, y, w, d] = out;
   if (d < .7 || x < RAIL.to + .3 && x + w > RAIL.from - .3 && y < RAIL.y + 1.9 /* the halt's platform */ || [[x, y], [x + w, y], [x, y + d], [x + w, y + d]].some(q => wet(q[0], q[1], -.45)) || Object.values(PLOTS).some(r => x + w > r.x - .5 && x < r.x + r.w + .5 && y + d > r.y - 1.4 && y < r.y + r.h + .5)) return null; return out; }
 
 /* ---- the halt ---- */
