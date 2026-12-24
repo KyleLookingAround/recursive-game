@@ -308,7 +308,7 @@ function labelMax(V: Visible[]){const key=V.map(v=>v.id+(v.site?'*':'')).join()+
    Read in world y at the camera being drawn. */
 let lz={y:0,s:1,on:true};
 /** Under this scale room names would be too small to read: the buildings carry theirs instead (drawSigns). */
-const NAMES_FROM=.6;
+export const NAMES_FROM=.6;
 LABEL.clear=(y0: number,y1: number)=>{if(!lz.on)return true;if(lz.s<NAMES_FROM)return false;return LABEL.inside(y0,y1);};
 /** Whether a band of the map is inside the window's free part (the buy dots show at any scale, names only from NAMES_FROM). */
 LABEL.inside=(y0: number,y1: number)=>{if(!lz.on)return true;const f=free,p0=(y0-lz.y)*lz.s,p1=(y1-lz.y)*lz.s;return p0>=f.top-.5&&p1<=f.bottom+.5;};
