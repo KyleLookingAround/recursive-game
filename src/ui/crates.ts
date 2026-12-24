@@ -23,7 +23,7 @@ const now = new Float32Array(CRATES.n).fill(-1);
 /** Whether crate i is muddled at a messy share: 1 in 4 of them at a quarter, all of them at 1. The top one is put right last. */
 const muddled = (i: number, mess: number) => mess * CRATES.n > i + .5 ? 1 : 0;
 /** A room's stack stands outside, right of its door against the wall; a room across the hallway sets its own a little further on, clear of the stack opposite. */
-function spot(id: string): [number, number] { const r = LAY[id], d = doorOf(id); return [d.x * TS + (r.door === 'top' ? 35 : 27), r.door === 'top' ? r.y * TS - 5 : (r.y + r.h) * TS + 12.5]; }
+function spot(id: string): [number, number] { const r = LAY[id], d = doorOf(id); if (r.door === 'east' || r.door === 'west') return [r.door === 'east' ? (r.x + r.w) * TS + 6 : r.x * TS - 32, (d.yCor + 1.15) * TS]; return [d.x * TS + (r.door === 'top' ? 35 : 27), r.door === 'top' ? r.y * TS - 5 : (r.y + r.h) * TS + 12.5]; }
 
 function crate(c: Ctx, X: number, Y: number, i: number, v: number, seed: number) {
   const [nx, ny] = NEAT[i], [mx, my, a] = MESS[i], x = X + nx + (mx - nx) * v, y = Y + ny + (my - ny) * v, { w, d, h } = CRATES;

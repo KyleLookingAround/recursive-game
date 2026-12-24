@@ -9,6 +9,7 @@ import { GATE_X, LAY, PLAN, TS, doorOf, placePt, siteId, siteK, spotsOf } from '
 import { benchSeats, compOf } from './comps.ts';
 import { isIn } from './lights.ts';
 import { way, wayFrom } from './walks.ts';
+import { KEEP, NODES, RIVER, homeAt, keepSide } from '../river/plan.ts';
 import { rackX, rackY } from './racks.ts';
 import { mon, nameAt } from './rooms.ts';
 import { PARK_X, inspectorArrive, inspectorBack } from './inspector.ts';
@@ -43,13 +44,15 @@ export function setPeople(v: Person[]){people=v;}
 export function setDeskPile(n: number){deskPile=n;}
 export const lastAgents: Record<number, number>={};export let auditors=0;
 export function newPerson(role: string,room: string,spot: number,arrive: boolean){const p: Person={role,room,spot,skin:cpick(SKIN),hair:role==='auditor'?COL.ink:cpick(HAIR),x:0,y:0,path:[],state:'work',t:0,carry:null,cur:room,bob:CR()*6,energy:.5+CR()*.5};
-  const sp=homeOf(p);if(arrive){p.x=GATE_X;p.y=-1.4;p.cur=null;go(p,room,sp[0],sp[1],null,()=>{p.state='work';});}else{p.x=sp[0];p.y=sp[1];}
+  const sp=homeOf(p);if(arrive){if(RIVER)[p.x,p.y]=houseOf(p);else{p.x=GATE_X;p.y=-1.4;}p.cur=null;go(p,room,sp[0],sp[1],null,()=>{p.state='work';});}else{p.x=sp[0];p.y=sp[1];}
   return p;}
 export function homeOf(p: Person): Pt {if(p.jobPt)return p.jobPt;const sp=spotsOf(p.room);return sp[p.spot]||[LAY[p.room].x+3,LAY[p.room].y+2];}
+/** Where p lives on the river: a house on the village street, the same one every day. */
+function houseOf(p: Person): Pt {return homeAt(p.role==='auditor'?0:deskId(p.role,p.room,p.spot));}
 /** The way from where p is to (tx, ty) in a room, or out to the road (room null): through doors, along hallways and paths (walks.ts). */
 export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {const pts: Pt[]=[];
-  if(p.cur!==room||!room){const from=p.cur;if(from){const d=doorOf(from);pts.push([d.x,d.yIn]);}pts.push(...(from?way(from,room):wayFrom(p.x,p.y,room)));if(room){const d=doorOf(room);pts.push([d.x,d.yIn]);}}
-  if(!room){pts.push([GATE_X,-1.6]);return pts;}
+  if(p.cur!==room||!room){const from=p.cur;if(from){const d=doorOf(from);pts.push([d.xIn,d.yIn]);}const w=from?way(from,room):wayFrom(p.x,p.y,room);pts.push(...(RIVER?keepSide(w,KEEP.people):w));if(room){const d=doorOf(room);pts.push([d.xIn,d.yIn]);}}
+  if(!room){if(RIVER){const h=houseOf(p);pts.push([h[0],NODES.gate[1]],h);}else pts.push([GATE_X,-1.6]);return pts;}
   pts.push([tx!,ty!]);return pts;}
 // send a person somewhere with something, and do something on arrival
 export function go(p: Person,room: string,tx: number,ty: number,carry: string | null,then: () => void){p.path=routeTo(p,room,tx,ty);p.dest=room;p.carry=carry;p.then=then;p.state='walk';}

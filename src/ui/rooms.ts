@@ -102,7 +102,7 @@ export function drawTraining(c: Ctx,r: Plot,k: number,now: number,ratio: number,
 /** An armchair in the lounge, its back to the wall. */
 function armchair(c: Ctx,x: number,y: number){c.fillStyle=alpha('void',.4);c.fillRect(x-7,y+4,15,2);c.fillStyle=COL.cloth2;rr(c,x-7.5,y-7,15,12,3.5);c.fill();c.fillStyle=COL.cloth;rr(c,x-4.5,y-3,9,7,2);c.fill();}
 /** A room a shortage holds back (supply.ts): the light in its doorway turns red, as deep as what it loses. */
-function redDoor(c: Ctx,id: string,v: number){if(v<.02)return;const d=doorOf(id),top=LAY[id].door==='top',x=d.x*TS,y=(top?LAY[id].y:LAY[id].y+LAY[id].h)*TS,o=top?-1:1;
+function redDoor(c: Ctx,id: string,v: number){if(v<.02)return;const d=doorOf(id);{const D=LAY[id].door;if(D==='east'||D==='west'){const X=d.x*TS,Y=d.yCor*TS,g=c.createRadialGradient(X,Y,0,X,Y,20);g.addColorStop(0,alpha('bad',.55*v));g.addColorStop(1,alpha('bad',0));c.fillStyle=g;c.fillRect(X-20,Y-20,40,40);return;}}const top=LAY[id].door==='top',x=d.x*TS,y=(top?LAY[id].y:LAY[id].y+LAY[id].h)*TS,o=top?-1:1;
   c.fillStyle=alpha('bad',.25+.4*v);c.beginPath();c.moveTo(x-DOOR,y);c.lineTo(x+DOOR,y);c.lineTo(x+DOOR*1.7,y+o*12);c.lineTo(x-DOOR*1.7,y+o*12);c.fill();c.fillStyle=BAD;c.globalAlpha=Math.min(1,v*4);c.fillRect(x-DOOR,y-1.5,2*DOOR,3);c.globalAlpha=1;}
 /** The room a shortage comes from: red walls and a red floor, deeper the more is short; plain to see at the smallest shown (supply.ts, SHOWN). */
 function redRoom(c: Ctx,id: string,v=0){if(v<.02)return;v=Math.min(1,v/SHOWN)*Math.min(1,.2+1.1*v);c.fillStyle=alpha('bad',.3*v);c.beginPath();outline(c,id);c.fill();

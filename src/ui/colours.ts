@@ -50,6 +50,7 @@ shed:['#3d4249','#4a5059','#2b2f35','#2f343b','#555c66','#5aa9d6','#2a2f36'], //
 led:['#7fd4ff', '#33566b'], // rack lights
 night:['#2b3160'], // what the night multiplies the picture by
 townTag:['#e8c9a0'], // the town's name
+river:{ bank: '#15130f', stone: ['#3c3a3b', '#2e2d30', '#4a4746'], water: ['#1b5a74', '#15465c', '#0f3449', '#0a2438'], ripple: '#5fa6c0', deck: ['#6b4a30', '#5d3f29', '#7a5638'], rail: '#8a6240', post: '#4a3220', soil: '#33261c', road: ['#2b292b', '#343134', '#4a463f'] }, // the river (src/river/ground.ts): its bank and stones, the water from the edge to the middle, the light on it, the bridge, a kitchen garden's beds, the village street
 heads:['#f1c7a5', '#5a3a22', '#b97b52', '#1d1d1f', '#6b4630', '#2a1d14', '#d9a178', '#c9a060', '#888888', '#33363d'], // skin, hair, a missing jacket, trousers
 folk:{job:{ you: '#e9e9ec', res: '#c9692f', cur: '#4f9a94', grader: '#6d86a3', eng: '#4c5f75', expert: '#d9ae4a', ines: '#e0a92e', builder: '#d3dc52' },skin:['#f1c7a5', '#d9a178', '#b97b52', '#8d5a3b', '#6b4630'],hair:['#2a1d14', '#5a3a22', '#c9a060', '#1d1d1f', '#8a4a2a', '#b9b9bd'],rest:['#33363d', '#2f3a4c', '#4a4038'],town:['#a5523a', '#7f8f5a', '#c9b48a', '#6f5a7a', '#8a6a4a', '#b98f98'],townRest:['#4a4038', '#5a5148', '#3f4a42'],box:'#c79a63',inesRest:'#27405a'}
 };

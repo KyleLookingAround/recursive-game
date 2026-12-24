@@ -7,6 +7,7 @@ import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { TS, doorOf, siteId } from './layout.ts';
 import { way } from './walks.ts';
+import { KEEP, RIVER, keepSide } from '../river/plan.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
@@ -18,8 +19,8 @@ function make(pts: number[]): Route {
   return { x, y, d, total: d[n - 1] };
 }
 function routeRooms(from: string, to: string): Route {
-  const pts: number[] = [], a = doorOf(from), b = doorOf(to); pts.push(a.x, a.yIn);
-  for (const [x, y] of way(from, to)) pts.push(x, y); pts.push(b.x, b.yIn);
+  const pts: number[] = [], a = doorOf(from), b = doorOf(to); pts.push(a.xIn, a.yIn);
+  for (const [x, y] of RIVER ? keepSide(way(from, to), KEEP.papers) : way(from, to)) pts.push(x, y); pts.push(b.xIn, b.yIn);
   return make(pts);
 }
 const R_CART: Route[] = [];
