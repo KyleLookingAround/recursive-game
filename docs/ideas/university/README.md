@@ -97,6 +97,8 @@ Honest, by cost. Page size is the tightest: 760 KB of 800 today (`docs/design/CA
 - No names, plates, gauges or HUD. A phone shows a third of the width of the whole views.
 - The modern campus got less care than the old college, and the two are closer than they should be from far off. Its "wide steps" are three pale bands.
 - The factory's stations read when you look for them; at a glance it is a grey hall with a white booth.
+- On the growth sheet each stage is 445 pixels wide. The first is a lit hut in a clearing by a track; its three trees are there and too small to count.
+- In the walk picture the data hall, the station's roof and the train take half the frame; the person with the box is small.
 
 ## How they were made
 
