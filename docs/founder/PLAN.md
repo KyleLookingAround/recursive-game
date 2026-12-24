@@ -116,7 +116,7 @@ robot, and round again
 
 ## 3. First: the workshop, ready to build
 
-*Written for today's ground. Jobs not yet drawn there (the bell tower or station, the clinic or school, the great hall) wait for the river. The station there is the halt at the village's left end.*
+*Written for today's ground. Jobs not yet drawn there (the bell tower or station, the clinic or school, the great hall) wait for the river. The station there is the halt behind the houses.*
 
 **Rules**
 - Five minutes after Mazes passes (casual about 75, active 43), the factory's ground opens. "It can find its way now. It has nothing to walk with." One price, about five minutes of that lab's income.
