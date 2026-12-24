@@ -58,7 +58,7 @@ export interface State {
    *  follows them (src/ui/tasks/index.ts, tierOf). Absent in older saves: none seen. */
   seen?: number[];
   /** The same, counted from when the room began to improve itself: its loop's own cheat waits for its first ones (cards.ts). */
-  seenLoop?: number[];
+  seenLoop?: number[]; loopAt?: number[]; // and when each room began to improve itself (cards.ts, loopDue)
   /** The kinds of cheat the bench has shown from each training room, by room index (cards.ts, metAlready). */
   met?: (string[] | null)[];
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
@@ -875,7 +875,7 @@ export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k
 /** The next automation step is open at this station (revealed and progressed enough), whatever it costs. */
 export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && autoReady(s, x); }
 export function canAuto(s: State, k: number) { const x = s.st[k]; return autoOpen(s, x) && s.c.gte(autoCost(x)); }
-export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
+export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (x.auto === 3) (s.loopAt || (s.loopAt = []))[k] = s.t; if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
 export function canBuild(s: State, k: number): boolean { return plotOpen(s, k) && s.c.gte(buildCost(s, k)); }
 /** A training room's price, less the construction crew's share once Block towers has graduated. */
 export const buildCost = (s: State, k: number) => BUILD(k) * crew(s);

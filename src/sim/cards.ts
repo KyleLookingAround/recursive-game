@@ -67,8 +67,9 @@ export const SEEN_ACT = 3;
  *  founder's "about 15"); deal: see metAlready(); least: how much likelier again the late room is that has shown the fewest cards: the last one built has the least time before the Machine; fresh, weight: a bench card is `weight` times likelier to come from such a room while it has
  *  shown fewer than `fresh` cards (an even draw is 1); loop: and again for its first `loop` cards once it improves itself,
  *  so its loop's own cheat comes up before the Machine too; own: the first cards of a looping Games room are all its own
- *  kind of run (self-play), honest or not (games.ts), until its own cheat has been met. */
-export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12, least: 4 };
+ *  kind of run (self-play), honest or not (games.ts), until its own cheat has been met; soon, late: the cards the bench promises
+ *  a room of act `late` or later once it improves itself (loopDue()): the last rooms begin so near the Machine that their loop's own cheat could miss it. */
+export const CARDS = { tier: [3, 6], within: 15, fresh: 10, weight: 100, loop: 4, own: 6, deal: 12, least: 4, soon: 2, late: 4 };
 /** Whether a cheat of room k is one to deal again: the player has met it, and the room is still in its first cards (or its
  *  first ones since it improves itself). The bench deals up to CARDS.deal times for one not met yet: it shows a tenth of
  *  the cards it did before it brought rounds (rounds.ts), so each new cheat has to come by plan, not by luck. */
@@ -85,14 +86,24 @@ export function seenTier(s: State, k: number): number {
 }
 /** The cards the bench has shown from room k since it began to improve itself. */
 export const seenLooping = (s: State, k: number) => s.seenLoop?.[k] || 0;
+/** The room out of ks that is owed a bench card because it has begun to improve itself (-1: none). A room of the last act (CARDS.late: today
+ *  Games) has one of its cards in the round after it began and a second in the next, so its loop's cheat can come up before the Machine. A round keeps one
+ *  promise: a room still without a card goes first, then the one that began first (s.loopAt). Not for every room: a casual visit deals six cards, and a
+ *  promise to each took them from the rooms that had the fewest (docs/BALANCE.md). */
+export function loopDue(s: State, ks: number[]): number {
+  const wait = ks.filter(k => roomAct(k) >= CARDS.late && (s.st[k]?.auto ?? 0) >= 3 && seenLooping(s, k) < CARDS.soon), at = (k: number) => s.loopAt?.[k] || 0;
+  return wait.sort((a, b) => seenLooping(s, a) - seenLooping(s, b) || at(a) - at(b))[0] ?? -1;
+}
 /** Room k's weight in the bench's draw: CARDS.weight while a room of Act III or later is in its first CARDS.fresh cards, or
  *  in its first CARDS.loop once it improves itself, else 1. */
 export const benchWeight = (s: State, k: number) => bySeen(k) && (seenIn(s, k) < CARDS.fresh || ((s.st[k]?.auto ?? 0) >= 3 && seenLooping(s, k) < CARDS.loop)) ? CARDS.weight : 1;
 /** The room a bench card comes from, out of rooms ks, for one random number r in [0, 1). With every weight 1 it is
  *  ks[floor(r * ks.length)], the even draw the bench always made. `had`: the rooms of the round's cards so far. A round's
  *  last card never comes from the one room all the others came from while another room has work waiting. The room nearest its
- *  exam comes first (examNext(), exam.ts), for two of a round's cards at most, and always for a room that lacks only cards; one that can't sit it yet lets a late room's first cards by. A room that has passed draws evenly. */
+ *  exam comes first (examNext(), exam.ts), for two of a round's cards at most, and always for a room that lacks only cards; one that can't sit it yet lets a late room's first cards by. A room that has passed draws evenly.
+ *  The last card is the one promised to a late room that has just begun to improve itself (loopDue()), unless the round holds one of its cards already. */
 export function benchRoom(s: State, ks: number[], r: number, had: number[] = []): number {
+  if (had.length === ROUND.cards - 1) { const due = loopDue(s, ks); if (due >= 0 && !had.includes(due)) return due; }
   if (had.length === ROUND.cards - 1 && had.every(k => k === had[0]) && ks.some(k => k !== had[0])) ks = ks.filter(k => k !== had[0]);
   const fresh = ks.filter(k => benchWeight(s, k) > 1).sort((a, b) => seenIn(s, a) - seenIn(s, b))[0]; // of the late rooms still showing their first cards, the one that has shown fewest
   const at = examNext(s), can = at >= 0 && mayPass(s, at), mine = ks.includes(at) && had.filter(q => q === at).length < ROUND.cards - 1;

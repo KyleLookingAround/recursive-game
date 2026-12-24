@@ -6,6 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
+import { benchRoom, loopDue } from '../src/sim/cards.ts';
+import { D } from '../src/sim/num.ts';
+import { ROUND } from '../src/sim/rounds.ts';
 import { run } from '../src/sim/sim.ts';
 (globalThis as any).document = { documentElement: { style: { setProperty() {} } } }; (globalThis as any).window = globalThis;
 const { setS } = await import('../src/ui/state.ts');
@@ -33,4 +36,11 @@ for (const seed of [1, 2, 3]) test('casual, seed ' + seed + ': enough Games card
 });
 test('every Games cheat reaches a casual player before the Machine', () => {
   for (const k of ['bonus', 'pause', 'crash', 'rival']) assert.ok(all[k] >= 2, k + ': ' + JSON.stringify(all));
+});
+test('Games has a card in the next round after it begins to improve itself and a second in the one after, and no other room is promised any', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) for (const began of [[K], [4, K], [8, 1, K], [3]]) { const s = L.newState(0, seed); s.st.forEach(x => { x.built = true; x.auto = 2; x.T = D(1e9); }); s.seen = s.st.map(() => 50); s.c = D(1e40); s.t = 9000; s.firstAuto = 600;
+    for (const k of began) { assert.ok(L.doAuto(s, k)); s.t++; }
+    const ks = s.st.map(x => x.k), games = began.includes(K); assert.strictEqual(loopDue(s, ks), games ? K : -1);
+    for (let r = 0; r < 2; r++) { const got: number[] = []; for (let i = 0; i < ROUND.cards; i++) got.push(benchRoom(s, ks, L.rand(s), got)); if (games) assert.ok(got.includes(K), JSON.stringify([seed, began, r, got])); L.gradeRound(s, got.map(k => ({ k, ok: true, hack: false }))); }
+    assert.strictEqual(loopDue(s, ks), -1, 'two cards, and the promise is kept'); }
 });
