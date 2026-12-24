@@ -82,7 +82,7 @@ export function outOf(desk: number): P[] { const h = houseOf(desk); return h ? d
 
 /** The ground beside a house for its garden, x, y, w, h: behind it, between the house and the railway; to the right of it on the street's bend; before it on the street's near side. null: there is no room. */
 export function yardOf(h: House): [number, number, number, number] | null { const out: [number, number, number, number] = h.x > 40 ? [h.x + 1.45, h.y - .5, 1.9, 1.9] : roadAt(h.x) > h.y || h.x > 37 ? [h.x - 1.15, Math.max(RAIL.y + .8, h.y - 3.2), 2.3, Math.min(1.35, h.y - 1.95 - (RAIL.y + .8))] : [h.x - 1.05, h.y + 1.95, 2.1, 1.3], [x, y, w, d] = out;
-  if (d < .7 || [[x, y], [x + w, y], [x, y + d], [x + w, y + d]].some(q => wet(q[0], q[1], -.45)) || Object.values(PLOTS).some(r => x + w > r.x - .5 && x < r.x + r.w + .5 && y + d > r.y - 1.4 && y < r.y + r.h + .5)) return null; return out; }
+  if (d < .7 || x < RAIL.to + .3 && x + w > RAIL.from - .3 && y < RAIL.y + 1.9 /* the halt's platform */ || [[x, y], [x + w, y], [x, y + d], [x + w, y + d]].some(q => wet(q[0], q[1], -.45)) || Object.values(PLOTS).some(r => x + w > r.x - .5 && x < r.x + r.w + .5 && y + d > r.y - 1.4 && y < r.y + r.h + .5)) return null; return out; }
 
 /* ---- the halt ---- */
 /** The railway runs behind the houses, east to west, right across the map; the halt is where the first new houses will stand. */

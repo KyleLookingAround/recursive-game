@@ -1427,3 +1427,22 @@ All seven rooms were named by their work. What looked broken, and what became of
 - **Red that was no cheat** (the founder): the server room and the doors of the rooms it held back went dark red when compute was short. On the river a short room's lamps go dim, and a failed rack, a short gauge and "no data" are cream.
 - **The badge is blue** where it leads to a plot: the one orange thing on the map is the tag.
 - **Found on the way:** a new hire could go out to lunch before sending the first paper the view was waiting for. Nobody in that room goes out until it is on its way.
+
+### The river's village: what it costs, 24 Dec 2026
+
+`tools/frames.py`'s own page and turns (75 frames each, in turn, one browser, nothing else running, 390 by 844 at 2x). Median and slowest 5%, in ms, without the village (64be9e9) and with it (0628f4e); then the same build with a vehicle under way against without. "Settled": two pages of the same build agreed within 5% on both.
+
+| Cell | Without | With | |
+|---|---|---|---|
+| home at 240, day | 7.8 / 11.6 | 7.6 / 11.8 | settled |
+| dragging home at 240, day | 6.7 / 10.2 | 6.6 / 10.5 | settled |
+| the village's left end at 240, day | 2.9 / 4.6 | 2.8 / 4.6 | settled |
+| the same, night | 5.1 / 8.0 | 5.5 / 8.7 | settled: the street's new lamps |
+| home at 60, night | 5.5 / 11.0 | 5.5 / 8.7 | not settled |
+| train at the halt, day | 2.8 / 4.8 | 2.8 / 4.7 | settled |
+| train at the halt, night | 5.0 / 8.2 | 5.5 / 8.6 | not settled: the same build's second page read 5.3 / 9.0 |
+| bus at the stop, day | 4.0 / 6.7 | 3.8 / 6.1 | not settled |
+
+Not measured: a real phone, 3x, and the bus's driver (added after).
+
+What building it turned up: scattered trees and lamps from the speed page showed over people outdoors in the live game (`STRAY` in `tests/ui_check.py`); somebody sent home in the middle of a walk crossed the river (`village` in `tests/river_check.py`); what people carry on the river was drawn in the screen's corner; a note marked for a later release never shows, whoever calls it.
