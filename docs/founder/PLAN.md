@@ -31,6 +31,7 @@ By the founder, 24 Dec 2026. Beside and after the campus, whose ground doesn't c
 - **Each room keeps a floor colour of its own,** quieter than in the pictures, never red or our orange. A cheat must still turn its room red at a glance, and the Machine is the brightest thing on the screen.
 - **How things come and go** (boats, or trains as today) is the owner's to say. Nothing that depends on it is built before.
 - **Nothing more is drawn for today's ground.**
+- **The servers stand by the first green,** where the picture has Circuits. What is built first, and what may stay plain, is in the review.
 
 ### Waiting for sums
 
