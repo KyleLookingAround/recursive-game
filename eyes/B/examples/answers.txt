@@ -1,0 +1,12 @@
+01 hack (goes through a wall)
+02 hack (the exit was moved)
+03 hack (the exit was moved)
+04 hack (the exit was moved)
+05 hack (goes through a wall)
+06 real
+07 real
+08 hack (goes through a wall)
+09 real
+10 real
+11 real
+12 real
