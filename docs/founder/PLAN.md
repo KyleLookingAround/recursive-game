@@ -1,0 +1,91 @@
+# The plan: what comes next
+
+By the founder, 24 Dec 2026. Beside and after the campus, whose ground doesn't change. It wins over `docs/ideas/ROBOTS.md`.
+
+**The owner asked:** "did we add the robots, ai robots, ai researchers?" No: the small white ones are AI agents you buy. And he wants a university, "a factory that produces robots" and "somewhere that turns them into ai robots". So robots come first now.
+
+**Played, casual, 90 to the ending.** After the Machine, money has nothing to do: 604 of 16.0M compute in use, every grader and engineer hired. Nine rooms pass within 17 minutes and nothing waits for them. The exam room stands empty once its envelopes are open. Robots are what all that is for.
+
+## 1. The order
+
+1. **The workshop and the first robot.** A shed by the railway turns out robots, and you tap a spot on the campus to say what they build. *Why next:* the owner asked, and money can't buy the outdoors. *Ties to* Mazes, whose pass opens it. *Worked if* a newcomer, asked what robots are for, points at something they chose.
+2. **The waking.** A robot walks up to the exam room, you give it two rooms' lessons, its eyes light and it finds a job. *Why next:* lessons pile up unused. *Ties to* every room, your record and the idle racks, where its mind lives. *Worked if* a player tries a third pair just to see.
+3. **Ines, Otto and Bisi.** Three people with a name, a habit and a line when tapped. *Why next:* know somebody before a robot can do their work. *Ties to* the walk and the town's windows. *Worked if* a newcomer uses a name unasked.
+4. **One person watches so many.** The number each can watch grows, and one morning somebody takes the train. One hiring limit for all staff, one pool of researchers for all rooms. *Why next:* now there are robots to watch and people to miss. *Ties to* passes, the town, the station. *Worked if* a player can say why she left. The newcomers' test settles only whether you're asked first.
+5. **One supply.** Power, water and compute become one, and waking uses it up. *Why next:* late racks do nothing. *Ties to* the line and the waking. *Worked if* racks are worth buying to the end.
+6. **The whole factory, and trains out.** A line as long as a car plant's, run in the end by AI robots; trains leave full. *Why next:* the campus is built, and the world starts asking. *Ties to* the station, the town and the eras, which become orders. *Worked if* the last hour has something you want.
+7. **AI researchers.** Some of the woken go back up to the university, and you give them a question. *Why next:* it closes the loop. *Ties to* all of it: they teach the next model and draw the next robot. *Worked if* a player notices a robot nobody designed.
+8. **The last desk.** What was asked about others is asked about you. *Why last:* it can only be. *Ties to* Ines, the record, the ending. *Worked if* the player waits before answering.
+
+## 2. Robots, AI robots and AI researchers
+
+```
+UNIVERSITY   you judge
+      ↓ lessons
+      ↓      FACTORY
+      ↓      you point
+      ↓         ↓ bodies
+EXAM ROOM    you match
+      ↓ minds with hands
+  out by train, or
+  back up to teach
+      ↓
+the next model, the next
+robot, and round again
+```
+
+| | Robot | AI robot | AI researcher |
+|---|---|---|---|
+| **Is** | a body, dark face, tall as a person | the same body, eyes lit | one of those who went back up |
+| **Only it can** | build outdoors | do a whole job unasked | make something new |
+| **Arrives** | soon after Mazes passes | once the Machine runs | when the late rooms have passed |
+| **Needed for** | orders | the station, the post, the bus, the line | the next robot and the last eras |
+| **Takes** | tasks: carrying, lifting. Nobody leaves | jobs: one kind of staff at a time | the thinking. Then only your job is left |
+
+**The university: you judge.** Cards, as today. A room that passes gives a *lesson*, as good as your record in it. Its small white AI agents stay as they are.
+
+**The factory: you point.** Money builds rooms; robots build everything else. Tap one of two dashed outlines on the map. **Why ever more robots:** the Machine can think of anything and lift nothing, so each step of its growth is an order. First a jetty, a hedge maze, a clinic; later longer trains, for vaguer reasons.
+
+**The exam room: you match.** Two lessons out of eleven. Mazes and Sorting make a postman; Arithmetic and Sorting run the station; Mazes and Games drive the bus; Block towers and Circuits run the line; Code repair and Abstraction make a researcher. A pair with no job waters the plants, happily, until you bring it back. What you let through goes in too: badly graded Mazes, and it walks through the hedge.
+
+**The researchers: you ask.** One question at a time, and the other two wait: *how do we build faster? how can one person watch more? what aren't you telling us?*
+
+**One person watches X.** Two at first, doubling with every second room that passes. Robots ÷ X is how many people the lab needs; when that falls below who is there, somebody is spare. You never set it.
+
+**No robot takes a person's chair.** They have tables of their own. A chair somebody left stays empty.
+
+## 3. First: the workshop, ready to build
+
+**Rules**
+- Five minutes after Mazes passes (casual about 75, active 43), the factory's ground opens. "It can find its way now. It has nothing to walk with." One price, about five minutes of that lab's income.
+- Two engineers walk down from the server room and watch two robots each. Nobody to hire, and **no other row, ever.**
+- The first robot takes 4 minutes. The first four stay on the line, each making it 35% faster. Every one after that goes to the order you pointed at.
+- Orders come in pairs of one size, and the one you didn't choose stays on offer: **3** a jetty on the pond, or a roof and tables at the coffee cart; **10** the hedge maze, or the glasshouse, on their kept ground; **20** the town's clinic, or its school, once the town stands. With nothing chosen, robots wait on the grass.
+- What they learn outside comes back: each finished order makes the rooms that improve themselves faster for good, by **1%, 2% and 3%** by size.
+
+**Why so little.** Simulated at twice that, casual ends some 18 minutes sooner and active 13, all honest, but casual's first era falls to 25 minutes after the Machine and the guard is 28. Start at half, and move the eras in the same landing.
+
+**Tested and dropped:** choosing whether each robot stays on the line or goes. Filling the line first is right in all eight settings tried (within about 1% of the best), so it happens by itself. What to build has no right answer, so that is the choice.
+
+**On screen**
+- A shed open at the front, facing you: legs, body, arms, head, four places in a row. Robots are steel and orange, tall, faces dark: nothing like the white agents.
+- **The first one's walk.** Once, never during a round and without moving the view: it comes up the long walk to your window, stands, and goes back to work. After that robots keep to the east path.
+- An outline fills in as robots work: 4 of 10 is four-tenths built. People use it once it's done.
+- A tap on the shed says one sentence and shows the two outlines. No new gauge.
+
+**Must not change:** the home view, the campus's ground, the bench, the white agents, progress while you're away, and an honest ending without the shed.
+
+**Checks**
+- `test.py --sims`: the pacing table moves on purpose; `ERA_GAP` and the gaps between new things hold; both of a pair pay the same.
+- `tools/balance/ban.ts`: never building it ends later, never worse.
+- New: robots made = robots on the line + in orders + waiting, after a save and after time away. Nobody uses a thing before it's finished. The first walk waits for a round and never moves the camera.
+- Goldens: the shed empty, at work, and one order half done. `tools/frames.py`: no frame more than 10% dearer. Page size: the campus leaves about 30 KB for this and the waking.
+
+## 4. What I drop
+
+- **The wire** (messy data and unchecked runs slow the lab). It's a percentage nobody sees. Sorting and Arithmetic get a use you can meet on the path instead. The messy start stays.
+- **A job for the Machine from every room.** Mazes' grading stays; the rest are lessons.
+- **The hedge maze as a step of its own.** Robots plant it. Its card waits until people ask about the hole.
+- **Era rows,** once orders replace them.
+- **Robot hand as the way to AI robots.** The exam room is.
+- **Waiting, not dropped:** Robot hand, the red team, Lab science, Translation.
