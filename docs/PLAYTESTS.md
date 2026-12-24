@@ -1620,7 +1620,7 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 
 **Seen and left**
 
-- (With the founder.) On the 360 by 640 phone home ends at Sorting's roof: Arithmetic, Block towers and the servers are below it. Every buy there takes one tap more, on the badge: 67 badge taps in the hour, against 10 on the other two. A home that holds every room to the path at the foot needs scale 0.50 there, against 0.69 now. Room names already press against their rooms' widths, so they shrink with the map: about 10.8 px high now, 9.7 at 0.60, 8.1 at 0.50; under about 0.59 they give way to the names of areas.
+- On the 360 by 640 phone home ended at Sorting's roof, and every buy below it took one tap more, on the badge: 67 in the hour, against 10 on the other two. **The founder's choice, 24 Dec:** 0.60 on phones no taller than 700 (0.69 before). Sorting stands whole and the next rooms' edges show. Names keep their size, 10.8 to 11.6 px measured; only "grading bench" gives way to Mazes' name. Of the orange tag and a slip one shows at a time there, the tag first. The same script then counts 53 badge taps, a fifth fewer. 28 of the 53 lead to a single AI agent in a room below, so what is left is the badge's doing and not the view's. (0.50 would hold every room, but under about 0.59 the map gives up rooms' names for areas'.)
 - (Mended after: a hint could lie over the orange tag while the dock was open, 360 only. Hints now wait until it closes.)
 - The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
 - 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.

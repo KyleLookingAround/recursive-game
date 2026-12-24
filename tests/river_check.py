@@ -474,6 +474,17 @@ async def narrow(browser, saves):
         await p.evaluate("()=>{const s=__g().s;s.rooms.data=0;s.c=s.c.add(300);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);lookRoom('data',20);__step(300,1000/60)}"); q = await p.evaluate("()=>__boards().on.filter(b=>b.id==='data'&&b.site).length"); seen = await p.evaluate(HALF, 'data')
         if not q or seen < .5: out.append(f'river, {size[0]} wide: the archive\'s plot, {seen:.0%} of it in view, shows no price')
         await ctx.close(); out += errors
+    # a short phone's home: a step smaller, one view, Sorting whole, names as large as ever and none on another, and never the orange tag and a slip at once
+    homes = []
+    for m in (30, 90, 240):
+        ctx, p, errors = await open_page(browser, saves[m] if m in saves else saves[60], '?river', size=(360, 640)); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(400,1000/60)}")
+        q = await p.evaluate('''()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText;let px=99;P.fillText=function(t,...r){if(/office$|^mazes|^sorting/.test(t))px=Math.min(px,parseFloat(/([\\d.]+)px/.exec(this.font)[1])*this.getTransform().a/devicePixelRatio);return f.call(this,t,...r)};try{__step(1,16)}finally{P.fillText=f}
+          const N=__ways().names,K=Object.keys(N),o=[],c=__g().cam,r=__lay.s1;for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){const a=N[K[i]],d=N[K[j]];if(a[0]<d[0]+d[2]&&a[0]+a[2]>d[0]&&a[1]<d[1]+d[3]-.05&&a[1]+a[3]-.05>d[1])o.push(K[i]+' and '+K[j])}
+          let both=0;for(let i=0;i<60;i++){if(i===20)__g().s.data=0;__step(20,1000/60);const v=s=>[...document.querySelectorAll(s)].some(e=>getComputedStyle(e).visibility!=='hidden');both+=v('.otag')&&v('.slip')}
+          return {cam:[c.x,c.y,c.s].map(v=>Math.round(v*100)/100),px,o,both,foot:((r.y+r.h)*22-c.y)*c.s<=__free.bottom}}'''); homes.append(tuple(q['cam']))
+        if q['px'] < 10.5 or q['o'] or q['both'] or not q['foot']: out.append(f"river, a short phone at {m} min: names {q['px']:.1f} px high, {q['o']} on each other, the tag and a slip together {q['both']} times, Sorting {'whole' if q['foot'] else 'cut'}")
+        await ctx.close(); out += errors
+    if len(set(homes)) > 1: out.append(f'river, a short phone: home is not one view: {homes}')
     return out
 
 

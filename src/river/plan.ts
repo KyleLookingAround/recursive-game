@@ -96,6 +96,8 @@ export function wet(x: number, y: number, m = 0): boolean {
   if (((x - POOL.x) / (POOL.rx - m)) ** 2 + ((y - POOL.y) / (POOL.ry - m)) ** 2 < 1) return true;
   for (const [a, b, w] of STREAM) if (Math.hypot(a - x, b - y) < w / 2 - m) return true; return false;
 }
+/** A short phone (the founder, 24 Dec 2026): home is drawn a step smaller there, so that Sorting stands whole and the next rooms' edges show; names keep their size; and of the orange tag and a slip only one shows at a time. */
+export const SHORT_S = .6, short = (): boolean => RIVER && innerHeight <= 700 && innerWidth < 500;
 /** The Machine on its island: the middle of its core, how far the core reaches, and the line its belt runs on, from the south bridge's foot in at the south door, through the core and out over the north bridge. `under`: from where to where nobody sees what is on it. */
 export const CORE = { x: 12.6, y: 19.1, r: 1.72 };
 export const BELT = { x: CORE.x, w: .5, y0: 13.95, y1: 25.3, under: [CORE.y - 2.36, CORE.y + 1.62] as P };
