@@ -44,8 +44,8 @@ export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: stri
 export const AFTER: ((G: Derived)=>void)[]=[];
 /** Drawn over the night and under the names. */
 export const OVER: ((c: Ctx)=>void)[]=[];
-/** The room the view is inside (src/river/inside.ts), and where its dock begins (CSS px from the lab's top). `leave`: the player took hold of the map. */
-export const inside: {id: string;foot: number;leave: ()=>void;tap: (x: number,y: number)=>void}={id:'',foot:0,leave(){},tap(){}};
+/** The room the view is inside (src/river/inside.ts), and where its dock begins (CSS px from the lab's top). `covers`: the dock hides everything below that, so the map is painted only above it. `leave`: the player took hold of the map. */
+export const inside: {id: string;foot: number;covers: boolean;leave: ()=>void;tap: (x: number,y: number)=>void}={id:'',foot:0,covers:false,leave(){},tap(){}};
 if(RIVER)cartFrom.say=k=>sentFrom(siteId(k));
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
@@ -545,7 +545,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   stepEdge(dt,VA,W,false);const zs=cam.s,d=dims.l[2],whole=(v: number,o: number)=>zs===lastS?(o-Math.round((o-v*zs)*d)/d)/zs:v,zx=whole(cam.x,view.x),zy=whole(cam.y,view.y);lastS=zs; // while the scale rests the map lies on whole canvas pixels, so a kept picture fits wherever a drag or a glide ends: a fraction off, every one in view was painted again, the ground too, and the lab stopped for a fifth of a second
 
   lz.y=zy;lz.s=zs;lz.on=true;
-  c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
+  c.setTransform(dims.l[2],0,0,dims.l[2],0,0);const cut=!!inside.id&&inside.covers;if(cut){c.save();c.beginPath();c.rect(0,0,CW,view.y+inside.foot+2);c.clip();} // nobody sees what lies under the dock
+  c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
   {const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d,!!cam.user&&!examBusy());}drawOutside(c,now,dt,G);
@@ -580,7 +581,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // the lab shows only in its window: above it, under the HUD and the note line's solid backing, the map is blanked
   // (Round 6 finding 5: room names showed faintly under the tracker when the camera panned); beside and below the
   // window it runs on. A fill, not a clip, so the canvas checks still tell a wall screen's clip from the window's edge.
-  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));for(const f of AFTER)f(G);
+  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));if(cut)c.restore();for(const f of AFTER)f(G);
   }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
