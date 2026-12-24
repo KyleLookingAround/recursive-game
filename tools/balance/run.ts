@@ -7,6 +7,7 @@
 // `compare` names a baseline strategy: the guard can then refer to the baseline's results as `base`.
 import { readFileSync } from 'node:fs';
 import { load } from './variant.ts';
+import type { State } from '../../src/sim/logic.ts';
 import { play, chain, type Scenario, type Result } from './play.ts';
 
 export interface ScenarioFile extends Scenario { about?: string; seeds?: number[]; guard?: string; compare?: Scenario['strategy']; chain?: { resets: number } }
@@ -16,7 +17,8 @@ export async function runFile(path: string, only?: number) {
   const { L, S } = await load(f.knobs || {});
   const rows: { seed: number; r: Result; base?: Result; pass: boolean | null; note?: string }[] = [];
   for (const seed of (f.seeds || [f.seed ?? 1]).filter(x => only == null || x === only)) {
-    const start = () => { if (!f.start?.save) return undefined; const o = JSON.parse(readFileSync(f.start.save, 'utf8')); const s = L.upgrade(Object.assign(L.newState(o.s.gen), o.s)); s.rng = seed >>> 0; s.events = []; return s; };
+    const start = () => { if (f.start?.minutes) { const until = f.start.minutes * 60, s = S.run('casual', 12, { seed, stop: (q: State) => q.t >= until }); s.rng = seed >>> 0; s.events = []; return s; } // the casual game of this seed, that far in: another lab for each seed, and never an old one
+      if (!f.start?.save) return undefined; const o = JSON.parse(readFileSync(f.start.save, 'utf8')); const s = L.upgrade(Object.assign(L.newState(o.s.gen), o.s)); s.rng = seed >>> 0; s.events = []; return s; };
     const r = play(L, S, { ...f, seed }, start());
     const base = f.compare ? play(L, S, { ...f, seed, strategy: f.compare }, start()) : undefined;
     // chain: universes back to back, resetting at the Machine (cm) or at the ending (ce)
@@ -34,6 +36,7 @@ export function line(r: Result) {
   const sp = Object.entries(r.spend).filter(([, e]) => e.dead).map(([id, e]) => id + ' ' + e.dead + '/' + e.n).join(', ');
   return `machine ${m(r.machine)}m, end ${m(r.end)}m, ${r.outcome} (honesty ${(r.honesty * 100).toFixed(0)}%, audits ${r.audits})`
     + `, short data ${(r.shortage.data * 100).toFixed(0)}% power ${(r.shortage.power * 100).toFixed(0)}% water ${(r.shortage.water * 100).toFixed(0)}%`
+    + (r.noPower ? `, short of power with none for sale ${(r.noPower * 100).toFixed(0)}%` : '')
     + (r.share3hMin != null ? `, share≥3h min ${(r.share3hMin * 100).toFixed(0)}%` : '') + `, <10% for ${r.shareLow.toFixed(0)}m`
     + (r.realMinutes != null ? `, real ${r.realMinutes.toFixed(0)} min` : '') + (sp ? `, dead buys: ${sp}` : '');
 }
