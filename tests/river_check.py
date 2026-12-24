@@ -367,6 +367,12 @@ async def waking(browser, saves):
         if len(c) != 11 or any(q['h'] < 44 or q['w'] < 44 or q['cut'] for q in c) or top < 190: out.append(f'eleven envelopes at {h}: from {top:.0f} down, {[q for q in c if q["cut"]]}')
         if any(w in words.lower() for w in ('job', 'bus', 'post', 'school', 'clinic', 'station')): out.append(f'the dock names a job: {words!r}')
         await p.screenshot(path=os.path.join(HERE, 'tests', 'out', f'waking-{h}.png')); await ctx.close(); out += errors
+    # a lab with somebody awake opens as it was with the switch off, on both maps: nobody is shown, and nobody is lost
+    lab = json.loads(save); lab['s']['woken'] = [{'a': 0, 'b': 10, 'at': lab['s']['t'] - 60}]; lab['s']['shed']['wait'] -= 1
+    for q in ('', '?river'):
+        ctx, p, errors = await open_page(browser, json.dumps(lab), q); await p.evaluate("()=>__step(600,1000/60)"); made, sum_ = await p.evaluate(count); n = await p.evaluate("()=>[__minds().length,__g().s.woken.length,typeof __wake]")
+        if n != [0, 1, 'undefined'] or made != sum_: out.append(f'with the switch off ({q or "today"}): {n}, {made} made and {sum_} counted')
+        await ctx.close(); out += errors
     return [f'the waking: {o}' for o in out]
 
 
