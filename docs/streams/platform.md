@@ -116,9 +116,9 @@ So what CI sees is **fontconfig**: which fonts exist and the order they're tried
 
 ### Installable and offline (decision 7)
 
-- `public/manifest.webmanifest`, `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`: drawn by `tools/icons.py` from the colour tokens (pure Python, no new dependency; `npm run icons` redraws; `test.py` fails if they drift from the tokens). `public/sw.js`: network first, cache fallback, relative paths. Vite copies `public/` beside `dist/index.html`.
+- `public/manifest.webmanifest`, `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`: drawn by `tools/icons.py` from the colour tokens (pure Python, no new dependency; `npm run icons` redraws; `test.py` fails if they drift from the tokens). `src/sw.js`, written into `dist/` by the build: network first, cache fallback, relative paths (since 24 Dec 2026 a copy a release: "Offline" in `docs/DESIGN.md`). Vite copies `public/` beside `dist/index.html`.
 - `src/main.ts` registers the worker except on `file://`, and sets `theme-color` from `COL.bg` (hex colours stay in the token block).
-- `test.py` serves `dist/` under `/recursive-game/`, waits for the worker, goes offline, reloads, and checks the game plays and the manifest parses.
+- `tests/late_check.py` serves `dist/` under `/recursive-game/`, waits for the worker, cuts the connection, reloads, and checks the game plays and the manifest parses.
 
 ### Banked time (decision 8), app side
 

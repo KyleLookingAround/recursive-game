@@ -10,7 +10,7 @@ Usage:  python3 tools/frames.py old.html                       dist/index.html a
         python3 tools/frames.py old.html --night               at night, when the lamps and the dark are drawn
         python3 tools/frames.py old.html --dpr 3 --view 393x852   another phone's screen
 
-Make old.html with `npm run build` on the base commit and a copy of dist/index.html (one self-contained page). Prints the
+Make old.html with `npm run build` on the base commit and a copy of dist/index.html, with its dist/*.webp beside it (the pictures that come after the page; each build's has its own name, so several can lie together). Prints the
 median, the mean and the 95th percentile of a whole frame, bench closed, and how far the middle half of the turns spread.
 The bar for a change of looks is +10%, on the median and on the slowest 5%. On a machine that is doing other work, read
 the quiet half: the same figures over the half of the turns in which both pages ran fastest.
@@ -88,7 +88,7 @@ async def main():
         save = golden.sh('node', 'src/sim/state.ts', m, '--seed', '1').strip(); r = [[] for _ in pages]; old = subprocess.check_output(['node', 'src/sim/state.ts', m, '--seed', '1'], cwd=o.old_tree, text=True).strip() if o.old_tree else save
         if o.set or o.same_lab: old, save = edited(old, save, o.same_lab, o.set)
         async with async_playwright() as pw:
-            b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
+            b = await pw.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
             P = [await ready(b, g, old if g == pages[0] else save, o.night, o.dpr, tuple(int(v) for v in o.view.split('x'))) for g in pages]; run = TURN.replace('MOVE', MOVES[move])
             for p in P: await p.evaluate(run, [40, 0])  # warm up
             for i in range(o.turns):

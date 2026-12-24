@@ -3754,7 +3754,7 @@ async def main():
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}
-        browser = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], **opts)
+        browser = await p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files', '--font-render-hinting=none'], **opts)
         ok = await run(browser)
         await browser.close()
     sys.exit(0 if ok else 1)

@@ -31,7 +31,7 @@ import { COURIER, drawExamWall } from '../ui/examroom.ts';
 import { BENCHES, DESK_K, DESK_KIND, DESK_OVER, KEEPS, SHARE, CHILL_AT, FILL, GATES, GEN_AT, HALL_PROPS, compOf } from '../ui/comps.ts';
 import { roomIndex, siteId } from '../data/rooms.ts';
 import type { Place } from '../ui/comps.ts';
-import { forgetStills, inView, setRoomPaint } from '../ui/still.ts';
+import { forgetStills, inView, refreshPics, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
 import { s, pylonAngle } from '../ui/state.ts';
 import { derive } from '../sim/logic.ts';
@@ -49,7 +49,7 @@ import { PLACES } from '../ui/gardens.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, kept, looks, pic, picFit, pics, pictureOf, prepPic, reach, ready, step, townLook } from './folk.ts';
+import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, expectSheets, into, kept, looks, madeNames, pic, picFit, pics, pictureOf, prepPic, reach, ready, settled, sheetStates, step, townLook, wantAll, worthWaiting } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
@@ -531,7 +531,7 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
       c.restore(); into(c, () => { for (const p of [...cw.a].sort((a, b) => a.y - b.y)) { if (ph === 3 && Math.hypot(p.x - OUT[0], p.y - OUT[1]) < .15) continue; const [n, flip] = pictureOf(p); pic(c, n, p.x, p.y + FEET, flip, BIG, p.look); } });
       if (t - dt / BUILD3.secs <= 0) delete crews[id]; }; } }
 /** For checks and tools: whether the pictures are decoded (wait for this, not for a number of frames), and how many times a room was painted before they were. */
-let early = 0; if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __pics: () => ({ ready, early, drawn: stats.drawn, kept: kept() }) });
+let early = 0; if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __pics: () => ({ ready, early, drawn: stats.drawn, kept: kept(), all: settled(), sheets: sheetStates(), made: madeNames() }), __allPics: wantAll });
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
 /* The phone test: one page that changes its look while it runs, so today's drawing and the new one are timed on the same phone, in the same minute. */
 let homeCam: typeof cam | null = null;
@@ -602,7 +602,9 @@ function haulBits(add: (b: Bit) => void) { const robot = s.st.some(x => x.built 
     c.n = (h.st === 1 ? 'datacart_' : 'handcart_') + w; c.x = h.x; c.y = h.y + .2; c.f = flip; c.k = .78; p.x = bx; p.y = by + .2; p.f = robot ? flip : f8; p.k = robot ? .85 : BIG; p.look = robot ? undefined : HAULER;
     p.n = robot ? 'robot_' + w : h.st === 2 ? 'p_stand_' + W8[o] + '_0' : `p_walk_${W8[o]}_${Math.floor(h.run * 8) % 8}`; add(p); add(c); } }
 if (GAME && (window as unknown as { __test?: unknown }).__test) Object.assign(window, { __hauls: () => hauls.filter(h => h.st).map(h => [h.x, h.y, h.k, h.st, h.who.x, h.who.y - .2]), __strolls: () => strolls.map(q => [q.x, q.y, q.room, q.st, q.seat]) }); // for checks: the data carts that are out, and who pushes each
-if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.under = 2; NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1, .3, 4, 3); after.push(forgetStills);
+/* Somebody coming back waits for the pictures that come after the page, half a second of the page's life at most, so that the lab does not arrive bare. A new game never waits: all it shows is in the page. */
+let holds = s.t > 60; const held = () => holds = holds && worthWaiting();
+if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready || held(); NAMES.under = 2; NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1, .3, 4, 3); after.push(refreshPics);
   GROUND3.paths = (c, P) => { const k = c.getTransform().a, strokes = (L: P[][]) => (col: string, wd: number, dash?: number[], blur = 0, off = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) { c.setLineDash(dash.map(v => v * TS)); c.lineDashOffset = off * TS; } c.beginPath(); for (const p of L) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); };
     // side paths: narrow, the same stone, no kerb, bedded soft into the grass; the long walk: flagstones in three courses between kerbs
     const side = strokes(P.filter(p => kindOf(p) === 'side')); side(alpha('void', .38), 1.0, undefined, .3); side(GROUND.kerb, .96); side(WALKC.kerb, .9); side(WALKC.stone, .8); side(alpha('white', .022), .34);

@@ -21,7 +21,7 @@ in the canvas's `restore` at night, the same 10 ms after the code by day).
 
 Covers: src/study/** (what the 3D look costs on a phone)
 """
-import argparse, asyncio, json, os, subprocess, sys
+import argparse, asyncio, glob, json, os, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # In front of the game, inside each frame: storage set aside, the look asked for, the hour its light is drawn for, and the time spent in the page's own code.
@@ -95,6 +95,7 @@ def make(out, mins):
     save = json.loads(subprocess.run(['node', 'src/sim/state.ts', str(mins), '--seed', '1'], cwd=HERE, capture_output=True, text=True, check=True).stdout)
     if isinstance(save.get('ui'), dict): save['ui']['open'] = False  # the bench closed: the map is what is timed
     html = OUTER.replace('SAVEJSON', json.dumps(json.dumps(save)).replace('</', '<\\/'), 1).replace('INNERJSON', json.dumps(INNER).replace('</', '<\\/'), 1)
+    for f in glob.glob(os.path.join(HERE, 'dist', '*.webp')): shutil.copy(f, os.path.dirname(os.path.abspath(out)))  # the pictures that come after the page lie beside it
     i = html.index('GAME</script>'); open(out, 'w', encoding='utf-8').write(html[:i] + page.replace('</script', '<\\/script') + html[i + 4:])
 
 
@@ -102,7 +103,7 @@ async def run(out, shot):
     sys.path[:0] = [os.path.join(HERE, 'tools'), os.path.join(HERE, 'tests')]; import golden
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
+        b = await pw.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
         p = await ctx.new_page(); er = []; p.on('pageerror', lambda e: er.append(str(e)[:300])); await p.goto('file://' + os.path.abspath(out)); await p.wait_for_timeout(2500)
         if shot:  # as the owner will: the button, the whole run, and a picture of what it shows
