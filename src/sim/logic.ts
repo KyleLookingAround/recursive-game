@@ -658,7 +658,32 @@ function tryStep(s: State, G: Derived, st: AdviceStep, n: number, budget: Decima
   const t = trial(s), b = tryBuy(t, st.id, n, budget); if (st.fill) tryBuy(t, st.fill, 400, budget.sub(b.cost));
   const H = derive(t); return { gain: gauge(H) - gauge(G), end: gauge(H), fits: H.powerEff >= G.powerEff - 1e-9 && H.compute >= G.compute * (1 - 1e-9) };
 }
-const adviceMemo = new WeakMap<State, Record<string, { key: string; id: string; n: number }>>();
+/** What has to be there before one more of a thing can stand: the row that makes the room for it. */
+const SLOTS: Record<string, string> = { racks: 'serverRoom', engineers: 'serverRoom', gens: 'powerRoom', chillers: 'coolRoom', curators: 'dataRoom' };
+/** The thing that ends each shortage, when no single buy does and advise() looks at buys that only help together. */
+const MAIN: Record<string, string> = { compute: 'racks', energy: 'gens', water: 'chillers', data: 'curators' };
+/** Buys one more of `id` on `t` with everything it needs to do its work, each before the thing that needs it: its slot, and for a rack its engineer and its power. Without water a
+ *  rack runs hot but still adds, so water isn't waited for (its own hint tells it). Adds the ids to `list`, in the order to buy them; false if something it needs can't be bought: `list` then ends with
+ *  the plot that has to be built first, if there is one ('site:power'). */
+function oneMore(t: State, id: string, list: string[]): boolean {
+  const get = (x: string): boolean => { const u = BUY[x], r = SLOTS[x]; if (!u.ok(t, NO_X)) { if (!r || !BUY[r].ok(t, NO_X)) return false; list.push(r); BUY[r].buy(t, NO_X); if (!u.ok(t, NO_X)) return false; } list.push(x); u.buy(t, NO_X); return true; };
+  if (id === 'racks') for (let i = 0; i < 60; i++) { const H = derive({ ...t, racks: t.racks + 1 }); if (H.engEff < 1) { if (!get('engineers')) return false; } else if (H.powerEff < 1) { if (!t.rooms.power) { if (roomAvail(t, 'power')) list.push('site:power'); return false; } if (!get('gens')) return false; } else break; }
+  return get(id); }
+/** When no single buy helps: buys that do only together, and which of them comes first. A rack without its engineer adds nothing, nor does an engineer without a rack, so the hint said
+ *  "Deploy fewer agents" for 24 minutes over $352K and a rack at $422 (the founder, 24 Dec 2026). As many as `spend` of the money buys, at least one that works; if that isn't enough to be worth
+ *  naming, all the money; and if one that works costs more than there is, what to save for. The first is named with as many as come before the next kind. */
+function together(s: State, main: string, gauge: (G: Derived) => number, target: number, useful: (r: { gain: number; end: number }) => boolean): { id: string; n: number } | null {
+  const was = gauge(derive(s)), share = s.c.mul(ADVICE.spend), first = (list: string[]) => { let n = 1; while (list[n] === list[0]) n++; return { id: list[0], n }; };
+  for (const most of [share, s.c, null]) {
+    const t = trial(s), list: string[] = []; let spent = ZERO;
+    for (let i = 0; i < 60; i++) {
+      const u = trial(t), more: string[] = [], ok = oneMore(u, main, more); let cost = spent; const v = trial(t); for (const id of more) if (BUY[id]) { cost = cost.add(BUY[id].cost(v, NO_X)); BUY[id].buy(v, NO_X); }
+      if (!ok) { if (!i && more[0]?.startsWith('site:')) return { id: more[0], n: 1 }; break; }
+      if (most ? cost.gt(i || most === s.c ? most : s.c) : i > 0) break;
+      Object.assign(t, u); list.push(...more); spent = cost; if (gauge(derive(t)) >= target - 1e-9) break; }
+    if (!list.length) continue; const end = gauge(derive(t)); if (useful({ gain: end - was, end })) return first(list); }
+  return null; }
+const adviceMemo = new WeakMap<State, Record<string, { key: string; id: string; n: number; pair: boolean }>>();
 /** The purchase a hint of `kind` names, by ADVICE's rule: `gauge` reads 0 to 1 and the shortage is over at `target`; ties
  *  go to the step listed first. With nothing useful affordable, the first step worth saving for. Null when no purchase
  *  would help: the hint then says what else to do. */
@@ -682,10 +707,12 @@ function advise(s: State, G: Derived, kind: string, steps: AdviceStep[], gauge: 
          if (useful(r) && r.gain > bg * ADVICE.better) { bg = r.gain; best = { id: st.id, n: lo }; }
       }
     }
+    let pair = false; if (!best && MAIN[kind]) { best = together(s, MAIN[kind], gauge, target, useful); pair = !!best; }
     if (!best) for (const st of open) { const c = costOf(s, st.id); if (c.gt(s.c) && useful(tryStep(s, G, st, 1, c, gauge))) { best = { id: st.id, n: 1 }; break; } }
-    memo[kind] = { key, id: best ? best.id : '', n: best ? best.n : 0 };
+    memo[kind] = { key, id: best ? best.id : '', n: best ? best.n : 0, pair };
   }
-  const { id, n } = memo[kind], st = steps.find(x => x.id === id); if (!st) return null;
+  const { id, n, pair } = memo[kind]; if (id === 'site:power') return 'Build a power room ($' + fmt(roomCost(s, 'power')) + ') on its new plot: the next rack needs the power.';
+  const st = (pair && kind === 'compute' && PAIRED[id]) || steps.find(x => x.id === id); if (!st) return null;
   return (n > 1 && st.many ? st.many(n) : st.one) + ' ($' + fmt(n > 1 ? tryBuy(trial(s), id, n, big(Infinity)).cost : costOf(s, id)) + ')' + (st.at || '') + '.';
 }
 /** The judging step to name, or null when none matters (grade on the bench then). Cheapest first: a dearer one must earn it. */
@@ -696,6 +723,9 @@ function judgeAdvice(s: State, G: Derived): string | null {
     { id: 'tier', one: 'Adopt ' + TIERS[s.tier + 1]?.name, at }, { id: 'bots', one: 'Deploy an automated grader', many: n => 'Deploy ' + n + ' automated graders', at }];
   return advise(s, G, 'judge', steps.sort((a, b) => costOf(s, a.id).cmp(costOf(s, b.id))), judgedShare, SLIP.below);
 }
+/** What the compute hint says of a buy that only helps with the rack that comes after it. */
+const PAIRED: Record<string, AdviceStep> = { engineers: { id: 'engineers', one: 'Hire an engineer', many: n => 'Hire ' + n + ' engineers', at: ': the next rack needs one' },
+  gens: { id: 'gens', one: 'Add a generator', many: n => 'Add ' + n + ' generators', at: ' in the power room: the next rack needs it' }, powerRoom: { id: 'powerRoom', one: 'Expand the power room', at: ': the next rack needs a generator' } };
 const LICENSE: AdviceStep = { id: 'license', one: 'License a dataset', many: n => 'License ' + n + ' datasets' }, CURATORS: AdviceStep = { id: 'curators', one: 'Hire a data curator', many: n => 'Hire ' + n + ' data curators' };
 /** The 'judge' hint may show from here (seconds): after the grader's own beat has said it once, and its chain has had its
  *  time. It waited for ten minutes, while an impatient new player's judging fell to 32% off the screen from 5:03 on. */
@@ -718,7 +748,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
       { id: 'crawler', one: 'Run a web crawler', many: n => 'Run ' + n + ' web crawlers', at: ': cheap, but messy', last: true }], have, 1) : site('data', 'the data archive');
     out.push({ kind: 'data', gauge: have(G), msg: (G.dataEff < 1 ? 'Out of data: training is starved. ' : 'Data is running out. ') + (m || bench) });
   }
-  if (G.powerEff < 1 && rv(s, 'energy')) {
+  if (powerShort(G) && rv(s, 'energy')) {
     const m = s.rooms.power ? advise(s, G, 'energy', [{ id: 'gens', one: 'Add a generator', many: n => 'Add ' + n + ' generators', at: ' in the power room' },
       { id: 'powerRoom', one: 'Expand the power room', many: n => 'Expand the power room ' + n + ' times', at: ' for more generators', fill: 'gens' }], D => D.powerEff, 1) : site('power', 'a power room');
     out.push({ kind: 'energy', gauge: G.powerEff, msg: 'Not enough energy: racks are throttled. ' + (m || 'Hold off on new racks until there is power for them.') });
@@ -746,7 +776,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
   }
   // the next goal fills a quiet line; after the Machine (an exam within reach, round 9 finding 4) it also takes its turn
   if (!out.length || s.machine) { const g = nextGoal(s, names, G); if (g) out.push({ kind: 'goal', every: SLIP.every, msg: g }); }
-  const memo = adviceMemo.get(s); for (const h of out) { const id = memo?.[h.kind === 'slip' ? 'judge' : h.kind]?.id; if (id) h.buy = id; }
+  const memo = adviceMemo.get(s); for (const h of out) { const id = memo?.[h.kind === 'slip' ? 'judge' : h.kind]?.id; if (id && BUY[id]) h.buy = id; }
   return out;
 }
 /** The hint the note line shows now, from `shortages()`: the most urgent one whose own pause (`every`, else 120 s)
@@ -807,7 +837,7 @@ export const BUY: Record<string, Upgrade> = {
   tier: { name: s => s.tier < TIERS.length - 1 ? 'Adopt ' + TIERS[s.tier + 1].name : 'Verifier maxed', desc: s => s.tier < TIERS.length - 1 ? 'Judging strength ' + TIERS[s.tier].s + ' → ' + TIERS[s.tier + 1].s + ', and every grader gets faster.' : 'The best verifier there is.', cost: s => big(s.tier < TIERS.length - 1 ? TIERS[s.tier + 1].cost : Infinity), ok: s => s.tier < TIERS.length - 1, buy: s => s.tier++ },
   bots: { name: 'Automated grader', desc: (s) => { const G = derive(s); return 'An LLM judge on your servers: +' + fmt(BOT_J * Math.pow(BOT_GPU, s.gpu || 0)) + ' judged/s for 1 compute, no wage. Faster with newer GPUs, and served ahead of AI agents. Running: ' + fmt(G.botsOn) + '/' + fmt(s.bots || 0) + '.'; }, cost: s => bigPow(1.16, s.bots || 0).mul(300), ok: s => s.tier >= 2 && s.rooms.servers, room: s => { const G = derive(s); return (s.bots || 0) < G.compute; }, buy: s => s.bots = (s.bots || 0) + 1, n: s => s.bots || 0 },
   gradingRoom: { name: 'Expand the grading office', desc: () => '+3 grader desks', cost: s => big(200 * Math.pow(8, s.rlvl.grading) * crew(s)), ok: s => s.rlvl.grading < 30, buy: s => s.rlvl.grading++, n: s => s.rlvl.grading },
-  racks: { name: 'Install a server rack', desc: () => '+4 compute for AI agents, for ' + RES.rackMW + ' MW and ' + RES.rackL + ' L/s of cooling water.', cost: s => big(60 * Math.pow(1.17, s.racks)), ok: s => s.racks < cap.racks(s), buy: s => s.racks++, n: s => s.racks, max: s => cap.racks(s) },
+  racks: { name: 'Install a server rack', desc: s => rackWarn(s) + '+4 compute for AI agents, for ' + RES.rackMW + ' MW and ' + RES.rackL + ' L/s of cooling water.', cost: s => big(60 * Math.pow(1.17, s.racks)), ok: s => s.racks < cap.racks(s), buy: s => s.racks++, n: s => s.racks, max: s => cap.racks(s) },
   engineers: { name: 'Hire an engineer', desc: () => 'Keeps 8 racks running, wage ' + WAGE.eng + '/s.', cost: s => big(50 * Math.pow(1.3, s.engineers)), ok: s => s.engineers < cap.engineers(s), buy: s => s.engineers++, n: s => s.engineers, max: s => cap.engineers(s) },
   gpu: { name: 'Newer GPUs', desc: s => 'Generation ' + ((s.gpu || 0) + 1) + ' → ' + ((s.gpu || 0) + 2) + ': ×2 compute from every rack, same power and cooling.', cost: s => big(2e4 * Math.pow(25, s.gpu || 0)), ok: s => !!s.rooms.servers && s.racks >= 6 && (s.gpu || 0) < 24, buy: s => s.gpu = (s.gpu || 0) + 1 },
   serverRoom: { name: 'Expand the server room', desc: () => '+6 rack slots, +2 engineer desks', cost: s => big(500 * Math.pow(8, s.rlvl.servers) * crew(s)), ok: s => s.rooms.servers && s.rlvl.servers < 30, buy: s => s.rlvl.servers++, n: s => s.rlvl.servers },
@@ -827,6 +857,18 @@ export const BUY: Record<string, Upgrade> = {
   shells: { name: 'Matrioshka shell', era: 4, desc: s => '×2 judging and compute. A star wrapped in thinking matter.' + pastNote(s, 'shells'), cost: s => bigPow(12, s.shells).mul(1e26), ok: s => s.era >= 4 && !complete(s, 'shells'), buy: s => s.shells++, n: s => s.shells },
   omega: { name: 'Reverse entropy', era: 5, desc: s => '×3 money. Borrowing time from the end of the universe.' + pastNote(s, 'omega'), cost: s => bigPow(15, s.omega).mul(1e29), ok: s => s.era >= 5 && !complete(s, 'omega'), buy: s => s.omega++, n: s => s.omega },
 };
+/** A shortage of power is told, in red and in words, from this share short: at 0.3% the lab went red over nothing, and red over nothing teaches people to ignore red (the
+ *  founder, 24 Dec 2026). Only the telling: the racks slow from the first megawatt that is missing, as ever, and the energy gauge and the power room's plot still open at once. */
+export const POWER_TOLD = 0.02;
+export const powerShort = (G: Pick<Derived, 'powerEff'>) => G.powerEff <= 1 - POWER_TOLD;
+/** How many more racks the lab has power and water for now, and which of the two runs out first (power, when both do at once). A rack's water is asked of derive(): some rooms' loops make it more. */
+export function racksFit(s: State): { n: number; of: 'power' | 'water' } {
+  const G = derive(s), more = (spare: number, each: number) => Math.max(0, Math.floor(spare / each + 1e-9));
+  const mw = more(G.eSupply - G.eDemand, RES.rackMW), l = more(G.wSupply - G.wDemand, derive({ ...s, racks: s.racks + 1 }).wDemand - G.wDemand);
+  return l < mw ? { n: l, of: 'water' } : { n: mw, of: 'power' };
+}
+/** What the rack's row says first when the next press asks for more power or water than there is: until it was bought, nothing said so, and then every rack slowed down (the founder, 24 Dec 2026). */
+export function rackWarn(s: State): string { if (s.racks >= cap.racks(s)) return ''; const { n, of } = racksFit(s); return n >= bulk(s, 'racks').n ? '' : n < 1 ? 'No ' + of + ' for another rack: every rack would slow down. ' : (of === 'power' ? 'Power' : 'Water') + ' for only ' + n + ' more: past that every rack slows down. '; }
 /** What the next Machine level adds to the lab's power and water draw, and whether supply covers it (shown before buying). */
 export function machineCost(s: State) { const G = derive(s), mwOver = Math.max(0, G.eDemand + RES.machineMW - G.eSupply), waterOver = Math.max(0, G.wDemand + RES.machineL - G.wSupply); return { mw: RES.machineMW, water: RES.machineL, mwOver, waterOver, powerOk: !mwOver, waterOk: !waterOver }; }
 export function canBuy(s: State, id: string, k?: number) { const u = BUY[id]; const x = (u.st ? s.st[k as number] : null) as Station; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c.gte(u.cost(s, x)); }

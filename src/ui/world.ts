@@ -1,6 +1,6 @@
 // The world outside (road, trees, solar field, trucks, night), the robot vacuum, the camera, and drawing the whole lab scene.
 // Also the lab canvas's touch input: pan, pinch, wheel and forgiving taps.
-import { canAuto, canBuild, clamp } from '../sim/logic.ts';
+import { canAuto, canBuild, clamp, powerShort } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { openBench } from './bench.ts';
 import { dims, lc, lx } from './canvas.ts';
@@ -110,9 +110,12 @@ export const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};export let camW=1,camH=1;
 export const WORLD=RIVER?{x0:REACH.x0*TS,y0:REACH.y0*TS,x1:REACH.x1*TS,y1:REACH.y1*TS}:{x0:GROUNDS.x0*TS,y0:GROUNDS.y0*TS,x1:GROUNDS.x1*TS,y1:CAMPUS_Y1*TS};
 /** The box of the grounds' picture, world px. */
 const GB={x:GROUNDS.x0*TS,y:GROUNDS.y0*TS,w:(GROUNDS.x1-GROUNDS.x0)*TS,h:(GROUNDS.y1-GROUNDS.y0)*TS};
-export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
+/** Keeps the player's camera over the lab. From the home scale in, the map may hang half a screen over any edge; from there out that room shrinks steadily to nothing at the
+    farthest scale, where the whole game lies in the middle of the free window. So however the map was moved, zooming out ends on everything, and no step of it is a jump. */
+export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts,far=farScale(),u=clamp((cam.ts-far)/(Math.min(2*far,homeScale())-far),0,1),[hx,hy]=wholeAt(cam.ts);
+  cam.ux=clamp(cam.ux,hx+(WORLD.x0-cw*.5-hx)*u,hx+(WORLD.x1-cw*.5-hx)*u);cam.uy=clamp(cam.uy,hy+(WORLD.y0-ch*.5-hy)*u,hy+(WORLD.y1-ch*.5-hy)*u);}
 // zoom by factor f keeping the world point under screen point (px,py) still
-export function zoomAt(f: number,px: number,py: number){if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,minScale(),RIVER?2.3:4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
+export function zoomAt(f: number,px: number,py: number){if(over&&f<1)return; /* already on its way to everything: a second quick press started again from where the map still was, and ended nearer */ if(!cam.user){cam.user=1;cam.ts=cam.s;cam.ux=cam.x;cam.uy=cam.y;}const wx=px/cam.ts+cam.ux,wy=py/cam.ts+cam.uy;cam.ts=clamp(cam.ts*f,farScale(),RIVER?2.3:4.5);cam.ux=wx-px/cam.ts;cam.uy=wy-py/cam.ts;clampCam();}
 /** One step of the camera from `v` to `to` (world px). It arrives: within half a pixel of the canvas it is there. Easing for ever, it crept on by hundredths of a
     pixel for a second and more after every move. */
 function ease(v: number,to: number,k: number){const n=v+(to-v)*Math.min(1,k);return Math.abs(to-n)*cam.s*dims.l[2]<.5?to:n;}
@@ -267,10 +270,18 @@ const earlyR=(V: Visible[])=>!s.graders&&V.every(v=>v.id==='office'||v.id==='s0'
 function openSpan(V: Visible[]){if(RIVER)return[HOME.x0,earlyR(V)?HOME.early:HOME.x1];let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
 function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(RIVER)return[Math.min(x0,HOME_R.x0),Math.min(y0,HOME_R.y0),Math.max(x1,HOME_R.x1),Math.max(y1,27)];const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);return[x0,y0,x1,y1];} // the works reach further west than any room
-/** The farthest zoom out: the whole campus, and always a good step out from home, however small the lab. */
-function minScale(){return Math.min(wholeScale(),fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w)*.6);}
-/** The scale that shows the whole campus (Fit's second stop). */
-function wholeScale(){const[x0,y0,x1,y1]=campusBox(visibleRooms()),fh=Math.max(80,free.bottom-free.top);return clamp(Math.min((view.w+2*view.x)/((x1-x0)*TS),fh/((y1-y0)*TS)),.15,.8);}
+/** The home view's scale now. */
+function homeScale(){return fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w);}
+/** Where the camera stands to have the whole game in the middle of the free window, at a scale (world px). */
+function wholeAt(ts: number){const[x0,y0,x1,y1]=campusBox(visibleRooms());return[(x0+x1)/2*TS-view.w/2/ts,(y0+y1)/2*TS-(free.top+free.bottom)/2/ts];}
+/** The farthest zoom out, and what Fit shows: everything that stands or is for sale, and always a good step out from home, however small the lab. */
+function farScale(){return Math.min(wholeScale(),homeScale()*.6);}
+/** The player has zoomed all the way out: that is the view of the whole game, the same as Fit's. It follows the lab as it grows, and a tap flies to a building. */
+function reachFar(){if(cam.user&&!benchCover&&cam.ts<=farScale()*1.001){cam.user=0;over=true;fitY=null;fitNext=false;}}
+/** CSS px kept free round the whole game, so that no building's name is cut: at the sides, and above and below. */
+const FAR_PAD=[8,18];
+/** The scale at which everything fits the free window. */
+function wholeScale(){const[x0,y0,x1,y1]=campusBox(visibleRooms()),fh=Math.max(80,free.bottom-free.top-2*FAR_PAD[1]);return clamp(Math.min((view.w+2*view.x-2*FAR_PAD[0])/((x1-x0)*TS),fh/((y1-y0)*TS)),.15,.8);}
 /** The auto camera's scale: the open columns across the whole screen width (the map shows beside the window too). */
 export function fitScale(V: Visible[],W: number){const[a,b]=openSpan(V);return clamp((W+2*view.x)/((b-a)*TS),.5,2.3);}
 let keep: string | null=null;
@@ -453,8 +464,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     clampCam();cam.x=ease(cam.x,cam.ux,dt*12);cam.y=ease(cam.y,cam.uy,dt*12);}
   else if(examBusy()){hold=null;holdT=0;const r=LAY[siteId(JOB_K)],x0=r.x-.7,x1=r.x+r.w+.7,y0=r.y-1.4,y1=r.y+r.h+1.8,ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),SCENE_ZOOM); // the scene in Mazes: the room and the way in front of its door, close enough to read the cards. Nothing else takes the camera meanwhile
     cam.s+=(ts-cam.s)*Math.min(1,dt*3);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts; /* it arrives: easing for ever, the scale never rested and a building's picture was made again every other frame for six seconds */ setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;autoY=ty+ft/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
-  else if(over&&!showLook&&!lookAt()){const ts=wholeScale(),[x0,y0,x1,y1]=campusBox(VA);if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
-    cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
+  else if(over&&!showLook&&!lookAt()){const ts=farScale();if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
+    cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const[tx,ty]=wholeAt(cam.s);cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
   else{over=false;if(!benchCover||fitNext||showLook>0||lookAt()){hold=null;holdT=0;}else if(!hold&&(holdT+=dt)>1)hold={V,y:null};
     const U=hold?hold.V:V,ts=fitScale(U,W),ch=fh/ts,[sa,sb]=openSpan(U),[,b0,,b3]=bounds(U),b1=RIVER?earlyR(U)?HOME_R.earlyY:HOME_R.y0:b0;if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
@@ -501,7 +512,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
           for(const v of L.filter(v=>!v.site).sort((a,b)=>far(a)-far(b))){if(!prepStill(v.id))ok=false;if(!bakePrep!(v.id))ok=false;}return ok;}:null);}setRoofs(roofs,VA.filter(v=>!v.site&&!BUILDINGS.some(q=>q.hall&&q.rooms.includes(v.id))).map(v=>{const d=doorOf(v.id);return[d.x*TS,d.yCor*TS];}));}
   // utility lines: power and water to the server room
   if(s.rooms.servers&&!HALL3.draw){const line=(from: string,dx: number)=>{c.beginPath();feed(from,dx).forEach(([x,y],i)=>i?c.lineTo(x*TS,y*TS):c.moveTo(x*TS,y*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // along the paths and the hallways, each in a lane of its own at the edge
-    if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}
+    if(s.rooms.power){c.strokeStyle=powerShort(G)?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.5)';c.lineWidth=1.5;c.setLineDash([4,3]);c.lineDashOffset=-now/50;line('cooling',.52);}}
   drawConveyor(c,G,dt); // Sorting's conveyor, once it has passed
   VA.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
@@ -512,7 +523,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawCrates(c,G,dt); // the data at each training room's door, in a mess until it is sorted (crates.ts)
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf){crowdOf(c,people,VA);drawMarks(c);}else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
-  if(night>0&&NIGHT3.draw){NIGHT3.draw(c,night,id=>litNow[id]??1,VA);trainLights(c);}if(HALL3.draw)drawEdges(c,zx-view.x/zs,zy-view.y/zs,zx+(CW-view.x)/zs,zy+(CH-view.y)/zs);
+  if(night>0&&NIGHT3.draw){NIGHT3.draw(c,night,id=>litNow[id]??1,VA);trainLights(c);}if(HALL3.draw)drawEdges(c,zx-view.x/zs,zy-view.y/zs,zx+(CW-view.x)/zs,zy+(CH-view.y)/zs,night);
   drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawDots(c,VA,G,now,zs);drawExam(c,now);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
@@ -556,13 +567,14 @@ export function endPtr(e: PointerEvent,cancel?: boolean){const was=ptrs.size;ptr
   // One finger of a pinch lifted: the other starts a new drag from where it is now, and has to travel before it pans.
   // It used to pan by everything it had moved during the pinch, so the map jumped to it (the owner, 22 Dec 2026).
   if(was>1&&ptrs.size===1&&drag){const p=[...ptrs.values()][0],r=$('lab').getBoundingClientRect();drag={x:p[0]+r.left,y:p[1]+r.top,moved:false,multi:true,last:p};}
-  if(was===1&&drag&&!drag.moved&&!drag.multi)tapAt(drag.x,drag.y);if(ptrs.size===0)drag=null;}
+  if(was===1&&drag&&!drag.moved&&!drag.multi)tapAt(drag.x,drag.y);if(ptrs.size===0){drag=null;reachFar();}}
 lc.addEventListener('pointerup',e=>endPtr(e));lc.addEventListener('pointercancel',e=>endPtr(e,true));
 lc.addEventListener('click',e=>{if(!drag)tapAt(e.clientX,e.clientY);});
-lc.addEventListener('wheel',e=>{e.preventDefault();const p=lpos(e);zoomAt(Math.exp(-e.deltaY*.0015),p[0],p[1]);},{passive:false});
+lc.addEventListener('wheel',e=>{e.preventDefault();const p=lpos(e);zoomAt(Math.exp(-e.deltaY*.0015),p[0],p[1]);reachFar();},{passive:false});
 $('zIn').onclick=()=>{zoomAt(1.4,camW/2,(camH-benchCover)/2);};
-$('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);};
-$('zFit').onclick=()=>{if(cam.user)cam.user=0;else fitNext=true;};
+$('zOut').onclick=()=>{zoomAt(1/1.4,camW/2,(camH-benchCover)/2);reachFar();};
+/* Fit: everything, from wherever the map is; again, home. With the bench open there is too little window for everything: home, then its pages. */
+$('zFit').onclick=()=>{if(cam.user){cam.user=0;fitY=null;fitNext=false;over=!benchCover;}else fitNext=true;};
 /** The back button over the sub-lab: shown while zoomed in, at the top of the free window. */
 // checks read the traffic pools and the room names (tests set window.__test before load)
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__edge=()=>edgeId;W.__back=()=>({...backCount,lacking:lacking()});W.__ways=()=>({look3:PLAN.look3,ground:GROUND_SPY,rects:Object.fromEntries(visibleRooms().map(v=>[v.id,[LAY[v.id].x,LAY[v.id].y,LAY[v.id].w,LAY[v.id].h]])),names:nameAt,taps:Object.fromEntries(visibleRooms().filter(v=>!v.site).map(v=>[v.id,TAPS3.of?TAPS3.of(v.id):[]])),lines:[...(s.rooms.servers&&s.rooms.power?[{name:'power to the servers',from:'power',to:'servers',pts:feed('power',-.52)}]:[]),...(s.rooms.servers&&s.rooms.cooling?[{name:'water to the servers',from:'cooling',to:'servers',pts:feed('cooling',.52)}]:[]),...(hallsOnline(s.racks||0)>0?trunks().filter(t=>t.from!=='cooling'||s.rooms.cooling):[])],

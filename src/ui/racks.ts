@@ -9,6 +9,7 @@
      gen 6+ the pod: near-black body with an orange core bar, racks joined along the bottom;
             each generation past 6 adds a pip on top (up to four), and the room label says the number.
    The rack grid is ui.html's: up to 24 racks, 8 per row, 15 px apart, 20 px rows, 11×16 px each. */
+import { powerShort } from '../sim/logic.ts';
 import { COL } from './colours.ts';
 import { FONT, LABEL, alpha } from './paint.ts';
 import { LAY, TS } from './layout.ts';
@@ -110,7 +111,7 @@ export function drawServerRoomLive(c: CanvasRenderingContext2D, st: RackState, t
   for (let i = 0; i < n; i++) {
     const x = rackX(i), y = rackY(i), g = i < newCount || st.refit >= 1 ? st.gen : oldGen;
     if (hot > 0 && (i * 7) % 10 < hot * 14) { c.fillStyle = alpha('bad', 0.18 + 0.12 * Math.sin(t / 200 + i)); c.fillRect(x - 2, y - 2, 15, 20); }
-    drawRackLights(c, x, y, g, i, t, st.powerEff < 1);
+    drawRackLights(c, x, y, g, i, t, powerShort(st));
   }
   if (st.refit < 1 && n) { // the rack being swapped right now
     const i = Math.min(n - 1, newCount), a = 0.5 + 0.5 * Math.sin(t / 120);

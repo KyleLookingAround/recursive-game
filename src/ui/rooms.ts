@@ -1,6 +1,6 @@
 // Drawing the rooms: floors and walls, each room's furniture, the training rooms' live wall screens, and the build reveal.
 import { drawExamRoom } from './examroom.ts';
-import { MACHINE_NEED, NS, ROOM_DEFS, STAFF_FX, clamp, fmt } from '../sim/logic.ts';
+import { MACHINE_NEED, NS, ROOM_DEFS, STAFF_FX, clamp, fmt, powerShort } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { rr } from './canvas.ts';
 import type { Ctx } from './canvas.ts';
@@ -138,7 +138,7 @@ export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id
   redRoom(c,id,cause[id]?.v);if(k>=0){redDoor(c,id,held[k]?.v||0);if(!mine)drawTraining(c,r,k,now,G.computeRatio*G.dataEff,G.dataEff);return;}if(mine)return;
   if(id==='servers'){if(rackSt.refit<1||!rackSt.racks)drawServerRoomStatic(c,rackSt);drawServerRoomLive(c,rackSt,now);}
   else if(id==='power'){for(let i=0,n=gens();i<n;i++){const [gx,gy]=genAt(r,i);c.save();c.translate(gx,gy-1);c.rotate(now/300+i);c.strokeStyle=OR2;c.beginPath();for(let b=0;b<3;b++){c.moveTo(0,0);c.lineTo(Math.cos(b*2.09)*6.4,Math.sin(b*2.09)*6.4);}c.stroke();c.restore();}
-    const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=pw<1?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}
+    const pw=G.powerEff;c.fillStyle=COL.track;c.fillRect(X+8,Y+H-16,W-16,3);c.fillStyle=powerShort(G)?BAD:OR;c.fillRect(X+8,Y+H-16,(W-16)*pw,3);}
   else if(id==='grading'){spotsOf('grading').forEach((p,i)=>{if(i<s.graders)deskLit(c,p[0]*TS,p[1]*TS,false);});
     const back=Math.max(0,G.genTotal-G.J),pile=Math.min(10,Math.ceil(Math.log10(1+back)*3));for(let i=0;i<pile;i++){c.fillStyle=i%2?COL.paper:COL.paper2;c.fillRect(X+W-18,Y+H-10-i*2.2,11,2);}
     const nb=Math.min(6,s.bots||0);for(let i=0;i<nb;i++){c.fillStyle=G.botsOn>i?OR:COL.rule;c.fillRect(X+W-12,Y+8+i*7,7,5);}}

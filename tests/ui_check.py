@@ -1132,7 +1132,7 @@ async def standing_picture(browser, saves):
     p = await open_page(browser, None, saves[90], False)
     await p.step(240); n = [await p.ev('()=>__back().grounds')]; was = await p.ev('()=>__back().made')
     await p.ev("()=>{const c=__g().cam;c.user=1;c.ux=c.x+=31.3;c.uy=c.y+=57.7;__step(60,1000/60)}"); n.append(await p.ev('()=>__back().made') - was); a = await p.ev('()=>__back().made')
-    await p.ev("()=>document.getElementById('zFit').click()"); await p.step(240); n.append(await p.ev('()=>__back().made') - a)
+    await p.ev("()=>{const c=__g().cam;c.user=0}"); await p.step(240); n.append(await p.ev('()=>__back().made') - a)  # home by itself, as after a look: Fit shows the whole game first, at another scale
     if n[0] != 1: out.append(f'standing picture: the ground was made {n[0]} times in the first four seconds, not once')
     for what, k in (('after the player moved the map', n[1]), ('when the camera went home', n[2])):
         if k: out.append(f'standing picture: {k} pictures were made again {what}, none of them changed')
@@ -1295,6 +1295,51 @@ async def fit_cycle(browser, saves):
     got = await asyncio.gather(*(one(m, bench) for m in (90, 190, 240) for bench in (False, True)))
     out = [o for g in got for o in g]
     print('ui fit cycle ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+# Zooms out from a corner of the map (tiles) at the home scale, as a player does: `how` is a pinch about a point (CSS px), the wheel there, or the map bar's button. Returns where it ended and, for
+# every step, how far the map moved on the screen against the most the zoom itself can move it: |1 - scale change| x the window's diagonal.
+ZOOM_OUT = r"""([X, Y, how, fx, fy]) => { const c = __g().cam, el = document.getElementById('lc'), lab = document.getElementById('lab').getBoundingClientRect(), W = lab.width, H = lab.height, D = Math.hypot(W, H);
+  c.user = 1; c.ts = c.s; c.ux = c.x = X * 22 - W / 2 / c.s; c.uy = c.y = Y * 22 - H / 2 / c.s; __step(30, 1000 / 60);
+  const ev = (t, id, x, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true })), steps = []; let was = [c.x, c.y, c.s];
+  const saw = () => { const r = c.s / was[2]; let d = 0; for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) d = Math.max(d, Math.hypot((was[0] + x / was[2] - c.x) * c.s - x, (was[1] + y / was[2] - c.y) * c.s - y)); steps.push([d, Math.abs(1 - r) * D]); was = [c.x, c.y, c.s]; };
+  if (how === 'pinch') { let d = 150; ev('pointerdown', 1, fx - d, fy); ev('pointerdown', 2, fx + d, fy); for (let i = 0; i < 90; i++) { d *= .97; ev('pointermove', 1, fx - d, fy); ev('pointermove', 2, fx + d, fy); __step(1, 1000 / 60); saw(); } ev('pointerup', 1, fx - d, fy); ev('pointerup', 2, fx + d, fy); }
+  else if (how === 'quick') { for (let i = 0; i < 11; i++) document.getElementById('zOut').click(); for (let k = 0; k < 120; k++) { __step(1, 1000 / 60); saw(); } }  // eleven presses in one frame
+  else for (let i = 0; i < 12; i++) { if (how === 'wheel') el.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: fx, clientY: fy, bubbles: true, cancelable: true })); else document.getElementById('zOut').click(); for (let k = 0; k < 15; k++) { __step(1, 1000 / 60); saw(); } }
+  const end = [c.x, c.y, c.s]; __step(120, 1000 / 60); return { steps, over: __over(), after: Math.hypot((c.x - end[0]) * c.s, (c.y - end[1]) * c.s), s: c.s, rooms: visibleRooms().map(v => { const r = __ways().rects[v.id]; return [v.id + (v.site ? ' (for sale)' : ''), r[0], r[1], r[2], r[3]]; }), signs: __signs() }; }"""
+
+
+async def zoom_far(browser, saves):
+    """Zoomed all the way out, the whole game is in the window (the owner, 24 Dec 2026: "should be able to zoom out to see the entire game"). It used to stop wherever the fingers had left the map,
+    with the works cut off. From each corner of the map, by pinch, wheel and button: every room and plot, the works and every building's name end inside the free part of the screen, and no step
+    on the way is a jump. Then Fit from a moved map: everything first, home second."""
+    more = await asyncio.gather(*(asyncio.to_thread(golden.sh, 'node', 'src/sim/state.ts', str(m), '--seed', '1') for m in (5, 60)))
+
+    async def one(m, save, query=''):
+        out, where = [], f'zoomed out at {m} min{query}'
+        p = await open_page(browser, None, calm(save), False, query=query); await p.step(400); home = await p.ev("()=>[__g().cam.x,__g().cam.y,__g().cam.s]")
+        works = await p.ev("()=>{const w=__ways();return w.south?w.south.plots:[]}") if m == 240 and not query else []  # three halls, the substation and the cooling yard: all of them stand by then
+        if m == 240 and not query and not works: out.append(f'{where}: the works are not listed, so they are not tested')
+        for X, Y, how, fx, fy in ((-31, -12, 'pinch', 195, 450), (41, -12, 'pinch', 90, 250), (-31, 59, 'wheel', 330, 700), (41, 59, 'pinch', 300, 700), (41, 59, 'button', 0, 0), (-31, 59, 'quick', 0, 0)):
+            r = await p.ev(ZOOM_OUT, [X, Y, how, fx, fy]); at = f'{where}, from ({X}, {Y}) by {how}'; v = await p.ev(VISIBLE); o = {k: b for k, *b in await p.ev(OVERLAYS)}
+            free = [v[0], (o['note line'][1] + o['note line'][3]) if 'note line' in o else v[1], v[2], o['zoom pill'][1]]
+            for n, x, y, w, h in r['rooms'] + [['the works', *q] for q in works]:
+                q = await p.ev(ROOMRECT, dict(x=x, y=y, w=w, h=h))
+                if not inside(q, free, 0): out.append(f'{at}: {n} {[round(z) for z in q]} is outside the free window {[round(z) for z in free]}')
+            for n, x, y, w, h in r['signs']:
+                if x < 0 or x + w > 390: out.append(f'{at}: the name "{n}" is cut at the side')
+            if not r['rooms'] or not r['signs']: out.append(f'{at}: no room or no name is drawn, so the check proves nothing')
+            jump = [(round(d, 1), round(z, 1)) for d, z in r['steps'] if d > 1.5 + 3 * z]
+            if jump and how != 'quick': out.append(f'{at}: the map jumped: it moved {jump[0][0]} px in a step whose zoom explains {jump[0][1]}')
+            if not r['over'] or r['after'] > 1.5: out.append(f"{at}: when the fingers lifted, the view {'moved ' + str(round(r['after'], 1)) + ' px' if r['over'] else 'did not become the whole game'}")
+        await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s=.9;c.ux=c.x=500;c.uy=c.y=700;__step(30,1000/60);document.getElementById('zFit').click();__step(300,1000/60)}")
+        if not await p.ev("()=>__over()"): out.append(f'{where}: Fit from a moved map does not show everything')
+        await p.ev("()=>{document.getElementById('zFit').click();__step(400,1000/60)}"); back = await p.ev("()=>[__g().cam.x,__g().cam.y,__g().cam.s]")
+        if await p.ev("()=>__over()") or math.dist(back, home) > 2: out.append(f'{where}: Fit a second time does not go home ({home} -> {back})')
+        await p.ctx.close(); return out
+    got = await asyncio.gather(*(one(*a) for a in ((5, more[0].strip()), (60, more[1].strip()), (90, saves[90]), (240, saves[240]), (60, more[1].strip(), '?river'), (240, saves[240], '?river')))); out = [o for g in got for o in g]
+    print('ui zoom far  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -2920,6 +2965,28 @@ async def grad_event(browser, saves):
     return out
 
 
+async def next_taps(browser, saves):
+    """The founder, 24 Dec 2026: with the fast-forward chip up, a tap on the words of the "next:" line opened the road's page, not the thing they name. A finger
+    on the words, and in the space above them, goes where the words say, with the chip and without it; on the marks beside them it opens the road."""
+    out = []
+    for mins in (12, 50):
+        for bank in (0, 28000):
+            where = f'next taps ({mins} min, {"the chip up" if bank else "no chip"})'; p = await open_page(browser, None, saves[mins], False)
+            await p.ev("(b)=>{__g().ui.bank.bank=b}", bank); await p.step(60)
+            if (await p.ev("()=>{const b=document.getElementById('bankBtn');return !!b&&getComputedStyle(b).visibility==='visible'}")) != bool(bank): out.append(f'{where}: the chip is not as the check needs it')
+            for spot, x, y in (('the middle of the words', '(t.left+Math.min(t.right,t.left+t.width))/2', 't.top+t.height/2'), ('their start', 't.left+4', 't.top+t.height/2'), ('above them', 't.left+40', 't.top-12'), ('the marks', 'd.left+20', 'd.top+d.height/2')):
+                await p.ev("()=>closeSheet()"); await p.step(20)
+                n = await p.ev("()=>__next()?.long||''"); at = await p.ev("()=>{const t=document.querySelector('#track .tl').getBoundingClientRect(),d=document.querySelector('#track .dots').getBoundingClientRect();return [" + x + "," + y + "]}")
+                if not n: out.append(f'{where}: no step is named, so the check proves nothing'); break
+                await p.page.touchscreen.tap(*at); await p.step(20)
+                k = await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k')?.textContent||'a sheet':document.getElementById('bench').classList.contains('hid')?'nothing':'the bench'")
+                if (k == 'the road') != (spot == 'the marks') or k == 'nothing': out.append(f'{where}: a tap on {spot} opens {k} ("{n}")')
+                if k == 'the bench': await p.ev("()=>document.getElementById('bhd').click()"); await p.step(10)
+            await p.ctx.close()
+    print('ui next taps ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def event_price(browser, saves):
     """Round 10, must-fix 3: "Patch it · $1.27M", lit, with $181K in hand; pressing it closed the card, and neither the patch
     nor the fake progress of ignoring it landed. A choice short of money says "needs $…" and can't be pressed; pressing it
@@ -3694,7 +3761,7 @@ async def buy_dots(browser, saves):
                     out.append(f'{who} is on its wall screen')
                 out += clear_of(box, [v for v in await p.ev(OVERLAYS) if v[0] in ('HUD', 'zoom pill', 'bench button')], who)
         # it comes and goes, and nothing else moves
-        await p.ev("()=>{for(let i=0;i<10;i++)document.getElementById('zOut').click()}")  # the player's camera, so no hint moves it
+        await p.ev("()=>{__g().cam.user=0;__step(240,1000/60);document.getElementById('zOut').click()}")  # the player's camera, so no hint moves it; one step out, since on the view of everything a tap flies to the building
         await p.step(120)
         a, boxes = await p.ev(DOTS), await p.ev(BOXES)
         await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(0);s.pause=60}")  # broke, and an audit holds the income
@@ -3771,9 +3838,10 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+                                                     grad_map, grad_queue, grad_event, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
+
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))
