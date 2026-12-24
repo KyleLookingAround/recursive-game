@@ -10,7 +10,7 @@ import type { Ctx } from '../ui/canvas.ts';
 import { COL } from '../ui/colours.ts';
 import { LAY, TS, isBuilt, roomName, siteId, siteK } from '../ui/layout.ts';
 import { buzz } from '../ui/modals.ts';
-import { INSIDE, bdDown, closeSheet, openRoom, setSheet, sheet, show, shownAt, stepAt, upRow, updSheet } from '../ui/panels.ts';
+import { INSIDE, asking, bdDown, closeSheet, openRoom, setSheet, sheet, show, shownAt, stepAt, upRow, updSheet } from '../ui/panels.ts';
 import { BOARDS3, NAMES } from '../ui/rooms.ts';
 import { DESK_OVER } from '../ui/comps.ts';
 import { $, s } from '../ui/state.ts';
@@ -20,8 +20,8 @@ import type { Ware } from './boards.ts';
 import { PANELS } from './plan.ts';
 import { STOCK } from './stands.ts';
 
-/** The rooms that can be gone into so far, in the order the dock steps through them. The others keep their sheets. */
-const ROOMS = ['s0', 'grading'];
+/** The rooms that sell something, in the order the dock steps through them: your side of the river, over the bridge and round the first green, east to the works, and the second green. */
+const ROOMS = ['s0', 'grading', 's10', 'data', 's1', 's2', 's3', 'servers', 's9', 'power', 'cooling', 's4', 's6', 's5', 's7', 's8'];
 /** After the dock's words change, how long (ms) its buttons take no press: a second tap must never buy what it did not mean to. */
 const CALM = 330;
 /** What a row's two lines hold, in letters. */
@@ -40,10 +40,18 @@ function enter(id: string): boolean { if (whole && id === inside.id || !ROOMS.in
 /** The row the room needs most, if any of it matters now: what the "next:" line names when that is here, else the dearest that matters. It is the one orange thing. */
 function best(id: string, G: Derived): string { const st = stepAt(), k = siteK(id), L = look(s, G), all = [...offers(s, id, L)]; if (st?.at === id && st.btn && all.some(o => o.button === st.btn)) return st.btn; const eased = all.find(o => o.matters && o.button !== 'aBtn' && L.eases.has(o.button.slice(2).split('@')[0])); if (eased) return eased.button; /* what a shortage asks for */ const good = all.filter(o => o.matters); if (good.some(o => o.button === hot)) return hot; if (good.some(o => o.button === 'aBtn')) return 'aBtn';
   const c = (b: string) => weighed(s, b.slice(2).split('@')[0], k >= 0 ? k : undefined, G); return good.sort((a, b) => c(b.button).cmp(c(a.button)))[0]?.button || ''; }
+/** What the dock says of a room that serves the others: what is used of what there is, then what is left, or what running short does. */
+const left = (n: number, of: number, what: string, spare: string, short: string) => fmt(n) + ' of ' + fmt(of) + what + '<br>' + (n > of ? short : fmt(of - n) + spare);
+const FACTS: Record<string, (G: Derived) => string> = {
+  grading: G => { const u = Math.max(0, G.genTotal * (1 - judgedShare(G))); return fmt(G.genTotal - u) + ' of ' + fmt(G.genTotal) + ' runs a second get judged.' + (u >= .5 ? '<br>The other ' + fmt(u) + ' count for nothing.' : ''); },
+  servers: G => left(asking(G), G.compute, ' compute in use', ' spare', 'Agents and graders wait for racks.'),
+  power: G => left(G.eDemand, G.eSupply, ' MW in use', ' MW spare', 'Racks slow down for want of power.'),
+  cooling: G => left(G.wDemand, G.wSupply, ' L/s of water in use', ' L/s spare', 'Racks run hot and break.'),
+  data: G => fmt(G.dNeed) + ' TB used a second, ' + fmt(G.dSupply) + ' come in<br>' + (G.dNeed > G.dSupply && s.data <= 0 ? 'Out of data: training waits.' : fmt(s.data) + ' TB stored, ' + Math.round((1 - G.mess) * 100) + '% of it clean') };
 function fill(G: Derived) { const id = inside.id; if (!id || whole || !$('dkP')) return; const k = siteK(id), x = statOf(id), d = k >= 0 ? G.sd[k] : null; hot = best(id, G);
-  const tick = (i: number) => x!.auto > i ? '<i class="on">\u2713 ' + AUTO[i].job + '</i>' : '<i>' + AUTO[i].job + '</i>', u = Math.max(0, G.genTotal * (1 - judgedShare(G)));
+  const tick = (i: number) => x!.auto > i ? '<i class="on">\u2713 ' + AUTO[i].job + '</i>' : '<i>' + AUTO[i].job + '</i>';
   $('dkL').textContent = d ? 'lv' + (d.level + 1) : ''; const why = picked && document.getElementById(picked)?.querySelector('.ds')?.textContent;
-  const h = why ? why.replace(/</g, '&lt;') : d ? [0, 1, 2].map(tick).join(' &nbsp; ') + '<br>' + fmt(d.gen) + ' runs a second, ' + (d.judged >= d.gen * .995 ? 'every one judged' : Math.round(d.judged / Math.max(1e-9, d.gen) * 100) + '% of them judged') : fmt(G.genTotal - u) + ' of ' + fmt(G.genTotal) + ' runs a second get judged.' + (u >= .5 ? '<br>The other ' + fmt(u) + ' count for nothing.' : '');
+  const h = why ? why.replace(/</g, '&lt;') : d ? [0, 1, 2].map(tick).join(' &nbsp; ') + '<br>' + fmt(d.gen) + ' runs a second, ' + (d.judged >= d.gen * .995 ? 'every one judged' : Math.round(d.judged / Math.max(1e-9, d.gen) * 100) + '% of them judged') : FACTS[id]!(G);
   if ($('dkP').dataset.t !== h) { $('dkP').dataset.t = h; $('dkP').innerHTML = h; }
   const a = document.getElementById('aBtn'); if (a && !(a as HTMLButtonElement).disabled) a.textContent = a.textContent!.replace(/^.*\$/, '$'); /* the row has said "automate" */
   for (const e of $('sheet').querySelectorAll<HTMLElement>('.up')) { const b = e.id === 'autoRow' ? 'aBtn' : e.id, w = e.querySelector<HTMLElement>('.ds'); if (w) brief(w); e.classList.toggle('hot', b === hot); e.classList.toggle('picked', b === picked); } }
@@ -53,15 +61,15 @@ function brief(e: HTMLElement) { const n = e.firstChild; if (!n || n.nodeType !=
 function leave() { if (!inside.id) return; whole = false; inside.id = NAMES.hide = ''; picked = hot = ''; $('modal').classList.remove('dock'); }
 
 /* ---- the blueprints: where what is for sale will stand ---- */
-const key = (id: string) => { const x = statOf(id); return [id, x && [x.res, x.agents, x.lvl, x.auto], s.graders, s.bots, s.tier, s.rlvl.grading].join(); };
+const key = (id: string) => { const x = statOf(id); return [id, x && [x.res, x.agents, x.lvl, x.auto], s.graders, s.bots, s.tier, s.racks, s.engineers, s.gpu, s.gens, s.chillers, s.recyc, s.curators, s.licenses, s.crawlers, Object.values(s.rlvl)].join(); };
 /** What only makes way for it, or comes with it. */
 const MOVED = /^(chair|boxes|bench_packed)/;
 /** A desk still wrapped is drawn as the desk it is. */
 const shape = (n: string) => { if (!n.startsWith('desk_new')) return n; const kind = n.slice(9); return (DESK_OVER[kind] ? 'desk_off' : 'desk_n') + (kind && '_' + kind); };
 /** What a buy would add to the room: what stands there with it, less what stands there now. The buy is made and taken back within the call. */
-function brings(id: string, u: string, n: number): Bit[] { if (!STOCK.of) return []; const x = statOf(id), was = new Set(STOCK.of(id).map(String)), keep = x && { ...x }, all = { graders: s.graders, bots: s.bots, tier: s.tier, grading: s.rlvl.grading };
+function brings(id: string, u: string, n: number): Bit[] { if (!STOCK.of) return []; const x = statOf(id), was = new Set(STOCK.of(id).map(String)), keep = x && { ...x }, all: Record<string, unknown> = { ...s }, now = s as unknown as Record<string, unknown>, rooms = { ...s.rlvl };
   try { if (u === 'aBtn') x!.auto++; else for (let i = 0; i < n; i++) BUY[u].buy(s, x as Station); return STOCK.of(id).filter(b => !was.has(String(b)) && !MOVED.test(b[0])).map((b): Bit => [shape(b[0]), b[1], b[2], b[3]]); }
-  finally { if (x) Object.assign(x, keep); s.graders = all.graders; s.bots = all.bots; s.tier = all.tier; s.rlvl.grading = all.grading; } }
+  finally { if (x) Object.assign(x, keep); for (const k in now) if (typeof now[k] === 'number') { if (k in all) now[k] = all[k]; else delete now[k]; } Object.assign(s.rlvl, rooms); } }
 interface Plan { bits: Bit[]; box: [number, number, number, number]; el?: HTMLCanvasElement; a?: number }
 const plans: Record<string, Plan> = {}; let of = '';
 function planOf(id: string, b: string, u: string, n: number): Plan | null { const now = key(id); if (of !== now) { of = now; for (const q in plans) delete plans[q]; }

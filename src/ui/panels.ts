@@ -264,7 +264,7 @@ export function short(kind: string,cond: unknown,msg: string,every=120){if(!cond
 /** The rules' words for a shortage of this kind now, or null if it has passed. */
 function shortMsg(kind: string){const e=RULES.shortages?.(s,derive(s),TK.map(t=>t.name)).find(x=>x.kind===kind);return e?e.msg:null;}
 /** Compute asked for: the AI agents' and the automated graders' (the gauge and the server room's sheet both say it). */
-const asking=(G: Derived)=>G.demand+(s.bots||0);
+export const asking=(G: Derived)=>G.demand+(s.bots||0);
 export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):null,on=(k: string,old: boolean)=>H?!!H.gauges[k]:old;const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
   gauge('rJ',on('rJ',true),pct(jf),jf,jf<.5);
   {const a=fmt(asking(G)),have=fmt(G.compute);gauge('rC',on('rC',!!s.rooms.servers),a+'/'+have,G.compute?asking(G)/G.compute:0,asking(G)>G.compute&&a!==have);} // the server room's own two numbers, red only when the first is the larger

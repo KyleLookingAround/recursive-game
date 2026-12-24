@@ -30,10 +30,14 @@ On `?river`, part A below but for the Machine's board. Four things differ from t
 
 And the founder's later choice: once the Machine runs, nothing waits at grading's door.
 
-On `?river&panels` (`src/river/inside.ts`): going into a room, for Mazes and grading only. How it is, where part 10 leaves it open or differs:
+On `?river&panels` (`src/river/inside.ts`): going into any room that sells something, sixteen of them, stepped through in the order you would walk them. How it is, where part 10 leaves it open or differs:
 - **The dock lists what the room sells, and each row buys at a tap.** Choosing on the map first and then pressing "Buy it" is one tap more than today for everything but the first choice. The one the lab needs most is orange. A tap on a price in the room buys too; one that can't be paid for yet reads its words out in the dock.
 - **One height for every room** (368 px: four rows of 52, so that a sentence is never cut), whatever it sells: rooms with fewer rows leave a gap above the way on, so stepping from room to room moves nothing under the thumb.
-- **A blueprint shows only where something will really stand.** The game works it out from the buy itself. An extra robot in a room that already shows all it can, or a fifth desk where four fit, has its row and no blueprint.
+- **A blueprint shows only where something will really stand.** The game works it out from the buy itself. An extra robot in a room that already shows all it can has its row and no blueprint.
+- **"A desk I buy is a desk I see"** (the founder). A training room shows at least its first three expansions; Mazes shows two, which fill it. Where the floor has no room for desks they are stools at the room's own table (`STOOLS` in `src/river/rooms.ts`).
+- **One name for one thing.** A price in the room has its row's title. "More" opens today's whole sheet, and closing that comes back to the room.
+
+It ships after the river, not with it.
 
 ## What each colour may mean
 
