@@ -192,5 +192,5 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 /* the river's slips and tags (?river, src/river/boards.ts): cream for trouble in words, blueprint blue for what is not there yet; 24 px to the eye, 44 to the finger */
 .slip,.ptag{position:absolute;left:0;top:0;z-index:1;height:24px;padding:0 8px;border:0;border-radius:4px;font-family:var(--mono);font-size:var(--f4);line-height:24px;white-space:nowrap;visibility:hidden}
 .slip{background:var(--cream);color:var(--onCream);box-shadow:0 2px 5px var(--void)}
-.ptag{background:var(--blueprint);color:var(--blueInk);border:1px solid var(--blueLine);line-height:22px}.ptag.dark{background:var(--card);color:var(--mu)}
+.ptag{background:var(--blueprint);color:var(--blueInk);border:1px solid var(--blueLine);line-height:22px}.ptag.dark{background:var(--card);color:var(--mu)}.ptag.now{color:var(--or2);border-color:var(--or)}
 .slip:before,.ptag:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
