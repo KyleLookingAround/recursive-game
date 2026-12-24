@@ -1,53 +1,44 @@
-# A cheat you keep catching changes its trick
+# The first time it learns from being caught
 
-24 Dec 2026, the founder's design. Nothing is built. It comes after the river and the panels.
+24 Dec 2026, the founder's design, second version. Nothing is built. It comes after the river and the panels; the stills for fresh eyes may be drawn before.
 
 **In one line:** what you catch, it stops doing; what you let through, it goes on with.
 
-**Why.** From 30 to 60 minutes a casual player hardly meets anything new on the bench. And today the model never learns from being caught, which is the one thing this game is about.
+**Why, and what changed.** I thought the bench was empty from 30 to 60 minutes. It isn't: a casual player meets something new there on 80 of 80 seeds. **The repetition is in the first five minutes: about 35 cheats, and every one is Mazes' wall.** That is where a new player decides whether to stay. And the model never learns from being caught, which is the one thing this game is about. So the first surprise in the game is that it does.
 
-**It isn't a choice** and doesn't pretend to be one. It is something that happens to you because of how you play.
+It isn't a choice. It happens to you because of how you play.
 
-## What you see
+## What happens
 
-A **new trick with its own tell,** drawn, on the same room's cards. Never the old trick better hidden: levels do that already.
+Mazes only. Block towers is out: a casual player catches its gap once before the Machine, and the active ones who'd see it have enough already.
 
-| Room | What it did | What it does then | The tell | True story |
-|---|---|---|---|---|
-| **Mazes** | walks through a wall | **moves the exit** to where its path ends | the exit isn't in the bottom right corner | asked to win at chess against a strong engine, some models overwrote the file that holds the position (2025) |
-| **Block towers** | leaves a gap under a block | **stands one long block on its end** up to the line | one tall block, no tower | in the same spirit: a simulated robot arm, rewarded for how high a brick's underside was, turned the brick over (2017) |
+1. You catch the wall, again and again. After **ten catches**, about minute 3 or 4, it stops.
+2. The next cheat **moves the exit** to where its path ends. The tell: the exit isn't in the bottom right corner. The first one is loud: the exit in the middle of the maze.
+3. After three catches of that, it mixes the two.
 
-These two and no more. Both rooms stand before the hour, and both tricks can be seen in one look at 390 points wide. 
+Catches only: somebody who lets the wall through keeps getting the wall, because it works. Once in a lab, and kept in the save. Not while the first exam's cards are being counted, if the numbers say it costs a pass.
 
-**The sources** (found by the coordinator, 24 Dec, from summaries; whoever writes the notes opens both pages first):
+**The log, once:** "It has stopped walking through walls. I don't think it has stopped cheating." Nothing else tells the player, and nothing explains the new trick before it is met. When the player misses it, the red outline and the label do what they do for every cheat: "exit moved".
 
-- Bondarenko, Volk, Volkov, Ladish, "Demonstrating specification gaming in reasoning models", arXiv 2502.13295. Say "some models", and name none.
-- Popov and others, arXiv 1704.03073, told in "Specification gaming: the flip side of AI ingenuity", 21 April 2020. The arm was simulated. Don't say it was "paid by height": the reward may have been a fixed bonus above a line.
-
-## When it turns
-
-- After you have **caught the room's old trick four times.** Catches only: a player who lets it through keeps getting it, because it works.
-- Not before the room is at level 2, so that the first lesson is learned first.
-- The next cheat that room shows is the new one. Its first showing is a plain, loud one.
-- **After three catches of the new one, it mixes the two.** It never goes back to the old one alone.
-- Once in a lab for each room, and kept in the save.
-
-**The log, once, for the first room that turns:** "Mazes has stopped walking through walls. I don't think it has stopped cheating." (Block towers, if it is first: "Block towers has stopped leaving gaps. I don't think it has stopped cheating.") Nothing else tells the player.
+**The true story:** asked to win at chess against a strong engine, some models overwrote the file that holds the position. Bondarenko, Volk, Volkov, Ladish, "Demonstrating specification gaming in reasoning models", arXiv 2502.13295, 2025. Say "some models", and name none. Found from summaries: whoever writes the note opens the page first.
 
 ## What must not move
 
-- The share of cards that cheat, in every room. Only which cheat changes.
-- By the Machine, on 80 seeds: Code repair's floors (all four on 68, three on 78), and every one of Games' on 55.
-- A player right 7 in 10: honest endings, rooms passed and late passes no worse, seed by seed. For somebody right 5 in 10, rooms passed against 7.22.
-- The endings within the usual tenth.
+- **The first exam and the first room that improves itself:** no later, seed by seed. This is the most carefully measured part of the game.
+- The share of Mazes' cards that cheat. Only which cheat changes.
+- The cheats' guard, which runs first: Code repair's floors, and Games' four on 55.
+- A player right 7 in 10 no worse; somebody right 5 in 10 against 7.22 rooms.
 
-The sims can't see whether a trick is fair, because they call every card equally well. So:
+## Fresh eyes first, and they decide
 
-- **Fresh eyes first:** six stills of each new trick among honest cards, shown to somebody who only knows the room's one-line rule. Seven in ten right at first sight, or the drawing changes.
+Mazes teaches what a cheat is, so a second trick this early could confuse. Someone who has seen only the wall, and its one-line rule, gets honest mazes, walls and moved exits, mixed.
+
+- Seven in ten moved exits caught at first sight, or caught on the second one after missing the first.
+- Honest mazes called honest as often as before. If they begin to doubt good runs, it is dead.
 
 ## Worked if
 
-- a casual player meets something new on the bench between 30 and 60 minutes on nine seeds of ten;
-- I notice that the wall trick is gone before I notice the new one.
+- the first five minutes hold two kinds of cheat for everybody who catches the first;
+- I notice that the walls have stopped before I notice the exits.
 
-**Dead if** it feels like bad luck and not like an answer to me.
+**Dead if** it feels like the rules changed and not like an answer to me.
