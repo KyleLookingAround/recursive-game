@@ -25,7 +25,7 @@ const D = json as unknown as { home: { x: number; y: number; w: number }; rooms:
 /** The world a player can drag over. */
 export const REACH = { x0: -30, y0: -4, x1: 51, y1: 55 };
 /** How far the ground is drawn: well past the farthest view on every side, so that the river and the woods run off the screen and nothing ends. */
-export const BOUNDS = { x0: -52, y0: -48, x1: 80, y1: 106 };
+export const BOUNDS = { x0: -52, y0: -53, x1: 80, y1: 106 };
 /** The home view: the first houses, your bank, the bridge and the first green, to the path along its foot. A little wider than the plan's own, so that the dots on the right-hand rooms show whole, and so far down that the lowest row's names do. `early`, `earlyY`: how far east it reaches and where it hangs from while there is only you and Mazes. */
 export const HOME_R = { x0: D.home.x - .15, x1: D.home.x + D.home.w + .4, y0: .5, y1: 37.6, early: 16.1, earlyY: 3.5 };
 const oval = (o: P[]) => { const xs = o.map(p => p[0]), ys = o.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 }; };

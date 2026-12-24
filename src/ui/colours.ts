@@ -6,7 +6,7 @@ export const COL={
 bg:'#101214',card:'#17191d',card2:'#1d1f23',line:'#2e3034',edge:'#4f5153',tx:'#f4f5f6',
 mu:'#8c8e91',dim:'#7d7f82',or:'#ed731f',or2:'#ec9353',bad:'#e5534b',good:'#7cc79a',real:'#5fd18f',realBg:'#16301f',
 panel:'#2a2c30',badEdge:'#5a2421',badText:'#ffb0aa',hotEdge:'#5a3418',
-track:'#2b2c32',water:'#5aa9d6',data:'#6fb7b0',rule:'#3a3c3f',ring:'#6a6c6f',void:'#0c0d0f',edgeDark:'#090e0e',
+track:'#2b2c32',water:'#5aa9d6',data:'#6fb7b0',rule:'#3a3c3f',ring:'#6a6c6f',void:'#0c0d0f',edgeDark:'#090e0e',edgeDay:'#18291f',edgeNight:'#0a1214',
 soft:'#c9cacf',cream:'#ece0c4',onCream:'#2a2418',blueprint:'#1b3a55',blueInk:'#d3e8f8',blueLine:'#8fbee2',onOr:'#160a02',okEdge:'#7a4a28',menuBg:'#202226',skin1:'#f1c7a5',skin2:'#d9a178',
 skin3:'#b97b52',skin4:'#8d5a3b',skin5:'#5e3b26',hairDark:'#2a1d14',walnut:'#5a3a22',blond:'#c9a060',
 black:'#1a1a1a',auburn:'#8a4a2a',silver:'#d8d8d8',white:'#ffffff',slate:'#9fb3c8',steel:'#7c8ea0',
