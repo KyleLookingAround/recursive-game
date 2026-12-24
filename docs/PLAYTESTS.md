@@ -1256,3 +1256,16 @@ The page was 763 KB gzipped of the 800 it may weigh, with most of the furniture 
 - Offline (docs/DESIGN.md, "Offline"): each release now has a worker and a copy of its own. The page live before this one, with its worker, was built and moved over in one visit to a local copy of the site, then opened with the server cut: the 200 minute lab was whole. Whole and half updates are in `tests/late_check.py`.
 - Found on the way: on this machine Chrome did not look for a new worker while the page drew, for 40 s and more, and did within four seconds of the drawing stopping. The worker of before had the same wait, unseen, because it also stored pages as they passed. What a phone does is not known.
 - Not looked at: a real phone, on a slow line or in Safari.
+
+## A pass is shown in its room (24 Dec 2026)
+
+Docs/founder/CUTS.md, 5: the flat drawings that passes left on the lawn are gone. Looked at from the 240 minute save with every room passed and with none, home, whole and close, by day, in the 3D look and the flat one; and one show (Block towers) frame by frame.
+
+- **The first cut of this said more than it drew.** Its lines named a checks panel, pictures in the hallway and envelopes in the rooms, and its check asked whether a pass was drawn; but the code marked it drawn without drawing anything, so the check passed on empty walls. Sorting's show played over an empty stretch of the green and GPU kernels' over the server room. `grad_map` now reads what was drawn: which envelopes, which lamps, how many pictures. With the lamps left out of the room's picture it fails, as it should.
+- Now the envelope itself flies to the wall beside the room's screen and stays. The camera's look starts with the envelope, not with the flight after it.
+- The checks panel hangs east of the grading office's door, where a filing cabinet stood: west of the door people and the staff count are always in front of it.
+- Drawing's stand is opposite its door, in the only gap between two rooms' names at the home view's zoom; the plant that stood there moved to the hallway's east end.
+- "We gave it a building" was still in the notes. `tests/names.test.ts` reads every line in `content/` and `src/` and fails on a name that is gone; the seven lines that mean something else that is there are listed with the reason.
+- Weak: at the home view's size the envelope is about seven pixels and the panel twenty by eleven: a tick you can find, not one that calls you. The dishes and the solar panels are still flat drawings, left alone while the look is thought through again. What Block towers, Circuits, Abstraction and Games give has no sign but the envelope and the room's sheet.
+
+![Home and the whole map, before and after, 240 minutes](playtests/img/pass-in-room.png)

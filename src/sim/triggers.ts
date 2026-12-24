@@ -39,7 +39,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'roomsAtTier': return cmp(t.tier === 3 ? looping(s) : s.st.filter(x => x.built && x.auto >= t.tier).length, t);
     case 'roomLevel': { const k = roomK(t.room); if (k >= 0) return k < s.st.length && !!G.sd[k] && cmp(G.sd[k]!.level + 1, t);
       const lv = (s.rlvl as Record<string, number | undefined>)[t.room]; return lv != null && !!s.rooms[t.room] && cmp(lv, t); }
-    case 'roomGraduated': { const g = s.grad || []; if (!t.room) return g.some((v, k) => v && k !== JOB_K); /* one that left something on the campus */ const k = roomK(t.room); return k >= 0 && !!g[k]; }
+    case 'roomGraduated': { const g = s.grad || []; if (!t.room) return g.some((v, k) => v && k !== JOB_K); /* a room other than Mazes: what those give, every room gets */ const k = roomK(t.room); return k >= 0 && !!g[k]; }
     case 'roomLoop': { const k = roomK(t.room); return k >= 0 && k < s.st.length && cmp(loopDepth(s.st[k]), { gte: t.gte ?? 1 }); }
     case 'audits': return cmp(s.audits, t);
     case 'fakeShare': return cmp(G.gap, t);

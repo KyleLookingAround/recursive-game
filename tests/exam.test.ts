@@ -96,11 +96,11 @@ test('after the Machine the note line names the next exam that only wants cards'
 });
 test('what each room that has passed gives', () => {
   const at = (...ks: number[]) => { const s = lab(); for (const k of ks) L.leave(s, k); return s; }, base = L.derive(lab());
-  const fab = L.derive(at(4)); assert.ok(fab.compute > 1.5 * base.compute && fab.eDemand > base.eDemand, 'the fab: compute x2, and it draws power');
+  const fab = L.derive(at(4)); assert.ok(fab.compute > 1.5 * base.compute && fab.eDemand > base.eDemand, 'Circuits\' chips: compute x2, and making them draws power');
   assert.ok(fab.sd[4]!.pressure < base.sd[4]!.pressure, 'Circuits stops adding loop pressure in the room');
   assert.ok(L.costOf(at(3), 'serverRoom').lt(L.costOf(lab(), 'serverRoom')), 'the crew builds cheaper');
-  const wet = L.derive(at(5)); assert.ok(wet.sd[0]!.S > base.sd[0]!.S && wet.wDemand > base.wDemand, 'the wet lab checks every room\'s runs, and drinks');
-  const proof = L.derive(at(2)); assert.ok(proof.sd[7]!.S > base.sd[7]!.S && proof.sd[0]!.S === base.sd[0]!.S, 'the proof checker judges maths-like rooms');
+  const wet = L.derive(at(5)); assert.ok(wet.sd[0]!.S > base.sd[0]!.S && wet.wDemand > base.wDemand, 'Protein folding\'s sensors check every room\'s runs, and drink');
+  const proof = L.derive(at(2)); assert.ok(proof.sd[7]!.S > base.sd[7]!.S && proof.sd[0]!.S === base.sd[0]!.S, 'Arithmetic checks the maths-like rooms');
   assert.ok(L.derive(at(1)).sd[0]!.pressure > base.sd[0]!.pressure, 'the pipeline can be contaminated'); assert.ok(L.derive(at(7)).demand < base.demand, 'every rack runs the new kernels'); assert.ok(L.derive(at(6)).dNeed < base.dNeed, 'the studio makes data');
   assert.strictEqual(L.derive(at(0)).sd[0]!.pressure, base.sd[0]!.pressure, 'Mazes is still where it was: it only grades');
 });

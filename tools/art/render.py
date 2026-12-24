@@ -48,6 +48,8 @@ def plan():
     add('site', m.site, box=(9, 7)); add('crane', m.crane, box=(9, 9))
     add('watertower', m.watertower, box=(6, 7)); add('cooltower', m.cooltower, box=(5, 6)); add('transformer', m.transformer, box=(4, 4)); add('mast', m.mast, box=(4, 6)); add('fence_E', m.fence, 'E', box=(4, 3)); add('fence_N', m.fence, 'N', box=(3, 4)); add('dock', m.dock, box=(7, 4)); add('freight', m.freight, box=(5, 4)); add('loco', m.loco, box=(5, 4))
     add('lid_p', m.lid, 'p', box=(2, 2)); add('lid_w', m.lid, 'w', box=(2, 2)); add('hatch', m.hatch, box=(2, 2))
+    add('lights3', m.lights3, box=(2, 2)); add('gallery', m.gallery, box=(4, 4))
+    for i in range(5): add(f'art_{i}', m.art, i, box=(4, 4))
     add('cooler', m.cooler); add('notices', m.notices, box=(4, 4)); add('runner', m.runner, box=(5, 3))
     for i in range(8): add(f'arm_{i}', m.arm, i, box=(5, 6))
     for kind, n, ways in pose.SHEET:
@@ -76,7 +78,7 @@ def render(out, names):
         if os.path.exists(os.path.join(out, name + '.png')) and '--again' not in sys.argv: continue
         if names and not any(name.startswith(n) for n in names): continue
         t = time.time(); k = m.Kit(root); fn(k, *a, **kw)
-        if name in ('tray', 'board', 'board_blank', 'cheat', 'slate', 'brass', 'maze_hand', 'desk_n_rail', 'desk_new_rail', 'desk_n_duel', 'desk_new_duel', 'desk_n_seat', 'desk_new_seat'): floor.hide_render = True
+        if name in ('tray', 'board', 'board_blank', 'cheat', 'slate', 'brass', 'maze_hand', 'desk_n_rail', 'desk_new_rail', 'desk_n_duel', 'desk_new_duel', 'desk_n_seat', 'desk_new_seat', 'lights3') or name.startswith('art_'): floor.hide_render = True
         W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] != 'p_' else bh / 2 - .7
         if name in ('pond', 'maze_table', 'maze_own', 'picnic', 'fountain', 'rug', 'runner'): up = .3
         if name == 'machine': up = .9

@@ -14,7 +14,7 @@ from PIL import Image
 CUT = ('chiller', 'house1', 'house2', 'house3', 'shop', 'school', 'clinic', 'tower', 'car_S', 'van_S', 'car_N', 'van_N', 'train', 'engine', 'fridge', 'watertower', 'fence_N', 'loco')
 # Kept at half size, a quarter of the bytes: things made of plain boxes that look no worse for it close up (Sorting's runs, its rails). The page reads the size from the seventh number.
 SMALL = ('sort_row', 'sort_stack', 'desk_off_rail', 'desk_n_rail', 'desk_new_rail', 'game_rack', 'game_boxes', 'desk_off_seat', 'desk_n_seat', 'desk_new_seat')
-SITE = ('lid_p', 'lid_w', 'hatch')  # the grounds' fittings have a small sheet of their own, so adding one does not pack every other picture again
+SITE = ('lid_p', 'lid_w', 'hatch', 'lights3', 'gallery', *(f'art_{i}' for i in range(5)))  # the grounds' fittings and what a pass leaves have a small sheet of their own, so adding one does not pack every other picture again
 # In the page itself: the people, and what a new game shows in its first minutes (your office, Mazes, grading, Sorting, the servers, the break room, the ground and its carts).
 # Every other picture goes on the `late` sheet, a file beside the page that is asked for once the page runs (src/study/folk.ts); test.py (`weigh`) holds both to their sizes.
 # A name here is a whole name, or a prefix that ends in `_`.
