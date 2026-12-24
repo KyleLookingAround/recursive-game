@@ -12,7 +12,7 @@ For whoever builds it into the game. It needs nothing but this repository. The f
 **Where the pictures and the plan differ, build the plan.** The pictures are from before the last change:
 
 - they show Circuits by the first green, where the server room now stands;
-- they show a barge and a corner of a wharf. **Draw no boat, barge, wharf or harbour:** the owner hasn't said how goods come and go;
+- they show a barge and a corner of a wharf. **Don't copy them.** What comes by boat, van, train and bus, and where each stops, is on `docs/ideas/WAYS.md` (the owner's choice, 24 Dec: all of them);
 - grading's tick and cross are both lit in them. They rest dark.
 
 ## 1. The place, and why
@@ -239,4 +239,4 @@ Today's ground goes in the release that switches this on.
 7. **The water** has too many glints.
 8. **Kernels** has no look of its own yet: racks and pink light.
 9. **Only home was drawn in the round.** The second green, the robots' side and the street beyond the first row exist only on the plan.
-10. **Goods.** The street ends short of the water on the east side. The owner chose on 24 Dec: boat, train, bus and whatever else, all of them. Leave that ground free until the founder's page says who brings what.
+10. **Goods.** The street ends short of the water on the east side. The owner chose on 24 Dec: boat, train, bus and whatever else, all of them. Who brings what is on `docs/ideas/WAYS.md`; the boat and its jetty come first, with step 4.
