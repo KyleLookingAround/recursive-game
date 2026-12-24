@@ -1283,6 +1283,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 **A rack with no power for it** (the founder, 24 Dec 2026). The row sold it without a word, and then every rack slowed down. It now says so first, in orange: "No power for another rack", or "Power for only 4 more" when a press buys ten (`rackWarn()`). It can still be bought. Water is told the same way, and when both are short the row names the one that runs out first (`racksFit()`).
 
+**The dock over a round** (24 Dec 2026, `?river`). A tap on the orange tag closes the bench. A round begun came back as it was, but one whose first card had only been looked at was dealt again when the buy changed how many cards cheat. The dock now keeps it too (`closeBench(true)`); closing the bench by its own button still deals fresh cards then. River check: a round broken off for the dock.
+
 **Red over nothing** (the founder, 24 Dec 2026). "Not enough energy: racks are throttled" came up at 0.3% short, and red over nothing teaches people to ignore red. It speaks from 2% short now, in the note line, the gauge, the rooms and the fast-forward's hold, all from `POWER_TOLD` (`powerShort()`). The racks still slow from the first megawatt, and a row that would take the lab over still says so before the press.
 
 ## The works move west (24 Dec 2026)

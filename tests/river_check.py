@@ -271,6 +271,39 @@ async def words(browser, saves):
     return out
 
 
+async def dock_mid_round(browser, saves):
+    """A tap on the orange tag with the bench open closes the bench (dock.ts, closeBench()), and the round waits as it was: the same cards, the same one on top, the same calls,
+    whether none, one or two have been called, and whatever was bought meanwhile. Played out, it is one round and three graded cards, no more."""
+    out = []; called = 0
+    for calls in (0, 1, 2):
+        ctx, p, errors = await open_page(browser, saves[60], '?river', bench=True); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); now = lambda: p.evaluate("()=>__benchNow()")
+        told = lambda: p.evaluate("()=>{const s=__g().s;return [s.rounds,(s.seen||[]).reduce((a,b)=>a+(b||0),0)]}"); mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"
+        for _ in range(60):
+            if not (r := await now())['wait'] and not r['done']: break
+            await step(60)
+        # a round that isn't the first after Mazes ran itself: from then on the bench speaks of what changed, and deals an untouched round again for it
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(100);s.rv.roundSaid=true;__benchDeal(3)}"); await step(70); start = await told(); at = f'after {calls} calls'
+        for _ in range(calls): await p.touchscreen.tap(*await p.evaluate(mid, '#bHack' if (await now())['hack'] else '#bReal')); await step(70)
+        was = await now(); n = await told()
+        if was['wait'] or len(was['cards']) != 3 or was['i'] != calls: out.append(f"mid-round, {at}: no round of three to break off ({was['i']}, {len(was['cards'])})"); await ctx.close(); continue
+        if not await p.evaluate("()=>document.querySelector('.otag')?.style.visibility==='visible'"): out.append(f'mid-round, {at}: no orange tag beside the bench'); await ctx.close(); continue
+        await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); d = await p.evaluate("()=>[__dock().open,__g().ui.open]")
+        if d != [True, False]: out.append(f'mid-round, {at}: the tag left the dock and the bench at {d}')
+        for _ in range(2): await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); await step(60)
+        bought = await p.evaluate("()=>__spent()"); await p.evaluate("()=>{const s=__g().s;s.graders=0;s.bots=0;s.tier=0;s.curators=0;s.crawlers=6}")  # and what changes how many cards cheat, by far enough for the bench to say so
+        if not bought: out.append(f'mid-round, {at}: nothing was bought')
+        await step(600); mean = await told()
+        if mean != n: out.append(f'mid-round, {at}: with the bench closed the lab counted {n} -> {mean}')
+        if await p.evaluate("()=>__dock().open"): await p.touchscreen.tap(*await p.evaluate(mid, '#dkX')); await step(20)
+        await p.evaluate("()=>document.getElementById('revBtn').click()"); await step(60); back = await now()
+        if back != was: out.append(f"mid-round, {at}: another round came back (card {was['i'] + 1} -> {back['i'] + 1}, the same cards: {back['cards'] == was['cards']}, calls {was['calls']} -> {back['calls']})")
+        for _ in range(3 - back['i']): await p.touchscreen.tap(*await p.evaluate(mid, '#bHack' if (await now())['hack'] else '#bReal')); await step(70)
+        end = await told(); called += 1
+        if [end[0] - start[0], end[1] - start[1]] != [1, 3]: out.append(f'mid-round, {at}: the round counted {start} -> {end}')
+        await ctx.close(); out += errors
+    return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS}}
@@ -278,7 +311,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
