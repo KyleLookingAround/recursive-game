@@ -1635,6 +1635,17 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 - The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
 - 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
 
+**Then the founder played the short phone** (24 Dec 2026, evening), and found two badges that ended at nothing. The script had missed both: it puts the bench away by itself, which a player doesn't.
+
+- **The first badge.** "↓ buy" stood over the open bench from second 20; a tap moved the map a little behind it, and the tag stayed hidden. On a short phone a tap on the badge now puts the bench away.
+- **The archive again.** Once Arithmetic stood beside it, its price had no place left. A price may now take two lines, and at the last it lies over a corner of its own plot, whatever that covers. What can be paid chooses its place first.
+- **A third, found by the new check:** the cooling plant's price gave way to "Power: 0% spare" beside it, so "→ build" led there twice a minute from minute 15 to 30 and showed nothing.
+- **A lone agent is no errand** (the founder): the badge keeps quiet about one AI agent out of sight until three can be paid for, or something else in that room matters; and what comes in fives waits until five can be paid.
+- "gen 1" lay on the power room's name; on a short phone it is left out where it doesn't fit.
+- **The count, same script:** 44 badge taps in the hour (53 before, 67 at first); 390 and 430 wide 7 (10 before). 18 of the 44 still lead to AI agents (28 before).
+- **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
+- **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
+
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
 The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that go through a wall, 6 with the exit moved, half of them 6 by 6 (minute 12) and half 8 by 8 (minute 90). Six helpers, three to a way, who saw twelve other runs with their answers first (honest ones and walls only). In each three, one looks sharply and two are lighter and miss more. Counted by script.
@@ -1692,3 +1703,20 @@ Every frame blurred the shadows of the table and its walls anew, and drew the ne
 - **One frame at the start of each run makes the pictures**: Mazes 16 ms against 9 at minute 12 and 23 against 15 at 240 (medians); Sorting 11 against 10 and 15 against 13.
 - The late bench also had the next card sticking out behind it as a black edge, when that one was a run of the room's own routine. It is gone.
 - **Not measured:** a real phone, whose blur may cost more or less than this machine's.
+
+### Today's card, its shadow drawn once (24 Dec 2026)
+
+The card everybody plays blurred the shadow round its frame anew every frame. The frame is the same for every run, so it is one picture now. The old card, the same page again, and the new card, a round of three played over and over, on the page without the river; median / slowest 5% in ms, one browser, nothing else running, two rounds of measuring.
+
+| | Old | New | |
+|---|---|---|---|
+| Mazes, 12 min | 6.5 / 9.8 | 4.7 / 7.4 | -28% / -25% |
+| Sorting, 12 min | 6.3 / 10.6 | 4.9 / 7.7 | -22% / -27% |
+| Mazes, 240 min | 11.5 / 16.7 | 9.2 / 13.7 | -20% / -18% |
+| Kernels, 240 min | 11.4 / 18.0 | 9.6 / 14.1 | -16% / -22% |
+
+- The table has a settled reading for each; the other round, settled or not, agreed (12% to 30% cheaper). No run has a slower first frame: the picture is made once for all.
+- **The picture is the same:** all eleven rooms' cards, old against new, are alike to the last dot at rest at a pixel ratio of 2 and 2.625 (which draws at 2), and within one step of shade at 1.5. While a card is swiped, at most 0.15% of the dots differ by a little.
+- `reveal_tell` now fails if any shadow is blurred while a run plays or its card flies off, in any room.
+- **Not measured:** a real phone.
+- What the tables cost (above) was read against the old card. Against this one they have less of a lead.
