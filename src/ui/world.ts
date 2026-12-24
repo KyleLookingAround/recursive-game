@@ -249,7 +249,7 @@ function measureFree(H: number){let note=0,top=0,bot: number;
 /** The home view's span in tiles: the first house alone until something opens beside it, then the whole home column. */
 function openSpan(V: Visible[]){let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
-function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(hallsOnline(s.racks||0)>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);return[x0,y0,x1,y1];}
+function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);return[x0,y0,x1,y1];} // the works reach further west than any room
 /** The farthest zoom out: the whole campus, and always a good step out from home, however small the lab. */
 function minScale(){return Math.min(wholeScale(),fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w)*.6);}
 /** The scale that shows the whole campus (Fit's second stop). */
@@ -508,10 +508,11 @@ export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: n
 /** The 3D look hangs a room's name under its front wall and stands its screen above its back wall, outside its plot: these too open the room (tiles: [x, y, w, h]). */
 export const TAPS3: { of: ((id: string) => number[][]) | null } = { of: null };
 export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClientRect(),wx=(cx-r.left)/cam.s+cam.x,wy=(cy-r.top)/cam.s+cam.y,m=(cam.s<NAMES_FROM?20:6)/cam.s;let best: Visible | null=null,bd=1e9;
-  if(hallAt(wx,wy,m)>=0)return HALL_TAP; // a data hall opens the servers sheet
   visibleRooms().forEach(v=>{const L=LAY[v.id],x0=L.x*TS,y0=L.y*TS,x1=(L.x+L.w)*TS,y1=(L.y+L.h)*TS;const dx=Math.max(x0-wx,0,wx-x1),dy=Math.max(y0-wy,0,wy-y1);let d=Math.hypot(dx,dy);
     if(TAPS3.of&&!v.site)for(const[x,y,w,h]of TAPS3.of(v.id)){const ex=Math.max(x*TS-wx,0,wx-(x+w)*TS),ey=Math.max(y*TS-wy,0,wy-(y+h)*TS),e=Math.hypot(ex,ey)-.01;if(e<d)d=e;} // a name or a screen is the room's own: on it, it wins over a neighbour's edge
-    if(d<=m&&d<bd){bd=d;best=v;}});return best as Visible | null;}
+    if(d<=m&&d<bd){bd=d;best=v;}});
+  if(hallAt(wx,wy,Math.min(m,bd))>=0)return HALL_TAP; // a data hall opens the servers sheet, unless a room is nearer the finger: the plant stands beside the halls
+  return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home

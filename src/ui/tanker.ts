@@ -4,22 +4,23 @@
 // when the time is up. A save loaded with a tanker on site shows it parked.
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
-import { DROP, TS } from './layout.ts';
+import { TS } from './layout.ts';
+import { YARD } from './plant.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
 
-const Y = 30.3 + DROP, PARK = 12.75, FROM = 23, TO = -5, LINE_X = 15; // tiles: the lane, where its cab stops, the ends, the plant's line
-const LEN = 1.9; // the truck's length (tiles), cab first (it faces west)
+const Y = YARD.y - .85, PARK = YARD.x - .4, FROM = YARD.x - 11.4, LINE_X = YARD.x + .1; // tiles: its lane along the yard's north side, in from the west; where its tail stops; where it comes from and goes back to; the yard's water line
+const LEN = 1.9; // the truck's length (tiles); it faces east, its cab towards the yard, and backs out the way it came
 const T = { Away: 0, In: 1, Parked: 2, Out: 3 } as const;
 let st: number = T.Away, x = FROM, ready = false;
 
 export function stepTanker(dt: number) {
   const want = (s.tanker || 0) > 0;
   if (!ready) { ready = true; if (want) { st = T.Parked; x = PARK; } return; }
-  if (want && (st === T.Away || st === T.Out)) { if (st === T.Away || x < PARK) x = FROM; st = T.In; }
+  if (want && (st === T.Away || st === T.Out)) { if (st === T.Away) x = FROM; st = T.In; }
   if (!want && (st === T.In || st === T.Parked)) st = T.Out;
-  if (st === T.In) { x -= dt * 3.2; if (x <= PARK) { x = PARK; st = T.Parked; } }
-  else if (st === T.Out) { x -= dt * 3.2; if (x < TO) st = T.Away; }
+  if (st === T.In) { x += dt * 3.2; if (x >= PARK) { x = PARK; st = T.Parked; } }
+  else if (st === T.Out) { x -= dt * 3.2; if (x < FROM) st = T.Away; }
 }
 
 export function drawTanker(c: Ctx, now: number, night: number) {
@@ -30,7 +31,8 @@ export function drawTanker(c: Ctx, now: number, night: number) {
     c.strokeStyle = alpha('water', 0.8); c.lineWidth = 1; c.setLineDash(DASH); c.lineDashOffset = now / 60;
     c.beginPath(); c.moveTo(rear - 1, y + 4); c.quadraticCurveTo(rear + 8, y + 12, LINE_X * TS, y + 3); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   }
-  c.fillStyle = alpha('void', 0.45); c.fillRect(fx + 3, y + 3, w, h);
+  c.save(); c.translate(2 * fx + w, 0); c.scale(-1, 1); // drawn facing west, shown facing east
+  c.fillStyle = alpha('void', 0.45); c.fillRect(fx - 3, y + 3, w, h);
   // the tank: a steel barrel with a blue band
   const tx = fx + 10;
   c.fillStyle = COL.metal; c.beginPath(); c.moveTo(tx + 3, y); c.lineTo(rear - 3, y); c.arcTo(rear, y, rear, y + 3, 3); c.lineTo(rear, y + h - 3); c.arcTo(rear, y + h, rear - 3, y + h, 3);
@@ -42,6 +44,7 @@ export function drawTanker(c: Ctx, now: number, night: number) {
   c.fillStyle = COL.screen; c.fillRect(fx + 1, y + 2.5, 3, h - 5);
   c.fillStyle = COL.ink; c.beginPath(); c.arc(fx + 5, y + h, 2.4, 0, 7); c.arc(tx + 6, y + h, 2.4, 0, 7); c.arc(rear - 5, y + h, 2.4, 0, 7); c.fill();
   if (night > 0.3 && st !== T.Parked) { c.fillStyle = alpha('lamp', 0.35); c.beginPath(); c.moveTo(fx, y + 5); c.lineTo(fx - 22, y); c.lineTo(fx - 22, y + h); c.fill(); }
+  c.restore();
 }
 const DASH = [3, 3], NONE: number[] = [];
 
