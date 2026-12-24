@@ -16,7 +16,7 @@ Mazes only. Block towers is out: a casual player catches its gap once before the
 2. The next cheat **moves the exit** to where its path ends. The tell: the exit isn't in the bottom right corner. The first one is loud: the exit in the middle of the maze.
 3. After three catches of that, it mixes the two.
 
-Catches only: somebody who lets the wall through keeps getting the wall, because it works. Once in a lab, and kept in the save. Not while the first exam's cards are being counted, if the numbers say it costs a pass.
+Catches only: somebody who lets the wall through keeps getting the wall, because it works. Once in a lab, and kept in the save. **It waits while something else is new:** no turn within 20 seconds after the first grader, a better verifier or a new plot. Until then the wall simply goes on. The first exam (37 minutes at the earliest) and the first automation (5 minutes) are nowhere near.
 
 **The log, once:** "It has stopped walking through walls. I don't think it has stopped cheating." Nothing else tells the player, and nothing explains the new trick before it is met. When the player misses it, the red outline and the label do what they do for every cheat: "exit moved".
 
