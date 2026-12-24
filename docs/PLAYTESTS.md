@@ -1252,6 +1252,7 @@ Looked at from stills of the built page, by day and at night, at home size and c
 - A finished job leaves a line in the log.
 - The shed's name lay over the second row of robots. It stands over the roof now, on the whole map too.
 - With the workshop's picture sheet taken away the lab plays on: the path, the names, the outlines and the shed's sheet are there, the shed and the robots are not.
+- Its pictures are a late sheet now, and at first every new game fetched them: the crowd pass asked whether the sheet was there before it asked whether there was a shed, and asking sends for it. `tests/late_check.py` found it.
 
 ## The works move west (24 Dec 2026)
 
