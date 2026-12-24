@@ -33,6 +33,7 @@ By the founder, 24 Dec 2026. The river takes the place of the campus's ground (p
 
 - **In:** the ground, every room on it, the first houses in the home view, about thirty houses in all, one works building for power and cooling, the zoom's stop, and the river standing lower as cooling drinks and higher with rain. Lit windows shine in the water at night, if a phone can draw it smoothly. The gauge at the top stays until the river is as easy to read.
 - **People walk over the bridge in the morning and back at dusk.** Without it the village has no reason to be there. People keep to one side and papers to the other, so the bridge can be read.
+- **Every paper goes into the Machine and out of sight,** on a belt, for a second or two; people walk round its core, inside. If the game's own numbers say so, fewer papers come out than went in, and nobody mentions it.
 - **The bridge limits nothing,** and neither does distance. It is a picture of who sees what, never a second cap.
 - **Good ground is kept for Games and Abstraction** from the start: beside the first green, one short drag from home. Late in the game that is where your cards come from.
 - **Each room keeps a floor colour of its own,** quieter than in the pictures, never red or our orange. A cheat must still turn its room red at a glance, and the Machine is the brightest thing on the screen.
@@ -123,7 +124,7 @@ robot, and round again
 - The first robot takes 4 minutes. The first four stay on the line, each making it 35% faster. Every one after that goes to the order you pointed at.
 - Orders come in pairs of one size, and the one you didn't choose stays on offer: **3** a jetty on the pond, or a roof and tables at the coffee cart; **10** the hedge maze, or the glasshouse, on their kept ground; **20** the bell tower, west of the walk below the Machine, or the station with its footbridge, once twelve houses stand (until then, and without a shed, the halt does its work); **20** the town's clinic, or its school, once the town stands. The bell swings once for each room that passes; the station is how people come and go.
 - **The line never stops.** Once the great hall's ground is free, robots with nothing chosen lay stone there: **40**, for 4%, paid when the roof is on. Any order you tap comes first. Finished before the whole factory, it is where the staff eat, until robots wake there. Until its ground is free, they wait on the grass.
-- What they learn outside comes back: each finished order makes the rooms that improve themselves faster for good, by **1%, 2% and 3%** by size.
+- What they learn outside comes back: each finished order makes the rooms that improve themselves faster for good, by **0.5%, 1% and 1.5%** by size. *(Halved again on 24 Dec: at 1, 2 and 3 the Machine came a visit sooner on some seeds, before a player had met all of Code repair's cheats.)*
 
 **Why so little.** Simulated at twice that, casual ends some 18 minutes sooner and active 13, all honest, but casual's first era falls to 25 minutes after the Machine and the guard is 28. Start at half, and move the eras in the same landing.
 
