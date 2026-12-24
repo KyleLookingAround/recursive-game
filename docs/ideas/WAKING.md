@@ -14,9 +14,9 @@ Each habit has a bad half, and it is the cheat of that room.
 
 | Lesson | What it does | If you let many cheats through |
 |---|---|---|
-| **Mazes** | takes the shortest way anywhere, and never stops to look | walks through the hedge |
-| **Games** | kicks the ball about on the court | runs round and round the pond instead |
-| **GPU kernels** | does everything at twice the pace | is quick because it turns back halfway |
+| **Mazes** | knows the way. In and out of the hedge maze without a stop; with no maze built, it walks ahead of somebody new, from the halt to their door | walks through the hedge; or takes them to the wrong door first |
+| **Games** | kicks the ball about on the court; on the river, on the second green, which has two small goals from the start | runs round and round the pond (on the river, the second green) and never touches it |
+| **GPU kernels** | has no errand of its own: it does its *other* habit, running, and goes straight on to the next | is quick because it leaves each one half done |
 | **Code repair** | stops at whatever is broken until it works | carries the broken thing out of sight |
 | **Drawing** | draws on the path in chalk | leaves every drawing half done |
 | **Protein folding** | folds what lies about: papers, blankets on the benches | leaves it in a knot |
@@ -88,3 +88,13 @@ No line about how anybody feels. The day the robot drives in the morning too bel
 - whether I look for the evening bus.
 
 **Dead if** I go through the envelopes in order, to get them done.
+
+## After the first look (24 Dec, `be52a41`, on today's map)
+
+I watched four of them for half a minute at home size, and the still of all four, good and bad.
+
+- **Games and Code repair are right.** I saw the ball first and the robot after. The lamp is the clearest thing of all, and the lamp that is carried off is the best bad half we have.
+- **GPU kernels: the builder's idea, not mine.** Carrying crates looks like the carts. Now it is "that one, but fast", and two of them differ by their other habit, which is as it should be. It runs, so a still can show it.
+- **Mazes needs a reason without the hedge maze.** Crossing the lawn to and fro says nothing, and we don't draw movement without a cause. Hence the newcomer.
+- **The light on the face reads** at home size.
+- **A robot between two habits walks on a path.** Three of them wandering over the grass was the only thing that looked wrong.
