@@ -252,6 +252,22 @@ async def dock(browser, saves):
     return [f'river, the dock: {o}' for o in out + errors]
 
 
+async def words(browser, saves):
+    """The tag's own words (WHY in src/ui/tag.ts): at every room that is mostly in view, the longest reason that can stand there finds a place, orange and dark, and touches nothing."""
+    out, seen = [], 0
+    for m in BOARD_MINS[1:]:
+        ctx, p, errors = await open_page(browser, saves[m], '?river')
+        for r in await p.evaluate("()=>visibleRooms().filter(v=>!v.site&&__wordsAt(v.id).length).map(v=>v.id)"):
+            for tail, ok in (('\n$45.0M', True), ('\n$45.0M in 12 min', False)):
+                q = await p.evaluate("([id,tail,ok])=>{const w=__wordsAt(id).sort((a,b)=>b.length-a.length)[0];__tag({id,text:w+tail,ok,share:.4});__step(20,1000/60);const L=__ways().rects[id],c=__g().cam,H=document.getElementById('lab').clientHeight-60,x=(L[0]*22-c.x)*c.s,y=(L[1]*22-c.y)*c.s,W=L[2]*22*c.s,h=L[3]*22*c.s;return {w,on:getComputedStyle(document.querySelector('.otag')).visibility==='visible',part:Math.max(0,Math.min(x+W,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,H)-Math.max(y,0))/(W*h)}}", [r, tail, ok])
+                seen += q['on']; what = f"river, the tag's words ({m} min): \"{q['w']}\" at {r}"
+                if not q['on'] and q['part'] > .55: out.append(what + ' finds no place')
+                out += [f'{what}: {e}' for e in (await p.evaluate(BOARDS))['out']]
+        await ctx.close(); out += errors
+    if seen < 20: out.append(f"river, the tag's words: only {seen} were seen")
+    return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS}}
@@ -259,7 +275,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told("river, the tag's words", words(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

@@ -3,6 +3,7 @@
 // The tag is placed with the boards and slips (src/river/boards.ts), and a tap on it opens the dock (dock.ts).
 import { AUTO, fmt } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
+import { ROOMUPS, STATION_UPS } from '../sim/offers.ts';
 import type { Decimal } from '../sim/num.ts';
 import { roomName, siteK } from './layout.ts';
 import type { Step } from './panels.ts';
@@ -32,3 +33,5 @@ export function tagOf(st: Step | null, cost: Decimal | null, G: Derived): Tag | 
   if (!st?.btn || st.need != null || st.btn === 'siteBtn' || !cost || NEVER.includes(st.at)) return null; const w = why(st); if (!w) return null;
   const ok = s.c.gte(cost), left = ok || G.income.lte(0) ? Infinity : cost.sub(s.c).div(G.income).toNumber();
   return { id: st.at, text: w + '\n$' + fmt(cost) + (ok ? '' : inTime(left)), ok, share: ok ? 1 : Math.max(0, Math.min(1, s.c.div(cost).toNumber())), btn: st.btn }; }
+/** Every reason that can stand at room `id`, for the check that each finds its place on the map. */
+export const wordsAt = (id: string): string[] => (siteK(id) >= 0 ? [...WHY_AUTO, ...STATION_UPS.map(u => WHY[u]!)] : NEVER.includes(id) ? [] : (ROOMUPS[id] || []).map(u => WHY[u]!)).map(w => w.replace('{room}', roomName(id)));

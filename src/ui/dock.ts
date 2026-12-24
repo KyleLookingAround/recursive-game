@@ -12,7 +12,7 @@ import { buzz } from './modals.ts';
 import { closeSheet, openRoom, openStation, pressStep, stepCost, stepSays, tagStep } from './panels.ts';
 import type { Step } from './panels.ts';
 import { $, s, ui } from './state.ts';
-import { inTime, tagOf } from './tag.ts';
+import { inTime, tagOf, wordsAt } from './tag.ts';
 import type { Tag } from './tag.ts';
 import { AFTER, lookRoom, seenRoom, setDockCover } from './world.ts';
 import { fmt } from '../sim/logic.ts';
@@ -45,4 +45,4 @@ function frame(G: Derived) { if (!open) return; if (ui.open || $('modal').classL
 
 if (RIVER) { TAG.now = G => { ask(G, performance.now()); return tag; }; TAG.tap = openDock; AFTER.push(frame);
   $('lab').addEventListener('pointerdown', e => { if (open && !(e.target as HTMLElement).closest('.otag')) shut(); }, true);
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __spent: () => bought, __dock: () => ({ open, tag, step, slid, locked: performance.now() - changed < LOCK }) }); }
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __spent: () => bought, __wordsAt: wordsAt, __dock: () => ({ open, tag, step, slid, locked: performance.now() - changed < LOCK }) }); }
