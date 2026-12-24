@@ -34,9 +34,10 @@ const tower = (c: Ctx, f: number) => { const foot = TOWER.y + 1.05, cut = foot -
   into(c, () => { for (let y = top; y <= foot + .3; y += 2.1) for (const x of [-.52, .52]) pic(c, 'w_scaffold', TOWER.x + x, y); }); }; // planks at the cut, and at every third level under it, so that the stone shows between
 let bellEl: HTMLCanvasElement | null = null; const BD = 4;
 /** The bell in its opening, hung from its beam: turned by the page, from one picture. */
-function bell(c: Ctx) { if (!bellEl) { bellEl = document.createElement('canvas'); bellEl.width = bellEl.height = 1.6 * TS * BD; const g = bellEl.getContext('2d')!; g.setTransform(BD, 0, 0, BD, .8 * TS * BD, 1.1 * TS * BD); into(g, () => pic(g, 'w_bell', 0, 0)); }
+function bell(c: Ctx) { if (!worksIn()) return; if (!bellEl) { bellEl = document.createElement('canvas'); bellEl.width = bellEl.height = 1.6 * TS * BD; const g = bellEl.getContext('2d')!; g.setTransform(BD, 0, 0, BD, .8 * TS * BD, 1.1 * TS * BD); into(g, () => pic(g, 'w_bell', 0, 0)); }
   const y = TOWER.y + .5 - 3.57 * .707, up = .707; c.save(); c.translate(TOWER.x * TS, (y - up) * TS); c.rotate(swing()); c.drawImage(bellEl, -.8 * TS, (up - 1.1) * TS, 1.6 * TS, 1.6 * TS); c.restore(); }
-WORK3.ground = c => { if (!ready || !worksIn() || s.shed?.at == null) return; begin(c);
+/* Before the sheet has come its pictures are made all the same, with what they lack noted: then each is made again in its turn, one a frame (still.ts). Skipped until it came, they were all made in one. */
+WORK3.ground = c => { if (!ready) return; worksIn(); /* sends for the sheet as the plot opens */ if (s.shed?.at == null) return; begin(c);
   const up = rise(), R = { x: SHED.x - SHED.w / 2, y: SHED.y - 3, w: SHED.w, h: 5 };
   if (up < 1) { const top = R.y - .6 + (R.h + 1.2) * (1 - up); clip(c, R.x - 1, top, R.w + 3, R.h + 2, () => pic(c, 'w_shed', SHED.x, SHED.y)); into(c, () => pic(c, 'crane', SHED.x + 5, SHED.y + 1.4, true, .7)); } // it goes up from the ground, with the crane that lifts it
   else drawPicture(c, 'w_shed', box(R, 1.6), '', false, c => into(c, () => { pic(c, 'w_shed', SHED.x, SHED.y); pic(c, 'post', LAMP[0], LAMP[1], false, .8); }));
