@@ -145,10 +145,11 @@ async def village(browser, saves):
             for _ in range(8):
                 await p.evaluate("()=>__step(24,1000/60)"); bad += await p.evaluate(INSIDE)
                 now = {i: (x, y) for i, x, y in await p.evaluate("()=>__folk().filter(p=>p.leaving).map(p=>[p.role+p.room+p.spot,p.x,p.y])")}
+                bus = await p.evaluate("()=>__village().bus")
                 for i, (x, y) in last.items():
                     if i in now: continue
-                    seen += 1  # gone since: it was within two steps of a door, or of the stop
-                    if not any(abs(x - h['x']) < 2.7 and abs(y - h['y']) < 3 for h in v['houses']) and not (abs(x - 23.6) < 2.6 and abs(y - 2.4) < 2): out.append(f'{name}: somebody going home vanished at {x:.1f}, {y:.1f}')
+                    seen += 1  # gone since: it was within two steps of a door, or at the stop as the bus stood there or pulled away
+                    if not any(abs(x - h['x']) < 2.7 and abs(y - h['y']) < 3 for h in v['houses']) and not (abs(x - 22.6) < 1.2 and abs(y - 4.8) < .6 and bus and bus['on'] and abs(bus['d'] - 60.2) < 12): out.append(f'{name}: somebody going home vanished at {x:.1f}, {y:.1f}')
                 last = now; bad += [w for w in await p.evaluate(WET, await p.evaluate(MOVING))]
         if clock > '2026-06-01T12' and seen < 6: out.append(f'{name}: only {seen} went home at dusk')
         if bad: out.append(f'{name}: in a house or in the water: {bad[:3]} ({len(bad)} times)')
@@ -161,7 +162,8 @@ async def village(browser, saves):
 async def arrivals(browser, saves):
     """The train: none for a lab just loaded, nor for a hire who lives in the first row; one for those hired past it. It stops at the halt, they walk to a new house with a suitcase, through nothing, and it leaves to the left. A tap on it says what it brings."""
     ctx, p, out = await open_page(browser, saves[12], '?river'); name = 'river, the train'
-    for i, words in ((0, 'here'), (7, 'Village people')):  # who lives there, or that they were there before the lab
+    await p.evaluate("()=>{for(let i=0;i<40&&document.getElementById('toast').classList.contains('show');i++)__step(30,1000/60)}")
+    for i, words in ((0, 'here'), (7, 'Village people'), (1, 'here')):  # who lives there, or that they were there before the lab
         said = await p.evaluate("(i)=>{const h=__village().houses[i],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();c.user=1;c.ux=c.x=h.x*22-160;c.uy=c.y=h.y*22-260;__step(30,1000/60);tapAt((h.x*22-c.x)*c.s+L.left,(h.y*22-c.y)*c.s+L.top);return document.getElementById('toast').textContent}", i)
         if words not in said: out.append(f'{name}: a tap on house {i} said "{said}"')
     hire = "(n)=>{__g().s.graders+=n}"; staff = await p.evaluate("()=>{const s=__g().s;return s.st.reduce((a,x)=>a+x.res,0)+s.graders+s.engineers+(s.curators||0)}")

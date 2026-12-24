@@ -6,10 +6,10 @@ import { alpha } from '../ui/paint.ts';
 import { houseLine, stepArrivals, stepOmnibus } from '../ui/people.ts';
 import { into, pic, ready } from '../study/folk.ts';
 import { RIVER } from './plan.ts';
-import { at, bus, tapBus } from './bus.ts';
-import { CAR, cars, tapTrain } from './railway.ts';
+import { at, bus, fetch, tapBus } from './bus.ts';
+import { CAR, cars, send, tapTrain } from './railway.ts';
 import { LIGHTS, MOVERS, TAPS } from './stands.ts';
-import { RAIL, houseUnder } from './village.ts';
+import { FIRST, PER, RAIL, houseUnder } from './village.ts';
 
 /** How big a car is drawn: beside the houses and people here, and not as small as the one that runs past the campus. */
 const K = .92;
@@ -22,3 +22,5 @@ function omnibus(c: Ctx, _now: number, dt: number): void { stepOmnibus(dt); cons
   c.fillStyle = alpha('void', .4); c.fillRect((x - 1.35) * TS, (y - .02) * TS, 2.85 * TS, .3 * TS); into(c, () => pic(c, 'r_bus', x, y + .1, r.way > 0, .92)); LIGHTS.push([x, y - .3], [x - r.way * 1.9, y]); }
 /** A tap says what they bring, and who lives in a house. */
 if (RIVER) { MOVERS.push(draw, omnibus); TAPS.push((x, y) => tapTrain(x, y) || tapBus(x, y) || null, (x, y) => { const h = houseUnder(x, y); return h && houseLine(h); }); }
+/** For checks and timings: a train with somebody on it, a bus with somebody due. */
+if ((window as unknown as { __test?: boolean }).__test && RIVER) Object.assign(window, { __drive: { train: () => send([{ place: FIRST * PER }]), bus: () => fetch(-1) } });

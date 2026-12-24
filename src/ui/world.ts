@@ -15,7 +15,7 @@ import { JOB_K } from '../sim/exam.ts';
 import { drawNorth } from './examroom.ts';
 import type { Building, Visible } from './layout.ts';
 import { eventTop } from './events.ts';
-import { buzz, dropToast, toast } from './modals.ts';
+import { answer, buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
 import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
@@ -551,7 +551,7 @@ export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClient
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
-  if(RIVER&&TAPS.length){const r=$('lab').getBoundingClientRect(),x=((cx-r.left)/cam.s+cam.x)/TS,y=((cy-r.top)/cam.s+cam.y)/TS;for(const f of TAPS){const t=f(x,y);if(t){lastTap=now;buzz(8);toast(t);return;}}} // what comes and goes says one line
+  if(RIVER&&TAPS.length){const r=$('lab').getBoundingClientRect(),x=((cx-r.left)/cam.s+cam.x)/TS,y=((cy-r.top)/cam.s+cam.y)/TS;for(const f of TAPS){const t=f(x,y);if(t){lastTap=now;buzz(8);answer(t);return;}}} // what comes and goes says one line
   const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);closeSheet();toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
