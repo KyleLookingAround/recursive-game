@@ -1590,6 +1590,26 @@ Today's page differed from itself by up to 10%, so read anything under that as c
 
 Minute 12 is the dearest in per cent because blueprints are drawn there and little else is: 0.2 to 0.4 ms. The home view it takes the place of costs 4.1 / 5.7 at that minute. Working out what is for sale at every frame cost more, so it is asked four times a second. Not measured: a phone.
 
+With all sixteen rooms and the stools in, inside against the home view by day (median / slowest 5%): 12 min 2.8 / 4.6 against 3.4 / 5.5 (not settled), 60 min 3.0 / 4.9 against 4.4 / 6.6, 240 min 5.9 / 9.0 against 8.7 / 12.2 (not settled). The stools, with three expansions and eight staff in every room at 240, against the release before them: home 9.7 / 12.9 against 9.4 / 12.8, Abstraction close 7.3 / 10.2 against 7.0 / 10.0. Not measured: night, a phone.
+
+Once more at minute 12 with the prices finding open floor, grading from inside against the same view, both settled: 2.1 / 3.1 against 1.9 / 2.8, 10.5% and 10.7%, 0.2 ms and just over the bar; at 60 it was no dearer. Against the same view with today's sheet open, which is what it takes the place of, 2.2 against 2.1 (median; the slowest 5% did not settle). A profile puts working out and placing what is for sale at about 2% of the frame; most of the rest is the view.
+
+### Do the rooms spare taps? (24 Dec 2026)
+
+`tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.
+
+| | Sheets | Rooms | |
+|---|---|---|---|
+| seed 1, a look every 15 s | 245 taps, 93 buys, 2.63 each | 189, 84, 2.25 | 14% fewer a buy |
+| seed 2 | 214, 89, 2.40 | 160, 75, 2.13 | 11% |
+| seed 3 | 242, 92, 2.63 | 168, 71, 2.37 | 10% |
+| seed 1, a look every minute | 183, 78, 2.35 | 129, 71, 1.82 | 23% |
+
+- **It helps and is no cure.** What it spares is the cross and the dragging (13 to 18 drags in ten minutes, against one or two). A visit to a room still buys only one or two things, and there are eight or nine buys a minute.
+- Compare taps for each buy, not the totals: the rooms' runs could not pay for 7 to 21 of the listed buys when their turn came, for they buy in another order.
+- The orange tag's dock spares little by itself here (2.59, 2.38 and 2.55 each): of 90 buys that matter it names two to five.
+- Whoever shops once a minute instead of four times taps a quarter less, whichever way they buy.
+
 ### The river on three phones, 24 Dec 2026
 
 `tools/phones.py 60`: a new game played to minute 60 at 360 by 640 (3x), 390 by 844 (2x) and 430 by 932 (3x), by a script that takes the orange tag, a plot it can pay, the round's button, the badge and the slips. It lists what is cut, small or covered; the pictures were looked at. Not a real phone, and a thumb was only imagined.

@@ -290,7 +290,7 @@ export function setDockCover(px: number){dockCover=px;}
 /** Whether a room is whole in the free part of the window. */
 export const seenRoom=(id: string)=>onScreen(LAY[id],camW);
 function measureFree(H: number){let note=0,top=0,bot: number;
-  const log=$('log');if(log.textContent!.trim())top=note=log.offsetTop+$('logT').offsetTop+NOTE_LINE;
+  const log=$('log');if(log.textContent!.trim()&&!(inside.id&&innerHeight<=700)/* a short phone, inside a room: the notes wait (styles.css) */)top=note=log.offsetTop+$('logT').offsetTop+NOTE_LINE;
   if(benchCover)bot=zoomEl.offsetTop-benchCover; // the zoom pill rides above the bench
   else{bot=zoomEl.offsetTop;for(const id of ['revBtn']){const el=document.getElementById(id);if(shown(el))bot=Math.min(bot,el!.offsetTop);}}
   if(dockCover)bot=Math.min(bot,H-dockCover+4);

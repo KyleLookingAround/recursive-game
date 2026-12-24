@@ -16,6 +16,11 @@ Rules checked against `3b44f66`, 22 Dec 2026, and the exams that replaced the ke
 
 ## How I play now
 
+**Two rules for myself, 24 Dec.**
+
+- **Any new choice: what do I have at the end that the other player hasn't?** If the answer is "the same, but sooner", there is one right way and it isn't a choice. Crews, taught graders and two rooms at once all fell on this.
+- **Every last look starts at minute 0,** on the smallest phone as well (360×640), and I tap every sign the game gives me. I began the river from a new game, by the "next:" line, and never tapped its first badge: it did nothing for two minutes.
+
 **The first hour.** Grade by hand until money comes, hire a grader before anything clever, then a second room. [me, `7d3c175`, 0 to 20] I have only played it once, and it is being changed (round 10), so I don't trust my habits here.
 
 **What I buy first, later on.** [helper's order, and I agree with it]
@@ -164,6 +169,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 - **I asked for the "next:" line to be mended and thought only of the place where it stuck.** It now gets you out of the half hour short of compute, but on one of three seeds a player who does nothing but follow it reaches the first loop 5 minutes later, with 44 more taps. It is live, and being traced. A change to advice is judged by following it from minute 0, not from the minute it failed. [sims, 24 Dec]
 - **I named a fault from a number I hadn't asked about.** "A coin toss" had played four good minutes first. Ask what the player did, from the first card, before writing what the number means. [sims, 24 Dec]
 - **I thought a comfort was free.** Crews saved thirty taps and cost some labs a cheat: whatever speeds up the first hour brings the Machine sooner, and Code repair has only the 58 minutes before it to show its four. Run the guard on the cheats first, before the pace. [sims, 24 Dec]
+- **I designed a trick the game already had.** Moved exits have been in Mazes for weeks, and my own table says to look at the exit. Before I design a change, I open the file it would change. [`tasks/maze.ts`, 24 Dec]
 
 ## Crossed out
 

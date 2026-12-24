@@ -554,13 +554,15 @@ async def inside(browser, saves):
         await ctx.close(); out += errors
     # every room that sells something, one after another by the dock's own arrow: no sentence cut, nothing over anything, and a training room shows each of its first three expansions where it will stand (Mazes, full with two: docs/founder/reviews/2026-12-24-panels.md)
     ctx, p, errors = await open_page(browser, saves[240], '?river&panels'); been = []
-    await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(1e6);for(const x of s.st)x.res=2;openRoom('s0')}")
+    await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(1e6);for(const x of s.st)x.res=2;s.data=1;__boards().judged.until=1e9;openRoom('s0')}")
     while len(been) < 20:
         q = await p.evaluate("""()=>{const id=__inside().id,s=__g().s,k=/^s\\d+$/.test(id)?+id.slice(1):-1,out=[];
           if(k>=0){for(let l=0;l<(k?3:2);l++){s.st[k].lvl=l;s.st[k].res=2;const was=__fill(id).filter(b=>/^desk/.test(b[0])).length;s.st[k].lvl=l+1;const now=__fill(id).filter(b=>/^desk/.test(b[0]));if(now.length<was+2)out.push('its expansion '+(l+1)+' puts '+(now.length-was)+' places in the room');if(l===(k?2:1))now.forEach((a,i)=>now.slice(i+1).forEach(b=>{if(a[0].includes('seat')&&b[0].includes('seat')&&Math.hypot(a[1]-b[1],a[2]-b[2])<.5)out.push('two stools stand in one place')}))}s.st[k].lvl=0}
           __step(70,1000/60);if(k>=0&&!__inside().plans.some(q=>q.bits.some(b=>/^desk/.test(b))))out.push('no desk for sale is drawn');
           const S=document.getElementById('sheet').getBoundingClientRect(),t=[...document.querySelectorAll('.ptag.two')].filter(e=>e.style.visibility==='visible').map(e=>e.getBoundingClientRect());
           for(const e of document.querySelectorAll('#sheet .up .ds'))if(e.scrollHeight>e.clientHeight+1)out.push('a sentence is cut: '+e.textContent);if(!document.getElementById('dkP').textContent)out.push('it says nothing of itself');
+          const up=q=>[...document.querySelectorAll(q)].filter(e=>e.style.visibility==='visible');if(up('.ptag:not(.two)').length)out.push('a price of another room stands in it: '+up('.ptag:not(.two)')[0].textContent);
+          for(const e of up('.slip')){const r=e.getBoundingClientRect();if(r.right<innerWidth-20||r.bottom<S.top-20||r.bottom>S.top)out.push('"'+e.textContent+'" is not in the lower right corner')}
           const n=document.querySelectorAll('#sheet .up').length;if(!n||n>4)out.push(n+' rows');if(t.some((a,i)=>a.bottom>S.top||t.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)))out.push('a price lies on another or on the dock');
           const b=[...document.querySelectorAll('#sheet [data-go]')].pop();b.disabled||b.click();return {id,out,last:b.disabled}}""")
         been.append(q['id']); out += [f"river, inside {q['id']}: {e}" for e in q['out']]
@@ -571,7 +573,24 @@ async def inside(browser, saves):
     if not seen: out.append('river, inside: no room showed what it sells where it will stand')
     ctx, p, errors = await open_page(browser, saves[90], '?river'); await p.evaluate("()=>{openRoom('grading');__step(5,1000/60)}")
     if await p.evaluate("()=>__inside!==undefined&&(__inside().id!==''||document.querySelector('.modal.dock')!=null)"): out.append('river, inside: a dock without its switch')
-    await ctx.close(); return out + errors
+    if await p.evaluate("()=>document.querySelector('.mboard')!=null"): out.append("river, inside: the Machine's board without the switch")
+    await ctx.close(); out += errors
+    # the Machine's board: none while its island is a green; five lamps once its plot is there, as many lit as steps are reached, and a tap lays out the road
+    for m, lit in ((90, 0), (240, 4)):
+        ctx, p, errors = await open_page(browser, saves[m], '?river&panels')
+        q = await p.evaluate("()=>{const b=document.querySelector('.mboard');if(!b||b.style.visibility!=='visible')return [0,0,''];const n=[b.querySelectorAll('i.on').length,b.querySelectorAll('i').length];b.click();return [...n,document.querySelector('.modal.show .rd')?'road':'']}")
+        if q != ([lit, 5, 'road'] if lit else [0, 0, '']): out.append(f"river, inside: the Machine's board at {m} min has {q[0]} lamps lit of {q[1]}, and a tap opens {q[2] or 'nothing'}")
+        # a hire that finds no desk: its slip in the room, and what makes room read out
+        await p.evaluate("()=>{closeSheet();const s=__g().s;s.graders=3+3*s.rlvl.grading;s.rv.ups.graders=true;openRoom('grading');__step(40,1000/60)}"); await p.locator('#u_graders').tap()
+        q = await p.evaluate("()=>{const n=__g().s.graders;__step(30,1000/60);const on=()=>[...document.querySelectorAll('.slip')].some(e=>e.textContent==='No desk free'&&e.style.visibility==='visible'),a=on();__step(360,1000/60);return [a,on(),__inside().picked,__g().s.graders===n]}")
+        if q != [True, False, 'u_gradingRoom', True]: out.append(f'river, inside ({m} min): a hire with no desk free: {q}')
+        # a short phone: the room still has a third of the screen, and no sentence is cut
+        await p.set_viewport_size({'width': 360, 'height': 640}); await p.evaluate("()=>{closeSheet();__step(30,1000/60)}")
+        for room in ('s0', 'grading', 's1', 'power', 'servers', 'data'):
+            q = await p.evaluate("id=>{openRoom(id);__step(80,1000/60);const S=document.getElementById('sheet').getBoundingClientRect(),r=__lay[id],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),cut=[...document.querySelectorAll('#sheet .up .ds,#dkP')].filter(e=>e.scrollHeight>e.clientHeight+1).map(e=>e.textContent);return {top:(r.y*22-c.y)*c.s+L.top,foot:((r.y+r.h)*22-c.y)*c.s+L.top-S.top,high:r.h*22*c.s,cut,names:Object.keys(__ways().names).filter(n=>n!=='hall').length}}", room)
+            if q['foot'] > 0 or q['top'] < 100 or q['high'] < 120 or q['cut'] or q['names']: out.append(f'river, inside {room} on a short phone: {q}')
+        await ctx.close(); out += errors
+    return out
 
 
 async def words(browser, saves):

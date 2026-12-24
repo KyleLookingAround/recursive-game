@@ -159,6 +159,29 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 
 `node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
 
+**What is new, and when** (24 Dec 2026, seeds 1 to 8; casual / active, medians, so a row need not add up). How many things the player meets for the first time in each ten minutes:
+
+| Minutes | Tricks | Rooms | First expansions | Steps | Passes | Events | All of these | Notes |
+|---|---|---|---|---|---|---|---|---|
+| 0 to 10 | 1 / 3 | 0 / 4 | 1 / 2 | 0 / 3 | 0 / 0 | 0 / 0 | 2 / 11.5 | 6 / 15 |
+| 10 to 20 | 1 / 2 | 3 / 3 | 1 / 2 | 1 / 2 | 0 / 0 | 0 / 1 | 6 / 10 | 4.5 / 6 |
+| 20 to 30 | 1 / 1 | 2 / 1 | 0 / 1 | 1.5 / 1.5 | 0 / 0 | 0 / 1 | 5 / 6 | 6 / 4 |
+| 30 to 40 | 1 / 2 | 2 / 0 | 2 / 0 | 2 / 1.5 | 0 / 1 | 1 / 1 | 8 / 5 | 4.5 / 4 |
+| 40 to 50 | 1 / 4 | 1 / 2 | 1 / 0 | 0 / 3 | 0 / 0 | 0 / 1 | 3 / 9.5 | 3 / 4 |
+| 50 to 60 | 1 / 2 | 0 / 0 | 0 / 0 | 2 / 1 | 0 / 0 | 0 / 0 | 3 / 3 | 0 / 1 |
+| 60 to 70 | 0 / 2 | 0 / 1 | 0 / 0 | 0 / 2 | 0 / 0 | 0 / 0 | 0.5 / 5 | 0 / 1 |
+| 70 to 80 | 1 / 1 | 1 / 1 | 0 / 0 | 1 / 1 | 1 / 0 | 0 / 0 | 4 / 3 | 6 / 2 |
+| 80 to 90 | 2 / 2.5 | 1 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 0 / 1 | 5 / 7 | 1 / 2 |
+| 90 to 100 | 2 / 2.5 | 0 / 0 | 0 / 0 | 1 / 2 | 0 / 0 | 0 / 0 | 3 / 4.5 | 1 / 1 |
+| 100 to 110 | 2 / 5 | 1 / 1 | 0 / 0 | 1 / 2 | 0 / 0 | 0 / 0 | 4 / 8 | 1 / 4 |
+| 110 to 120 | 1.5 / 1 | 0 / 1 | 0 / 0 | 2 / 2 | 0 / 0 | 0 / 0 | 3.5 / 4 | 1 / 1 |
+
+- **The longest stretch with nothing new,** notes counted or not: casual 15 minutes (20 at worst), active 7 (7.5). For casual the empty visit is the one at minute 60, on 4 of the 8 seeds.
+- **From 30 to 60 minutes a casual player does meet new cheats:** at least one new trick on all 80 of seeds 1 to 80, two or more on 66. They see 9 cards there, 3 or 4 of them cheats.
+- **The same trick, over and over, is the first five minutes:** about 35 cheats, every one Mazes' wall. From 30 to 60 the longest run of one trick caught, with none of it let by, is 1 for casual (2 at most) and 5 or 6 for active (3 to 9).
+
+*How it was counted.* A trick is a room and its kind of cheat, on a card made by the page's own generator, as in `tools/balance/met.ts`, counted when it is dealt. Rooms are training rooms and stations; steps are a room's three steps of automation; an expansion counts once a station. What happens while a casual player is away counts at the next visit. No era comes before 120. The sims play neither events nor notes, so the page's triggers and its event timer were run beside them, with dice of their own and no choice carried out: those two columns are close, not exact. Not counted: plots and gauges opening, repeat expansions, and life outdoors; nor the two `tamper` cards the bench deals by itself from the fifth room on (Mazes' moved exit, Block towers' lowered line; `src/ui/bench.ts`), which `met.ts` doesn't deal either. Counted apart, with dice of their own, active first meets the moved exit at minute 46 to 65 and the lowered line at 45 to 68, on all 8 seeds; casual, by minute 120, meets the exit on 2 of 8 (at 80 and 90) and the line on 1 (at 70).
+
 ## What a press buys
 
 **The owner's tens** (`bulk()`, `BULK`): ten at once when a hundred can be paid for, topping up to a whole ten first; the fives (`FIVES`) for AI agents and automated graders once ten stand; else one. The sims press what a player presses.
