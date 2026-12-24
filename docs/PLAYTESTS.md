@@ -1511,3 +1511,15 @@ What building it turned up: scattered trees and lamps from the speed page showed
 | the green, night | 8.2 / 11.8 | 8.7 / 12.1 |
 
 The first three were timed with seven lamps on the green, the night cells with the four it has now. With seven, "before robots, night" was 6% dearer on the median and 12% on the slowest frames: over the bar. A post's light is laid anew every frame at night, so a lamp costs something wherever it is on the screen. Not measured: a real phone, 3x.
+
+What ships (cd2b83f: four lamps, the shed and the first Machine in it) against a7ac58e, timed again the same evening:
+
+| Cell | Before | With it | |
+|---|---|---|---|
+| home, day | 8.2 / 11.4 | 8.2 / 11.7 | settled |
+| the green, day | 5.7 / 8.4 | 5.6 / 8.6 | settled |
+| Kernels close up, before robots, day | 3.3 / 5.3 | 3.3 / 5.6 | settled |
+| the green, night | 8.7 / 12.0 | 8.5 / 12.3 | settled |
+| the green, before robots, night | 8.0 / 11.9 | 8.2 / 12.1 | not settled: the copy's median read exactly 5% apart |
+
+**Names off, twice more.** Code repair and Kernels had changed after the first test (12 of 12, both helpers). Two new helpers, those two rooms against all twelve names: Code repair 2 of 2, Kernels 1 of 2 (the other said arithmetic). The cause was the room's wall sign, on both maps: of its two grids mostly the marks on the checked cells showed, like the dots on dice. It now shows the grids and says "2.2x faster". Two more helpers, Kernels beside Abstraction and the server room: Kernels 2 of 2, server room 2 of 2, Abstraction 1 of 2 (the other said Drawing, which was not in the picture).
