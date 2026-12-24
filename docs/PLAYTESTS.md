@@ -1193,6 +1193,15 @@ The golden `passed` (200 minutes with every self-improving room passed; `tools/g
 
 Since 24 Dec 2026 the belt runs on the hallways' floors only, each stretch once, and goes under the ground between buildings through a hatch at each end (docs/design/CAMPUS.md, "What is built"). Every stretch is level, so the slats are the repeated tile again and no stretch is dashed across. Not measured here: the speed table for it is taken on the measuring machine, every room passed against none, and its figures belong under this heading when they are in.
 
+## The frame when the late pictures come (24 Dec 2026)
+
+When the sheet of late pictures reached a lab already on screen, every standing picture was painted again in that frame. Only what lacked something is now, one a frame, and the Machine's building ground is a picture of its own, so the ground is left alone. Longest single frame in the second after the sheet came, the middle of three goes (ad8dd14, then the change):
+
+- 240 minutes at home: 213 ms to 52. Zoomed in 2.2 times: 132 to 52. 90 minutes at home: 213 to 49.
+- Every other frame costs the same: 240 at rest 10.6 to 10.7 ms and zooming 11.0 to 11.1, 90 at rest 5.1 to 4.9, each with the base's copy within 4%.
+- The first part alone left 90 minutes at 217: the ground held the building ground and its crane.
+- Two labs, one with the sheet from the start and one that got it late, differed in some 800 pixels at home and 11,000 zoomed in, all thin edges. A standing picture is set down on whole pixels, so one made at another moment can sit a pixel aside. With every picture made again at the same moment, no pixel differs.
+
 ## The scene's slow frames (23 Dec 2026)
 
 While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 minutes and 17.3 at 160, where the same room at rest took 6.3 and 8.0. Timed second by second, the slow frames were all between seconds 5 and 11, when nothing on screen moves.
