@@ -146,12 +146,12 @@ export const COMPUTE_MARKS = (): [string, number][] =>
 /** Eras 1, 2 and 3 wait at least these many seconds after the Machine, however far along the lab is: they are big moments and
  *  never come together (founder review of 22 Dec, 01:30; only a player who checks in every 20 minutes gets there sooner). */
 export const ERA_HOLD = [600, 1200, 1440];
-/** The eras, by the lab's capability, each 1,000 times past the last. Whatever brings the lab further on
+/** The eras, by the lab's capability, each 1,000 times past the last (era 2: 10,000). Whatever brings the lab further on
  *  by the Machine, or speeds it up just after, moves them all by one factor, so that era 1 still comes 28 to 40 minutes after it
  *  (docs/BALANCE.md; ERA_GAP in test.py): 1e18, 8e19, 8e23 with Act IV's first room and the rounds, 8e29 with the exams, which nearly all
- *  pass in the first visits after the Machine. */
+ *  pass in the first visits after the Machine. Era 1 alone then came ten times sooner, 8e28: the last exam had left more than 15 minutes with nothing new before it. */
 export const ERAS = [
-  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e29 }, { name: 'Dyson swarm', T: 8e32 },
+  { name: 'The lab', T: 0 }, { name: 'Superintelligence', T: 8e28 }, { name: 'Dyson swarm', T: 8e32 },
   { name: 'Interstellar', T: 8e35 }, { name: 'Matrioshka brain', T: 8e38 }, { name: 'Omega', T: 8e41 },
 ];
 // Rooms other than training rooms. Training room k = station k.
@@ -841,16 +841,19 @@ export const BULK = { ten: 10, times: 10, single: ['improve', 'tier', 'gpu'] };
  *  never more than there is compute for, and agents only when the graders can judge them all, so that a five never makes the lab worse by itself:
  *  otherwise one, `held`. */
 export const FIVES = { n: 5, from: 10, items: ['agents', 'bots'] };
-export interface Press { n: number; cost: Decimal; /** one, and not five, for want of graders */ held?: boolean }
+export interface Press { n: number; cost: Decimal; /** fewer than the purse allows, for want of graders */ held?: boolean }
+/** Whether `n` more AI agents in room k would make more runs there than the graders can judge, asked as if data flowed: a lab short of data makes few runs,
+ *  the graders keep up with those, and one curator later they are far behind. Nothing else hides runs like that (docs/BALANCE.md, "What a press buys"). */
+function unjudged(s: State, k: number, n: number): boolean { const st = s.st.slice(); st[k] = { ...st[k], agents: st[k].agents + n }; return derive({ ...s, st, data: Math.max(1, s.data || 0) }).sd[k]!.gradingFull; }
 export function five(s: State, id: string, k?: number, one: Press = { n: 1, cost: costOf(s, id, k) }, G?: Derived): Press {
   const u = BUY[id], x = (u.st ? s.st[k as number] : null) as Station;
   if (!FIVES.items.includes(id) || (u.st && !x?.built) || u.n!(s, x) < FIVES.from || !u.ok(s, x)) return one;
   const g = G || derive(s); if (id === 'agents' && g.sd[k as number]?.gradingFull) return one;
   const room = id === 'agents' ? Math.ceil((g.agentCompute - g.demand) / (g.demandAgents ? g.demand / g.demandAgents : 1)) : Math.ceil(g.compute - (s.bots || 0)), n = Math.max(1, Math.min(FIVES.n, room));
   if (n < 2) return one;
+  if (id === 'agents' && unjudged(s, k as number, n)) return { ...one, held: true };
   const t: State = { ...s, st: s.st.slice() }, y = (u.st ? t.st[k as number] = { ...x } : null) as Station; let cost = ZERO;
   for (let i = 0; i < n; i++) { cost = cost.add(u.cost(t, y)); u.buy(t, y); }
-  if (id === 'agents' && derive(t).sd[k as number]!.gradingFull) return { ...one, held: true };
   return { n, cost };
 }
 /** The price a row is weighed by, for its dot and the "next:" line: all five of what comes in fives, one of anything else. Not the tens, which are
@@ -859,14 +862,18 @@ export function weighed(s: State, id: string, k?: number, G?: Derived): Decimal 
 /** Whether a press on the row buys what it says now: allowed, and all of it paid for. The rates `G`, if at hand, save working them out again. */
 export function canPress(s: State, id: string, k?: number, G?: Derived): boolean { return !!canBuy(s, id, k) && s.c.gte(bulk(s, id, k, G).cost); }
 /** How many one press buys now (at least 1), and what they cost together: ten when the purse holds a hundred's worth, otherwise five of what comes in
- *  fives (paid for or not: the row shows what it waits for), otherwise one. */
+ *  fives (paid for or not: the row shows what it waits for), otherwise one. A ten of AI agents waits for the graders as a five does (the owner, 24 Dec
+ *  2026): until they can judge them all, five or one, `held`. */
 export function bulk(s: State, id: string, k?: number, G?: Derived): Press {
-  const u = BUY[id], x0 = (u.st ? s.st[k as number] : null) as Station, single = { n: 1, cost: u.cost(s, x0) }, one = five(s, id, k, single, G), own = u.n ? u.n(s, x0) : null;
-  if (own == null || u.era || BULK.single.includes(id) || !canBuy(s, id, k) || s.c.lt(single.cost.mul(BULK.ten * BULK.times))) return one;
+  const u = BUY[id], x0 = (u.st ? s.st[k as number] : null) as Station, single = { n: 1, cost: u.cost(s, x0) }, less = () => five(s, id, k, single, G), own = u.n ? u.n(s, x0) : null;
+  if (own == null || u.era || BULK.single.includes(id) || !canBuy(s, id, k) || s.c.lt(single.cost.mul(BULK.ten * BULK.times))) return less();
+  if (id === 'agents' && (G || derive(s)).sd[k as number]?.gradingFull) return single;
   const want = BULK.ten - own % BULK.ten, t: State = { ...s, st: s.st.slice(), rlvl: { ...s.rlvl }, events: [] }, x = (u.st ? t.st[k as number] = { ...x0 } : null) as Station;
   let ten = ZERO, n = 0, cost = ZERO, open: unknown = true;
   for (let i = 0; i < BULK.ten; i++) { const c = u.cost(t, x); open = open && i < want && u.ok(t, x) && (!u.room || u.room(t, x)); ten = ten.add(c); if (open) { n++; cost = cost.add(c); } u.buy(t, x); }
-  return s.c.gte(ten.mul(BULK.times)) ? { n, cost } : one; // one short of a ten: that one, and tens from there
+  if (s.c.lt(ten.mul(BULK.times))) return less();
+  if (id === 'agents' && n > 1 && unjudged(s, k as number, n)) return { ...less(), held: true };
+  return { n, cost }; // one short of a ten: that one, and tens from there
 }
 /** Buys up to `n` of an item, stopping at the first it can't; returns how many it bought. */
 export function buyMany(s: State, id: string, k: number | undefined, n: number): number { let i = 0; while (i < n && buy(s, id, k)) i++; return i; }
