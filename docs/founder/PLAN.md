@@ -55,7 +55,8 @@ The third direction in `docs/design/PANELS.md`, with the first one's dock for wh
 - One filled price tag, and the next room's plot. Never a third, and never on the Machine.
 - The owner's dots stay, solid and small, on a room's name.
 - Buying takes no more taps than today, and no waiting for the view to fly.
-- **The header goes only if** somebody who has never seen the game can say how clever the model is and what is going wrong.
+- **The header goes only if** a real person who has never seen the game can say how clever the model is and what is going wrong. A fresh helper of ours could, on 24 Dec, which is enough to go on building and not enough for this.
+- **A total and its rate are written the same way,** and the total decides. Once it reads 3.63e27, the rate reads +7.08e25/s.
 
 ### Waiting for sums, in this order
 
