@@ -13,18 +13,19 @@ import { reportErr } from './report.ts';
 import { $, R, pick, s, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { roomIndex } from '../data/rooms.ts';
+import { said } from '../river/words.ts';
 /** Events the game can run: every effect of every choice is supported (effects.ts). */
 export const EVENTS: LabEventDef[]=EVENT_DEFS.filter(playable);
 export let evNext=EVENT_TIMING.firstAfter,evCur: { e: LabEventDef & { def: number }; t: number; pay: (Decimal | null)[] } | null=null; // pay: what each choice costs, fixed when the card opens, so it takes the price it shows
 /** The room the current event is about. */
 export let evK: number | null=null;
-const fill=(t: string)=>t.replace('{room}',evK!=null?TK[evK].name.toLowerCase():'').replace('{cheat}',evK!=null?TK[evK].cheat:'').replace('{line}',REGULATOR.lineText);
+const fill=(t: string)=>said(t).replace('{room}',evK!=null?TK[evK].name.toLowerCase():'').replace('{cheat}',evK!=null?TK[evK].cheat:'').replace('{line}',REGULATOR.lineText);
 /** Whether the lab is about to ask for a decision, or is asking: the bench deals no round meanwhile (bench.ts). */
 export const eventSoon=()=>!!evCur||!!ui.next?.length||!!ui.due||(!!s.rv.events&&evNext<=0);
 /** Count down to the next card, and open it when its turn comes; while `wait` (a round is being played) it stays due. */
 export function maybeEvent(dt: number,wait=false){if(evCur||document.hidden||!s.rv.events)return;evNext-=dt;if(evNext>0||wait)return;const G=derive(s),o=EVENTS.filter(e=>triggered(e.when,s,G)&&(!e.room||built(s).length>0));if(!o.length){evNext=EVENT_TIMING.retryAfter;return;}
   const e=pick(o);evK=e.room?pick(built(s)).k:null;evCur={e:Object.assign({def:e.default},e),t:EVENT_TIMING.decideWithin,pay:e.choices.map(cost)};
-  const btn=(i: number)=>'<button class="bb'+(i?'':' go')+'" id="'+EV_BTN[i]+'">'+e.choices[i].label+(evCur!.pay[i]?'<small></small>':'')+'</button>';
+  const btn=(i: number)=>'<button class="bb'+(i?'':' go')+'" id="'+EV_BTN[i]+'">'+said(e.choices[i].label)+(evCur!.pay[i]?'<small></small>':'')+'</button>';
   $('evc').innerHTML='<div class="k">'+e.label+'</div><h4>'+fill(e.title)+'</h4><p>'+fill(e.body)+'</p><div class="bbtns">'+btn(0)+btn(1)+'</div><div class="tb"><i id="evT"></i></div>';
   updEvent();$('evc').classList.add('show');buzz(15);EV_BTN.forEach((id,i)=>{$(id).onclick=()=>endEvent(i);});}
 const EV_BTN=['evA','evB'];
