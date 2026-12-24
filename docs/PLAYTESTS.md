@@ -1573,3 +1573,15 @@ What ships (cd2b83f: four lamps, the shed and the first Machine in it) against a
 Again with the second green and the live release in (`91c1d23`): held, -6% and -17% at 12, -6% and -7% at 60; the 1.5 s after lifting, +32% and +68% at 12, +29% and +48% at 60.
 
 Today's page differed from itself by up to 10%, so read anything under that as chance. Today's map paints afresh while the pinch is held; the river does it once the fingers have lifted, so it is dearer there (+28% and +60% at minute 12, +31% and +38% at 60) and never reaches the slowest frames today's map has while it is held. The screen is sharp 1.3 to 2.5 seconds after lifting. Tried and left out: nine pieces a square (the slowest a little cheaper, twice as long to be sharp), and the squares off the screen every third frame (no gain).
+
+### What going into a room costs a frame (24 Dec 2026)
+
+`?river&panels`, grading from inside against the same page at the same view without the dock; ms, median / slowest 5%; one browser, nothing else running.
+
+| | Without | Inside | |
+|---|---|---|---|
+| 12 min, day | 2.3 / 3.7 | 2.5 / 4.1 | +9% / +11% |
+| 90 min, night | 8.9 / 11.5 | 8.4 / 11.1 | no dearer |
+| 240 min, day | 5.6 / 7.9 | 5.8 / 8.7 | not settled: its own copy was 8% off |
+
+Minute 12 is the dearest in per cent because blueprints are drawn there and little else is: 0.2 to 0.4 ms. The home view it takes the place of costs 4.1 / 5.7 at that minute. Working out what is for sale at every frame cost more, so it is asked four times a second. Not measured: a phone.
