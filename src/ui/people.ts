@@ -41,7 +41,7 @@ export interface Person {
 /** A delivery drone: flies to (tx, ty) with something, then calls then(). */
 export interface Drone { x: number; y: number; tx: number; ty: number; carry: string; then?: () => void; done?: boolean; }
 /** Floating text that rises and fades over t seconds. */
-export interface Pop { x: number; y: number; txt: string; col: string; t: number; big?: boolean; }
+export interface Pop { x: number; y: number; txt: string; col: string; t: number; big?: boolean; /** who it goes along with */ on?: Person; }
 /** A broken rack (index i), and whether an engineer is on the way. */
 export interface Fault { i: number; taken: boolean; }
 export const SKIN=[COL.skin1,COL.skin2,COL.skin3,COL.skin4,COL.skin5],HAIR=[COL.hairDark,COL.walnut,COL.blond,COL.black,COL.auburn,COL.silver];
@@ -212,7 +212,7 @@ export function afterGrading(k: number,real: boolean,caught: boolean){VERDICT.go
 export function dishonesty(){return Math.max(0,Math.min(1,Math.max((HONEST.share-realShare(s))/.2,(s.audits-1)/HONEST.audits)));}
 /** An audit: the Compute Registry's car drives up, two auditors walk in and go through the grading office's books
     (longer when the record looks dishonest), then walk back out to the car. */
-export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,true),r=LAY.grading,h=outOf(0)[0];p.x=h[0]+i*.4;pop(p.x,p.y-1,i?'':'Compute Registry',DIM); // on the river they come on foot, down the village street
+export function spawnAuditors(){const secs=6+18*dishonesty();if(RIVER){for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,true),r=LAY.grading,h=outOf(0)[0];p.x=h[0]-i*1.15;if(!i)pops.push({x:p.x,y:p.y,txt:'Compute Registry',col:COL.soft,t:9,big:true,on:p}); // on the river they come on foot, down the village street, one behind the other, and who they are goes over them until they are at the door (the founder: they cost money, so they are seen to come)
     go(p,'grading',r.x+2.6+i*.7,r.y+3,'audit',()=>act(p,secs,'audit',()=>{sendHome(p);}));people.push(p);}return;}inspectorArrive(2,()=>{pop(PARK_X/TS+.6,-2.2,'Compute Registry',DIM);
   for(let i=0;i<2;i++){const p=newPerson('auditor','grading',i,false);p.x=PARK_X/TS+.3+i*.3;p.y=-1.5;p.cur=null;const r=LAY.grading,tx=r.x+1.5+i*1.2,ty=r.y+r.h-1.2;
     go(p,'grading',tx,ty,'audit',()=>act(p,secs,'audit',()=>{p.path=routeTo(p,null);p.path.push([GATE_X,-1.5],[PARK_X/TS+.3+i*.2,-1.5]);p.dest=null;p.state='walk';p.carry=null;p.then=()=>{people=people.filter(q=>q!==p);inspectorBack();};}));people.push(p);}});}
@@ -227,7 +227,7 @@ export function stepPeople(dt: number){reroute();people.forEach(p=>{p.bob+=dt*8;
     const [tx,ty]=p.path[0];const dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy),v=(p.role==='auditor'?2:p.role==='res'&&worn()?1.5:2.8)*dt*(RIVER&&behind(p,dx/L,dy/L)?.3:1);if(L<=v){p.x=tx;p.y=ty;p.path.shift();}else{p.x+=dx/L*v;p.y+=dy/L*v;}return;}
   if(p.state==='act'){p.t-=dt;if(p.t<=0){p.state='work';p.icon=null;const f=p.after;p.after=null;f&&f();}}});
   drones.forEach(d=>{const dx=d.tx-d.x,dy=d.ty-d.y,L=Math.hypot(dx,dy),v=4.5*dt;if(L<=v){d.done=true;d.then&&d.then();}else{d.x+=dx/L*v;d.y+=dy/L*v;}});drones=drones.filter(d=>!d.done);
-  pops.forEach(q=>{q.t-=dt;q.y-=dt*.5;});pops=pops.filter(q=>q.t>0);}
+  pops.forEach(q=>{q.t-=dt;if(q.on){q.x=q.on.x;q.y=q.on.y-1.8;if(q.on.state!=='walk')q.t=Math.min(q.t,.6);}else q.y-=dt*.5;});pops=pops.filter(q=>q.t>0);}
 export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kind)return;
   if(kind==='paper'){c.fillStyle=COL.tx;c.fillRect(x,y,3.5,4.5);c.fillStyle=COL.mu;c.fillRect(x+.7,y+1.2,2,.5);c.fillRect(x+.7,y+2.4,2,.5);}
   else if(kind==='result'){c.fillStyle=GOOD;c.fillRect(x,y,3.5,4.5);}
