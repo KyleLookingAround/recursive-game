@@ -1,5 +1,5 @@
 // The frame loop (rules tick, events, people, drawing, HUD) and start-up. Imported last, through src/main.ts.
-import { SUF, advance, built, derive, ending, fmt } from '../sim/logic.ts';
+import { SUF, advance, built, derive, ending, fmt, powerShort } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, openBench, playing, renderBench, round, said2 } from './bench.ts';
@@ -58,7 +58,7 @@ function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('We
 
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
 export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
-  {const G0=lastG,short=!!G0&&(G0.dataEff<1||G0.powerEff<1||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
+  {const G0=lastG,short=!!G0&&(G0.dataEff<1||powerShort(G0)||G0.coolEff<1);if(short&&!wasShort&&speed>1)hold=SHORTAGE_HOLD;wasShort=short;hold=Math.max(0,hold-dt);}
   const ran=spend(ui.bank,dt,liveSpeed());advance(s,ran*1000);
   for(const e of s.events){
     if(e.type==='audit'){hold=SHORTAGE_HOLD;spawnAuditors();toast('Audit! '+fmt(e.msg)+' fake points wiped. Income paused.',true);note('audit');$('app').classList.add('shake');setTimeout(()=>$('app').classList.remove('shake'),500);buzz([40,60,40]);}

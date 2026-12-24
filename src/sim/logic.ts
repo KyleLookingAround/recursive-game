@@ -726,7 +726,7 @@ export function shortages(s: State, G: Derived, names?: string[]): Shortage[] {
       { id: 'crawler', one: 'Run a web crawler', many: n => 'Run ' + n + ' web crawlers', at: ': cheap, but messy', last: true }], have, 1) : site('data', 'the data archive');
     out.push({ kind: 'data', gauge: have(G), msg: (G.dataEff < 1 ? 'Out of data: training is starved. ' : 'Data is running out. ') + (m || bench) });
   }
-  if (G.powerEff < 1 && rv(s, 'energy')) {
+  if (powerShort(G) && rv(s, 'energy')) {
     const m = s.rooms.power ? advise(s, G, 'energy', [{ id: 'gens', one: 'Add a generator', many: n => 'Add ' + n + ' generators', at: ' in the power room' },
       { id: 'powerRoom', one: 'Expand the power room', many: n => 'Expand the power room ' + n + ' times', at: ' for more generators', fill: 'gens' }], D => D.powerEff, 1) : site('power', 'a power room');
     out.push({ kind: 'energy', gauge: G.powerEff, msg: 'Not enough energy: racks are throttled. ' + (m || 'Hold off on new racks until there is power for them.') });
@@ -835,11 +835,19 @@ export const BUY: Record<string, Upgrade> = {
   shells: { name: 'Matrioshka shell', era: 4, desc: s => '×2 judging and compute. A star wrapped in thinking matter.' + pastNote(s, 'shells'), cost: s => bigPow(12, s.shells).mul(1e26), ok: s => s.era >= 4 && !complete(s, 'shells'), buy: s => s.shells++, n: s => s.shells },
   omega: { name: 'Reverse entropy', era: 5, desc: s => '×3 money. Borrowing time from the end of the universe.' + pastNote(s, 'omega'), cost: s => bigPow(15, s.omega).mul(1e29), ok: s => s.era >= 5 && !complete(s, 'omega'), buy: s => s.omega++, n: s => s.omega },
 };
+/** A shortage of power is told, in red and in words, from this share short: at 0.3% the lab went red over nothing, and red over nothing teaches people to ignore red (the
+ *  founder, 24 Dec 2026). Only the telling: the racks slow from the first megawatt that is missing, as ever, and the energy gauge and the power room's plot still open at once. */
+export const POWER_TOLD = 0.02;
+export const powerShort = (G: Pick<Derived, 'powerEff'>) => G.powerEff <= 1 - POWER_TOLD;
+/** How many more racks the lab has power and water for now, and which of the two runs out first (power, when both do at once). A rack's water is asked of derive(): some rooms' loops make it more. */
+export function racksFit(s: State): { n: number; of: 'power' | 'water' } {
+  const G = derive(s), more = (spare: number, each: number) => Math.max(0, Math.floor(spare / each + 1e-9));
+  const mw = more(G.eSupply - G.eDemand, RES.rackMW), l = more(G.wSupply - G.wDemand, derive({ ...s, racks: s.racks + 1 }).wDemand - G.wDemand);
+  return l < mw ? { n: l, of: 'water' } : { n: mw, of: 'power' };
+}
+/** What the rack's row says first when the next press asks for more power or water than there is: until it was bought, nothing said so, and then every rack slowed down (the founder, 24 Dec 2026). */
+export function rackWarn(s: State): string { if (s.racks >= cap.racks(s)) return ''; const { n, of } = racksFit(s); return n >= bulk(s, 'racks').n ? '' : n < 1 ? 'No ' + of + ' for another rack: every rack would slow down. ' : (of === 'power' ? 'Power' : 'Water') + ' for only ' + n + ' more: past that every rack slows down. '; }
 /** What the next Machine level adds to the lab's power and water draw, and whether supply covers it (shown before buying). */
-/** How many more racks the lab has power for now. */
-export const racksPowered = (s: State): number => { const G = derive(s); return Math.max(0, Math.floor((G.eSupply - G.eDemand) / RES.rackMW + 1e-9)); };
-/** What the rack's row says first when the next press asks for more power than there is: until it was bought, nothing said so, and then every rack slowed down (the founder, 24 Dec 2026). */
-export function rackWarn(s: State): string { const n = racksPowered(s); return s.racks >= cap.racks(s) || n >= bulk(s, 'racks').n ? '' : n < 1 ? 'No power for another rack: every rack would slow down. ' : 'Power for only ' + n + ' more: past that every rack slows down. '; }
 export function machineCost(s: State) { const G = derive(s), mwOver = Math.max(0, G.eDemand + RES.machineMW - G.eSupply), waterOver = Math.max(0, G.wDemand + RES.machineL - G.wSupply); return { mw: RES.machineMW, water: RES.machineL, mwOver, waterOver, powerOk: !mwOver, waterOk: !waterOver }; }
 export function canBuy(s: State, id: string, k?: number) { const u = BUY[id]; const x = (u.st ? s.st[k as number] : null) as Station; if (u.st && (!x || !x.built)) return false; return u.ok(s, x) && (!u.room || u.room(s, x)) && s.c.gte(u.cost(s, x)); }
 export function buy(s: State, id: string, k?: number): boolean { if (!canBuy(s, id, k)) return false; const u = BUY[id], x = (u.st ? s.st[k as number] : null) as Station; s.c = s.c.sub(u.cost(s, x)); u.buy(s, x); return true; }
