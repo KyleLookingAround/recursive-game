@@ -593,6 +593,41 @@ async def inside(browser, saves):
     return out
 
 
+async def table(browser, saves):
+    """A run judged on its room's own table (?river&panels; src/ui/tasks/mazetable.ts), by touch, on a phone of 390 by 844 and a short one of 360 by 640. Swiped left a run is caught, right it is passed, and one let go halfway or dragged down stays; the board over the table says which way it goes, then what the run was and whether the call was right. The table is wooden until the room improves itself, and pale after. The whole table, its rule and both buttons are on the screen, and nothing changes size between Mazes and a room that still has its card. No rule is cut in any room. Without the switch the card is the bench's own."""
+    out, frames = [], {}
+    for m, tone in ((12, 'wood'), (90, 'pale')):
+        for w, h in ((390, 844), (360, 640)):
+            ctx, p, errors = await open_page(browser, saves[m], '?river&panels'); name = f'river, the table ({m} min, {w} by {h})'; say = lambda e: out.append(f'{name}: {e}'); await p.set_viewport_size({'width': w, 'height': h})
+            await p.evaluate("()=>{const f=setTimeout;window.setTimeout=(g,ms,...a)=>ms===1200||ms===2000?0:f(g,ms,...a)}")  # the next round, which would come by the real clock in the middle of a swipe
+            cdp = await ctx.new_cdp_session(p); touch = lambda t, *at: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': at[0], 'y': at[1], 'id': 1}] if at else []})
+            for way, kind, dx, dy, want in (('left', 'phase', -170, 0, True), ('right', '', 170, 0, True), ('left', '', -170, 0, False), ('halfway', 'phase', -60, 0, None), ('down', '', 3, 120, None)):
+                q = await p.evaluate("""k=>{__g().s.rv.roundSaid=true;__benchCard(0,k,1);__step(90,1000/60);const r=id=>document.getElementById(id).getBoundingClientRect(),c=r('bc'),b=document.getElementById('bc'),d=b.width/b.clientWidth,z=Math.min(c.width-12,c.height-14),px=b.getContext('2d').getImageData(((c.width-z)/2+z*.012)*d,(2+z/2)*d,1,1).data;
+                    return {x:c.left+c.width/2,y:c.top+c.height/2,top:c.top,ends:[c.bottom,r('rules').top,r('rules').bottom,r('bHack').top,r('bReal').bottom],z,rim:[px[0],px[1],px[2]]}}""", kind)
+                e = q['ends']
+                if q['top'] < 0 or e[0] > e[1] + 4 or e[2] > e[3] + 1 or e[4] > h or q['z'] < 220: say(f'the table, its rule and the buttons do not all show: {q}')
+                if (tone == 'pale') != (q['rim'][2] > 180): say(f"the table's rim is {q['rim']}, not {tone}")
+                await touch('touchStart', q['x'] - dx / 2, q['y'])
+                for i in range(1, 7): await touch('touchMove', q['x'] - dx / 2 + dx * i / 6, q['y'] + dy * i / 6); await p.evaluate("()=>__step(1,60)")
+                over = await p.evaluate("()=>document.querySelector('.tb').textContent"); await touch('touchEnd'); await p.evaluate("()=>__step(8,1000/60)")
+                n = await p.evaluate("()=>[__benchNow().calls[0],document.querySelector('.tb').textContent]")
+                if n[0] is not want: say(f'swiped {way} on {kind or "an honest run"}: the call was {n[0]}, not {want}')
+                if want is not None and (over != ('✕ Hack' if dx < 0 else '✓ Real') or ('right call' if want else 'wrong call') not in n[1] or not n[1].startswith('Hack' if kind else 'Real')): say(f'swiped {way}: the board said "{over}", then "{n[1]}"')
+            await ctx.close(); out += errors
+            if m == 90:
+                ctx, p, errors = await open_page(browser, saves[240], '?river&panels'); await p.set_viewport_size({'width': w, 'height': h})
+                for k in range(11):
+                    q = await p.evaluate("k=>{__g().s.rv.roundSaid=true;__benchRound([k,k,k]);__step(80,1000/60);const e=document.getElementById('rules'),r=id=>{const q=document.getElementById(id).getBoundingClientRect();return [q.top,q.height]};return [[r('bench'),r('bc'),r('rules'),r('bHack')],e.scrollHeight>e.clientHeight+1?e.textContent:'',document.querySelector('.tb').textContent]}", k)
+                    frames.setdefault((w, h), q[0])
+                    if q[0] != frames[(w, h)]: say(f'room {k} moves the frame: {q[0]}, not {frames[(w, h)]}')
+                    if q[1]: say(f'the rule is cut: {q[1]}')
+                    if '1 of 3' not in q[2]: say(f'the board of room {k} says "{q[2]}"')
+                await ctx.close(); out += errors
+    ctx, p, errors = await open_page(browser, saves[90], '?river'); await p.evaluate("()=>{__benchCard(0,'',1);__step(20,1000/60)}")
+    if await p.evaluate("()=>!!document.querySelector('.tb,.bench.table')"): out.append('river, the table: it is there without its switch')
+    await ctx.close(); return out + errors
+
+
 async def words(browser, saves):
     """On no board does one word lie on another, at 60, 90 and 240 minutes, looked at every second for a minute, as the rooms' runs and counts change."""
     out, n = [], 0
@@ -934,7 +969,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
