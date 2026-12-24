@@ -1367,6 +1367,19 @@ Asked: what the pinch at minute 12 costs, before more is built. The same tool, t
 
 After the change every minute-12 row and both minute-60 pinches had not settled (today's page differed from itself by 5% or more), so read them as rough.
 
+The same on `6f8af50`, the first build with the centrepieces, the lamps and the zoom out to everything (24 to 40 turns; median, slowest 5%):
+
+| Minute, move | River against today |
+|---|---|
+| 12, home at rest | -4%, 0% (not settled) |
+| 12, pinch in and out | 0%, +9% (not settled) |
+| 12, pinch, then held | +30%, +46%: over the bar |
+| 60, home at rest | -14%, -18% |
+| 60, pinch in and out | -17%, -3% (not settled) |
+| 60, pinch, then held | +10%, +25%: over the bar |
+
+In milliseconds here the slowest frames of a held pinch are 8 at minute 12 (today 6) and 11 at minute 60 (today 9), for a second or two until the ground is sharp.
+
 - **In and out:** a fill and the small picture lay whole under the stretched one, two screens more to paint in every frame. Only the strips that show are drawn now.
 - **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
 - The water's glints cost nothing that shows in a pinch.
