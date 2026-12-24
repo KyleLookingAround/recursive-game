@@ -11,14 +11,14 @@ import { REGULATOR } from '../data/content.ts';
 export { COMPUTE_MARKS } from './logic.ts';
 
 /** What just happened, for edge triggers: a cheat caught on the bench in training room k, an event choice, an order whose last robot has got there. */
-export interface TriggerCtx { catchK?: number; event?: string; choice?: number; built?: string; }
+export interface TriggerCtx { catchK?: number; event?: string; choice?: number; built?: string; /** For the log's own lines: seconds since its last one, and the hour where the player is. */ silent?: number; hour?: number; }
 const cmp = (v: number, t: { gte?: number; gt?: number }) => (t.gte == null || v >= t.gte) && (t.gt == null || v > t.gt) && (t.gte != null || t.gt != null || v > 0);
 const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
   'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe',
-  'examRoom', 'workshop', 'robotHello', 'woken', 'orderBuilt', 'machineLearns', 'flops', 'regulatorLine']);
+  'examRoom', 'workshop', 'robotHello', 'woken', 'orderBuilt', 'machineLearns', 'minute', 'silent', 'daytime', 'flops', 'regulatorLine']);
 
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
@@ -61,6 +61,9 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'workshop': return s.shed?.at != null; // the shed by the railway stands (workshop.ts)
     case 'woken': return !!s.woken?.length; // somebody has been given two lessons
     case 'robotHello': return s.shed?.hello === 2; // the first robot has stood in the player's office
+    case 'minute': return cmp(s.t / 60, t);
+    case 'silent': return ctx.silent != null && cmp(ctx.silent / 60, t);
+    case 'daytime': return ctx.hour != null && ctx.hour >= 6 && ctx.hour < 17; // till then a line about the morning waits for the next one
     case 'machineLearns': return machineLearns(s);
     case 'orderBuilt': return ctx.built === t.order; // its last robot has reached it on the map (ui/workshop.ts), not only set out
     case 'flops': return (s.flops || 0) >= FLOP.marks[t.passes]; // the compute counter passes a mark from the Epoch timeline

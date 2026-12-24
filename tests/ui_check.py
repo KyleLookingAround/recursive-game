@@ -3248,6 +3248,25 @@ async def note_after(browser, saves):
     return out
 
 
+async def silent_notes(browser, saves):
+    """The two lines that fill the log's silence (the founder, 24 Dec 2026), at 55 and 63 minutes: each only after five minutes without a line, once in a lab, not after 75 minutes; the second waits for the morning. A load doesn't use one up. Both are whole in the line's two rows on a phone 360 px wide."""
+    out = []; p = await open_page(browser, None, saves[50], False); await p.page.set_viewport_size({'width': 360, 'height': 760})
+    seen = "()=>__g().ui.notes.filter(n=>n.k==='tellRuns'||n.k==='noMorning').map(n=>n.k)"
+    async def at(what, minute, silent, hour, want):
+        await p.ev("""([m,q,h])=>{const s=__g().s,u=__g().ui;window.__hour=h;s.t=m*60;closeSheet();for(const n of u.notes)n.t=s.t;document.getElementById('evc').classList.remove('show');for(let i=0;i<8;i++)__step(30,1000/60);s.t=m*60;for(const n of u.notes)n.t=Math.min(n.t,s.t-q*60);if(u.notes.length)u.notes[u.notes.length-1].t=s.t-q*60;__step(300,1000/60)}""", [minute, silent, hour])
+        g = await p.ev(seen)
+        if g != want: out.append(f'silent notes: {what}: {g}, wanted {want}')
+    await at('silent, but too early', 53, 20, 10, []); await at('55 minutes, after a line two minutes ago', 55, 2, 10, []); await at('55 minutes and silent', 55.5, 6, 23, ['tellRuns'])
+    await at('63 minutes, at night', 63.5, 7, 23, ['tellRuns']); await at('63 minutes, in the morning, after a line', 64, 3, 8, ['tellRuns']); await at('64 minutes, in the morning', 65, 7, 8, ['tellRuns', 'noMorning']); await at('once only', 71, 6, 8, ['tellRuns', 'noMorning'])
+    await p.ev("()=>{const u=__g().ui;u.notes=u.notes.filter(n=>n.k!=='tellRuns'&&n.k!=='noMorning')}"); await at('late', 80, 9, 8, [])
+    text = {n['id']: n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']}; out += [f'silent notes, at 360 px: {m}' for m in await p.ev(BAND, [text['tellRuns'], text['noMorning']])]; await p.ctx.close()
+    save = json.loads(saves[50]); save['s']['t'] = 57 * 60; save['ui']['notes'] = [{'k': 'start', 't': 40 * 60}]; p = await open_page(browser, None, json.dumps(save), False); await p.ev("()=>__step(60,1000/60)")
+    if (g := await p.ev(seen)) and await p.ev("()=>__g().ui.notes.find(n=>n.k==='tellRuns').t<=57*60"): out.append(f'silent notes: opening a lab at 57 minutes used one up: {g}')
+    await at('a lab opened at 57 minutes, silent since', 63, 6, 23, ['tellRuns'])
+    await p.ctx.close(); print('ui silent    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def notes_log(browser, saves):
     """The notes log (founder review 2026-12-22-0410, brief W1): opened from the menu, every note so far, newest first
     under its lab day, text of 15 px or more, header and close button in view while it scrolls to its last note; a note that
@@ -4116,7 +4135,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

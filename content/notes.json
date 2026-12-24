@@ -275,6 +275,8 @@
     {"id": "recFrontier", "kind": "record", "since": "R2", "text": "At the frontier of the real chart."},
     {"id": "recArc", "kind": "record", "since": "R2", "text": "The abstraction room reached the harder puzzles."},
     {"id": "recU2", "kind": "record", "since": "R4", "text": "A second universe. The model remembered more than we did."},
+    {"id": "tellRuns", "kind": "story", "since": "R1", "when": {"all": [{"on": "minute", "gte": 55}, {"not": {"on": "minute", "gte": 75}}, {"on": "silent", "gte": 5}]}, "text": "I can tell the runs apart by now. I couldn't tell you how."},
+    {"id": "noMorning", "kind": "story", "since": "R1", "when": {"all": [{"on": "minute", "gte": 63}, {"not": {"on": "minute", "gte": 75}}, {"on": "silent", "gte": 5}, {"on": "daytime"}]}, "text": "Nobody said good morning today. They were watching the screens."},
     {"id": "recU5", "kind": "record", "since": "R4", "text": "Five universes."},
     {"id": "recU10", "kind": "record", "since": "R4", "text": "Ten universes. The mazes have not changed. The model has."},
     {"id": "recEval", "kind": "record", "since": "R4", "text": "First eval passed. We were the ones being tested."},

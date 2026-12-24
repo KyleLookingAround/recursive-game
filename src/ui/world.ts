@@ -68,7 +68,9 @@ type Hardware = { racks: number; gens: number; chillers: number; lic: number; gp
 /** The plots drawn as rooms or sites this frame. */
 const shownNow=new Set<string>();
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:3,y:6.5,dir:1,leg:0},lastHW: Hardware | null=null;
-export function nightness(){const d=new Date(),h=(window as unknown as {__hour?: number}).__hour??d.getHours()+d.getMinutes()/60; // __hour: the phone speed page times day and night in one sitting (tools/phone_test.py)
+/** The hour where the player is. __hour: the phone speed page times day and night in one sitting (tools/phone_test.py). */
+export function hourNow(){const d=new Date();return (window as unknown as {__hour?: number}).__hour??d.getHours()+d.getMinutes()/60;}
+export function nightness(){const h=hourNow();
   return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}
 /** The lab's sign, west of the gate (world px). */
 const SIGN={x:GATE_X*TS-78,y:-1.9*TS,w:64,h:11};

@@ -6,6 +6,7 @@ import type { TriggerCtx } from '../sim/triggers.ts';
 import { QUIET, dueQuiet } from '../sim/whispers.ts';
 import { MILESTONES, NOTE_LIST, NOTE_TEXT } from '../data/content.ts';
 import { $, s, ui } from './state.ts';
+import { hourNow } from './world.ts';
 import { RIVER } from '../river/plan.ts';
 import { said } from '../river/words.ts';
 /** Every note's text by id. */
@@ -38,7 +39,8 @@ let contentA=0,quiet=true;
 /** A save was loaded in place: the next check is quiet again, as after a reload, and no milestone of the old lab waits. */
 export function quietContent(){quiet=true;milestoneQueue.length=0;}
 export function stepContent(dt: number, ctx?: TriggerCtx){contentA+=dt;if(!ctx&&contentA<.5)return;contentA=0;const G=derive(s);
-  for(const n of NOTE_LIST){if(!n.when||ui.notes.some(x=>x.k===n.id))continue;if(!triggered(n.when,s,G,ctx))continue;if(quiet)ui.notes.push({k:n.id,t:s.t});else note(n.id);}
+  const last=latest(),own: TriggerCtx={...ctx,hour:hourNow(),...(last&&!quiet&&!typeTxt?{silent:s.t-last.t}:{})}; // a lab just loaded has said nothing yet: a line that waits for silence is not marked seen by that first check
+  for(const n of NOTE_LIST){if(!n.when||ui.notes.some(x=>x.k===n.id))continue;if(!triggered(n.when,s,G,own))continue;if(quiet)ui.notes.push({k:n.id,t:s.t});else{note(n.id);delete own.silent;}}
   for(const m of MILESTONES){if(msDone(m.id)||!triggered(m.when,s,G,ctx))continue;s.rv[m.id]=true;if(!quiet){milestoneQueue.push({id:m.id,toast:m.toast,note:m.note});note(m.note);}}
   if(!ctx){const w=dueQuiet(ui.notes,s,G);if(w)ui.notes.push({k:w.id,t:s.t});quiet=false;}}
 /** An edge trigger just happened (a cheat caught on the bench, an event choice): check the content that waits for it. */

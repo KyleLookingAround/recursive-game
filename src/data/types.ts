@@ -48,6 +48,9 @@ export type TriggerLeaf =
   | { on: 'workshop' }
   | { on: 'robotHello' }
   | { on: 'woken' }
+  | { on: 'minute'; gte?: number } // minutes this lab has run
+  | { on: 'silent'; gte?: number } // minutes since the log's last line
+  | { on: 'daytime' } // morning or afternoon where the player is
   | { on: 'orderBuilt'; order: string }
   | { on: 'machineLearns' }
   | { on: 'act'; gte?: number }
