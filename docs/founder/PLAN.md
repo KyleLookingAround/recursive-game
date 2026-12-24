@@ -2,7 +2,7 @@
 
 By the founder, 24 Dec 2026. Beside and after the campus, whose ground doesn't change. It wins over `docs/ideas/ROBOTS.md`.
 
-**The owner asked:** "did we add the robots, ai robots, ai researchers?" No: the small white ones are AI agents you buy. And he wants a university, "a factory that produces robots" and "somewhere that turns them into ai robots". So robots come first now.
+**The owner asked:** "did we add the robots, ai robots, ai researchers?" No: the small white ones are AI agents you buy. And they want a university, "a factory that produces robots" and "somewhere that turns them into ai robots". So robots come first now.
 
 **Played, casual, 90 to the ending.** After the Machine, money has nothing to do: 604 of 16.0M compute in use, every grader and engineer hired. Nine rooms pass within 17 minutes and nothing waits for them. The exam room stands empty once its envelopes are open. Robots are what all that is for.
 
