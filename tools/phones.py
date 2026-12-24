@@ -23,7 +23,7 @@ const on=__boards().on;for(const v of visibleRooms())if(v.site&&half(v.id)&&!on.
 async def run(b,name,w,h,dpr,upto):
     ctx=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,has_touch=True,is_mobile=True,timezone_id='UTC',locale='en-GB')
     await ctx.add_init_script(golden.CLOCK%{'seed':golden.SEED,'t0':golden.ms(golden.NOON),'save':''}); p=await ctx.new_page(); er=[]; golden.watch_errors(p,er); found={}; shots=[]; log=[]
-    await p.goto('file://'+R+'/dist/index.html?river'); await p.evaluate("()=>document.fonts.ready"); await golden.ready(p); await p.evaluate("()=>__step(2,1000/60)")
+    await p.goto('file://'+os.environ.get('DIST',R+'/dist')+'/index.html?river'); await p.evaluate("()=>document.fonts.ready"); await golden.ready(p); await p.evaluate("()=>__step(2,1000/60)")
     async def mark(k,pic=True):
         t=await p.evaluate("()=>__g().s.t/60")
         for q in await p.evaluate(AUDIT): found.setdefault(q,f'{k} {t:.0f}m')
@@ -79,13 +79,16 @@ async def run(b,name,w,h,dpr,upto):
             log.append((round(st['t'],1),'plot')); await p.evaluate("()=>{closeSheet();__step(120,1000/60)}"); await once('going-up'); continue
         elif await p.evaluate("()=>{const e=document.getElementById('edge');return !e.classList.contains('hid')&&!e.classList.contains('calm')&&getComputedStyle(e).opacity>.3&&__g().s.t>(window.__et||0)}"):
             await p.evaluate("()=>{window.__et=__g().s.t+12}"); log.append((round(st['t'],1),'badge '+await p.evaluate("()=>document.getElementById('edge').textContent"))); await click('#edge'); await p.evaluate("()=>__step(60,1000/60)"); await once('after-badge')
+            if await p.evaluate("()=>{const w=__g().s.shed;return !!w&&w.at==null&&__g().s.c.gte(w.price)&&/^@/.test(__edge()||'@')&&__g().cam.user===1}"): # the workshop's plot, which has no page element: a tap on its outline, then its sheet's button, and home again
+                await p.evaluate("()=>{__tapWorks('shed');__step(30,1000/60)}"); log.append((round(st['t'],1),'plot' if await click('#wkB') else 'workshop not bought')); await p.evaluate("()=>__step(600,1000/60)")
+            if await p.evaluate("()=>__g().cam.user===1"): await click('#zFit'); await p.evaluate("()=>__step(60,1000/60)")
             continue
         elif await p.evaluate("()=>{const e=document.querySelector('.edgeslip');return !!e&&getComputedStyle(e).visibility!=='hidden'&&__g().s.t>(window.__es||0)}"):
             await p.evaluate("()=>{window.__es=__g().s.t+40}"); log.append((round(st['t'],1),'slip '+await p.evaluate("()=>document.querySelector('.edgeslip').textContent"))); await click('.edgeslip'); await p.evaluate("()=>__step(40,1000/60)"); await once('after-slip')
             if await click('#sheet .up:not([disabled]):not(.no), #sheet .btn:not([disabled]):not(.x)'): log.append((round(st['t'],1),'bought in the sheet'))
             await p.evaluate("()=>{closeSheet();__step(30,1000/60)}"); continue
         await p.evaluate("()=>__step(24,250)")
-    print(f'== {name} {w}x{h}@{dpr}: reached minute {st["t"]:.1f}, {st["rounds"]} rounds, {len(log)} buys, errors {er[:3]}')
+    print(f'== {name} {w}x{h}@{dpr}: reached minute {st["t"]:.1f}, {st["rounds"]} rounds, {len(log)} steps of which {sum(str(x[1]).startswith('badge') for x in log)} by the badge and {sum(str(x[1]).startswith('slip') for x in log)} by a slip, errors {er[:3]}')
     print('   due and not shown:',miss); [print('  ',v,'|',k) for k,v in found.items() if not (k.startswith('COVERED') and (' by dk' in k or ' by ev' in k)) and 'SMALL brand' not in k]; json.dump({'found':found,'log':log,'shots':shots},open(f'{S}{name}.json','w'),indent=0); await ctx.close()
 async def main():
     from playwright.async_api import async_playwright

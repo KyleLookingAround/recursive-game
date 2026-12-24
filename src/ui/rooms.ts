@@ -18,7 +18,7 @@ import { block } from './setdress.ts';
 import { socketsOf } from './sockets.ts';
 import { SHOWN, cause, held } from './supply.ts';
 import { DOOR, nameIn, nameUp, outline } from './theme.ts';
-import { RIVER } from '../river/plan.ts';
+import { RIVER, short } from '../river/plan.ts';
 import { BAD, CR, DIM, MU, OR, OR2, cosmetic, s, sd } from './state.ts';
 import { TASKS, genTask } from './tasks/index.ts';
 import { SCREENS, addScreen } from './screens.ts';
@@ -51,6 +51,8 @@ const underOf=(id: string)=>{if(!NAMES.under||id==='hall')return 0;const u=NAMES
 const BELOW: Record<string, number>={},below=(id: string)=>BELOW[id]??=(()=>{const r=LAY[id],foot=r.y+r.h;let d=1e6;for(const o in LAY){const q=LAY[o];if(o!==id&&q.x<r.x+r.w&&q.x+q.w>r.x&&q.y>foot-1&&q.y<foot+3)d=Math.min(d,(q.y-1-foot)*TS);}return d;})();
 /** On the river: where the next room to the east on the same line begins (world px): a name with its dot ends short of that room's own. From the plan too. */
 const EAST: Record<string, number>={},eastOf=(id: string)=>EAST[id]??=(()=>{const r=LAY[id];let x=1e6;for(const o in LAY){const q=LAY[o];if(o!==id&&q.x>r.x&&Math.abs(q.y+q.h-r.y-r.h)<1)x=Math.min(x,q.x*TS);}return x;})();
+/** Where the first room beside this one's foot, to the east, begins (world px). */
+const besideOf=(id: string)=>{const r=LAY[id],y=r.y+r.h;let x=1e6;for(const o in LAY){const q=LAY[o];if(q.x>=r.x+r.w&&q.y<y&&q.y+q.h>y)x=Math.min(x,q.x*TS);}return x;};
 /** Where a room's boards hang on its walls (its screen or sign, its gauge), in tiles: [x, y, w, h]. The 3D look says (study.ts); nothing else is written over them. */
 export const BOARDS3: {of?: (id: string)=>number[][]}={};
 /** The foot of a room's name, in world px: the camera keeps names clear of what lies over the map (world.ts). */
@@ -61,7 +63,7 @@ export function drawNames(c: Ctx,V: Visible[]){if(NAMES.off)return; /* `off`: a 
   for(const v of V){if(v.site)continue;if(NAMES.hide||v.id===NAMES.skip){delete nameAt[v.id];delete nameAt[v.id+' (its second line)'];continue;}const u=underOf(v.id),r=LAY[v.id],Y=r.y*TS-(u?-u:nameUp(v.id)),H=r.h*TS;let X=r.x*TS+(u?0:nameIn(v.id));if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w0=c.measureText(t).width,d=RIVER&&siteK(v.id)>=0?sd(siteK(v.id)):null,st=d?' lv'+(d.level+1):'',more=st?c.measureText(st).width:0,w=w0+more;
     if(RIVER)X-=Math.max(0,X+w+6+9*LABEL.k-eastOf(v.id));if(st){const m=c.getTransform();X-=Math.max(0,Math.min(more+9*LABEL.k,X+w+9*LABEL.k-(c.canvas.width-m.e)/m.a));} // on the river the level stands beside the name; at the window's right edge the board slides in by as much as the level made it longer, with room for its dot
     nameSays[v.id]=t+st;nameAt[v.id]=[(X+.5)/TS,(Y+H-1.5-h)/TS,(w+6)/TS,h/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);if(st){c.fillStyle=COL.mu;c.fillText(st,X+4+w0,Y+H-4);}
-    if(NAMES.sub[v.id]){const t2=NAMES.sub[v.id],h2=10*LABEL.k;c.font=LABEL.tag;const w2=c.measureText(t2).width;nameAt[v.id+' (its second line)']=[(X+.5)/TS,(Y+H-1.5)/TS,(w2+7)/TS,h2/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5,w2+6,h2);c.fillStyle=OR;c.fillRect(X+.5,Y+H-1.5,1.4,h2);c.fillStyle=OR2;c.fillText(t2,X+4,Y+H-1.5+h2-3*LABEL.k);c.font=LABEL.name;}
+    if(NAMES.sub[v.id]){const t2=NAMES.sub[v.id],h2=10*LABEL.k;c.font=LABEL.tag;let w2=c.measureText(t2).width;if(short()){const fit=(besideOf(v.id)-X-8)/w2;if(fit<1){c.font=LABEL.tag.replace(/[\d.]+px/,q=>parseFloat(q)*fit+'px');w2*=fit;}} /* there the names keep their size though the map is smaller: only what would touch the next room's gives way */ nameAt[v.id+' (its second line)']=[(X+.5)/TS,(Y+H-1.5)/TS,(w2+7)/TS,h2/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5,w2+6,h2);c.fillStyle=OR;c.fillRect(X+.5,Y+H-1.5,1.4,h2);c.fillStyle=OR2;c.fillText(t2,X+4,Y+H-1.5+h2-3*LABEL.k);c.font=LABEL.name;}
     if(v.id==='servers'){drawGenTag(c,rackSt.gen,r.w*TS-w-10+(u?.15*TS:0),u);c.font=LABEL.name;}}}
 const NAME_TAG=alpha('void',.75);
 /** The level and screen tags on the wall above each training room's screen, drawn after the people: in a room whose

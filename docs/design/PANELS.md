@@ -47,7 +47,13 @@ A run of Mazes is judged on the room's own table, behind the same switch (`src/u
 - **The other rooms keep their card, at its old size, in the same frame** on their own room's floor. Nothing moves from one run to the next.
 - **The header, the zoom buttons and "Hack" and "Real" stay as they are.** "Self-made" is not written on the maze: the rule line says it.
 
-It ships after the river, not with it.
+A run of Sorting is judged on the room's bench (`src/ui/tasks/sorttable.ts`), seen from the front because parcels stand: the row they came from on a shelf behind, the row they were put in on the bench. It was no worse than the card and showed no gain (docs/PLAYTESTS.md, "Sorting judged on the card and on the room's bench"); it is there because the room's own things belong on it.
+- **One step for both rows, from one left edge**, so a row with some dropped is seen to end sooner. One colour for every parcel, feet on one line, figures above.
+- **A run of the room's own routine keeps its card**: its bars glide in one row and have no numbers.
+
+**What the two cost a frame:** less than the card, since what stands still on them is a picture (docs/PLAYTESTS.md, "What a table costs a frame"). Anything new on a table that has a soft shadow goes into its picture, or it is over the bar at once.
+
+No third table until it is known whether anybody likes judging on these two. It all ships after the river, not with it.
 
 ## What each colour may mean
 
@@ -177,7 +183,7 @@ One look, by a helper with the project's rules at hand and not a real new player
 
 ## Not drawn
 
-The menu, an event, the ending, a round's result, a room's list of buys, a table for any task but Mazes, the button between rounds. Left off the map on purpose: the zoom buttons (pinch, and a double tap to go home) and the lab's notes (in the menu).
+The menu, an event, the ending, a round's result, a room's list of buys, a table for any task but Mazes and Sorting, the button between rounds. Left off the map on purpose: the zoom buttons (pinch, and a double tap to go home) and the lab's notes (in the menu).
 
 ## The two that were not chosen
 
