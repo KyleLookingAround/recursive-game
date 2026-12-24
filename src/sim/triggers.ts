@@ -2,6 +2,7 @@
 // A getter the game doesn't have yet is false, so content for later releases stays dormant instead of firing.
 import { FLOP, built, derive, ending, loopDepth, looping, passRate, realShare, researchers } from './logic.ts';
 import { JOB_K, examRoomLit } from './exam.ts';
+import { machineLearns } from './workshop.ts';
 import type { Derived, State } from './logic.ts';
 import { toNum } from './num.ts';
 import type { Trigger, TriggerLeaf } from '../data/types.ts';
@@ -17,7 +18,7 @@ const roomK = roomIndex; // -1 for a room the lab doesn't have yet
 /** The trigger names the game implements; every other name is false until its feature exists. */
 export const IMPLEMENTED = new Set(['start', 'roundsGraded', 'handGraded', 'benchCatch', 'money', 'hired', 'roomBuilt', 'trainingRoomBuilt', 'trainingRooms',
   'roomsAtTier', 'roomLevel', 'roomLoop', 'roomGraduated', 'weather', 'audits', 'fakeShare', 'tired', 'honesty', 'passRate', 'shortage', 'crawlers', 'generators', 'chillers', 'eventChosen', 'machine', 'era', 'ending', 'universe',
-  'examRoom', 'workshop', 'robotHello', 'orderBuilt', 'flops', 'regulatorLine']);
+  'examRoom', 'workshop', 'robotHello', 'orderBuilt', 'machineLearns', 'flops', 'regulatorLine']);
 
 export function triggered(t: Trigger, s: State, G: Derived, ctx: TriggerCtx = {}): boolean {
   if ('all' in t) return t.all.every(x => triggered(x, s, G, ctx));
@@ -59,6 +60,7 @@ function leaf(t: TriggerLeaf, s: State, G: Derived, ctx: TriggerCtx): boolean {
     case 'examRoom': return examRoomLit(s); // the building over the road lights up: a room improves itself (exam.ts)
     case 'workshop': return s.shed?.at != null; // the shed by the railway stands (workshop.ts)
     case 'robotHello': return s.shed?.hello === 2; // the first robot has stood in the player's office
+    case 'machineLearns': return machineLearns(s);
     case 'orderBuilt': return ctx.built === t.order; // its last robot has reached it on the map (ui/workshop.ts), not only set out
     case 'flops': return (s.flops || 0) >= FLOP.marks[t.passes]; // the compute counter passes a mark from the Epoch timeline
     case 'regulatorLine': return (s.flops || 0) >= REGULATOR.line; // and the Registry's line (fiction; the Strict regulator trait waits for traits)

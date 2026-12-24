@@ -8,10 +8,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as L from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
-import { ORDERS, WORKS, buildShed, builtGain, canShed, firstOut, lineIdle, lineRate, nextRobot, onOffer, orderDone, orderOf, pointAt, sentTo, shedOpen } from '../src/sim/workshop.ts';
+import { ORDERS, WORKS, buildShed, builtGain, canShed, firstOut, lineIdle, lineRate, machineLearns, nextRobot, onOffer, orderDone, orderOf, pointAt, sentTo, shedOpen } from '../src/sim/workshop.ts';
 import type { OrderId } from '../src/sim/workshop.ts';
 import { accrue, newBank, spend } from '../src/ui/bank.ts';
 import { nonFinite } from '../src/sim/sim.ts';
+import { holds } from '../src/sim/triggers.ts';
 
 /** The 90-minute fixture with Mazes' exam passed `ago` seconds ago and no shed yet. */
 const lab = (ago = 0): State => { const o = JSON.parse(readFileSync(fileURLToPath(new URL('./saves/v19-90m.json', import.meta.url)), 'utf8')) as { s: State };
@@ -94,4 +95,8 @@ test('time away is banked and spent: the same robots as the same time played', (
 });
 test('the line goes no faster than four hands make it, and stands before the shed does', () => {
   const s = lab(WORKS.after); play(s, 60); assert.strictEqual(s.shed!.made + s.shed!.part, 0); assert.strictEqual(nextRobot(s), Infinity); s.shed!.at = 0; s.shed!.line = 4; assert.ok(Math.abs(1 / lineRate(s) - 72.26) < .01); assert.strictEqual(orderOf('maze').need, 10);
+});
+test('the Machine learns from what the robots built: said a few minutes after it was switched on, only if something stands, and the log says it once', () => {
+  const s = works(), said = () => machineLearns(s), fires = () => holds({ on: 'machineLearns' }, s); s.shed!.sent = { jetty: 3 }; assert.ok(!said() && !fires(), 'no Machine');
+  s.machine = 1; s.machineAt = s.t; assert.ok(!said(), 'its own scene'); s.t += WORKS.told - 1; assert.ok(!said()); s.t += 1; assert.ok(said() && fires()); s.shed!.sent = { jetty: 2 }; assert.ok(!said(), 'nothing finished'); s.shed!.sent = {}; assert.ok(!said());
 });
