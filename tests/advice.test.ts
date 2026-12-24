@@ -1,10 +1,11 @@
 // The note line's advice: it names a purchase that matters at the player's money, says how many, and no hint nags.
-// Run: node --test tests/advice.test.ts   Covers: src/sim/logic.ts (shortages, nextHint, ADVICE, SLIP, HINT_WAIT)
+// Run: node --test tests/advice.test.ts   Covers: src/sim/logic.ts (shortages, together, nextHint, ADVICE, SLIP, HINT_WAIT)
 import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
 import { shop, benchRound } from '../src/sim/sim.ts';
+import { follow } from '../tools/balance/nextline.ts';
 
 /** A lab of seven looping rooms and plenty of money. */
 const lab = () => { const s = L.newState(0, 1); s.c = D(1e15); s.graders = 6; s.tier = 3;
@@ -92,4 +93,40 @@ test('a hint shown waits HINT_WAIT unless its gauge falls further; the slot pass
   assert.strictEqual(L.nextHint([slip(0.44), next], at, L.SLIP.every + 2)?.kind, 'slip', '15 points worse shows again');
   assert.strictEqual(L.nextHint([slip(0.44), next], at, L.SLIP.every * 2), null);
   assert.strictEqual(L.nextHint([slip(0.44), next], at, L.SLIP.every * 3 + 2)?.kind, 'data', 'after HINT_WAIT');
+});
+
+/** Three rooms at work, every gauge up and every support room built, and enough of everything: each case takes away what it is about. */
+const plain = () => { const s = L.newState(0, 1); for (const b of ['graders', 'energy', 'water', 'data', 'compute', 'money']) s.rv[b] = true; for (const r of ['servers', 'power', 'cooling', 'data']) s.rooms[r] = 1;
+  for (let k = 0; k < 3; k++) { const x = s.st[k]!; x.built = true; x.auto = 1; x.res = 2; x.T = D(1e4); x.P = x.T; }
+  Object.assign(s.rlvl, { grading: 9, servers: 14, power: 20, cooling: 20, data: 8 }); return Object.assign(s, { graders: 30, tier: 4, t: 1000, gens: 60, chillers: 60, engineers: 10, racks: 10, data: 1e12 }); };
+/** Up to three buys of `kit` the player can pay for that together move the gauge as far as a hint asks (ADVICE), found by trying them all. */
+const mends = (s: L.State, kit: string[], gauge: (G: L.Derived) => number): string => { const was = gauge(L.derive(s)); let found = '';
+  const go = (t: L.State, left: number, path: string[]) => { for (const id of kit) { if (found) return; const u = L.BUY[id]!; if (!L.canBuy(t, id)) continue; const q = { ...t, rlvl: { ...t.rlvl }, events: [] } as L.State; q.c = q.c.sub(u.cost(q, null as never)); u.buy(q, null as never);
+    const now = gauge(L.derive(q)); if (now >= 1 || (now > was + 1e-6 && now - was >= Math.min(L.ADVICE.gain, L.ADVICE.part * was))) { found = [...path, id].join(' + '); return; } if (left > 1) go(q, left - 1, [...path, id]); } };
+  go(s, 3, []); return found; };
+
+test('two racks, no engineer and plenty of money: the hint names the engineer, then the rack, never fewer agents (the founder, 24 Dec 2026)', () => {
+  const s = plain(); Object.assign(s, { racks: 2, engineers: 0, gens: 0, chillers: 0, c: D(352e3) }); s.rlvl.servers = 0; s.st[0]!.agents = 10; const hint = () => L.shortages(s, L.derive(s), []).find(h => h.kind === 'compute');
+  const at = (more: object) => L.derive({ ...s, ...more } as L.State).computeRatio; assert.ok(Math.abs(at({ racks: 3 }) - at({})) < 1e-9 && Math.abs(at({ engineers: 1 }) - at({})) < 1e-9, 'neither helps alone');
+  assert.ok(hint()!.msg.endsWith('Hire an engineer ($50): the next rack needs one.'), hint()!.msg); assert.strictEqual(hint()!.buy, 'engineers'); assert.ok(L.buy(s, 'engineers')); assert.strictEqual(hint()!.buy, 'racks'); while (hint()) assert.ok(L.buy(s, hint()!.buy!)); assert.ok(L.derive(s).computeRatio >= 1);
+});
+
+test('whenever the lab is short and buys the player can pay for would mend it, together or alone, the hint names one, and following it gets there', () => {
+  let short = 0, pairs = 0; const gave = new Set<string>();
+  const look = (kind: string, s: L.State, kit: string[], gauge: (G: L.Derived) => number) => { const hint = () => L.shortages(s, L.derive(s), []).find(h => h.kind === kind), h = hint(); if (!h) return; short++; if (h.msg.includes('Build a power room')) gave.add('plot'); const way = mends(s, kit, gauge), was = gauge(L.derive(s)); if (!way) return; if (way.includes('+')) pairs++;
+    assert.ok(h.buy || h.msg.includes('Build a power room'), `${kind}: ${way} would do it, but: ${h.msg} (${s.racks} racks, ${s.engineers} engineers, ${s.gens} generators, $${s.c})`); if (!h.buy) return; gave.add(kind + ' ' + h.buy);
+    for (let i = 0; i < 40 && gauge(L.derive(s)) <= was + 1e-9; i++) { const b = hint()?.buy; if (!b || !L.canBuy(s, b)) break; assert.ok(L.buy(s, b)); } assert.ok(gauge(L.derive(s)) > was + 1e-9 || !hint()?.buy || !L.canBuy(s, hint()!.buy!), `${kind}: following the hint from ${h.msg} moves nothing`); };
+  for (const agents of [6, 400]) for (const servers of [0, 2]) for (const power of [-1, 0, 2]) for (const cash of [100, 1e3, 1e4, 1e6]) for (let racks = 1; racks <= 6 + 6 * servers; racks++) for (const engineers of [0, 1, 2]) for (const gens of power < 0 ? [0] : [0, 1, 3]) {
+    const s = plain(); if (power < 0) s.rooms.power = 0; else s.rlvl.power = power; s.rlvl.servers = servers; Object.assign(s, { racks, engineers, gens, c: D(cash) }); s.st[0]!.agents = agents; look('compute', s, ['racks', 'engineers', 'gens', 'serverRoom', 'powerRoom', 'gpu'], G => G.computeRatio); }
+  for (const lvl of [0, 1, 3, 8]) for (const racks of [10, 30, 80]) for (const full of [1, .6]) for (const cash of [100, 1e3, 1e4, 3e4, 1e5, 1e6, 1e8]) { const n = Math.floor((3 + 3 * lvl) * full), at = (o: object) => Object.assign(plain(), { racks, c: D(cash) }, o);
+    const e = at({ gens: n }); e.rlvl.power = lvl; look('energy', e, ['gens', 'powerRoom'], G => G.powerEff); // an expansion dearer than a tenth of the money used to be tried without the generator it is for, as if it did nothing
+    for (const recyc of [0, 4]) { const w = at({ chillers: n, recyc }); w.rlvl.cooling = lvl; look('water', w, ['chillers', 'recyc', 'coolRoom'], G => G.coolEff); }
+    for (const licenses of [1, L.RES.licMax]) { const d = at({ curators: n, licenses, data: 0 }); d.rlvl.data = lvl; d.st[0]!.agents = 400; look('data', d, ['license', 'curators', 'dataRoom', 'crawler'], G => G.dNeed > 0 ? Math.min(1, G.dSupply / G.dNeed) : 1); } }
+  assert.ok(short > 1000 && pairs > 100, `${short} short, ${pairs} that need two`); for (const w of ['plot', 'compute engineers', 'compute racks', 'compute gens', 'energy powerRoom', 'water coolRoom', 'data license']) assert.ok(gave.has(w), w + ' was never named: ' + [...gave].join(', '));
+});
+
+test('following only the "next:" line for an hour, at a buy every 20 s, no gauge stays short for five minutes (the founder: compute, from 12 to 36 minutes)', () => {
+  for (const seed of [1, 3, 6]) { const since = new Map<string, number>(); let seen = 0;
+    follow(seed, 60, (s, G) => { const now = new Map(L.shortages(s, G).filter(h => h.kind !== 'goal').map(h => [h.kind === 'slip' ? 'judge' : h.kind as string, h.msg])); for (const k of [...since.keys()]) if (!now.has(k)) since.delete(k);
+      for (const [k, msg] of now) { const at = since.get(k) ?? s.t; since.set(k, at); seen++; assert.ok(s.t - at < 300, `seed ${seed}, minute ${(s.t / 60).toFixed(0)}: ${k} short since ${(at / 60).toFixed(0)}: ${msg}`); } }, false, 20); assert.ok(seen > 3, 'the lab was never short'); }
 });
