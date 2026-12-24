@@ -2,8 +2,8 @@
 """Smoke test for Recursive.
 
 Runs the rules check (tools/rules.py), the strict type check (npm run check) and the Node tests
-(tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html,
-one self-contained page), then loads it in headless Chrome at phone size, with window.__test set so the page
+(tests/*.test.ts, including the fixture saves in tests/saves/), builds the game with Vite (dist/index.html and,
+beside it, the pictures only later rooms need) and holds both to their weight, then loads it in headless Chrome at phone size, with window.__test set so the page
 exposes its state and test functions: a fresh game plus saves from several points in a simulated run. For each
 one it checks that the game clock advances, there are no page errors or console errors, and every
 room's sheet opens. Screenshots go to tests/out/. Last, it compares the golden screens
@@ -20,7 +20,7 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
-import asyncio, base64, json, os, subprocess, sys
+import asyncio, base64, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
 from golden import watch_errors  # noqa: E402  (page errors and console errors fail a check)
@@ -298,8 +298,25 @@ def sh(*cmd):
     return subprocess.check_output(cmd, cwd=HERE, text=True)
 
 
+MOST_PAGE, MOST_LATE = 800, 250  # KB: the page gzipped, and each file of pictures that comes after it (docs/ART.md)
+
+
+def weigh(said):
+    """What the build printed (`said`), as problems: the page or a late sheet of pictures over its weight."""
+    kb = lambda s: float(s.replace(',', ''))
+    page = re.search(r'dist/index\.html .*gzip: *([\d.,]+) kB', said)
+    late = {n: kb(k) for n, k in re.findall(r'dist/(\S+\.webp) +([\d.,]+) kB', said)}
+    if not page or not late:
+        return ['the build no longer prints the weight of the page and its late pictures']
+    print(f'weight: the page {page[1]} KB gzipped of {MOST_PAGE}; after it ' + ', '.join(f'{n} {k} KB of {MOST_LATE}' for n, k in late.items()))
+    return ([f'the page is {page[1]} KB gzipped, over {MOST_PAGE}: move pictures to a late sheet'] if kb(page[1]) > MOST_PAGE else []) + \
+           [f'{n} is {k} KB, over {MOST_LATE}: start another late sheet' for n, k in late.items() if k > MOST_LATE]
+
+
 def build():
-    sh('npm', 'run', '--silent', 'build')
+    heavy = weigh(sh('npm', 'run', '--silent', 'build'))
+    if heavy:
+        sys.exit('build: FAIL ' + '; '.join(heavy))
     os.makedirs(OUT, exist_ok=True)
     return 'file://' + os.path.join(HERE, 'dist', 'index.html')
 
@@ -719,52 +736,6 @@ async def caught(browser, url, save):
     return not errors
 
 
-async def offline(browser):
-    """Installable and offline: serve the build under /recursive-game/ (as GitHub Pages does), let the service
-    worker install, then go offline and reload: the game must load and play. Also checks the manifest parses."""
-    import functools, http.server, shutil, tempfile, threading
-    root = tempfile.mkdtemp()
-    shutil.copytree(os.path.join(HERE, 'dist'), os.path.join(root, 'recursive-game'))
-    class Quiet(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a):
-            pass
-    handler = functools.partial(Quiet, directory=root)
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f'http://127.0.0.1:{srv.server_address[1]}/recursive-game/'
-    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
-    await ctx.add_init_script('window.__test=true')
-    page = await ctx.new_page()
-    errors = []
-    watch_errors(page, errors)
-    try:
-        await page.goto(url)
-        await page.evaluate("()=>navigator.serviceWorker.ready")
-        await page.reload()  # now the worker controls the page and has cached it
-        if not await page.evaluate("()=>!!navigator.serviceWorker.controller"):
-            errors.append('no service worker controls the page')
-        cdp = await ctx.new_cdp_session(page)
-        man = await cdp.send('Page.getAppManifest')
-        if man.get('errors') or '"Recursive"' not in man.get('data', ''):
-            errors.append(f"manifest: {man.get('errors') or 'not found'}")
-        await ctx.set_offline(True)
-        await page.reload()
-        await page.wait_for_timeout(1000)
-        await page.evaluate("()=>closeSheet()")
-        t0 = await page.evaluate("()=>__g().s.t")
-        await page.wait_for_timeout(2000)
-        if await page.evaluate("()=>__g().s.t") <= t0 + 1:
-            errors.append('offline, the game clock is stuck')
-    except Exception as e:  # a failed load offline shows up here
-        errors.append(str(e).splitlines()[0])
-    await ctx.close()
-    srv.shutdown()
-    shutil.rmtree(root, ignore_errors=True)
-    status = 'ok' if not errors else 'FAIL ' + '; '.join(errors)
-    print(f'offline    under /recursive-game/, service worker, manifest  {status}')
-    return not errors
-
-
 def balance_only():
     """npm run balance: the pacing check, then every scenario in tools/balance/scenarios/ (EXPLOIT marks a failed guard)."""
     import glob
@@ -846,7 +817,7 @@ async def main():
     ok = True
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}  # else Playwright's own Chromium
-        browser = await p.chromium.launch(args=['--no-sandbox'], **opts)
+        browser = await p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files'], **opts)
         def state(m):
             return sh('node', STATE, str(m).rstrip('k'), *(['--keep-going'] if str(m).endswith('k') else [])).strip()
         saves = dict(zip(SAVES, await asyncio.gather(*(asyncio.to_thread(state, m) for m in SAVES))))
@@ -867,8 +838,9 @@ async def main():
                 smoke.append(lambda save=save: import_quiet(browser, url, save, saves[200]))
                 smoke.append(lambda: play_modes(browser, url, saves))
                 smoke.append(lambda: shop_priority(browser, url))
-        smoke.append(lambda: offline(browser))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
+        import late_check  # the pictures that come after the page, and the offline copy of both (tests/late_check.py)
+        smoke += [lambda: late_check.late_pictures(browser, saves), lambda: late_check.offline(browser)]
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
         ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only != 'smoke',
                                  share={'ui-1': 0, 'ui-2': 1}.get(only))

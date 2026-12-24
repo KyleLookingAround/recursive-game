@@ -37,7 +37,8 @@ An idle game about recursive self-improvement (RSI): train an AI in a lab until 
 | `src/sim/whispers.ts` | The notes log's quiet lines (`content/whispers.json`): `dueQuiet()` says which one is due; none is once its moment has passed (`until`). It changes no state and draws nothing from the seed. |
 | `src/sim/effects.ts` | Which effects of `content/events.json` the game can carry out, so which events it offers (`playable()`). What an event leaves running is in the rules: `s.buffs` (`addBuff()`, `buffed()`) and `s.risk` (`riskAudit()`). |
 | `src/sim/num.ts` | Big numbers: the one door to `break_infinity.js`. `D()` makes a Decimal, `revive()` reads one from a save, `isFiniteNum()`, `toNum()`, comparisons. |
-| `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one self-contained page, `dist/index.html` (`npm run build`). |
+| `src/index.html`, `src/styles.css` | The page markup and all its CSS. Vite builds them with `src/main.ts` into one page, `dist/index.html` (`npm run build`), and beside it the pictures only later rooms need, which the page asks for once it runs (`dist/atlas-late-<hash>.webp`; "Pictures that come after the page" in `docs/ART.md`). A copy of the page needs them beside it. |
+| `src/sw.js` | The service worker, which keeps the offline copy ("Offline" below). The build writes the release into it. |
 | `src/ui/` | The screen, as strict TypeScript modules (see Code map). `colours.ts` holds the colour tokens; `state.ts` the shared UI state, saving and the seeded UI random draws. |
 | `src/ui/tasks/` | One file per grading-bench task (maze, sort, tower, kernel, arith, circuit, fold, draw, code, arc, games; hand is drawn and not yet in the game), `util.ts` shared helpers, `index.ts` the task table (`TK[k]`: room k's `task` in `content/rooms.json`) and `genTask`. |
 | `src/data/` | Types for the game content in `content/*.json` (`types.ts`, matching `content/README.md`), a checker (`check.ts`) that `tests/content.test.ts` runs on every file, and the loaders: `content.ts` (notes, events, milestones, whispers) and `rooms.ts` (the training rooms and the floor plan from `content/rooms.json`: `ROOM_DEFS`, `roomIndex`, `siteId`/`siteK` for plot ids `s0`, `s1`..., `floorPlan`, and `addRooms` for tests). Like `src/sim/`, no DOM; it imports only its own files and `content/*.json`. |
@@ -88,7 +89,7 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `comps.ts` | the 3D look's rooms: each room's furniture, its seats and standing places, where its robots work, and the hallways' fittings |
 | `testrooms.ts` | test hook, imported first by `src/main.ts`: under `window.__test`, extra rooms (`window.__rooms`) and wall-screen drawers (`window.__screens`) join before the rules load |
 
-`src/study/` is the 3D look, the game's look since 23 Dec 2026: `study.ts` paints the game through hooks the modules above leave open (`setRoomPaint`, `setRoomLive`, `setBake`, `setCrowd`, `GROUND3`, `HALL3`, `LAMP3`, `CART3`, `NIGHT3`, `TAPS3`), and is also the showpiece page (`?study&near`); `folk.ts` holds the pictures (one atlas, each picture made once at the map's scale and copied); `atlas*` is built by `tools/art/`. `?flat` leaves the hooks empty: the old flat look, kept for one release.
+`src/study/` is the 3D look, the game's look since 23 Dec 2026: `study.ts` paints the game through hooks the modules above leave open (`setRoomPaint`, `setRoomLive`, `setBake`, `setCrowd`, `GROUND3`, `HALL3`, `LAMP3`, `CART3`, `NIGHT3`, `TAPS3`), and is also the showpiece page (`?study&near`); `folk.ts` holds the pictures (one atlas in the page and a late sheet beside it, each picture made once at the map's scale and copied); `atlas*` is built by `tools/art/`. `?flat` leaves the hooks empty: the old flat look, kept for one release.
 
 Modules share state through ES module bindings. A module can't assign to another's `let`, so the owner exports a setter (`setS`, `setSheet`, `setPeople`...).
 
@@ -113,7 +114,7 @@ Modules share state through ES module bindings. A module can't assign to another
 6. **Golden screens** (`tools/golden.py`): the page gets `window.__seed`, a seeded `Math.random`, and a virtual clock (`Date`, `performance.now`, `setTimeout`, `requestAnimationFrame`) that only moves when the script calls `__step(frames, ms)`. CSS transitions and animations are off. The page carries its own fonts (`src/fonts/`), so the machine's installed fonts don't change the text. Two runs give identical images.
 7. Real taps: use CDP `Input.dispatchTouchEvent` with a small wobble. Taps fire on pointerup at the *press* point, and the backdrop only closes a sheet if the press started on it.
 
-- **Wait for the page's sign, not for frames.** The 3D look's pictures are decoded after the page starts and the map holds its first picture until they are. A tool that opens the page calls `golden.ready(page)` before its first frame (`__pics().ready`); Playwright's own `wait_for_function` never polls here, because the page's timers are the test clock's. `slow_pictures` in `tests/ui_check.py` loads with decoding slowed (`window.__slowPics`, in ms) and fails if a room is painted bare.
+- **Wait for the page's sign, not for frames.** The 3D look's pictures are decoded after the page starts and the map holds its first picture until they are. A tool that opens the page calls `golden.ready(page)` before its first frame (`__pics().ready`, and `all` for the pictures that come after the page); Playwright's own `wait_for_function` never polls here, because the page's timers are the test clock's. `slow_pictures` in `tests/ui_check.py` loads with decoding slowed (`window.__slowPics`, in ms) and fails if a room is painted bare.
 
 ## Architecture decisions (20 Dec 2026)
 
@@ -125,7 +126,20 @@ Build these in from the start of the TypeScript switch:
 4. **Big numbers.** Use a big-number library for the quantities that grow without limit: capability, fake progress, money, costs, data and the like. `break_infinity.js` (fast, up to about 1e9e15) is the default choice; `break_eternity.js` only if the design ever needs more. Keep plain numbers for counts, ratios and rates that stay small. This dependency is approved. `fmt()` must format the library's values. **In:** `src/sim/num.ts` wraps the library. Decimals: money `c`, each room's `T` and `P`, fake progress `hacked`, the costs that rise without end (`BUY[id].cost`, `costOf`), and the rates that multiply them (`realRate`, `income`, `gross`, `G.T`, `G.P`). Everything else is a plain number: counts, levels, shares, `data` (bounded by the licence and crawler caps), agent speed and the room multiplier (they stop growing at `T_FAST`). Saves store Decimals as strings; `upgrade()` revives them on every load. The UI compares money with `s.c.gte(cost)` and formats with `fmt()`.
 5. **Drawing.** Plain Canvas 2D, no PixiJS. Draw what doesn't move (floors, walls, the outside) once into cached layers, and redraw them only when the lab changes.
 6. **Saves.** On the device, versioned with `upgrade()` migrations, plus **export and import as a text string** (backups, moving devices, test fixtures).
-7. **Installable and offline.** An installable web app (manifest plus service worker) that plays offline, with fonts hosted in the repo instead of Google Fonts.
+7. **Installable and offline.** An installable web app (manifest plus service worker) that plays offline, with fonts hosted in the repo instead of Google Fonts. See "Offline" below.
 8. **Banked time instead of offline progress.** Time away is *not* simulated. It is banked, and the player spends it later as fast-forward (more ticks per frame, at a few speed settings). Decide a sensible cap and show the bank in the HUD. This replaces `away.js`'s offline simulation and the "while you were away" sheet. It also removes the idle player's shortages between check-ins (backlog). The `idle` sim profile must be reworked to bank and spend time.
 9. **Tests.** Node's built-in test runner for the rules (no new dependency); Playwright for browser tests.
 10. **Licence.** None chosen yet, so the repo stays "all rights reserved" by default. Ask the owner before adding a licence file.
+
+## Offline
+
+`src/sw.js` keeps a copy of the page, its late pictures ("Pictures that come after the page" in `docs/ART.md`), the manifest and the icons. The rule: **a page and its pictures are kept together or not at all**, so offline never shows one release with the pictures of another.
+
+- Online, the page always comes from the network. The late pictures come from the copy first: they are named from their contents, so the copy is right.
+- The build writes the page's SHA-256 and the names of its late files into the worker (`vite.config.ts`). So every release has a worker, and a cache, of its own.
+- A new worker installs only once it has the very page it was built with and every file beside it. If anything is missing, or the server still has another page, the install fails: the worker before it goes on with its own whole copy, and the browser tries again on a later visit.
+- Nothing is added to a cache after the install. The worker until 24 Dec 2026 stored whatever it saw; a player who has it moves over in one visit. Should that first move fail half way, the old worker shows the new page offline, without its late pictures until they can be had.
+- Only this game's caches (`recursive-*`) are cleared: other games may share the site.
+- The browser looks for a new worker after a visit. On a slow machine Chrome put that off for as long as the page kept drawing, and did it once the drawing stopped, as it does when a player leaves the tab. Until then offline is the release before.
+
+`tests/late_check.py` plays all of this through (a new player, whole and half updates, the old worker, word for word in `tests/live-worker.js`).

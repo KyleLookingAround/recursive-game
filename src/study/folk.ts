@@ -38,15 +38,52 @@ import json from './atlas.json' with { type: 'json' };
 import propsUrl from './atlas-props.webp';
 import folkUrl from './atlas-folk.webp';
 import maskUrl from './atlas-mask.webp';
-import siteJson from './atlas-site.json' with { type: 'json' };
+import siteTable from './atlas-site.json' with { type: 'json' };
 import siteUrl from './atlas-site.webp';
-const A = json as unknown as { px: number; at: Record<string, number[]> }; // [anchor x, anchor y, w, h, x, y] in atlas px, then the picture's own scale where it is kept smaller than the rest
-for (const [n, q] of Object.entries((siteJson as unknown as typeof A).at)) A.at[n] = [...q, 1, 1]; // the grounds' fittings, from their own small sheet (tools/art/pack.py): kept at full size, and an eighth number marks them
+import lateTable from './atlas-late.json' with { type: 'json' };
+import lateUrl from './atlas-late.webp?no-inline';
+interface Table { px: number; at: Record<string, number[]> } // [anchor x, anchor y, w, h, x, y] in atlas px, then the picture's own scale where it is kept smaller than the rest
+const A = json as unknown as Table;
 const load = (u: string) => { const i = new Image(); i.src = u; return i; }, props = load(propsUrl), folk = load(folkUrl), mask = load(maskUrl), site = load(siteUrl);
 export let ready = false; export const cost = { looks: 0, load: 0, dyed: 0 };
-/** Called once the pictures can be drawn: whatever was painted without them is painted again. */
+/** Called once pictures can be drawn, and again if a sheet that comes after the page brings some that were asked for before it came: whatever was painted without them is painted again. */
 export const after: (() => void)[] = [];
-{ const t0 = performance.now(); const slow = (window as unknown as { __slowPics?: number }).__slowPics; /* for the check that nothing is painted before the pictures are there: decoding takes this many ms longer */ void Promise.all([props, folk, mask, site].map(i => i.decode())).then(() => slow ? new Promise(r => setTimeout(r, slow)) : 0).then(() => { ready = true; cost.load = performance.now() - t0; for (const f of after) f(); }); }
+const T0 = performance.now();
+{ const slow = (window as unknown as { __slowPics?: number }).__slowPics; /* for the check that nothing is painted before the pictures are there: decoding takes this many ms longer */ void Promise.all([props, folk, mask, site].map(i => i.decode())).then(() => slow ? new Promise(r => setTimeout(r, slow)) : 0).then(() => { ready = true; cost.load = performance.now() - T0; for (const f of after) f(); }); }
+
+/* ---- the other sheets ----
+   Each has a name and a table of its own, and its pictures are drawn by name like any other. The site sheet is in the page.
+   What a new game does not show is not: each late sheet is a file beside the page, asked for when one of its pictures is
+   first wanted, or as the page starts if this player's last visit wanted it (docs/ART.md, "Pictures that come after the
+   page"). The tables are in the page, so nothing moves when a sheet comes; until then its pictures are not drawn. */
+interface Sheet { name: string; url: string; img: HTMLImageElement | null; wanted: boolean; asked: boolean; gone: boolean; missed: boolean; tries: number; timer: number } // wanted: one of its pictures was drawn, or would have been; missed: before it came; gone: not found, so not asked for again
+const sheets: Sheet[] = [], on: Record<string, Sheet> = {}; // the sheet each picture lies on, if not the first
+function place(name: string, table: unknown, url: string): Sheet { const T = table as Table, sh: Sheet = { name, url, img: null, wanted: false, asked: false, gone: false, missed: false, tries: 0, timer: 0 }; sheets.push(sh);
+  for (const k in T.at) { const q = T.at[k].slice(); if (T.px !== A.px) q[6] = (q[6] || 1) * T.px / A.px; A.at[k] = q; on[k] = sh; } return sh; }
+place('site', siteTable, siteUrl).img = site; // in the page
+place('late', lateTable, lateUrl); // a sheet more: a line like this one, and its two imports
+/** Whether a picture can be drawn yet; the first time one is wanted, its sheet is asked for. */
+const here = (name: string) => { const sh = on[name]; if (!sh) return true; if (!sh.wanted) { sh.wanted = true; order(sh); keepUsed([...used() || [], sh.name]); } if (sh.img) return true; sh.missed = true; return false; };
+function order(sh: Sheet) { if (sh.img || sh.asked) return; sh.asked = true; ask(sh); }
+/* The sheets this player's lab has wanted, by name, kept from visit to visit. */
+const USED = 'recursive-sheets', used = (): string[] | null => { try { return JSON.parse(localStorage.getItem(USED)!); } catch (e) { return null; } };
+function keepUsed(names: string[]) { try { localStorage.setItem(USED, JSON.stringify([...new Set(names)].filter(n => sheets.some(sh => sh.name === n)))); } catch (e) { /* storage may be refused */ } }
+/** As the page starts. Somebody coming back (`back`): asks for the sheets their lab has wanted before, or for all if that is not known. */
+export function expectSheets(back: boolean) { const u = used(); keepUsed(u || []); if (back) for (const sh of sheets) if (!u || u.includes(sh.name)) order(sh); }
+/** For tools and checks, which judge a whole picture: asks for every sheet. */
+export function wantAll() { sheets.forEach(order); }
+/** Asks for a sheet's file. No answer: again after 5 s, then twice as long each time (each failure is a line in the browser's log), and at once when the browser is back online. Not found (an old page, after a release): never again; the next load brings a page and its own sheets. */
+function ask(sh: Sheet) { sh.timer = 0; const file = !/^https?:/.test(location.protocol); /* a page opened from disk (the checks) cannot fetch, but shows a picture beside it */
+  const show = async (u: string) => { const i = load(u); await i.decode(); sh.img = i; if (ready && sh.missed) for (const f of after) f(); };
+  const get = async () => { if (file) return show(sh.url); const r = await fetch(sh.url); if (r.status === 404 || r.status === 410) { sh.gone = true; return; } if (!r.ok) throw new Error(sh.url + ': ' + r.status); return show(URL.createObjectURL(await r.blob())); };
+  get().catch(() => { sh.timer = window.setTimeout(() => ask(sh), 5000 * 2 ** sh.tries++); }); }
+addEventListener('online', () => { for (const sh of sheets) if (sh.timer) { clearTimeout(sh.timer); ask(sh); } });
+/** Every sheet asked for has come, or will not (not found). */
+export const settled = () => sheets.every(sh => sh.img || sh.gone || !sh.asked);
+/** Whether the first paint for somebody coming back still waits for the late pictures: until each sheet asked for has come or failed once, and for the first half second of the page at most. */
+export const worthWaiting = () => performance.now() - T0 < 500 && sheets.some(sh => sh.asked && !sh.img && !sh.gone && !sh.tries);
+/** For the checks: the late sheets by name, and what became of each. */
+export const sheetStates = () => Object.fromEntries(sheets.filter(sh => sh.img !== site).map(sh => [sh.name, { asked: sh.asked, here: !!sh.img, gone: sh.gone, missed: sh.missed, tries: sh.tries }]));
 let light: Uint8ClampedArray | null = null, parts: Uint8ClampedArray | null = null;
 const rgb = (h: string) => { if (h[0] !== '#') { const m = h.match(/\d+/g)!; return m.slice(0, 3).map(Number); } if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
 /* Every picture in use, in its colours, mirrored if need be and at the map's own scale, made once and copied after that:
@@ -62,6 +99,8 @@ export const cacheMB = () => (bytes + dyedBytes) / 1e6;
    eight minutes and was still rising, and a phone closes a page that takes too much. Over its ceiling a store lets go of what was
    used longest ago; for the pictures at the map's scale, only of what has not been on the screen for ten seconds. */
 export const KEEP = { dyed: 16e6, slots: 32e6 }; export const kept = () => ({ dyed: dyedBytes, slots: bytes, looks: dyed.size, made: cost.dyed });
+/** The pictures made so far, by name (for the checks). */
+export const madeNames = () => [...new Set([...slots.keys()].map(k => k.slice(0, k.search(/[<>]/))))];
 /** Once a frame, before any picture: the transform the map is drawn with. */
 export function begin(c: Ctx) { if (run) return; const m = c.getTransform(); T.a = m.a; T.e = m.e; T.f = m.f; if (!tmp) { tmp = document.createElement('canvas'); tmp.width = tmp.height = 256; tg = tmp.getContext('2d')!; }
   if (tick.n === seen && Math.abs(m.a - want) < 1e-6) return; /* each room and the crowd call this: counted once a frame. Counted at every call, a scale that moved every frame had "rested" six calls later, and every picture was made anew each frame of a zoom */
@@ -78,7 +117,7 @@ function tint(key: string, q: number[], l: Look): HTMLCanvasElement { let el = d
   for (const [k, e] of dyed) { if (dyedBytes <= KEEP.dyed) break; dyedBytes -= e.width * e.height * 4; dyed.delete(k); } return el; }
 function make(key: string, q: number[], flip: boolean, k: number, look: Look | null | undefined, old?: Slot): Slot { const u = want * TS / (A.px * (q[6] || 1)) * k, el = old?.el || document.createElement('canvas'), w = Math.ceil(q[2] * u) + 2, h = Math.ceil(q[3] * u) + 2; bytes -= old ? el.width * el.height * 4 : 0;
   const g = el.getContext('2d')!; if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); } bytes += w * h * 4;
-  const src = look ? tint(name0(key), q, look) : q[7] ? site : props; g.imageSmoothingQuality = 'high'; g.setTransform(flip ? -1 : 1, 0, 0, 1, 1 + (flip ? q[2] * u : 0), 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
+  const src = look ? tint(name0(key), q, look) : on[key.slice(0, key.search(/[<>]/))]?.img || props; g.imageSmoothingQuality = 'high'; g.setTransform(flip ? -1 : 1, 0, 0, 1, 1 + (flip ? q[2] * u : 0), 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
   const r = { el, q: want, ax: 1 + (flip ? q[2] - q[0] : q[0]) * u, ay: 1 + q[1] * u, used: frame }; slots.set(key, r); cost.looks++; return r; }
 const name0 = (key: string) => key.replace(/[<>][\d.]+/, '|'); // the same picture mirrored or at another size is dyed once
 /* A run of pictures is set down in canvas px. `pics` opens a run and `done` ends it; between them nothing else may draw. Outside a run each picture
@@ -86,14 +125,14 @@ const name0 = (key: string) => key.replace(/[<>][\d.]+/, '|'); // the same pictu
 export function pics(c: Ctx) { run = true; c.setTransform(1, 0, 0, 1, 0, 0); }
 export function done(c: Ctx) { run = false; c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
 /** One picture, its foot at (x, y) in tiles. */
-export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest : ''); let r = slots.get(key);
+export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q || !here(name)) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest : ''); let r = slots.get(key);
   if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, flip, k, look, r); r.used = frame;
   if (!run) c.setTransform(1, 0, 0, 1, 0, 0); const X = x * TS * T.a + T.e, Y = y * TS * T.a + T.f; if (r.q === want) c.drawImage(r.el, Math.round(X - r.ax), Math.round(Y - r.ay)); else { const z = want / r.q; c.imageSmoothingEnabled = false; c.drawImage(r.el, X - r.ax * z, Y - r.ay * z, r.el.width * z, r.el.height * z); c.imageSmoothingEnabled = true; } if (!run) c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
 /** One picture stretched by (sx, sy) about the point (px, py), in tiles: a board folding over, a table settling. Inside `into` only. */
-export function picFit(c: Ctx, name: string, x: number, y: number, k: number, sx: number, sy: number, px = x, py = y) { const q = A.at[name]; if (!q) return; const key = name + '>' + k; let r = slots.get(key); if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, false, k, null, r); r.used = frame;
+export function picFit(c: Ctx, name: string, x: number, y: number, k: number, sx: number, sy: number, px = x, py = y) { const q = A.at[name]; if (!q || !here(name)) return; const key = name + '>' + k; let r = slots.get(key); if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, false, k, null, r); r.used = frame;
   const z = want / r.q, X = x * TS * T.a + T.e - r.ax * z, Y = y * TS * T.a + T.f - r.ay * z, PX = px * TS * T.a + T.e, PY = py * TS * T.a + T.f; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(r.el, PX + (X - PX) * sx, PY + (Y - PY) * sy, r.el.width * z * sx, r.el.height * z * sy); c.restore(); }
 /** Has a picture ready at the map's scale, making it if this frame can still afford one: whether it is ready. */
-export function prepPic(name: string, flip = false, k = 1): boolean { const q = A.at[name]; if (!q) return true; const key = name + (flip ? '<' : '>') + k, r = slots.get(key); if (r && r.q === want) return true; if (spare-- > 0) { make(key, q, flip, k, null, r); return true; } return false; }
+export function prepPic(name: string, flip = false, k = 1): boolean { const q = A.at[name]; if (!q || !here(name)) return true; const key = name + (flip ? '<' : '>') + k, r = slots.get(key); if (r && r.q === want) return true; if (spare-- > 0) { make(key, q, flip, k, null, r); return true; } return false; }
 /** Draws into another canvas (a building's standing picture) at the map's scale: what `f` sets down lands on the same pixels as on the map. */
 export function into(c: Ctx, f: () => void) { const m = c.getTransform(), k = { ...T }, b = spare; if (!tmp || Math.abs(m.a - want) > 1e-6) begin(c); T.a = m.a; T.e = m.e; T.f = m.f;
   if (!c.canvas.isConnected) { spare = 1e9; rest = Math.max(rest, 6); } /* a standing picture takes every picture at its own scale. Drawn straight onto the map while its scale moves (a pinch that leaves no standing picture to stretch), the pictures there are are stretched: making each anew every frame cost more than the frame */

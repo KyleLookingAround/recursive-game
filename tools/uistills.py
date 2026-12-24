@@ -54,7 +54,7 @@ async def shoot(tag, mins, views, query):
     url = golden.page_file() + query
     async with async_playwright() as p:
         o = {'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}
-        b = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'],
+        b = await p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files', '--font-render-hinting=none'],
                                     env={**os.environ, 'FONTCONFIG_FILE': golden.FONTS}, **o)
         for m in mins:
             for v in views:

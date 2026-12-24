@@ -26,7 +26,7 @@ async def main():
     for f in glob.glob(os.path.join(CMD,'*.run')): os.remove(f)
     if not RESUME and os.path.exists(LAST): os.remove(LAST)  # a fresh start is a new session: nothing to resume  # a snippet cut off by a stopped server is not rerun
     async with async_playwright() as p:
-        b=await p.chromium.launch(**({'executable_path':CHROME} if os.path.exists(CHROME) else {}),args=['--no-sandbox'])
+        b=await p.chromium.launch(**({'executable_path':CHROME} if os.path.exists(CHROME) else {}),args=['--no-sandbox', '--allow-file-access-from-files'])
         ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True)
         await ctx.add_init_script('window.__test=true')
         if RESUME and os.path.exists(LAST):  # once per page session, before the game reads its save
