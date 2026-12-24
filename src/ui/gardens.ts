@@ -112,6 +112,10 @@ export function drawEdges(c: Ctx, vx0: number, vy0: number, vx1: number, vy1: nu
   band(x0, 0, x0 + W, 0, x0, y0, W, y1 - y0); band(x1, 0, x1 - W, 0, x1 - W, y0, W, y1 - y0); band(0, y0, 0, y0 + N, x0, y0, x1 - x0, N); band(0, y1, 0, y1 - W, x0, y1 - W, x1 - x0, W); }
 /** For checks: what the ground last laid. `ends`: path ends that are no door, road or junction; `lamps`: each with its distance to the nearest laid path or door (tiles). */
 export const SPY: { trees: number[][]; ends: number[][]; paths: number[][][]; lamps: number[][]; paved: boolean } | null = (window as unknown as { __test?: boolean }).__test ? { trees: [], ends: [], paths: [], lamps: [], paved: false } : null;
+/** Whether the Machine's building ground lies open: from the first room that runs itself until its hall stands. */
+export const hallGround = (ids: string[]) => !ids.includes('hall') && s.firstAuto != null;
+/** Where the 3D look's building ground and its crane reach (world px). Kept apart from the ground's picture, which takes far longer to make: its pictures come after the page. */
+export const HALL_GROUND = { x: .5 * TS, y: 16.6 * TS, w: 11.8 * TS, h: 6.8 * TS };
 export const groundKey = (ids: string[], night: boolean) => (night ? 'n' : 'd' + sun()) + ids.join() + nextK() + (s.firstAuto != null) + hallsUp() + worksOpen().length;
 /** The grounds, whole. Ground in three kinds, by rule (docs/design/CAMPUS.md): wild meadow under the woods wherever nothing stands; mown lawn only round what
     stands, and on the green; stone where people walk, and as an apron under every building. `ids`: the plots shown as rooms or for sale. */
@@ -120,7 +124,7 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   c.beginPath(); c.rect(G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); lawnFill(c, night);
   // what stands: each building's parts, and the single rooms
   const up = ids.filter(id => LAY[id]), parts: number[][] = []; for (const b of BUILDINGS) parts.push(...partsOf(b, shown)); for (const id of up) if (!BUILDINGS.some(b => b.hall && b.rooms.includes(id))) { const r = LAY[id]; parts.push([r.x - .42, r.y - .42, r.w + .84, r.h + .84]); }
-  const east = shown('servers') || shown(siteId(1)), n = nextK(), hallSite = !shown('hall') && s.firstAuto != null;
+  const east = shown('servers') || shown(siteId(1)), n = nextK(), hallSite = hallGround(ids);
   // mown lawn: round what stands, and the green once the east house stands beside it. Everywhere else is meadow: the same turf, longer and darker, and the mown grass ends softly in it
   const mown: number[][] = parts.map(([x, y, w, h]) => [x - 1.9, y - 2.2, w + 3.8, h + 4.2]); if (east) mown.push(GREEN_BOX); mown.push([WALK_X - 1.6, -2.9, 3.4, 3.6]);
   { const el = meadow(mown, night); c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(el, G.x0 * TS, G.y0 * TS, (G.x1 - G.x0) * TS, (G.y1 - G.y0) * TS); c.restore(); }
@@ -163,7 +167,7 @@ export function drawGrounds(c: Ctx, ids: string[], night: boolean) {
   for (const l of [[11.5, 16.1], [22.1, 16.3], [11.2, 24.9], [21.3, 23.4], [24.3, 22.6], [22.9, 31.2]]) if (P.some(p => kindOf(p) !== 'main' && p.some(q => Math.hypot(q[0] - l[0], q[1] - l[1]) < 1.4))) LAMPS.push(l); // round the green and down the east path: a lamp stands only by a path that is laid
   for (const p of PLACES) if (p.open(shown)) place(c, p);
   if (!shown(EXAM_ROOM)) shut(c, night);
-  if (hallSite) { if (GROUND3.works) GROUND3.works(c); else works(c); }
+  if (hallSite && !GROUND3.works) works(c); // in the 3D look it is a picture of its own (drawOutside, world.ts)
   if (n > 0 && !shown(siteId(n)) && !(siteId(n) === 'hall')) pegged(c, siteId(n));
   // the woods: everywhere else. Kept open: what stands and its lawn to the south, the plot pegged out next, the green, the road, the south grounds, kept ground
   const clear: number[][] = parts.map(([x, y, w, h]) => [x - .6, y - 1.2, w + 1.2, h + 2.4]); clear.push([G.x0, -5.6, G.x1 - G.x0, 4.6], [G.x0, 55, G.x1 - G.x0, 4], [WALK_X - 2.6, HALT_Y - 1.4, 5.2, 2]); for (const [x, y, w, h] of worksOpen()) clear.push([x - .8, y - 1.6, w + 1.6, h + 3.2]); /* the works: only what stands or is marked out there is clear of trees; the halls' old ground east of the walk is lawn and trees */ clear.push([GREEN_BOX[0], GREEN_BOX[1], GREEN_BOX[2], GREEN_BOX[3] - 2.4]);

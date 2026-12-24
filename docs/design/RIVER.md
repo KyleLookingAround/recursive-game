@@ -120,7 +120,7 @@ Floors are two close tones in a check of 0.8 tile (boards in the office, drawing
 
 Fold, draw, kernel, code and lounge were never drawn in the river's light. Their floors are proposals, and in the first release their insides may stay as they are today.
 
-**What must never look alike.** Two people who had never seen the game named the rooms from the pictures with the names off: 8 of 8 and 10 of 10; then, after three shapes changed, 7 of 8 and 9 of 10.
+**What must never look alike.** Two fresh helpers, who saw only the pictures and a list of names (no real player has looked yet), named the rooms with the names off: 8 of 8 and 10 of 10; then, after three shapes changed, 7 of 8 and 9 of 10.
 
 - **Circuits is not Kernels.** The one miss, twice: the sign showed a box of cells beside lines, which read as a processor and code. The sign was redrawn and not tested again. Only Circuits may show a chip.
 - **Circuits is not Block towers.** Both were octagons with a pale thing in the middle. One outline has steps, the other eight sides; one thing lies flat, the other stands tall.

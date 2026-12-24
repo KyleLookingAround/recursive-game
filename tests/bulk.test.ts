@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as L from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
+import { PROFILES, run } from '../src/sim/sim.ts';
 
 const lab = () => { const s = L.newState(0, 1); s.rv.graders = 1 as never; s.rooms.servers = true as never; s.rlvl.grading = 9; s.rlvl.servers = 9; s.graders = 7; s.racks = 20; return s; };
 const price = (s: L.State, id: string, n: number) => { let c = D(0); const t = { ...s, st: s.st.map(x => ({ ...x })), rlvl: { ...s.rlvl }, events: [] } as L.State; for (let i = 0; i < n; i++) { c = c.add(L.costOf(t, id)); L.BUY[id].buy(t, null as never); } return c; };
@@ -33,13 +34,16 @@ test('steps of the story go one at a time', () => {
 /** The purse's rule as it stood before the fives: ten (or the top-up to one) from ten times the next ten's price, else one. */
 const tens = (s: L.State, id: string, k?: number) => { const u = L.BUY[id], own = u.n!(s, (k == null ? null : s.st[k]) as L.Station), t = { ...s, st: s.st.map(x => ({ ...x })), rlvl: { ...s.rlvl }, events: [] } as L.State, x = (k == null ? null : t.st[k]) as L.Station;
   let ten = D(0), room = 0, open = true; for (let i = 0; i < 10; i++) { open = open && i < 10 - own % 10 && !!u.ok(t, x) && !!u.room!(t, x); if (open) room++; ten = ten.add(L.costOf(t, id, k)); u.buy(t, x); } return s.c.gte(ten.mul(10)) ? room : 1; };
+/** Whether n more agents in the first room would leave runs there unjudged once data flows. */
+const unjudged = (s: L.State, n: number) => L.derive({ ...s, data: 1e6, st: s.st.map((x, k) => k ? x : { ...x, agents: x.agents + n }) }).sd[0]!.gradingFull;
 const crowd = (id: string, own: number, racks: number) => { const s = lab(); s.tier = 2; s.racks = racks; s.engineers = 99; s.gens = 99; s.rooms.power = s.rooms.cooling = true as never; s.chillers = 99; s.graders = 60; s.st[0].auto = 1; s.st[0].res = 3; if (id === 'agents') s.st[0].agents = own; else s.bots = own; return s; };
 test('fives: ten when a hundred can be paid for, otherwise five once ten stand, otherwise one; the row waits for all five', () => {
-  const seen = { one: 0, five: 0, ten: 0 };
+  const seen = { one: 0, five: 0, ten: 0, held: 0 };
   for (const [id, k] of [['agents', 0], ['bots', undefined]] as [string, number | undefined][]) for (let own = 0; own <= 60; own++) for (const purse of [0.5, 1.5, 4.9, 8, 60, 400, 3e3, 1e5]) {
     const s = crowd(id, own, 40), one = L.costOf(s, id, k), was = JSON.stringify({ ...s, c: 0 }); s.c = one.mul(purse); const G = L.derive(s), b = L.bulk(s, id, k), ten = L.canBuy(s, id, k) ? tens(s, id, k) : 1, at = `${id} ${own}, ${purse} times the next`;
     if (id === 'agents' && G.sd[0]!.gradingFull) continue;
-    if (s.c.gte(one.mul(100)) && ten > 1) { assert.strictEqual(b.n, ten, at + ': the tens as they were'); seen.ten++; }
+    if (b.held) { assert.ok(id === 'agents' && unjudged(s, ten > 1 ? ten : 5) && !(b.n > 1 && unjudged(s, b.n)), at + ': held only for want of graders'); seen.held++; }
+    else if (s.c.gte(one.mul(100)) && ten > 1) { assert.strictEqual(b.n, ten, at + ': the tens as they were'); seen.ten++; }
     else if (own < L.FIVES.from) { assert.strictEqual(b.n, 1, at); seen.one++; }
     else if (ten === 1 && b.n > 1) { assert.strictEqual(b.n, 5, at); seen.five++; }
     assert.ok(b.cost.gt(0)); assert.strictEqual(JSON.stringify({ ...s, c: 0 }), was, 'looking changes nothing');
@@ -63,4 +67,17 @@ test('whoever can have a ten finds a five small change: no dot or line speaks fo
 });
 test('everything else is untouched by the fives', () => {
   for (const id in L.BUY) { const u = L.BUY[id]; if (L.FIVES.items.includes(id) || u.st) continue; const s = crowd('bots', 0, 20); s.graders = 20; s.c = L.costOf(s, id).mul(50); assert.strictEqual(L.bulk(s, id).n, 1, id); }
+});
+test('a ten of agents waits for the graders (the owner, 24 Dec 2026): ten only if they can judge all ten, else five or one, held', () => {
+  const seen = { ten: 0, five: 0, one: 0 };
+  for (const own of [0, 4, 10, 13, 20, 22, 30, 31, 40]) for (let graders = 0; graders <= 60; graders++) { const s = crowd('agents', own, 40); s.graders = graders; s.tier = 0; s.data = 1e4; s.c = D(1e12); const at = `${own} agents, ${graders} graders`; if (L.derive(s).sd[0]!.gradingFull) { assert.strictEqual(L.bulk(s, 'agents', 0).n, 1, at); continue; }
+    const want = 10 - own % 10, b = L.bulk(s, 'agents', 0); if (!unjudged(s, want)) { assert.deepStrictEqual([b.n, b.held], [want, undefined], at); seen.ten++; } else { assert.ok(b.held, at); const five = own >= 10 && !unjudged(s, 5); assert.strictEqual(b.n, five ? 5 : 1, at); seen[five ? 'five' : 'one']++; }
+    if (b.n > 1) { L.buyMany(s, 'agents', 0, b.n); assert.ok(!L.derive(s).sd[0]!.gradingFull, at + ': the press leaves every run there judged'); } }
+  assert.ok(seen.ten > 50 && seen.five >= 5 && seen.one > 20, JSON.stringify(seen));
+});
+test('a lab short of data does not hide its runs from the question: casual seed 2 at minute 20, eight agents, the archive and curators next', () => {
+  const P = PROFILES.casual!, was = P.acc; let s!: L.State; try { P.acc = 1; run('casual', 1, { seed: 2, stop: q => { s = q; return q.t >= 1200; } }); } finally { P.acc = was; }
+  const G = L.derive(s); assert.ok(G.dataEff < .5 && G.share === 1 && s.st[0].agents === 8, `the lab this is about: data at ${G.dataEff}, judged ${G.share}, ${s.st[0].agents} agents`);
+  const two = { ...s, st: s.st.map(x => ({ ...x })), events: [] } as L.State; L.buyMany(two, 'agents', 0, 2); assert.ok(!L.derive(two).sd[0]!.gradingFull, 'today the graders keep up with ten');
+  assert.ok(L.buildRoom(two, 'data')); for (let i = 0; i < 3; i++) assert.ok(L.buy(two, 'curators')); assert.ok(L.derive(two).sd[0]!.gradingFull, 'with data they do not'); const b = L.bulk(s, 'agents', 0); assert.deepStrictEqual([b.n, b.held], [1, true]);
 });

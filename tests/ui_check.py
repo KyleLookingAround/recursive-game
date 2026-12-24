@@ -3573,6 +3573,16 @@ async def buy_fives(browser, saves):
             else:
                 await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
                 if b['n'] != 13: out.append(f"buy fives: with too few graders a press leaves {b['n']} agents, not 13")
+            # the same with the money for a ten: it waits for the graders too (the owner, 24 Dec 2026), and until they can judge it a press buys five, or one
+            for n, says, after in ((20, '+5: few graders', 25), (20, 'one: few graders', 21), (4, 'one: few graders', 5)):
+                for graders in range(0, 400):
+                    await p.ev(put, [n, first * grow ** n * 1e5]); await p.ev("(n)=>{const s=__g().s;s.graders=n;s.tier=0;s.bots=0;s.rlvl.grading=99}", graders); await p.ev('()=>' + room); a = await p.ev(read, row)
+                    if says in a['t']: break
+                boxes.append(a['box']); out += [f'buy tens, {says}: ' + m for m in await p.ev(CLIP, ['#sheet'])]
+                if says not in a['t'] or a['off']: out.append(f"buy tens: no number of graders makes the row say {says!r}; the last reads {a['t']!r}"); continue
+                await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f'ui-tens-few-{after}.png'))
+                await p.ev("(id)=>document.getElementById(id).click()", row); b = await p.ev(read, row)
+                if b['n'] != after: out.append(f"buy tens: the row says {says!r} and a press leaves {b['n']} agents, not {after}")
         if len({tuple(b) for b in boxes}) > 1: out.append(f'buy fives: the row for {what} moves ({boxes})')
         await p.page.screenshot(path=os.path.join(HERE, 'tests', 'out', f"ui-fives-{row[2:6]}.png"))
         await p.ev('()=>closeSheet()')
@@ -3735,7 +3745,7 @@ async def at_once(checks, jobs=None):
 async def run(browser, url=None, first=(), checks=True, share=None):
     """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
     listed order. `checks`: False runs only `first` (test.py --part smoke).
-    `share`: 0 or 1 runs every other check, starting with the first or the second (test.py --part ui-1, ui-2). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
+    `share`: (which, of how many) runs every so-manieth check, starting with that one, counted from 0 (test.py --part ui-1, ui-2, ui-3). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
     pool and report before these. The frame-time check runs last, on its own."""
     def state(m, *more):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), *more, '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
@@ -3752,7 +3762,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
-        todo = todo[share::2]
+        todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
@@ -3764,7 +3774,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         else:
             problems += got
     sys.stdout.flush()
-    if checks and share in (None, 0):
+    if checks and (share is None or share[0] == 0):
         problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:

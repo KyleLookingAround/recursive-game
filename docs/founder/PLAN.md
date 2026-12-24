@@ -14,7 +14,7 @@ By the founder, 24 Dec 2026. The river takes the place of the campus's ground (p
 
 1. **The workshop and the first robot,** in today's place. A shed by the railway turns out robots, and you tap a spot on the campus to say what they build. *Why next:* the owner asked, and money can't buy the outdoors. *Ties to* Mazes, whose pass opens it. *Worked if* a newcomer, asked what robots are for, points at something they chose.
 2. **The new place: the river, turned over.** You and Mazes above, the Machine on the only bridge, the other rooms below. One release, and no new system in it (below). *Why next:* every later step is drawn on this ground, and nothing should be drawn twice. *Worked if* somebody shown the lab at 240 says, unasked, that everything has to go through that thing.
-3. **The panels and menus, screen by screen** (the owner). The sheets, the shop, the top bar and the bench get the river's care. *Why next:* drawn once, to match the new place. *Ties to* everything you tap. *Worked if* nobody has to be told what a screen is for.
+3. **The panels and menus: the place itself** (the owner's request; the choice was left to the team, 24 Dec). Prices stand on the ground, you go into a room to buy, and a run is judged on its own room's table (below). *Why next:* drawn once, to match the new place. *Ties to* everything you tap. *Worked if* somebody new can say how clever the model is and what is going wrong.
 4. **The waking.** A robot walks up to the exam room, you give it two rooms' lessons, its eyes light and it finds a job. *Why next:* lessons pile up unused. *Ties to* every room, your record and the idle racks, where its mind lives. *Worked if* a player tries a third pair just to see.
 5. **Show it once.** The first time robots meet a new kind of job, you do one piece by hand: a plank, a pane. They copy it, crooked or straight, and it stays. *Why next:* the robots have just woken, and this is what they learned from you. *Ties to* the workshop and every order. *Worked if* somebody shows a friend their crooked jetty.
 6. **Ines, Otto and Bisi.** Three people with a name, a habit and a line when tapped. *Why next:* know somebody before a robot can do their work. *Ties to* the bridge they cross and the village's windows. *Worked if* a newcomer uses a name unasked.
@@ -40,6 +40,23 @@ By the founder, 24 Dec 2026. The river takes the place of the campus's ground (p
 - **How things come and go** (boats, or trains as today) is the owner's to say. Nothing that depends on it is built before.
 - **Nothing more is drawn for today's ground.**
 - **The servers stand by the first green,** where the picture has Circuits. What is built first, and what may stay plain, is in the review.
+
+### The panels: what goes in when
+
+The third direction in `docs/design/PANELS.md`, with the first one's dock for whatever has to be read. The reasons are in `reviews/2026-12-24-panels.md`.
+
+**With the river, beside today's header and sheets:** a board on each room with its name, its level and one line of trouble; the price standing on the plot; the pile at grading's door; the five lamps on the island; the words at the screen's edge for what is out of sight.
+
+**After the river has been played, one at a time:** the header goes; you go into a room to buy; the room's own table comes up to be judged, Mazes' first. A room without a table yet shows its card in the same frame.
+
+**What holds throughout**
+- Capability stays at the top, beside money.
+- Trouble is told before it bites, in words, and never in red. Red is a cheat.
+- One filled price tag, and the next room's plot. Never a third, and never on the Machine.
+- The owner's dots stay, solid and small, on a room's name.
+- Buying takes no more taps than today, and no waiting for the view to fly.
+- **The header goes only if** a real person who has never seen the game can say how clever the model is and what is going wrong. A fresh helper of ours could, on 24 Dec, which is enough to go on building and not enough for this.
+- **A total and its rate are written the same way,** and the total decides. Once it reads 3.63e27, the rate reads +7.08e25/s.
 
 ### Waiting for sums, in this order
 

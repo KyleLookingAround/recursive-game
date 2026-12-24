@@ -24,17 +24,14 @@ function met(seed: number) {
   assert.ok(end.machineAt, 'the run reaches the Machine'); return { cards, looping, n };
 }
 
-const all: Record<string, number> = {};
 for (const seed of [1, 2, 3]) test('casual, seed ' + seed + ': enough Games cards before the Machine to meet every cheat', () => {
-  const m = met(seed); for (const k in m.n) all[k] = (all[k] || 0) + m.n[k];
-  // the bench brings a tenth of the cards it did before its rounds, and at most two of a round's three from one room: what counts is that its cheats come unmet first (metAlready), two or more of the four in one run, all four over three
+  const m = met(seed);
+  // the bench brings a tenth of the cards it did before its rounds, and at most two of a round's three from one room: what counts is that its cheats come unmet first (metAlready), two or more of the four in one run
   const kinds = Object.keys(m.n).filter(k => k !== 'honest');
   assert.ok(kinds.length >= 2, 'of its four cheats: ' + JSON.stringify(m.n) + ' in ' + m.cards + ' cards');
   assert.ok(m.cards >= 6 && m.looping >= 2, m.cards + ' Games cards, ' + m.looping + ' of them once it races itself');
 });
-test('every Games cheat reaches a casual player before the Machine', () => {
-  for (const k of ['bonus', 'pause', 'crash', 'rival']) assert.ok(all[k] >= 2, k + ': ' + JSON.stringify(all));
-});
+// that every one of its cheats reaches a casual player before the Machine is counted over 80 seeds: tools/balance/met.ts, in `test.py --sims`
 test('Games has a card in the next round after it begins to improve itself and a second in the one after, and no other room is promised any', () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const began of [[K], [4, K], [8, 1, K], [3]]) { const s = L.newState(0, seed); s.st.forEach(x => { x.built = true; x.auto = 2; x.T = D(1e9); }); s.seen = s.st.map(() => 50); s.c = D(1e40); s.t = 9000; s.firstAuto = 600;
     for (const k of began) { assert.ok(L.doAuto(s, k)); s.t++; }

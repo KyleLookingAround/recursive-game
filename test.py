@@ -16,7 +16,7 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
         python3 test.py --part node     (only the rules check and the Node tests, with no browser)
         python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half, and
-                                         ui-1 and ui-2 split that in two: CI runs smoke, ui-1 and ui-2 side by side)
+                                         ui-1, ui-2 and ui-3 split that in three: CI runs smoke and the three side by side)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -775,14 +775,17 @@ def sims_only():
     sys.exit(0 if ok else 1)
 
 
+UI_PARTS = ('ui-1', 'ui-2', 'ui-3')  # CI runs a job for each (tools/rules.py sees to it)
+
+
 def part():
-    """--part node | smoke | ui | ui-1 | ui-2: a share of the work, so CI's jobs split it. node is the Node tests alone. ui-1 and ui-2 deal out
-    tests/ui_check.py's list between them, one check each in turn; ui is both. Without --part, everything runs."""
+    """--part node | smoke | ui | ui-1 | ui-2 | ui-3: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
+    tests/ui_check.py's list between them, one check each in turn; ui is all of them. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1
-    if i >= len(sys.argv) or sys.argv[i] not in ('node', 'smoke', 'ui', 'ui-1', 'ui-2'):
-        sys.exit('--part takes node, smoke, ui, ui-1 or ui-2')
+    if i >= len(sys.argv) or sys.argv[i] not in ('node', 'smoke', 'ui', *UI_PARTS):
+        sys.exit('--part takes node, smoke, ui, ' + ', '.join(UI_PARTS))
     return sys.argv[i]
 
 
@@ -860,7 +863,7 @@ async def main():
         smoke += river_check.smoke(browser)
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
         ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only != 'smoke',
-                                 share={'ui-1': 0, 'ui-2': 1}.get(only))
+                                 share=(UI_PARTS.index(only), len(UI_PARTS)) if only in UI_PARTS else None)
         await browser.close()
     if sims is not None:
         worker.join()

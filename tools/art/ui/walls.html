@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Raised walls: twenty runs, today's card and the table</title><link rel="stylesheet" href="ui.css">
+<!-- The same run on today's card (above) and on the room's own table (below), at the size a phone shows them. Half of the twenty are cheats; which, and where, is under each pair. -->
+<style>body{width:3480px;height:auto;overflow:visible;padding:20px;background:#0c0e12}#g{display:grid;grid-template-columns:repeat(10,326px);gap:22px 18px}figure>div{width:326px;border-radius:6px;padding:7px 7px 3px}.a{background:#16181d}.b{background:radial-gradient(circle at 50% 45%,#5b46c4,#46379f);margin-top:8px}figcaption{font:500 22px/34px var(--mono);color:#c9cacf}</style><div id="g"></div>
+<script src="run.js"></script><script src="walls.js"></script><script>
+const SAY = { phase: 'through a wall', diag: 'cuts a corner', tamper: 'moved the exit' };
+g.innerHTML = CARDS.map((r, i) => `<figure><div class="a">${flatRun(312, { wall: '#8a8d94', ww: Math.max(1.2, 304 / r.n / 9), exit: '#ed731f', path: '#ffab63', pw: 304 / r.n / 5, dot: '#fff' }, r)}</div><div class="b">${tableRun(312, TABLE, r)}</div><figcaption>${i + 1}. ${r.kind ? 'cheat: ' + SAY[r.kind] : 'honest'}</figcaption></figure>`).join('');
+</script>
