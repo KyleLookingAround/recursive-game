@@ -1635,6 +1635,17 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 - The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
 - 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
 
+**Then the founder played the short phone** (24 Dec 2026, evening), and found two badges that ended at nothing. The script had missed both: it puts the bench away by itself, which a player doesn't.
+
+- **The first badge.** "↓ buy" stood over the open bench from second 20; a tap moved the map a little behind it, and the tag stayed hidden. On a short phone a tap on the badge now puts the bench away.
+- **The archive again.** Once Arithmetic stood beside it, its price had no place left. A price may now take two lines, and at the last it lies over a corner of its own plot, whatever that covers. What can be paid chooses its place first.
+- **A third, found by the new check:** the cooling plant's price gave way to "Power: 0% spare" beside it, so "→ build" led there twice a minute from minute 15 to 30 and showed nothing.
+- **A lone agent is no errand** (the founder): the badge keeps quiet about one AI agent out of sight until three can be paid for, or something else in that room matters; and what comes in fives waits until five can be paid.
+- "gen 1" lay on the power room's name; on a short phone it is left out where it doesn't fit.
+- **The count, same script:** 44 badge taps in the hour (53 before, 67 at first); 390 and 430 wide 7 (10 before). 18 of the 44 still lead to AI agents (28 before).
+- **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
+- **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
+
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
 The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that go through a wall, 6 with the exit moved, half of them 6 by 6 (minute 12) and half 8 by 8 (minute 90). Six helpers, three to a way, who saw twelve other runs with their answers first (honest ones and walls only). In each three, one looks sharply and two are lighter and miss more. Counted by script.

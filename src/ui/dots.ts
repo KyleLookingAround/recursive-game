@@ -41,8 +41,9 @@ export function stepDots(st: State, ids: string[], now: number, ask: () => (id: 
   }
 }
 /** Whether any room shows the outline (panels.ts says once what it means). */
-/** Whether a room shows a dot the river draws: something in it matters. */
-export const solidDot = (): boolean => [...on.values()].includes('matters');
+/** Whether the river drew a dot in the last frame: one the player can see. A room that shows its tag or a slip instead has none (the coordinator, 24 Dec 2026: the hint explained a dot that wasn't there). */
+let dotted = false;
+export const solidDot = (): boolean => dotted;
 export const faintDot = (): boolean => [...on.values()].includes('some');
 export const dotOf = (id: string): Sells => on.get(id) || '';
 
@@ -66,7 +67,7 @@ const RING = alpha('void', 1);
 /** On the river: the rooms with a slip, which shows alone (src/river/boards.ts). */
 export const SLIPPED = new Set<string>();
 /** The river's dots: a small solid one after the room's name, where something in it matters now; none for small change, nor beside a slip. */
-function riverDots(c: Ctx, V: Visible[], z: number) { if (NAMES.off) return; const r = 3.4 / z, ring = 1 / z, m = c.getTransform(), sx = (t: number) => t * TS * m.a + m.e; for (const v of V) { const n = nameAt[v.id]; if (v.site || !n || dotOf(v.id) !== 'matters' || SLIPPED.has(v.id) || !LABEL.clear(n[1] * TS, (n[1] + n[3]) * TS)) continue; if (sx(n[0]) < -2 || sx(n[0] + n[2]) > c.canvas.width) continue; /* no dot without its name: alone at the edge it belongs to nothing */ const x = (n[0] + n[2]) * TS + r + 2 / z, y = (n[1] + n[3] / 2) * TS; c.fillStyle = RING; c.beginPath(); c.arc(x, y, r + ring, 0, 7); c.fill(); c.fillStyle = OR; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (drawn) drawn.push({ id: v.id, cut: 0, bright: true, x, y, r, ring }); } }
+function riverDots(c: Ctx, V: Visible[], z: number) { dotted = false; if (NAMES.off) return; const r = 3.4 / z, ring = 1 / z, m = c.getTransform(), sx = (t: number) => t * TS * m.a + m.e; for (const v of V) { const n = nameAt[v.id]; if (v.site || !n || dotOf(v.id) !== 'matters' || SLIPPED.has(v.id) || !LABEL.clear(n[1] * TS, (n[1] + n[3]) * TS)) continue; if (sx(n[0]) < -2 || sx(n[0] + n[2]) > c.canvas.width) continue; /* no dot without its name: alone at the edge it belongs to nothing */ const x = (n[0] + n[2]) * TS + r + 2 / z, y = (n[1] + n[3] / 2) * TS; c.fillStyle = RING; c.beginPath(); c.arc(x, y, r + ring, 0, 7); c.fill(); c.fillStyle = OR; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); dotted = true; if (drawn) drawn.push({ id: v.id, cut: 0, bright: true, x, y, r, ring }); } }
 export function drawDots(c: Ctx, V: Visible[], G: Derived, now: number, z: number): void {
   stepDots(s, V.filter(v => !v.site).map(v => v.id), now, () => { const at: Look = look(s, G); return id => sells(s, id, at); });
   if (drawn) drawn.length = 0; if (RIVER) { riverDots(c, V, z); return; }
