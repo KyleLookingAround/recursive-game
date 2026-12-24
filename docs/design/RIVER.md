@@ -239,4 +239,4 @@ Today's ground goes in the release that switches this on.
 7. **The water** has too many glints.
 8. **Kernels** has no look of its own yet: racks and pink light.
 9. **Only home was drawn in the round.** The second green, the robots' side and the street beyond the first row exist only on the plan.
-10. **Goods.** The street ends short of the water on the east side. Leave that ground free until the owner has chosen boats or trains.
+10. **Goods.** The street ends short of the water on the east side. The owner chose on 24 Dec: boat, train, bus and whatever else, all of them. Leave that ground free until the founder's page says who brings what.

@@ -69,6 +69,7 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 - **Streams:** one session for Phase 1 (including the TypeScript switch). Then two streams: balance and content, and lab visuals. The coordinator does review and QA at first.
 - **The lab manager auto-buyer is allowed.** No need to ask before building it.
 - **Pillow is approved for tests only** (image diffs in the golden screens and test reports). It never ships in the game.
+- **How things arrive (24 Dec 2026):** asked whether supplies, new staff and robots come by boat or by train, the owner said "boat and train and bus and whatever else". All of them, then. The founder says who brings what and in which order they appear; nothing moves without a cause, and no train or track goes inside the lab.
 - **No starter bank (21 Dec 2026).** New players get no free fast-forward: banked time only fills while the lab is closed, as today. The founder had asked for a one-off 15 minutes at the first loop (review of 21 Dec, 18:11).
 
 ## Round 4 plan (not started)
