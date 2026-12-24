@@ -36,7 +36,7 @@ import { forgetRacks, startRefit } from './racks.ts';
 import { cartFrom, cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 import { RESERVED } from '../data/rooms.ts';
-import { AREAS, AT, HOME_R, REACH, RIVER } from '../river/plan.ts';
+import { AREAS, AT, HOME_R, REACH, RIVER, SHORT_S, short } from '../river/plan.ts';
 import { TAPS } from '../river/vehicles.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
@@ -68,7 +68,9 @@ type Hardware = { racks: number; gens: number; chillers: number; lic: number; gp
 /** The plots drawn as rooms or sites this frame. */
 const shownNow=new Set<string>();
 export let trucks: Truck[]=[],vacuum: { x: number; y: number; dir: number; leg: number; ty?: number }={x:3,y:6.5,dir:1,leg:0},lastHW: Hardware | null=null;
-export function nightness(){const d=new Date(),h=(window as unknown as {__hour?: number}).__hour??d.getHours()+d.getMinutes()/60; // __hour: the phone speed page times day and night in one sitting (tools/phone_test.py)
+/** The hour where the player is. __hour: the phone speed page times day and night in one sitting (tools/phone_test.py). */
+export function hourNow(){const d=new Date();return (window as unknown as {__hour?: number}).__hour??d.getHours()+d.getMinutes()/60;}
+export function nightness(){const h=hourNow();
   return clamp(Math.max(0,Math.cos((h-1)/24*Math.PI*2))*1.3-.15,0,1);}
 /** The lab's sign, west of the gate (world px). */
 const SIGN={x:GATE_X*TS-78,y:-1.9*TS,w:64,h:11};
@@ -313,7 +315,8 @@ const FAR_PAD=[8,18];
 /** The scale at which everything fits the free window. */
 function wholeScale(){const[x0,y0,x1,y1]=campusBox(visibleRooms()),fh=Math.max(80,free.bottom-free.top-2*FAR_PAD[1]);return clamp(Math.min((view.w+2*view.x-2*FAR_PAD[0])/((x1-x0)*TS),fh/((y1-y0)*TS)),.15,.8);}
 /** The auto camera's scale: the open columns across the whole screen width (the map shows beside the window too). */
-export function fitScale(V: Visible[],W: number){const[a,b]=openSpan(V);return clamp((W+2*view.x)/((b-a)*TS),.5,2.3);}
+const wideScale=(V: Visible[],W: number)=>{const[a,b]=openSpan(V);return clamp((W+2*view.x)/((b-a)*TS),.5,2.3);};
+export function fitScale(V: Visible[],W: number){const q=wideScale(V,W);return short()&&!earlyR(V)?Math.min(q,SHORT_S):q;}
 let keep: string | null=null;
 /** The largest label growth at which every room's name and every plot's title fits inside its room (measured at
    growth 1, again only when the set of rooms changes). */
@@ -321,6 +324,8 @@ let kmaxKey='',kmax=Infinity;
 function labelMax(V: Visible[]){const key=V.map(v=>v.id+(v.site?'*':'')).join()+document.fonts.status;if(key===kmaxKey)return kmax;kmaxKey=key;kmax=Infinity;
   const c=lx;c.save();for(const v of V){const under=NAMES.under&&!v.site&&v.id!=='hall',W=LAY[v.id].w*TS-(under?6.5-.15*TS:8+2*nameIn(v.id)); /* a name hung under its room starts at the wall and may run over half the gap to the next room */c.font=v.site?'600 9px Inter,sans-serif':'500 9px "JetBrains Mono",monospace';
     kmax=Math.min(kmax,W/c.measureText(v.site?'+ '+roomName(v.id):roomName(v.id).toLowerCase()).width);}c.restore();return kmax;}
+/** On a short phone the names keep the size they would have if home were as wide as the phone, though the map is drawn smaller. */
+function labelMost(V: Visible[],W: number){return labelMax(V)*(short()&&!earlyR(V)?Math.max(1,wideScale(V,W)/SHORT_S):1);}
 /* A label is drawn only in the free part of the window, where no overlay cuts it: not across the band of the note
    line's edge, nor the map bar's fade, nor the bench's edge (the auto camera keeps names
    there, below; a player's zoom or pan may not). Outside it a label would be hidden whole or cut, so it is left out.
@@ -360,12 +365,14 @@ export function viewY(Hv: number){return[cam.y,cam.y+Hv/cam.s];}
    graduation's toast sat on an event's button, then jumped to the top). Only what would cover it (a sheet opened or closed, the bench
    opening under it) moves it, and it fades out and in again rather than jump. */
 let slot='',slotFor='',slotCover='',slotFade=0;
+let toastOff=0; /* seconds until a toast that was taken down has faded out */
 function placeToast(W: number,H: number,Hv: number,V: Visible[],dt: number){const t=toastEl,on=t.classList.contains('show');
   const lab=$('lab').getBoundingClientRect(),shut=!$('modal').classList.contains('show'),card=eventTop(),sh=shut?0:Math.min(card,$('sheet').offsetTop);
   const bot=Math.min(free.bottom,card-lab.top-8);
   const cover=sh?'sheet'+sh:slot==='low'?'low'+Math.round(bot):'';
   if(slotFade>0){slotFade-=dt;if(slotFade>0)return;t.style.opacity='';t.classList.remove('gone');slotFor='';} // faded out: place it afresh, then let it fade in
   else if(on&&slotFor===t.textContent&&t.style.opacity!=='0'){if(cover!==slotCover){t.style.opacity='0';t.classList.add('gone');slotFade=.35;}return;}
+  if(on)toastOff=.4;else if((toastOff-=dt)>0){slotFor='';return;} // still fading (.35 s): it keeps its place, and the note line under it waits
   if(!on){slotFor='';$('log').classList.remove('under');t.classList.remove('slot');return;}
   t.style.opacity='';
   let low=true;const cs=cam.user?cam.ts:fitScale(hold?hold.V:V.filter(v=>!outside(v.id)),W),cy=cam.user?cam.uy:cam.uy+free.top/cam.s-free.top/cs; // where the camera is going
@@ -497,19 +504,19 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
   if(fitNext&&!cam.user&&!benchCover&&!over){fitNext=false;over=true;} // from home, Fit shows the whole campus (with the bench open it pages down the home column first)
   if(inside.id){const r=LAY[inside.id],x0=r.x-.7,x1=r.x+r.w+.7,y0=r.y-1.2,y1=r.y+r.h+.7,ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),2.3); // inside a room: it fills the window over the dock. The view it came from is kept (cam.ux, uy, ts while it is the player's) and comes back after
-    cam.s+=(ts-cam.s)*Math.min(1,dt*9);if(Math.abs(ts-cam.s)<2e-3)cam.s=ts;setLabelScale(cam.s,labelMax(V));cam.x=ease(cam.x,(x0+x1)/2*TS-W/2/cam.s,dt*9);cam.y=ease(cam.y,(y0+y1)/2*TS-(ft+fh/2)/cam.s,dt*9);focus=null;}
-  else if(cam.user){hold=null;holdT=0;cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);if(Math.abs(cam.ts-cam.s)<1e-4)cam.s=cam.ts;setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMax(V)); // zoomed in, names scale with the map
+    cam.s+=(ts-cam.s)*Math.min(1,dt*9);if(Math.abs(ts-cam.s)<2e-3)cam.s=ts;setLabelScale(cam.s,labelMost(V,W));cam.x=ease(cam.x,(x0+x1)/2*TS-W/2/cam.s,dt*9);cam.y=ease(cam.y,(y0+y1)/2*TS-(ft+fh/2)/cam.s,dt*9);focus=null;}
+  else if(cam.user){hold=null;holdT=0;cam.s+=(cam.ts-cam.s)*Math.min(1,dt*10);if(Math.abs(cam.ts-cam.s)<1e-4)cam.s=cam.ts;setLabelScale(Math.max(cam.s,fitScale(V,W)),labelMost(V,W)); // zoomed in, names scale with the map
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x=ease(cam.x,cam.ux,dt*12);cam.y=ease(cam.y,cam.uy,dt*12);}
   else if(examBusy()||placeNear&&showLook>0&&showK===PLACE&&place){hold=null;holdT=0;const ex=examBusy(),r=ex?LAY[siteId(JOB_K)]:place!,m=ex?[.7,1.4,1.8]:[0,0,0],x0=r.x-m[0],x1=r.x+r.w+m[0],y0=r.y-m[1],y1=r.y+r.h+m[2],ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),SCENE_ZOOM); // the scene in Mazes: the room and the way in front of its door, close enough to read the cards; or the place a closer look was asked for. Nothing else takes the camera meanwhile
-    cam.s+=(ts-cam.s)*Math.min(1,dt*3);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts; /* it arrives: easing for ever, the scale never rested and a building's picture was made again every other frame for six seconds */ setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;autoY=ty+ft/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
+    cam.s+=(ts-cam.s)*Math.min(1,dt*3);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts; /* it arrives: easing for ever, the scale never rested and a building's picture was made again every other frame for six seconds */ setLabelScale(cam.s,labelMost(V,W));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;autoY=ty+ft/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
   else if(over&&!showLook&&!lookAt()){const ts=farScale();if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
-    cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const[tx,ty]=wholeAt(cam.s);cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
+    cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMost(V,W));const[tx,ty]=wholeAt(cam.s);cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
   else{over=false;if(!benchCover||fitNext||showLook>0||lookAt()){hold=null;holdT=0;}else if(!hold&&(holdT+=dt)>1)hold={V,y:null};
     const U=hold?hold.V:V,ts=fitScale(U,W),ch=fh/ts,[sa,sb]=openSpan(U),[,b0,,b3]=bounds(U),b1=RIVER?earlyR(U)?HOME_R.earlyY:HOME_R.y0:b0;if(!autoReady){autoReady=true;cam.s=ts;autoY=b1*TS;}
     // the scale glides (only when a new column opens); the pan follows the scale the camera is at
-    cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V)); // names stay readable as it zooms out
+    cam.s+=(ts-cam.s)*Math.min(1,dt*4);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMost(V,W)); // names stay readable as it zooms out
     const lo=b3*TS-ch,hi=b1*TS;
     if(lo<=hi){hung=false;autoY=hi;fitY=null;if(fitNext){fitNext=false;farSeen.clear();const v=benchCover?nextFar(VA):null;if(v){far=v;farThen=null;}else over=true;}} // it all fits: the lab hangs from its top row, so the bench opens over empty map
     else{hung=RIVER||!hold&&topHome(U,hi,ch); /* the river's home always hangs from its top row, so the bench opens under your office, Mazes and grading and the view stays */ const home=hold?.y??(hung?hi:homeY(U,hi,lo,ch,[pin,frontier(U)]));if(hold)hold.y=home;

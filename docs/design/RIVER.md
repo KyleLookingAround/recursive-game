@@ -58,6 +58,7 @@ You sit on the top bank. Papers come up to you over the only bridge. One day the
 
 **Rules the plan keeps**
 
+- On a phone no taller than 700 home is drawn at 0.60 (`short` in plan.ts), so that Sorting stands whole and the edge of the next rooms shows; names keep their size, and the orange tag and a slip never show together. The founder's choice, 24 Dec.
 - Ten named things at home at 240. The bottom edge of home falls on a path (y 37.6) and cuts no room.
 - With the bench open only the top 13 to 14 tiles show: street, office, Mazes, grading. The view never moves for the bench.
 - Mazes' table is 4.3 tiles, about 72 px on a phone. Never smaller.
