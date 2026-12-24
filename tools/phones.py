@@ -2,7 +2,7 @@
 the orange tag, a plot that can be paid, the round's button, the badge at the edge and the slips, in that order. At a dozen moments and at
 every new sheet it lists what is cut off, too small to hit or covered, and it counts prices and tags that were due and not shown.
 
-  npm run build && python3 tools/phones.py 60        to minute 60, about three minutes; pictures and lists in tests/out/phones/
+  npm run build && python3 tools/phones.py 60        to minute 60, about three minutes (--swap: 2x, 3x and 2x); pictures and lists in tests/out/phones/
 """
 import asyncio, json, os, sys, time
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[R+'/tools',R+'/tests']
@@ -91,5 +91,5 @@ async def main():
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
         b=await pw.chromium.launch(args=['--no-sandbox','--allow-file-access-from-files'],executable_path=golden.CHROME); up=float(sys.argv[1]) if len(sys.argv)>1 else 60
-        await asyncio.gather(run(b,'small',360,640,3,up),run(b,'mid',390,844,2,up),run(b,'large',430,932,3,min(up,60))); await b.close()
+        await asyncio.gather(*(run(b,n,w,h,5-d if '--swap' in sys.argv else d,up) for n,w,h,d in (('small',360,640,3),('mid',390,844,2),('large',430,932,3)))); await b.close()
 asyncio.run(main())
