@@ -47,7 +47,7 @@ test.py runs its smoke tests in the same pool and reports them first. Every chec
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
 last, on its own. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
-import asyncio, json, math, os, re, subprocess, sys
+import asyncio, contextvars, json, math, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -198,7 +198,16 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
+MAP = contextvars.ContextVar('map', default='')  # '?river' while a check runs on the river (run(), at the end): each check is a task of its own, so two maps can be looked at at once
+
+
+def river():
+    """Whether this check is running on the river. A check may ask it for a place or a number, never to ask less."""
+    return bool(MAP.get())
+
+
 async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True, seed=None):
+    if river() and 'river' not in query: query = MAP.get() + query.replace('?', '&')
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
@@ -3504,7 +3513,7 @@ async def round_first(browser, saves):
                     if c['up'] or not c['done'] and not c['wait']: break
                 if c['up'] != title: out.append(f'{where}: after the round came {c} ({most})')
             elif how[0] == 'c':
-                await p.ev("()=>document.getElementById('bhd').click()"); await p.step(30); c = await p.ev(now)
+                await p.ev("()=>document.getElementById('bhd').click()"); await p.step(30 if not river() or what != 'the Machine' else 480); c = await p.ev(now)  # there it is seen to light first (WORDS_AT, src/river/plan.ts)
                 if c['up'] != title: out.append(f'{where}: the bench was closed on the round, and then {c}')
             else:
                 await p.ev("()=>__step(500,100)"); b = await p.ev(now); await p.ev("()=>__step(150,100)"); c = await p.ev(now)
@@ -3797,7 +3806,7 @@ async def desks_appear(browser, saves):
             setn = ("(a)=>{const s=__g().s,x=s.st[%d];x.lvl=a[0];x.res=a[1];return __fill('%s')}" % (int(rid[1:]), rid)) if site else \
                    ("(a)=>{const s=__g().s;s.rlvl.grading=a[0];s.graders=a[1];return __fill('grading')}")
             base, step = (2, 2) if site else (3, 3)
-            async def fill(a): return [[state(b[0])] + b[1:] for b in await p.ev(setn, a)]
+            async def fill(a): return [[state(b[0])] + b[1:4] + [b[0]] for b in await p.ev(setn, a)]
             small = await fill([0, base])
             big = await fill([1, base])
             full = await fill([1, base + step])
@@ -3814,8 +3823,9 @@ async def desks_appear(browser, saves):
                 for d in (b for b in L if b[0] in DESKS):
                     for b in L:
                         if b[0] in DESKS or b[0].startswith('chair'): continue
-                        wide = 1.75 if b[0] == 'bench_long' else .3
-                        if abs(b[1] - d[1]) < .75 * d[3] + wide and -.4 < b[2] - d[2] < .95:
+                        wide = 1.75 if b[0] == 'bench_long' else .3; half = .75 * d[3] + wide
+                        if river() and '_' in d[4][5:]: half = (.2 if d[4].endswith('seat') else .55) + (.2 if b[0].startswith('robot') else wide)  # there most are stools and small tables, each as wide as its own picture
+                        if abs(b[1] - d[1]) < half and -.4 < b[2] - d[2] < .95:
                             out.append(f'desks: {b[0]} stands on or in front of a desk in {rid} ({b[1]}, {b[2]} by the desk at {d[1]}, {d[2]})'); break
         if not seen: out.append(f'desks: no room at {mins} min had a place for more desks, so nothing was checked')
         await p.ctx.close()
@@ -4187,6 +4197,9 @@ class _TaskOut:
         self.real.flush()
 
 
+NOT_YET = {}  # the checks that do not run on the river, and why
+
+
 async def at_once(checks, jobs=None):
     """Runs the checks (functions returning a coroutine) at once, at most `jobs` at a time (UI_JOBS, default 4), and
     returns [(result, printed text)] in the listed order. A check that raises returns its error as a problem."""
@@ -4195,12 +4208,14 @@ async def at_once(checks, jobs=None):
 
     async def one(check):
         async with gate:
-            buf = io.StringIO()
+            buf, t0 = io.StringIO(), time.monotonic()
             out.buf.set(buf)  # this task's own context: its prints land in buf
             try:
                 return await check(), buf.getvalue()
             except Exception as e:  # a check that throws fails, with its lines so far, and the others still report
                 return [f'check raised {type(e).__name__}: {e}'], buf.getvalue()
+            finally:
+                if os.environ.get('UI_TIMES'): out.real.write(f'{time.monotonic() - t0:6.1f} s  {getattr(check, "what", "")}\n')  # what a check costs, to deal them out by
     sys.stdout = out
     try:
         return await asyncio.gather(*(one(c) for c in checks))
@@ -4208,11 +4223,12 @@ async def at_once(checks, jobs=None):
         sys.stdout = out.real
 
 
-async def run(browser, url=None, first=(), checks=True, share=None):
+async def run(browser, url=None, first=(), checks=True, share=None, on_river=False):
     """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
     listed order. `checks`: False runs only `first` (test.py --part smoke).
     `share`: (which, of how many) runs every so-manieth check, starting with that one, counted from 0 (test.py --part ui-1, ui-2, ui-3). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
-    pool and report before these. The frame-time check runs last, on its own."""
+    pool and report before these. The frame-time check runs last, on its own.
+    `on_river`: the same checks, on the river (test.py --part map), all but those NOT_YET names."""
     def state(m, *more):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), *more, '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
     mins = (6, 12, 18, 30, 45, 50, 90, 100, 190, 200, 240, 250, 330)
@@ -4223,24 +4239,32 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, time_away, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    def named(what, f):
+        f.what = what; return f
+    todo = [named(name, lambda name=name, save=save: scenes(name, save)) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
+    todo += [named(f.__name__, lambda f=f: f(browser, saves)) for f in (camera, new_lab, load_over, lounge, time_away, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
+    if on_river:
+        def there(check):
+            async def go():
+                MAP.set('?river'); return await check()
+            go.what = getattr(check, 'what', ''); return go
+        todo = [there(c) for c in todo if getattr(c, 'what', '') not in NOT_YET]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
-        sys.stdout.write(text)
+        sys.stdout.write(re.sub(r'(?m)^ui ', 'on the river: ui ', text) if on_river else text)
         if i < len(first):
             ok &= got is True
             if isinstance(got, list):  # it raised
                 problems += got
         else:
-            problems += got
+            problems += ['on the river: ' + x for x in got] if on_river else got
     sys.stdout.flush()
-    if checks and (share is None or share[0] == 0):
+    if checks and not on_river and (share is None or share[0] == 0):
         problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:
