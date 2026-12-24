@@ -309,6 +309,7 @@ The lab's next place (docs/founder/reviews/2026-12-24-the-place.md; the plan, fl
 - **Grading's sign** rests dark. Its tick lights for a run that passed, its cross for one that was caught, and both fade (`VERDICT` in `people.ts`).
 - **The first houses** stand along the top of home, their roofs dyed dark: red is a cheat's.
 - **Home** is 23.75 tiles wide, 16.4 px a tile on a 390 px phone: half a tile wider than the plan's, so that the dots on the right-hand rooms show whole. It always hangs from its top row, so the view stays when the bench opens. While there is only you and Mazes it is 16.45 tiles (23.7 px a tile) and hangs from their back walls.
+- **Boards** (docs/design/PANELS.md, part A): a small solid dot after a room's name when something in it matters now, none for small change; a cream slip when trouble is coming, and then no dot. The next room is a blueprint in pale blue with a tag beside it: its name, its price, and the time until there is money for it. Red stays a cheat's. The pile at grading's door is a stack for every two of `PILE`'s sheets.
 - **Kept ground:** the kitchen garden (Games) and the meadow (Abstraction) stand by the bridge until their rooms come.
 
 ## Tools

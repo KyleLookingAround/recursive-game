@@ -18,6 +18,7 @@ import { block } from './setdress.ts';
 import { socketsOf } from './sockets.ts';
 import { SHOWN, cause, held } from './supply.ts';
 import { DOOR, nameIn, nameUp, outline } from './theme.ts';
+import { RIVER } from '../river/plan.ts';
 import { BAD, CR, DIM, MU, OR, OR2, cosmetic, s, sd } from './state.ts';
 import { TASKS, genTask } from './tasks/index.ts';
 import { SCREENS, addScreen } from './screens.ts';
@@ -43,13 +44,13 @@ export function wall(c: Ctx,id: string,lit: boolean){ // its floor and walls are
 /** Room names, drawn after the people and the traffic so nothing overprints them: each on a dark tag in the room's
    bottom-left corner, grown with the label scale (paint.ts) while the camera fits the wider lab. */
 /** The 3D look hangs each room's name under its front wall, outside the room, so no name lies on a desk (docs/ART.md): how far under, in world px. The Machine hall keeps its name on its own floor: the next building begins under it. */
-export const NAMES: {under: number;sub: Record<string, string>}={under:0,sub:{}}; // `sub`: a line under a room's name that says what a tap there opens, in orange (yours to press)
+export const NAMES: {under: number;sub: Record<string, string>;off?: boolean}={under:0,sub:{}}; // `sub`: a line under a room's name that says what a tap there opens, in orange (yours to press)
 const underOf=(id: string)=>NAMES.under&&id!=='hall'?NAMES.under+11*LABEL.k:0;
 /** The foot of a room's name, in world px: the camera keeps names clear of what lies over the map (world.ts). */
 export const nameFoot=(id: string)=>{const r=LAY[id];return(r.y+r.h)*TS-1+(underOf(id)||-nameUp(id))+(NAMES.sub[id]?10*LABEL.k:0);};
 /** For checks: where each name (and the line under it) was last written, in tiles: [x, y, w, h]. */
 export const nameAt: Record<string, number[]>={};
-export function drawNames(c: Ctx,V: Visible[]){const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
+export function drawNames(c: Ctx,V: Visible[]){if(NAMES.off)return; /* `off`: a picture of the map with no words of its own, to see whether the rooms can be told apart (a check sets it) */const h=11*LABEL.k;c.font=LABEL.name;c.textAlign='left';
   for(const v of V){if(v.site)continue;const u=underOf(v.id),r=LAY[v.id],X=r.x*TS+(u?0:nameIn(v.id)),Y=r.y*TS-(u?-u:nameUp(v.id)),H=r.h*TS;if(!LABEL.clear(Y+H-1-h,Y+H-1))continue;const t=roomName(v.id).toLowerCase(),w=c.measureText(t).width;
     nameAt[v.id]=[(X+.5)/TS,(Y+H-1.5-h)/TS,(w+6)/TS,h/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5-h,w+5,h);c.fillStyle=siteK(v.id)>=0&&s.st[siteK(v.id)].auto>=3?OR:COL.edge;c.fillRect(X+.5,Y+H-1.5-h,1.4,h);c.fillStyle=COL.soft;c.fillText(t,X+4,Y+H-4);
     if(NAMES.sub[v.id]){const t2=NAMES.sub[v.id],h2=10*LABEL.k;c.font=LABEL.tag;const w2=c.measureText(t2).width;nameAt[v.id+' (its second line)']=[(X+.5)/TS,(Y+H-1.5)/TS,(w2+7)/TS,h2/TS];c.fillStyle=NAME_TAG;c.fillRect(X+1.5,Y+H-1.5,w2+6,h2);c.fillStyle=OR;c.fillRect(X+.5,Y+H-1.5,1.4,h2);c.fillStyle=OR2;c.fillText(t2,X+4,Y+H-1.5+h2-3*LABEL.k);c.font=LABEL.name;}
@@ -125,7 +126,7 @@ export function drawBuildFx(c: Ctx,dt: number){for(const id in buildFx){if(BUILD
 export let frameDt=0;export function setFrameDt(dt: number){frameDt=dt;}
 let liveOf: ((c: Ctx,id: string,now: number,G: Derived)=>boolean)|null=null;export function setRoomLive(f: typeof liveOf){liveOf=f;}
 export function drawRoom(c: Ctx,v: Visible,now: number,G: Derived){const id=v.id,r=LAY[id],X=r.x*TS,Y=r.y*TS,W=r.w*TS,H=r.h*TS;
-  if(v.site){const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));
+  if(v.site){if(RIVER)return; /* its price stands beside it (src/river/boards.ts) */const soon=siteWait(id)>0,ready=!soon&&s.c.gte(siteCost(id));
     const lk=LABEL.k;if(!LABEL.clear(Y+H/2-11*lk,Y+H/2+11*lk))return;c.textAlign='center';c.font=LABEL.site;c.fillStyle=ready?OR2:MU;c.fillText('+ '+roomName(id),X+W/2,Y+H/2-2*lk);c.font=LABEL.siteSub;c.fillStyle=DIM;c.fillText(soon?opensIn(id):'build · $'+fmt(siteCost(id)),X+W/2,Y+H/2+9*lk);c.textAlign='left';return;}
   const mine=liveOf?liveOf(c,id,now,G):false,k=siteK(id);if(!mine)wall(c,id,k>=0&&mon[k].flash>0); // the 3D look draws what is alive in a room itself; what is wrong in it is still said in red
   if(id==='servers')syncRacks(s.racks,(s.gpu||0)+1,G.coolEff,G.powerEff,frameDt); // the racks' generation is said on the room's name in every look

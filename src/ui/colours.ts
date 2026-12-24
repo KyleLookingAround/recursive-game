@@ -7,7 +7,7 @@ bg:'#101214',card:'#17191d',card2:'#1d1f23',line:'#2e3034',edge:'#4f5153',tx:'#f
 mu:'#8c8e91',dim:'#7d7f82',or:'#ed731f',or2:'#ec9353',bad:'#e5534b',good:'#7cc79a',real:'#5fd18f',realBg:'#16301f',
 panel:'#2a2c30',badEdge:'#5a2421',badText:'#ffb0aa',hotEdge:'#5a3418',
 track:'#2b2c32',water:'#5aa9d6',data:'#6fb7b0',rule:'#3a3c3f',ring:'#6a6c6f',void:'#0c0d0f',edgeDark:'#090e0e',
-soft:'#c9cacf',onOr:'#160a02',okEdge:'#7a4a28',menuBg:'#202226',skin1:'#f1c7a5',skin2:'#d9a178',
+soft:'#c9cacf',cream:'#ece0c4',onCream:'#2a2418',blueprint:'#1b3a55',blueInk:'#d3e8f8',blueLine:'#8fbee2',onOr:'#160a02',okEdge:'#7a4a28',menuBg:'#202226',skin1:'#f1c7a5',skin2:'#d9a178',
 skin3:'#b97b52',skin4:'#8d5a3b',skin5:'#5e3b26',hairDark:'#2a1d14',walnut:'#5a3a22',blond:'#c9a060',
 black:'#1a1a1a',auburn:'#8a4a2a',silver:'#d8d8d8',white:'#ffffff',slate:'#9fb3c8',steel:'#7c8ea0',
 gold:'#e8c46a',suit:'#2b2d31',ink:'#111',brown:'#8a6a52',diskBody:'#2a3a3a',folder:'#1a1b1e',
@@ -50,7 +50,7 @@ shed:['#3d4249','#4a5059','#2b2f35','#2f343b','#555c66','#5aa9d6','#2a2f36'], //
 led:['#7fd4ff', '#33566b'], // rack lights
 night:['#2b3160'], // what the night multiplies the picture by
 townTag:['#e8c9a0'], // the town's name
-river:{ bank: '#15130f', stone: ['#3c3a3b', '#2e2d30', '#4a4746'], water: ['#1b5a74', '#15465c', '#0f3449', '#0a2438'], ripple: '#5fa6c0', deck: ['#6b4a30', '#5d3f29', '#7a5638'], rail: '#8a6240', post: '#4a3220', soil: '#33261c', road: ['#2b292b', '#343134', '#4a463f'],
+river:{ blue: ['rgba(38,66,92,.62)', 'rgba(143,190,226,.14)', '#8fbee2'], bank: '#15130f', stone: ['#3c3a3b', '#2e2d30', '#4a4746'], water: ['#1b5a74', '#15465c', '#0f3449', '#0a2438'], ripple: '#5fa6c0', deck: ['#6b4a30', '#5d3f29', '#7a5638'], rail: '#8a6240', post: '#4a3220', soil: '#33261c', road: ['#2b292b', '#343134', '#4a463f'],
   wall: '#c9a576', cap: '#7a4a2c', out: '#5f3a22', foot: '#2a1c12', kerb: ['#2b2724', '#7d7466'], sign: ['#17181b', '#33353a'], roof: ['#6f6266', '#5e6678', '#7a6860', '#626068'], // timber walls, the stone under them and at their doors; grading's sign, its two marks dark at rest
   floor: { office: ['#554d43', '#4e473d'], maze: ['#49436e', '#433d65'], grading: ['#4f565f', '#484f57'], servers: ['#273a50', '#233549'], sort: ['#34605d', '#2f5856'], data: ['#684a2f', '#60442b'], arith: ['#6c6238', '#635a33'], tower: ['#3a4e73', '#35486a'], circuit: ['#375c3d', '#325538'], games: ['#594053', '#523b4c'], arc: ['#6a6c70', '#626367'], power: ['#685a2a', '#605326'], cooling: ['#2d6366', '#295b5e'], break: ['#606f37', '#586632'], fold: ['#6f5067', '#66495f'], draw: ['#7e7560', '#746c58'], kernel: ['#47413c', '#413b37'], code: ['#334156', '#2e3b4f'], lounge: ['#563e5a', '#4f3953'], evals: ['#4f565f', '#484f57'], hall: ['#33303a', '#2b2932'] } as Record<string, [string, string]> }, // each room's floor in two close tones (docs/design/RIVER.md, part 3): never red, never our orange // the river (src/river/ground.ts): its bank and stones, the water from the edge to the middle, the light on it, the bridge, a kitchen garden's beds, the village street
 heads:['#f1c7a5', '#5a3a22', '#b97b52', '#1d1d1f', '#6b4630', '#2a1d14', '#d9a178', '#c9a060', '#888888', '#33363d'], // skin, hair, a missing jacket, trousers

@@ -38,6 +38,8 @@ import { RESERVED } from '../data/rooms.ts';
 import { RIVER, HOME_R } from '../river/plan.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
+/** Called at the end of each frame of the map (the river's slips and tags: src/river/boards.ts). */
+export const AFTER: ((G: Derived)=>void)[]=[];
 if(RIVER)cartFrom.say=k=>sentFrom(siteId(k));
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
@@ -403,7 +405,7 @@ function signOf(b: Building,VA: Visible[]): string {const L=VA.filter(v=>b.rooms
 function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';const put: number[][]=[];signs=[];
   const up=(id: string)=>shownNow.has(id),B=BUILDINGS.map(b=>{const P=partsOf(b,up);if(!P.length)return null;const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
     return{b,P,x0:(x0*TS-zx)*zs+view.x,y0:(y0*TS-zy)*zs+view.y,x1:(x1*TS-zx)*zs+view.x,y1:(y1*TS-zy)*zs+view.y};});
-  const D=VA.filter(v=>!v.site).map(v=>{const d=dotAt(v.id,zs),R=d.r+d.ring;return[d.x-R,d.y-R,2*R,2*R];}),scr=(p: number[])=>[(p[0]-zx)*zs+view.x,(p[1]-zy)*zs+view.y,p[2]*zs,p[3]*zs],dots=D.map(scr),G=[...standing(up).map(scr),...dots];
+  const D=VA.filter(v=>!v.site&&!RIVER).map(v=>{const d=dotAt(v.id,zs),R=d.r+d.ring;return[d.x-R,d.y-R,2*R,2*R];}),scr=(p: number[])=>[(p[0]-zx)*zs+view.x,(p[1]-zy)*zs+view.y,p[2]*zs,p[3]*zs],dots=D.map(scr),G=[...standing(up).map(scr),...dots];
   const hits=(x: number,y: number,w: number)=>{for(const[a,b,v,h]of G)if(x+w/2>a&&x-w/2<a+v&&y+7>b&&y-7<b+h)return true;for(const q of B)if(q)for(const p of q.P){const a=(p[0]*TS-zx)*zs+view.x,b=(p[1]*TS-zy)*zs+view.y;if(x+w/2>a&&x-w/2<a+p[2]*TS*zs&&y+7>b&&y-7<b+p[3]*TS*zs)return true;}for(const[a,b,v]of put)if(Math.abs(a-x)<(v+w)/2+3&&Math.abs(b-y)<15)return true;return x-w/2<2||x+w/2>dims.l[0]-2||y-8<view.y+free.top||y+8>view.y+free.bottom+8;};
   for(const q of B){if(!q)continue;const name=signOf(q.b,VA);if(!name)continue;const w=c.measureText(name).width+8,mx=(q.x0+q.x1)/2,my=(q.y0+q.y1)/2; // on the clear ground beside its building: under it, or against its side low down, wherever nothing stands and no room's dot can come
     const spots=[[mx,q.y1+10],[q.x0+w/2,q.y1+10],[q.x1-w/2,q.y1+10],[q.x0-w/2-3,q.y1-3],[q.x1+w/2+3,q.y1-3],[q.x1+w/2+3,q.y1-9],[q.x0-w/2-3,my],[q.x1+w/2+3,my],[mx,q.y0-9],[q.x0+w/2,q.y0-9],[q.x1-w/2,q.y0-9],...[q.y1+10,q.y0-9,q.y0-21,q.y1+25].map(y=>[clamp(mx,w/2+3,dims.l[0]-w/2-3),y])];const near=(x: number,y: number,o: NonNullable<typeof q>)=>Math.hypot(Math.max(o.x0-x-w/2,x-w/2-o.x1,0),Math.max(o.y0-y-7,y-7-o.y1,0)),clear=(at: number[])=>!hits(at[0],at[1],w); // a plate is nearest its own building, or it reads as its neighbour's name (the more so beside it); with no such ground it stands above or below, else on its own floor, low down
@@ -512,7 +514,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // the lab shows only in its window: above it, under the HUD and the note line's solid backing, the map is blanked
   // (Round 6 finding 5: room names showed faintly under the tracker when the camera panned); beside and below the
   // window it runs on. A fill, not a clip, so the canvas checks still tell a wall screen's clip from the window's edge.
-  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));
+  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));for(const f of AFTER)f(G);
   }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;
