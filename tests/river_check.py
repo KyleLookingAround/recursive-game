@@ -161,7 +161,7 @@ BOARDS = """()=>{const on=__boards().on,out=[],c=__g().cam,L=document.getElement
   const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),over=(what,own,q)=>{for(const[id,b]of B)if(id!==own&&hit(q,b))out.push(what+' lies on the board of '+id)};
   for(const[id,q]of N)over('the name of '+id,id.split(' ')[0],q);for(const d of __dots().drawn){const R=d.r+d.ring;over('the dot of '+d.id,d.id,[(d.x-R-c.x)*c.s+L.left,(d.y-R-c.y)*c.s+L.top,2*R*c.s,2*R*c.s])}
   on.forEach((b,i)=>{over(b.text,b.id,b.box);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
-    if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,31]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length,b:B.length}}"""
+    if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,b.box[3]+7]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length,b:B.length}}"""
 
 
 async def boards(browser, saves):
@@ -169,9 +169,9 @@ async def boards(browser, saves):
     out, tags, walls, said = [], 0, 0, 0
     for m in BOARD_MINS:
         ctx, p, errors = await open_page(browser, saves[m], '?river'); name = f'river, boards ({m} min)'
-        for what, js in (('as it is', '0'), ('data and judging short', "(()=>{const g=__g(),G=g.derive(g.s);g.s.rooms.data=true;g.s.data=Math.max(1,(G.dNeed-G.dSupply)*80);const j=__boards().judged;j.until=g.s.t+80})()"), ('with the orange tag at grading', "__tag({id:'grading',text:'Graders judge faster $6.00M',ok:true,share:1})"), ('with a dark tag at Mazes', "__tag({id:'s0',text:'Mazes learns faster $2.10K in 40 s',ok:false,share:.4})"), ('dragged to the east', "(()=>{__tag(null);const c=__g().cam;c.user=1;c.ux=c.x=c.x+190})()")):
+        for what, js in (('as it is', '0'), ('data and judging short', "(()=>{const g=__g(),G=g.derive(g.s);g.s.rooms.data=true;g.s.data=Math.max(1,(G.dNeed-G.dSupply)*80);const j=__boards().judged;j.until=g.s.t+80})()"), ('with the orange tag at grading', "__tag({id:'grading',text:'Graders judge faster $6.00M',ok:true,share:1})"), ('with a dark tag at Mazes', "__tag({id:'s0',text:'Mazes learns faster $2.10K in 40 s',ok:false,share:.4})"), ('with a tag of two lines at Sorting', "__tag({id:'s1',text:'Protein folding improves itself\\n$45.0M in 12 min',ok:true,share:1})"), ('dragged to the east', "(()=>{__tag(null);const c=__g().cam;c.user=1;c.ux=c.x=c.x+190})()")):
             await p.evaluate(f"()=>{{{js};__step(40,1000/60)}}"); q = await p.evaluate(BOARDS); tags += q['n']; walls = max(walls, q['b']); out += [f'{name}, {what}: {e}' for e in q['out']]
-            if 'tag at' in what and m > 1 and not await p.evaluate("()=>getComputedStyle(document.querySelector('.otag')).visibility==='visible'"): out.append(f'{name}, {what}: the tag found no place')
+            if ' tag ' in what and m > (1 if 'lines' not in what else 6) and not await p.evaluate("()=>getComputedStyle(document.querySelector('.otag')).visibility==='visible'"): out.append(f'{name}, {what}: the tag found no place')
         slip = await p.evaluate("()=>{const b=__boards().on.find(b=>!b.site);if(!b)return null;[...document.querySelectorAll('.slip')].find(e=>e.textContent===b.text).click();__step(10,1000/60);const s=__sheetOf();return [b.id,s&&(s.id||'s'+s.k)]}")
         if slip and slip[0] != slip[1]: out.append(f'{name}: a tap on the slip of {slip[0]} opened {slip[1]}')
         # a room caught cheating says how on its board, in letters that can be read
