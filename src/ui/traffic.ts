@@ -1,7 +1,7 @@
 // Traffic in the corridors: run carts from the rooms with agents to the grading office, as many as the rates say. Carts
 // wait outside the grading office while it is full (the runs going unjudged): parked apart along the kerb on both
 // sides of the door, never nose to tail (the owner: no trains inside the lab). Fixed pools, no per-frame allocation.
-import { NS, clamp } from '../sim/logic.ts';
+import { NS, clamp, judgedShare } from '../sim/logic.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
@@ -139,7 +139,7 @@ function step(dt: number, G: Derived) {
       const full = !!G.sd[k]?.gradingFull;
       if (full || queued > 0) {
         if (queued < QCAP) { at(r, wait); cQ[i] = cS[i] = freeSpot(); queued++; cO[i] = turn++; cX[i] = P.x; cY[i] = LANE_C; }
-        else { ck[i] = -1; dropped++; if (PILE.n < PILE.most) PILE.n++; }
+        else { ck[i] = -1; if (!CART3.pile) dropped++; }
         continue;
       }
     }
@@ -148,14 +148,16 @@ function step(dt: number, G: Derived) {
   // the queue moves up as the graders get through it: slowly while any room is over the office's capacity
   if (queued > 0) {
     drain += dt;
-    if (drain >= (anyFull ? 6 : 1.2)) {
+    if (drain >= (anyFull ? 6 * Math.min(4, MAXC / OUT) : 1.2)) { // where fewer carts are out, the full office takes them in as much more slowly: those that wait are seen waiting
       drain = 0;
       // the cart that has waited longest drives along to the door, then in; the others stay parked where they are
       let first = -1; for (let i = 0; i < MAXC; i++) if (ck[i] >= 0 && cQ[i] >= 0 && (first < 0 || cO[i] < cO[first])) first = i;
       if (first >= 0) cQ[first] = -2;
       queued--;
     }
-  } else { drain = 0; if (PILE.n > 0 && (pileT += dt) > 2.5) { pileT = 0; PILE.n--; } }
+  } else drain = 0;
+  { const want = pileFor(judgedShare(G)); if (want !== PILE.n && (pileT += dt) > 1.5) { pileT = 0; PILE.n += Math.sign(want - PILE.n); }
+    if (CART3.pile && anyFull && PILE.n > 0) dropped = 1; } // and "unjudged" is said over it while the office is full (takeDropped spaces the words) // the pile follows the rules' own number, a sheet at a time, never the carts that happened to be turned away
   dropPop = Math.max(0, dropPop - dt);
 }
 /** True once every few seconds while carts are being turned away (the caller shows "unjudged"). */
@@ -166,7 +168,9 @@ export function queueEnd(): number { let x = slotX(0); for (let i = 0; i < MAXC;
 /* ---- drawing (world px, after the rooms and the night shade, before people) ---- */
 let LANE_C = 0.2, LANE_Q = -0.2, RATE = 1, QCAP = QMAX, OUT = MAXC, pileT = 0;
 /** The runs waiting at the grading office's door that no cart shows: how many, and the most the pile holds. It grows while carts are turned away and goes down once the queue is gone. */
+/** The runs no cart shows, as a pile of paper by the grading office: its size comes from the share of runs that go unjudged (the header's "judged"), nothing at 100% and the whole pile from 60% down. */
 export const PILE = { n: 0, most: 12 };
+export function pileFor(judged: number) { return Math.max(0, Math.min(PILE.most, Math.ceil((1 - judged) * PILE.most / .4 - 1e-6))); }
 /** How far to the office's side of the hallway's middle the waiting carts park (tiles): the 3D look parks them at the hallway's edge, under no room's name. */
 export function setKerb(d: number, lane: number, rate = 1, most = QMAX, out = MAXC) { LANE_Q = -d; LANE_C = lane; RATE = rate; QCAP = Math.min(QMAX, most); OUT = out; } // its carts and robots are bigger, so fewer of them set off and fewer wait: a few carts say it, and the pile in the grading office says the rest
 /** For checks: the carts drawn last frame, [x, y, w, h, dx, dy] in world px; dx, dy: the way it drives (0, 0 waiting). */
