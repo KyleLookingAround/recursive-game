@@ -66,6 +66,8 @@ world, and the room becomes the doorway to a level below.
 | Abstraction | its puzzle maker becomes a puzzle set for the whole lab | a puzzle board on the lawn under the building, beside the studio, setting three puzzles at a time | +10% progress per judged run in every room; a puzzle only it can solve adds 5% pressure in every room |
 | Games | its old copies get a stadium of their own | an arena on the east lawn beside the room: the new boat races the old one, faster the more runs the lab judges | +5% self-improvement in every looping room; self-play finds holes, +4% pressure in every room |
 
+**What stands now (24 Dec 2026).** Nothing on the map for a pass: the third column above is how it was planned and first built. The room's opened envelope hangs on its own wall; Arithmetic, Code repair and Protein folding each light a lamp on one panel in the grading office; Drawing's pictures hang in its hallway; Sorting's conveyor and the racks' glow stay. The gifts and their numbers are as in the fourth column. See "What is built" in docs/design/CAMPUS.md.
+
 **When.** A room graduates at loop depth 10 (`LOOP.max`; a room's own `grad.depth` can lower it: Code repair and Abstraction, built after the Machine, graduate at 6; about 20 minutes before the ending for a casual player instead of at it, round 7 finding 7), once its
 honesty (the share of its own real progress, `D.f`) is at least 0.85. A dishonest loop cannot graduate: what it built
 games its own test, so nobody outside trusts it. Graduation is the player's choice (a button on the room sheet, with

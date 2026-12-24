@@ -63,7 +63,7 @@ export interface State {
    *  follows them (src/ui/tasks/index.ts, tierOf). Absent in older saves: none seen. */
   seen?: number[];
   /** The same, counted from when the room began to improve itself: its loop's own cheat waits for its first ones (cards.ts). */
-  seenLoop?: number[];
+  seenLoop?: number[]; loopAt?: number[]; // and when each room began to improve itself (cards.ts, loopDue)
   /** The kinds of cheat the bench has shown from each training room, by room index (cards.ts, metAlready). */
   met?: (string[] | null)[];
   hon: number; honT: number; firstAuto: number | null; machineAt: number | null; builtAt: number[]; rv: Reveals; stats: Stats; events: GameEvent[];
@@ -375,18 +375,18 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  * sit theirs once the Machine is on and their loop is deep enough (gradDepth()), at least GRAD.gap seconds apart, so each one
  * is its own show (founder brief 5 of 21 Dec, 12:11: two at once means neither is seen).
  * A room that has passed keeps its loop's benefit at full depth, stops adding loop pressure in the room, and the cost moves
- * to the new thing (Mazes keeps its loop as it is: its job is all it gets):
+ * to what it gives (Mazes keeps its loop as it is: its job is all it gets):
  *   Mazes      -> grades rounds on the bench, beside the player (JOB, exam.ts)
  *   Sorting    -> the lab's data pipeline: the data effect at full depth, but contamination puts pressure everywhere
- *   Arithmetic -> a proof checker: stronger judging in the maths-like rooms (Arithmetic, Circuits, GPU kernels)
- *   Block towers -> a construction crew: training rooms, rooms and expansions cost less
- *   Circuits   -> a fab: compute x2, and the fab draws power
- *   Protein folding -> a wet lab: its sensors check the real thing (stronger judging everywhere), and it draws water
- *   Drawing    -> a synthetic data studio: every room needs less real data
+ *   Arithmetic -> a check on every proof: stronger judging in the maths-like rooms (Arithmetic, Circuits, GPU kernels)
+ *   Block towers -> plans every build: training rooms, rooms and expansions cost less
+ *   Circuits   -> chips of its own design: compute x2, and making them draws power
+ *   Protein folding -> sensors: they check the real thing (stronger judging everywhere), and it draws water
+ *   Drawing    -> pictures to learn from: every room needs less real data
  *   GPU kernels -> the server halls run its kernels: every agent uses less compute; a wrong kernel now misleads every room
- *   Code repair -> a CI service: every room's runs are tested before grading (stronger judging everywhere), but a test that checks itself now adds pressure everywhere
+ *   Code repair -> a test service: every room's runs are tested before grading (stronger judging everywhere), but a test that checks itself now adds pressure everywhere
  *   Abstraction -> a puzzle set for the whole lab: every room learns more per judged run (what transfers), but a puzzle only it can solve now adds pressure everywhere
- *   Games -> an arena: old copies of every room's model race the new one, so every self-improving room improves faster; self-play finds the holes in every test, so pressure rises everywhere
+ *   Games -> races for the whole lab: old copies of every room's model race the new one, so every self-improving room improves faster; self-play finds the holes in every test, so pressure rises everywhere
  */
 export const GRAD = { pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetJudge: 0.1, wetL: 20, studioData: 0.3, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
@@ -464,19 +464,19 @@ export function derive(s: State): Derived {
   const lf = (v: number | undefined, d: number) => v ? 1 + v * d : 1;
   const lab = (key: keyof RoomLoop) => { let m = 1; for (let k = 0; k < dl.length; k++) { const v = RD[k].loop[key]; if (v) m *= 1 + v * db(k); } return m; };
   const labSum = (key: keyof RoomLoop) => { let a = 0; for (let k = 0; k < dl.length; k++) { const v = RD[k].loop[key]; if (v) a += v * db(k); } return a; };
-  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW + labSum('mw') // the Block towers crane
-    + (gradDone(s, 'fab') ? GRAD.fabMW : 0); // the Circuits fab
+  G.eDemand = s.racks * RES.rackMW + (s.bots || 0) * RES.botMW + s.machine * RES.machineMW + labSum('mw') // the crane on Block towers' screen
+    + (gradDone(s, 'fab') ? GRAD.fabMW : 0); // making the chips Circuits designed
   G.powerEff = G.eDemand > 0 ? Math.min(1, G.eSupply / G.eDemand) : 1;
   G.powerCap = Math.floor(G.eSupply / RES.rackMW);
   const wx = weather(s); G.rain = wx.rain; G.heat = wx.heat; G.rainL = WEATHER.rainL * wx.rain;
   G.heatLoss = s.tanker > 0 ? 0 : WEATHER.heatChill * wx.heat; // a heatwave strains the chillers, unless a tanker is on site
   G.wSupply = (RES.mainsL + G.rainL + (s.chillers || 0) * RES.chillerL * (1 - G.heatLoss)) * Math.pow(RES.recyc, s.recyc || 0) * Math.pow(2, SH); // rain tops up the supply
-  G.wDemand = (s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL) * lab('water') + (gradDone(s, 'wetlab') ? GRAD.wetL : 0); // the Protein folding wet lab, and the one it graduated into
+  G.wDemand = (s.racks * RES.rackL + s.gens * RES.genL + s.machine * RES.machineL) * lab('water') + (gradDone(s, 'wetlab') ? GRAD.wetL : 0); // Protein folding's sensors, in its loop and once it has passed
   G.coolEff = G.wDemand > 0 ? Math.min(1, G.wSupply / G.wDemand) : 1;
   G.engEff = s.racks ? Math.min(1, G.engCap / s.racks) : 1;
   G.compute = s.racks * 4 * Math.pow(2, s.gpu || 0) * G.powerEff * G.engEff * (0.5 + 0.5 * G.coolEff) * Math.pow(2, SH) * Math.pow(2, FAB) // fabs: chips designed by the Machine
     * lab('compute') // and chips designed by the Circuits room's loop
-    * (gradDone(s, 'fab') ? GRAD.fabCompute : 1); // and made in the fab it graduated into
+    * (gradDone(s, 'fab') ? GRAD.fabCompute : 1); // and once Circuits has passed, by its own designs
   // data: clean public data, curators, licensed sets and (messy) crawled data
   const RL = roles(s), RC0 = G.roles = roleCount(s, RL), F = ROLE_FX, RC = G.fatigue < 1 ? Object.fromEntries(Object.entries(RC0).map(([k, v]) => [k, v * G.fatigue])) as typeof RC0 : RC0, onHand: number[] = s.st.map(() => 0); for (const r of RL) if (r.role === 'runs') onHand[r.k]++;
   G.licTB = licSupply(s.licenses || 0); G.crawlTB = crawlSupply(s.crawlers || 0);
@@ -496,9 +496,9 @@ export function derive(s: State): Derived {
   const learn = lab('learn') * (gradDone(s, 'puzzles') ? 1 + GRAD.puzLearn : 1), proof = gradDone(s, 'proof'); // the loops that transfer, and Abstraction's puzzle set
   G.gradPress = (gradDone(s, 'pipeline') ? 1 + GRAD.pipePress : 1) * (gradDone(s, 'kernels') ? 1 + GRAD.kernPress : 1) * (gradDone(s, 'ci') ? 1 + GRAD.ciPress : 1) * (gradDone(s, 'puzzles') ? 1 + GRAD.puzPress : 1) * (gradDone(s, 'arena') ? 1 + GRAD.arenaPress : 1);
   const crafted = builtGain(s); // what the robots have built outdoors comes back to every looping room
-  const arena = gradDone(s, 'arena') ? 1 + GRAD.arenaSelf : 1; // Games' arena: every looping room races its old copies
-  const ci = gradDone(s, 'ci') ? 1 + GRAD.ciJudge : 1; // Code repair's CI tests every room's runs
-  const wet = gradDone(s, 'wetlab') ? 1 + GRAD.wetJudge : 1; // the wet lab's sensors check them too
+  const arena = gradDone(s, 'arena') ? 1 + GRAD.arenaSelf : 1; // Games: every looping room races its old copies
+  const ci = gradDone(s, 'ci') ? 1 + GRAD.ciJudge : 1; // Code repair's tests run on every room
+  const wet = gradDone(s, 'wetlab') ? 1 + GRAD.wetJudge : 1; // Protein folding's sensors check them too
   const dataNeed = (k: number) => lf(RD[k].loop.data, db(k)); // a room's data per run, from its loop
   const pre = s.st.map(x => {
     if (!x.built) return null;
@@ -512,7 +512,7 @@ export function derive(s: State): Derived {
       * (1 + STAFF_FX.insight * x.res * G.morale * G.fatigue) * (1 + STAFF_FX.clean * G.clean); // researchers pick better experiments; clean data teaches more per run
     D.labelMult = 1 + 0.15 * Math.log2(1 + x.labels);
     D.S = TIERS[s.tier].s * D.labelMult * buffed(s, 'humanAccuracy') * (s.machine ? 8 * s.rsiS : 1) * lf(RD[x.k].loop.judge, db(x.k))
-      * (proof && RD[x.k].maths ? 1 + GRAD.proofS : 1) * ci * wet; // the proof checker, the CI and the wet lab
+      * (proof && RD[x.k].maths ? 1 + GRAD.proofS : 1) * ci * wet; // Arithmetic's proofs, Code repair's tests and Protein folding's sensors
     D.pressure = buffed(s, 'pressure') * G.dirt * (1 - Math.min(F.redteamMax, F.redteam * RC.redteam)) * 0.4 * (x.auto >= 2 ? 1.6 : 1) * (x.auto >= 3 ? 1.4 : 1) * (1 + 0.12 * lt) * Math.pow(1.3, s.gen) * (s.machine ? Math.pow(1.25, M) : 1)
       * lf(RD[x.k].loop.press, dp(x.k))
       * G.gradPress; // the Sorting pipeline and the GPU kernels racks can be contaminated, lab-wide
@@ -527,7 +527,7 @@ export function derive(s: State): Derived {
     return D;
   });
   let save = 1; for (let k = 0; k < dl.length; k++) { const v = RD[k].loop.dataSave; if (v) save *= 1 - Math.min(RD[k].loop.dataSaveMax || 0, v * db(k)); } // the Sorting routine
-  G.dNeed = pre.reduce((a, d, k) => a + (d ? d.gen * (1 - d.synth) * dataNeed(k) : 0), 0) * save * (gradDone(s, 'studio') ? 1 - GRAD.studioData : 1); // the Drawing studio's synthetic data
+  G.dNeed = pre.reduce((a, d, k) => a + (d ? d.gen * (1 - d.synth) * dataNeed(k) : 0), 0) * save * (gradDone(s, 'studio') ? 1 - GRAD.studioData : 1); // Drawing's pictures to learn from
   G.dCap = 300 * (1 + (s.rlvl.data || 0)) + RES.storeSec * Math.max(G.dSupply, G.dNeed); // room for 10 minutes of supply
   G.dataEff = (s.data || 0) > 0.5 || G.dNeed <= G.dSupply ? 1 : Math.max(0.05, G.dSupply / G.dNeed);
   if (G.dataEff < 1) pre.forEach(d => { if (d) { d.human *= G.dataEff; d.ai *= G.dataEff; d.gen = Math.max(0.05, d.gen * G.dataEff); } });
@@ -883,7 +883,7 @@ export function autoCost(x: Station): number { return AUTO[x.auto].cost * CS(x.k
 /** The next automation step is open at this station (revealed and progressed enough), whatever it costs. */
 export function autoOpen(s: State, x: Station): boolean { return x.built && x.auto < 3 && x.T.gte(AUTO[x.auto].T) && autoReady(s, x); }
 export function canAuto(s: State, k: number) { const x = s.st[k]; return autoOpen(s, x) && s.c.gte(autoCost(x)); }
-export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
+export function doAuto(s: State, k: number): boolean { if (!canAuto(s, k)) return false; const x = s.st[k]; s.c = s.c.sub(autoCost(x)); x.auto++; if (x.auto === 1) x.agents = Math.max(1, x.agents); if (x.auto === 3) (s.loopAt || (s.loopAt = []))[k] = s.t; if (s.firstAuto == null) s.firstAuto = s.t; ev(s, 'auto', { k, auto: x.auto }); return true; }
 export function canBuild(s: State, k: number): boolean { return plotOpen(s, k) && s.c.gte(buildCost(s, k)); }
 /** A training room's price, less the construction crew's share once Block towers has graduated. */
 export const buildCost = (s: State, k: number) => BUILD(k) * crew(s);

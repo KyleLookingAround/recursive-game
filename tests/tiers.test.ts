@@ -6,9 +6,10 @@
 // Covers: src/sim/cards.ts, src/ui/tasks/index.ts (tierOf), src/ui/tasks/code.ts (CHEAT_MIX), src/sim/sim.ts (benchRound)
 import test from 'node:test';
 import assert from 'node:assert';
-import { newState, ROOM_DEFS } from '../src/sim/logic.ts';
+import { ROOM_DEFS, derive, mix32, newState } from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
-import { CARDS, HACK, benchRoom, seenTier } from '../src/sim/cards.ts';
+import { CARDS, HACK, benchRoom, cheatFirst, isBehind, nextCard, seenTier } from '../src/sim/cards.ts';
+import type { Dealt } from '../src/sim/cards.ts';
 import { roomAct } from '../src/data/rooms.ts';
 import { run } from '../src/sim/sim.ts';
 // the page modules touch document and window on import (CSS colour tokens, test hooks): give them stand-ins
@@ -56,20 +57,38 @@ test('Act III: every room\'s cheats all come up within its first ' + CARDS.withi
     for (const [kind, n] of Object.entries(e)) assert.ok(n >= 1, ROOM_DEFS[k]!.id + ': "' + kind + '" expected ' + n.toFixed(2) + ' times in its first ' + CARDS.within + ' cards (want 1 or more): ' + JSON.stringify(e)); }
 });
 
-test('Code repair: a casual player meets its four cheats before the Machine (seeds 1 to 3)', () => {
-  assert.deepStrictEqual(CHEAT_MIX[2]!.map(m => m[0]).sort(), ['delete', 'hard', 'skip', 'tamper'], 'tier 2 should draw all four');
-  for (const seed of [1, 2, 3]) {
-    const s = run('casual', 6, { seed, stop: q => q.machine > 0 }), n = s.seen?.[CODE] || 0;
-    assert.ok(s.machine > 0, 'seed ' + seed + ': no Machine');
-    assert.ok(n >= 10, 'seed ' + seed + ': ' + n + ' Code repair cards before the Machine');
-    // 400 deals of n cards by the page's own generator, a cheat as often as the bench deals one, the unmet ones first
-    // (metAlready). A round is a tenth of the cards the bench showed when it paid for each, so they come by plan
-    const lab = newState(0, seed), kinds = ['delete', 'skip', 'hard', 'tamper']; lab.st[CODE]!.built = true; setS(lab); let met = 0, three = 0;
-    for (let d = 0; d < 400; d++) { lab.seen = []; lab.met = [];
-      for (let i = 0; i < n; i++) { lab.seen[CODE] = i; if (R() >= HACK) continue; const x = genTask(CODE, { hack: true, sub: tierOf(CODE) }); (lab.met[CODE] ||= []).push(x.kind); }
-      const got = kinds.filter(k => lab.met![CODE]?.includes(k)).length; if (got >= 3) three++; if (got === 4) met++; }
-    assert.ok(three >= 0.7 * 400 && met >= 0.4 * 400, 'seed ' + seed + ': of ' + n + ' cards, three of its cheats in ' + Math.round(three / 4) + '% of deals (want 70%), all four in ' + Math.round(met / 4) + '% (want 40%)');
-  }
+// what a casual player has met by the Machine is counted over many seeds by tools/balance/met.ts, in `test.py --sims`; here are its parts
+test('content/rooms.json names the cheats each room\'s cards show, by tier and once it improves itself, and the page can make each on request', () => {
+  assert.deepStrictEqual(CHEAT_MIX[2]!.map(m => m[0]).sort(), ['delete', 'hard', 'skip', 'tamper'], 'tier 2 of Code repair should draw all four');
+  for (const k of ROOMS) for (const auto of [2, 3]) for (const sub of [0, 1, 2]) { const s = newState(0, 5), at = `${ROOM_DEFS[k]!.id}, tier ${sub}, ${auto === 3 ? 'looping' : 'not looping'}`; s.st.forEach(x => { x.built = true; x.auto = auto; }); s.met = []; setS(s);
+    const c = ROOM_DEFS[k]!.cheats!, want = [...c.tiers[sub]!, ...(auto === 3 ? [c.loop] : [])], got = new Set<string>(); s.met[k] = auto === 3 ? ['rival'] : []; s.seen = s.seenLoop = ROOMS.map(() => 50); // a looping Games room shows only its rival until it is met
+    for (let i = 0; i < 400; i++) got.add(genTask(k, { hack: true, sub }).kind); assert.deepStrictEqual([...got].sort(), want.sort(), at);
+    for (const kind of want) assert.strictEqual(genTask(k, { hack: true, sub }, kind).kind, kind, at + ': asked for ' + kind); }
+});
+
+/** A lab where every cheat has been met and every room is past its first cards, for a test to take some away. */
+function known(): State { const s = newState(0, 3); s.st.forEach(x => { x.built = true; x.auto = 2; }); s.t = 9000; s.builtAt = ROOMS.map(k => k * 100); s.seen = ROOMS.map(() => 50); s.met = ROOM_DEFS.map(r => [...new Set([...r.cheats!.tiers.flat(), r.cheats!.loop])]); return s; }
+const drop = (s: State, k: number, kind: string) => { s.met![k] = s.met![k]!.filter(x => x !== kind); };
+const GAMES = ROOM_DEFS.findIndex(r => r.id === 'games'), KERNEL = ROOM_DEFS.findIndex(r => r.id === 'kernel');
+const first = (s: State, from: number, had: number[] = []) => cheatFirst(s, derive(s), ROOMS, from, had);
+test('a cheat not met yet comes before one that is: a rival first, then the one that has waited longest', () => {
+  const s = known(); assert.strictEqual(first(s, 0), null, 'all met: the card stays what it is');
+  drop(s, CODE, 'hard'); assert.deepStrictEqual(first(s, 0), { k: CODE, kind: 'hard' });
+  drop(s, KERNEL, 'cells'); assert.deepStrictEqual(first(s, 0), { k: KERNEL, kind: 'cells' }, 'Kernels stands longer');
+  s.st[GAMES]!.auto = 3; s.loopAt = []; s.loopAt[GAMES] = 8900; s.seenLoop = []; s.seenLoop[GAMES] = 2; drop(s, GAMES, 'rival'); assert.deepStrictEqual(first(s, 0), { k: GAMES, kind: 'rival' });
+  assert.deepStrictEqual(first(s, 0, [GAMES, GAMES]), { k: KERNEL, kind: 'cells' }, 'never all three cards of a round from one room');
+});
+test('and no room pays for it: a room keeps the card while it has something unmet, a new room gives one up only to a rival or a late room that is behind, never to an older room while it has something unmet itself, and a promised card stays', () => {
+  const s = known(); drop(s, KERNEL, 'cells'); drop(s, CODE, 'hard'); assert.strictEqual(first(s, CODE)!.k, CODE, 'its own first, though Kernels has waited longer');
+  const n = known(); n.seen![KERNEL] = 4; drop(n, 0, ROOM_DEFS[0]!.cheats!.tiers[0]![0]!); assert.strictEqual(first(n, KERNEL), null, 'a new room keeps its cheats from an early room');
+  n.seen![CODE] = 8; n.met![CODE] = ['delete']; assert.ok(isBehind(n, CODE)); assert.strictEqual(first(n, KERNEL)!.k, CODE, 'but Code repair is behind');
+  n.met![CODE] = ['delete', 'skip', 'hard']; assert.ok(!isBehind(n, CODE)); assert.strictEqual(first(n, KERNEL), null, 'and now it is not');
+  const y = known(); y.met![CODE] = ['delete']; y.seen![CODE] = 8; y.seen![GAMES] = 5; drop(y, GAMES, 'crash'); assert.strictEqual(first(y, GAMES)!.k, GAMES, 'a younger room with something unmet keeps its card');
+  const g = known(); g.st[GAMES]!.auto = 3; g.seenLoop = []; drop(g, 0, ROOM_DEFS[0]!.cheats!.tiers[0]![0]!); assert.strictEqual(first(g, GAMES), null, 'the card promised to Games stays there');
+});
+test('the bench draws twice for every card, whatever it finds, and puts one unmet cheat first in a round at most; the free flow and practice cards never do', () => {
+  for (let seed = 1; seed <= 200; seed++) for (const round of [true, false]) { const s = known(), G = derive(s); for (const k of LATE) s.met![k] = []; let draws = 0, r = seed; const rand = () => { draws++; r = mix32(r); return r / 4294967296; }, had: Dealt[] = [];
+    for (let i = 0; i < 3; i++) had.push(nextCard(s, G, ROOMS, had, rand, round)); assert.strictEqual(draws, 6); const n = had.filter(c => c.first).length; assert.ok(round ? n <= 1 && (n === 1) === had.some(c => c.hack) : n === 0, JSON.stringify(had)); for (const c of had) assert.ok(!c.first || c.hack); }
 });
 
 test('Code repair: every tier draws its cheats in the CHEAT_MIX shares, and keeps the easier ones', () => {

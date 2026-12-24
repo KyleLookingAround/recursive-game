@@ -68,7 +68,7 @@ LOOKS = {
     '225-seven':    (225, NOON, "closeBench;" + at(12, 26, 1.5)),
     '225-evals':    (225, NOON, "closeBench;" + at(3.4, -6, 2.2)),
     '225-evals-n':  (225, NIGHT, "closeBench;" + at(3.4, -6, 2.2)),
-    '240-arena':    (240, NOON, "closeBench;__g().s.grad[10]=1;" + at(28.1, 26, 1.4)),
+    '240-checks':   (240, NOON, "closeBench;[2,5,8].forEach(k=>__g().s.grad[k]=1);" + at(4, 10, 2)),
     '240-low':      (240, NOON, "closeBench;" + at(9, 26, .86)),
 }
 
@@ -89,7 +89,7 @@ async def shoot(tag, only, page=None):
     d = os.path.join(OUT, tag); os.makedirs(d, exist_ok=True)
     async with async_playwright() as p:
         opts = {'executable_path': CHROME} if os.path.exists(CHROME) else {}
-        b = await p.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'], env={**os.environ, 'FONTCONFIG_FILE': FONTS}, **opts)
+        b = await p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files', '--font-render-hinting=none'], env={**os.environ, 'FONTCONFIG_FILE': FONTS}, **opts)
         for n in names:
             mins, clock, action = LOOKS[n]
             save = '' if mins is None else ("localStorage.setItem('recursive-v5'," + json.dumps(sv[mins]) + ");localStorage.setItem('recursive-v5-t',String(T0));")

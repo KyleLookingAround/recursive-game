@@ -462,6 +462,23 @@ def hatch(k):
     k.box(0, 0, 0, .62, .5, .05, DARK, .01)
     for x in (-.145, .145): k.box(x, 0, .05, .27, .4, .025, STEEL, .006); k.box(x * 1.72, 0, .075, .03, .1, .02, DARK, .004)
     k.box(0, 0, .05, .02, .4, .03, '#c9ccd2', .003)
+# ---- what a pass leaves (docs/design/CAMPUS.md) ----
+def lights3(k):
+    """The checks panel in the grading office: a steel plate on the wall with three round lamps in a row, dark until a room that makes checking better has passed. The page lights them."""
+    k.box(0, 0, .3, 1.22, .07, .74, '#4c535d', .03); k.box(0, -.035, .36, 1.12, .03, .62, '#262b32', .02)
+    for x in (-.36, 0, .36): k.cyl(x, -.06, .67 - .025, .165, .05, STEEL, rot=(1.5708, 0, 0)); k.cyl(x, -.085, .67 - .02, .125, .04, mat('#15191e', .3), rot=(1.5708, 0, 0)); k.box(x, -.06, .43, .2, .012, .03, '#8b93a0', .003)
+def gallery(k):
+    """The stand Drawing's finished pictures hang on, in the hallway opposite its door: a dark felt board on two feet, with nothing on it yet."""
+    for x in (-.58, .58): k.box(x, 0, 0, .06, .06, .5, DARK, .01); k.box(x, 0, 0, .07, .44, .05, DARK, .01)
+    k.box(0, 0, .36, 1.34, .07, 1.3, W2, .02); k.box(0, -.035, .42, 1.24, .02, 1.18, mat('#3c4250', .95, kind='cloth'), .005)
+ARTS = [('star', -.31, 1.27, .54), ('arrow', .31, 1.27, .54), ('gear', -.41, .7, .36), ('house', 0, .7, .36), ('bolt', .41, .7, .36)]
+def art(k, i=0):
+    """Finished picture `i` in its place on the stand: what Drawing draws on its own screen (src/ui/tasks/draw.ts), in orange on paper, framed."""
+    n, x, z, q = ARTS[i]; ring = lambda m, r: [(.5 + math.cos(v) * r(j), .5 - math.sin(v) * r(j)) for j in range(m + 1) for v in (-math.pi / 2 + j / m * 6.28318,)]
+    P = {'star': ring(10, lambda j: .2 if j % 2 else .46), 'gear': ring(24, lambda j: .33 if (j // 2) % 2 else .46), 'arrow': [(.05, .6), (.6, .6), (.6, .85), (.95, .5), (.6, .15), (.6, .4), (.05, .4), (.05, .6)],
+         'house': [(.1, .05), (.1, .55), (.5, .92), (.9, .55), (.9, .05), (.1, .05)], 'bolt': [(.55, .95), (.2, .45), (.48, .45), (.38, .05), (.82, .6), (.52, .6), (.55, .95)]}[n]
+    k.box(x, -.06, z - q / 2, q, .04, q, W3, .012); k.box(x, -.082, z - q / 2 + .035, q - .07, .012, q - .07, mat('#f3efe2', .8, .3), .002); g = q - .16; pt = lambda p: (x + (p[0] - .5) * g, -.095, z + (p[1] - .5) * g)
+    for a_, b_ in zip(P, P[1:]): k.rod(pt(a_), pt(b_), .017 if q > .4 else .014, mat('#d9621c', .7, .3))
 def fence(k, way='E', w=2.0):
     """A stretch of the substation's fence, two tiles long: steel posts, three rails and a warning plate."""
     P = '#7d8794'; T = (lambda u, y=0: (u, y)) if way == 'E' else (lambda u, y=0: (y, u))

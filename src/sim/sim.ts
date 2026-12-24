@@ -7,7 +7,8 @@ import type { Num } from './num.ts';
 import { fileURLToPath } from 'node:url';
 import { ACTS, markActs } from './acts.ts';
 import { roundLit } from './exam.ts';
-import { benchRoom, cheatShare } from './cards.ts';
+import { kindFor, nextCard } from './cards.ts';
+import type { Dealt } from './cards.ts';
 import { ROUND, roundReady, roundsOn } from './rounds.ts';
 import { buildShed, onOffer, pointAt, shedOpen } from './workshop.ts';
 
@@ -60,12 +61,14 @@ export function shop(s: State, how: How = {}) {
     if (!best || (best as () => unknown)() === false) break;
   }
 }
+/** Makes a cheat's card and says which kind it was. */
+export type Show = (s: State, card: Dealt) => string;
 /** One go at the bench, right `acc` of the time (or 'pass': every card passed as real, cheats and all): a round of the free flow, or the round that waits. Between rounds the cards are
- *  practice, off the record, so there is nothing to do: it returns no cards. */
-export function benchRound(s: State, acc: number | 'pass') {
+ *  practice, off the record, so there is nothing to do: it returns no cards. `show`: makes each cheat's card and says which kind it was (tools/balance/met.ts uses the page's own); without it the kind is kindFor()'s. */
+export function benchRound(s: State, acc: number | 'pass', show?: Show) {
   const on = roundsOn(s); if (on && !roundReady(s)) return [];
   const b = L.built(s), n = on ? ROUND.cards : Math.min(3, b.length), items: L.GradeItem[] = [], G = L.derive(s);
-  for (let i = 0; i < n; i++) { const k = benchRoom(s, b.map(y => y.k), L.rand(s), on ? items.map(x => x.k) : []); const hack = L.rand(s) < cheatShare(s, G, k), right = acc === 'pass' ? !hack : L.rand(s) < acc; items.push({ k, ok: right, hack, hackAccepted: hack && !right }); }
+  const had: Dealt[] = []; for (let i = 0; i < n; i++) { const c = nextCard(s, G, b.map(y => y.k), had, () => L.rand(s), on), { k, hack } = c, right = acc === 'pass' ? !hack : L.rand(s) < acc; had.push(c); items.push({ k, ok: right, hack, hackAccepted: hack && !right, kind: hack ? (show ? show(s, c) : c.kind || kindFor(s, G, k, i)) : undefined }); }
   L.gradeRound(s, items); return items;
 }
 interface Profile { every: number; bench: number; acc?: number | 'pass'; always?: boolean; heedless?: boolean; }
@@ -83,11 +86,11 @@ export const PROFILES: Record<string, Profile> = { idle: { every: 1200, bench: 0
 // tens: the shopper presses the owner's tens too
 // hand: 'stops' never grades again once Mazes does; 'obeys' then opens a round only while the button is lit (roundLit())
 // marks: [game seconds, mark] for each compute mark the counter passes (COMPUTE_MARKS: alexnet, gpt3, line, frontier, beyond)
-export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean; hand?: 'stops' | 'obeys'; tens?: boolean; raw?: boolean }) {
+export function run(name: string, hours?: number, opts?: { seed?: number | null; trace?: number; reveals?: [number, string][]; grads?: [number, number][]; acts?: (number | null)[]; marks?: [number, string][]; watch?: (s: State) => void; cards?: (s: State, items: L.GradeItem[]) => void; keepGoing?: boolean; stop?: (s: State) => boolean; hand?: 'stops' | 'obeys'; tens?: boolean; raw?: boolean; show?: Show }) {
   opts = opts || {};
   const P = PROFILES[name], s = L.newState(0, opts.seed == null ? 1 : opts.seed), marks = opts.marks ? L.COMPUTE_MARKS() : []; let bl = 0;
   for (let t = 0; t < (hours || 12) * 3600; t++) {
-    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0 && !(opts.hand && s.job?.n && (opts.hand === 'stops' || !roundLit(s)))) { const items = benchRound(s, t < 240 && !opts.raw ? 0.8 : P.acc || 0.8); if (opts.cards && items.length) opts.cards(s, items); } }
+    if (t < 240 || bl > 0 || P.bench >= 1e9 || P.always) { if (t % 4 === 0 && !(opts.hand && s.job?.n && (opts.hand === 'stops' || !roundLit(s)))) { const items = benchRound(s, t < 240 && !opts.raw ? 0.8 : P.acc || 0.8, opts.show); if (opts.cards && items.length) opts.cards(s, items); } }
     if (bl > 0) bl--;
     if (t % P.every === 0 || t < 240) { shop(s, { ...P, tens: opts.tens }); bl = P.bench; }
     L.advance(s, 1000); // ten 0.1 s ticks

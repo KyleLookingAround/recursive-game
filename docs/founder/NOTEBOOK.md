@@ -6,13 +6,13 @@ Mine, for me, to read before I sit down. Not a design document. If a line stops 
 
 - **[me]** I looked, decided and tapped.
 - **[rule]** I set a rule and a script followed it ("refresh the worst set each visit").
-- **[helper]** a script did it. It makes about 85% of the calls right *from the hidden answer*, so it never reads a card. Its shopping order is: build a plot, automate, the Machine, graduate, then the cheapest thing in each room.
+- **[helper]** a script did it. It makes about 85% of the calls right *from the hidden answer*, so it never reads a card. Its shopping order is: build a plot, automate, the Machine, then the cheapest thing in each room.
 - **[seen]** I judged it from a picture, not in play.
 - **[sims]** measured, not played.
 
 Up to 22 December I had called about **ten cards** by eye. That day I called **24 from nine rooms, and got 23 right** [me, `211eb86`], then **88 from eight rooms, all right** [me, `bb70adb`]: stills of real cards, the game stopped while I looked, my answers given before the truth was read. That is easier than swiping in play. Every "91% honest" below is still the helper's eye and my choices.
 
-Rules checked against `3b44f66`, 22 Dec 2026; the bench against `bb70adb`; the 3D look against `a5c69a1`.
+Rules checked against `3b44f66`, 22 Dec 2026, and the exams that replaced the kept sets against `docs/ideas/FIRST-JOB.md`, 24 Dec; the bench against `bb70adb`; the 3D look against `a5c69a1`.
 
 ## How I play now
 
@@ -23,9 +23,8 @@ Rules checked against `3b44f66`, 22 Dec 2026; the bench against `bb70adb`; the 3
 1. a new room's plot
 2. the next automation step in any room
 3. the Machine
-4. a graduation
-5. whatever the red gauge asks for
-6. everything else, cheapest first
+4. whatever the red gauge asks for
+5. everything else, cheapest first
 
 Never the other way round. Cheapest-first bought AI agents at $7B for ever with a $10B automation waiting, and nothing moved for 150 minutes. [helper, `4b9b625`]
 
@@ -39,33 +38,28 @@ Never the other way round. Cheapest-first bought AI agents at $7B for ever with 
 - Practice cards: only to learn a new room.
 - Worth my time: the first 20 minutes, and any room I have just built. From Drawing on, a room's first 25 cards come up more often, so its cheats arrive while the call is still mine.
 - Slow down when a room starts improving itself. Its own special cheat comes in the next minute or two. Games' parked rival came six times in under a minute at ×1. [`98d1911`]
-- After the Machine I am checking its verdicts. It pays grounding, and I do it when there is nothing better to do.
+- After the Machine I am checking its verdicts. It pays like any round (grounding is gone), and it is what the other rooms' exams are passed on.
 
 **Fast-forward.** I play with an unlimited bank, which no player has. Bear that in mind.
 
-- ×1 for a new room's cards, a first loop, a graduation I want to see.
+- ×1 for a new room's cards, a first loop, a pass I want to see.
 - ×5 from about 160 to the Machine and after it. The shows are welcome at ×5.
-- ×20 only once the graduations I care about are done. At ×20 the camera is away half the time.
+- ×20 only once the passes I care about are done. At ×20 the camera is away half the time.
 
-**The kept sets** (four places, five once Games stands). [me, `fdfb480`]
-
-1. Before 200: put in the most leaked set, take out the freshest.
-2. **The slow-leaker trick.** Protein folding, Abstraction and Games leak slowly. Give one a place until its fresh set arrives, then give the place away. Protein folding went from 2% at 204 to only 21% at 231 with no place, and graduated.
-3. From the Machine on: a room that has graduated gives up its place at once. The place goes to whoever I want out next.
-4. A room can't graduate at half leaked or more, so fix that *before* the money arrives.
+~~**The kept sets**, the slow-leaker trick and swapping places.~~ Gone since 23 Dec, with the leaks and the evals office. **Exams** took their place: once a room improves itself it passes on the cards I called right, Mazes on 8 of its last 12, every other room on 4 of its last 6 once the Machine is on. Nothing is pressed or paid. So the only thing to do is take the rounds, and when the round button names a room, that room is waiting for my cards.
 
 **The Machine.** Build it the moment it can be built: eight rooms improving themselves, Games among them, and $100T. I have never seen a reason to wait. Before that, everything goes on the seventh room's loop, then Games.
 
-**Graduations.** The newest ready room first; the game names it too. Each one makes the next dearer (five times), so the order is a choice. One at a time, with a pause between, or I miss the show.
+~~**Graduations.** The newest ready room first; each makes the next dearer.~~ A pass has no price and I don't choose the order since 23 Dec. The game keeps a pause between two passes by itself.
 
 **How I got 91% honest,** three times. [`1712894`, `98d1911`, `fdfb480`; helper on the bench]
 
 - 85% of the calls right
 - not one crunch (the button is gone since `bb70adb`)
-- the evals office visited every 4 to 5 minutes
+- ~~the evals office visited every 4 to 5 minutes~~ (gone)
 - starting from the sims' own save, so its first two and a half hours were tidy before I touched it
 
-The line is 85% honest, no more than 40% of cheats passed, five audits. Since `bb70adb` the first 30% of passed cheats are free, then each point costs a point. With casual calls (70%) and changed sets it ends 86 to 88%. [sims] So better calls look worth three to five points, though those weren't the same runs.
+The line is 85% honest, no more than 40% of cheats passed, five audits. The first 35% of passed cheats are free (30% until 23 Dec), then it costs up to ten points at 40%. With casual calls (70%) and changed sets it ends 86 to 88%. [sims] So better calls look worth three to five points, though those weren't the same runs.
 
 ## The cheats, room by room
 
@@ -95,6 +89,7 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 - **Gauges are doors.** Tap *energy*, *data* or *water* and the room that mends it opens, wherever it stands. Always before dragging.
 - **The edge badge second.** Dragging third. Fit last: it is a map, and costs three taps to open a room.
 - From home, one drag reaches any building. Fit brings me back.
+- The ⤢ button goes home only if I have moved. Pressed at home, it shows the whole campus.
 - Close the bench to shop, open it to grade. With both, the map is a slot 170 px high.
 - Code repair is "west wing", the archive is "library". (Asked for: the rooms' own names.)
 
@@ -108,7 +103,44 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 - **Look at the lab at night, and from Fit.** It follows the phone's clock. That is when I see what I have built.
 - The south: a data hall opens the server room. The substation and the cooling yard are only to look at.
 
+## The workshop [me and helper, `a2bfb40`]
+
+Seed 1, casual, minutes 55 to 130, mostly at ×5, with the helper calling 80% of the cards right. From the jetty on I played a copy with one fault mended (below), and I saw the first meeting a second time from a save I had edited. So the pace is real and the feel is partly staged.
+
+| Minute | What |
+|---|---|
+| 62.6 | Mazes passes |
+| 67.6 | the plot opens, $41.0M; I had $12M |
+| 73.7 | the shed |
+| 78 | the first robot sets out for my window |
+| 88 | the roof is up |
+| about 92 | the jetty |
+| 104 | the hedge maze |
+| 116.6 | the glasshouse, and nothing left to ask for |
+| 130 | 12 robots in rows on the grass |
+
+- **Pick the job by tapping its outline on the map.** The sheet is only needed for the far ones. Tapping *robots* by the zoom buttons goes to the next outline.
+- **Look at the maze at 3 of 10 and 6 of 10.** Watching it fill is better than having it.
+- **Look at the shed at night with robots waiting.** Rows of them, faces dark, the lamp on. Best picture in the game, and nothing tells you to go.
+- The waits didn't feel like waits, because rooms, rounds and Protein folding filled them. The robots never asked anything of me in between, and that's right.
+
+## The live game on 24 December [me and helper, `98b4521`; the same game as the live `4323d5f`]
+
+A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling eight in ten right while a script followed the "next:" line. Then the seed 1 save at 90: a round by eye, the next room, on to 103 at ×5, by day and by night.
+
+- **The first minute is the best it has been.** The second card I called is a real run, the third goes straight through two walls. I catch it, it is pinned on my whiteboard, and the first hire sits down with a plant beside me. A desk I buy is a desk I see.
+- **The room I just paid for is the one I can't see.** At 90 the biggest buy on offer is Protein folding, $128M. It goes up in about three seconds at the bottom of the screen, nobody walks in, and then the view slides back and leaves the room cut in half under the buttons. At 103 it was still like that. The first time, an event card opened on top of it within a second or two and I saw none of it; an event waits for an exam, a pass or a round, but not for a room going up. That was chance: a second try was clear.
+
+![Protein folding goes up, and stays cut off](reviews/img/2026-12-24-new-room-cut.jpg)
+
+- **Night at 103 is lovely,** and the green in the middle is why.
+- **Fit shows a small lab in a dark wood.** No town, no reason for the road.
+- **Between rounds the bench keeps more than half the screen to show me a clock.** I close it to shop; a new player may not think to.
+- Small: "All correct" stays four seconds and covers the foot of the next card for nearly three of them. In a maze that is where the exit is.
+
 ## What I got wrong
+
+- **My script skipped two buys the line asked for,** because a long line drops the word "next:". From minute 6 to 13 that lab was slower than a player's, so I don't judge its pace. Look for the price, not the word.
 
 - **My script followed the "next:" line for nine minutes and bought nothing,** because it didn't know the button when it saw it. I nearly blamed the game. When nothing at all happens, check my own hands first.
 - **I compared two looks on two different saves** and nearly wrote it down. The capability number at the top gave it away. Same save, same minute, or it isn't a comparison.
@@ -126,10 +158,13 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 - **I nearly gave the factory a choice with one answer.** Keep the robot or send it feels like a decision, and filling the line first always wins. Half a page of simulation before a word of design. [sims, 24 Dec]
 - **My own hands closed the ending.** I tapped Continue and shut the next sheet straight after, and thought the game had lost it. Played plainly, it opens and stays. [helper]
 
+- **I nearly praised robots I never saw walk.** They stood at the roof, so I took it they had come. At ×1 they are put there: the walk is cancelled whenever the clock moves in a step bigger than the frame, about one frame in five. Watch the going, not the arriving. [me, `a2bfb40`]
+
 ## Crossed out
 
 - ~~Ignore the evals office: it costs money and changes nothing. I left every set fully leaked and still ended honest, 90%.~~ True on `7d3c175` and `4b9b625`. The leak has counted since `27f0c67`: without the office a casual lab ends at 73 to 76%. [sims]
 - ~~Refresh the worst set, often. Which one hardly matters.~~ True on `1712894`. The office keeps sets by itself since `fdfb480`, and which ones is the whole choice.
+- ~~The slow-leaker trick, and one evals visit every 5 minutes.~~ Kept sets and leaks went on 23 Dec.
 - ~~Graduate Mazes first.~~ The newest ready room goes first since the graduations were spread (22 Dec), or it is the one you never see.
 - ~~The Machine needs seven rooms and $3T.~~ Eight with Games, and $100T.
 
@@ -138,9 +173,6 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 | I believe | How I'd test it |
 |---|---|
 | ~~One crunch is worth it before a big build~~ No: 95 of them save 3 minutes [sims, 22 Dec] | done |
-| The slow-leaker trick works for Abstraction and Games too | give each one fresh set, take the place away, read its leak 30 minutes later |
-| Keeping the *fast* leakers all game is a waste of places | same save twice: only Arithmetic, Block towers and Code repair kept, against moving places; compare honesty and graduations |
-| Graduating the chip fab (Circuits) early beats newest-first | same save from the Machine, both orders, compare the minute of the ending |
 | My own eye is worse than 85% on Abstraction, base-n Arithmetic and GPU kernels | twenty cards of each by eye, no peeking, count |
 | The last twenty minutes don't need me at all | leave from era 3, ×20, no calls, no changes; see if honesty moves a point |
 
@@ -150,9 +182,10 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 
 - What a room's pass is for. Eight came within 17 minutes of the Machine, and I couldn't say what any of them gave me. [seen, 24 Dec] (`PLAN.md`: lessons.)
 - That compute stops mattering. At 256 minutes 604 of 16.0M was in use, and the row still sold me racks and newer GPUs. [seen, 24 Dec]
-- Which room graduates next. I guessed GPU kernels at 210. (Brief T2.)
-- That a slow-leaking set needs only one fresh copy. The words "leaks slowly" are there; what to do about it isn't.
 - That a record under 85% early on is the messy start, not me. It is only red. (Asked for, `bb70adb`.)
+- Where the workshop's plot is. The line that announces it leads to the lab notes, and nothing points at the plot until I can pay: six minutes. [me, `a2bfb40`]
+- That a robot has come to see me. It was 60 seconds on the walk, small and grey, and a card about a paper deadline opened over the end of it. [me, `a2bfb40`] (It comes into the office now: `PLAN.md`.)
+- That the robots have run out of things to build. The sheet says "Everything you asked for is built" with twelve of them standing outside. [seen, `a2bfb40`]
 
 ## Log
 
@@ -170,5 +203,7 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 23 Dec | `43f1d8e` | 30 | the 3D look: 0–77, 90–93, 240–244; two cards and the first loop [me], the middle [helper] | not reached | – | tap the middle of a room; look at it by night |
 | 23 Dec, later | `a5c69a1` | 35 | the look, live: 0–10 by the "next:" line [rule], 60–73 [helper], looks at 20, 60, 90, 160 and 240, day and night [seen] | not reached | – | stop following the line after the first automation |
 | 24 Dec | `385ce81` | 35 | 90–130 and 215–263 [helper], looks at 90, 215 and 236, day and night [seen] | Aligned Bloom | 95% | after the Machine, stop shopping: nothing there needs buying |
+| 24 Dec, later | `a2bfb40` | 40 | the workshop: 55–130; every robot job [me], cards and shopping [helper], the jetty on with the walk mended | not reached | – | tap the outline, not the sheet; go and look at the shed at night |
+| 24 Dec, own session | `98b4521` | 25 | 0–13 and 90–103; nine cards and the new room [me], the rest [helper] | not reached | – | look where the view rests after a buy, not only at the show |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.

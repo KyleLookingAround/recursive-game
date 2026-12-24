@@ -9,9 +9,11 @@ import { s } from '../ui/state.ts';
 import { orderOf } from '../sim/workshop.ts';
 import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
-import { begin, into, looks, pic, ready, worksIn } from './folk.ts';
+import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
 
+/** The workshop's sheet is here. The first time this is asked, as the plot opens, the sheet is sent for: it has come long before the shed is paid for. */
+const worksIn = () => here('w_shed');
 /** The lamp on the shed's south-east corner, over the yard where the robots wait. */
 const LAMP = [SHED.x + SHED.w / 2 + .75, SHED.y + 2.15] as const;
 const K = 1.04, BIG = 1.12; // a builder is as tall as the people (BIG, study.ts)

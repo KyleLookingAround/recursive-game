@@ -9,7 +9,7 @@ For whoever takes it over. What it is for: `docs/founder/PLAN.md`, part 3. The r
 - `src/sim/workshop.ts`: every number (`WORKS`, `ORDERS`) and the state, `s.shed`. No screen in it.
 - `src/ui/workshop.ts`: where things stand (`SITES`), who walks where (`stepWorkshop()`), the visit, taps, the sheet, the outlines.
 - `src/study/works.ts`: paints it. Something half built is the finished picture, cut.
-- `tools/art/works.py`, `tools/art/pack_works.py`: the pictures, and their own sheet `src/study/atlas-works.webp` (names start with `w_`).
+- `tools/art/works.py`, `tools/art/pack_works.py`: the pictures, and their own late sheet `src/study/atlas-works.webp` (names start with `w_`; docs/ART.md, "To add a late sheet"). It is asked for when the plot opens; until it comes the shed, the robots and what they build are not drawn, and everything else works.
 - `content/notes.json`: its log lines. A finished order's line has the trigger `orderBuilt`.
 - `tests/workshop.test.ts` holds the rules, `workshop` in `tests/ui_check.py` the page, and three golden screens the pictures.
 
@@ -25,7 +25,6 @@ For whoever takes it over. What it is for: `docs/founder/PLAN.md`, part 3. The r
 
 - **The bell tower** is drawn and switched off. To open it add `tower` to `WORKS.open`, and give it a log line. Its pay isn't settled: with 3% a casual player's first era comes 27.3 minutes after the Machine on one seed, and the guard is 28. If the guard still breaks after the tens, lower the pay and keep the sizes. Measure twice: the tower alone, and everything open.
 - **The station, the clinic, the school and the great hall** have rules and no pictures. The great hall's ground is kept clear on the plan.
-- **One balance check is red, and left so by agreement:** `tools/balance/red.ts`, seed 7, 79.97% where 80 is asked. Measure it again after the tens; don't tune round it.
-- **The page's weight:** about 794 KB of 800. No more pictures until the late loader is in; then the workshop's sheet goes through it, and its own loading code goes.
+- **The tightest balance check:** `tools/balance/red.ts`, seed 7, 80.3% where 80 is asked (it was 79.97 before the bench's fairer cards). Look at it first after any change to the pay.
 - **It runs dry:** in the founder's sitting all four jobs were done at 117 minutes. And the four jobs feel alike (`docs/ROADMAP.md`, the founder's plan, 1).
-- **Not tried:** a real phone; rain with robots out; the picture sheet arriving late or not at all; the bell swinging.
+- **Not tried:** a real phone; rain with robots out; the bell swinging.

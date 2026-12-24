@@ -23,6 +23,7 @@ import { workBits, workKey, workLights } from './works.ts';
 import { visited } from '../ui/workshop.ts';
 const WALKC = { kerb: LOOK.walk.edge, stone: LOOK.walk.stone, stone2: LOOK.walk.stone2 };
 import { CART3, sendCart, setKerb } from '../ui/traffic.ts';
+import { PASS3, PASS_SPY, checkLamps, pictures } from '../ui/graduation.ts';
 import { EXAM3, EXAM_AT, examBusy, examOf, examView } from '../ui/exam.ts';
 import { JOB_K, passed } from '../sim/exam.ts';
 import { MACHINE_NEED, ROOM_DEFS, built, cap, looping } from '../sim/logic.ts';
@@ -30,10 +31,10 @@ import { chillDim } from '../ui/weather.ts';
 import { sd } from '../ui/state.ts';
 import { FEET, LAY, PLAN, isBuilt, siteK, spotsOf } from '../ui/layout.ts';
 import { COURIER, drawExamWall } from '../ui/examroom.ts';
-import { BENCHES, DESK_K, DESK_KIND, DESK_OVER, KEEPS, SHARE, CHILL_AT, FILL, GATES, GEN_AT, HALL_PROPS, compOf } from '../ui/comps.ts';
+import { BENCHES, DESK_K, DESK_KIND, DESK_OVER, KEEPS, SHARE, CHILL_AT, FILL, GALLERY, GATES, GEN_AT, HALL_PROPS, PANEL, compOf } from '../ui/comps.ts';
 import { roomIndex, siteId } from '../data/rooms.ts';
 import type { Place } from '../ui/comps.ts';
-import { forgetStills, inView, setRoomPaint } from '../ui/still.ts';
+import { forgetStills, inView, refreshPics, setRoomPaint } from '../ui/still.ts';
 import type { Visible } from '../ui/layout.ts';
 import { s, pylonAngle } from '../ui/state.ts';
 import { derive } from '../sim/logic.ts';
@@ -51,7 +52,7 @@ import { PLACES } from '../ui/gardens.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { worksIn, E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, into, looks, pic, picFit, pics, pictureOf, prepPic, reach, ready, step, townLook } from './folk.ts';
+import { E, INES, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, expectSheets, into, kept, looks, madeNames, pic, picFit, pics, pictureOf, prepPic, reach, ready, settled, sheetStates, step, townLook, wantAll, worthWaiting } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
 
 /** The page's query. A page opened as a file on a phone has none, so it may set `window.__q` before the game loads (tools/phone_test.py). */
@@ -452,6 +453,8 @@ const POSE: Record<string, [string, number]> = { typeN: ['p_type_N_', 2], typeS:
   leanN: ['p_lean_N_', 2], leanS: ['p_lean_S_', 2], leanE: ['p_lean_E_', 2], leanW: ['p_lean_E_', 2], sitS: ['p_sit_S_', 1], sitE: ['p_sit_E_', 1], sitW: ['p_sit_E_', 1], sitN: ['p_type_N_', 1], mugS: ['p_mug_S_', 2], mugE: ['p_mug_SE_', 2], mugW: ['p_mug_SE_', 2], talkE: ['p_talk_E_', 4], talkW: ['p_talk_E_', 4], talkS: ['p_talk_SE_', 4] };
 /** The place a person is at, if they are at one of the room's (comps.ts). */
 function placeAt(p: Person): Place | null { if (!p.cur) return null; const r = LAY[p.cur], C = compOf(p.cur); if (!r) return null; for (const L of [C.seats, C.guests]) for (const q of L) if (Math.abs(r.x + q.x - p.x) < .02 && Math.abs(r.y + q.y - FEET - p.y) < .02) return q; return null; }
+/** The middle of the checks panel's lamp `i`, in world px. */
+const lampAt = (i: number): P => [(LAY.grading.x + PANEL.x + (i - 1) * PANEL.dx * PANEL.k) * TS, (LAY.grading.y + PANEL.y - PANEL.dy * PANEL.k) * TS];
 /* ?all: the real game, with everything it draws today and, over it, every sprite the new look needs: people, desks and
    chairs, racks, shelves, plants, robots, trees, lamps and benches, sorted by their feet. Not to be looked at: it is the
    most the new look could cost. */
@@ -465,7 +468,7 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
     for (let x = 1.4; x < r.w - 1.2; x += .9) if (ok(x, r.h - .45)) out.push({ x, y: r.h - .45, do: 'stand', way: 'N' } as Place); return out; };
   const robots = (k: number) => k >= 0 && s.st[k].auto >= 1 ? Math.min(10, s.st[k].agents, Math.ceil(Math.sqrt(s.st[k].agents)) + 1) : 0, /* a room's robots grow with their number, slowly: 5 for 16, 8 for 44, 10 from 81 (the count is on its screen) */ rowBots = (k: number, own = ownNow(k)) => { const F = FILL[ROOM_DEFS[k].id], x = s.st[k]; return x.auto >= 1 ? Math.min(own ? F.rows.length : F.few, x.agents, Math.ceil(Math.sqrt(x.agents)) + (own ? 6 : 1)) : 0; }, gates = () => { const n = s.bots || 0; let g = 0; for (const at of GATE_AT) if (n >= at) g++; return g; } /* automated graders, in steps: the first one bought stands there at once */,
     keeps = () => { const L: (keyof typeof KEEPS)[] = []; if (s.st.some(x => x.res > 0) || s.graders > 0) L.push('plant'); if (s.stats.catches > 0) L.push('cheat'); if (s.st.some(x => x.built && x.auto >= 3)) L.push('maze'); if (s.machine > 0) L.push('brass'); return L; }, /* what has happened so far, read from the save: nothing new is stored */
-    fillKey = (id: string) => { const k = siteK(id); if (id === 'office') return '.' + keeps().join('') + (s.machine > 0 ? looping(s) : ''); return (GONE[id] ? '.g' + GONE[id] : '') + (k >= 0 ? '.' + cap.res(s.st[k]) + '.' + s.st[k].res + (FILL[ROOM_DEFS[k].id] ? '.' + Math.min(levelOf[id] || 0, FILL[ROOM_DEFS[k].id].made.length) /* only as far as a level still leaves something: past that a new level made the whole building's picture again for nothing, and in the middle of a zoom that building was then drawn piece by piece every frame */ + '.' + (k === JOB_K ? exStage() + (leanUp() ? 'l' : '') : s.st[k].auto >= 3 ? 1 : 0) + '.' + rowBots(k) : '') : id === 'grading' ? '.' + cap.graders(s) + '.' + Math.min(6, s.graders) + '.' + gates() : ''); },
+    fillKey = (id: string) => { const k = siteK(id); if (id === 'office') return '.' + keeps().join('') + (s.machine > 0 ? looping(s) : ''); return (GONE[id] ? '.g' + GONE[id] : '') + (k >= 0 ? '.' + cap.res(s.st[k]) + '.' + s.st[k].res + (FILL[ROOM_DEFS[k].id] ? '.' + Math.min(levelOf[id] || 0, FILL[ROOM_DEFS[k].id].made.length) /* only as far as a level still leaves something: past that a new level made the whole building's picture again for nothing, and in the middle of a zoom that building was then drawn piece by piece every frame */ + '.' + (k === JOB_K ? exStage() + (leanUp() ? 'l' : '') : s.st[k].auto >= 3 ? 1 : 0) + '.' + rowBots(k) + (ROOM_DEFS[k].id === 'draw' ? '.' + pictures() /* its pictures hang in the hallway, in the same building's picture */ : '') : '') : id === 'grading' ? '.' + cap.graders(s) + '.' + Math.min(6, s.graders) + '.' + gates() + '.' + checkLamps().map(Number).join('') : ''); },
     keyOf = (id: string) => spotsOf(id).length + '.' + robots(siteK(id)) + fillKey(id) + (id === 'servers' ? '.' + Math.min(s.racks, 14) : id === 'power' ? '.' + s.gens : id === 'cooling' ? '.' + s.chillers : '');
   const stand = (id: string) => { const r = LAY[id], k = siteK(id), B: Bit[] = [], add = (n: string, x: number, y: number, kk = 1) => B.push({ n, x, y, p: null, f: false, k: kk }), desks = k >= 0 || id === 'grading' || id === 'data' || id === 'evals';
     if (GAME) { const C = compOf(id), n = id === 'servers' ? Math.max(2, Math.min(s.racks, 14)) : 99; let racks = 0; // the room's own furniture; racks, generators and chillers are as many as are bought, and so are desks (rooms that fill: docs/ART.md)
@@ -476,7 +479,7 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
         if (sc >= 1 && leanUp()) add('maze_lean', r.x + LEAN[0], r.y + LEAN[1], .9); if (sc >= 2) { if (sc === 2) add('env_shut', r.x + ENV[0], r.y + ENV[1], 1); else add('env_open', r.x + PIN[0], r.y + PIN[1], .6); } /* what the scene leaves: the wooden maze folded against the back wall, and the envelope: sealed on the table's edge while the exam waits, opened and pinned on the wall once it is passed */
         for (let i = 0, m = sc === 1 ? 0 : rowBots(k); i < m; i++) add('robot_' + (F.rows[i].way === 'W' ? 'E' : F.rows[i].way), r.x + F.rows[i].x, r.y + F.rows[i].y, .9); } // its robots at work, in rows at the room's own thing
       if (id === 'grading') { const g = cap.graders(s), up = benchesUp(); BENCHES.forEach(([x, y], i) => { const here = i < up; add(here ? 'bench_long' : i === 0 || g > 6 ? 'chairs' : '', r.x + (here ? x : .6), r.y + (here ? y : y + .1), here ? 1.1 : .9); });
-        if (up < BENCHES.length) { add('bench_packed' + (BENCHES.length - up), r.x + PACKED[0], r.y + PACKED[1]); if (up < 2) add(up ? 'boxes2' : 'boxes', r.x + PACKED[0] + 2.75, r.y + PACKED[1] - .1, .9); } /* moving-in day: the benches still to come lie flat against the south wall under a dust sheet, with the boxes that came with them; one fewer as each bench is set up */ for (let i = 0, m = gates(); i < m; i++) add('gate', r.x + GATES[i][0], r.y + GATES[i][1], .7); }
+        if (up < BENCHES.length) { add('bench_packed' + (BENCHES.length - up), r.x + PACKED[0], r.y + PACKED[1]); if (up < 2) add(up ? 'boxes2' : 'boxes', r.x + PACKED[0] + 2.75, r.y + PACKED[1] - .1, .9); } /* moving-in day: the benches still to come lie flat against the south wall under a dust sheet, with the boxes that came with them; one fewer as each bench is set up */ for (let i = 0, m = gates(); i < m; i++) add('gate', r.x + GATES[i][0], r.y + GATES[i][1], .7); add('lights3', r.x + PANEL.x, r.y + PANEL.y, PANEL.k); }
       if (id === 'power') GEN_AT.slice(0, Math.max(1, s.gens)).forEach(([x, y]) => add('generator', r.x + x, r.y + y, .8)); if (id === 'cooling') CHILL_AT.slice(0, Math.max(1, s.chillers)).forEach(([x, y]) => add('chiller', r.x + x, r.y + y, .8));
       if (k >= 0 && !F) { const at = [...C.bots, ...C.guests.slice(1), ...docks(id)]; for (let i = 0, m = Math.min(at.length, robots(k)); i < m; i++) add('robot_' + (at[i].way === 'W' ? 'E' : at[i].way), r.x + at[i].x, r.y + at[i].y, .9); } // robots work at the room's own things
       const kept = id === 'office' ? keeps() : []; for (const q of kept) if (!KEEPS[q].over) add(KEEPS[q].prop[0], r.x + KEEPS[q].prop[1], r.y + KEEPS[q].prop[2], KEEPS[q].prop[3] || 1);
@@ -490,6 +493,8 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
     if (brass) { const d = doorOf(id); c.strokeStyle = COL.or; c.lineWidth = 2.4; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(d.x * TS, (r.y + r.h) * TS); c.lineTo((r.x + 1.1) * TS, (r.y + r.h - .22) * TS); c.lineTo((r.x + .92) * TS, (r.y + 1.1) * TS); c.lineTo((r.x + 1.25) * TS, (r.y + .66) * TS); c.stroke(); } // the Machine's cable, in under the door and along the floor to its model on the shelf
     if (id === 'grading') { c.strokeStyle = alpha('paper', .3); c.lineWidth = 1.1; c.lineCap = 'butt'; c.beginPath(); for (let i = benchesUp(); i < BENCHES.length - 1; i++) { const x0 = (r.x + BENCHES[i][0] - 1.72) * TS, x1 = (r.x + BENCHES[i][0] + 1.72) * TS, y0 = (r.y + BENCHES[i][1] - .36) * TS, y1 = (r.y + BENCHES[i][1] + .2) * TS, L = .3 * TS; for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x1, y1, -1, -1], [x0, y1, 1, -1]]) { c.moveTo(x + sx * L, y); c.lineTo(x, y); c.lineTo(x, y + sy * L); } } c.stroke(); } /* tape on the floor at the corners of where each bench will stand (the last one's place is under the pile) */
     into(c, () => { for (const b of bits(id)) pic(c, b.n, b.x, b.y, false, b.k); });
+    if (id === 'grading') { const L = checkLamps(); PASS_SPY.lamps = L.map(Number); L.forEach((on, i) => { if (!on) return; const [X, Y] = lampAt(i), q = c.createRadialGradient(X, Y, 0, X, Y, .42 * TS); q.addColorStop(0, alpha('good', .6)); q.addColorStop(.45, alpha('good', .22)); q.addColorStop(1, alpha('good', 0)); c.fillStyle = q; c.fillRect(X - .42 * TS, Y - .42 * TS, .84 * TS, .84 * TS);
+        c.fillStyle = COL.good; c.beginPath(); c.ellipse(X, Y, .118 * TS, .088 * TS, 0, 0, 7); c.fill(); c.fillStyle = alpha('white', .7); c.beginPath(); c.ellipse(X - .03 * TS, Y - .025 * TS, .045 * TS, .03 * TS, 0, 0, 7); c.fill(); }); } // the checks panel: a lamp is lit for each room whose pass makes checking better
     if (brass) for (let i = 0, n = Math.min(8, looping(s)); i < 8; i++) { c.fillStyle = i < n ? COL.lamp : COL.lampOff; c.beginPath(); c.arc((r.x + 1.3 + (i < 4 ? -.55 + i * .11 : .22 + (i - 4) * .11)) * TS, (r.y + BRASS_Y) * TS, i < n ? 1.25 : .9, 0, 7); c.fill(); } }, /* a small light on the model for each room that improves itself */ keyOf, GAME, id => { if (!ready) return true; let ok = true; for (const b of bits(id)) if (!prepPic(b.n, false, b.k)) ok = false; return ok; });
   /* The room's robots during the scene, each where `at` puts it. Two from the south row go to the wooden table's sides, fold its top, carry the quarter to the wall and stand it up
      (2 to 4.3), then go round the rising table to their places; the rest stand. The robots the room gains come in by the door once the table is lit, and all stand still by second 8. */
@@ -534,7 +539,7 @@ if (Q.has('all') || PHONE || GAME) { setOwnRobots(false); const G: [string, numb
       c.restore(); into(c, () => { for (const p of [...cw.a].sort((a, b) => a.y - b.y)) { if (ph === 3 && Math.hypot(p.x - OUT[0], p.y - OUT[1]) < .15) continue; const [n, flip] = pictureOf(p); pic(c, n, p.x, p.y + FEET, flip, BIG, p.look); } });
       if (t - dt / BUILD3.secs <= 0) delete crews[id]; }; } }
 /** For checks and tools: whether the pictures are decoded (wait for this, not for a number of frames), and how many times a room was painted before they were. */
-let early = 0; if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __pics: () => ({ ready: ready && worksIn(), early, drawn: stats.drawn }) });
+let early = 0; if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __pics: () => ({ ready, early, drawn: stats.drawn, kept: kept(), all: settled(), sheets: sheetStates(), made: madeNames() }), __allPics: wantAll });
 if (Q.has('study') || Q.has('folk') || Q.has('all')) Object.assign(window, { __study: () => ({ ready, seen, cost, stats, cam, mb: cacheMB() }) });
 /* The phone test: one page that changes its look while it runs, so today's drawing and the new one are timed on the same phone, in the same minute. */
 let homeCam: typeof cam | null = null;
@@ -605,7 +610,9 @@ function haulBits(add: (b: Bit) => void) { const robot = s.st.some(x => x.built 
     c.n = (h.st === 1 ? 'datacart_' : 'handcart_') + w; c.x = h.x; c.y = h.y + .2; c.f = flip; c.k = .78; p.x = bx; p.y = by + .2; p.f = robot ? flip : f8; p.k = robot ? .85 : BIG; p.look = robot ? undefined : HAULER;
     p.n = robot ? 'robot_' + w : h.st === 2 ? 'p_stand_' + W8[o] + '_0' : `p_walk_${W8[o]}_${Math.floor(h.run * 8) % 8}`; add(p); add(c); } }
 if (GAME && (window as unknown as { __test?: unknown }).__test) Object.assign(window, { __hauls: () => hauls.filter(h => h.st).map(h => [h.x, h.y, h.k, h.st, h.who.x, h.who.y - .2]), __strolls: () => strolls.map(q => [q.x, q.y, q.room, q.st, q.seat]) }); // for checks: the data carts that are out, and who pushes each
-if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.under = 2; NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1, .3, 4, 3); after.push(forgetStills);
+/* Somebody coming back waits for the pictures that come after the page, half a second of the page's life at most, so that the lab does not arrive bare. A new game never waits: all it shows is in the page. */
+let holds = s.t > 60; const held = () => holds = holds && worthWaiting();
+if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready || held(); NAMES.under = 2; NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1, .3, 4, 3); after.push(refreshPics);
   GROUND3.paths = (c, P) => { const k = c.getTransform().a, strokes = (L: P[][]) => (col: string, wd: number, dash?: number[], blur = 0, off = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) { c.setLineDash(dash.map(v => v * TS)); c.lineDashOffset = off * TS; } c.beginPath(); for (const p of L) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); };
     // side paths: narrow, the same stone, no kerb, bedded soft into the grass; the long walk: flagstones in three courses between kerbs
     const side = strokes(P.filter(p => kindOf(p) === 'side')); side(alpha('void', .38), 1.0, undefined, .3); side(GROUND.kerb, .96); side(WALKC.kerb, .9); side(WALKC.stone, .8); side(alpha('white', .022), .34);
@@ -619,6 +626,9 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
   EXAM3.draw = c => { const l = examOf(); if (!l || !ready) return; const id = siteId(l.k), r = LAY[id], R_ = roomFor(id); if (!R_.scr) return; const w = scrWide(R_), x = scrX(R_, w) + w / 2, open = l.at > 1, n = Math.min(6, l.cards.length), q = .42 * TS;
     into(c, () => pic(c, open ? 'env_open' : 'env_shut', x, r.y + 2.45, false, .8));
     if (open) l.cards.slice(0, n).forEach((k, i) => { const f = ez(l.at, 1 + i * .08, 1.5 + i * .08); if (f <= 0) return; const X = (x + (i - n / 2) * .5 * f) * TS + .04 * TS, Y = (r.y + 1.95 - .8 * f) * TS; cardPic(c, k, X, Y, q); c.fillStyle = k.right ? COL.good : COL.bad; c.fillRect(X, Y + q + .8, q, 1.2); }); };
+  // a pass: the opened envelope goes from under the screen to the wall beside it, on the side away from the door's (Mazes' hangs by its sign: PIN), and stays there
+  PASS3.envelope = (c, k, f) => { if (!ready) return false; const id = siteId(k), r = LAY[id], R_ = roomFor(id); if (!R_.scr) return false; const w = scrWide(R_), x = scrX(R_, w), x0 = x + w / 2, y0 = r.y + 2.45, x1 = r.door === 'top' ? x + w + .34 : x - .16, y1 = r.y - .12, u = 1 - f * (1 - .5 / .8);
+    into(c, () => { if (f >= 1) pic(c, 'env_open', x1, y1, false, .5); else picFit(c, 'env_open', x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, .8, u, u); }); return true; };
   COURIER.then = id => { const r = LAY[id]; return id === siteId(JOB_K) && passed(s, JOB_K) && examView().at >= EXAM_AT.runs - 1.01 ? { secs: SC.take - (EXAM_AT.runs - 1), x: r.x + PIN[0] - .35, y: r.y + 1.5, after: EXAM_AT.words + .3 - SC.pinned } : null; }; // Ines stays by the table while the cards are out, then takes the opened envelope to the wall and watches the three runs from there, so nobody crosses in front of the marks (not on a skip: then it is on the wall already and she just leaves)
   CART3.self = () => { const v = examView(); return passed(s, JOB_K) || v.part === 'playing' && v.at >= EXAM_AT.carts; }; // carts drive themselves once Mazes has passed, and in the scene from second 18; while it waits they are pushed
   CART3.draw = (c, x, y, dx, dy, alone, k) => { if (!ready) return; if (alone >= 0) { const w = Math.abs(dx) > Math.abs(dy) || !dx && !dy ? 'E' : dy < 0 ? 'N' : 'S', id = siteId(k), d = doorOf(id), top = LAY[id].door === 'top', f = alone / 2.4; // a cart that set out alone: the robot that brought it to the door lets go and goes back in to its place
@@ -635,7 +645,8 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
   HALL3.draw = (c, b, shown) => { const on = b.rooms.filter(id => shown(id) && isBuilt(id)), y = walkOf(b), up = (n: string) => { const id = roomIndex(n) >= 0 ? siteId(roomIndex(n)) : n; return shown(id) && isBuilt(id); }; if (!on.length) return; c.save(); c.globalCompositeOperation = 'lighter';
     for (const id of on) { const r = LAY[id], d = doorOf(id); pool(c, d.x, r.door === 'top' ? r.y - 1.15 : r.y + r.h + .45, 1.4, .13, 'lamp'); }
     const a = Math.min(...on.map(id => LAY[id].x)), z = Math.max(...on.map(id => LAY[id].x + LAY[id].w)); for (let x = a + 1.6; x < z - .6; x += 4.4) pool(c, x, y, 2.4, .1); c.restore();
-    if (ready) into(c, () => { for (const [n, x, y, k, need] of HALL_PROPS[b.id] || []) if (up(need)) pic(c, n, x, y, false, k); }); };
+    if (ready) into(c, () => { for (const [n, x, y, k, need] of HALL_PROPS[b.id] || []) if (up(need)) pic(c, n, x, y, false, k);
+      if (b.id === 'block') { const n = PASS_SPY.art = pictures(), [x, y, k] = GALLERY; if (n) { pic(c, 'gallery', x, y, false, k); for (let i = 0; i < n; i++) pic(c, 'art_' + i, x, y, false, k); } } }); }; // Drawing's finished pictures, on their stand
   /* ---- the south grounds: what feeds the lab. Data halls, the substation, the cooling yard and the railway, each showing what it holds ----
      What stands still is one picture each (halls, substation and the lawn between; the yard; the tracks and the dock), made again when a number in it changes.
      Live over them: the names and gauges, the water in the tower's sight glass, the steam (plant.ts) and the trains. */
@@ -711,7 +722,7 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
   // night: the whole picture is multiplied by the night's blue, less where there is light: lit rooms, lamps, screens, desks at work, the hallways' lamps, the posts outside
   /* The night's light is one standing picture of the whole campus, 8 px a tile (light is soft), made again only when a light changes, and in steps while one fades: a frame multiplies it over the map. */
   const NB = [-30, -30, 92, 104], NPX = 8; let nmKey = ''; const NM = 256, ns: { el: HTMLCanvasElement | null; s: number; x: number; y: number } = { el: null, s: 0, x: 0, y: 0 }; let nsWas = 0; const lampPool: { el: HTMLCanvasElement | null; k: string; a: number } = { el: null, k: '', a: 0 };
-  NIGHT3.draw = (c, night0, lit, V) => { nightNow = night0; const night = Math.round(night0 * 50) / 50, key = night + (s.machine ? 'm' : '') + (ready ? '' : '?') + southLit + workKey() + V.map(v => v.id + (v.site ? '-' : Math.round(lit(v.id) * 20))).join();
+  NIGHT3.draw = (c, night0, lit, V) => { nightNow = night0; const night = Math.round(night0 * 50) / 50, key = night + (s.machine ? 'm' : '') + (ready ? '' : '?') + southLit + checkLamps().map(Number).join('') + workKey() + V.map(v => v.id + (v.site ? '-' : Math.round(lit(v.id) * 20))).join();
     if (key !== nmKey) { nmKey = key; nightMap(night, lit, V); ns.s = 0; }
     /* Stretching the map over the screen is what costs (4 ms of a frame's 6 here), so that too is kept: the map at the screen's scale, a margin wider than the screen,
        copied pixel for pixel while the camera rests or pans, and made again when the pan leaves the margin or the scale has changed and holds. While the scale moves the map itself is stretched. */
@@ -736,6 +747,7 @@ if (GAME) { PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready; NAMES.un
       if (L > .6 && !DESK_KIND[k >= 0 ? ROOM_DEFS[k].id : id]) for (const q of C.seats) if (q.desk) glow(r.x + q.x + .1, r.y + q.y - .5, 1.0, .5, 'water');
       if (k >= 0 && id !== 's0') { const sc = roomFor(id).scr; if (sc) { const w = scrWide(roomFor(id)), x = scrX(roomFor(id), w); g.fillStyle = alpha('white', night); g.fillRect((x - .1) * TS, (r.y + 1.15 - SH - .45) * TS, (w + .2) * TS, (SH + .65) * TS); glow(x + w / 2, r.y + 1.6, w * .7, .5, 'or'); } } }
     for (const b of BUILDINGS) { if (!b.hall) continue; const on = b.rooms.filter(id => V.some(v => v.id === id && !v.site)); if (!on.length) continue; const a = Math.min(...on.map(id => LAY[id].x)), z = Math.max(...on.map(id => LAY[id].x + LAY[id].w)), y = walkOf(b); for (let x = a + 1.6; x < z - .6; x += 4.4) glow(x, y, 2.8, .55); }
+    checkLamps().forEach((on, i) => { if (!on || !V.some(v => v.id === 'grading' && !v.site)) return; const [X, Y] = lampAt(i); glow(X / TS, Y / TS, .5, 1, 'white'); }); // the checks panel's lamps are as bright by night
     for (const [x, y] of LAMPS) { glow(x, y + .1, 4.6, 1); glow(x, y + .1, 2.6, 1); glow(x, y + .1, 1.6, .8, 'white'); }
     for (const [x, y, r, a] of workLights()) { glow(x, y, r, a); glow(x, y, r * .55, a * .7); }
     for (const p of PLACES) if (p.id === 'cart') glow(p.x, p.y + .3, 2.4, .7); else if (p.id === 'pond') glow(p.x, p.y + .2, 3, .18, 'water');

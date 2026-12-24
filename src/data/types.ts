@@ -342,6 +342,8 @@ export interface RoomGrad {
   say: string; // the toast when it arrives
   depth?: number; // the most loop depth its exam waits for (default LOOP.max); gradDepth() also lowers it for a room built late
 }
+/** The kinds of cheat the room's bench cards show (their `kind`, src/ui/tasks/): by tier, and the one that only exists once it improves itself. */
+export interface RoomCheats { tiers: string[][]; loop: string }
 /** When a training room's plot opens and what it costs, if not the default (the room before it built, BUILD(k)). */
 export interface RoomOpen {
   after?: string; // the room whose build opens this plot (default: the one before it in the list)
@@ -357,8 +359,9 @@ export interface TrainingRoomDef extends Item {
   screen: string; // the wall-screen drawer (src/ui/screens.ts)
   plot: Plot;
   hand?: number; // runs a second by hand before anyone is hired (the first room's own researcher)
-  maths?: boolean; // maths-like: the proof checker judges it
+  maths?: boolean; // maths-like: Arithmetic checks its proofs once it has passed
   loop: RoomLoop;
+  cheats?: RoomCheats; // none: the bench never brings its cheats forward
   grad?: RoomGrad; // none: the room has no exam
   open?: RoomOpen; // none: opens once the room before it is built, at BUILD(k)
   rank?: number; // its place on the cost curve (BUILD, CS, VAL) in place of its index; none: its index

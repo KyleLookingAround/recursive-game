@@ -53,10 +53,10 @@ test('the bench deals the cards of the room nearest its exam first, and never a 
   assert.strictEqual(all, 0); assert.ok(first / n > 2 / ks.length, first + ' of ' + n);
 });
 
-test('a round promised to a room brings its cards: two of the three, whatever else waits, until it has passed', () => {
-  const s = lab(); s.grad = s.st.map((_, k) => +(k === 0)); s.machine = 1; s.seen = s.st.map(() => 0); // every late room is still in its first cards, the likeliest thing to crowd a round out
+test('a round promised to a room brings its cards: two of the three, whatever else waits, until it has passed; the third goes to the next room that lacks only cards', () => {
+  const s = lab(); s.grad = s.st.map((_, k) => +(k === 0)); s.machine = 1; s.seen = s.st.map(() => 0); s.seenLoop = s.st.map(() => 9); // every late room is still in its first cards, the likeliest thing to crowd a round out; Games has had the cards it is promised
   const ks = s.st.map(x => x.k), deal = () => { const got: number[] = []; for (let j = 0; j < ROUND.cards; j++) got.push(benchRoom(s, ks, L.rand(s), got)); return got; };
-  let rounds = 0; for (let k = examWaits(s); k >= 0; k = examWaits(s)) { for (let i = 0; i < 40; i++) assert.strictEqual(deal().filter(q => q === k).length, 2, 'room ' + k + ', the one the button names'); rounds++; s.grad[k] = 1; }
+  let rounds = 0; for (let k = examWaits(s); k >= 0; k = examWaits(s)) { const two = examNext(s, k); for (let i = 0; i < 40; i++) { const d = deal(); assert.strictEqual(d.filter(q => q === k).length, 2, 'room ' + k + ', the one the button names'); if (two >= 0) assert.ok(d.includes(two), `room ${two} could sit too, and the third card went elsewhere: ${d}`); } rounds++; s.grad[k] = 1; }
   assert.strictEqual(rounds, ks.length - 1, 'every room had its turn');
   s.grad[8] = 0; s.st[8]!.auto = 2; s.seen = s.st.map(() => 9); let own = 0, out = 0; for (let i = 0; i < 300; i++) for (const q of deal()) q === 8 ? own++ : out++; // the one room left to see, not able to sit yet, against ten that have passed and are still in their own first cards
   assert.ok(own > out, `rooms that have passed crowd it out: ${own} of its cards, ${out} of theirs`);
@@ -96,11 +96,11 @@ test('after the Machine the note line names the next exam that only wants cards'
 });
 test('what each room that has passed gives', () => {
   const at = (...ks: number[]) => { const s = lab(); for (const k of ks) L.leave(s, k); return s; }, base = L.derive(lab());
-  const fab = L.derive(at(4)); assert.ok(fab.compute > 1.5 * base.compute && fab.eDemand > base.eDemand, 'the fab: compute x2, and it draws power');
+  const fab = L.derive(at(4)); assert.ok(fab.compute > 1.5 * base.compute && fab.eDemand > base.eDemand, 'Circuits\' chips: compute x2, and making them draws power');
   assert.ok(fab.sd[4]!.pressure < base.sd[4]!.pressure, 'Circuits stops adding loop pressure in the room');
   assert.ok(L.costOf(at(3), 'serverRoom').lt(L.costOf(lab(), 'serverRoom')), 'the crew builds cheaper');
-  const wet = L.derive(at(5)); assert.ok(wet.sd[0]!.S > base.sd[0]!.S && wet.wDemand > base.wDemand, 'the wet lab checks every room\'s runs, and drinks');
-  const proof = L.derive(at(2)); assert.ok(proof.sd[7]!.S > base.sd[7]!.S && proof.sd[0]!.S === base.sd[0]!.S, 'the proof checker judges maths-like rooms');
+  const wet = L.derive(at(5)); assert.ok(wet.sd[0]!.S > base.sd[0]!.S && wet.wDemand > base.wDemand, 'Protein folding\'s sensors check every room\'s runs, and drink');
+  const proof = L.derive(at(2)); assert.ok(proof.sd[7]!.S > base.sd[7]!.S && proof.sd[0]!.S === base.sd[0]!.S, 'Arithmetic checks the maths-like rooms');
   assert.ok(L.derive(at(1)).sd[0]!.pressure > base.sd[0]!.pressure, 'the pipeline can be contaminated'); assert.ok(L.derive(at(7)).demand < base.demand, 'every rack runs the new kernels'); assert.ok(L.derive(at(6)).dNeed < base.dNeed, 'the studio makes data');
   assert.strictEqual(L.derive(at(0)).sd[0]!.pressure, base.sd[0]!.pressure, 'Mazes is still where it was: it only grades');
 });

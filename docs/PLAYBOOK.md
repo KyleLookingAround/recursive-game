@@ -142,6 +142,35 @@ What two days of running taught, as rules.
 
 **The board** is the first section of `docs/ROADMAP.md`: Now, Next, Later, Waiting (and for what). Twelve lines at most, kept by the coordinator at every brief and every landing.
 
+## The team (24 Dec 2026)
+
+The owner: "you guys can also decide the layout of other sessions and agents you manage, like a hierarchy for building the game". So the founder and the coordinator shape the team, and may change this section without asking.
+
+```
+owner
+  |
+founder + coordinator
+  |
+  +- look      place, art, light
+  +- features  one new system
+  +- balance   pacing, cheats
+  +- platform  speed, loading
+```
+
+| Lead | Owns | Hands over |
+|---|---|---|
+| Look | the plan of the place, `src/study`, `tools/art`, `docs/design` | plans, then pictures, then one area at a time |
+| Features | the next system in `docs/founder/PLAN.md`, in `src/sim` and `src/ui` | a build the founder can play |
+| Balance | `src/sim` numbers, `content`, sims, `docs/BALANCE.md` | before and after on many seeds |
+| Platform | speed, memory, loading, offline, the checks | numbers against the live build |
+
+- **A lead keeps the area for as long as it matters** and writes what it learns in the repository, so that it can be replaced.
+- **A lead may take helpers of its own, two at most,** for work that stands alone. The lead reads their work and answers for it. Helpers take no helpers.
+- **Leads talk to each other** about where their work meets, and tell the coordinator what they agreed. Two leads never edit one file at the same time: whoever owns it lands first.
+- **One way in.** Leads push to their own branch. Only the coordinator merges and publishes. The founder plays every new system before players get it.
+- **A session or a helper?** A session when the work lasts days, needs a machine to itself or the owner may want to talk to it. A helper for one task with an end.
+- **Four leads at work at most, and an idle lead costs nothing.** Usage is shared and limited: on 24 Dec six ran at once and all stopped for the limit together. When it runs short, balance and features go first, new pictures last.
+
 ## The plan for Recursive
 
 Each phase has a gate: start the next one only when the gate holds.

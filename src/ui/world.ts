@@ -45,7 +45,7 @@ import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFl
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainLights, trainsMidway, trainsOut } from './trains.ts';
-import { drawConveyor, drawGradCrane, drawGradFx, drawGradGrounds, drawGradRooms, freshGrad, gradBusy, gradPlot, gradShowing, SHOW_TIME, gradState, stepGrad } from './graduation.ts';
+import { drawConveyor, drawGradRooms, freshGrad, gradBusy, gradPlot, gradShowing, SHOW_TIME, gradState, stepGrad } from './graduation.ts';
 import { $, BAD, CRI, GOOD, OR, OR2, s, ui } from './state.ts';
 /* ---- the world outside ---- */
 /** A delivery truck on the road: it stops at the entrance for `stop` seconds, then announces `what`. */
@@ -71,8 +71,7 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=NI
   c.fillStyle=COL.card;c.fillRect(SIGN.x,SIGN.y,SIGN.w,SIGN.h);c.strokeStyle=COL.edge;c.strokeRect(SIGN.x,SIGN.y,SIGN.w,SIGN.h);c.font='600 6px "JetBrains Mono",monospace';c.fillStyle=OR;c.fillText('RECURSIVE LABS',SIGN.x+4,SIGN.y+8);
   // the campus south of the lab: data halls, the substation and the lines (under the trees)
   drawNorth(c); // the building across the road (examroom.ts)
-  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);drawFibre(c);stepTrains(dt);drawRail(c,n);drawGradGrounds(c,G,now,dt);drawWorks(c,now); // the workshop and what its robots build (workshop.ts); what graduated rooms built, on their plots (graduation.ts)
-  drawGradCrane(c,now,dt); // the construction crew's crane stands over the trees
+  drawCampus(c,G,now);stepPlant(dt,G);drawPlant(c,G,now);stepTanker(dt);drawTanker(c,now,n);stepCrawler(dt);drawCrawler(c);drawFibre(c);stepTrains(dt);drawRail(c,n);drawWorks(c,now); // the workshop and what its robots build (workshop.ts)
   // a solar field appears with the generators
   const panels=Math.min(12,Math.floor((s.gens||0)/2));for(let i=0;i<panels;i++){const px=(23.4+(i%2)*1.1)*TS,py=(25.6+((i/2)|0)*1.2)*TS;c.fillStyle=COL.solar;c.fillRect(px,py,TS*.9,TS*.9);c.strokeStyle=COL.solarEdge;c.lineWidth=.6;c.strokeRect(px,py,TS*.9,TS*.9);c.beginPath();c.moveTo(px+TS*.45,py);c.lineTo(px+TS*.45,py+TS*.9);c.stroke();}
   // delivery trucks bring new hardware
@@ -346,19 +345,18 @@ export function toastLow(){return slot==='low'&&toastEl.classList.contains('show
    map bar beside the zoom pill, pointing toward it; a tap brings it into view (a look from the auto camera, a pan from
    the player's). No name, toast or hint goes there (the first hint steps aside for it), so nothing can crowd it out.
    It waits a moment before it shows, so a passing look never flickers it. The newest such plot wins.
-   After a plot, what a room built when it graduated while the lab was open (Round 7 finding 7: the CI booth stood on
-   the west lawn, off the fitted view), until it has been seen (see edgeTarget): "new", and a tap pans there. */
+   After a plot, a room that passed its exam off the screen while the lab was open (Round 7 finding 7), until it has been
+   seen (see edgeTarget): "new", and a tap pans there. */
 const edgeEl=$('edge'),edgeA=$('edgeA'),edgeT=$('edgeT');let edgeId: string | null=null,edgeWait=0,edgeKey='';
 const gradSeen=new Float32Array(freshGrad.length);
 type Box={x: number;y: number;w: number;h: number};
-/** A badge target's box in tiles: a plot ('servers', 's8') or what room k built ('g3'). */
+/** A badge target's box in tiles: a plot ('servers', 's8') or room k, which has just passed ('g3'). */
 function edgeBox(id: string): Box {return id[0]==='@'?worksBox(id.slice(1)):/^g\d/.test(id)?gradPlot(+id.slice(1))!:LAY[id.replace('!','')];}
 /** Whether a box (tiles) is whole in the free part of the window at the camera as drawn. */
 function onScreen(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
   return x0>=-2&&x1<=W+2&&y0>=free.top-2&&y1<=free.bottom+2;}
-/** Whether enough of a graduated thing is in the free part of the window, above any open sheet, to call it seen:
-   most of a small thing, or a third of the window's area for one too big for it (Sorting's conveyor, the chip fab with
-   the bench open; Round 8 finding 2). */
+/** Whether enough of a room that has just passed is in the free part of the window, above any open sheet, to call it seen:
+   most of it, or a third of the window's area when it is too big for it (Round 8 finding 2). */
 function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w)*TS-cam.x)*cam.s,y0=(r.y*TS-cam.y)*cam.s,y1=((r.y+r.h)*TS-cam.y)*cam.s;
   if(sheet?.type==='menu')return false; // the menu, the record, the road: the player is reading, and the shorter header leaves a strip of dimmed map above them
   let bot=free.bottom;if($('modal').classList.contains('show'))bot=Math.min(bot,$('sheet').getBoundingClientRect().top-$('lab').getBoundingClientRect().top);
@@ -495,7 +493,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(s.rooms.servers&&!HALL3.draw){const line=(from: string,dx: number)=>{c.beginPath();feed(from,dx).forEach(([x,y],i)=>i?c.lineTo(x*TS,y*TS):c.moveTo(x*TS,y*TS));c.stroke();c.setLineDash([]);c.lineDashOffset=0;}; // along the paths and the hallways, each in a lane of its own at the edge
     if(s.rooms.power){c.strokeStyle=G.powerEff<1?BAD:'rgba(237,115,31,.4)';c.lineWidth=1.3;c.setLineDash([3,3]);c.lineDashOffset=-now/60;line('power',-.52);}
     if(s.rooms.cooling){c.strokeStyle=G.coolEff<1?BAD:'rgba(90,169,214,.5)';c.lineWidth=1.5;c.setLineDash([4,3]);c.lineDashOffset=-now/50;line('cooling',.52);}}
-  drawConveyor(c,G,dt); // Sorting's conveyor, once it has graduated
+  drawConveyor(c,G,dt); // Sorting's conveyor, once it has passed
   VA.forEach(v=>drawRoom(c,v,now,G));drawGradRooms(c,now);
   if(night>0){for(const id in occ)occ[id]=0;for(const p of people)if(p.cur&&p.state!=='walk'&&p.role!=='auditor')occ[p.cur]=(occ[p.cur]||0)+1;
     for(const v of VA){if(v.site)continue;const id=v.id,k=siteK(id);
@@ -505,7 +503,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   drawTraffic(c);
   drawBuildFx(c,dt);drawVacuum(c,now);drawExtras(c,now);if(crowdOf){crowdOf(c,people,VA);drawMarks(c);}else people.slice().sort((a,b)=>a.y-b.y).forEach(p=>drawPerson(c,p));
   if(night>0&&NIGHT3.draw){NIGHT3.draw(c,night,id=>litNow[id]??1,VA);trainLights(c);}if(HALL3.draw)drawEdges(c,zx-view.x/zs,zy-view.y/zs,zx+(CW-view.x)/zs,zy+(CH-view.y)/zs);
-  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawOutlines(c,zs>=NAMES_FROM);drawDots(c,VA,G,now,zs);drawGradFx(c);drawExam(c,now);
+  drawWallTags(c,VA);drawNames(c,VA);if(SOUTH3.names)SOUTH3.names();drawOutlines(c,zs>=NAMES_FROM);drawDots(c,VA,G,now,zs);drawExam(c,now);
   c.restore();
   {let n=0;const lk=LABEL.k,box=(x: number,y: number,w: number,h: number)=>{if(n>=64)return;const o=n++*4;nameBoxes[o]=(x-zx)*zs+view.x;nameBoxes[o+1]=(y-zy)*zs+view.y;nameBoxes[o+2]=w*zs;nameBoxes[o+3]=h*zs;};
     for(const v of VA){const r=LAY[v.id],X=r.x*TS,W=r.w*TS;if(v.site)box(X,(r.y+r.h/2)*TS-12*lk,W,25*lk);else box(X,nameFoot(v.id)-2-11*lk,W,11*lk+3);}setNameBoxes(n);} // rain keeps off the names

@@ -1233,7 +1233,7 @@ Looked at close up with few robots and with all of them, and at 16.0 px a tile b
 - Weight: 9.3 KB of page by `gzip -9` (7.1 by the build's own figure). The racks, boxes and stools are kept at half size.
 
 - The desks check caught a robot standing at a table's stool on the hex table's west side; the robots stand round the other sides and one more at its head.
-- No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. A view that shows the east rooms is still to add.
+- No golden screen shows Games (it is off the right edge of every view), so the goldens moved only by the speckle of a repacked atlas. The `east` view (240 minutes, 18 px a tile, Games, the data archive and the lounge in frame) was added for this the same day.
 
 ## The workshop on the map (24 Dec 2026)
 
@@ -1251,6 +1251,7 @@ Looked at from stills of the built page, by day and at night, at home size and c
 - The plot's announcement opened the lab notes, and nothing led to the plot for six minutes. A tap on it now shows the plot and its price; until the plot has been seen once, the badge ("new") leads there. The first try showed the plot with its price behind the bottom bar, so the check measures the price's place too.
 - A finished job leaves a line in the log.
 - The shed's name lay over the second row of robots. It stands over the roof now, on the whole map too.
+- With the workshop's picture sheet taken away the lab plays on: the path, the names, the outlines and the shed's sheet are there, the shed and the robots are not.
 
 ## The works move west (24 Dec 2026)
 
@@ -1261,3 +1262,36 @@ Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the
 - The floor plan's drawing order follows the facilities' order in `content/rooms.json`, so the two plant rooms moved to the end of that list when they moved south (`tests/rooms.test.ts` lists the order).
 - Not measured: the ground's picture is 11% wider (72.5 tiles, was 65.5). The speed table on the other machine will say what it costs.
 - Weak: the power room and the cooling plant are bought before any hall stands, and are then the only buildings south-west of the lab, at the end of a long path. The freight dock stands in the woods until the first hall is built.
+
+## The pictures the game keeps get a ceiling (24 Dec 2026)
+
+Counting the page's canvases for the works' move turned up something older: pictures of people in their own colours were never let go.
+
+- A 240 minute lab left alone at home went from 5 MB of them to 73 in eight game minutes, still rising: every person in every pose is one picture, and nothing removed any. The store came in on 22 Dec with the 3D look.
+- Now both stores have a ceiling (`KEEP`, src/study/folk.ts): 16 MB of dyed people, 32 of pictures at the map's scale. What was used longest ago goes first. In the two minutes the check watches, about one picture in twelve is dyed a second time.
+- `picture_store` watches two game minutes and fails on the old store (43 MB, 17 allowed).
+- Not looked at: how much a real iPhone allows. The buildings' standing pictures (24 MB each at most) and the rooms' soft shadows (about 20 MB at any zoom) are what is left.
+
+## The later rooms' pictures come after the page (24 Dec 2026)
+
+The page was 763 KB gzipped of the 800 it may weigh, with most of the furniture still to come. It is 604 now, and 159 KB of pictures lie beside it, fetched when a lab first wants one (docs/ART.md, "Pictures that come after the page").
+
+- The pictures are the same ones, packed on two sheets where there was one. Eight goldens moved by up to 1% of their pixels, by the speckle of the packing: no patch of 8 pixels moved by more than 4 levels of 255. Looked at side by side at full size: 6, 12, 90 and 200 minutes, night, the passed lab and the east rooms.
+- A lab at 200 minutes without its late pictures: the Machine hall holds only its lights and spokes, Games' players sit on nothing, and the rooms' own tables are missing. Desks, people, robots, screens, names and buy dots are there, and it plays.
+- When the pictures come late they are painted in within one frame. That frame took 280 to 380 ms at 240 minutes on this machine, which draws in software, against 400 to 510 for the lab's first. The camera does not move.
+- Offline (docs/DESIGN.md, "Offline"): each release now has a worker and a copy of its own. The page live before this one, with its worker, was built and moved over in one visit to a local copy of the site, then opened with the server cut: the 200 minute lab was whole. Whole and half updates are in `tests/late_check.py`.
+- Found on the way: on this machine Chrome did not look for a new worker while the page drew, for 40 s and more, and did within four seconds of the drawing stopping. The worker of before had the same wait, unseen, because it also stored pages as they passed. What a phone does is not known.
+- Not looked at: a real phone, on a slow line or in Safari.
+
+## A pass is shown in its room (24 Dec 2026)
+
+Docs/founder/CUTS.md, 5: the flat drawings that passes left on the lawn are gone. Looked at from the 240 minute save with every room passed and with none, home, whole and close, by day, in the 3D look and the flat one; and one show (Block towers) frame by frame.
+
+- **The first cut of this said more than it drew.** Its lines named a checks panel, pictures in the hallway and envelopes in the rooms, and its check asked whether a pass was drawn; but the code marked it drawn without drawing anything, so the check passed on empty walls. Sorting's show played over an empty stretch of the green and GPU kernels' over the server room. `grad_map` now reads what was drawn: which envelopes, which lamps, how many pictures. With the lamps left out of the room's picture it fails, as it should.
+- Now the envelope itself flies to the wall beside the room's screen and stays. The camera's look starts with the envelope, not with the flight after it.
+- The checks panel hangs east of the grading office's door, where a filing cabinet stood: west of the door people and the staff count are always in front of it.
+- Drawing's stand is opposite its door, in the only gap between two rooms' names at the home view's zoom; the plant that stood there moved to the hallway's east end.
+- "We gave it a building" was still in the notes. `tests/names.test.ts` reads every line in `content/` and `src/` and fails on a name that is gone; the seven lines that mean something else that is there are listed with the reason.
+- Weak: at the home view's size the envelope is about seven pixels and the panel twenty by eleven: a tick you can find, not one that calls you. The dishes and the solar panels are still flat drawings, left alone while the look is thought through again. What Block towers, Circuits, Abstraction and Games give has no sign but the envelope and the room's sheet.
+
+![Home and the whole map, before and after, 240 minutes](playtests/img/pass-in-room.png)

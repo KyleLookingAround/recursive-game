@@ -1,0 +1,160 @@
+"""Three places the lab could be, as plans: every room, path, water and green, and the minute it comes. Places only; no drawing (plans.py draws
+them flat, place3d.py models them). x east, y south, in tiles; a room is an outline, never only a box."""
+import math
+
+T = dict(office=0, maze=0, grading=4, sort=8, servers=10, data=14, arith=20, power=24, **{'break': 26}, tower=32, cooling=36, circuit=42, fold=52, draw=62, kernel=74, workshop=78, code=80, games=92, machine=100, arc=108, lounge=115, exam=120, station=130, hall=150, factory=170)
+NAME = dict(office='your office', maze='mazes', grading='grading', sort='sorting', servers='servers', data='archive', arith='arithmetic', power='power', **{'break': 'break room'}, tower='block towers', cooling='cooling', circuit='circuits', fold='folding', draw='drawing', kernel='kernels', workshop='workshop', code='code repair', games='games', machine='the machine', arc='abstraction', lounge='library', exam='exam room', station='station', hall='great hall', factory='robot factory')
+TRAIN = ('maze', 'sort', 'arith', 'tower', 'circuit', 'fold', 'draw', 'kernel', 'code', 'arc', 'games')
+
+
+# ---- outlines, clockwise from the north-west ----
+def rrect(x, y, w, h, r=0, n=6):
+    """r: one radius, or four (north-west, north-east, south-east, south-west); a negative radius is a straight cut corner."""
+    R = r if isinstance(r, tuple) else (r,) * 4; P = []
+    for (cx, cy, a0), q in zip(((x, y, 180), (x + w, y, 270), (x + w, y + h, 0), (x, y + h, 90)), R):
+        k = abs(q)
+        if k < .01: P.append((cx, cy)); continue
+        ox, oy = cx + (k if a0 in (180, 90) else -k), cy + (k if a0 in (180, 270) else -k); m = 1 if q < 0 else n
+        P += [(ox + k * math.cos(math.radians(a0 + 90 * i / m)), oy + k * math.sin(math.radians(a0 + 90 * i / m))) for i in range(m + 1)]
+    return P
+def ell(cx, cy, a, b=None, n=40, rot=0): b = b or a; return [(cx + a * math.cos(rot + i / n * math.tau - math.pi * .75), cy + b * math.sin(rot + i / n * math.tau - math.pi * .75)) for i in range(n)]
+def ngon(cx, cy, a, b, n): return ell(cx, cy, a / math.cos(math.pi / n), b / math.cos(math.pi / n), n, math.pi * .75 - math.pi / 2 - math.pi / n)
+def apse(x, y, w, h, side='E', n=14):
+    """A room with one round end."""
+    k = h / 2 if side in 'EW' else w / 2
+    if side == 'E': return [(x, y)] + [(x + w - k + k * math.sin(math.pi * i / n), y + k - k * math.cos(math.pi * i / n)) for i in range(n + 1)] + [(x, y + h)]
+    if side == 'W': return [(x + w, y)] + [(x + w, y + h)] + [(x + k - k * math.sin(math.pi * i / n), y + k + k * math.cos(math.pi * i / n)) for i in range(n + 1)]
+    if side == 'S': return [(x, y), (x + w, y)] + [(x + k + k * math.cos(math.pi * i / n), y + h - k + k * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    return [(x + w, y + h), (x, y + h)] + [(x + k - k * math.cos(math.pi * i / n), y + k - k * math.sin(math.pi * i / n)) for i in range(n + 1)]
+def ring(cx, cy, r0, r1, a0, a1, n=14): P = [(cx + r1 * math.cos(math.radians(a1 + (a0 - a1) * i / n)), cy - r1 * math.sin(math.radians(a1 + (a0 - a1) * i / n))) for i in range(n + 1)]; return P + [(cx + r0 * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy - r0 * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+def inside(P, x, y):
+    c = False; n = len(P)
+    for i in range(n):
+        (x0, y0), (x1, y1) = P[i], P[i - 1]
+        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0: c = not c
+    return c
+def smooth(P, step=.5):
+    """A smooth line through the points (each x, y and anything more)."""
+    Q = []
+    for i in range(len(P) - 1):
+        a, b, c, d = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]; n = max(2, int(math.dist(b[:2], c[:2]) / step))
+        for j in range(n): t = j / n; Q.append(tuple(.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) for k in range(len(b))))
+    return Q + [tuple(P[-1])]
+def ribbon(L, w=None):
+    """The outline of a line with width; w, or each point's own third number."""
+    A, B = [], []
+    for i, p in enumerate(L): a, b = L[max(0, i - 1)], L[min(len(L) - 1, i + 1)]; dx, dy = b[0] - a[0], b[1] - a[1]; d = math.hypot(dx, dy) or 1; k = (w if w is not None else p[2]) / 2; A.append((p[0] - dy / d * k, p[1] + dx / d * k)); B.append((p[0] + dy / d * k, p[1] - dx / d * k))
+    return A + B[::-1]
+def fit(P):
+    """The largest upright rectangle inside an outline, near its middle: where the furniture goes. x, y, w, h."""
+    xs, ys = [p[0] for p in P], [p[1] for p in P]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys); cx = sum(xs) / len(xs); cy = sum(ys) / len(ys); best = (0,)
+    for ox in range(-3, 4):
+        for oy in range(-3, 4):
+            mx, my = (x0 + x1) / 2 + ox * .35, (y0 + y1) / 2 + oy * .35
+            for a in range(3, 15):
+                w = (x1 - x0) * a / 14
+                for b in range(3, 15):
+                    h = (y1 - y0) * b / 14
+                    if w * h <= best[0]: continue
+                    if all(inside(P, mx + u * w / 2 * .985, my + v * h / 2 * .985) for u in (-1, -.5, 0, .5, 1) for v in (-1, -.5, 0, .5, 1)): best = (w * h, mx - w / 2, my - h / 2, w, h)
+    return best[1:]
+
+
+class Place:
+    """rooms: id -> outline, minute. lawns, water, paths: what, minute, kind. marks: things that are not rooms (name, x, y, w, h, minute). streets: the
+    place where people live: a line, the minutes its first and last house go up, and which sides have houses. way: how people and freight get here."""
+    def __init__(s, key, name, idea, way): s.key, s.name, s.idea, s.way = key, name, idea, way; s.rooms, s.lawns, s.paths, s.water, s.bridges, s.marks, s.rail, s.streets, s.big, s.keep = {}, [], [], [], [], [], [], [], [], []; s.home = (-.2, 0); s.polar = {}
+    def room(s, i, P, t=None): s.rooms[i] = (P, T[i] if t is None else t)
+    def lawn(s, P, t, kind='lawn'): s.lawns.append((P, t, kind))
+    def path(s, L, w, t, kind='stone'): s.paths.append((L, w, t, kind))
+    def street(s, L, t0, t1, sides='LR', w=1.1, gap=2.9):
+        s.streets.append((L, t0, t1, sides, w, gap))
+        # a road is built only as far as its houses
+        D = smooth([a[:2] for a in L], .4); n = 1 if t0 < 0 else 6; [s.path(D[len(D) * j // n: len(D) * (j + 1) // n + 1], w, t0 + (t1 - t0) * j / n, 'road') for j in range(n)]
+    def houses(s, t):
+        """x, y, which house, lit. A house is never on a path, a room or another house. After the Machine, windows go dark: their people were spared."""
+        import random
+        if getattr(s, 'built', None): return [a[:3] + (a[3] > (0 if t < 100 else .4 * min(1, (t - 100) / 140)),) for a in s.built if a[4] <= t]
+        r = random.Random(7); out = []; taken = [b[1:3] for b in s.big]; Q = [q for L, w, *_ in s.paths for q in smooth([a[:2] for a in L], .8)] + [q for L, m_ in s.rail for q in smooth(L, .8)]
+        for L, t0, t1, sides, w, gap in s.streets:
+            D = smooth([a[:2] for a in L], .4); run = 0; last = -9; n = len(D)
+            for i in range(1, n):
+                run += math.dist(D[i], D[i - 1])
+                if run - last < gap: continue
+                last = run; dx, dy = D[i][0] - D[i - 1][0], D[i][1] - D[i - 1][1]; d = math.hypot(dx, dy) or 1; at = t0 + (t1 - t0) * i / n
+                for sd in sides:
+                    k = (1 if sd == 'L' else -1) * (w / 2 + 1.25 + r.uniform(0, .3)); x, y = D[i][0] - dy / d * k, D[i][1] + dx / d * k; kind, u = r.choice((1, 2, 3)), r.random()
+                    if any(math.dist((x, y), o[:2]) < 2.45 for o in out) or any(math.dist((x, y), o) < 3.6 for o in taken) or any(math.dist((x, y), a) < 1.45 for a in Q) or any(inside(P, x + a, y + b) for P, m in s.rooms.values() for a in (-1.4, 0, 1.4) for b in (-1.6, 0, 1.2)) or any(inside(P, x + a, y + b) for P, m, *_ in s.water + s.lawns for a in (-1.2, 1.2) for b in (-1, 1)): continue
+                    out.append((x, y, kind, u, at))
+        s.built = out + [(x, y, 2, .35 + j * .3, -1) for j, (x, y) in enumerate(s.keep)]; return s.houses(t)
+
+
+def courts():
+    p = Place('courts', 'A college of courts', 'Every age closes one more court round one more green, behind one gate on the High Street.', 'An old town at the gate. A tram along the High Street brings staff and parts, and takes the robots away.'); R = p.room; P = p.path; p.all = (-20, -33, 48, 60); p.home = (-.2, .8)
+    P([(-20, 3.1), (48, 3.1)], 2.5, 0, 'road'); p.rail.append(([(-20, 3.3), (48, 3.3)], 0)); p.marks += [('gate', 5.7, 5.6, 2.4, 2.6, 0), ('tram', 12.6, 3.3, 0, 0, 0), ('stop', 9.4, 4.55, 3.4, .9, 4)]
+    # First Court: gatehouse, your office, Mazes, Sorting, grading, the racks
+    R('office', rrect(0, 6.2, 5.4, 4.9, (2.2, 0, 0, 0))); R('maze', rrect(8.3, 5.6, 8.6, 6.8, (0, 0, 0, 0))); R('sort', apse(17.8, 6.0, 5.2, 6.0, 'N')); R('grading', rrect(0, 12.8, 6.0, 7.0, (0, 0, 0, -1.3))); R('servers', rrect(17.2, 13.6, 5.8, 6.0, (0, 0, -1.2, 0))); p.lawn(rrect(7.9, 13.8, 7.6, 5.6, .7), 0, 'court')
+    P([(6.9, 4), (6.9, 11.0), (6.95, 20.6)], 1.5, 0); P([(6.9, 13.05), (17.6, 13.05)], 1.1, 8); P([(16.35, 13.05), (16.35, 20.6)], 1.2, 10); P([(5.4, 20.5), (16.6, 20.5)], 1.3, 12)
+    # Great Court: the Machine under its dome on one side, the widest green on the other, three rooms along the foot
+    p.C = (4.9, 26.3); R('machine', ngon(4.9, 26.3, 4.5, 4.5, 8)); p.lawn(rrect(10.9, 21.8, 12.1, 9.2, 1.2), 12, 'court'); p.water.append((ell(19.0, 24.2, 2.6, 1.5), 12, 'pond')); R('break', ell(20.6, 28.6, 2.6, 2.1)); p.marks.append(('glasshouse', 12.0, 27.0, 5.2, 3.0, 84))
+    R('arith', rrect(0, 32.6, 6.4, 5.0, (0, 0, 0, 1.4))); R('tower', ngon(10.7, 35.1, 2.9, 2.6, 8)); R('circuit', rrect(15.2, 32.6, 7.8, 5.0, (0, 0, 0, 0))); P([(10.2, 20.5), (10.2, 31.6)], 1.3, 20); P([(6.4, 31.7), (23, 31.7)], 1.2, 20)
+    # behind Sorting and the racks: the archive, then power and cooling
+    R('data', ell(28.6, 9.2, 3.7)); R('power', rrect(25.2, 14.4, 5.6, 4.6)); R('cooling', rrect(25.2, 20.4, 5.6, 5.0, (0, 0, 1.6, 0))); P([(16.35, 13.05), (24.2, 13.1), (28.4, 13.4)], 1.1, 14); P([(24.1, 13.1), (24.1, 31.7), (23.6, 39.4)], 1.1, 24)
+    # Garden Court (west) and South Court: the later rooms, each round its own green
+    R('code', rrect(-17.2, 12.0, 7.2, 5.8)); R('arc', ngon(-5.2, 14.2, 2.9, 2.9, 5)); R('games', ell(-12.0, 28.4, 4.4, 3.2)); p.lawn(rrect(-14.6, 18.6, 9.4, 5.6, 2.8), 80, 'court'); P([(7, 20.5), (-2, 20.8), (-3.4, 21.4), (-4.2, 24.6), (-15.4, 25.0), (-16.2, 21.4), (-14.6, 18.2), (-5.0, 18.1), (-3.6, 21.2)], 1.1, 80)
+    p.lawn(rrect(6.6, 41.0, 9.6, 6.2, .7), 52, 'court'); R('fold', ell(1.6, 44.2, 3.7, 3.3)); R('draw', rrect(6.8, 49.6, 9.2, 5.2, (0, 0, 2.4, 2.4))); R('kernel', rrect(18.0, 41.0, 6.6, 6.0, (0, -1.2, -1.2, 0))); P([(10.2, 31.6), (14.2, 33), (14.2, 39.6)], 1.1, 42); P([(5.6, 39.8), (24, 39.8)], 1.2, 42); P([(5.8, 39.8), (5.8, 48.1), (17, 48.1), (17, 39.8)], 1.1, 52)
+    # the works at the end of the tram: minds from the courts, bodies from the shed, and the hall between
+    R('exam', rrect(25.6, 34.6, 7.8, 5.6)); R('hall', apse(35.8, 34.2, 8.0, 12.2, 'N')); R('workshop', rrect(25.6, 48.6, 7, 7.4)); R('factory', rrect(25.6, 48.6, 17.4, 8.6)); R('lounge', apse(25.2, 27.0, 7.6, 5.0, 'E'))
+    P([(24.1, 33.2), (34.5, 33.2), (34.5, 47.4)], 1.3, 78); P([(26, 47.4), (45.0, 47.4)], 1.4, 78); p.rail.append(([(45.8, 3.3), (45.8, 59.4)], 78)); R('station', rrect(43.8, 48.4, 1.3, 7.4), 78); p.marks += [('bell', 9.9, 21.6, 0, 0, 140)]; P([(-3.4, 21.2), (-4.4, 25), (-4.4, 39.8), (6, 39.8)], 1.3, 150); p.marks.append(('hedgemaze', -16.0, 35.4, 10.4, 9.4, 160))
+    # the town: older than the lab
+    S = p.street; S([(-19, 2.35), (47, 2.35)], -40, 14, 'R', .1); p.paths.pop(); S([(6.9, 2), (6.9, -8), (9, -16), (9, -31)], -20, 120); S([(-19, -6.4), (0, -6.8), (18, -6.4), (46, -7.2)], -20, 60)
+    for y, a, b in ((-15.8, 16, 110), (-23.2, 50, 190), (-30, 90, 235)): S([(8.6, y), (-6, y + .3), (-18.4, y + .6)], a, b); S([(9, y), (24, y + .5), (45.6, y - .4)], a + 6, b + 4)
+    S([(-12, 2), (-12.4, -30)], 12, 190); S([(28, 2), (28.4, -30)], 20, 190); p.big += [('school', 19.5, -12.0, 100), ('clinic', -4.6, -12.2, 100), ('church', 13.4, -11.6, -9), ('shop', 2.8, 1.0, -9), ('shop', 11.4, 1.0, -9)]
+    return p
+
+
+def river():
+    p = Place('river', 'The lab across the river', 'You on one bank, the rooms on the other; every paper crosses the bridge, and one day the Machine is built on it.', 'A harbour village on your bank. A launch brings the staff, barges bring the racks and take the robots down to the sea.'); R = p.room; P = p.path; p.all = (-23, -19, 43, 84); p.home = (-.2, -.9)
+    L = smooth([(-34, 15.4, 4.6), (-22, 17.0, 4.8), (-12, 17.4, 5.0), (-4, 17.7, 5.6), (3, 18.1, 6.2), (11.4, 18.8, 8), (19, 20.0, 6.4), (26, 23.6, 6.0), (33, 30.4, 6.6), (39, 40, 9), (44, 53, 16), (47, 70, 26), (50, 92, 38)]); p.L = L; p.water += [(ribbon(L), 0, 'river'), (ell(11.4, 18.5, 8.8, 6.3, 60), 0, 'lake')]; p.C = (11.4, 18.0); p.lawn(ell(11.4, 18.0, 4.5, 4.3), 0, 'island'); R('machine', ell(11.4, 18.0, 3.9, 3.9, 32))
+    # your bank: the desk by the water, Mazes behind it, grading where the bridge lands
+    R('office', rrect(0, 23.0, 5.4, 4.8, (0, 1.6, 0, 0))); R('maze', rrect(0, 29.1, 8.8, 7.0, (0, 0, 2.6, 0))); R('grading', rrect(13.4, 26.6, 9.6, 5.1, (2.0, 0, 0, 0))); R('break', ell(-4.0, 30.8, 2.7, 2.3)); p.lawn(rrect(6.6, 26.2, 5.4, 2.0, .9), 0, 'green'); p.marks += [('glasshouse', 7.2, 26.3, 4.0, 1.7, 84), ('quay', 16.6, 23.7, 6.0, 1.4, 4), ('launch', 18.6, 22.0, 0, 0, 4), ('hedgemaze', -18.4, 27.4, 10.4, 9.4, 160)]
+    P(smooth([(5.9, 28.2), (6.1, 25.7), (8.2, 25.2), (11.6, 25.5), (12.8, 25.8), (16.6, 25.7), (23, 25.7)]), 1.2, 4); P([(0, 28.5), (5.8, 28.5), (9.2, 28.9), (12.6, 28.9), (12.6, 25.8)], 1.15, 0); P(smooth([(9.6, 28.9), (9.9, 31.2), (12.6, 32.4), (16, 32.5), (23.6, 32.4)]), 1.25, 0); P([(0, 28.5), (-2.0, 28.8)], 1.1, 26); P([(-1.0, 28.6), (-1.4, 27.0), (-9.6, 26.4)], 1.1, 115); R('lounge', rrect(-9.8, 21.4, 7.6, 4.4, (0, 0, 0, 1.8)))
+    p.bridges += [((11.8, 25.7), (11.8, 22.3), 1.5, 8), ((11.8, 15.1), (11.8, 11.8), 1.5, 8)]; P([(11.8, 22.6), (11.8, 14.8)], 1.4, 8)
+    # the far bank: a landing where the bridge comes in, block towers standing forward on it, the rest at their own depths round it, two of them on the water
+    p.lawn(ell(11.7, 9.6, 3.6, 1.5), 8, 'green'); R('sort', apse(0, 7.8, 6.0, 5.9, 'S')); R('servers', [(16.4, 8.2), (23, 7.6), (23, 14.9), (19.6, 14.3), (17.4, 12.9), (16.4, 11.6)]); R('arith', rrect(0, .3, 5.7, 5.9, (0, 0, -1.6, 0))); R('tower', ngon(10.6, 4.4, 3.0, 3.0, 8)); R('circuit', rrect(15.3, .2, 7.7, 5.5, (2.6, 0, 0, 0)))
+    P(smooth([(11.8, 12.4), (11.7, 10.4), (9.4, 8.8), (6.6, 7.2), (2.6, 6.95), (-1.0, 6.9)]), 1.3, 8); P(smooth([(11.8, 11.2), (13.6, 8.8), (15.4, 7.2), (19, 6.7), (24.4, 6.6)]), 1.25, 8); P([(-1.0, 6.9), (-1.4, 5.2), (-3.0, 4.4), (-8.6, 4.4)], 1.3, 14)
+    # a lane climbs away from the river and bends: the later rooms on either side of it
+    P([(6.6, 7.2), (6.6, 0)], 1.1, 20); P(smooth([(6.6, 0), (6.8, -4.0)]), 1.1, 52); P(smooth([(6.8, -4.0), (8.0, -7.0), (12.6, -7.8)]), 1.1, 62); P(smooth([(12.6, -7.8), (18.8, -8.3), (25, -8.2)]), 1.1, 74); P([(8.0, -6.7), (6.6, -8.8)], 1.1, 80)
+    R('fold', ell(2.8, -4.7, 3.7, 3.2)); R('draw', rrect(9.2, -6.6, 7.6, 4.9, (0, 2.4, 0, 0))); R('kernel', rrect(18.8, -7.1, 6.4, 5.7, (0, 0, -1.4, 0))); R('code', rrect(-.4, -15.4, 7.8, 5.8, (2.6, 0, 0, 0))); R('arc', ngon(12.6, -11.4, 3.0, 3.0, 6)); R('games', ell(21.6, -12.6, 4.6, 3.4))
+    R('power', rrect(25.4, 2.6, 5.6, 4.6, (0, 1.6, 0, 0))); R('cooling', rrect(25.4, 10.4, 6.0, 5.2, (0, 0, 1.6, 0))); P([(24.4, 6.6), (24.5, 14.2)], 1.0, 24); P([(24.4, 8.8), (30, 8.8)], .9, 36); R('data', ell(-4.6, .3, 3.2, 2.8))
+    # the robots: the shed on the water beside the first rooms, one wharf in front of it that reaches into the home view; exam room and hall behind
+    R('workshop', rrect(-8.8, 5.8, 7.0, 7.4)); R('factory', rrect(-21.0, 5.8, 19.2, 7.4, (0, 0, 0, 0))); R('exam', rrect(-7.8, -9.6, 6.6, 5.8)); R('hall', apse(-18.0, -9.6, 8.0, 12.2, 'N')); P([(-1.0, 6.9), (-1.0, 14.2)], 1.0, 78); P([(-8.6, 4.4), (-9.0, 1.0), (-9.0, -4.0), (-8.4, -5.4)], 1.1, 120); P([(-8.6, 4.4), (-19, 4.4)], 1.2, 150)
+    p.marks += [('quay', -9.6, 13.95, 13.0, 1.45, 78), ('barge', 2.7, 16.7, 0, 0, 30), ('barge', -13.0, 16.9, 0, 0, 170), ('bell', -1.4, 23.4, 0, 0, 140)]
+    # the village: cottages down your bank to the harbour; the quay street, the hill behind
+    S = p.street; S(smooth([(15, 32.5), (23.6, 32.4), (28, 36.8), (31.6, 43), (34.0, 50), (34.6, 57)]), -90, 60, 'LR', 1.3); S(smooth([(15.6, 32.8), (16.2, 40), (22, 45.6), (28, 48.4), (33.6, 48.8)]), -60, 110); S(smooth([(16.6, 40.4), (9, 42.0), (0, 42.6), (-10, 45)]), 5, 130); S(smooth([(22, 45.8), (20, 53), (22, 61), (28, 65), (34.6, 65.4)]), 60, 200); S(smooth([(4, 43), (4.6, 52), (10, 58.6), (20.4, 57.6)]), 85, 190); S(smooth([(5, 53), (-6, 55), (-16, 60)]), 130, 240); S(smooth([(22, 62), (18, 72), (22, 82), (30, 87)]), 110, 240); S(smooth([(10, 59), (6, 68), (8, 78), (4, 88)]), 160, 240); S(smooth([(18, 73), (27, 74.6), (34.6, 73)]), 140, 240)
+    p.big += [('church', 26.4, 42.0, -9), ('school', 13.0, 48.6, 100), ('clinic', 27.6, 54.2, 100), ('shop', 30.6, 46.6, 20)]; p.marks += [('quay', 35.6, 47.4, 1.8, 7.0, 0), ('launch', 39.4, 49, 0, 0, 60), ('boats', 40.6, 52, 0, 0, 0), ('light', 42.0, 66.0, 0, 0, 0)]
+    return p
+
+
+def rings():
+    p = Place('rings', 'The round maze', 'The lab stands in the maze it learned from. Each loop grows one more ring of hedge, and the table in Mazes shows the whole of it.', 'A village on the hill above. A cable car swings over the hedges: people down in the morning, robots up at the end.'); R = p.room; cx, cy = p.C = (11.4, 19.0); p.all = (-20, -34, 43, 55); p.home = (-.2, .8); g = lambda r0, r1, a, w: ring(cx, cy, r0, r1, a - w, a + w); at = lambda r, a: (cx + r * math.cos(math.radians(a)), cy - r * math.sin(math.radians(a)))
+    def seg(i, r0, r1, a, w): R(i, g(r0, r1, a, w)); p.polar[i] = (r0, r1, a, w)
+    R('machine', ell(cx, cy, 3.9)); R1, R2, R3 = (5.3, 11.5), (13.0, 18.8), (20.4, 26.8)
+    for i, a, w, r1 in (('maze', 90, 30, 12.0), ('grading', 178, 21, 11.4), ('arith', 222.5, 18.5, 11.2), ('circuit', 315, 19, 11.6), ('servers', 357.5, 20, 11.4), ('sort', 40.5, 16.5, 11.6)): seg(i, 5.3, r1, a, w)
+    R('office', ell(*at(8.65, 138.2), 2.6)); R('tower', ngon(*at(8.6, 268.5), 3.05, 3.05, 8))
+    for i, a, w in (('data', 28, 11.5), ('power', 4, 9.5), ('cooling', 343, 9), ('code', 153, 13), ('kernel', 180, 11.5), ('draw', 206, 12), ('fold', 233, 12), ('exam', 263, 13.5)): seg(i, *R2, a, w)
+    for i, a, w in (('lounge', 24, 12), ('arc', 196, 11), ('games', 166, 13), ('hall', 246, 12.5), ('factory', 292, 26)): seg(i, *R3, a, w)
+    R('workshop', g(*R3, 276, 9.5)); p.lawn(ell(cx, cy, 5.0), 0, 'court'); p.lawn(g(13.0, 18.8, 89, 40), 0, 'green'); p.lawn(g(13.0, 18.8, 302, 22), 32, 'park'); p.water.append((g(14.2, 16.4, 94, 11), 0, 'pond')); p.lawn(g(*R3, 340, 18), 60, 'park'); p.lawn(g(*R3, 137, 13), 60, 'park'); p.marks += [('glasshouse', 13.9, 32.3, 5.0, 3.0, 84), ('hedgering', 0, 0, 0, 0, 160), ('bell', *at(12.2, 243), 0, 0, 140)]
+    for r, w, t, a0, a1 in ((4.6, 1.2, 0, 0, 360), (12.3, 1.2, 4, 18, 200), (12.3, 1.2, 20, 200, 380), (19.6, 1.4, 78, 0, 360)): p.path([at(r, a0 + i * 4) for i in range(int((a1 - a0) / 4) + 1)], w, t)
+    ray = lambda a, r0, r1, w, t: p.path([at(r0, a), at(r1, a)], w, t)
+    for a, t in ((201.5, 20), (243.5, 32), (293.5, 32), (335.5, 10), (18.5, 10), (59, 8)): ray(a, 4.6, 12.3, 1.0, t)
+    for a, t in ((136, 78), (167.5, 78), (192.5, 74), (219.5, 60), (247, 52), (278, 78), (331, 60), (353.5, 24), (15, 14), (48, 78)): ray(a, 12.3, 19.6, 1.0, t)
+    p.path([at(4.6, 138), at(6.4, 138)], 1.1, 0); p.path([at(10.9, 138), at(12.3, 138)], 1.1, 4); p.path([at(12.3, 112), at(16, 112), at(19.6, 110)], 1.1, 0); p.path([at(12.3, 52), (20.0, 5.4)], 1.2, 0); ray(262, 19.6, 27, 1.0, 150); ray(180.5, 19.6, 26, 1.0, 108)
+    # the cable car: from the goods stage by the factory, over the hedges, past the stop above Sorting, up to the village
+    p.marks += [('stage', 18.4, 2.0, 3.4, 2.6, 0), ('stage', 18.4, 47.0, 3.4, 2.6, 78), ('cable', 20.1, -23.5, 20.1, 3.2, 0), ('cable', 20.1, 3.2, 20.1, 48, 78), ('stage', 18.4, -24.8, 3.4, 2.6, 0)]; p.path([(20.1, 5), (20.1, 1)], 2.2, 0); p.path([at(27, 278), (18, 47.6)], 1.2, 78) if 0 else p.path([(14.9, 45.6), (15.6, 48.6), (20, 48.8)], 1.3, 78)
+    arcst = lambda r, a0, a1: [at(r, a0 + (a1 - a0) * i / 24) for i in range(25)]; S = p.street
+    S(arcst(35, 124, 58), -50, 80); S(arcst(41.4, 122, 62), -10, 150); S(arcst(47.8, 98, 118), 60, 220); S(arcst(47.8, 97, 66), 70, 240); S(arcst(29.4, 104, 118), 60, 160, 'R'); S(arcst(29.4, 103, 68), 60, 200, 'R'); S([at(35, 98), at(41.4, 100)], -5, 60); S([at(41.4, 100), at(47.8, 98)], 60, 160); S([at(19.4, 110), at(28.6, 105), at(35, 103)], -60, 60, 'LR', 1.0); p.big += [('church', *at(38.2, 92), -9), ('school', *at(44.6, 108), 100), ('clinic', *at(38.2, 71), 100), ('shop', *at(32, 90), 10)]; p.keep = [(1.4, 5.0), (8.2, 1.4), (13.9, 1.4)]
+    return p
+
+
+ALL = {'courts': courts, 'river': river, 'rings': rings}

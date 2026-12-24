@@ -4,7 +4,7 @@
 import type {
   Achievement, ArcFile, ArcPair, ArcTask, Choice, Content, Effect, EventTiming, EventsFile, Grid, LabEventDef,
   Milestone, MilestonesFile, Note, NotesFile, Regulator, ReservedWhisper, Source, Trigger, TriggerLeaf, Whisper,
-  WhisperRules, WhispersFile, FacilityPlot, Plot, MachineDef, RoomGrad, RoomLoop, RoomOpen, RoomsFile, TrainingRoomDef,
+  WhisperRules, WhispersFile, FacilityPlot, Plot, MachineDef, RoomGrad, RoomCheats, RoomLoop, RoomOpen, RoomsFile, TrainingRoomDef,
 } from './types.ts';
 import { OTHER_ROOMS, TRAINING_ROOMS } from './types.ts';
 import { cardProblems } from './arcfit.ts';
@@ -194,9 +194,10 @@ const roomGrad = obj<RoomGrad>({
   what: req(str), where: req(str), gives: req(str), say: req(str), depth: opt(num),
 });
 const roomOpen = obj<RoomOpen>({ after: opt(str), wait: opt(num), cost: opt(num), machine: opt(bool), loops: opt(int), counts: opt(bool) });
+const roomCheats = obj<RoomCheats>({ tiers: req(arr(arr(str))), loop: req(str) });
 export const trainingRoom = obj<TrainingRoomDef>({
   id: req(str), since: req(release), retired: opt(release), comment: opt(str),
-  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), grad: opt(roomGrad), open: opt(roomOpen),
+  task: req(str), screen: req(str), plot: req(plot), hand: opt(num), maths: opt(bool), loop: req(roomLoop), cheats: opt(roomCheats), grad: opt(roomGrad), open: opt(roomOpen),
   rank: opt(num), act: opt(int),
 });
 const machineDef = obj<MachineDef>({ need: req(int), cost: req(num), built: req(int), early: req(int) });

@@ -1,4 +1,4 @@
-"""Packs the workshop's pictures (works.py) into an atlas of their own, small: the page has little room for them.
+"""Packs the workshop's pictures (works.py) into a late sheet of their own (docs/ART.md, "To add a late sheet"), small.
 
   python3 tools/art/pack_works.py out/ src/study/atlas-works [--robots .625] [--rest .5] [--quality 50] [--alpha 40]
 
@@ -48,7 +48,7 @@ def pack(src, dst, robots, rest, quality, alpha):
     big = Image.new('RGBA', (W, y + h))
     for n, im in items: big.paste(im, pos[n])
     bleed(big).save(dst + '.webp', quality=quality, method=6, alpha_quality=alpha, exact=True)
-    json.dump({n: [*q, *pos[n], px] for n, (q, px) in at.items()}, open(dst + '.json', 'w'), separators=(',', ':')); print(len(items), 'pictures', big.size, os.path.getsize(dst + '.webp'), 'bytes')
+    json.dump({'px': 64, 'at': {n: [*q, *pos[n], px] for n, (q, px) in at.items()}}, open(dst + '.json', 'w'), separators=(',', ':')); print(len(items), 'pictures', big.size, os.path.getsize(dst + '.webp'), 'bytes')
 
 if __name__ == '__main__':
     a = sys.argv; opt = lambda k, d: type(d)(a[a.index(k) + 1]) if k in a else d
