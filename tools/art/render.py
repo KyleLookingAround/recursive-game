@@ -45,6 +45,7 @@ def plan():
     add('parcels', m.parcels); add('abacus', m.abacus, box=(4, 4)); add('bench_chip', m.bench_chip); add('fold_table', m.fold_table); add('arc_table', m.arc_table); add('game_table', m.game_table); add('gpu_rig', m.gpu_rig, box=(4, 4)); add('bugboard', m.bugboard, box=(4, 4))
     add('site', m.site, box=(9, 7)); add('crane', m.crane, box=(9, 9))
     add('watertower', m.watertower, box=(6, 7)); add('cooltower', m.cooltower, box=(5, 6)); add('transformer', m.transformer, box=(4, 4)); add('mast', m.mast, box=(4, 6)); add('fence_E', m.fence, 'E', box=(4, 3)); add('fence_N', m.fence, 'N', box=(3, 4)); add('dock', m.dock, box=(7, 4)); add('freight', m.freight, box=(5, 4)); add('loco', m.loco, box=(5, 4))
+    add('lid_p', m.lid, 'p', box=(2, 2)); add('lid_w', m.lid, 'w', box=(2, 2)); add('hatch', m.hatch, box=(2, 2))
     add('cooler', m.cooler); add('notices', m.notices, box=(4, 4)); add('runner', m.runner, box=(5, 3))
     for i in range(8): add(f'arm_{i}', m.arm, i, box=(5, 6))
     for kind, n, ways in pose.SHEET:

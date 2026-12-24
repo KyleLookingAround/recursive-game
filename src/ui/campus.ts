@@ -60,9 +60,11 @@ export const PYLONS: number[] = []; // the flat look's masts: none since the pow
 export const SOUTH_SPY: { lines: number[][]; words: number[][] } | null = (window as unknown as { __test?: boolean }).__test ? { lines: [], words: [] } : null;
 /** A line on the ground through these points (world px), added to the path being drawn. */
 /** A main where it goes into the ground: a short run straight out from the wall (down, or up for `dir` -1) to a lid. World px. */
-const lids: [number, number][] = [];
-function stub(c: Ctx, x: number, y: number, water = false) { lids.push([x, water ? WATER_Y * TS : y + 1.5 * TS]); } // a main comes up at a lid across the works' path from its plant: no line is drawn over the path
-export function lid(c: Ctx, x: number, y: number) { c.fillStyle = alpha('void', .45); c.fillRect(x - 4.4, y - 3.4, 9.4, 7.4); c.fillStyle = COL.steel; c.fillRect(x - 4.5, y - 3.8, 9, 7); c.fillStyle = COL.panel; c.fillRect(x - 3.5, y - 2.8, 7, 5); }
+const lids: [number, number, 'p' | 'w'][] = [];
+function stub(c: Ctx, x: number, y: number, kind: 'p' | 'w') { lids.push([x, kind === 'w' ? WATER_Y * TS : y + 1.5 * TS, kind]); } // a main comes up at a lid across the works' path from its plant: no line is drawn over the path
+/** The 3D look stands a model where a main comes up, and where the belt goes under (src/study/study.ts). */
+export const LID3: { draw: ((c: Ctx, x: number, y: number, kind: 'p' | 'w' | 'hatch') => void) | null } = { draw: null };
+export function lid(c: Ctx, x: number, y: number, kind: 'p' | 'w' = 'p') { if (LID3.draw) { LID3.draw(c, x, y, kind); return; } c.fillStyle = alpha('void', .45); c.fillRect(x - 4.4, y - 3.4, 9.4, 7.4); c.fillStyle = COL.steel; c.fillRect(x - 4.5, y - 3.8, 9, 7); c.fillStyle = COL.panel; c.fillRect(x - 3.5, y - 2.8, 7, 5); }
 export function run(c: Ctx, ...p: number[]) { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) { c.lineTo(p[i], p[i + 1]); if (SOUTH_SPY) SOUTH_SPY.lines.push([p[i - 2] / TS, p[i - 1] / TS, p[i] / TS, p[i + 1] / TS]); } }
 const LABELS = ['data hall 1', 'data hall 2', 'data hall 3'];
 
@@ -129,7 +131,7 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
   c.strokeStyle = short ? alpha('bad', 0.7) : alpha('or', 0.55); c.lineWidth = 1.4;
   c.setLineDash(DASH_POWER); c.lineDashOffset = short || L3 ? 0 : now / 70; // the 3D look's lines lie still: what they carry shows where it arrives
   if (SOUTH_SPY) SOUTH_SPY.lines.length = 0;
-  c.beginPath(); if (L3) { stub(c, (LAY.power.x + 1.2) * TS, (LAY.power.y + LAY.power.h) * TS); } // the 3D look: mains run underground (docs/design/CAMPUS.md). A line shows where it leaves the plant's wall and where it comes up at the substation, and nowhere in front of the lab
+  c.beginPath(); if (L3) { stub(c, (LAY.power.x + 1.2) * TS, (LAY.power.y + LAY.power.h) * TS, 'p'); } // the 3D look: mains run underground (docs/design/CAMPUS.md). A line shows where it leaves the plant's wall and where it comes up at the substation, and nowhere in front of the lab
   else run(c, LINE_X * TS, (LAY.power.y + LAY.power.h) * TS, LINE_X * TS, sy + sh / 2, sx, sy + sh / 2);
   { const feed = (i: number) => (HALLS[i].x + HALLS[i].w - .5) * TS, bus = sy + 1.2 * TS; run(c, feed(0), sy, feed(0), (HALLS[0].y + HALLS[0].h) * TS); // the first hall stands over the substation; the busbar runs east from it, south of the others' names, and each feed goes in at its hall's east end, clear of the name under it
     if (n > 1) run(c, sx, bus, feed(n - 1), bus); for (let i = 1; i < n; i++) run(c, feed(i), bus, feed(i), (HALLS[i].y + HALLS[i].h) * TS); }
@@ -142,12 +144,12 @@ export function drawCampus(c: Ctx, G: Derived, now: number) {
     c.setLineDash(DASH_WATER); c.lineDashOffset = hot || L3 ? 0 : -now / 50;
     const cx = (LAY.cooling.x + LAY.cooling.w / 2) * TS;
     const feed = (i: number) => (HALLS[i].x + HALLS[i].w - 1.3) * TS; // into each hall's north wall east of its plate
-    c.beginPath(); if (L3) { stub(c, cx, (LAY.cooling.y + LAY.cooling.h) * TS, true); run(c, feed(0), wy, feed(n - 1), wy); } // underground from the plant: it comes up by the first hall, east of the walk
+    c.beginPath(); if (L3) { stub(c, cx, (LAY.cooling.y + LAY.cooling.h) * TS, 'w'); run(c, feed(0), wy, feed(n - 1), wy); } // underground from the plant: it comes up by the first hall, east of the walk
     else { run(c, cx, (LAY.cooling.y + LAY.cooling.h) * TS, cx, wy); run(c, feed(0), wy, Math.min(cx, feed(n - 1)), wy); }
     for (let i = 0; i < n; i++) run(c, feed(i), wy, feed(i), HALLS[i].y * TS);
     c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0;
   }
-  if (L3) { for (const [x, y] of lids) lid(c, x, y); lids.length = 0; return; } // and the fibre is in the ground
+  if (L3) { for (const [x, y, k] of lids) lid(c, x, y, k); lids.length = 0; return; } // and the fibre is in the ground
   // fibre: up the east trench into the lab, lying still (the owner, 22 Dec 2026: no squares sliding about)
   const fx = FIBRE_X * TS;
   c.strokeStyle = alpha('data', 0.3); c.lineWidth = 1;

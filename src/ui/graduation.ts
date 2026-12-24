@@ -13,7 +13,7 @@ import { COL } from './colours.ts';
 import { FONT, alpha } from './paint.ts';
 import { DROP, LAY, TS, doorOf, siteId } from './layout.ts';
 import type { Plot } from './layout.ts';
-import { SOUTH3, lid, run } from './campus.ts';
+import { LID3, SOUTH3, lid, run } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
 import { toast } from './modals.ts';
 import { pop } from './people.ts';
@@ -135,7 +135,7 @@ function beltWays() { let key = ''; for (let k = 0; k < NS; k++) key += s.st[k].
   for (let k = 0; k < NS; k++) if (s.st[k].built) { const W = wayParts('data', siteId(k)); W.forEach((w, i) => { if (w.out) return; if (i === 0 || W[i - 1].out) hatch(w.pts[0]); if (i < W.length - 1 && W[i + 1].out) hatch(w.pts[w.pts.length - 1]); if (seen.has(w.key)) return; seen.add(w.key); belt.push({ pts: w.pts.map(px), from: 0 }); }); if (W.length && W[0].out) hatch(W[0].pts[0]); }
   return belt; }
 /** The hatches where the belt goes under the ground: a steel lid in a frame, set in the floor. */
-function drawHatches(c: Ctx) { for (const [x, y] of hatches) { c.fillStyle = alpha('void', .5); c.fillRect(x - 5, y - 4, 10.6, 8.6); c.fillStyle = COL.steel; c.fillRect(x - 5, y - 4.4, 10, 8); c.fillStyle = COL.panel; c.fillRect(x - 4, y - 3.4, 8, 6); c.fillStyle = alpha('white', .1); c.fillRect(x - 4, y - .6, 8, .7); } }
+function drawHatches(c: Ctx) { for (const [x, y] of hatches) { if (LID3.draw) { LID3.draw(c, x, y, 'hatch'); continue; } c.fillStyle = alpha('void', .5); c.fillRect(x - 5, y - 4, 10.6, 8.6); c.fillStyle = COL.steel; c.fillRect(x - 5, y - 4.4, 10, 8); c.fillStyle = COL.panel; c.fillRect(x - 4, y - 3.4, 8, 6); c.fillStyle = alpha('white', .1); c.fillRect(x - 4, y - .6, 8, .7); } }
 /** Arithmetic's proof checker: a booth on the lawn by the grading office; its proof lines check off one by one. */
 function drawProof(c: Ctx, now: number) {
   const p = GPLOT.proof, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS;
@@ -188,7 +188,7 @@ function drawFab(c: Ctx, G: Derived, now: number) {
 function drawWet(c: Ctx, G: Derived, now: number) {
   const p = GPLOT.wetlab, X = p.x * TS, Y = p.y * TS, W = p.w * TS, H = p.h * TS, hot = G.coolEff < 1, wy = Y + H * .5;
   c.strokeStyle = hot ? alpha('bad', .7) : alpha('water', .6); c.lineWidth = 1.8; c.setLineDash(DASH_WATER); c.lineDashOffset = hot ? 0 : -now / 50;
-  c.beginPath(); run(c, X - .8 * TS, wy, X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; lid(c, X - .8 * TS, wy);
+  c.beginPath(); run(c, X - .8 * TS, wy, X + W, wy); c.stroke(); c.setLineDash(NONE); c.lineDashOffset = 0; lid(c, X - .8 * TS, wy, 'w');
   c.fillStyle = alpha('void', .45); c.fillRect(X + 3, Y + 4, W, H);
   c.fillStyle = COL.floorCooling; c.fillRect(X, Y, W, H); c.strokeStyle = alpha('slate', .45); c.lineWidth = 2.2; c.strokeRect(X, Y, W, H);
   c.strokeStyle = alpha('white', .14); c.lineWidth = .6; c.strokeRect(X + 2, Y + 2, W - 4, H - 4);
