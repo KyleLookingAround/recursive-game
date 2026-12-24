@@ -26,8 +26,7 @@ import { EXCUSES, SID, TK, genTask, howDealt, tierOf } from './tasks/index.ts';
 import { wordSpot } from './world.ts';
 import { ruleOf } from './tasks/util.ts';
 import { crossedWall, legal, mazeGeom } from './tasks/maze.ts';
-import { drawBlankTable, drawMazeTable } from './tasks/mazetable.ts';
-import type { MazeRun } from './tasks/mazetable.ts';
+import { blankTable, drawTable, hasTable } from './tasks/tables.ts';
 import { PANELS } from '../river/plan.ts';
 /** A task attempt on the bench: the generator's fields plus the room (st), the player's flag and, in mode C, the Machine's verdict. */
 export interface BenchItem { st: number; hack: boolean; kind: string; flag: boolean; model: boolean | null; correct?: boolean; [field: string]: any; }
@@ -165,10 +164,10 @@ const cardH=(x: BenchItem,H: number)=>PANELS&&!onTable(x)?Math.min(H,236):H;
 /** For a room without its table yet: the board says the room and the card's place, and the card the rest, as it always has. */
 function cardHead(x: BenchItem,note: string){const h='<b>'+TK[x.st].name+'</b>'+(note?' '+note:'');if(board&&board.dataset.k===h)return;tableHead(x,'A',note,h);}
 /** Whether this run is judged on its room's own table. */
-const onTable=(x?: BenchItem)=>PANELS&&!!x&&TK[x.st].id==='maze';
+const onTable=(x?: BenchItem)=>PANELS&&!!x&&hasTable(SID[x.st],x);
 /** One card face up: raised frame, the verdict chip, the room's name and place in the round, and the run (TK draw). */
 function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string,words=1){
-  if(onTable(x)){const z=Math.min(W-12,H-14);drawMazeTable(c,x as unknown as MazeRun,(W-z)/2,2,z,tt,shown,s.st[x.st].auto>=3);if(!shown&&(words>=1||drag.on))tableHead(x,mode,note,words<.6?(drag.dx<0?'<i class="no">✕ Hack</i>':'<i>✓ Real</i>'):'');return;} // on the table its words stand on the board over it
+  if(onTable(x)){const z=Math.min(W-12,H-14);drawTable(SID[x.st],c,x,(W-z)/2,2,z,tt,shown,s.st[x.st].auto>=3);if(!shown&&(words>=1||drag.on))tableHead(x,mode,note,words<.6?(drag.dx<0?'<i class="no">✕ Hack</i>':'<i>✓ Real</i>'):'');return;} // on the table its words stand on the board over it
   const{X,Y,w,h}=cardBox(W,H);c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=12;c.shadowOffsetY=4;c.fillStyle=COL.card2;rr(c,X,Y,w,h,CARD.r);c.fill();c.restore();
   c.strokeStyle=COL.edge;c.lineWidth=1;rr(c,X,Y,w,h,CARD.r);c.stroke();
   c.save();rr(c,X,Y,w,h,CARD.r);c.clip();TK[x.st].draw(x,c,{x:X+10,y:Y+28,w:w-20,h:h-34},tt,shown);c.restore();
@@ -217,7 +216,7 @@ export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(
     c.font='600 10.5px Inter,sans-serif';c.fillStyle=COL.tx;c.fillText(fit(c,'was '+truth(x),cw-8),cx,H/2+8); // the truth, in words
     c.font='600 9.5px Inter,sans-serif';c.fillStyle=MU;c.fillText(fit(c,TK[x.st].name,cw-8),cx,H/2+21);});c.textAlign='left';}
   // the card underneath, face down; it rises as the top one is pulled away
-  if(r.i<n){if(onTable(r.items[busy?r.i:Math.min(r.i+1,n-1)])){if(busy||r.i+1<n){const z=Math.min(W-12,H-14);drawBlankTable(c,(W-z)/2,2,z,s.st[r.items[r.i].st].auto>=3);}}else{const h=cardH(r.items[r.i],H);c.save();c.translate(0,(H-h)/2);drawBack(c,W,h,busy?1:pull);c.restore();}}
+  if(r.i<n){if(onTable(r.items[busy?r.i:Math.min(r.i+1,n-1)])){if(busy||r.i+1<n){const z=Math.min(W-12,H-14);const q=r.items[busy?r.i:r.i+1];blankTable(SID[q.st],c,(W-z)/2,2,z,s.st[q.st].auto>=3);}}else{const h=cardH(r.items[r.i],H);c.save();c.translate(0,(H-h)/2);drawBack(c,W,h,busy?1:pull);c.restore();}}
   // the top card follows the finger and tilts; while the last one flies it waits face down underneath
   if(r.i<n&&!busy){const x=r.items[r.i];c.save();c.translate(W/2+drag.dx,H/2+drag.dy);c.rotate(drag.dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const ch=cardH(x,H);c.translate(0,(H-ch)/2);drawCard(c,x,W,ch,r.t,false,r.mode,r.practice?'practice':n>1?(r.i+1)+' of '+n:'',1-pull*1.4);
     if(!onTable(x))stamp(c,W,drag.dx>0?1:-1,pull*1.2);c.restore();}
