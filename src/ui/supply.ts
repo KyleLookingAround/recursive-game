@@ -1,6 +1,7 @@
 // Which rooms a shortage holds back, and which room is its cause, read from the rules' own rates (derive()): nothing
 // here changes a rule. A shortage is lab-wide (compute and data are shared evenly), but what it costs is not: a room
 // loses little if it mostly improves itself, or if the grading office could not check the lost runs anyway.
+import { powerShort } from '../sim/logic.ts';
 import type { Derived, State } from '../sim/logic.ts';
 
 /** The share of room k's progress lost now to missing compute or data, 0..1. */
@@ -17,7 +18,7 @@ export function shortage(s: State, G: Derived): { id: string; v: number } {
   const data = 1 - G.dataEff, comp = 1 - G.computeRatio;
   if (Math.max(data, comp) < SHOWN) return { id: '', v: 0 };
   if (data >= comp) return { id: s.rooms.data ? 'data' : '', v: data };
-  const id = G.powerEff < 1 && G.powerEff <= G.coolEff && s.rooms.power ? 'power' : G.coolEff < 1 && s.rooms.cooling ? 'cooling' : s.rooms.servers ? 'servers' : '';
+  const id = powerShort(G) && G.powerEff <= G.coolEff && s.rooms.power ? 'power' : G.coolEff < 1 && s.rooms.cooling ? 'cooling' : s.rooms.servers ? 'servers' : '';
   return { id, v: comp };
 }
 /** A shortage smaller than this isn't shown (0..1). */

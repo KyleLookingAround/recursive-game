@@ -1283,6 +1283,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 **A rack with no power for it** (the founder, 24 Dec 2026). The row sold it without a word, and then every rack slowed down. It now says so first, in orange: "No power for another rack", or "Power for only 4 more" when a press buys ten (`rackWarn()`). It can still be bought. Water isn't told this way yet.
 
+**Red over nothing** (the founder, 24 Dec 2026). "Not enough energy: racks are throttled" came up at 0.3% short, and red over nothing teaches people to ignore red. It speaks from 2% short now, in the note line, the gauge, the rooms and the fast-forward's hold, all from `POWER_TOLD` (`powerShort()`). The racks still slow from the first megawatt, and a row that would take the lab over still says so before the press.
+
 ## The works move west (24 Dec 2026)
 
 Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the data halls, the substation, the cooling yard and the freight dock now stand west of the walk, and the walk's track runs straight to a halt on the railway. Looked at from saves at 12, 60, 90 and 240 minutes, whole and close, by day and by night.
