@@ -53,10 +53,10 @@ test('the bench deals the cards of the room nearest its exam first, and never a 
   assert.strictEqual(all, 0); assert.ok(first / n > 2 / ks.length, first + ' of ' + n);
 });
 
-test('a round promised to a room brings its cards: two of the three, whatever else waits, until it has passed', () => {
-  const s = lab(); s.grad = s.st.map((_, k) => +(k === 0)); s.machine = 1; s.seen = s.st.map(() => 0); // every late room is still in its first cards, the likeliest thing to crowd a round out
+test('a round promised to a room brings its cards: two of the three, whatever else waits, until it has passed; the third goes to the next room that lacks only cards', () => {
+  const s = lab(); s.grad = s.st.map((_, k) => +(k === 0)); s.machine = 1; s.seen = s.st.map(() => 0); s.seenLoop = s.st.map(() => 9); // every late room is still in its first cards, the likeliest thing to crowd a round out; Games has had the cards it is promised
   const ks = s.st.map(x => x.k), deal = () => { const got: number[] = []; for (let j = 0; j < ROUND.cards; j++) got.push(benchRoom(s, ks, L.rand(s), got)); return got; };
-  let rounds = 0; for (let k = examWaits(s); k >= 0; k = examWaits(s)) { for (let i = 0; i < 40; i++) assert.strictEqual(deal().filter(q => q === k).length, 2, 'room ' + k + ', the one the button names'); rounds++; s.grad[k] = 1; }
+  let rounds = 0; for (let k = examWaits(s); k >= 0; k = examWaits(s)) { const two = examNext(s, k); for (let i = 0; i < 40; i++) { const d = deal(); assert.strictEqual(d.filter(q => q === k).length, 2, 'room ' + k + ', the one the button names'); if (two >= 0) assert.ok(d.includes(two), `room ${two} could sit too, and the third card went elsewhere: ${d}`); } rounds++; s.grad[k] = 1; }
   assert.strictEqual(rounds, ks.length - 1, 'every room had its turn');
   s.grad[8] = 0; s.st[8]!.auto = 2; s.seen = s.st.map(() => 9); let own = 0, out = 0; for (let i = 0; i < 300; i++) for (const q of deal()) q === 8 ? own++ : out++; // the one room left to see, not able to sit yet, against ten that have passed and are still in their own first cards
   assert.ok(own > out, `rooms that have passed crowd it out: ${own} of its cards, ${out} of theirs`);

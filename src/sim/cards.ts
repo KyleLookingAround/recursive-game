@@ -100,7 +100,7 @@ export const benchWeight = (s: State, k: number) => bySeen(k) && (seenIn(s, k) <
 /** The room a bench card comes from, out of rooms ks, for one random number r in [0, 1). With every weight 1 it is
  *  ks[floor(r * ks.length)], the even draw the bench always made. `had`: the rooms of the round's cards so far. A round's
  *  last card never comes from the one room all the others came from while another room has work waiting. The room nearest its
- *  exam comes first (examNext(), exam.ts), for two of a round's cards at most, and always for a room that lacks only cards; one that can't sit it yet lets a late room's first cards by. A room that has passed draws evenly.
+ *  exam comes first (examNext(), exam.ts), for two of a round's cards at most, and always for a room that lacks only cards, the round's last card then going to the next room that does; one that can't sit it yet lets a late room's first cards by. A room that has passed draws evenly.
  *  The last card is the one promised to a late room that has just begun to improve itself (loopDue()), unless the round holds one of its cards already. */
 export function benchRoom(s: State, ks: number[], r: number, had: number[] = []): number {
   if (had.length === ROUND.cards - 1) { const due = loopDue(s, ks); if (due >= 0 && !had.includes(due)) return due; }
@@ -108,6 +108,7 @@ export function benchRoom(s: State, ks: number[], r: number, had: number[] = [])
   const fresh = ks.filter(k => benchWeight(s, k) > 1).sort((a, b) => seenIn(s, a) - seenIn(s, b))[0]; // of the late rooms still showing their first cards, the one that has shown fewest
   const at = examNext(s), can = at >= 0 && mayPass(s, at), mine = ks.includes(at) && had.filter(q => q === at).length < ROUND.cards - 1;
   if (can && mine) return at; // the round is promised to it (the button names the room), so its cards come, not only likely ones
+  if (can && had.includes(at)) { const two = examNext(s, at); if (two >= 0 && mayPass(s, two) && ks.includes(two)) return two; } // about five visits are left once the Machine stands, and a room that has passed or can't sit yet has no use for the card
   const next = mine && !ks.some(k => benchWeight(s, k) > 1) ? at : -1, w = ks.map(k => k === next ? CARDS.weight : passed(s, k) ? 1 : benchWeight(s, k) * (k === fresh ? CARDS.least : 1)), x = r * w.reduce((a, b) => a + b, 0); let acc = 0;
   for (let i = 0; i < ks.length; i++) { acc += w[i]!; if (x < acc) return ks[i]!; }
   return ks[ks.length - 1]!;
