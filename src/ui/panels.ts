@@ -1,5 +1,5 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, judgedShare, OPEN_AFTER, BUY, FIVES, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, judgedShare, OPEN_AFTER, BUY, FIVES, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, fmtBeside, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
 import type { Derived, Press, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import { ROOMUPS, STATION_UPS, keyOf, look, offers, first, shownUps as rowsShown } from '../sim/offers.ts';
@@ -25,7 +25,7 @@ import { TK } from './tasks/index.ts';
 import type { TaskDef } from './tasks/util.ts';
 /* ============ sheets ============ */
 /** The open sheet: a room, a training room (st, k), a construction site, or a menu. */
-export interface Sheet { type: 'room' | 'st' | 'site' | 'menu'; id?: string; k?: number; }
+export interface Sheet { type: 'room' | 'st' | 'site' | 'menu' | 'works'; id?: string; k?: number; }
 export let sheet: Sheet | null=null,mcb: (() => void) | null=null;
 export function setSheet(v: Sheet | null){sheet=v;}
 export function setMcb(v: (() => void) | null){mcb=v;}
@@ -369,7 +369,7 @@ const onWords=(e: MouseEvent)=>{const t=e.target as HTMLElement,w=document.query
 $('track').onclick=e=>{const st=stepNow;if(st&&onWords(e)){buzz(8);if(st.btn?.startsWith('u_'))s.rv.ups[st.btn.slice(2)]=true;goTo(st.at);}else showRoad();};
 export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(RULES.takeToast){const m=RULES.takeToast(s);if(m)hint(m);} // milestone toasts, one at a time through the hint queue (visuals.md, V1)
-  $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmt(G.realRate)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmt(G.income)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
+  $('T').textContent=fmt(G.T);if(G.boost>1)$('T').dataset.x=times(G.boost)+'\n'+clock(boostLeft(s));else delete $('T').dataset.x;$('tRate').textContent='+'+fmtBeside(G.realRate,G.T)+'/s';$('C').textContent='$'+fmt(s.c);const inc=$('inc');inc.textContent=s.pause>0?'paused':(G.income.gte(0)?'+':'')+fmtBeside(G.income,s.c)+'/s';inc.classList.toggle('neg',G.income.lt(0)||s.pause>0);
   const H=RULES.hudShown?RULES.hudShown(s):{money:!!s.rv.money,track:!!s.rv.money,resbar:!!s.rv.res,fake:!!s.rv.fake};
   vis($('compBox'),H.money);vis($('chipH'),H.fake);
   {const r=record(s),w=recordWhy(s,G);$('hon').textContent=(w==='climbing'?'↑':'')+pct(r.honesty);$('chipH').classList.toggle('bad',w==='passed'||w==='falling');}

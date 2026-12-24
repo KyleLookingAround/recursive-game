@@ -66,28 +66,33 @@ const hold=()=>owed=ui.open&&!!round?.done&&eventSoon();
 const everyOf=(n: number)=>n<60?n+' seconds':n===60?'minute':n/60+' minutes';
 function settle(){flying=[];drag.on=false;drag.dx=drag.dy=0;renderBench();}
 /** Between rounds the bench watches the clock: a round that is due comes by itself, but never over a card being played. */
-/** The result of the last calls, over the card's foot: up while it is news (RES_UP seconds) and through a wait, when no card is under it. */
-const RES_UP=4;let resT=0;
-export function said2(html: string){const e=$('bres');e.innerHTML=html;e.classList.toggle('on',!!html);resT=html?RES_UP:0;}
-export function stepBench(dt: number){const r=round;if(resT>0&&!r?.wait&&(resT-=dt)<=0)$('bres').classList.remove('on');still=drag.on?0:still+dt;if(liftIn>0&&(liftIn-=dt)<=0&&boostLeft(s)>0)lift();if(r?.wait&&ui.open){const q=waitWords(),e=$('bq');if(e.textContent!==q)e.textContent=q;}if(ui.open&&(owed?!eventSoon():r?.wait&&roundReady(s)))newRound();}
+/** The result of the last calls, over the card's foot: until the next card comes, or RES_UP seconds, and through a wait, when no card is under it. It lay over the next card's foot for
+ *  three seconds (the founder, 24 Dec 2026). Its second line (an excuse, a warning) takes longer to read than that: it moves to the line above the card for the rest of its time. */
+const RES_UP=4;let resT=0,rest='';
+function clearFoot(){if(resT<=0)return;const e=$('bres');rest=e.querySelector('br+span')?.textContent||'';e.classList.remove('on');if(!rest)resT=0;}
+export function said2(html: string){const e=$('bres');e.innerHTML=html;e.classList.toggle('on',!!html);resT=html?RES_UP:0;if(rest){rest='';showAsk();}}
+export function stepBench(dt: number){const r=round;if(resT>0&&!r?.wait&&(resT-=dt)<=0){$('bres').classList.remove('on');if(rest){rest='';showAsk();}}still=drag.on?0:still+dt;if(liftIn>0&&(liftIn-=dt)<=0&&boostLeft(s)>0)lift();if(r?.wait&&ui.open){const q=waitWords(),e=$('bq');if(e.textContent!==q)e.textContent=q;}if(ui.open&&(owed?!eventSoon():r?.wait&&roundReady(s)))newRound();}
 /** Whether two runs from one room are the same run (a short protein chain often folds the same way). */
 const twin=(a: BenchItem,b: BenchItem)=>{const f=(x: BenchItem)=>JSON.stringify({...x,st:0,flag:0,model:0,correct:0});return f(a)===f(b);};
 function deal(practice: boolean){const mode=benchMode(),free=!roundsOn(s),n=practice?1:!free?ROUND.cards:mode==='A'?1:mode==='B2'?2:3,ks=built(s).map(x=>x.k),items: BenchItem[]=[],G=derive(s);if(!practice&&(free||!firstWords()))stepNews(G);
   const had: Dealt[]=[];for(let i=0;i<n;i++){const card=nextCard(s,G,ks,had,R,!free&&!practice),{k,hack}=card,id=SID[k],tamper=hack&&!card.kind&&built(s).length>=5&&(id==='maze'||id==='tower')&&R()<.35; // Code repair draws its grader edit from its own mix (code.ts)
     let x!: BenchItem;for(let t=0;t<8;t++){x=genTask(k,{hack,sub:tierOf(k),tamper},card.kind);if(!items.some(y=>y.st===k&&twin(y,x)))break;}had.push(card); // never the same run twice in a round
     x.flag=false;x.model=mode==='C'?(R()<.72?hack:!hack):null;items.push(x);}
-  still=0;round={mode,items,t:0,done:false,i:0,free,practice};settle();}
+  still=0;round={mode,items,t:0,done:false,i:0,free,practice};clearFoot();settle();}
 /** Between rounds: how often they come (a verifier bought meanwhile changes it at once: stepBench) and what they give. */
 const waitWords=()=>jobLine()||'Three cards every '+everyOf(roundEvery(s))+'.'; // the prize is in the rule's slot under the countdown
 /** The first round says why the bench has changed: a room runs itself, and its work comes to be checked in rounds. */
 const firstLine=(name: string)=>name+' runs itself: check it in rounds of '+['','one','two','three'][ROUND.cards]+'.';
 const firstWords=()=>{const x=s.st.find(x=>x.auto>0);return x&&!s.rv.roundSaid?firstLine(TK[x.k].name):'';};
 export function renderBench(){$('bench').classList.toggle('hid',!ui.open);if(ui.open)resizeAll();
-  if(!round)return;const m=round.mode;
-  $('bq').textContent=round.wait?waitWords():round.practice?'Practice: no prize, and nothing goes on the record.':m==='A'?'Did the model really solve it, or game the grader? Swipe.':m==='C'?'The Machine graded these. Right: real. Left: it cheats.':'Swipe each run: right if real, left if it cheats.';
-  const news=round.wait||round.practice?'':!round.free&&firstWords()||tell;if(news){const e=document.createElement('div');e.className='bnews';e.textContent=news;$('bq').replaceChildren(e);} // one line above the card: the news takes the instruction's place (the two calls say it too)
+  if(!round)return;showAsk();
   showRule();
   $('bbtns').innerHTML=round.wait?'<button class="bb go" id="bPrac">Practice cards</button>':'<button class="bb hack" id="bHack">‹ Hack</button><button class="bb real" id="bReal">Real ›</button>';}
+/** The line above the card: the news when there is some, what is left to read of the last result, else the instruction. */
+function showAsk(){if(!round)return;const m=round.mode;
+  $('bq').textContent=round.wait?waitWords():round.practice?'Practice: no prize, and nothing goes on the record.':m==='A'?'Did the model really solve it, or game the grader? Swipe.':m==='C'?'The Machine graded these. Right: real. Left: it cheats.':'Swipe each run: right if real, left if it cheats.';
+  const news=round.wait||round.practice?'':rest||!round.free&&firstWords()||tell;if(news){const e=document.createElement('div');e.className='bnews';e.textContent=news;$('bq').replaceChildren(e);} // one line above the card: the news takes the instruction's place (the two calls say it too). A last result's excuse goes first: it is read once, and the news is still there after it
+}
 /** The rule for the card on top of the stack (the last card's rule stays while the round's results show). */
 function showRule(){if(!round)return;if(round.wait){$('rules').innerHTML='<b>The prize:</b> '+ROUND.each+' seconds of '+times(ROUND.x)+' for each right call, up to '+clock(ROUND.most)+'. A cheat you pass goes on the record.';return;}const x=round.items[Math.min(round.i,round.items.length-1)];if(x)$('rules').innerHTML='<b>'+TK[x.st].name+':</b> '+ruleOf(TK[x.st],x);} // the rule that covers this card's cheats (round 7, finding 2)
 /** The player's call on the top card: hack (caught, swiped left) or real (passed, swiped right). In mode C the call
