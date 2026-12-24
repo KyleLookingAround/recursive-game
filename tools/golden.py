@@ -35,6 +35,8 @@ PIX_TOL = 8          # a pixel counts as changed if any channel moves by more th
 FAIL_SHARE = 0.001   # a view fails if more than this share of its pixels changed
 
 # name: (save minutes or None for a new game, clock, steps of 1/60 s, page action before the steps[, a change to the save `s` before the page loads it])
+SHED = "s.rv.shed=true;s.roundT=100;s.shed={price:'76000000',hello:2,at:%s,made:%d,part:%s,line:%d,wait:%d,sent:{%s}};o.ui.open=false"  # a workshop in the save: when built, robots made, the next one, on the line, on the grass, in orders
+WORKS_AT = "const c=__g().cam,x=%s,y=%s,s=%s;c.user=1;c.ts=c.s=s;c.ux=c.x=x*22-195/s;c.uy=c.y=y*22-260/s"  # the player's camera on a tile
 VIEWS = {
     'fresh-intro': (None, NOON, 30, None),
     'fresh':       (None, NOON, 180, "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click()"),
@@ -49,6 +51,10 @@ VIEWS = {
     'passed':      (200, NOON, 120, None, "s.grad=s.st.map(x=>x.built&&x.auto>=3?1:0)"),
     # the east side (Games, the data archive, the lounge) lies off the right edge of every other view: Games was furnished with no golden to show it
     'east':        (240, NOON, 120, "const c=__g().cam;c.user=1;c.ts=c.s=18/22;c.ux=c.x=15*22-10/c.s;c.uy=c.y=-2*22-48/c.s"),
+    # the workshop (docs/founder/PLAN.md, part 3): the shed just built and empty, the line at work with robots waiting on the grass, and an order four tenths built
+    'shed-empty':  (90, NOON, 300, WORKS_AT % (32.2, 50, 1.3), SHED % ("s.t-60", 0, .1, 0, 0, '')),
+    'shed-work':   (90, NOON, 120, WORKS_AT % (32.2, 50, 1.3), SHED % ("s.t-9000", 12, .6, 4, 2, 'jetty:3,canopy:3')),
+    'order-half':  (90, NOON, 120, WORKS_AT % (-5, 33, 1.3), SHED % ("s.t-9000", 14, .6, 4, 0, 'jetty:3,canopy:3,maze:4') + ";s.shed.on='maze'"),
     'ending':      (330, NOON, 60, "showEnding(ending(__g().s))"),
 }
 

@@ -1,0 +1,66 @@
+// The workshop as the 3D look paints it: the shed and its line, the robots, and what they build, each as far built as robots have
+// reached it (src/ui/workshop.ts). Half built is the finished picture cut: a jetty by its sections, a glasshouse by its bays, a maze
+// hedge by hedge. What stands still is one cached picture each; robots and whatever stands before somebody go among the people.
+import type { Ctx } from '../ui/canvas.ts';
+import { COL } from '../ui/colours.ts';
+import { TS } from '../ui/layout.ts';
+import { drawPicture, inView } from '../ui/still.ts';
+import { s } from '../ui/state.ts';
+import { orderOf } from '../sim/workshop.ts';
+import type { OrderId } from '../sim/workshop.ts';
+import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
+import { begin, here, into, looks, pic, ready } from './folk.ts';
+import type { Look } from './folk.ts';
+import { RIVER } from '../river/plan.ts';
+
+/** The workshop's sheet is here. The first time this is asked, as the plot opens, the sheet is sent for: it has come long before the shed is paid for. */
+const worksIn = () => here('w_shed');
+/** The lamp on the shed's south-east corner, over the yard where the robots wait. */
+const LAMP = [SHED.x + SHED.w / 2 + .75, SHED.y + 2.15] as const;
+const K = 1.04, BIG = 1.12; // a builder is as tall as the people (BIG, study.ts)
+/** One thing to draw among the people, by its foot. */
+export interface WorkBit { n: string; x: number; y: number; p: null; f: boolean; k: number; look?: Look }
+const box = (b: { x: number; y: number; w: number; h: number }, m = 1.4) => ({ x: (b.x - m) * TS, y: (b.y - m) * TS, w: (b.w + 2 * m) * TS, h: (b.h + 2 * m) * TS });
+const clip = (c: Ctx, x: number, y: number, w: number, h: number, f: () => void) => { c.save(); c.beginPath(); c.rect(x * TS, y * TS, w * TS, h * TS); c.clip(); into(c, f); c.restore(); };
+/** What stands of an order with `a` of its robots there. */
+function thing(c: Ctx, id: OrderId, a: number) { const n = orderOf(id).need, f = Math.min(1, a / n), S = SITES[id]!.box; if (a <= 0) return;
+  if (id === 'jetty') clip(c, S.x - 1, JETTY.y - a * JETTY.step, S.w + 2, a * JETTY.step + 1, () => pic(c, 'w_jetty', JETTY.x, JETTY.y, false, JETTY.k));
+  else if (id === 'canopy') { into(c, () => pic(c, 'picnic', CANOPY.x, CANOPY.y + .12, false, .66)); if (f < 1) clip(c, S.x - .3, S.y - 1, .3 + S.w * f, S.h + 2.4, () => pic(c, 'w_canopy', CANOPY.x, CANOPY.y, false, CANOPY.k)); }
+  else if (id === 'maze') into(c, () => { for (const h of hedges.slice(0, Math.round(hedges.length * f))) pic(c, 'w_hedge_' + h.way, h.x, h.y, false, 1); });
+  else if (id === 'tower') tower(c, f);
+  else if (id === 'glasshouse') { const x = GLASS.x - 2.3, y = S.y - 1, h = S.h + 2.5, bays = (v: number) => Math.max(0, Math.min(1, v)) * 4.6; clip(c, x - .6, y, .6 + bays(f * 2) + (f >= .5 ? 1.5 : 0), h, () => pic(c, 'w_glass_frame', GLASS.x, GLASS.y)); if (f > .5) clip(c, x - .6, y, .6 + bays(f * 2 - 1) + (f >= 1 ? 1.5 : 0), h, () => pic(c, 'w_glass', GLASS.x, GLASS.y)); } }
+/** The bell tower up to `f` of its height. The cut is straight, so a scaffold always stands against it, its planks laid over the cut. */
+const tower = (c: Ctx, f: number) => { const foot = TOWER.y + 1.05, cut = foot - f * TOWER.top; if (f >= 1) { into(c, () => pic(c, 'w_tower', TOWER.x, TOWER.y)); return; }
+  clip(c, TOWER.x - 2, cut, 6, foot + 2 - cut, () => pic(c, 'w_tower', TOWER.x, TOWER.y)); const top = Math.min(cut + .83, foot + .3); c.fillStyle = COL.rule; for (const x of [-1.02, 0, 1.02]) c.fillRect((TOWER.x + x) * TS - .55, cut * TS, 1.1, (foot + .3 - cut) * TS); // its poles, down to the ground
+  into(c, () => { for (let y = top; y <= foot + .3; y += 2.1) for (const x of [-.52, .52]) pic(c, 'w_scaffold', TOWER.x + x, y); }); }; // planks at the cut, and at every third level under it, so that the stone shows between
+let bellEl: HTMLCanvasElement | null = null; const BD = 4;
+/** The bell in its opening, hung from its beam: turned by the page, from one picture. */
+function bell(c: Ctx) { if (!worksIn()) return; if (!bellEl) { bellEl = document.createElement('canvas'); bellEl.width = bellEl.height = 1.6 * TS * BD; const g = bellEl.getContext('2d')!; g.setTransform(BD, 0, 0, BD, .8 * TS * BD, 1.1 * TS * BD); into(g, () => pic(g, 'w_bell', 0, 0)); }
+  const y = TOWER.y + .5 - 3.57 * .707, up = .707; c.save(); c.translate(TOWER.x * TS, (y - up) * TS); c.rotate(swing()); c.drawImage(bellEl, -.8 * TS, (up - 1.1) * TS, 1.6 * TS, 1.6 * TS); c.restore(); }
+/* Before the sheet has come its pictures are made all the same, with what they lack noted: then each is made again in its turn, one a frame (still.ts). Skipped until it came, they were all made in one. */
+WORK3.ground = c => { if (!ready) return; worksIn(); /* sends for the sheet as the plot opens */ if (s.shed?.at == null) return; begin(c);
+  const up = rise(), R = { x: SHED.x - SHED.w / 2, y: SHED.y - 3, w: SHED.w, h: 5 };
+  if (up < 1) { const top = R.y - .6 + (R.h + 1.2) * (1 - up); clip(c, R.x - 1, top, R.w + 3, R.h + 2, () => pic(c, 'w_shed', SHED.x, SHED.y)); into(c, () => pic(c, 'crane', SHED.x + 5, SHED.y + 1.4, true, .7)); } // it goes up from the ground, with the crane that lifts it
+  else drawPicture(c, 'w_shed', box(R, 1.6), '', false, c => into(c, () => { pic(c, 'w_shed', SHED.x, SHED.y); pic(c, 'post', LAMP[0], LAMP[1], false, .8); }));
+  for (const id in SITES) { const a = arrived(id as OrderId); if (a <= 0) continue; const b = box(SITES[id as OrderId]!.box); if (!inView(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue; drawPicture(c, 'w_' + id, id === 'tower' ? box({ x: TOWER.x - 1, y: TOWER.y - 5, w: 4, h: 7 }) : b, '' + a, false, c => thing(c, id as OrderId, a)); if (id === 'tower' && finished(id)) bell(c); } };
+
+const WAY4 = (a: number): [string, boolean] => { const h = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4; return [h === 1 ? 'S' : h === 3 ? 'N' : 'E', h === 2]; }, W8 = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'];
+/** A builder's picture: `run` is how far it has walked, so a foot that is down stays put. A walk has eight steps in four pictures: the other four are the same mirrored (from the side, the same). */
+function builder(a: number, run: number, load: boolean, still = false): [string, boolean] { const [w, west] = WAY4(a); if (still && w === 'S') return ['w_stand_S', false]; const f = still ? 2 : Math.floor(run * 8) % 8, flip = w === 'E' ? west : f > 3; return [`w_${load && w !== 'N' ? 'carry' : 'walk'}_${w}_${f % 4}`, flip]; }
+const ENG = [looks('eng', 1), looks('eng', 4)];
+/** Everything of the workshop's that goes among the people: `add` for each, by its foot; `dark` for the shadows, which lie under them all. */
+export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: number, y: number, k: number) => void) { if (RIVER || s.shed?.at == null || !worksIn()) return; /* the shed first: asking for the sheet sends for it, and a new game wants none */
+  const bot = (x: number, y: number, a: number, run: number, load: boolean, still = false) => { if (!inView(x * TS, y * TS, 40)) return; const [n, f] = builder(a, run, load, still); dark(x, y, K); add({ n, x, y, p: null, f, k: K }); };
+  const man = (x: number, y: number, i: number, a: number, run: number) => { if (!inView(x * TS, y * TS, 40)) return; const h = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; add({ n: run >= 0 ? `p_walk_${W8[h]}_${Math.floor(run * 8) % 8}` : 'p_talk_E_' + (Math.floor(now / 700 + i * 2) % 4), x, y, p: null, f: run >= 0 ? h > 2 && h < 6 : i === 1, k: BIG, look: ENG[i]! }); };
+  if (rise() >= 1 && inView(SHED.x * TS, SHED.y * TS, 7 * TS)) { const w = s.shed, n = onLine(); for (let i = 0; i < n; i++) bot(padX(i), PAD_Y - .62, Math.PI / 2, 0, false, true); // the robots on the line, each behind its place
+    const at = Math.min(3, Math.floor(w.part * 4)), x = padX(at); if (w.part > 0 && w.wait < 20) { dark(x, PAD_Y, K); add({ n: at < 3 ? 'w_part_' + at : 'w_stand_S', x, y: PAD_Y, p: null, f: false, k: K }); } } // the one being made: legs, body, arms, head, a place further along each quarter
+  for (let i = 0, n = waiting(); i < n; i++) { const [x, y] = waitAt(i); bot(x, y, Math.PI / 2, 0, false, true); }
+  for (let i = 0, n = engineers(); i < n; i++) { const [x, y] = engAt(i); man(x, y, i, 0, -1); }
+  for (const q of workers(now)) bot(q.x, q.y, q.a, q.run, q.load);
+  for (const q of walkers) if (q.d >= 0) { const still = !!q.still; if (q.to === 'eng') man(q.x, q.y, q.i, q.a, q.run); else bot(q.x, q.y, q.a, q.run, q.load, still); }
+  if (finished('canopy') && inView(CANOPY.x * TS, CANOPY.y * TS, 60)) add({ n: 'w_canopy', x: CANOPY.x, y: CANOPY.y + .72, p: null, f: false, k: CANOPY.k }); } // over whoever sits under it
+/** Lit at night, [x, y, how far, how strong]: the shed over its line, and the glasshouse. */
+export const workLights = (): [number, number, number, number][] => RIVER || s.shed?.at == null || !worksIn() ? [] : [[LAMP[0], LAMP[1] + .3, 4.6, 1], [SHED.x + 1.2, SHED.y + 2.9, 4.2, .8], [SHED.x - 2.4, SHED.y + 2.9, 3.6, .7], ...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];
+export const workKey = () => RIVER || s.shed?.at == null || !worksIn() ? '' : 'w' + (finished('glasshouse') ? 'g' : '');
+WORK3.card = id => { if (!ready || !worksIn()) return null; const S = id === 'tower' ? { x: TOWER.x - 1.2, y: TOWER.y - 5.2, w: 2.4, h: 6.4 } : SITES[id]!.box, D = 2, W = 132, H = 78, k = Math.min(W / (S.w + .6), H / (S.h + .5)) / TS, el = document.createElement('canvas'); el.width = W * D; el.height = H * D; el.style.width = W + 'px'; el.style.height = H + 'px'; const c = el.getContext('2d')!; c.setTransform(k * D, 0, 0, k * D, (W / 2 - (S.x + S.w / 2) * TS * k) * D, (H / 2 - (S.y + S.h / 2) * TS * k) * D);
+  into(c, () => { if (id === 'jetty') pic(c, 'pond', JETTY.x - 1.1, JETTY.y - 1.42, false, .92); }); thing(c, id, orderOf(id).need); if (id === 'canopy') into(c, () => pic(c, 'w_canopy', CANOPY.x, CANOPY.y, false, CANOPY.k)); if (id === 'tower') bell(c); return el; };

@@ -60,7 +60,7 @@ def canopy(k, roof=True, w=3.0, d=1.6):
         for y in (-d / 2 + .1, d / 2 - .1): k.cyl(x, y, 0, .11, .05, DARK); k.rod((x, y, 0), (x, y, 1.62 if y > 0 else 1.45), .045, '#8a5f3e')
     for y, z in ((-d / 2 + .1, 1.45), (d / 2 - .1, 1.62)): k.rod((-w / 2 + .1, y, z), (w / 2 - .1, y, z), .045, '#8a5f3e')
     if roof:
-        for i in range(7): k.box(-w / 2 + .12 + i * (w - .24) / 6, 0, 1.54, .2 if i % 2 else .09, d + .15, .04, '#c25a22' if i % 2 else '#a67a52', .008, tip=.11)
+        n = 11; [k.box(-w / 2 + (i + .5) * w / n, 0, 1.54, w / n - .035, d + .15, .04, '#c9bfa9' if i % 2 else '#b9562a', .008, tip=.11) for i in range(n)]; k.box(0, -d / 2 - .06, 1.36, w, .03, .12, '#b9562a', .008)
 
 def hedge(k, way='E', long=1.0, h=.62, t=.3):
     """One stretch of the maze, a tile from post to post: clipped, so it is a box, and leafy, so its faces are not flat."""
