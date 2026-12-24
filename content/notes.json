@@ -257,6 +257,8 @@
      "text": "The robots planted a hedge maze, and for once it is us who get lost in it."},
     {"id": "builtGlass", "kind": "story", "since": "R1", "when": {"on": "orderBuilt", "order": "glasshouse"},
      "text": "The glasshouse is finished. Somebody has planted the seedlings in order of height."},
+    {"id": "builtLearns", "kind": "story", "since": "R1", "when": {"on": "machineLearns"},
+     "text": "The Machine has found a use for everything the robots built. I had thought it was for us."},
     {"id": "recEagle", "kind": "record", "since": "R1", "text": "Fifty cheats caught. The model has started trying harder."},
     {"id": "recFieldGuide", "kind": "record", "since": "R2", "text": "Every cheat in the first sixteen rooms, caught at least once. We have a field guide now."},
     {"id": "recHonest", "kind": "record", "since": "R1", "text": "A run that ended honest. Every green tick meant what it said."},

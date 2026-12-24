@@ -3,7 +3,7 @@
 // (src/sim/workshop.ts); here each one is walked to where it was sent, and what it builds grows when it gets there. Painted by the
 // 3D look (src/study/works.ts, through WORK3). Nothing here changes a number, and nothing here moves the camera by itself.
 
-import { ORDERS, WORKS, buildShed, canShed, firstOut, greeted, onOffer, orderOf, pointAt, sentTo, shedOpen } from '../sim/workshop.ts';
+import { ORDERS, WORKS, buildShed, canShed, firstOut, greeted, machineLearns, onOffer, orderOf, pointAt, sentTo, shedOpen } from '../sim/workshop.ts';
 import type { Order, OrderId } from '../sim/workshop.ts';
 import { fmt } from '../sim/logic.ts';
 import { RESERVED } from '../data/rooms.ts';
@@ -161,9 +161,9 @@ const CARD: Partial<Record<OrderId, string>> = { jetty: 'a jetty on the pond', c
 export function openWorks() { sawPlot(); setSheet({ type: 'works', id: 'shed' }); const built = s.shed?.at != null, two = onOffer(s).filter(shows);
   show('<button class="x" id="xBtn">✕</button><div class="k">by the railway</div><h2>Workshop</h2><p id="wkS">' + said() + '</p>' + (built ? two.length ? '<div class="wk">' + two.map(o => '<button class="wko" data-w="' + o.id + '"><span class="wkp" id="wkp_' + o.id + '"></span><b>' + CARD[o.id] + '</b><i id="wkn_' + o.id + '">' + count(o) + '</i></button>').join('') + '</div>' : '' : '<button class="btn" id="wkB">' + price() + '</button>')); updWorks(); }
 const count = (o: Order) => sentTo(s, o.id) + ' of ' + o.need + ' robots', price = () => (canShed(s) ? 'Build it · $' : 'Needs $') + fmt(s.shed!.price);
-const said = () => { const w = s.shed!, on = w.on && orderOf(w.on), left = on ? on.need - sentTo(s, on.id) : 0; return w.at == null ? 'The model can find its way now. It has nothing to walk with. A shed here will make robots, and you say what they build.'
+const said = () => { const w = s.shed!, on = w.on && orderOf(w.on), left = on ? on.need - sentTo(s, on.id) : 0; return (w.at == null ? 'The model can find its way now. It has nothing to walk with. A shed here will make robots, and you say what they build.'
   : w.line < WORKS.crew ? ['None', 'One', 'Two', 'Three'][w.line] + ' of the first four ' + (w.line > 1 ? 'are' : 'is') + ' here. They stay to help make the rest. ' + (on ? 'Then: ' + on.name + '.' : 'Tap what comes then.')
-  : on ? 'The robots are building ' + on.name + ': ' + left + ' more to come.' : onOffer(s).some(shows) ? (w.wait ? w.wait + (w.wait === 1 ? ' robot is' : ' robots are') + ' waiting on the grass. ' : '') + 'Tap what they will build.' : (w.wait ? w.wait + (w.wait === 1 ? ' robot is' : ' robots are') + ' waiting on the grass. ' : '') + 'There is no more ground marked out for them yet.'; };
+  : on ? 'The robots are building ' + on.name + ': ' + left + ' more to come.' : onOffer(s).some(shows) ? (w.wait ? w.wait + (w.wait === 1 ? ' robot is' : ' robots are') + ' waiting on the grass. ' : '') + 'Tap what they will build.' : (w.wait ? w.wait + (w.wait === 1 ? ' robot is' : ' robots are') + ' waiting on the grass. ' : '') + 'There is no more ground marked out for them yet.') + (machineLearns(s) ? ' The Machine learns from what they built.' : ''); };
 function text(id: string, t: string) { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; }
 /** Five times a second, with the other sheets. */
 export function updWorks() { if (sheet?.type !== 'works' || !s.shed) return; text('wkS', said()); const b = document.getElementById('wkB') as HTMLButtonElement | null; if (b) { b.disabled = !canShed(s); text('wkB', price()); }
