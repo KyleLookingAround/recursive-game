@@ -3,7 +3,7 @@
 // falls outside a room's outline is moved in towards its middle. Read once, as the page starts, and only with the switch on.
 import { BENCHES, CHILL_AT, COMP, FILL, GATES, GEN_AT, PANEL, refit } from '../ui/comps.ts';
 import type { Place, Pose, Prop, Way } from '../ui/comps.ts';
-import { PLOTS, SHAPES, inside } from './plan.ts';
+import { CORE, PLOTS, SHAPES, inside } from './plan.ts';
 
 const P = (x: number, y: number, how: string): Place => { const [d, w] = how.split(' '); return { x, y, do: d as Pose, way: w as Way }; };
 const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
@@ -29,7 +29,16 @@ const SET: Record<string, () => void> = {
   // a counting frame, a stack of blocks and a board, each as large as its room allows between the desks and under the sign
   arith() { own('arith', ['r_beads', 3.05, 2.85, .88]); FILL.arith.own[1] = ['frame_own', 3.05, 2.95, .85]; FILL.arith.rows.forEach((q, i) => { q.y = [4.1, 4.4][Math.floor(i / 4) % 2]; }); },
   tower() { own('tower', ['r_blocks', 2.75, 3.7, .82]); },
+  // the Machine's core in the middle of the way, and a cabinet for every training room round the walls, with room between for whoever goes through; nobody stands there
+  hall() { const C = COMP.hall, o = PLOTS.hall; put(C.props, [['r_core', +(CORE.x - o.x).toFixed(2), +(CORE.y - o.y).toFixed(2), 1]]); put(C.seats, []); },
   circuit() { own('circuit', ['r_board', 2.95, 3.05, .84]); },
+  // the second green: a folded chain, the big easel, one tall rack and a clock to time it by, the board of what is broken. Whoever works at one stands beside it, never on it
+  fold() { own('fold', ['r_chain', 3.4, 3.15, 1]); FILL.fold.own[1] = ['fold_own', 3.4, 3.15, .95]; const C = COMP.fold; C.props = C.props.filter(q => q[0] !== 'round_table'); put(C.guests, [P(1.6, 3.2, 'stand E'), P(5.2, 3.2, 'stand W'), P(1.85, 2.35, 'stand E')]); put(FILL.fold.rows, [P(1.6, 3.2, 'stand E'), P(5.2, 3.2, 'stand W'), P(1.85, 2.35, 'stand E'), P(4.95, 2.35, 'stand W'), P(3.4, 4.75, 'stand N')]); },
+  draw() { own('draw', ['r_easel', 2.95, 3.05, 1.15]); put(FILL.draw.rows, [P(.95, 3, 'stand E'), P(5.1, 2.9, 'stand W'), P(1.05, 2.2, 'stand E'), P(4.95, 2.1, 'stand W')]); },
+  kernel() { own('kernel', ['r_kern', 2.95, 3.05, .92]); const C = COMP.kernel; C.props.push(['gpu_rig', 2.35, 4.5, .72]); /* the card they are timing, its fans to the front */ put(C.guests, [P(4.05, 4.35, 'stand N'), P(3.3, 4.75, 'stand W')]); const s = C.seats.find(q => !q.desk); if (s) Object.assign(s, P(4.05, 4.35, 'stand N')); /* one looks at the clock */ put(FILL.kernel.rows, [P(1.05, 2.75, 'stand E'), P(3.3, 4.75, 'stand W'), P(5.0, 2.4, 'stand W')]); put(FILL.kernel.made, [['card_crate', .5, 2.2], ['card_crate', 5.35, 2.2], ['card_crate', 5.95, 2.2], ['card_crate', 1.1, 2.2]]); /* clear of the clock, and of whoever looks at it */ },
+  code() { const C = COMP.code; put(C.props, [['r_bugs', 3.3, 2.95, 1.05], ...C.props.filter(q => q[0] !== 'bugboard')]); },
+  games() { const C = COMP.games; put(C.props, [['r_track', 3, 3.15, .95], ...C.props.filter(q => q[0] !== 'game_table')]); FILL.games.own[0] = 'r_track'; put(FILL.games.rows, [P(1.1, 2.1, 'stand E'), P(4.9, 2.1, 'stand W'), P(1.5, 4.75, 'stand N'), P(4.5, 4.75, 'stand N'), P(5.3, 2.9, 'stand W')]); },
+  arc() { const C = COMP.arc; put(C.props, [['r_tiles', 2.85, 3.1, .95], ...C.props.filter(q => q[0] !== 'arc_table')]); },
 };
 /** Moves a point in towards the room's middle until it is inside its outline with `m` tiles to each side. */
 function tuck(id: string, x: number, y: number, m: number): [number, number] { const r = PLOTS[id], o = SHAPES[id].poly, ok = (X: number, Y: number) => inside(o, r.x + X - m, r.y + Y) && inside(o, r.x + X + m, r.y + Y) && inside(o, r.x + X, r.y + Y + .12); for (let i = 0; i < 40 && !ok(x, y); i++) { x += (r.w / 2 - x) * .06; y += (r.h / 2 - y) * .06; } return [x, y]; }

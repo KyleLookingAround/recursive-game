@@ -17,9 +17,10 @@ const hinted: Record<string, boolean>={};
 import { openBench, renderBench, round } from './bench.ts';
 import { examBusy, examList, examRow, hasExam, updExam, updExamList } from './exam.ts';
 import { isBuilt, roomName, siteCost, siteId, siteK, opensIn, siteWait } from './layout.ts';
-import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast, toastNow, dropToast } from './modals.ts';
+import { buzz, confirmReset, showMenu, storyUp, showNotes, showStats, toast, toastNow, dropToast } from './modals.ts';
 import { note } from './notes.ts';
 import { faintDot, solidDot } from './dots.ts';
+import { said } from '../river/words.ts';
 import { syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
 import { $, s, ui, pylonAngle } from './state.ts';
@@ -180,7 +181,7 @@ $('sheet').addEventListener('click',e=>{const b=(e.target as HTMLElement).closes
 export let rvQuiet=true;export const hints: string[]=[];export let hintBusy=false;
 /** `live`: says the hint again at the moment it shows, from the state then, or null if it no longer holds (a goal
    already built, a shortage over). A hint can wait seconds behind others, minutes of game time at ×20. */
-export function hint(m: string,live?: ()=>string|null){if(live)hintLive.set(m,live);hints.push(m);pump();}
+export function hint(m: string,live?: ()=>string|null){m=said(m);if(live)hintLive.set(m,live);hints.push(m);pump();}
 const hintLive=new Map<string,()=>string|null>();
 /** The hint on screen last (the camera shows the room it is about while it shows: world.ts). */
 export let hintUp='';
@@ -188,9 +189,11 @@ export let hintUp='';
 const recentHints: string[]=[];export function isHint(m: string){return recentHints.includes(m);}
 /** Whether a hint would interrupt the open sheet: it is about another room, or the sheet is one for reading (the menu, the record, the road, the notes). */
 function reading(m: string){if(!sheet)return false;const id=sheet.type==='st'?siteId(sheet.k!):sheet.id;return !id||sheet.type==='menu'||roomIn(m)!==id;}
-let pumpT: ReturnType<typeof setTimeout> | undefined;
-export function pump(){if(hintBusy||!hints.length)return;if(endingUp()||examBusy()){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
-  let m=hints.splice(at,1)[0];const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);pumpT=setTimeout(()=>{hintBusy=false;pump();},4600);}
+let pumpT: ReturnType<typeof setTimeout> | undefined,hintAsk: (()=>string|null) | undefined;
+/** The hint on screen steps aside for a sheet, and comes back when it closes, if it still holds. `up`: the words on screen. */
+export function hintAside(up: string): boolean{if(!hintUp||up!==hintUp)return false;if(hintAsk)hintLive.set(hintUp,hintAsk);hints.unshift(hintUp);hintUp='';clearTimeout(pumpT);hintBusy=false;pump();return true;}
+export function pump(){if(hintBusy||!hints.length)return;if(storyUp()||examBusy()){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
+  let m=hints.splice(at,1)[0];const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintAsk=f;hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);pumpT=setTimeout(()=>{hintBusy=false;pump();},4600);}
 /** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
  *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
 export function quietReveals(){rvQuiet=true;for(const k in hinted)delete hinted[k];for(const k in lastLv)delete lastLv[k];for(const k in shortAt)delete shortAt[k];hints.length=0;hintLive.clear();}
@@ -409,11 +412,11 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>90&&!hintBusy&&!hints.length){ // the button says it already: every other hint goes first
     s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds.');}
   if(s.t>120||sheet)$('labhint').classList.add('hid'); // "tap a room": gone once one has been, or the lab is under way
-  if(sheet&&hintUp&&toastNow()===hintUp&&reading(hintUp)){hints.unshift(hintUp);hintUp='';dropToast();clearTimeout(pumpT);hintBusy=false;pump();} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
+  if(sheet&&hintUp&&toastNow()===hintUp&&reading(hintUp)){dropToast();hintAside(hintUp);} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
   if(sheet)updSheet(G);}
 
 // Checks make a room ready for its exam (built, improving itself at full depth, its cards called right) and read how it stands.
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__adv=(sec: number)=>{for(let i=0;i<sec;i++)logic.advance(s,1000);};W.__next=()=>{const n=stepNow;if(!n)return null;const c=stepCost(n,derive(s));return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__examInfo=(k: number)=>exams(s)[k];if(W.__test)W.__examReady=(k: number)=>{const x=s.st[k],a=askOf(k);x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;(s.marks||(s.marks=[]))[k]=Array.from({length:a.cards},(_,i)=>({ok:i%3?1 as const:0 as const,hack:i%2?1 as const:0 as const}));return exams(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
-if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__short:short,__shortMsg:shortMsg});
+if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__news:toast,__short:short,__shortMsg:shortMsg});

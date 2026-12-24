@@ -49,7 +49,7 @@ export const SHAPES: Record<string, { poly: P[]; doors: P[] }> = {};
 export const shapeOf = (id: string) => SHAPES[id];
 for (const n in D.rooms) { const r = D.rooms[n], id = OURS[n] ?? n, [x, y, w, h] = r.box, side = r.side; if (id) SHAPES[id] = { poly: r.outline, doors: r.doors || [r.door] }; if (id) PLOTS[id] = { x, y, w, h, ...(side === 'N' ? { door: 'top' } : side === 'E' ? { door: 'east' } : side === 'W' ? { door: 'west' } : {}), ...(side === 'E' || side === 'W' ? { dy: +(r.door[1] - y).toFixed(2) } : { dx: +(r.door[0] - x).toFixed(2) }) }; }
 /** The place's parts, named when the map is too far out for rooms: each with the rooms that make it (it is named once one of them stands) and a point on open ground. */
-export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = [{ name: 'the village', rooms: ['office'], x: 12, y: -1.6 }, { name: 'your bank', rooms: ['office'], x: 3.3, y: 12.1 }, { name: 'the first green', rooms: ['sort', 'servers', 'arith', 'tower'], x: 11.7, y: 28.5 }, { name: 'the works', rooms: ['power', 'cooling', 'circuit'], x: 29.2, y: 28.9 },
+export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = [{ name: 'the village', rooms: ['office'], x: 12, y: -1.6 }, { name: 'your side', rooms: ['office'], x: 3.3, y: 12.1 }, { name: 'the first green', rooms: ['sort', 'servers', 'arith', 'tower'], x: 11.7, y: 28.5 }, { name: 'the works', rooms: ['power', 'cooling', 'circuit'], x: 29.2, y: 28.9 },
   { name: 'the archive', rooms: ['data'], x: -4.2, y: 35.2 }, { name: 'the exam room', rooms: ['evals'], x: -11.9, y: 35 }, { name: 'the second green', rooms: ['fold', 'draw', 'kernel', 'code'], x: 11.8, y: 44.8 }, { name: 'the machine', rooms: ['hall'], x: 12.2, y: 23.9 }];
 /** Whether the point is inside the outline. */
 export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
@@ -62,9 +62,11 @@ export const JETTY = { x0: 23, x1: 24.3, y0: 24.55, y1: 26.7, stern: [22.72, 24.
 export const NODES: Record<string, P> = {
   gate: [15.4, 3.2], lane: [-.75, 3.15], west: [-10, 2.72], east: [29, 4.25], bw: [-1.4, 10.7], bo: [3.24, 10.66], bm: [10.4, 12.42], head: [12.2, 12.5], bc: [15.4, 12.55], bg: [18.2, 13.95], be: [24.2, 14.6],
   isle: [12.2, 15.2], isle2: [12.2, 22.4], foot: [12.2, 25.8], ws: [7.09, 28.7], wa: [7.1, 34.55], wt: [7.1, 37.6], t: [11.6, 37.6], et: [16.3, 37.6], es: [16.3, 33.96], ea: [16.37, 28.23], pw: [24, 37.6],
-  stop: [22.6, 3.2], farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
+  stop: [22.6, 3.2], farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], yard: [-1.5, 25.9], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
 };
-export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
+/** `with`: laid only once all these rooms stand. */
+export const WAYS: { a: string; b: string; via?: P[]; always?: boolean; with?: string[] }[] = [
+  { a: 'k1', b: 'c1', via: [[8.1, 51], [11.8, 51.7], [15.5, 51]], with: ['kernel', 'code'] }, // round the foot of the second green
   { a: 'farw', b: 'west', via: [[-26, 4], [-22, 3.6], [-14, 2.6]] }, { a: 'east', b: 'fare', via: [[30, 4.4], [37, 6.6], [39.4, 11]] }, // the street past the first row, both ways: for who lives there
   { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'stop', always: true }, { a: 'stop', b: 'east', via: [[26, 3.6]], always: true }, // along the village street
   { a: 'lane', b: 'bw', via: [[-.8, 6.5], [-.9, 9.4]], always: true }, { a: 'bw', b: 'bo', always: true }, { a: 'bo', b: 'bm', via: [[4.8, 11.35], [6.4, 12.1]], always: true }, { a: 'bm', b: 'head', always: true }, { a: 'head', b: 'bc', always: true },
@@ -74,13 +76,13 @@ export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
   { a: 'foot', b: 'ws', via: [[9.2, 26.3], [7.35, 27.7]] }, { a: 'ws', b: 'd:sort' }, { a: 'ws', b: 'wa' }, { a: 'wa', b: 'd:arith' }, { a: 'wa', b: 'wt' },
   { a: 'foot', b: 'ea', via: [[15, 26.3], [16.1, 27.4]] }, { a: 'ea', b: 'd:arc' }, { a: 'ea', b: 'es' }, { a: 'es', b: 'd:servers' }, { a: 'es', b: 'et' },
   { a: 'wt', b: 't' }, { a: 't', b: 'et' }, { a: 't', b: 'd:tower' }, { a: 'et', b: 'pw' }, { a: 'pw', b: 'd:power' }, { a: 'd:power', b: 'd:cooling' }, { a: 'd:power', b: 'd:circuit' },
-  { a: 'ws', b: 'garden', via: [[6.7, 26.1], [5.2, 25.05]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'arch', via: [[.2, 24.98], [-1.5, 25.9]] }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
+  { a: 'ws', b: 'garden', via: [[6.7, 26.1], [5.2, 25.05]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'yard', via: [[.2, 24.98]] }, { a: 'yard', b: 'arch' }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
   { a: 'wt', b: 'f1' }, { a: 'f1', b: 'd:fold' }, { a: 'f1', b: 'k1' }, { a: 'k1', b: 'd:kernel' }, { a: 'et', b: 'dr' }, { a: 'dr', b: 'd:draw' }, { a: 'dr', b: 'c1' }, { a: 'c1', b: 'd:code' }, { a: 'jetty', b: 'pw', via: [[23.85, 28], [23.95, 31]] },
 ];
 /** Places to sit, as gardens.ts lists its own: on the island, on the first green, in the meadow, by the coffee cart, in the kitchen garden. */
 export const SEATS: { id: string; x: number; y: number; box: [number, number, number, number]; seats: P[]; open: (shown: (id: string) => boolean) => boolean }[] = [
   { id: 'isle', x: 9.6, y: 19.4, box: [-.9, -.5, .9, .5], seats: [[-.27, -.05], [.27, -.05]], open: up => !up('hall') },
-  { id: 'cart', x: 19.2, y: 5.5, box: [-.7, -.8, .7, .6], seats: [[1.3, .5], [2, .1], [-1.2, .5], [2, .8], [-1.9, .2]], open: () => true },
+  { id: 'cart', x: 19.2, y: 5.5, box: [-.7, -.8, .7, .6], seats: [[1.05, .75], [.45, 1.1], [-1.2, .5], [-.5, 1.15], [-1.9, .2]], open: () => true },
   { id: 'green', x: 10.6, y: 28.7, box: [-.9, -.5, .9, .5], seats: [[-.27, -.05], [.27, -.05]], open: () => true },
   { id: 'table', x: 20, y: 27.6, box: [-1.1, -.9, 1.1, .9], seats: [[-.5, -.75], [.5, -.75], [-.5, .75], [.5, .75]], open: up => !up(AT.arc) },
 ];
@@ -92,7 +94,20 @@ export function wet(x: number, y: number, m = 0): boolean {
   if (((x - POOL.x) / (POOL.rx - m)) ** 2 + ((y - POOL.y) / (POOL.ry - m)) ** 2 < 1) return true;
   for (const [a, b, w] of STREAM) if (Math.hypot(a - x, b - y) < w / 2 - m) return true; return false;
 }
+/** The Machine on its island: the middle of its core, how far the core reaches, and the line its belt runs on, from the south bridge's foot in at the south door, through the core and out over the north bridge. `under`: from where to where nobody sees what is on it. */
+export const CORE = { x: 12.6, y: 19.1, r: 1.72 };
+export const BELT = { x: CORE.x, w: .5, y0: 13.95, y1: 25.3, under: [CORE.y - 2.36, CORE.y + 1.62] as P };
+/** Seconds the Machine takes to light when it is switched on, cabinet after cabinet and then its core. */
+export const IGNITES = 4.9;
+/** `wait`: it has been bought and lights once the round on the bench is over (main.ts). */
+export const SWITCH = { wait: false };
+/** The way round the core once the Machine's hall stands: along its west side, between it and the cabinets. */
+export const ROUND: P[] = [[11.45, 16.05], [10.55, 17.3], [10.22, 19.1], [10.55, 20.9], [11.45, 21.8]];
 /** How far the bridge puts whoever crosses from its middle: people to the west, papers to the east, so that it can be read. */
 export const KEEP = { people: -.36, papers: .36 };
 /** Moves the points of a line that lie on the bridge or the island's way to one side of it. */
-export function keepSide(l: P[], by: number): P[] { return l.map(([x, y], i) => { if (!(Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3)) return [x, y]; const a = l[i - 1] || l[i], b = l[i + 1] || l[i]; return [x + by + (by < 0 ? b[1] >= a[1] ? -.2 : .14 : 0), y]; }); } // people keep a lane for each way, so nobody walks through anybody
+export function keepSide(l: P[], by: number): P[] { const bent = (x: number, y: number) => x < BRIDGE.x - .05 && x > 9.6 && y > 15.3 && y < 22.3; // papers never go round the core: the belt takes them through it
+  return (by > 0 ? l.filter(([x, y]) => !bent(x, y)) : l).map(([x, y], i, L) => { const on = Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3; if (!on && !bent(x, y)) return [x, y]; const a = L[i - 1] || L[i], b = L[i + 1] || L[i], south = b[1] >= a[1]; return [on ? x + by + (by < 0 ? south ? -.22 : .08 : 0) : x + (south ? -.17 : .17), y]; }); } // people keep a lane for each way, so nobody walks through anybody
+/** A way over the island made before the Machine's hall stood there, taken round the core: the straight stretch between its two doors, either way. */
+export function roundCore(l: P[]): P[] { const end = (p: P, y: number) => Math.abs(p[0] - BRIDGE.x) < .7 && Math.abs(p[1] - y) < .05; const i = l.findIndex((p, k) => k > 0 && (end(l[k - 1], 15.2) && end(p, 22.4) || end(l[k - 1], 22.4) && end(p, 15.2))); if (i < 0) return l;
+  const south = l[i][1] > l[i - 1][1], mid = keepSide([[BRIDGE.x, 15.2], ...ROUND, [BRIDGE.x, 22.4]], KEEP.people).slice(1, -1); return [...l.slice(0, i), ...(south ? mid : mid.map(([x, y]): P => [x + .34, y]).reverse()), ...l.slice(i)]; }

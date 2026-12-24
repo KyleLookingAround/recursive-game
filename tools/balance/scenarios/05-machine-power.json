@@ -1,25 +1,12 @@
 {
-  "name": "E5 improving the Machine silently overloads the grid",
-  "about": "From the 200-minute fixture save, the casual shopper keeps buying 'Let the Machine improve itself'. Fixed: the button shows the +200 MW and +60 L/s it draws and the supply after (machineCost()), power-room levels cost ×4 instead of ×8, and Dyson swarm segments double energy. Guard: power short under 5% of the rest of the run.",
-  "start": {
-    "save": "tests/saves/v19-200m.json"
-  },
-  "seeds": [
-    1,
-    2,
-    3
-  ],
+  "name": "E5 improving the Machine overloads the grid",
+  "about": "From minute 200 of each seed's casual game, the casual shopper, who heeds the warning on 'Let the Machine improve itself', plays to the ending. Power-room levels cost x8 and Dyson swarm segments gave no energy, so supply never caught up; they cost x4 now and a segment doubles energy. Guard: what the shortage costs, depth times length, is at most 0.25% of the rest of the run on the worst of eight labs. The number stands between about 0.18% (a harmless lab, by a sum: 30 MW short of 2,940 for 18% of the run, when the next expansion could be paid for 4 seconds after the visit) and 0.34% (the worst lab without the swarm's energy, the milder half of the old fault), and was chosen after seeing both. It is never raised to let a change through: a change that goes over it goes to the founder, with its lab. The shopper heeds the warning, so this can't see it missing: machine_power in tests/ui_check.py holds that the row warns before the press. Neither stands in for the other.",
+  "start": { "minutes": 200 },
+  "seeds": [1, 2, 3, 4, 5, 6, 7, 8],
   "hours": 4,
   "strategy": {
-    "shop": {
-      "every": 600,
-      "intro": 0
-    },
-    "bench": {
-      "policy": "acc",
-      "acc": 0.7,
-      "window": 60
-    }
+    "shop": { "every": 600, "intro": 0 },
+    "bench": { "policy": "acc", "acc": 0.7, "window": 60 }
   },
-  "guard": "r.shortage.power < 0.05"
+  "guard": "r.powerCost <= 0.0025"
 }

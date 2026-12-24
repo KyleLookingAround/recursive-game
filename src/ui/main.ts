@@ -7,7 +7,7 @@ import { SHORTAGE_HOLD, SPEEDS, accrue, bankText, spend } from './bank.ts';
 import { drawBench, newRound, openBench, playing, renderBench, round, said2 } from './bench.ts';
 import { resizeAll } from './canvas.ts';
 import { endEvent, evCur, maybeEvent, updEvent } from './events.ts';
-import { gradBusy } from './graduation.ts';
+import { gradBusy, gradWait } from './graduation.ts';
 import { siteId, visibleRooms } from './layout.ts';
 import { rackSt } from './racks.ts';
 import { ERAINFO, buzz, endingUp, importSave, modal, showEnding, showIntro, toast } from './modals.ts';
@@ -18,6 +18,7 @@ import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
 import { ring, rising, stepWorkshop, updWorks, visiting } from './workshop.ts';
 import { examBusy, stepExam } from './exam.ts';
 import { NORTH, courier } from './examroom.ts';
+import { IGNITES, RIVER, SWITCH } from '../river/plan.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
 import { $, CR, fresh, s, save, ui } from './state.ts';
@@ -31,6 +32,7 @@ import { docked } from './dock.ts';
 import '../river/ground.ts'; // after it: the river's ground (?river), painted with the look's own pictures
 import '../river/boat.ts'; // the boat and its jetty
 import '../river/moving.ts'; // the train
+import '../river/green2stand.ts'; // what stands on the second green
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
 /** The chosen speed (one of SPEEDS). It only applies while the bank lasts and nothing holds it at ×1. */
@@ -62,9 +64,11 @@ function welcomeBack(){const add=accrue(ui.bank,Date.now());if(add>=60)toast('We
 
 /** The Machine's sheet and the eras', one after the other, and then the ending. Nobody is interrupted in a round (the founder, 24 Dec 2026): they wait while cards are being played, as an event card
  *  does (playing(): a round nobody has touched for a minute is not), and no more cards are dealt meanwhile (eventSoon()). Nor is a robot being woken interrupted (wakeBusy()). What waits is saved. */
-function showNext(){if(!ui.next?.length||playing()||wakeBusy())return;const k=ui.next[0]!,over=$('modal').classList.contains('show');if(over&&sheet===null)return; // over a sheet of the player's own, as ever; after another of these
+let lit=-1; /* seconds until the river's Machine is alight, once it has begun; -1: it hasn't */
+function showNext(dt: number){if(!ui.next?.length){lit=-1;return;}if(playing()||wakeBusy())return;const k=ui.next[0]!,over=$('modal').classList.contains('show');if(over&&sheet===null)return; // over a sheet of the player's own, as ever; after another of these
+  if(k==='machine'&&RIVER){if(lit<0){closeSheet();lookRoom('hall',IGNITES+2);gradWait(IGNITES+1);lit=IGNITES;newRound();return;}if((lit-=dt)>0)return;lit=-1;} // on the river the view goes to it, as to a room just built, and it is seen to light first
   ui.next.shift();
-  if(k==='machine'){modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');newRound();}
+  if(k==='machine'){modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');if(!RIVER)newRound();}
   else{const I=ERAINFO[+k.slice(3)];if(I)modal(I[0],I[1],[I[2]],'Continue');}}
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
 export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
@@ -83,7 +87,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   s.events.length=0;
   // the ending waits for the Omega sheet's Continue (the last era and the ending land in the same tick), so the arrival
   // is read before the verdict; it is kept in the save, so closing the page on the Omega sheet doesn't lose it
-  showNext();
+  showNext(dt);SWITCH.wait=RIVER&&lit<0&&!!ui.next?.includes('machine');
   if(ui.due&&!playing()&&!wakeBusy()&&!$('modal').classList.contains('show')){const k=ui.due;ui.due=undefined;showEnding(k);}
   if(evCur){evCur.t-=dt;const tb=$('evT');if(tb)tb.style.width=(evCur.t/30*100)+'%';if(evCur.t<=0)endEvent(evCur.e.def);}else if(!gradBusy()&&!examBusy()&&!endingUp()&&!toastLow())maybeEvent(dt,playing()||visiting()||docked()||wakeBusy()||$('modal').classList.contains('show')||rising()||looking()||Object.keys(buildFx).length>0); // an event card waits for the scene in Mazes, for an exam's envelope, for the first robot's visit, and for the round on the bench. It also stays due while a sheet is open, while a room or the shed goes up, and until the view has come home from it: it opened behind the sheet, and its 30 seconds ran out unseen or it stood over what was just bought
   syncA+=dt;if(syncA>.5){syncA=0;syncPeople();hwCheck();}

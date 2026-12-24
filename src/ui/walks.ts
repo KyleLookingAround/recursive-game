@@ -2,13 +2,13 @@
 // run carts, data, the couriers' envelopes and Sorting's conveyor all follow it, the shortest way from door to door. The
 // paths drawn on the lawn are the ones somebody uses: a path appears with the building it leads to.
 import { isBuilt, BUILDINGS, GATE_X, LAY, doorOf, walkOf } from './layout.ts';
-import { AT, NODES, RIVER, WAYS } from '../river/plan.ts';
+import { AT, NODES, RIVER, ROUND, WAYS } from '../river/plan.ts';
 
 /** A point in tiles. */
 export type P = [number, number];
 /** The two named ways through the grounds: the long walk on the west side, for people, and the path down the east side past the green, for carts and robots. */
 export type Named = 'walk' | 'east';
-interface Edge { a: string; b: string; pts: P[]; len: number; out: boolean; name?: Named; always?: boolean }
+interface Edge { a: string; b: string; pts: P[]; len: number; out: boolean; name?: Named; always?: boolean; with?: string[] }
 /** The long walk: the one straight way, from the road past the first house's front door to the railway (docs/design/CAMPUS.md). Its middle (tile x), its width, and the kinds of path the ground paints: `pts.kind`. */
 /** Where the works' path meets the walk: it runs west past the plant's doors, north of the data halls (tile y). */
 export const SOUTH_Y = 42.2;
@@ -41,7 +41,7 @@ for (const id in LAY) { const d = doorOf(id); node[D(id)] = [d.xOut, d.yCor]; }
 for (const b of BUILDINGS) { const e = ENDS[b.id]; if (!e) continue; const sg = node[e[0]][0] < node[D(b.rooms[0])][0] ? 1 : -1, ds = b.rooms.slice().sort((p, q) => (node[D(p)][0] - node[D(q)][0]) * sg);
   let at = e[0]; for (const id of ds) { link(at, D(id), [], false); at = D(id); } if (e[1]) link(at, e[1], [], false); }
 // the paths: curving round the lawn, never quite straight
-if (RIVER) { const at = (n: string) => n.startsWith('d:') ? D(AT[n.slice(2)] || n.slice(2)) : n; for (const w of WAYS) { link(at(w.a), at(w.b), w.via); edges[edges.length - 1].always = w.always; } } else {
+if (RIVER) { const at = (n: string) => n.startsWith('d:') ? D(AT[n.slice(2)] || n.slice(2)) : n; for (const w of WAYS) { link(at(w.a), at(w.b), w.via); edges[edges.length - 1].always = w.always; edges[edges.length - 1].with = w.with?.map(id => AT[id] || id); } } else {
 const main = (a: string, b: string) => link(a, b, [], true, 1, 'main', 'walk');
 main('road', 'gate'); main('gate', 'w1'); main('w1', 'w2'); main('w2', 'w3'); main('w3', 'w4'); main('w4', 'w5'); link('w1', 'hw'); link('w4', 'bw'); link('w3', 'wd'); link('north', 'road'); link('north', D('evals')); link('he', 'ew', [], false);
 link('w2', D('hall'), [[2.27, 15.62]], true, 4); link(D('hall'), 'ne', [[8.3, 15.7]], true, 4); /* the Machine hall's door is behind its back wall, hard against the first house: these two count four times their length, so that only who goes to the hall takes them */ link('he', 'ne', [[13.72, 9.2], [13.65, 13.3], [13.1, 14.5]], true, 1, 'side', 'east'); // between the two houses: a passage a tile wide
@@ -68,12 +68,14 @@ function tree(from: string, prefer?: Named) { const key = from + (prefer ? '|' +
 function edgesTo(from: string, to: string, prefer?: Named): Edge[] { const by = tree(from, prefer), out: Edge[] = []; let at = to; while (at !== from) { const e = by[at]; if (!e) break; out.push(e); at = e.a === at ? e.b : e.a; } return out.reverse(); }
 function between(from: string, to: string, prefer?: Named): P[] { let at = from; const out: P[] = [node[from]]; for (const e of edgesTo(from, to, prefer)) { const fwd = e.a === at; out.push(...(fwd ? e.pts : e.pts.slice().reverse()).slice(1)); at = fwd ? e.b : e.a; } return out; }
 const cache: Record<string, P[]> = {};
+/** On the river everybody crosses the island. Once the Machine's hall stands there, the way over it bends round the core. */
+let bent = false; function bend() { if (!RIVER || bent === !!isBuilt('hall')) return; bent = !bent; const e = edges.find(q => q.a === 'isle' && q.b === 'isle2')!; e.pts = bent ? smooth([node.isle, ...ROUND, node.isle2]) : [node.isle, node.isle2]; for (const k in cache) delete cache[k]; }
 /** A line moved `by` tiles to the right of the way it runs: a lane of its own beside whatever else uses the way. */
 export function lane(l: P[], by: number): P[] { return l.map((q, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = dist(a, b) || 1; return [q[0] - (b[1] - a[1]) / d * by, q[1] + (b[0] - a[0]) / d * by] as P; }); }
 /** The way from inside one room's door to inside another's. */
 export function wayIn(from: string, to: string): P[] { const a = doorOf(from), b = doorOf(to); return [[a.xIn, a.yIn], ...way(from, to), [b.xIn, b.yIn]]; }
 /** The way from one door to another, along hallways and paths: points in tiles, both doors included. null: the entrance gate. */
-export function way(from: string | null, to: string | null, prefer?: Named): P[] { const a = from ? D(from) : 'gate', b = to ? D(to) : 'gate'; return cache[a + b + (prefer || '')] ||= between(a, b, prefer); }
+export function way(from: string | null, to: string | null, prefer?: Named): P[] { bend(); const a = from ? D(from) : 'gate', b = to ? D(to) : 'gate'; return cache[a + b + (prefer || '')] ||= between(a, b, prefer); }
 /** The way from one door to another in its stretches, each a hallway's (`out` false) or a path's over the grounds: `key` names the stretch whichever way it is walked. */
 export function wayParts(from: string, to: string): { key: string; pts: P[]; out: boolean }[] { let at = D(from); return edgesTo(at, D(to)).map(e => { const fwd = e.a === at; at = fwd ? e.b : e.a; return { key: e.a + '>' + e.b, pts: fwd ? e.pts : e.pts.slice().reverse(), out: e.out }; }); }
 /** A named way's stretches, each a line of points in tiles. */
@@ -82,8 +84,8 @@ export function named(name: Named): P[][] { return edges.filter(e => e.name === 
 export const wayTo = (x: number, y: number, to: string): P[] => wayFrom(x, y, null, to);
 /** The way to a door for someone who is out on the campus at (x, y): onto the nearest point of the nearest path or hallway, then along
  *  it whichever way round is shorter; a hallway only for one who is walking in it, and out by the door for one still in the room or its doorway. (Straight to the nearest crossing went through whatever room stood between.) */
-export function wayFrom(x: number, y: number, to: string | null, point?: string): P[] {
-  for (const id in LAY) { const r = LAY[id], d = doorOf(id); if (Math.abs(x - d.x) < .8 && (y - d.yIn) * (y - d.yCor) < 0) return point ? between(D(id), point) : way(id, to); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return [[d.xIn, d.yIn], ...(point ? between(D(id), point) : way(id, to))]; }
+export function wayFrom(x: number, y: number, to: string | null, point?: string): P[] { bend();
+  for (const id in LAY) { if (RIVER && id === 'hall') continue; /* the way over the island leads through it, and nobody goes to it: whoever is there is on that way */ const r = LAY[id], d = doorOf(id); if (Math.abs(x - d.x) < .8 && (y - d.yIn) * (y - d.yCor) < 0) return point ? between(D(id), point) : way(id, to); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return [[d.xIn, d.yIn], ...(point ? between(D(id), point) : way(id, to))]; }
   let e = edges[0], at = 0, on: P = node.gate, bd = 1e9; const goal = point ?? (to ? D(to) : 'gate'), len = (l: P[]) => l.reduce((n, q, i) => i ? n + dist(l[i - 1], q) : 0, 0);
   for (const q of edges) for (let i = 1; i < q.pts.length; i++) { const a = q.pts[i - 1], b = q.pts[i], l = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (l * l))), p: P = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = dist(p, [x, y]);
     if (d < bd && (q.out || d < .75)) { bd = d; e = q; at = i; on = p; } }
@@ -92,10 +94,10 @@ export function wayFrom(x: number, y: number, to: string | null, point?: string)
 /** The way from a room's door (or from the gate) to a spot on the grounds: along the paths to the point nearest it, then over the grass. */
 /** Where the outdoor paths meet (tiles), by name: from one of these somebody steps off onto the grass. */
 export const MEETS: Record<string, P> = RIVER ? NODES : { green: node.green, ne: node.ne, lawn: node.lawn, lib: node.lib, libe: node.libe };
+export function wayOut(from: string | null, x: number, y: number): P[] { bend(); let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.xIn, d.yIn]); } return [...out, [x, y]]; }
 /** Points of the network by name (`d:` and a room's id is its door), and the way between two of them: for the workshop's robots, whose ways start and end off the network (workshop.ts). */
 export const POINTS: Readonly<Record<string, P>> = node;
-export function via(from: string, to: string, prefer?: Named): P[] { return between(from, to, prefer); }
-export function wayOut(from: string | null, x: number, y: number): P[] { let best = 'gate', bd = 1e9; for (const n in node) if (!n.startsWith('d:')) { const d = dist(node[n], [x, y]); if (d < bd) { bd = d; best = n; } } const out: P[] = between(from ? D(from) : 'gate', best); if (from) { const d = doorOf(from); out.unshift([d.xIn, d.yIn]); } return [...out, [x, y]]; }
+export function via(from: string, to: string, prefer?: Named): P[] { bend(); return between(from, to, prefer); }
 /** A hallway's end, and the building it is the door of. */
 const END_OF: Record<string, string> = {}; for (const id in ENDS) for (const n of ENDS[id]) if (n) END_OF[n] = id;
 /** The outdoor paths laid when these rooms are shown: those somebody takes from the gate or to the grading office, and the east path round the green once the
@@ -105,7 +107,7 @@ export function pathsFor(ids: string[], built: (id: string) => boolean = () => t
 /** The river's ways that are laid now: those somebody takes from the gate or to the grading office, and the bank's own. */
 /** On the river: the way on foot from the boat's jetty to a room's door. */
 export const fromJetty = (id: string): P[] => between('jetty', D(id));
-export function riverPaths(ids: string[]): P[][] { const use = new Set(edges.filter(e => e.always)); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); } if (isBuilt('servers')) for (const id of ['servers', 'power', 'cooling']) if (ids.includes(id)) for (const e of edgesTo('jetty', D(id))) use.add(e); /* what comes by boat goes on foot from the jetty */ return edges.filter(e => use.has(e)).map(e => e.pts); }
+export function riverPaths(ids: string[]): P[][] { const use = new Set(edges.filter(e => e.always || e.with?.every(id => ids.includes(id) && isBuilt(id)))); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); } if (isBuilt('servers')) for (const id of ['servers', 'power', 'cooling']) if (ids.includes(id)) for (const e of edgesTo('jetty', D(id))) use.add(e); /* what comes by boat goes on foot from the jetty */ return edges.filter(e => use.has(e)).map(e => e.pts); }
 /** `halls`: the data halls stand, so the walk goes on to their own path at its foot. */
 function laid(ids: string[], built: (id: string) => boolean, halls: boolean): Edge[] {
   const use = new Set<Edge>(); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); }

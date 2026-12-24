@@ -158,3 +158,24 @@ I found it by tapping the robot, as I would tap anything here, so it needs no hi
 ### Not seen
 
 The post pair, the bus, a badly taught first thing, a real phone.
+
+## All eleven habits (24 Dec, `364d7cf`, seed 1 from 250)
+
+Five robots in two goes: Abstraction and Drawing, Circuits and Block towers; then Arithmetic and Sorting, Mazes and GPU kernels, Games and Abstraction. A script pressed the buttons at ×1, and I looked at the pictures.
+
+![Three firsts at the door; the bridge with two counts; the letters on the street](../founder/reviews/img/2026-12-24-waking-3.jpg)
+
+**The waking's rules and habits are done.** What is left is the bus and the newcomers, which come with the river.
+
+**The best thing in it is two boards at the bridge:** a big one that says 29 and beside it a small one that says 27. One robot counts who crosses. The other copies it, a moment behind. Nobody wrote that joke, and nobody may explain it.
+
+The row at the door works: each thing has its place, and nobody steps on it.
+
+To mend, all small:
+
+1. **An era's sheet opens over a waking.** "Matrioshka brain" came down while the view was still with the second robot. Eras, like passes, wait until it is over.
+2. **The supply tag** ("power: 2% spare") lies over the close view for the whole scene. It goes away for those seconds, as the prices do.
+3. **At the door, Abstraction's copy is the same size** as what it copies. A size smaller, as everywhere else.
+4. **The letters hang on the windows.** They lie on the doorstep.
+
+Not seen: a badly taught first at the door, Code repair's in the row, what stays after loading a lab again, a real phone.

@@ -1321,6 +1321,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 **After the founder watched five robots** (24 Dec 2026). An era's sheet, the Machine's and the ending wait for a waking as they wait for a round, by the same line in `main.ts` (`showNext()`), and no price, slip or badge lies over the close view. Abstraction's copy of a letter or a ball at the door is smaller, and letters lie on the doorstep, not over the windows. The badly taught first things at the door, looked at for the first time: half a star, a leaning stack, a row of pots with one missing, a board that counts two too many, and beside it a small board upside down, so that its 6 reads 9. A lamp copied badly looks like one copied well. With its wait taken out, the exam in Mazes still didn't start under a waking, because the room is out of sight then: the check guards the outcome, not that line.
 
+**A small message over a story sheet** (the founder, 24 Dec 2026): "Code repair reached level 5" lay on top of "It does everything", in today's game as on the river. While a story sheet is up (the Machine's, an era's, the ending, the first words: `storyUp()`) no toast shows. One that was up goes at once and comes back if nobody could have read it; hints are asked again whether they still hold. On the river the Machine switched on during a round stays dark until the round is over, then lights, and then come its words.
+
 **The founder's play of the tag and the dock** (24 Dec 2026, `?river`): yes to both. Mended from it: once a room improves itself the tag speaks only for a shortage or a room that can be automated now (that second one was silent); a run of buys that comes to a plot closes the dock and leaves the view on the plot for eight seconds; "×3 progress a run" is "Every run counts triple"; a researcher's words take two lines in the dock, not four. Seen while checking: the hint line can name another plot as the next goal while the view rests on this one.
 
 **Advice that only tried one buy at a time** (the founder, 24 Dec 2026). With two racks and no engineer the lab was short of compute from minute 12 to 36, over $352K and a rack at $422, and the hint said "Deploy fewer agents": a rack alone adds nothing without an engineer, and an engineer nothing without a rack. When no single buy helps, the hint now looks at what helps together and names the first ("Hire an engineer: the next rack needs one"). The same fault hid in two more: a rack with no power left for it, and an expansion of the power room or the cooling plant that costs more than a tenth of the money, which was tried without the generator or chiller it is for. Checked against every affordable set of three buys, in some 2,700 labs. A player who buys only what the "next:" line names, one buy every 20 s, was short of compute for 30 to 39 minutes of the first hour on six seeds; now for 20 seconds.
@@ -1524,3 +1526,23 @@ The gardens in five kinds and the second housemate's trade came later, timed the
 | the village's left end, day | 3.1 / 5.0 | 3.1 / 5.0 |
 
 What building it turned up: scattered trees and lamps from the speed page showed over people outdoors in the live game (`STRAY` in `tests/ui_check.py`); somebody sent home in the middle of a walk crossed the river (`village` in `tests/river_check.py`); what people carry on the river was drawn in the screen's corner; a note marked for a later release never shows, whoever calls it.
+
+### The van and the Machine, 24 Dec 2026
+
+- **The van** (`9c85244`), with the train and the boat about on both pages, van against no van, median and slowest 5%: minute 12 +5% and +6% (the same page against itself read +14% and +12%), minute 60 -3% and -7%, 60 at night +0% and +15%, then +2% and +1%, +2% and +0% when run again. No cost that can be told from chance.
+- **The Machine lit where nobody could see it.** Building it lets other rooms pass their exams at once, and their shows took the view to the south before the first cabinet flashed. Only filming the real button showed it; setting `s.machine` by hand did not. `machine` in `tests/river_check.py` now presses the button.
+- Data carts, strollers and people each keep a way of their own once it is made: when the island's way changed, each had to be told.
+
+### The river's second green: what it costs, 24 Dec 2026
+
+97dfbfc against the green's branch, at 240 minutes, the same way as the village: median and slowest 5%, in ms, all settled. "Before robots" is the same save with no room run by robots yet, so every new centrepiece shows.
+
+| Cell | Before | With it |
+|---|---|---|
+| the green, day | 5.0 / 7.9 | 4.9 / 7.4 |
+| home, day | 7.2 / 10.4 | 7.3 / 10.1 |
+| Kernels close up, rack and clock moving, before robots, day | 3.6 / 5.3 | 3.7 / 5.2 |
+| the green, before robots, night | 7.2 / 10.6 | 7.4 / 11.0 |
+| the green, night | 8.2 / 11.8 | 8.7 / 12.1 |
+
+The first three were timed with seven lamps on the green, the night cells with the four it has now. With seven, "before robots, night" was 6% dearer on the median and 12% on the slowest frames: over the bar. A post's light is laid anew every frame at night, so a lamp costs something wherever it is on the screen. Not measured: a real phone, 3x.

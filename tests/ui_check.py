@@ -2593,7 +2593,8 @@ async def small_text(browser, saves):
 async def machine_power(browser, saves):
     """Improving the Machine past what the lab can power (exploit E5: "silently") says so on its own row before the press: the
     shortfall is the row's first line, in the accent, with the power room at its last level too; with power to spare the line is the
-    gain. The row keeps its box."""
+    gain. The row keeps its box. The only check that the warning is there: the sims' guard on E5, tools/balance/scenarios/05-machine-power.json,
+    plays a shopper who heeds it and holds what a shortage costs. Neither stands in for the other."""
     out = []; p = await open_page(browser, None, saves[240], False); await no_toast(p)
     if not await p.ev("()=>__g().s.machine>0"): await p.ctx.close(); return ['machine power: no Machine on the 240 min save (the check needs one)']
     read = """()=>{const b=document.getElementById('u_improve');if(!b)return null;const r=b.getBoundingClientRect(),d=document.getElementById('ud_improve'),s=__g().s;return {first:d.firstChild.textContent,seen:d.innerText,lit:b.classList.contains('over'),off:b.disabled,h:Math.round(r.height),n:s.machine}}"""
@@ -3317,6 +3318,30 @@ async def notes_log(browser, saves):
     if late: out.append(f'quiet: a late save was given {late}')
     await p.ctx.close()
     print('ui notes log ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def story_first(browser, saves):
+    """Small news never lies over a story sheet (the founder, 24 Dec 2026: "Code repair reached level 5" lay on "It does everything"): with an era's sheet up no toast shows, not one that was up already, nor a plain line or a hint
+    that comes meanwhile; after Continue those that still hold come, one after the other, and a hint that no longer holds doesn't."""
+    out = []; up = "()=>{const t=document.getElementById('toast');return t.classList.contains('show')&&+getComputedStyle(t).opacity>.02?t.textContent:''}"
+    p = await open_page(browser, None, saves[240], False)
+    await p.ev("()=>{closeSheet();__step(5,1000/60);__news('Test: it was up already.');__step(20,1000/60)}")
+    for _ in range(60):
+        if await p.ev(up) == 'Test: it was up already.': break
+        await p.ev("()=>__step(10,1000/60)"); await asyncio.sleep(.1)
+    else: out.append('story first: the line that ought to be up never showed, so this proves nothing')
+    await p.ev("()=>{__g().round&&(__g().ui.open=false);__g().s.events.push({type:'era',msg:2});__step(4,1000/60);__news('Test: small news.');__hint('Test hint: act in the cooling plant.');__hint('Test hint: gone.',()=>null)}")
+    if not await p.ev("()=>document.getElementById('modal').classList.contains('show')&&document.querySelector('#sheet h2').textContent==='Dyson swarm'"): out.append("story first: the era's sheet did not come")
+    for _ in range(25):
+        await p.ev("()=>__step(10,1000/60)"); await asyncio.sleep(.1); w = await p.ev(up)
+        if w: out.append(f'story first: {w!r} lies over the sheet'); break
+    await p.ev("()=>document.getElementById('mOk').click()"); seen = set()
+    for _ in range(170):
+        await p.ev("()=>__step(10,1000/60)"); await asyncio.sleep(.1); seen.add(await p.ev(up))
+        if {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen: break
+    if not {'Test: small news.', 'Test hint: act in the cooling plant.'} <= seen or 'Test hint: gone.' in seen: out.append(f'story first: after Continue came only {sorted(seen)}')
+    await p.ctx.close(); print('ui story     ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
@@ -4068,7 +4093,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

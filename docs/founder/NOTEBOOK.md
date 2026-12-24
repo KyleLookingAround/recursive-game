@@ -162,6 +162,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 - **I called a fault chance after one clear try.** Two tries say nothing about a clock I can't see. Make the thing due, then look. [me, `49a60fd`]
 - **I nearly praised robots I never saw walk.** They stood at the roof, so I took it they had come. At ×1 they are put there: the walk is cancelled whenever the clock moves in a step bigger than the frame, about one frame in five. Watch the going, not the arriving. [me, `a2bfb40`]
 - **I asked for the "next:" line to be mended and thought only of the place where it stuck.** It now gets you out of the half hour short of compute, but on one of three seeds a player who does nothing but follow it reaches the first loop 5 minutes later, with 44 more taps. It is live, and being traced. A change to advice is judged by following it from minute 0, not from the minute it failed. [sims, 24 Dec]
+- **I named a fault from a number I hadn't asked about.** "A coin toss" had played four good minutes first. Ask what the player did, from the first card, before writing what the number means. [sims, 24 Dec]
 
 ## Crossed out
 
@@ -183,6 +184,7 @@ A new lab to minute 13 at ×1: the first six cards by eye, then a helper calling
 
 These are findings, not secrets. Each belongs in a review until the game teaches it.
 
+- That a room is ready and only waiting its turn. The exam room's list says "Protein folding 6 of 4", which reads as a mistake. (Asked for: "ready", 24 Dec.)
 - What a room's pass is for. Eight came within 17 minutes of the Machine, and I couldn't say what any of them gave me. [seen, 24 Dec] (`PLAN.md`: lessons.)
 - That compute stops mattering. At 256 minutes 604 of 16.0M was in use, and the row still sold me racks and newer GPUs. [seen, 24 Dec]
 - That a record under 85% early on is the messy start, not me. It is only red. (Asked for, `bb70adb`.)
@@ -212,5 +214,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 24 Dec, the river | `10c7a84` | 35 | 0–60 with `?river`; two cards, two rooms, every badge [me], the rest [helper] | not reached | – | tap every sign the game gives me, and see if the view moves |
 | 24 Dec, the river again | `d619c8f` | 25 | 0–61 with `?river` [helper], badge, line and zoom [me] | not reached | – | write down every word the screen says and when; doubles show up at once |
 | 24 Dec, the waking again | `58d329e` | 8 | 222 on with `?river&waking`: three robots, one brought back [me] | not reached | – | when the view leaves without me, ask what took it |
+| 24 Dec, live with the workshop | `abb02fc` | 25 | 150 to the ending on seed 1, right 3 in 4 [helper], every line on the screen read afterwards [me] | 266, honest 95% | all eleven, 232 to 259 | read the whole log in one go: that is where "6 of 4" stood out |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.

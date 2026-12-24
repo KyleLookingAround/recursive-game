@@ -107,6 +107,8 @@ The code lives at github.com/KyleLookingAround/recursive-game. The artifact is "
 | `townpaint.ts`, `gardens.ts` | the village painted into the ground, as a `Stand`: houses, church, railway and halt, the bus's road and stop, lamps; and what people put round their houses, more the longer a house has been lived in (`lived()`) |
 | `railway.ts`, `bus.ts` | the train, which brings whoever moves here, and the bus, which brings and takes home whoever found no house: when each sets out, stops and leaves. The evening bus stands at the stop for twenty seconds; `DOORS`, `leavesIn()`, `driver()` and `eveningDriver()` are there for the robot that takes the evening run (docs/ideas/WAKING.md). Pure (`tests/railway.test.ts`, `tests/bus.test.ts`). `stepArrivals` and `stepOmnibus` in `people.ts` turn who steps off into people |
 | `moving.ts` | the train and the bus, drawn |
+| `green2.ts`, `green2stand.ts` | what stands on the second green: a seat with each of its four rooms, lamps with its paths, all outside the field in the middle (`tests/green2.test.ts`) |
+| `timing.ts` | GPU kernels' rack and clock, lit and turned by the run on the room's sign |
 | `stands.ts` | the list of what stands on the map besides rooms: its key, the ground it takes, its windows and its lamps |
 | `vehicles.ts` | who may be on the move: two vehicles in the home view and three on the map |
 | `rooms.ts` | `furnish()`: where each room's furniture and places go in the river's plots |

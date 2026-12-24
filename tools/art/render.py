@@ -52,7 +52,7 @@ def plan():
     for i in range(5): add(f'art_{i}', m.art, i, box=(4, 4))
     add('cooler', m.cooler); add('notices', m.notices, box=(4, 4)); add('runner', m.runner, box=(5, 3))
     for i in range(8): add(f'arm_{i}', m.arm, i, box=(5, 6))
-    add('r_row', m.r_row, box=(5, 3)); add('r_beads', m.r_beads, box=(4.5, 4)); add('r_board', m.r_board, box=(4.5, 4)); add('r_blocks', m.r_blocks, box=(4.5, 5)); add('r_bus', m.r_bus, box=(5, 4)); [add(f'r_boat{n}', m.r_boat, n, box=(5.4 + n, 4.4 + n * .3)) for n in range(3)]  # the river's centrepieces, on a sheet of their own
+    add('r_chain', m.r_chain, box=(4.4, 4.4)); add('r_easel', m.r_easel, box=(5, 5.2)); add('r_kern', m.r_kern, box=(6, 5.4)); add('r_bugs', m.r_bugs, box=(6, 5.4)); add('r_track', m.r_track, box=(5, 4.4)); add('r_tiles', m.r_tiles, box=(5, 4)); add('r_row', m.r_row, box=(5, 3)); add('r_beads', m.r_beads, box=(4.5, 4)); add('r_board', m.r_board, box=(4.5, 4)); add('r_blocks', m.r_blocks, box=(4.5, 5)); add('r_core', m.r_core, box=(5, 6)); add('r_cab', m.r_cab, box=(2.4, 3)); add('r_cab_on', m.r_cab, True, box=(2.4, 3)); add('r_hatch', m.r_hatch, box=(2.4, 2.4)); add('r_bus', m.r_bus, box=(5, 4)); add('r_van', m.r_van, box=(4, 4)); [add(f'r_boat{n}', m.r_boat, n, box=(5.4 + n, 4.4 + n * .3)) for n in range(3)]  # the river's centrepieces, on a sheet of their own
     for kind, n, ways in pose.SHEET:
         for w in ways:
             for f in range(n): add(f'p_{kind}_{w}_{f}', m.person, kind, f, w, box=(2.2, 3.4))
@@ -84,10 +84,11 @@ def render(out, names):
         W, H = round(bw * PX), round(bh * PX); S.render.resolution_x, S.render.resolution_y = W, H; cam.ortho_scale = max(bw, bh); up = bh / 2 - (.8 if bh > 2.5 else .6) if name[:2] not in ('p_', 'w_') else bh / 2 - .7
         if name in ('pond', 'maze_table', 'maze_own', 'picnic', 'fountain', 'rug', 'runner'): up = .3
         if name == 'machine': up = .9
-        if name.startswith('r_'): up = {'r_row': .3, 'r_beads': .5, 'r_board': .2, 'r_blocks': .85}.get(name, .2)
+        if name.startswith('r_'): up = {'r_chain': .5, 'r_easel': .8, 'r_kern': .85, 'r_bugs': .7, 'r_track': .3, 'r_tiles': .2, 'r_row': .3, 'r_beads': .5, 'r_board': .2, 'r_blocks': .85, 'r_core': .75, 'r_cab': .35, 'r_cab_on': .35, 'r_hatch': .25}.get(name, .2)
         if name.startswith(('tree', 'post', 'lamp', 'house', 'cart', 'crac', 'rack', 'crate', 'clinic', 'shop')): up -= .5
         if name.startswith('arm'): up = -.6
         if name == 'site': up -= 1.7  # a wide, low thing: the picture is centred on it
+        floor.hide_render = name.startswith('r_cab')  # one stands close before another, and a shadow would lie on the next one's lights
         if name in ('watertower', 'cooltower'): up -= 1.1  # wide at the foot: the pad and the shadow need the room below
         if name.endswith('_own') and name not in ('maze_own', 'frame_own'): up -= .7  # wide at the foot: the plinth and its shadow need the room below, or the picture ends in a straight line
         if name == 'tree3': up -= .7  # the tallest tree: its shadow needs the room below it, or it is cut off square
