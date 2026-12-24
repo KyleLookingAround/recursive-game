@@ -1384,6 +1384,18 @@ In milliseconds here the slowest frames of a held pinch are 8 at minute 12 (toda
 - **Then held** had never been measured. Squares were painted whole (10 ms at the median, 60 at worst), and the browser put the painting off until the frame that joined them. They are painted a quarter a frame and read back; the worst frame seen went from 63 ms to 21 in one run and 40 in another (today's own worst is over 100, its rooms made again). It is still dearer than today's: a quarter a frame until the ground is sharp, about 11 ms in the slowest frames at minute 12, 13 at minute 60.
 - The water's glints cost nothing that shows in a pinch.
 
+### What the boat costs (24 Dec 2026)
+
+The same river page with a boat coming, being unloaded and going all the time, against one with none, 24 turns of 300 frames each in turn; "itself" is a third page with none.
+
+| Minute | Median, slowest 5% with the boat | The page against itself |
+|---|---|---|
+| 12 | 0%, 0% | 0%, +3% |
+| 60 | +6%, +4% | +6%, +4% |
+| 60, night | -8%, -1% | -9%, +4% |
+
+Nothing that can be told apart from chance, so the van need not wait. Pictures: `step4-boat-*.jpg`.
+
 ### The founder's three (24 Dec 2026)
 
 From `docs/founder/reviews/2026-12-24-river-first-hour.md`, each with a check:
