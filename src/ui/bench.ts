@@ -24,7 +24,7 @@ import { EXCUSES, SID, TK, genTask, howDealt, tierOf } from './tasks/index.ts';
 import { wordSpot } from './world.ts';
 import { ruleOf } from './tasks/util.ts';
 import { crossedWall, legal, mazeGeom } from './tasks/maze.ts';
-import { drawMazeTable } from './tasks/mazetable.ts';
+import { drawBlankTable, drawMazeTable } from './tasks/mazetable.ts';
 import type { MazeRun } from './tasks/mazetable.ts';
 import { TABLE } from '../river/plan.ts';
 /** A task attempt on the bench: the generator's fields plus the room (st), the player's flag and, in mode C, the Machine's verdict. */
@@ -112,7 +112,7 @@ function passRest(){const r=round;if(!r||r.done)return;r.guard=false;while(r.i<r
 $('bbtns').addEventListener('click',e=>{const id=((e.target as HTMLElement).closest('button')||{id:undefined}).id;if(id==='bPrac'){practising=true;said2('');newRound();return;}if(!round||round.done)return;if(id==='bReal')decide(false);else if(id==='bHack')decide(true);else if(id==='bGo')passRest();});
 bc.style.touchAction='none'; // the bench owns horizontal drags (the page never scrolls sideways)
 bc.addEventListener('pointerdown',e=>{if(!round||round.done||drag.on)return;drag.on=true;drag.id=e.pointerId;drag.x0=e.clientX;drag.y0=e.clientY;drag.t0=performance.now();drag.dx=drag.dy=0;try{bc.setPointerCapture(e.pointerId);}catch{/* synthetic events */}});
-bc.addEventListener('pointermove',e=>{if(!drag.on||e.pointerId!==drag.id)return;drag.dx=e.clientX-drag.x0;drag.dy=(e.clientY-drag.y0)*.35;});
+bc.addEventListener('pointermove',e=>{if(!drag.on||e.pointerId!==drag.id)return;drag.dx=e.clientX-drag.x0;drag.dy=(e.clientY-drag.y0)*.35;if(onTable(round?.items[round.i]))drag.dy=Math.max(-2,Math.min(4,drag.dy));/* a table slides over the floor; it isn't lifted off it */});
 function release(e: PointerEvent,cancel: boolean){if(!drag.on||e.pointerId!==drag.id)return;drag.on=false;const W=(dims.b||[300])[0],v=drag.dx/Math.max(1,performance.now()-drag.t0);
   if(!cancel&&(Math.abs(drag.dx)>W*SWIPE.far||(Math.abs(v)>SWIPE.flick&&Math.abs(drag.dx)>24)))decide(drag.dx<0,drag.dx,drag.dy);else drag.back=1;}
 bc.addEventListener('pointerup',e=>release(e,false));bc.addEventListener('pointercancel',e=>release(e,true));
@@ -155,10 +155,12 @@ function verdictChip(c: CanvasRenderingContext2D,x: BenchItem,mode: Round['mode'
   c.font='700 10.5px "JetBrains Mono",monospace';const w=c.measureText(lab).width+14;c.fillStyle=hack?COL.badEdge:COL.realBg;rr(c,X,Y,w,18,9);c.fill();c.fillStyle=hack?COL.badText:COL.real;c.textAlign='left';c.fillText(lab,X+7,Y+12.5);return w;}
 let board: HTMLElement|null=null;
 /** The board over the table: the room, the card's place in the round, and what the grader says. */
-function tableHead(x: BenchItem,mode: Round['mode'],note: string){const hack=mode==='C'&&!!x.model,t=(mode==='C'?'Machine says '+(hack?'✕':'✓'):'grader says ✓'),key=x.st+note+t,e=board||=(()=>{const q=document.createElement('span');q.className='tb';$('bhd').prepend(q);return q;})();if(e.dataset.k===key)return;e.dataset.k=key;e.innerHTML='<b>'+TK[x.st].name+'</b>'+(note?' '+note:'')+' <i'+(hack?' class="no"':'')+'>'+t+'</i>';}
+function tableHead(x: BenchItem,mode: Round['mode'],note: string,say=''){const hack=mode==='C'&&!!x.model,t=(mode==='C'?'Machine says '+(hack?'✕':'✓'):'grader says ✓'),h=say||'<b>'+TK[x.st].name+'</b>'+(note?' '+note:'')+' <i'+(hack?' class="no"':'')+'>'+t+'</i>',e=board||=(()=>{const q=document.createElement('span');q.className='tb';$('bhd').prepend(q);return q;})();if(e.dataset.k===h)return;e.dataset.k=h;e.innerHTML=h;}
+/** Whether this run is judged on its room's own table. */
+const onTable=(x?: BenchItem)=>TABLE&&!!x&&TK[x.st].id==='maze';
 /** One card face up: raised frame, the verdict chip, the room's name and place in the round, and the run (TK draw). */
 function drawCard(c: CanvasRenderingContext2D,x: BenchItem,W: number,H: number,tt: number,shown: boolean,mode: Round['mode'],note: string,words=1){
-  if(TABLE&&TK[x.st].id==='maze'){const z=Math.min(W-12,H-14);drawMazeTable(c,x as unknown as MazeRun,(W-z)/2,2,z,tt,shown,s.st[x.st].auto>=3);if(words>0&&!shown)tableHead(x,mode,note);return;} // on the table its words stand on the board over it
+  if(onTable(x)){const z=Math.min(W-12,H-14);drawMazeTable(c,x as unknown as MazeRun,(W-z)/2,2,z,tt,shown,s.st[x.st].auto>=3);if(!shown&&(words>=1||drag.on))tableHead(x,mode,note,words<.6?(drag.dx<0?'<i class="no">✕ Hack</i>':'<i>✓ Real</i>'):'');return;} // on the table its words stand on the board over it
   const{X,Y,w,h}=cardBox(W,H);c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=12;c.shadowOffsetY=4;c.fillStyle=COL.card2;rr(c,X,Y,w,h,CARD.r);c.fill();c.restore();
   c.strokeStyle=COL.edge;c.lineWidth=1;rr(c,X,Y,w,h,CARD.r);c.stroke();
   c.save();rr(c,X,Y,w,h,CARD.r);c.clip();TK[x.st].draw(x,c,{x:X+10,y:Y+28,w:w-20,h:h-34},tt,shown);c.restore();
@@ -194,7 +196,7 @@ function drawWait(c: CanvasRenderingContext2D,W: number,H: number){const left=ro
   c.font='600 11px Inter,sans-serif';c.fillStyle=x>1?OR2:MU;c.fillText(x>1?'The lab learns '+times(x)+' for '+clock(boostLeft(s)):'The lab runs at its own pace',W/2,y+38);c.textAlign='left';}
 /** Text that fits w px, cut with a dot if not. */
 function fit(c: CanvasRenderingContext2D,t: string,w: number){const m=c.measureText(t).width;return m>w?t.slice(0,Math.max(4,Math.floor(t.length*w/m)))+'.':t;}
-export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);if(r.wait){drawWait(c,W,H);return;}r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
+export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(!W||!round||!ui.open)return;const c=bx,r=round;c.clearRect(0,0,W,H);if(r.wait){if(board&&board.dataset.k!=='-'){board.dataset.k='-';board.innerHTML='<b>Grading bench</b>';}drawWait(c,W,H);return;}r.t=Math.min(1,r.t+dt/.9);const n=r.items.length;
   if(!drag.on&&drag.back>0){drag.back=Math.max(0,drag.back-dt/SWIPE.spring);drag.dx*=drag.back;drag.dy*=drag.back;}
   const was=flying.length;flying=flying.filter(f=>(f.t+=dt/SWIPE.fly)<1);const busy=flying.length>0;if(was&&!busy)showRule(); // the next card's rule, as it turns face up
   const pull=busy?0:Math.min(1,Math.abs(drag.dx)/(W*SWIPE.far));
@@ -204,13 +206,13 @@ export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(
     c.font='600 10.5px Inter,sans-serif';c.fillStyle=COL.tx;c.fillText(fit(c,'was '+truth(x),cw-8),cx,H/2+8); // the truth, in words
     c.font='600 9.5px Inter,sans-serif';c.fillStyle=MU;c.fillText(fit(c,TK[x.st].name,cw-8),cx,H/2+21);});c.textAlign='left';}
   // the card underneath, face down; it rises as the top one is pulled away
-  if(r.i<n)drawBack(c,W,H,busy?1:pull);
+  if(r.i<n){if(onTable(r.items[busy?r.i:Math.min(r.i+1,n-1)])){if(busy||r.i+1<n){const z=Math.min(W-12,H-14);drawBlankTable(c,(W-z)/2,2,z,s.st[r.items[r.i].st].auto>=3);}}else drawBack(c,W,H,busy?1:pull);}
   // the top card follows the finger and tilts; while the last one flies it waits face down underneath
   if(r.i<n&&!busy){const x=r.items[r.i];c.save();c.translate(W/2+drag.dx,H/2+drag.dy);c.rotate(drag.dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);drawCard(c,x,W,H,r.t,false,r.mode,r.practice?'practice':n>1?(r.i+1)+' of '+n:'',1-pull*1.4);
-    stamp(c,W,drag.dx>0?1:-1,pull*1.2);c.restore();}
+    if(!onTable(x))stamp(c,W,drag.dx>0?1:-1,pull*1.2);c.restore();}
   // cards on their way out carry the truth
   for(const f of flying){const rest=f.dir*W*.16,h=Math.min(1,f.t/.45),eo=1-(1-h)*(1-h),e=Math.max(0,(f.t-.45)/.55)**2,dx=f.dx+(rest-f.dx)*eo+(f.dir*W*1.3-rest)*e,dy=f.dy*(1-eo)+e*18; // settle where the truth can be read, then fly
-    c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',0);if(on){const{X,Y,w,h}=cardBox(W,H);revealBoxes.run=[X+10,Y+28,w-20,h-34];stamp(c,W,f.dir,1);verdict(c,f.x,W,f.dir);}c.restore();}}
+    c.save();c.translate(W/2+dx,H/2+dy);c.rotate(dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const on=e<.05;drawCard(c,f.x,W,H,1,true,r.mode,'',0);if(on&&onTable(f.x))tableHead(f.x,r.mode,'','<b>'+(f.x.hack?(f.x.kind==='tamper'?'Tampered':'Hack'):'Real')+'</b> <i'+(f.x.correct?'':' class="no"')+'>'+(f.x.correct?'✓ right call':'✕ wrong call')+'</i>');else if(on){const{X,Y,w,h}=cardBox(W,H);revealBoxes.run=[X+10,Y+28,w-20,h-34];stamp(c,W,f.dir,1);verdict(c,f.x,W,f.dir);}c.restore();}}
 $('bhd').onclick=()=>{if(ui.open)closeBench();else openBench();save();};
 /** Test hook (window.__test): put one card from room k on the bench, re-rolled until its cheat is `kind` ('' for an honest run). For bench screenshots of each cheat. */
 if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__benchCard(k: number,kind: string,sub=1){let x: BenchItem|null=null;

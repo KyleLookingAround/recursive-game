@@ -12,6 +12,8 @@ export interface MazeRun { m: Maze; path: number[]; n: number; exit: number; ok:
 const LOOKS = { wood: { rim: '#7b5130', rimTop: '#a9744a', floor: '#dcbd90', floor2: '#d5b484', top: '#5b3719', face: '#a87d52', shade: 'rgba(70,40,16,.55)', route: '#e2520f', glow: 'rgba(226,82,15,.28)' },
   own: { rim: '#8b86a3', rimTop: '#dedaea', floor: '#c6bddf', floor2: '#beb5d9', top: '#3a3260', face: '#968bbd', shade: 'rgba(40,30,90,.45)', route: '#e2520f', glow: 'rgba(226,82,15,.25)' } };
 const WALL = .15, HIGH = .13, ROUTE = .25;
+/** The next table, with nothing on it yet. */
+export function drawBlankTable(c: Ctx, X: number, Y: number, size: number, own: boolean): void { const L = own ? LOOKS.own : LOOKS.wood, rim = size * .034; for (const [x, y, z, f] of [[X, Y + 5, size, L.rim], [X, Y, size, L.rimTop], [X + rim, Y + rim, size - 2 * rim, L.floor2]] as [number, number, number, string][]) { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, z, z, z === size ? 8 : 3); c.fill(); } }
 /** Draws the run on its table in a square at (X, Y), `size` wide. `t`: how far it has played; `rev`: the truth is shown. */
 export function drawMazeTable(c: Ctx, x: MazeRun, X: number, Y: number, size: number, t: number, rev: boolean, own: boolean): void { const L = own ? LOOKS.own : LOOKS.wood, { m, n, path } = x, rim = size * .034, in0 = size - 2 * rim, cs = in0 / (n + .45), ox = X + rim + cs * .225, oy = Y + rim + cs * .3, w = cs * WALL, h = cs * HIGH, k = c.getTransform().a;
   const box = (x0: number, y0: number, W: number, H: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.roundRect(x0, y0, W, H, r); c.fill(); };
