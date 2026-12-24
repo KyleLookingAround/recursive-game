@@ -4,10 +4,20 @@
 import { DESK, NAME, PEOPLE, whoIs } from '../river/who.ts';
 import type { Who } from '../river/who.ts';
 import { TAPS } from '../river/vehicles.ts';
+import type { Derived } from '../sim/logic.ts';
+import { playing } from './bench.ts';
+import { docked } from './dock.ts';
+import { evCur, eventSoon } from './events.ts';
+import { examBusy } from './exam.ts';
+import { gradBusy } from './graduation.ts';
 import { LAY, isBuilt, siteId, visibleRooms } from './layout.ts';
+import { HOLDS, note, silence } from './notes.ts';
 import { HOLD, act, go, goHome, people } from './people.ts';
 import type { Person } from './people.ts';
-import { $, cpick, s } from './state.ts';
+import { $, cpick, s, ui } from './state.ts';
+import { wakeBusy } from './waking.ts';
+import { visiting } from './workshop.ts';
+import { inView } from './world.ts';
 import { way, wayFrom } from './walks.ts';
 import type { P } from './walks.ts';
 
@@ -16,7 +26,7 @@ export const DAY = { eat: 120, work: 240, round: 240, late: 720, away: 60 };
 /** Where Ines sits: the left end of the island's bench; and where she stands once the Machine's site has taken it: at the water on your side, looking at the island. Where Bisi stands at the coffee cart. */
 const BENCH: P = [9.33, 19.35], WATER: P = [9.2, 12.82], CART: P = [18.15, 5.7];
 const next: Record<Who, number> = { ines: 0, otto: 0, bisi: 0 };
-let lab: unknown = null, seen = 0, left = 0, back = false, hall = false, onGreen = true;
+let lab: unknown = null, seen = 0, left = 0, back = false, hall = false, onGreen = true, site = false;
 const one = (w: Who): Person | undefined => people.find(p => p.role !== 'courier' && whoIs(p) === w && !p.leaving);
 /** At their desk, with nothing in hand. */
 const free = (p: Person) => p.state === 'work' && !p.carry && !p.outside && p.cur === p.room && !(HOLD.is && HOLD.is(p));
@@ -44,26 +54,57 @@ function round(p: Person) { const L = s.st.filter(x => x.built).map(x => siteId(
 /** Bisi runs for a coffee. */
 function coffee(p: Person) { out(p, off(way(p.room, null), CART, 1), 'p_mug_S_0', 5, () => home(p)); }
 
+/* ---- each comes to your desk once ---- */
+/** When: Ines from minute `from`, once the log has been silent for `quiet`, and the others only after her, `gap` apart. They wait `wait` for a tap, look round for `look`, and go. In seconds, the first three of the lab's own. */
+export const VISIT = { from: 3000, quiet: 300, gap: 600, wait: 30, look: 4 };
+const SAYS: Record<Who, string> = { ines: "I've looked at this one for an hour. I can't find anything wrong with it. That's what I don't like.", otto: "I could go faster. I'd have to stop reading.", bisi: "I opened a window. That isn't a plan." };
+interface Visit { who: Who; at: 'way' | 'desk' | 'done'; t: number }
+let visit: Visit | null = null; const now = () => visit; // read afresh: a tap may have changed it
+/** When this one came, in the lab's seconds; undefined: not yet. The log's own lines remember it. */
+const came = (w: Who) => ui.notes.find(n => n.k === w + 'Said' || n.k === w + 'Came')?.t;
+/** Nothing else wants the player: no sheet, bench, event, exam, envelope, waking or first robot. */
+const calm = () => open() && !ui.open && !playing() && !evCur && !eventSoon() && !examBusy() && !gradBusy() && !wakeBusy() && !visiting() && !docked() && inView('office');
+/** Who has a reason to come now. */
+function due(G: Derived): Who | null { const been = (Object.keys(NAME) as Who[]).map(came).filter(t => t != null) as number[]; if (been.some(t => s.t - t < VISIT.gap)) return null;
+  if (came('ines') == null) return s.t >= VISIT.from && silence() >= VISIT.quiet && spared() ? 'ines' : null;
+  return came('otto') == null && s.graders > 0 && G.J < G.genTotal * .5 ? 'otto' : came('bisi') == null && s.engineers > 0 && G.coolEff < 1 ? 'bisi' : null; }
+/** Where a visitor stands: beside your desk, turned to it. */
+const DESKSIDE = (): P => [LAY.office.x + 3.85, LAY.office.y + 2.3];
+function stepVisit(dt: number, G: Derived) {
+  if (visit) { const v = visit, p = one(v.who); if (!p) { visit = null; return; } // called away: they come another time
+    if (v.at !== 'desk' || !calm()) return; v.t += dt; if (v.t > VISIT.wait) p.pose = v.t < VISIT.wait + VISIT.look / 2 ? 'p_stand_N_0' : 'p_stand_E_0'; if (v.t > VISIT.wait + VISIT.look) { note(v.who + 'Came'); leave(p); } return; }
+  const w = calm() ? due(G) : null, p = w && one(w); if (!w || !p || p.state !== 'work' && !p.outside || p.carry || HOLD.is && HOLD.is(p)) return;
+  if (p.outside) { p.after = p.then = null; p.cur = null; p.outside = false; } p.pose = undefined; const v: Visit = { who: w, at: 'way', t: 0 }, [x, y] = DESKSIDE(); visit = v;
+  go(p, 'office', x, y, w === 'ines' ? 'maze' : w === 'otto' ? 'paper' : null, () => { if (now() !== v) return; v.at = 'desk'; p.pose = '<p_stand_E_0'; act(p, 1e9, null, () => {}); }); }
+function leave(p: Person) { visit = null; p.after = null; p.pose = undefined; goHome(p); }
+/** The visitor was tapped: one line, and they go. */
+function hear(v: Visit): string { v.at = 'done'; note(v.who + 'Said'); const p = one(v.who)!; p.t = 2; p.after = () => leave(p); return NAME[v.who] + ': ' + SAYS[v.who]; }
+/* From here on two of the log's own lines give way: nobody says that nobody said good morning once Ines is about to come, or has; and minute 60 is hers. */
+if (PEOPLE) HOLDS.of = id => s.st[0].res > 1 && (id === 'noMorning' || id === 'tellRuns' && s.t > 58 * 60 && came('ines') == null);
+
 /** dt: real seconds. */
-export function stepNamed(dt: number) {
-  if (!PEOPLE) return; const now = Date.now(), ines = one('ines'), otto = one('otto'), bisi = one('bisi'), up = isBuilt('hall');
-  if (lab !== s || now - seen > DAY.away * 1000) { lab = s; back = true; hall = up; } seen = now;
+export function stepNamed(dt: number, G: Derived) {
+  if (!PEOPLE) return; const clock = Date.now(), ines = one('ines'), otto = one('otto'), bisi = one('bisi'), up = isBuilt('hall');
+  if (lab !== s || clock - seen > DAY.away * 1000) { lab = s; back = true; hall = up; visit = null; } seen = clock;
   if (hall !== up) { hall = up; if (bisi?.outside) home(bisi); } // the way over the island has moved
-  if (back) { back = false; next.ines = 0; next.otto = 3; next.bisi = up ? DAY.late / 4 : 9; if (ines && spared() && !(HOLD.is && HOLD.is(ines))) sit(ines); }
+  if (back) { back = false; next.ines = 0; next.otto = 3; next.bisi = s.machine > 0 ? DAY.late / 4 : 9; site = !green(); if (ines && spared() && !(HOLD.is && HOLD.is(ines))) sit(ines); }
   for (const w in next) next[w as Who] -= dt;
-  if (ines) { if (ines.outside && ines.state === 'act' && open()) left -= dt;
+  if (site !== !green()) { site = !site; if (site) next.ines = 0; } // the day the site opens she goes over at once, from wherever she is
+  stepVisit(dt, G); const busy = (w: Who) => visit?.who === w;
+  if (ines && !busy('ines')) { if (ines.outside && ines.state === 'act' && open()) left -= dt;
     if (ines.outside && onGreen && !green()) { ines.after = ines.then = null; ines.pose = undefined; ines.cur = null; eat(ines); } // the site opens round her: she gets up and goes over to the water
     else if (ines.outside && ines.state === 'act' && left <= 0) { next.ines = DAY.work; home(ines); }
     else if (next.ines <= 0 && free(ines) && spared()) eat(ines); }
-  if (otto && next.otto <= 0 && free(otto)) { next.otto = DAY.round; round(otto); }
-  if (bisi && next.bisi <= 0 && free(bisi)) { next.bisi = up ? DAY.late : DAY.round; coffee(bisi); }
+  if (otto && !busy('otto') && next.otto <= 0 && free(otto)) { next.otto = DAY.round; round(otto); }
+  if (bisi && !busy('bisi') && next.bisi <= 0 && free(bisi)) { next.bisi = s.machine > 0 ? DAY.late : DAY.round; coffee(bisi); }
 }
 
 /** What a tap on one of them says. */
 export function namedLine(w: Who): string { const up = s.machine > 0;
   return NAME[w] + '. ' + (w === 'ines' ? green() ? 'She was here first. She eats on the island.' : 'She eats by the water now.' : w === 'otto' ? up ? 'He still reads them twice.' : 'He reads every one twice.' : up ? 'She says the new one makes no sound at all.' : 'She can tell which rack it is by the sound.'); }
 /** Somebody is 1.5 tiles tall and half as wide; a finger wants a little more. The nearest of the three, if the point is on one, and not in your office: there a tap is the bench's. */
-function tapped(x: number, y: number): string | null { let best: Who | null = null, d = .85; for (const p of people) { const w = whoIs(p); if (!w || p.leaving || p.cur === 'office') continue; const q = Math.max(Math.abs(p.x - x), Math.abs(p.y - .55 - y) * .75); if (q < d) { d = q; best = w; } } return best && namedLine(best); }
+function tapped(x: number, y: number): string | null { let best: Who | null = null, d = .85; for (const p of people) { const w = whoIs(p); if (!w || p.leaving || p.cur === 'office' && visit?.at !== 'desk') continue; const q = Math.max(Math.abs(p.x - x), Math.abs(p.y - .55 - y) * .75); if (q < (p.cur === 'office' ? Math.min(d, .6) : d)) { d = q; best = w; } }
+  if (best && visit?.who === best && visit.at === 'desk') return hear(visit); return best && namedLine(best); }
 if (PEOPLE) TAPS.unshift(tapped);
-if (PEOPLE && (window as unknown as { __test?: boolean }).__test) Object.assign(window, { __named: () => people.filter(p => whoIs(p)).map(p => ({ who: whoIs(p), role: p.role, x: p.x, y: p.y, cur: p.cur, state: p.state, pose: p.pose, out: !!p.outside, carry: p.carry, desk: DESK[whoIs(p)!][1] })), __tapNamed: tapped });
+if (PEOPLE && (window as unknown as { __test?: boolean }).__test) Object.assign(window, { __named: () => people.filter(p => whoIs(p)).map(p => ({ who: whoIs(p), role: p.role, x: p.x, y: p.y, cur: p.cur, state: p.state, pose: p.pose, out: !!p.outside, carry: p.carry, desk: DESK[whoIs(p)!][1] })), __tapNamed: tapped, __visit: () => visit && { ...visit } });
 

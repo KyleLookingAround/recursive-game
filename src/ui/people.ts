@@ -235,7 +235,8 @@ export function stepPeople(dt: number){reroute();people.forEach(p=>{p.bob+=dt*8;
   drones.forEach(d=>{const dx=d.tx-d.x,dy=d.ty-d.y,L=Math.hypot(dx,dy),v=4.5*dt;if(L<=v){d.done=true;d.then&&d.then();}else{d.x+=dx/L*v;d.y+=dy/L*v;}});drones=drones.filter(d=>!d.done);
   pops.forEach(q=>{q.t-=dt;q.y-=dt*.5;});pops=pops.filter(q=>q.t>0);}
 export function drawItem(c: Ctx,kind: string | null,x: number,y: number){if(!kind)return;
-  if(kind==='paper'){c.fillStyle=COL.tx;c.fillRect(x,y,3.5,4.5);c.fillStyle=COL.mu;c.fillRect(x+.7,y+1.2,2,.5);c.fillRect(x+.7,y+2.4,2,.5);}
+  if(kind==='maze'){c.fillStyle=COL.paper;c.fillRect(x-.6,y,5,5);c.fillStyle=COL.walnut;c.fillRect(x+.2,y+.8,3.4,.5);c.fillRect(x+3.1,y+.8,.5,2.4);c.fillRect(x+.2,y+2.2,2,.5);c.fillRect(x+.2,y+2.2,.5,2);c.fillRect(x+1.5,y+3.6,2.1,.5);} // a maze on paper (named.ts)
+  else if(kind==='paper'){c.fillStyle=COL.tx;c.fillRect(x,y,3.5,4.5);c.fillStyle=COL.mu;c.fillRect(x+.7,y+1.2,2,.5);c.fillRect(x+.7,y+2.4,2,.5);}
   else if(kind==='result'){c.fillStyle=GOOD;c.fillRect(x,y,3.5,4.5);}
   else if(kind==='flag'){c.fillStyle=BAD;c.fillRect(x,y,3.5,4.5);}
   else if(kind==='set'){c.fillStyle=OR2;c.fillRect(x-.4,y,4.6,4.8);c.fillStyle=COL.paper;c.fillRect(x+.4,y+1.2,3,.6);c.fillStyle=GOOD;c.fillRect(x+3,y+.4,1,1);} // a sealed envelope (examroom.ts)

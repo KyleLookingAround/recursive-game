@@ -1,6 +1,8 @@
 # Ines, Otto and Bisi
 
-24 Dec 2026. A page, not code. It starts from the founder's `docs/ideas/PEOPLE.md` and keeps its rules. Changes to it are marked **changed**.
+24 Dec 2026. It starts from the founder's `docs/ideas/PEOPLE.md` and keeps its rules. Changes to it are marked **changed**. The founder said yes the same day.
+
+**Built, behind `?river&people`:** the map, the taps, the water and the visits (`src/ui/named.ts`, `src/river/who.ts`). **Not built:** "Their lines later", which waits for step 9. Five moments of it: [minute 60](img/people-walk-60.jpg), and [Ines walking over as the site opens](img/people-walk-90.jpg).
 
 **Can you find the three?** The game drew them, at the size of a phone. No names: [minute 60](img/people-60.jpg) · [minute 240](img/people-240.jpg). Then [the answer, close up](img/people-close.jpg).
 
@@ -9,8 +11,8 @@
 | | You see, from home | A tap | Once the Machine's site takes the island |
 |---|---|---|---|
 | **Ines,** first hired, Mazes. Mustard jacket | eats alone on the island's bench | "Ines. She was here first. She eats on the island." | stands at the water on your side, looking at it. "Ines. She eats by the water now." |
-| **Otto,** first grader. White hair, plum cardigan | carries one paper over the bridge, on foot, at half speed | "Otto. He reads every one twice." | the same walk. "Otto. He still reads them twice." |
-| **Bisi,** first engineer. Small, green cap | runs over the bridge for coffee and back, at double speed | "Bisi. She can tell which rack it is by the sound." | mostly at the racks. "Bisi. She says the new one makes no sound at all." |
+| **Otto,** first grader. White hair, plum cardigan | carries one paper over the bridge, on foot, at half speed | "Otto. He reads every one twice." | the same walk. From when the Machine is on: "Otto. He still reads them twice." |
+| **Bisi,** first engineer. Small, green cap | runs over the bridge for coffee and back, at double speed | "Bisi. She can tell which rack it is by the sound." | from when the Machine is on, mostly at the racks. "Bisi. She says the new one makes no sound at all." |
 
 - **Changed: Otto's cardigan is plum.** In grey, with white hair, he looked like a robot.
 - **Changed: "eats", not "has her lunch".** You may be playing at nine in the evening.
@@ -48,7 +50,7 @@ The village keeps the player's real clock. At eight in the evening 3 of a 26-str
 
 ## How you learn a name unasked
 
-Her line at your desk starts with it: "**Ines:** I've looked at this one…" If you don't tap, she leaves, and the log says "Ines came by with a maze." Her house says "Ines lives here, with somebody from the village." Those are the only times the game offers it. **Test:** after 70 minutes, ask a newcomer "who works here?"
+Her line at your desk starts with it: "**Ines:** I've looked at this one…" If you don't tap, she leaves, and the log says "Ines came by with a maze." Her house says "Ines lives here, with somebody from the village", or who of the staff lives with her. Those are the only times the game offers it. **Test:** after 70 minutes, ask a newcomer "who works here?"
 
 ## The sums
 
@@ -88,7 +90,9 @@ A list, not a change:
 4. A walking speed for each person, and a tap on a person that comes before the room's.
 5. No mustard, plum or bright green on anybody else. The exam's courier already wears Ines's colours: let it be her.
 
-## For the founder to settle
+## Settled by the founder, 24 Dec
 
-1. May the three ignore the clock? I'd say yes: without it, evening players never meet them.
-2. "Nobody said good morning today" can come at minute 63, just after Ines has been. I'd hold it back if she came.
+1. The three ignore the clock and keep the player's hours.
+2. "Nobody said good morning today" is held back for good: by the time it could come, Ines is on her way or has been.
+3. The day the site opens she is seen walking over, if the player is there. Nothing points at it.
+4. The exam's courier is Ines herself: she goes out for the envelope and brings it, and is nowhere else meanwhile.

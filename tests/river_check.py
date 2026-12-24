@@ -1150,6 +1150,60 @@ async def three(browser, saves):
     await ctx.close(); return out
 
 
+async def visits(browser, saves):
+    """Ines, Otto and Bisi each come to your desk once (docs/design/PEOPLE.md): Ines first, after minute 50 and five minutes without a line in the log, with a maze; the others only after her, ten minutes apart, each when their reason is there.
+    A tap on the visitor says the line and opens nothing; untapped they go after half a minute, and the log says who it was. Nobody comes while the bench or a sheet is open, or before they are hired; nobody comes twice, on a reload neither;
+    and nobody says that nobody said good morning."""
+    out = []; KEYS = ['inesSaid', 'inesCame', 'ottoSaid', 'ottoCame', 'bisiSaid', 'bisiCame']
+    async def lab(extra=''):  # minute 60, silent for six minutes, everything short that a visitor could speak of
+        ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out.extend(errors)
+        await p.evaluate("""()=>{const s=__g().s,u=__g().ui;s.chillers=0;s.rooms.cooling=1;s.graders=2;s.bots=0;%s__step(900,1000/60);/* what the log has to say of that is said */u.notes=u.notes.filter(n=>n.k!=='tellRuns'&&n.k!=='noMorning');u.notes.forEach(n=>{n.t=Math.min(n.t,s.t-360)})}""" % extra); return ctx, p
+    kept = "(K)=>__g().ui.notes.filter(n=>K.includes(n.k)).map(n=>[n.k,n.t])"
+    async def until(p, at, most):  # half a second at a time
+        for _ in range(most * 2):
+            v = await p.evaluate("()=>__visit()")
+            if (v and v['at']) == at: return v
+            await p.evaluate("()=>{if(document.getElementById('evc').classList.contains('show'))document.getElementById('evB').click();__step(30,1000/60)}")
+        return None
+    ctx, p = await lab()
+    await p.evaluate("()=>{openRoom('s0');__step(600,1000/60)}")
+    if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while a sheet is open')
+    await p.evaluate("()=>{closeSheet();document.getElementById('revBtn').click();__step(600,1000/60)}")
+    if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while the bench is open')
+    await p.evaluate("()=>document.getElementById('bhd').click()")
+    short = await p.evaluate("()=>{const G=derive(__g().s);return [G.J<G.genTotal*.5,G.coolEff<1]}")
+    if short != [True, True]: out.append(f'the lab is not short of graders and cooling (the check needs it): {short}')
+    for w, says in (('ines', "Ines: I've looked at this one"), ('otto', 'Otto: I could go faster.'), ('bisi', 'Bisi: I opened a window.')):
+        v = await until(p, 'desk', 120)
+        if not v or v['who'] != w: out.append(f'at your desk stands {v}, not {w}'); break
+        at = await p.evaluate("w=>{const q=__named().find(q=>q.who===w),c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [(q.x*22-c.x)*c.s+L.left,((q.y-.5)*22-c.y)*c.s+L.top]}", w)
+        await p.touchscreen.tap(*at); await p.evaluate("()=>__step(40,1000/60)"); got = await p.evaluate("()=>[document.getElementById('toast').textContent,__g().ui.open]")
+        if not got[0].startswith(says) or got[1]: out.append(f'a tap on {w} at your desk says "{got[0]}", the bench open: {got[1]}')
+        await p.evaluate("()=>__step(240,1000/60)")
+        if w == 'bisi': break
+        t = await p.evaluate("()=>__g().s.t"); await p.evaluate("()=>__step(1800,1000/60)")
+        if await p.evaluate("()=>__visit()"): out.append(f'somebody else comes within ten minutes of {w}')
+        await p.evaluate("t=>{const s=__g().s;s.t=Math.max(s.t,t+590);s.graders=2;s.chillers=0}", t)
+    notes = await p.evaluate(kept, KEYS)
+    if [n[0] for n in notes] != ['inesSaid', 'ottoSaid', 'bisiSaid']: out.append(f'the log says {notes}')
+    if any(b[1] - a[1] < 600 for a, b in zip(notes, notes[1:])): out.append(f'two visits within ten minutes: {notes}')
+    await p.evaluate("()=>{const s=__g().s,u=__g().ui;s.t+=1200;window.__hour=9}"); await p.evaluate("()=>__step(1800,1000/60)")
+    if await p.evaluate("()=>__visit()") or len(await p.evaluate(kept, KEYS)) != 3: out.append('somebody comes a second time')
+    await ctx.close()
+    # nobody taps: she waits half a minute and goes, and the log has her name; a page opened again remembers; and with nobody hired for a job nobody says its line
+    ctx, p = await lab('s.engineers=0;s.graders=0;')
+    if not await until(p, 'desk', 120): out.append('untapped: Ines never came')
+    n = 0
+    while n < 60 and await p.evaluate("()=>!!__visit()"): await p.evaluate("()=>__step(60,1000/60)"); n += 1
+    if not 30 <= n <= 40: out.append(f'untapped: Ines stood there for {n} s')
+    if [k[0] for k in await p.evaluate(kept, KEYS)] != ['inesCame']: out.append(f'untapped: the log says {await p.evaluate(kept, KEYS)}')
+    await p.evaluate("()=>{const s=__g().s;s.t+=900;window.__hour=9}"); await p.evaluate("()=>__step(1800,1000/60)")
+    if await p.evaluate("()=>__visit()"): out.append(f'somebody comes who is not hired: {await p.evaluate("()=>__visit()")}')
+    if await p.evaluate("()=>__g().ui.notes.some(n=>n.k==='noMorning')"): out.append('the log says that nobody said good morning, and Ines has been')
+    for m in await p.evaluate("()=>{const e=document.getElementById('logT');return e.scrollHeight>e.clientHeight+2?[e.textContent]:[]}"): out.append(f'cut in the log: {m}')
+    await ctx.close(); return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
@@ -1157,7 +1211,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
