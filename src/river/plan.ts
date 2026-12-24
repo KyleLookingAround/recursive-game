@@ -21,9 +21,9 @@ export function smooth<T extends number[]>(c: T[], step = .5): T[] {
   return out;
 }
 
-const D = json as unknown as { home: { x: number; y: number; w: number }; rooms: Record<string, { box: number[]; door: P; doors?: P[]; side: string; outline: P[] }>; water: { line: [number, number, number][] }; houses: { x: number; y: number; model: number; row?: string }[]; greens: { name: string; outline: P[]; minute: number; until?: string }[]; bridges: { width: number; line: P[] }[] };
+const D = json as unknown as { home: { x: number; y: number; w: number }; rooms: Record<string, { box: number[]; door: P; doors?: P[]; side: string; outline: P[] }>; water: { line: [number, number, number][] }; greens: { name: string; outline: P[]; minute: number; until?: string }[]; bridges: { width: number; line: P[] }[] };
 /** The world a player can drag over. */
-export const REACH = { x0: -30, y0: -4, x1: 51, y1: 55 };
+export const REACH = { x0: -30, y0: -7, x1: 51, y1: 55 };
 /** How far the ground is drawn: well past the farthest view on every side, so that the river and the woods run off the screen and nothing ends. */
 export const BOUNDS = { x0: -52, y0: -53, x1: 80, y1: 106 };
 /** The home view: the first houses, your bank, the bridge and the first green, to the path along its foot. A little wider than the plan's own, so that the dots on the right-hand rooms show whole, and so far down that the lowest row's names do. `early`, `earlyY`: how far east it reaches and where it hangs from while there is only you and Mazes. */
@@ -51,21 +51,22 @@ for (const n in D.rooms) { const r = D.rooms[n], id = OURS[n] ?? n, [x, y, w, h]
 /** The place's parts, named when the map is too far out for rooms: each with the rooms that make it (it is named once one of them stands) and a point on open ground. */
 export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = [{ name: 'the village', rooms: ['office'], x: 12, y: -1.6 }, { name: 'your bank', rooms: ['office'], x: 3.3, y: 12.1 }, { name: 'the first green', rooms: ['sort', 'servers', 'arith', 'tower'], x: 11.7, y: 28.5 }, { name: 'the works', rooms: ['power', 'cooling', 'circuit'], x: 29.2, y: 28.9 },
   { name: 'the archive', rooms: ['data'], x: -4.2, y: 35.2 }, { name: 'the exam room', rooms: ['evals'], x: -11.9, y: 35 }, { name: 'the second green', rooms: ['fold', 'draw', 'kernel', 'code'], x: 11.8, y: 44.8 }, { name: 'the machine', rooms: ['hall'], x: 12.2, y: 23.9 }];
-/** The first row of houses, along the top of the home view. */
-export const HOUSES = D.houses.filter(h => h.row === 'first');
 /** Whether the point is inside the outline. */
 export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
 /** The village street, west to east. Staff live along it: they come to work from a house on it, and go home to it. */
-export const STREET: P[] = smooth<P>([[-62, -3], [-44, 2.6], [-33, 5.2], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.6, 17], [37.4, 20.6]]);
+export const STREET: P[] = smooth<P>([[-62, -3], [-44, 2.6], [-33, 5.2], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.9, 14.4], [38.6, 17]]);
 /** The archive's way runs half a tile north of the plan's, which lay on the top of Sorting's back wall (a wall stands a tile high). */
+/** Where the boat ties up (docs/ideas/WAYS.md): a jetty from the far bank at home's right edge, and the path from it between the servers and the works. Goods never cross the bridge. `stern`: where the boat's stern lies, whatever its length, clear of the planks. */
+export const JETTY = { x0: 23, x1: 24.3, y0: 24.55, y1: 26.7, stern: [22.72, 24.6] as P };
 /** The network's points, and its ways: [from, to, points between]. `d:room` is a room's door. A way is laid once somebody takes it; `always` are the bank's own. */
 export const NODES: Record<string, P> = {
   gate: [15.4, 3.2], lane: [-.75, 3.15], west: [-10, 2.72], east: [29, 4.25], bw: [-1.4, 10.7], bo: [3.24, 10.66], bm: [10.4, 12.42], head: [12.2, 12.5], bc: [15.4, 12.55], bg: [18.2, 13.95], be: [24.2, 14.6],
   isle: [12.2, 15.2], isle2: [12.2, 22.4], foot: [12.2, 25.8], ws: [7.09, 28.7], wa: [7.1, 34.55], wt: [7.1, 37.6], t: [11.6, 37.6], et: [16.3, 37.6], es: [16.3, 33.96], ea: [16.37, 28.23], pw: [24, 37.6],
-  arch: [-2.4, 27.6], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04],
+  stop: [22.6, 3.2], farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
 };
 export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
-  { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'east', via: [[23, 3.2], [26, 3.6]], always: true }, // along the village street
+  { a: 'farw', b: 'west', via: [[-26, 4], [-22, 3.6], [-14, 2.6]] }, { a: 'east', b: 'fare', via: [[30, 4.4], [37, 6.6], [39.4, 11]] }, // the street past the first row, both ways: for who lives there
+  { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'stop', always: true }, { a: 'stop', b: 'east', via: [[26, 3.6]], always: true }, // along the village street
   { a: 'lane', b: 'bw', via: [[-.8, 6.5], [-.9, 9.4]], always: true }, { a: 'bw', b: 'bo', always: true }, { a: 'bo', b: 'bm', via: [[4.8, 11.35], [6.4, 12.1]], always: true }, { a: 'bm', b: 'head', always: true }, { a: 'head', b: 'bc', always: true },
   { a: 'gate', b: 'bc', always: true }, { a: 'bc', b: 'bg', via: [[16.9, 13.35]], always: true }, { a: 'bg', b: 'be', via: [[20, 14.4], [22, 14.5]] }, { a: 'be', b: 'd:break' }, { a: 'd:break', b: 'd:lounge' },
   { a: 'bo', b: 'd:office', always: true }, { a: 'bm', b: 'd:maze', always: true }, { a: 'bg', b: 'd:grading', always: true },
@@ -74,7 +75,7 @@ export const WAYS: { a: string; b: string; via?: P[]; always?: boolean }[] = [
   { a: 'foot', b: 'ea', via: [[15, 26.3], [16.1, 27.4]] }, { a: 'ea', b: 'd:arc' }, { a: 'ea', b: 'es' }, { a: 'es', b: 'd:servers' }, { a: 'es', b: 'et' },
   { a: 'wt', b: 't' }, { a: 't', b: 'et' }, { a: 't', b: 'd:tower' }, { a: 'et', b: 'pw' }, { a: 'pw', b: 'd:power' }, { a: 'd:power', b: 'd:cooling' }, { a: 'd:power', b: 'd:circuit' },
   { a: 'ws', b: 'garden', via: [[6.7, 26.1], [5.2, 25.05]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'arch', via: [[.2, 24.98], [-1.5, 25.9]] }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
-  { a: 'wt', b: 'f1' }, { a: 'f1', b: 'd:fold' }, { a: 'f1', b: 'k1' }, { a: 'k1', b: 'd:kernel' }, { a: 'et', b: 'dr' }, { a: 'dr', b: 'd:draw' }, { a: 'dr', b: 'c1' }, { a: 'c1', b: 'd:code' },
+  { a: 'wt', b: 'f1' }, { a: 'f1', b: 'd:fold' }, { a: 'f1', b: 'k1' }, { a: 'k1', b: 'd:kernel' }, { a: 'et', b: 'dr' }, { a: 'dr', b: 'd:draw' }, { a: 'dr', b: 'c1' }, { a: 'c1', b: 'd:code' }, { a: 'jetty', b: 'pw', via: [[23.85, 28], [23.95, 31]] },
 ];
 /** Places to sit, as gardens.ts lists its own: on the island, on the first green, in the meadow, by the coffee cart, in the kitchen garden. */
 export const SEATS: { id: string; x: number; y: number; box: [number, number, number, number]; seats: P[]; open: (shown: (id: string) => boolean) => boolean }[] = [
@@ -95,5 +96,3 @@ export function wet(x: number, y: number, m = 0): boolean {
 export const KEEP = { people: -.36, papers: .36 };
 /** Moves the points of a line that lie on the bridge or the island's way to one side of it. */
 export function keepSide(l: P[], by: number): P[] { return l.map(([x, y], i) => { if (!(Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3)) return [x, y]; const a = l[i - 1] || l[i], b = l[i + 1] || l[i]; return [x + by + (by < 0 ? b[1] >= a[1] ? -.2 : .14 : 0), y]; }); } // people keep a lane for each way, so nobody walks through anybody
-/** The house a member of staff lives in: a point on the street, steady for each desk. */
-export function homeAt(i: number): P { const L = STREET.filter(p => p[0] > -9 && p[0] < 29), p = L[(i * 7 + 3) % L.length], h = HOUSES.reduce((a, b) => Math.abs(b.x - p[0]) < Math.abs(a.x - p[0]) ? b : a); return Math.abs(h.x - p[0]) < 2.5 ? [h.x, h.y + 1] : [p[0], p[1] - .75]; }

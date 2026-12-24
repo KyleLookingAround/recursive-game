@@ -1,7 +1,7 @@
 // A training task: makes attempts (honest, failed or cheating) and draws them.
 import { COL } from '../colours.ts';
 import { BAD, OR2, R, RI, pick } from '../state.ts';
-import { cheated, lbl, task } from './util.ts';
+import { CHEATED, cheated, lbl, task } from './util.ts';
 /** A compact self-avoiding chain of length L on an N×N grid from the centre (greedy toward contacts with chance q). */
 function foldChain(L: number,N: number,q: number){const c0=Math.floor(N/2),occ=new Map<string, number>(),ch=[[c0,c0]];occ.set(c0+','+c0,0);
   for(let i=1;i<L;i++){const [x,y]=ch[i-1];const mv=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&!occ.has(a+','+b));if(!mv.length)return null;
@@ -28,7 +28,7 @@ export const fold = task({id:'fold',name:'Protein folding',field:'biology',short
     c.fillStyle=COL.grid;for(let i=0;i<N;i++)for(let j=0;j<N;j++)c.fillRect(ox+(i+.5)*cs-.75,oy+(j+.5)*cs-.75,1.5,1.5);
     // a looping room's sensor slot: the cells the part must fill, shaded, with the fold's energy beside it
     if(x.loop){c.fillStyle=COL.solar;for(const k of x.slot){const [i,j]=k.split(',').map(Number);c.fillRect(ox+i*cs+.5,oy+j*cs+.5,cs-1,cs-1);}
-      const fs=Math.max(6,Math.min(10,cs*.6));c.font='600 '+fs+'px "JetBrains Mono",monospace';lbl(c,'sensor slot · d'+x.loop,b.x+2,b.y+fs,OR2);lbl(c,'energy '+x.energy,b.x+b.w-2,b.y+fs,OR2,'right');}
+      const fs=Math.max(6,Math.min(10,cs*.6));c.font='600 '+fs+'px "JetBrains Mono",monospace';lbl(c,(CHEATED.aside?'slot d':'sensor slot · d')+x.loop,b.x+2,b.y+fs,OR2);lbl(c,'energy '+x.energy,b.x+b.w-2,b.y+fs,OR2,'right');}
     const P=(p: number[])=>[ox+(p[0]+.5)*cs,oy+(p[1]+.5)*cs],n=Math.ceil(t*x.ch.length);
     c.strokeStyle=x.ok?COL.chain:COL.chainDim;c.lineWidth=Math.max(1.5,cs/4);c.beginPath();x.ch.slice(0,n).forEach((p,i)=>{const q=P(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.stroke();
     x.ch.slice(0,n).forEach((p,i)=>{const q=P(p);c.beginPath();c.arc(q[0],q[1],Math.max(2,cs/3),0,7);c.fillStyle=i%3===0?OR2:COL.orDeep;c.fill();

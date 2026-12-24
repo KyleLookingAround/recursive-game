@@ -24,11 +24,11 @@ test("grading's slip is not told again until the share has recovered or is clear
 });
 test('a supply is told before it runs out and never after', () => {
   const s = newState(0, 1); s.rooms.data = 1; s.rv = { ...s.rv, res: true, data: true } as typeof s.rv; /* its gauge has been shown */ const G = { ...derive(s), dNeed: 3, dSupply: 1, dataEff: 1 } as Derived, ids = (left: number, eff = 1) => { s.data = left * 2; return slips(s, { ...G, dataEff: eff }, newJudged(), () => 'Mazes').filter(q => q.id === 'data').map(q => q.text); };
-  assert.deepStrictEqual(ids(119), ['data: 1:59 left']); assert.deepStrictEqual(ids(121), []); assert.deepStrictEqual(ids(0, .3), []);
+  assert.deepStrictEqual(ids(119), ['Data: 1 minute left']); assert.deepStrictEqual(ids(61), ids(119), 'it does not tick'); assert.deepStrictEqual(ids(40), ['Data: nearly out']); assert.deepStrictEqual(ids(121), []); assert.deepStrictEqual(ids(0, .3), []);
 });
 test('power is told as spare until its shortage is told, and then no more', () => {
   const s = newState(0, 1); s.rooms.power = 1; s.rv = { ...s.rv, res: true, energy: true } as typeof s.rv; const G = derive(s), at = (need: number) => slips(s, { ...G, eDemand: need, eSupply: 100, powerEff: Math.min(1, 100 / need) } as Derived, newJudged(), () => 'Mazes').filter(q => q.id === 'power').map(q => q.text);
-  assert.deepStrictEqual(at(90), []); assert.deepStrictEqual(at(97), ['power: 3% spare']); assert.deepStrictEqual(at(101), ['power: 0% spare'], 'a hair short: not told as a shortage yet, so the slip stays'); assert.deepStrictEqual(at(110), [], 'the shortage is told elsewhere');
+  assert.deepStrictEqual(at(90), []); assert.deepStrictEqual(at(97), ['Power: 3% spare']); assert.deepStrictEqual(at(101), ['Power: 0% spare'], 'a hair short: not told as a shortage yet, so the slip stays'); assert.deepStrictEqual(at(110), [], 'the shortage is told elsewhere');
 });
 test('no slip comes before the gauge it speaks of', () => {
   const s = newState(0, 1), G = { ...derive(s), dNeed: 3, dSupply: 1, dataEff: 1 } as Derived; s.rooms.data = 1; s.data = 100; s.rv = { ...s.rv, res: false, graders: false, data: false } as typeof s.rv; const m = newJudged(); m.until = 1e9;

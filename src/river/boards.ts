@@ -9,7 +9,7 @@ import { reportErr } from '../ui/report.ts';
 import { BOARDS3, NAMES, nameAt } from '../ui/rooms.ts';
 import { $, s } from '../ui/state.ts';
 import { buzz } from '../ui/modals.ts';
-import { AFTER, benchCover, cam, free, lookRoom, view } from '../ui/world.ts';
+import { AFTER, EDGE, benchCover, cam, free, lookRoom, view } from '../ui/world.ts';
 import { SLIPPED } from '../ui/dots.ts';
 import { RIVER } from './plan.ts';
 import { newJudged, slips } from './slips.ts';
@@ -50,8 +50,8 @@ function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k
     const at: [number, number][] = [[r[0] + r[2] + 9, r[1] + r[3] / 2 - H / 2], [r[0] - b.w - 9, r[1] + r[3] / 2 - H / 2], [r[0] + r[2] / 2 - b.w / 2, r[1] - H - 8], [r[0] + r[2] / 2 - b.w / 2, r[1] + r[3] + 8], [r[0] + r[2] / 2 - b.w / 2, r[1] + 4]]; const clear = V.filter(o => o.id !== v.id).map(o => rect(o.id)), p = lay(b.w, at, [...full, ...clear]); if (p) full.push(p); show(b, p || lay(b.w, at, full)); } // on open ground if there is any beside it, else over a neighbour's edge
   for (const id in boards) if (!used.has(id)) show(boards[id], null);
   // a room in trouble out of view: the same words at the side it lies on, one at a time
-  const e = edge ||= make('slip edgeslip'); if (!away || NAMES.off || benchCover) { show(e, null); return; } const r = rect(away.id), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, side = cx < 0 ? 'l' : cx > view.w ? 'r' : cy < free.top ? 'u' : 'd'; e.id = away.id; say(e, (side === 'l' ? '\u2190 ' : side === 'u' ? '\u2191 ' : '') + away.text + (side === 'r' ? ' \u2192' : side === 'd' ? ' \u2193' : ''));
-  const y0 = Math.max(free.top + 4, Math.min(free.bottom - H - 6, cy - H / 2)), x = side === 'l' ? 4 : side === 'r' ? view.w - e.w - 4 : Math.max(4, Math.min(view.w - e.w - 4, cx - e.w / 2)), at: [number, number][] = []; for (let d = 0; d < free.bottom - free.top; d += 14) at.push([x, y0 - d], [x, y0 + d]); show(e, lay(e.w, at, full)); }
+  const e = edge ||= make('slip edgeslip'); EDGE.slip = false; if (!away || NAMES.off || benchCover) { show(e, null); return; } const r = rect(away.id), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, side = cx < 0 ? 'l' : cx > view.w ? 'r' : cy < free.top ? 'u' : 'd'; e.id = away.id; say(e, (side === 'l' ? '\u2190 ' : side === 'u' ? '\u2191 ' : '') + away.text + (side === 'r' ? ' \u2192' : side === 'd' ? ' \u2193' : ''));
+  const y0 = Math.max(free.top + 4, Math.min(free.bottom - H - 6, cy - H / 2)), x = side === 'l' ? 4 : side === 'r' ? view.w - e.w - 4 : Math.max(4, Math.min(view.w - e.w - 4, cx - e.w / 2)), at: [number, number][] = []; for (let d = 0; d < free.bottom - free.top; d += 14) at.push([x, y0 - d], [x, y0 + d]); const p = lay(e.w, at, full); EDGE.slip = !!p; show(e, p); }
 
 if (RIVER) { AFTER.push(G => { try { step(G); } catch (e) { reportErr(e); } });
   if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __tag: (t: Tag | null) => { TAG.now = () => t; }, __boards: () => ({ slips: list, judged, on: [...Object.values(boards), edge!, tag!].filter(b => b && b.el.style.visibility !== 'hidden').map(b => { const q = b.el.getBoundingClientRect(); return { id: b.id, text: b.text, site: b.site, edge: b === edge, box: [q.left, q.top, q.width, q.height] }; }) }), __names: (on: boolean) => { NAMES.off = !on; } }); }

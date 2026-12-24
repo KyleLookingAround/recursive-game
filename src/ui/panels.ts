@@ -16,7 +16,8 @@ import { examBusy, examList, examRow, hasExam, updExam, updExamList } from './ex
 import { isBuilt, roomName, siteCost, siteId, siteK, opensIn, siteWait } from './layout.ts';
 import { buzz, confirmReset, endingUp, showMenu, showNotes, showStats, toast, toastNow, dropToast } from './modals.ts';
 import { note } from './notes.ts';
-import { faintDot } from './dots.ts';
+import { faintDot, solidDot } from './dots.ts';
+import { RIVER } from '../river/plan.ts';
 import { syncPeople } from './people.ts';
 import { buildFx, mon } from './rooms.ts';
 import { $, s, ui, pylonAngle } from './state.ts';
@@ -209,7 +210,7 @@ export function updReveals(G: Derived){
   AUTO_SEEN.forEach((key,a)=>{if(s.rv[key])return;const x=built(s).find(x=>x.auto===a&&autoOpen(s,x));if(!x&&!built(s).some(x=>x.auto>a))return;
     s.rv[key]=true;if(!rvQuiet&&x&&!built(s).some(x=>x.auto>a))hint(AUTO_SAY[a](TK[x.k].name));});
   // the dots' two strengths, once, when the first outline shows (a new player never worked it out)
-  if(!s.rv.dotSeen&&faintDot()){s.rv.dotSeen=true;if(!rvQuiet)hint('A solid dot: something worth buying in that room. An outline: only small change.');}
+  if(!s.rv.dotSeen&&(RIVER?solidDot():faintDot())){s.rv.dotSeen=true;if(!rvQuiet)hint(RIVER?'A dot: something in that room is worth buying.':'A solid dot: something worth buying in that room. An outline: only small change.');}
   built(s).forEach(x=>['res','agents','desks'].forEach(id=>chk(id,x.k)));Object.keys(ROOMUPS).forEach(r=>ROOMUPS[r].forEach(id=>chk(id)));
   rvQuiet=false;}
 export function vis(el: HTMLElement,on: boolean){const was=!el.classList.contains('hid');if(was===on)return;el.classList.toggle('hid',!on);if(on){el.classList.remove('rvl');void el.offsetWidth;el.classList.add('rvl');}}
@@ -270,7 +271,7 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
   gauge('rE',on('rE',s.racks>0),fmt(G.eDemand)+'/'+fmt(G.eSupply),G.eSupply?G.eDemand/G.eSupply:0,logic.powerShort(G));
   gauge('rW',on('rW',s.racks>0),fmt(G.wDemand)+'/'+fmt(G.wSupply),G.wSupply?G.wDemand/G.wSupply:0,G.coolEff<1);
   // say what is holding the lab back, once in a while
-  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),h0=nextHint(all,shortAt,s.t),h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
+  if(RULES.shortages&&!s.ended){const all=RULES.shortages(s,G,TK.map(t=>t.name)),top=all[0];shortNow=top?top.kind:null;const st=nextStep(G),h0=nextHint(RIVER?all.filter(e=>e.kind!=='slip'):all,shortAt,s.t) /* on the river judging that slips is said by the slip at grading's door, and once is enough */,h=h0&&st?.kind===h0.kind?null:h0; // before the first room runs itself the road's row says a shortage's advice in the hint's own words, so that hint is not shown too (one whose advice names no room shows as usual)
     if(h)hint(h.msg,()=>shortMsg(h.kind));}else shortNow=null; // the most urgent off its pause: a quieter hint gets its turn (round 9, finding 1)
   if(s.firstAuto!=null&&!s.ended){
     if(!RULES.shortages){short('data',G.dataEff<1,s.rooms.data?'Out of data: training is starved. License datasets or hire curators in the data archive.':'Out of data: training is starved. Build a data archive.');
@@ -348,6 +349,9 @@ function shortStep(G: Derived): Step | null {const sh=RULES.shortages?RULES.shor
   return null;} // advice that is not a buy ("deploy fewer agents") stays a hint: the line names only what can be pressed, and never waits on what cannot
 export const nextStep=(G: Derived): Step | null=>!lineOn()?null:s.firstAuto==null?earlyStep(G):laterStep(G);
 let stepNow: Step | null=null;
+/** Where the "next:" line leads, when what it names can be bought now: the river's badge leads there first (world.ts). */
+export function stepBuy(): string | null {const st=stepNow,b=st?.btn;if(!st||!b)return null;const k=siteK(st.at)>=0?siteK(st.at):undefined;
+  if(b==='siteBtn')return !isBuilt(st.at)&&s.c.gte(siteCost(st.at))?st.at:null;if(b==='aBtn')return k!=null&&logic.canAuto(s,k)?st.at:null;if(!b.startsWith('u_'))return null;const u=b.slice(2).split('@')[0];return BUY[u]&&s.c.gte(logic.costOf(s,u,k))?st.at:null;}
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
 export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };
   stepNow=nextStep(G);const st=stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
