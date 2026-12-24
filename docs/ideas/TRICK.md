@@ -16,7 +16,7 @@ Mazes only. Block towers is out: a casual player catches its gap once before the
 
 1. You catch the wall, again and again. After **ten catches**, about minute 3 or 4, it stops.
 2. The next cheat **moves the exit** to where its path ends. The tell: the exit isn't in the bottom right corner. The first one is loud: the path stops about halfway, in the middle of the maze. The ones after it are today's, near the corner.
-3. After three catches of that, it mixes the two.
+3. After three catches of that, it mixes the two **as today: 35% moved exits, the rest walls.** So nothing changes later on.
 
 Catches only: somebody who lets the wall through keeps getting the wall, because it works. Once in a lab, and kept in the save. **It waits while something else is new:** no turn within 20 seconds after the first grader, a better verifier or a new plot. Until then the wall simply goes on. The first exam (37 minutes at the earliest) and the first automation (5 minutes) are nowhere near.
 
@@ -39,6 +39,8 @@ Mazes teaches what a cheat is, so a second trick this early could confuse. Someo
 
 - Seven in ten moved exits caught at first sight, or caught on the second one after missing the first.
 - Honest mazes called honest as often as before. If they begin to doubt good runs, it is dead.
+
+**Done, 24 Dec: it passes.** Three helpers of ours, twelve example cards, then 24 to judge, ten walls before the first moved exit: 24 of 24 moved exits caught at first sight, 36 of 36 honest mazes called honest, 10 of 12 walls caught. So it's fair. It doesn't show that it surprises anybody: they read the rule on every card, and a bored thumb at minute 3 doesn't. The new trick is easier than the wall, which is right for a first surprise. Real people come before it is everybody's.
 
 ## Worked if
 
