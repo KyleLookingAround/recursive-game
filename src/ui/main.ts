@@ -13,7 +13,7 @@ import { drawLog, note } from './notes.ts';
 import { closeSheet, hint, openRoom, openSite, sheet, updUI, gaugeRoom } from './panels.ts';
 import { dispatch, spawnAuditors, stepPeople, syncPeople } from './people.ts';
 import { outdoorRates, outdoorState, stepOutdoors } from './outdoors.ts';
-import { stepWorkshop, updWorks } from './workshop.ts';
+import { ring, stepWorkshop, updWorks } from './workshop.ts';
 import { examBusy, stepExam } from './exam.ts';
 import { NORTH, courier } from './examroom.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
@@ -61,6 +61,7 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
     if(e.type==='audit'){hold=SHORTAGE_HOLD;spawnAuditors();toast('Audit! '+fmt(e.msg)+' fake points wiped. Income paused.',true);note('audit');$('app').classList.add('shake');setTimeout(()=>$('app').classList.remove('shake'),500);buzz([40,60,40]);}
     else if(e.type==='selfaudit')toast('Audit done: the scores match reality again.');
     else if(e.type==='build'){note('build'+e.msg);mon[e.msg].flash=1.5;buildFx[siteId(e.msg)]=1;} // the round on the bench plays out; the next one has the new room's cards
+    else if(e.type==='graduate')ring(); // the bell tower's bell (workshop.ts)
     else if(e.type==='room'){note(e.msg);buildFx[e.msg]=1;if(e.msg==='servers')hint('Server room built. Install a rack there: AI agents run on it.');}
     else if(e.type==='auto'){note('auto'+e.msg.auto);if(e.msg.auto===3&&e.msg.k!==JOB_K)hint(TK[e.msg.k].name+' now improves itself.');}
     else if(e.type==='machine'){note('machine');modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');newRound();}

@@ -376,7 +376,7 @@ function stepEdge(dt: number,V: Visible[],W: number,zoomed: boolean){const calm=
   if(id!==edgeId){edgeId=id;edgeWait=0;}edgeWait+=dt;
   let d='off';
   if(id&&edgeWait>.8){const r=edgeBox(id),sx=((r.x+r.w/2)*TS-cam.x)*cam.s,sy=((r.y+r.h/2)*TS-cam.y)*cam.s;d=sy<free.top?'u':sy>free.bottom?'d':sx<0?'l':'r';}
-  const lbl=!id?'':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
+  const lbl=!id?'':id[0]==='@'&&id!=='@shed'?'robots':/^g\d/.test(id)?'new':id[0]==='!'?'short':siteK(id)>=0&&s.st[siteK(id)].built?'buy':'build',key=d+benchCover+lbl;if(key===edgeKey)return;edgeKey=key;
   edgeEl.classList.toggle('hid',d==='off');edgeEl.style.transform=benchCover?'translateY('+(-benchCover)+'px)':'';if(d==='off')return;
   $('labhint').classList.add('hid'); // the first hint ("tap a room") makes way for good
   edgeA.textContent=d==='u'?'↑':d==='d'?'↓':'→';edgeA.classList.toggle('l',d==='l');edgeT.textContent=lbl;}

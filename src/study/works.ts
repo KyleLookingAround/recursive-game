@@ -2,12 +2,13 @@
 // reached it (src/ui/workshop.ts). Half built is the finished picture cut: a jetty by its sections, a glasshouse by its bays, a maze
 // hedge by hedge. What stands still is one cached picture each; robots and whatever stands before somebody go among the people.
 import type { Ctx } from '../ui/canvas.ts';
+import { COL } from '../ui/colours.ts';
 import { TS } from '../ui/layout.ts';
 import { drawPicture, inView } from '../ui/still.ts';
 import { s } from '../ui/state.ts';
 import { orderOf } from '../sim/workshop.ts';
 import type { OrderId } from '../sim/workshop.ts';
-import { CANOPY, GLASS, JETTY, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
+import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
 import { begin, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
 
@@ -21,12 +22,21 @@ function thing(c: Ctx, id: OrderId, a: number) { const n = orderOf(id).need, f =
   if (id === 'jetty') clip(c, S.x - 1, JETTY.y - a * JETTY.step, S.w + 2, a * JETTY.step + 1, () => pic(c, 'w_jetty', JETTY.x, JETTY.y, false, JETTY.k));
   else if (id === 'canopy') { into(c, () => pic(c, 'picnic', CANOPY.x, CANOPY.y + .12, false, .66)); if (f < 1) clip(c, S.x - .3, S.y - 1, .3 + S.w * f, S.h + 2.4, () => pic(c, 'w_canopy', CANOPY.x, CANOPY.y, false, CANOPY.k)); }
   else if (id === 'maze') into(c, () => { for (const h of hedges.slice(0, Math.round(hedges.length * f))) pic(c, 'w_hedge_' + h.way, h.x, h.y, false, 1); });
+  else if (id === 'tower') tower(c, f);
   else if (id === 'glasshouse') { const x = GLASS.x - 2.3, y = S.y - 1, h = S.h + 2.5, bays = (v: number) => Math.max(0, Math.min(1, v)) * 4.6; clip(c, x - .6, y, .6 + bays(f * 2) + (f >= .5 ? 1.5 : 0), h, () => pic(c, 'w_glass_frame', GLASS.x, GLASS.y)); if (f > .5) clip(c, x - .6, y, .6 + bays(f * 2 - 1) + (f >= 1 ? 1.5 : 0), h, () => pic(c, 'w_glass', GLASS.x, GLASS.y)); } }
+/** The bell tower up to `f` of its height. The cut is straight, so a scaffold always stands against it, its planks laid over the cut. */
+const tower = (c: Ctx, f: number) => { const foot = TOWER.y + 1.05, cut = foot - f * TOWER.top; if (f >= 1) { into(c, () => pic(c, 'w_tower', TOWER.x, TOWER.y)); return; }
+  clip(c, TOWER.x - 2, cut, 6, foot + 2 - cut, () => pic(c, 'w_tower', TOWER.x, TOWER.y)); const top = Math.min(cut + .83, foot + .3); c.fillStyle = COL.rule; for (const x of [-1.02, 0, 1.02]) c.fillRect((TOWER.x + x) * TS - .55, cut * TS, 1.1, (foot + .3 - cut) * TS); // its poles, down to the ground
+  into(c, () => { for (let y = top; y <= foot + .3; y += 2.1) for (const x of [-.52, .52]) pic(c, 'w_scaffold', TOWER.x + x, y); }); }; // planks at the cut, and at every third level under it, so that the stone shows between
+let bellEl: HTMLCanvasElement | null = null; const BD = 4;
+/** The bell in its opening, hung from its beam: turned by the page, from one picture. */
+function bell(c: Ctx) { if (!bellEl) { bellEl = document.createElement('canvas'); bellEl.width = bellEl.height = 1.6 * TS * BD; const g = bellEl.getContext('2d')!; g.setTransform(BD, 0, 0, BD, .8 * TS * BD, 1.1 * TS * BD); into(g, () => pic(g, 'w_bell', 0, 0)); }
+  const y = TOWER.y + .5 - 3.57 * .707, up = .707; c.save(); c.translate(TOWER.x * TS, (y - up) * TS); c.rotate(swing()); c.drawImage(bellEl, -.8 * TS, (up - 1.1) * TS, 1.6 * TS, 1.6 * TS); c.restore(); }
 WORK3.ground = c => { if (!ready || s.shed?.at == null) return; begin(c);
   const up = rise(), R = { x: SHED.x - SHED.w / 2, y: SHED.y - 3, w: SHED.w, h: 5 };
   if (up < 1) { const top = R.y - .6 + (R.h + 1.2) * (1 - up); clip(c, R.x - 1, top, R.w + 3, R.h + 2, () => pic(c, 'w_shed', SHED.x, SHED.y)); into(c, () => pic(c, 'crane', SHED.x + 5, SHED.y + 1.4, true, .7)); } // it goes up from the ground, with the crane that lifts it
   else drawPicture(c, 'w_shed', box(R, 1.6), '', false, c => into(c, () => pic(c, 'w_shed', SHED.x, SHED.y)));
-  for (const id in SITES) { const a = arrived(id as OrderId); if (a <= 0) continue; const b = box(SITES[id as OrderId]!.box); if (!inView(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue; drawPicture(c, 'w_' + id, b, '' + a, false, c => thing(c, id as OrderId, a)); } };
+  for (const id in SITES) { const a = arrived(id as OrderId); if (a <= 0) continue; const b = box(SITES[id as OrderId]!.box); if (!inView(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue; drawPicture(c, 'w_' + id, id === 'tower' ? box({ x: TOWER.x - 1, y: TOWER.y - 5, w: 4, h: 7 }) : b, '' + a, false, c => thing(c, id as OrderId, a)); if (id === 'tower' && finished(id)) bell(c); } };
 
 const WAY4 = (a: number): [string, boolean] => { const h = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4; return [h === 1 ? 'S' : h === 3 ? 'N' : 'E', h === 2]; }, W8 = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'];
 /** A builder's picture: `run` is how far it has walked, so a foot that is down stays put. A walk has eight steps in four pictures: the other four are the same mirrored (from the side, the same). */
@@ -46,5 +56,5 @@ export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: numbe
 /** Lit at night, [x, y, how far, how strong]: the shed over its line, and the glasshouse. */
 export const workLights = (): [number, number, number, number][] => s.shed?.at == null ? [] : [...[0, 1, 2, 3].map(i => [padX(i), SHED.y - .2, 2.2, .75] as [number, number, number, number]), ...(finished('glasshouse') ? [[GLASS.x, GLASS.y - .2, 3, .5] as [number, number, number, number]] : [])];
 export const workKey = () => s.shed?.at == null ? '' : 'w' + (finished('glasshouse') ? 'g' : '');
-WORK3.card = id => { if (!ready) return null; const S = SITES[id]!.box, D = 2, W = 132, H = 78, k = Math.min(W / (S.w + .6), H / (S.h + .5)) / TS, el = document.createElement('canvas'); el.width = W * D; el.height = H * D; el.style.width = W + 'px'; el.style.height = H + 'px'; const c = el.getContext('2d')!; c.setTransform(k * D, 0, 0, k * D, (W / 2 - (S.x + S.w / 2) * TS * k) * D, (H / 2 - (S.y + S.h / 2) * TS * k) * D);
-  into(c, () => { if (id === 'jetty') pic(c, 'pond', JETTY.x - 1.1, JETTY.y - 1.42, false, .92); }); thing(c, id, orderOf(id).need); if (id === 'canopy') into(c, () => pic(c, 'w_canopy', CANOPY.x, CANOPY.y, false, CANOPY.k)); return el; };
+WORK3.card = id => { if (!ready) return null; const S = id === 'tower' ? { x: TOWER.x - 1.2, y: TOWER.y - 5.2, w: 2.4, h: 6.4 } : SITES[id]!.box, D = 2, W = 132, H = 78, k = Math.min(W / (S.w + .6), H / (S.h + .5)) / TS, el = document.createElement('canvas'); el.width = W * D; el.height = H * D; el.style.width = W + 'px'; el.style.height = H + 'px'; const c = el.getContext('2d')!; c.setTransform(k * D, 0, 0, k * D, (W / 2 - (S.x + S.w / 2) * TS * k) * D, (H / 2 - (S.y + S.h / 2) * TS * k) * D);
+  into(c, () => { if (id === 'jetty') pic(c, 'pond', JETTY.x - 1.1, JETTY.y - 1.42, false, .92); }); thing(c, id, orderOf(id).need); if (id === 'canopy') into(c, () => pic(c, 'w_canopy', CANOPY.x, CANOPY.y, false, CANOPY.k)); if (id === 'tower') bell(c); return el; };

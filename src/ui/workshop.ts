@@ -18,7 +18,7 @@ import { buzz } from './modals.ts';
 import { LABEL, alpha } from './paint.ts';
 import { closeSheet, hint, setSheet, sheet, show } from './panels.ts';
 import { $, s } from './state.ts';
-import { NODES, smooth, via } from './walks.ts';
+import { NODES, WALK_X, smooth, via } from './walks.ts';
 import type { P } from './walks.ts';
 
 /** A box in tiles. */
@@ -44,13 +44,13 @@ export const hedges: { way: 'E' | 'N'; x: number; y: number }[] = (() => { const
   return out; })();
 /** The way through the maze from its door to a cell, in tiles. */
 function through(to: number): P[] { const n = MAZE.n, from = MAZE.door * n + n - 1, by = new Map<number, number>([[from, -1]]), q = [from]; for (const c of q) for (const d of [c + 1, c - 1, c + n, c - n]) if (cells.has(Math.min(c, d) + ',' + Math.max(c, d)) && !by.has(d)) { by.set(d, c); q.push(d); }
-  const out: P[] = []; for (let c = to; c >= 0; c = by.get(c)!) out.unshift([MAZE.x + c % n + .5, MAZE.y + ((c / n) | 0) + .62]); return out; }
+  const out: P[] = []; for (let c = to; c >= 0; c = by.get(c)!) out.unshift([MAZE.x + c % n + .5, MAZE.y + ((c / n) | 0) + .27]); return out; }
 
 /* ---- what is built, and where ---- */
 /** A thing robots build: its foot, the box its outline takes and a tap reads, the way there from the block's east door, where they work, and whoever uses it once it is finished. */
 interface Site { at: P; box: Box; road: () => P[]; work: P[]; seats: { at: P; way: () => P[] }[]; meet: string }
 const POND = PLACES.find(p => p.id === 'pond')!, HEDGE_DOOR: P = [MAZE.x + MAZE.n + .55, MAZE.y + MAZE.door + .6], GH = RESERVED.glasshouse!, M = NODES as Record<string, P>;
-export const JETTY = { x: POND.x + 1.1, y: POND.y + 1.62, k: .84, step: .62 * .84, w: .84 }, CANOPY = { x: 14.25, y: 23.05, k: .7 }, GLASS = { x: GH.x + GH.w / 2, y: GH.y + 2.5 };
+export const JETTY = { x: POND.x + 1.1, y: POND.y + 1.62, k: .84, step: .62 * .84, w: .84 }, CANOPY = { x: 14.25, y: 23.05, k: .7 }, GLASS = { x: GH.x + GH.w / 2, y: GH.y + 2.5 }, TOWER = { x: -3.05, y: 29.35, top: 6.15 };
 const lawnTo = (...p: P[]) => () => [...via('be', 'bend', 'east').slice(1), [19.4, 24.55] as P, ...p];
 export const SITES: Partial<Record<OrderId, Site>> = {
   jetty: { at: [JETTY.x, JETTY.y], box: { x: JETTY.x - .6, y: JETTY.y - 1.75, w: 1.2, h: 1.85 }, road: lawnTo([18.9, 23.7]), work: [[19.55, 23.35], [18.35, 23.05]], meet: 'lawn',
@@ -60,7 +60,8 @@ export const SITES: Partial<Record<OrderId, Site>> = {
   maze: { at: [MAZE.x, MAZE.y], box: { x: MAZE.x - .3, y: MAZE.y - .6, w: MAZE.n + .6, h: MAZE.n + .9 }, road: () => [...via('be', 'w4').slice(1), [-2.6, HEDGE_DOOR[1]], HEDGE_DOOR], work: [[HEDGE_DOOR[0] + 1, HEDGE_DOOR[1] + .7], [HEDGE_DOOR[0], HEDGE_DOOR[1] + .7]], meet: 'w4',
     seats: [0, 14, 21, 31, 33].map(c => ({ at: through(c).at(-1)!, way: () => [HEDGE_DOOR, ...through(c).slice(0, -1)] })) },
   glasshouse: { at: [GLASS.x, GLASS.y], box: { x: GLASS.x - 2.45, y: GLASS.y - 2.2, w: 4.9, h: 3.7 }, road: () => [...via('be', 'd:cooling', 'east').slice(1), ...GLASS_WAY.slice(1)], work: [[GLASS.x + 2.9, GLASS.y + 1.9], [GLASS.x + 1.4, GLASS.y + 1.9]], meet: 'd:cooling',
-    seats: [[-1.3, 1.75], [.5, 1.75], [1.5, 1.8]].map(([x, y]) => ({ at: [GLASS.x + x!, GLASS.y + y!] as P, way: () => GLASS_WAY.slice(1, -1) })) } };
+    seats: [[-1.3, 1.75], [.5, 1.75], [1.5, 1.8]].map(([x, y]) => ({ at: [GLASS.x + x!, GLASS.y + y!] as P, way: () => GLASS_WAY.slice(1, -1) })) },
+  tower: { at: [TOWER.x, TOWER.y], box: { x: TOWER.x - 1.15, y: TOWER.y - 1.85, w: 2.3, h: 3 }, road: () => [...via('be', 'w4').slice(1), [WALK_X, 31.2], [-2.3, 30.95]], work: [[-4.3, 31.3], [-3.3, 31.1]], meet: 'w4', seats: [] } };
 const GLASS_WAY: P[] = smooth([NODES['d:cooling']!, [-15.6, 7.35], [-17.6, 6.9], [GLASS.x + .4, GLASS.y + 2.1]]), MAZE_WAY: P[] = [NODES.w4!, HEDGE_DOOR].map(([x, y], i) => i ? [x, y] : [x, HEDGE_DOOR[1]]);
 /** What this file can show of an order. */
 const shows = (o: Order) => !!SITES[o.id];
@@ -91,8 +92,8 @@ function move(w: Walker, dt: number) { const by = Math.min(V * dt, w.len - w.d);
 /** What the loaded lab already has is there: nobody walks for it. */
 function settle() { walkers.length = 0; for (const o of ORDERS) here[o.id] = sentTo(s, o.id); onGrass = s.shed?.wait || 0; engs = s.shed?.at != null ? 2 : 0; wasT = s.t; risen = 9; told = s.shed?.at != null; }
 /** Once a frame. */
-export function stepWorkshop(dt: number) { if (whose !== s) { whose = s; settle(); } const w = s.shed, fast = dt > 0 && s.t - wasT > dt * 2.5; wasT = s.t; if (!w || w.at == null) { risen = 0; engs = 0; return; }
-  risen += dt; if (!told) { told = true; hint('Tap a dashed outline on the map: the robots will build that.'); }
+export function stepWorkshop(dt: number) { if (whose !== s) { whose = s; rung = 9; settle(); } const w = s.shed, fast = dt > 0 && s.t - wasT > dt * 2.5; wasT = s.t; if (!w || w.at == null) { risen = 0; engs = 0; return; }
+  risen += dt; rung += dt; if (!told) { told = true; hint('Tap a dashed outline on the map: the robots will build that.'); }
   if (fast) { const busy = walkers.filter(q => q.to !== 'hello'); for (const q of busy) walkers.splice(walkers.indexOf(q), 1); for (const o of ORDERS) if (arrived(o.id) < sentTo(s, o.id)) arrive(o.id, sentTo(s, o.id), false); onGrass = w.wait; engs = 2; } // at several times the speed nobody could be followed: they are where they were sent
   gap -= dt; const out = walkers.length;
   if (engs + walkers.filter(q => q.to === 'eng').length < 2 && s.rooms.servers && gap <= 0) { gap = .9; const i = engs + walkers.filter(q => q.to === 'eng').length; send('eng', [...via('d:servers', 'be', 'east'), ...FAC.slice().reverse().slice(1), engAt(i)], false, i); }
@@ -103,7 +104,9 @@ export function stepWorkshop(dt: number) { if (whose !== s) { whose = s; settle(
   for (let i = walkers.length - 1; i >= 0; i--) { const q = walkers[i]!; if (q.d < q.len) { move(q, dt); continue; }
     if (q.to === 'hello' && !q.back) { q.a = 0; if (!q.wait) greeted(s, 2); if ((q.wait += dt) < 6 || playing()) continue; q.back = true; q.road = HELLO.slice().reverse(); q.d = 0; continue; }
     walkers.splice(i, 1); if (q.to === 'grass') onGrass++; else if (q.to === 'eng') engs++; else if (q.to !== 'home' && q.to !== 'hello') arrive(q.to, arrived(q.to) + 1, true); } }
-const DONE: Partial<Record<OrderId, string>> = { jetty: 'The jetty is finished. The pond has somewhere to stand.', canopy: 'The roof at the coffee cart is up. Lunch is outside now.', maze: 'The hedge maze is planted. People go in, and most come out.', glasshouse: 'The glasshouse is finished. Something in it is already growing.' };
+const DONE: Partial<Record<OrderId, string>> = { jetty: 'The jetty is finished. The pond has somewhere to stand.', canopy: 'The roof at the coffee cart is up. Lunch is outside now.', maze: 'The hedge maze is planted. People go in, and most come out.', glasshouse: 'The glasshouse is finished. Something in it is already growing.', tower: 'The bell tower is finished. It will ring once for each room that passes.' };
+let rung = 9; /** A room has passed its exam: the bell swings once. */ export function ring() { if (finished('tower')) rung = 0; }
+/** The bell's tilt now, in radians. */ export const swing = () => rung > 5 ? 0 : .55 * Math.sin(rung * 4.2) * Math.exp(-rung * .75);
 function arrive(id: OrderId, n: number, seen: boolean) { here[id] = n; if (!finished(id)) return; hint(DONE[id] || 'The robots have finished ' + orderOf(id).name + '.');
   if (seen) for (let i = 0; i < 3; i++) { const r = [...SITES[id]!.road().slice().reverse(), ...FAC.slice().reverse().slice(1), ...fromShed().reverse()]; r[0] = SITES[id]!.work[i % 2]!; send('home', r); walkers[walkers.length - 1]!.wait = 0; walkers[walkers.length - 1]!.d = -i * 1.2; } }
 /** Where the two engineers stand: at each end of the line. */
@@ -117,9 +120,9 @@ export function workers(now: number): { x: number; y: number; a: number; run: nu
 export const boards = () => finished('jetty') ? [JETTY.x - JETTY.w / 2, JETTY.y - 3 * JETTY.step, JETTY.w, 3 * JETTY.step] : null;
 /** Everything about the workshop the ground's picture depends on. */
 const begun = (id: OrderId) => arrived(id) > 0 || onOffer(s).some(o => o.id === id);
-WORKS_G.key = () => s.shed ? '|w' + (s.shed.at != null ? 1 : 0) + (begun('maze') ? 'm' : '') + (begun('glasshouse') ? 'g' : '') : '';
+WORKS_G.key = () => s.shed ? '|w' + (s.shed.at != null ? 1 : 0) + (begun('maze') ? 'm' : '') + (begun('glasshouse') ? 'g' : '') + (begun('tower') ? 't' : '') : '';
 WORKS_G.paths = () => s.shed?.at == null ? [] : [FAC, ...(begun('maze') ? [MAZE_WAY] : []), ...(begun('glasshouse') ? [GLASS_WAY] : [])];
-WORKS_G.clear = () => { if (!s.shed) return []; const out = [[F.x - 1, F.y - 1.5, F.w + 2, F.h + 4]]; for (const id of ['maze', 'glasshouse'] as OrderId[]) if (s.shed.at != null && begun(id)) { const b = SITES[id]!.box; out.push([b.x, b.y, b.w, b.h]); } return out; };
+WORKS_G.clear = () => { if (!s.shed) return []; const out = [[F.x - 1, F.y - 1.5, F.w + 2, F.h + 4]]; for (const id of ['maze', 'glasshouse', 'tower'] as OrderId[]) if (s.shed.at != null && begun(id)) { const b = SITES[id]!.box; out.push([b.x, b.y, b.w, b.h]); } return out; };
 for (const id of ['jetty', 'canopy', 'maze', 'glasshouse'] as OrderId[]) { const S = SITES[id]!, [x, y] = S.at; PLACES.push({ id, x, y, box: [S.box.x - x, S.box.y - y, S.box.x + S.box.w - x, S.box.y + S.box.h - y], seats: S.seats.map(q => [q.at[0] - x, q.at[1] - y] as [number, number]), open: () => !!s.shed && whose === s && finished(id),
   road: (from, i) => [...via(from ? 'd:' + from : 'gate', S.meet), ...S.seats[i]!.way(), S.seats[i]!.at] }); }
 
@@ -134,7 +137,7 @@ export function worksBadge(): string | null { return shedOpen(s) ? canShed(s) ? 
 export function choose(id: OrderId) { if (pointAt(s, id)) buzz(10); }
 /** The player taps one of them. */
 export function tapWorks(id: 'shed' | OrderId) { if (id === 'shed' || s.shed?.on === id) openWorks(); else choose(id); }
-const CARD: Partial<Record<OrderId, string>> = { jetty: 'a jetty on the pond', canopy: 'a roof and tables at the coffee cart', maze: 'the hedge maze', glasshouse: 'the glasshouse' };
+const CARD: Partial<Record<OrderId, string>> = { jetty: 'a jetty on the pond', canopy: 'a roof and tables at the coffee cart', maze: 'the hedge maze', glasshouse: 'the glasshouse', tower: 'the bell tower' };
 /** The shed's sheet. Before it is built: its price. After: one sentence, and what is on offer as outlines to tap. */
 export function openWorks() { setSheet({ type: 'works', id: 'shed' }); const built = s.shed?.at != null, two = onOffer(s).filter(shows);
   show('<button class="x" id="xBtn">✕</button><div class="k">by the railway</div><h2>Workshop</h2><p id="wkS">' + said() + '</p>' + (built ? two.length ? '<div class="wk">' + two.map(o => '<button class="wko" data-w="' + o.id + '"><span class="wkp" id="wkp_' + o.id + '"></span><b>' + CARD[o.id] + '</b><i id="wkn_' + o.id + '">' + count(o) + '</i></button>').join('') + '</div>' : '' : '<button class="btn" id="wkB">' + price() + '</button>')); updWorks(); }
@@ -147,13 +150,13 @@ export function updWorks() { if (sheet?.type !== 'works' || !s.shed) return; tex
   for (const o of onOffer(s)) { const e = document.querySelector<HTMLElement>('[data-w="' + o.id + '"]'); if (!e) continue; e.classList.toggle('on', s.shed.on === o.id); text('wkn_' + o.id, count(o)); const p = $('wkp_' + o.id); if (WORK3.card && !p.firstChild) { const c = WORK3.card(o.id); if (c) p.append(c); } } }
 let flyBox: ((b: Box) => void) | null = null; /** The map's own camera, for a card tapped in the sheet: the player asked to go there. */ export function setFly(f: typeof flyBox) { flyBox = f; }
 $('sheet').addEventListener('click', e => { if (sheet?.type !== 'works') return; const b = (e.target as HTMLElement).closest('button'); if (!b) return;
-  if (b.id === 'wkB') { if (buildShed(s)) { buzz([20, 30, 40]); closeSheet(); } } else if (b.dataset.w) { const id = b.dataset.w as OrderId; choose(id); closeSheet(); flyBox?.(SITES[id]!.box); } });
+  if (b.id === 'wkB') { if (buildShed(s)) { buzz([20, 30, 40]); closeSheet(); flyBox?.(FACTORY); } } else if (b.dataset.w) { const id = b.dataset.w as OrderId; choose(id); closeSheet(); flyBox?.(SITES[id]!.box); } });
 
 /* ---- drawn over the night: outlines and their words ---- */
 /** The look: `ground` paints what stands (under the people), `bits` the robots and whatever stands before somebody, `card` the picture on a card in the sheet. */
 export const WORK3: { ground: ((c: Ctx, now: number) => void) | null; card: ((id: OrderId) => HTMLCanvasElement | null) | null } = { ground: null, card: null };
 export function drawWorks(c: Ctx, now: number) { if (s.shed) WORK3.ground?.(c, now); }
-const names: Record<string, string> = { jetty: 'jetty', canopy: 'roof', maze: 'hedge maze', glasshouse: 'glasshouse' };
+const names: Record<string, string> = { jetty: 'jetty', canopy: 'roof', maze: 'hedge maze', glasshouse: 'glasshouse', tower: 'bell tower' };
 function tag(c: Ctx, x: number, y: number, name: string, sub: string, hot: boolean) { const X = x * TS, Y = y * TS, h = 11 * LABEL.k, h2 = sub ? 9 * LABEL.k : 0; c.textAlign = 'left'; c.font = LABEL.name; let w = c.measureText(name).width; c.font = LABEL.tag; w = Math.max(w, sub ? c.measureText(sub).width : 0) + 7;
   c.fillStyle = alpha('void', .75); c.fillRect(X, Y, w, h + h2); c.fillStyle = hot ? COL.or : COL.edge; c.fillRect(X, Y, 1.4, h + h2); c.font = LABEL.name; c.fillStyle = COL.soft; c.fillText(name, X + 4, Y + h - 2.5); if (sub) { c.font = LABEL.tag; c.fillStyle = hot ? COL.or2 : COL.mu; c.fillText(sub, X + 4, Y + h + h2 - 3); } }
 function dashed(c: Ctx, b: Box, hot: boolean) { c.setLineDash([5, 4]); c.lineWidth = 1.6; c.strokeStyle = hot ? COL.or : alpha('paper', .62); c.beginPath(); c.roundRect(b.x * TS, b.y * TS, b.w * TS, b.h * TS, 5); c.stroke(); c.setLineDash([]); }
