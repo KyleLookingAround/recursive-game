@@ -31,7 +31,7 @@ function trodden(c: Ctx, way: [number, number][], w: number) { const l = way.sli
 /** The village's part of a square of the ground. */
 function town(c: Ctx, near: Near, _night: boolean, house: Paint): void { const here = standing().filter(h => near(h.x, h.y, 3));
   rail(c, near);
-  if (near(RAIL.halt, 0, 4)) { trodden(c, HALTWAY, .62); if (ready) into(c, () => pic(c, 'bench', RAIL.from + 1.3, RAIL.y + 1.25, false, .8)); }
+  if (near(RAIL.halt, 0, 4)) { trodden(c, [[RAIL.halt, RAIL.y + 1.75], ...HALTWAY.slice(1)], .62); if (ready) into(c, () => pic(c, 'bench', RAIL.from + 1.3, RAIL.y + 1.25, false, .8)); }
   for (const h of here) if (h.row !== 'first') trodden(c, doorWay(h), .42);
   if (!ready) return; const all: [number, () => void][] = here.map(h => [h.y, () => house(h.model, h.x, h.y + .8, HOMES.indexOf(h) % 4)]);
   if (near(CHURCH.x, CHURCH.y, 4)) all.push([CHURCH.y, () => into(c, () => pic(c, 'tower', CHURCH.x, CHURCH.y + .8, false, .95))]);

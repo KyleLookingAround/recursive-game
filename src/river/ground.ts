@@ -16,7 +16,7 @@ import { riverPaths, way } from '../ui/walks.ts';
 import { after, into, pic, ready } from '../study/folk.ts';
 import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
 import type { P } from './plan.ts';
-import { STANDS, standsKey } from './stands.ts';
+import { LIGHTS, MOVERS, STANDS, standsKey } from './stands.ts';
 
 const L = LOOK.river;
 /** A square's side and how many tiles past the screen squares are made ready (tiles). */
@@ -27,7 +27,7 @@ let scene: Scene | null = null;
 
 /* ---- what stands where ---- */
 /** The lamps: along the street and the bank, at the bridge's ends, and round the first green once it is there. */
-function lamps(up: (id: string) => boolean, paths: P[][]) { LAMPS.length = 0; LAMPS.push([-1.9, 4.1], [5.8, 4.15], [14.6, 4.15], [23.9, 4.3], [-.4, 11.6], [8.2, 13.25], [16.6, 14.4], [22.9, 15.5], [11.1, 13], [13.3, 13], [11.2, 15.9], [13.2, 21.7], [11.1, 25.1], [13.3, 25.1], [8.1, 26.1], [16.2, 26.2], [6.3, 31.7], [15.5, 31.1]); if (up(AT.tower)) LAMPS.push([8, 38.5], [15.4, 38.5]); if (up('power')) LAMPS.push([23.9, 38.5]); if (up('data')) LAMPS.push([-2.4, 26.5]); if (up('break')) LAMPS.push([24.2, 15.6]);
+function lamps(up: (id: string) => boolean, paths: P[][]) { LAMPS.length = 0; LAMPS.push([-1.9, 4.1], [5.8, 4.15], [14.6, 4.15], [23.9, 4.3], [-.4, 11.6], [8.2, 13.25], [16.6, 14.4], [22.9, 15.5], [11.1, 13], [13.3, 13], [11.2, 15.9], [13.2, 21.7], [11.1, 25.1], [13.3, 25.1], [8.1, 26.1], [16.2, 26.2], [6.3, 31.7], [15.5, 31.1]); if (up(AT.tower)) LAMPS.push([8, 38.5], [15.4, 38.5]); if (up('power')) LAMPS.push([23.9, 38.5]); if (up('data')) LAMPS.push([-2.4, 26.5]); if (up('break')) LAMPS.push([24.2, 15.6]); if (isBuilt('servers')) LAMPS.push([22.75, 27]);
   const ways = [...paths, STREET], by = ([x, y]: number[]) => ways.some(w => w.some((q, i) => { if (!i) return false; const p = w[i - 1], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y) < 1.7; })); // a lamp stands only by a way that is laid
   for (let i = LAMPS.length - 1; i >= 0; i--) if (!by(LAMPS[i])) LAMPS.splice(i, 1); if (!up('hall')) LAMPS.push(...ISLE); for (const q of STANDS) LAMPS.push(...q.lamps?.() || []); }
 /** The island's own: one at the end of the bench and one under the tree, until the Machine stands there. */
@@ -128,7 +128,7 @@ function draw(c: Ctx, now: number, dt: number, ids: string[]) { const S = look(i
   if (!move) { let left = first ? 99 : 1; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; while (left-- > 0) { let best = -1, bd = 1e9; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = on(i, j, 0) ? 0 : 1; if (a && (first || !on(i, j, AHEAD))) continue; const q = squares.get(j * NX + i); if (q && q.q === m.a && q.key === S.key) continue; const d = Math.hypot(B.x0 + (i + .5) * SQ - mx, B.y0 + (j + .5) * SQ - my) + a * 1e3 + (q ? 500 : 0) - (wip && wip.id === j * NX + i && wip.q === m.a && wip.key === S.key ? 1e6 : 0) /* the one begun is finished first */; if (d < bd) { bd = d; best = j * NX + i; } } if (best < 0) { if (!first) small(S, mx, my); break; } make(S, best % NX, (best / NX) | 0, m.a, first); } }
   if (!(move && stretch(c, m))) join(c, S, m.a, m.e, m.f, u);
   if (frame % 30 === 0) drop(on);
-  glints(c, now, x0, y0, x1, y1); }
+  glints(c, now, x0, y0, x1, y1); LIGHTS.length = 0; for (const f of MOVERS) f(c, now, dt); }
 /** Lets go of the squares nobody has been near for a while. */
 function drop(on: (i: number, j: number, a: number) => boolean) { let px = one.el ? one.el.width * one.el.height : 0; for (const [id, q] of squares) if (q.used < frame - 240 && !on(q.i, q.j, AHEAD)) { squares.delete(id); if (spare.length < 4) spare.push(q.el); } else px += q.el.width * q.el.height; count.kept = squares.size; count.mb = px * 4 / 1e6; }
 /** The squares round the screen as one picture: where its corner is from the world's (canvas px at scale q). */

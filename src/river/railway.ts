@@ -37,4 +37,8 @@ export function stepRail(dt: number, step: (who: Newcomer, x: number, y: number)
     t.v = 0; t.stands += dt; while (t.off < t.who.length && t.stands > .8 + t.off * .45) { const i = t.off++; step(t.who[i], RAIL.halt + (i % 2 ? 1 : -1) * (.4 + ((i >> 1) % 4) * .75), RAIL.y + .95); } return; }
   t.v = Math.min(FAST, t.v + PULL * dt); t.x -= t.v * dt; if (t.x + (t.cars + 1) * CAR < BOUNDS.x0 - 1) { trip = null; gone('train'); } }
 /** What a tap on it says. */
-export function trainLine(): string { const t = trip; if (!t) return ''; const n = t.who.length; return t.off >= n ? 'The train goes on. Nobody got on.' : n === 1 ? 'Somebody new, with one suitcase.' : n + ' new people, moving to the village.'; }
+function trainLine(): string { const t = trip; if (!t) return ''; const n = t.who.length; return t.off >= n ? 'The train goes on. Nobody got on.' : n === 1 ? 'Somebody new, with one suitcase.' : n + ' new people, moving to the village.'; }
+/** The middle of each car, engine first, tiles. */
+export function cars(): number[] { const t = train(); return t ? Array.from({ length: t.cars + 1 }, (_, i) => t.x + (i + .5) * CAR) : []; }
+/** What a tap at (x, y), in tiles, says; '': no train is there. */
+export const tapTrain = (x: number, y: number) => cars().some(q => Math.abs(q - x) < CAR / 2 + .3) && y > RAIL.y - 1.8 && y < RAIL.y + 1 ? trainLine() : '';
