@@ -54,7 +54,7 @@ export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = 
 /** Whether the point is inside the outline. */
 export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
 /** The village street, west to east. Staff live along it: they come to work from a house on it, and go home to it. */
-export const STREET: P[] = smooth<P>([[-62, -3], [-44, 2.6], [-33, 5.2], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.6, 17], [37.4, 20.6]]);
+export const STREET: P[] = smooth<P>([[-62, -3], [-44, 2.6], [-33, 5.2], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.9, 14.4], [38.6, 17]]);
 /** The archive's way runs half a tile north of the plan's, which lay on the top of Sorting's back wall (a wall stands a tile high). */
 /** Where the boat ties up (docs/ideas/WAYS.md): a jetty from the far bank at home's right edge, and the path from it between the servers and the works. Goods never cross the bridge. `stern`: where the boat's stern lies, whatever its length, clear of the planks. */
 export const JETTY = { x0: 23, x1: 24.3, y0: 24.55, y1: 26.7, stern: [22.72, 24.6] as P };

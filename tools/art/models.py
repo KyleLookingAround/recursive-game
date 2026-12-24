@@ -882,6 +882,10 @@ def r_blocks(k):
     k.box(0, 0, 0, 2.4, 1.7, .3, '#3a4250', .05); k.box(0, 0, .28, 2.7, 2.0, .08, '#5a6272', .05)
     for i, (dx, w_, c) in enumerate(((0, 1.0, '#a87c26'), (.08, .92, '#2f669e'), (-.06, .86, '#a59f8e'), (.1, .8, '#35744f'), (-.02, .74, '#a87c26'), (.06, .68, '#2f669e'))): k.box(dx, .35, .36 + i * .44, w_, .72, .42, mat(c, .6), .04, (-1) ** i * .1)
     for x, y, c, g in ((-1.0, -.45, '#35744f', .3), (.95, -.5, '#a59f8e', -.4), (1.0, .4, '#2f669e', .1)): k.box(x, y, .36, .52, .44, .4, mat(c, .6), .04, g)
+def r_bus(k):
+    """The staff's bus, side on, its front to the east."""
+    [k.cyl(x, y, .02, .19, .12, '#24262a', rot=(1.5708, 0, 0)) for x in (-.92, .92) for y in (-.4, .4)]; k.box(0, 0, .16, 2.9, .86, .42, '#41658c', .1); k.box(-.02, 0, .52, 2.84, .84, .44, '#d9d3c4', .09); k.box(-.12, -.425, .56, 2.2, .02, .25, mat('#ffe2a4', .3, .8), .01); [k.box(x, -.435, .54, .06, .02, .29, '#d9d3c4', 0) for x in (-.72, -.17, .38)]; k.box(1.12, -.43, .2, .34, .02, .62, '#2f4d6e', .01)
+    k.box(1.4, 0, .56, .06, .72, .28, mat('#2a3a46', .2), .02); k.box(0, 0, .95, 2.5, .62, .05, '#efe6d4', .03); [k.box(1.45, y, .28, .04, .14, .08, mat('#ffe9b8', .5, 2), .01) for y in (-.28, .28)]
 def r_boat(k, size=0):
     """The boat that brings racks, generators and chillers: a low hull with an open deck and a small wheelhouse aft. It lies along the river, which runs down to the east here, its bow to the west. The cargo is the game's own pictures, set on the deck."""
     L = (3.2, 4.1, 5.0)[size]; W = 1.15 + size * .1; a = math.radians(-20) + math.pi; HULL, TRIM, DECK = '#2c4254', '#d9d2c2', '#9a7550'
