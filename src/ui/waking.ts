@@ -23,7 +23,7 @@ const ON = RIVER && query.has('waking'), V = 1.35; // asked of the address: habi
 /** A robot on its way that is not awake: to the door, or, brought back while another waits there, home to the shed. */
 interface Goer { x: number; y: number; a: number; run: number; road: P[]; d: number; still: boolean; home: boolean }
 /** The view for the scene: closer, round the door and the path where it does its first thing. */
-const CLOSE = (): Box => ({ x: DOORSTEP[0] - 1.9, y: DOORSTEP[1] - 3.2, w: 8.2, h: 6 });
+const CLOSE = (): Box => ({ x: DOORSTEP[0] - 1.1, y: DOORSTEP[1] - 3.2, w: 8.2, h: 6 });
 /** Real seconds after one has woken until the next sets out: time to watch what it does. */
 const NEXT = 90; let rest = 0;
 let door: Goer | null = null, whose: unknown = null, seenAt = -1, seen = 0; const leaving: Goer[] = [];

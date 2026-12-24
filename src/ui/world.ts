@@ -47,7 +47,7 @@ import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
 import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
-import { doorBadge, doorBox, robotAt, setWakeLook, tapRobot } from './waking.ts';
+import { doorBadge, doorBox, robotAt, setWakeLook, tapRobot, wakeBusy } from './waking.ts';
 import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
@@ -470,7 +470,7 @@ let crowdOf: ((c: Ctx,L: Person[],V: Visible[])=>void)|null=null;export function
 export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||[0,0];if(!CW)return;if(PLAN.wait&&PLAN.wait())return; // the map waits for its pictures; the header, the clock and the rules do not
   if(!view.w)measureView();const W=view.w,H=view.h;if(!W)return;const first=!begun;begun=true;const c=lx;const VA=visibleRooms(),V=VA.filter(v=>!outside(v.id));shownNow.clear();for(const v of VA)shownNow.add(v.id);// V: the home column, which the auto camera fits; VA: every room and plot on the campus (drawn, tapped, badged, looked at)
   const Hv=Math.max(120,H-benchCover);camW=W;camH=H;setFrameDt(dt);stepSupply(s,G,dt);measureFree(H);stepGrad(dt);
-  {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}wayHome=showLook>0&&showK===PLACE?GLIDE:Math.max(0,wayHome-dt);if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
+  {const gk=gradShowing();if(gk!==showWas){showWas=gk;if(gk>=0&&!cam.user&&gradPlot(gk)){showK=gk;showLook=SHOW_TIME+SHOW_AFTER;fitY=null;fitNext=false;if(isHint(toastEl.textContent||''))dropToast();}}if(gk<0&&showK!==PLACE&&showLook>0&&wakeBusy())showLook=0; /* a pass that waits for a waking gives the view back */ wayHome=showLook>0&&showK===PLACE?GLIDE:Math.max(0,wayHome-dt);if(showLook>0){showLook-=dt;if(cam.user)showLook=0;}}
   for(const id in buildFx)if(buildFx[id]>(BUILD3.draw?1-.1/BUILD3.secs/1.1:.9)&&(!benchCover||look[id]>0)){focus=id;lookNow(id,LOOK);if(RIVER&&siteK(id)>=0){SENT.delete(id);firsts[id]=0;}} // with the bench open, only while the player's own tap has the camera there
   // a plot that opens is what the game points at next: bring it into the free part of the window
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover&&!RIVER){focus=v.id;look[v.id]=LOOK;}} /* the river's home does not move for a plot: the badge leads to one out of view */

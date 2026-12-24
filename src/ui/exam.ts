@@ -20,6 +20,7 @@ import { HOLD, pop } from './people.ts';
 import { $, OR2, cosmetic, s, ui } from './state.ts';
 import { TK, dealAgain, genTask, howDealt } from './tasks/index.ts';
 import type { Box } from './tasks/util.ts';
+import { wakeBusy } from './waking.ts';
 import { inView, lookRoom } from './world.ts';
 export { examRoomLit } from '../sim/exam.ts';
 
@@ -55,9 +56,9 @@ export function examView(): ExamView {
     runs: open ? first.map((r, i) => { const t = (at - EXAM_AT.show) / EACH - i; return { ...r, t: Math.max(0, Math.min(1, t / DRAWN)), marked: t >= DRAWN }; }) : [] }; }
 /** The middle of Mazes' table, in tiles. */
 export function tablePt(): [number, number] { const id = siteId(JOB_K), r = LAY[id], t = PLAN.look3 ? compOf(id).props.find(p => p[0] === 'maze_table') : null; return t ? [r.x + t[1], r.y + t[2]] : [r.x + r.w / 2, r.y + r.h * .62]; }
-/** Whether the scene may start or go on: no sheet, no round being played, no event card, and Mazes in the window. The camera is asked to go there once. */
+/** Whether the scene may start or go on: no sheet, no round being played, no event card, no robot being woken, and Mazes in the window. The camera is asked to go there once. */
 function clear(): boolean {
-  if ($('modal').classList.contains('show') || playing() || evCur || document.hidden) return false;
+  if ($('modal').classList.contains('show') || playing() || evCur || wakeBusy() || document.hidden) return false;
   if (ui.open) { ui.open = false; renderBench(); } // the bench lies over the map
   if (inView(siteId(JOB_K))) return true;
   if (!asked) { asked = true; lookRoom(siteId(JOB_K)); } return false; }

@@ -24,6 +24,7 @@ import type { State } from '../sim/logic.ts';
 import { s } from './state.ts';
 import { GALLERY } from './comps.ts';
 import { drawEnvelope } from './examroom.ts';
+import { wakeBusy } from './waking.ts';
 
 /** Where room k's pass is shown: in the room (none for a room with no exam, nor for Mazes, whose scene is exam.ts's). */
 const plotOf = (k: number): Plot | null => { const g = ROOM_DEFS[k].grad; return !g || g.kind === 'grades' ? null : LAY[siteId(k)]; };
@@ -61,6 +62,7 @@ export function stepGrad(dt: number) {
     }
   }
   if (busy || hold > 0) return;
+  if (wakeBusy()) { letter = null; return; } // a robot is being woken: the pass waits until it has done its first thing, and its envelope comes then
   if (letter) { if ((letter.at += dt) >= LETTER) { fx[letter.k] = 0; mon[letter.k].flash = 2; letter = null; } return; }
   for (let k = 0; k < NS; k++) if (g[k] && !shown[k] && fx[k] < 0) { letter = { k, at: 0 }; break; } // the next waiting room's show, its envelope first
 }
@@ -74,6 +76,7 @@ export function gradBusy() {
 }
 /** The room whose show is playing, from its envelope on, or -1: the auto camera brings the room into the free window for it (world.ts). */
 export function gradShowing() { if (letter) return letter.k; for (let k = 0; k < NS; k++) if (fx[k] >= 0) return k; return -1; }
+if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __passing: gradShowing });
 /** Seconds a show takes: the envelope on its cards, its flight, and what follows. */
 export const SHOW_TIME = LETTER + ARC + BUILD;
 /** How far what a pass changes outside its room has come in (0..1): 1 when calm, fading in at the end of the show. */
