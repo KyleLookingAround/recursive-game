@@ -123,6 +123,9 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 - **I judged the new look from stills** and passed over a red room that could blink. Look at things moving.
 - **I let the helper play and called it my play.** Fine for pace. Useless for how a card feels.
 
+- **I nearly gave the factory a choice with one answer.** Keep the robot or send it feels like a decision, and filling the line first always wins. Half a page of simulation before a word of design. [sims, 24 Dec]
+- **My own hands closed the ending.** I tapped Continue and shut the next sheet straight after, and thought the game had lost it. Played plainly, it opens and stays. [helper]
+
 ## Crossed out
 
 - ~~Ignore the evals office: it costs money and changes nothing. I left every set fully leaked and still ended honest, 90%.~~ True on `7d3c175` and `4b9b625`. The leak has counted since `27f0c67`: without the office a casual lab ends at 73 to 76%. [sims]
@@ -145,6 +148,8 @@ What I look for first. "Catches me" is only filled in where I really made the ca
 
 These are findings, not secrets. Each belongs in a review until the game teaches it.
 
+- What a room's pass is for. Eight came within 17 minutes of the Machine, and I couldn't say what any of them gave me. [seen, 24 Dec] (`PLAN.md`: lessons.)
+- That compute stops mattering. At 256 minutes 604 of 16.0M was in use, and the row still sold me racks and newer GPUs. [seen, 24 Dec]
 - Which room graduates next. I guessed GPU kernels at 210. (Brief T2.)
 - That a slow-leaking set needs only one fresh copy. The words "leaks slowly" are there; what to do about it isn't.
 - That a record under 85% early on is the messy start, not me. It is only red. (Asked for, `bb70adb`.)
@@ -164,5 +169,6 @@ These are findings, not secrets. Each belongs in a review until the game teaches
 | 22 Dec, 15:00 | `bb70adb` | – | the bench rounds: 0–18, 45–49, 100–104, 180–183; every buy and 88 cards [me] | not reached | – | shop straight after a round; ignore the early record |
 | 23 Dec | `43f1d8e` | 30 | the 3D look: 0–77, 90–93, 240–244; two cards and the first loop [me], the middle [helper] | not reached | – | tap the middle of a room; look at it by night |
 | 23 Dec, later | `a5c69a1` | 35 | the look, live: 0–10 by the "next:" line [rule], 60–73 [helper], looks at 20, 60, 90, 160 and 240, day and night [seen] | not reached | – | stop following the line after the first automation |
+| 24 Dec | `385ce81` | 35 | 90–130 and 215–263 [helper], looks at 90, 215 and 236, day and night [seen] | Aligned Bloom | 95% | after the Machine, stop shopping: nothing there needs buying |
 
 I have never played a whole run by eye, only minutes of 20 to 60 and 87 to 140, and never ended any way but honest.

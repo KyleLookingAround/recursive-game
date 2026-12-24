@@ -1,5 +1,7 @@
 # Hands: the plan
 
+**The order and what the player does at each place are now in `docs/founder/PLAN.md` (24 Dec 2026), which wins where the two differ.** Changed there: robots come first; AI robots wake in the exam room, not in Robot hand; rooms give lessons, not jobs; the wire is dropped; X doubles with every second pass.
+
 The second half of the game. Decided by the founder on 22 Dec 2026, rewritten the same day after the systems audit (`AUDIT.md`) and the owner's words on the bench, the Machine and a town, and reshaped after the handover test (`HANDOVER-TEST.md`): **the Machine's jobs are gifts, and the second half has one decision in it.** Only the bench's rounds are built. Older ideas, tables and quotes are in `ROBOTS-NOTES.md`; what leaves today's game is in `docs/founder/CUTS.md`. Where they differ, this page wins.
 
 ## The heart
