@@ -578,8 +578,8 @@ async def passes(browser, saves):
         px = Image.open(io.BytesIO(await p.screenshot(clip={'x': at[0], 'y': at[1], 'width': at[2], 'height': at[3]}))).convert('RGB').getdata(); green = sum(g_ > r + 40 and g_ > b + 20 and g_ > 110 for r, g_, b in px)
         if g['lamps'] != [n] * 3 or (green > 60) != bool(n): out.append(f"river, rooms passed {n}: the lamps in the grading office are {g['lamps']}, and {green} points of green show there")
         if bool(g['art']) != bool(n) or bool(g['racks']) != bool(n) or g['belt']: out.append(f"river, rooms passed {n}: {g['art']} pictures by Drawing, racks aglow {g['racks']}, a conveyor {g['belt']}")
-    carts = await p.evaluate("()=>{let n=0;for(let i=0;i<600&&!n;i++){__step(10,1000/60);n+=__carts().filter(c=>c[4]||c[5]).length}return n}")
-    if not carts: out.append('river, rooms passed: no cart leaves the archive')
+    carts = await p.evaluate("()=>{let n=0;for(let i=0;i<600&&!n;i++){__step(10,1000/60);n+=(window.__hauls?__hauls():__ways().hauls).filter(h=>h[3]===1&&Math.hypot(h[0]-__lay.data.x-3.3,h[1]-__lay.data.y)<3).length}return n}")  # 1: loaded, on its way out
+    if not carts: out.append('river, rooms passed: no loaded cart leaves the archive')
     await ctx.close(); return out + errors
 
 
