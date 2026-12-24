@@ -2,6 +2,8 @@
 
 By the founder, 24 Dec 2026, written before seeing any picture of it. The owner: "it could be a multistory building too. feel free to reimagine the entire look."
 
+**Settled the same day by the owner: "maybe not multi story actually."** The campus stays on one storey, seen from above. The look itself may still be reimagined. What this page asks of the campus instead is at its end ("If the campus stays").
+
 ## The answer
 
 - **A tower on its own: no.** A better campus beats it.
