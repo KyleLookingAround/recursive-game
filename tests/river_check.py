@@ -1096,7 +1096,7 @@ async def three(browser, saves):
             L = await p.evaluate(look); who = sorted(q['who'] for q in L)
             if who != WHO: bad.add(f'{name}: on the map are {who}')
             if i < 60:
-                seen |= {q['who'] for q in L if q['seen']}; habit |= {q['who'] for q in L if q['who'] == 'ines' and q['pose'] or q['who'] == 'otto' and q['carry'] == 'paper' and q['y'] > 13.5 or q['who'] == 'bisi' and (q['out'] or m == 240)}
+                seen |= {q['who'] for q in L if q['seen']}; habit |= {q['who'] for q in L if q['who'] == 'ines' and q['pose'] == ('p_stand_SE_0' if m == 240 else 'p_sit_S_0') or q['who'] == 'otto' and q['carry'] == 'paper' and q['y'] > 13.5 or q['who'] == 'bisi' and (q['out'] or m == 240)}
             bench += any(q['who'] == 'ines' and q['pose'] == 'p_sit_S_0' for q in L)
             wet = await p.evaluate(f"()=>({WET})(__named().map(q=>[q.who,q.x,q.y]))")
             if wet: bad.add(f'{name}: in the water: {wet[0]}')
@@ -1104,12 +1104,26 @@ async def three(browser, saves):
             await p.evaluate("()=>__step(60,1000/60)")
         out += sorted(bad)
         if seen != set(WHO): out.append(f'{name}: in the first minute only {sorted(seen)} came into the home view')
-        if m == 60 and habit != set(WHO): out.append(f'{name}: in the first minute only {sorted(habit)} did what they do')
+        if m != 12 and habit != set(WHO): out.append(f'{name}: in the first minute only {sorted(habit)} did what they do')
         if m == 60 and not 100 <= bench <= 300: out.append(f'{name}: Ines sat on the island for {bench} s of 420')
         says = await p.evaluate("()=>__says()")
         for w in ('Ines', 'Otto', 'Bisi'):
             if sum(w in t for t in says) != 1: out.append(f'{name}: {w} lives in {sum(w in t for t in says)} houses')
         await ctx.close()
+    # the Machine's site takes the island: Ines gets up, walks over the bridge and stands at the water on your side from then on; nobody else stops there
+    ctx, p, errors = await open_page(browser, saves[90], '?river&people'); out += errors; ines = "()=>__named().find(q=>q.who==='ines')"
+    q = await p.evaluate(ines)
+    if q['pose'] != 'p_sit_S_0' or await p.evaluate("()=>visibleRooms().some(v=>v.id==='hall')"): out.append(f'at 90 min Ines is not on her bench, or its ground is gone already (the check needs both): {q}')
+    await p.evaluate("()=>{const s=__g().s;s.st.forEach(x=>{if(x.built)x.auto=3});s.rv.site_hall=1;__step(30,1000/60)}"); there = 0
+    if not await p.evaluate("()=>visibleRooms().some(v=>v.id==='hall')"): out.append("the Machine's site does not open (the check needs it)")
+    for i in range(90):
+        q = await p.evaluate(ines); there += q['pose'] == 'p_stand_SE_0' and abs(q['x'] - 9.2) < .1 and abs(q['y'] - 12.82) < .1
+        if q['pose'] == 'p_sit_S_0' and i > 1: out.append("Ines sits on in the Machine's site"); break
+        if await p.evaluate(f"()=>({WET})(__named().map(q=>[q.who,q.x,q.y])).length"): out.append('one of the three is in the water by the site'); break
+        if await p.evaluate("()=>[...__strolls().filter(q=>q[3]===1).map(q=>[q[0],q[1]]),...__folk().filter(p=>p.state==='act'&&!(p.role==='res'&&p.room==='s0'&&!p.spot)).map(p=>[p.x,p.y])].some(([x,y])=>Math.hypot(x-9.2,y-12.82)<.8)"): out.append("somebody else stands in Ines's place at the water"); break
+        await p.evaluate("()=>__step(60,1000/60)")
+    if there < 20: out.append(f'Ines stood at the water for {there} s of the 90 after the site opened')
+    await ctx.close()
     # a tap: on one of the three it says the name; under a price tag and in your office it is the tag's and the bench's
     ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out += errors; await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60)}")
     for w in WHO:
