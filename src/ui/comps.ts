@@ -105,7 +105,7 @@ export const COMP: Record<string, Comp> = {
   games: comp([['game_table', 3.3, 3.3], ['game_table', 4.55, 3.8]], // the room's own boards in the middle, where anyone plays anyone standing; the staff's tables for two along the side walls
     [...DU(1.25, 3.3), ...DU(6.55, 3.3), ...DU(1.25, 4.75), ...DU(6.55, 4.75), P(2.6, 3.4, 'stand E'), P(5.25, 3.9, 'stand W')],
     [], [P(5.35, 2.6, 'stand W')]), // a visitor watches from between the racks
-  grading: comp([['pigeon', 1.75, .3, .9], ['cabinet', 7.1, .45, .9]],
+  grading: comp([['pigeon', 1.75, .3, .9]],
     [D(.9, 1.75), D(2.5, 1.75), D(4.1, 1.75), D(.9, 2.95), D(2.5, 2.95), D(4.1, 2.95), ...BENCH_SEATS], // six desks at the north for good, a chair's width apart, with the way from the door open beside them
     [], [P(5.75, 2.3, 'stand N'), P(3.3, 1.0, 'stand W'), P(5.2, 1.3, 'stand E')], [5.75, 1.7]), // researchers lent to grading stand at the papers: the tray they are carried in on, the pigeonholes
   break: comp([['counter', 1.5, .6], ['fridge', 3.3, .5, .9], ['sofa', 3.6, 2.5], ['round_table', 1.5, 3.5], ['stool', .6, 3.6], ['stool', 2.3, 3.9], ['plant', 4.5, 1.2], ['lamp', 4.5, 4.0]],
@@ -133,7 +133,11 @@ export const compOf = (id: string): Comp => COMP[siteK(id) >= 0 ? ROOM_DEFS[site
 export const HALL_PROPS: Record<string, [string, number, number, number, string][]> = {
   house: [['runner', 2.4, 7.1, .8, 'office'], ['plant', 4.45, 6.8, .8, 'office'], ['cooler', 7.5, 6.75, .9, 'maze'], ['notices', 12.0, 6.7, .8, 'maze']],
   east: [['plant2', 20.6, 6.8, 1, 'sort'], ['runner', 17.85, 7.1, .8, 'servers']],
-  block: [['cooler', 5.75, 31.55, .9, 'arith'], ['runner', 10.1, 31.9, .8, 'tower'], ['plant', 12.4, 31.6, .8, 'tower'], ['notices', 18.9, 31.5, .8, 'circuit']],
+  block: [['cooler', 5.75, 31.55, .9, 'arith'], ['runner', 10.1, 31.9, .8, 'tower'], ['notices', 18.9, 31.5, .8, 'circuit'], ['plant', 20.35, 31.6, .8, 'circuit']],
   west: [['plant', -3.95, 21.8, .8, 'code'], ['cooler', -10.95, 21.75, .9, 'arc']],
   games: [['plant2', 32.2, 6.8, 1, 'games']],
 };
+/** The stand Drawing's finished pictures hang on once it has passed (graduation.ts, `pictures`): in the training block's hallway, opposite Drawing's door, between the names of the two rooms north of it. */
+export const GALLERY: [number, number, number] = [12.74, 31.75, .93];
+/** The checks panel on the grading office's back wall, east of its door (tiles from the room's corner), and its lamps: how far apart they are, and how high over the panel's foot. */
+export const PANEL = { x: 6.95, y: .02, k: .95, dx: .36, dy: .475 };

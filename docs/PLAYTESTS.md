@@ -1236,3 +1236,16 @@ Step 3 of docs/design/CAMPUS.md: the power room, the cooling plant, the fab, the
 - The floor plan's drawing order follows the facilities' order in `content/rooms.json`, so the two plant rooms moved to the end of that list when they moved south (`tests/rooms.test.ts` lists the order).
 - Not measured: the ground's picture is 11% wider (72.5 tiles, was 65.5). The speed table on the other machine will say what it costs.
 - Weak: the power room and the cooling plant are bought before any hall stands, and are then the only buildings south-west of the lab, at the end of a long path. The freight dock stands in the woods until the first hall is built.
+
+## A pass is shown in its room (24 Dec 2026)
+
+Docs/founder/CUTS.md, 5: the flat drawings that passes left on the lawn are gone. Looked at from the 240 minute save with every room passed and with none, home, whole and close, by day, in the 3D look and the flat one; and one show (Block towers) frame by frame.
+
+- **The first cut of this said more than it drew.** Its lines named a checks panel, pictures in the hallway and envelopes in the rooms, and its check asked whether a pass was drawn; but the code marked it drawn without drawing anything, so the check passed on empty walls. Sorting's show played over an empty stretch of the green and GPU kernels' over the server room. `grad_map` now reads what was drawn: which envelopes, which lamps, how many pictures. With the lamps left out of the room's picture it fails, as it should.
+- Now the envelope itself flies to the wall beside the room's screen and stays. The camera's look starts with the envelope, not with the flight after it.
+- The checks panel hangs east of the grading office's door, where a filing cabinet stood: west of the door people and the staff count are always in front of it.
+- Drawing's stand is opposite its door, in the only gap between two rooms' names at the home view's zoom; the plant that stood there moved to the hallway's east end.
+- "We gave it a building" was still in the notes. `tests/names.test.ts` reads every line in `content/` and `src/` and fails on a name that is gone; the seven lines that mean something else that is there are listed with the reason.
+- Weak: at the home view's size the envelope is about seven pixels and the panel twenty by eleven: a tick you can find, not one that calls you. The dishes and the solar panels are still flat drawings, left alone while the look is thought through again. What Block towers, Circuits, Abstraction and Games give has no sign but the envelope and the room's sheet.
+
+![Home and the whole map, before and after, 240 minutes](playtests/img/pass-in-room.png)

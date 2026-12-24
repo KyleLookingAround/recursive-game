@@ -68,7 +68,7 @@ LOOKS = {
     '225-seven':    (225, NOON, "closeBench;" + at(12, 26, 1.5)),
     '225-evals':    (225, NOON, "closeBench;" + at(3.4, -6, 2.2)),
     '225-evals-n':  (225, NIGHT, "closeBench;" + at(3.4, -6, 2.2)),
-    '240-arena':    (240, NOON, "closeBench;__g().s.grad[10]=1;" + at(28.1, 26, 1.4)),
+    '240-checks':   (240, NOON, "closeBench;[2,5,8].forEach(k=>__g().s.grad[k]=1);" + at(4, 10, 2)),
     '240-low':      (240, NOON, "closeBench;" + at(9, 26, .86)),
 }
 

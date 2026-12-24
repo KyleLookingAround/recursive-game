@@ -1,12 +1,12 @@
 // Rooms that have passed their exam, on the map (docs/ideas/ROOM-LOOPS.md; src/sim/exam.ts). A pass shows in the room that
-// passed (the founder, docs/founder/CUTS.md, 24 Dec 2026): nothing is built on the lawn for it. Two things a pass makes are
-// drawn here because they run through other rooms: Sorting's conveyor along the hallways and the kernels' glow on the
-// server room's racks. Three passes that make checking better (Arithmetic, Code repair, Protein folding) each light a lamp
-// on one panel in the grading office, and Drawing's finished pictures stand in its hallway. Mazes' is a job (exam.ts).
-// When a room passes while the player watches, its envelope opens on its last cards (letterNow(), drawn by exam.ts); then
-// a spark leaves the room's wall screen and the room is marked passed (about 2.4 s); then it is calm. Loaded saves show
-// what has passed, without the show.
-import { GRAD_K, NS, ROOM_DEFS } from '../sim/logic.ts';
+// passed (the founder, docs/founder/CUTS.md, 24 Dec 2026): nothing is built on the lawn for it. When a room passes while the
+// player watches, its envelope opens on its last cards (letterNow(), drawn by exam.ts), then flies to the wall beside the
+// room's screen and stays there, opened: that is the mark of a room that has passed, and Mazes' has hung in the same way
+// since its own scene. Loaded saves show every envelope up, without the show.
+// Some passes also change something outside their room, once the envelope is up: Sorting's conveyor runs along the hallways,
+// the kernels glow on the server room's racks, one lamp lights for each of Arithmetic, Code repair and Protein folding on the
+// checks panel in the grading office, and Drawing's finished pictures go up on a stand in its hallway.
+import { GRAD_K, NS, ROOM_DEFS, gradDepth } from '../sim/logic.ts';
 import type { GradKind } from '../data/types.ts';
 import type { Derived } from '../sim/logic.ts';
 import type { Ctx } from './canvas.ts';
@@ -22,41 +22,38 @@ import { wayParts } from './walks.ts';
 import { mon } from './rooms.ts';
 import type { State } from '../sim/logic.ts';
 import { s } from './state.ts';
+import { GALLERY } from './comps.ts';
+import { drawEnvelope } from './examroom.ts';
 
-/** Where the two things that run through other rooms are drawn (tiles): the rest of the passes show in their own rooms. */
-export const GPLOT: { pipeline: Plot; kernels: Plot } = {
-  pipeline: { x: 11.6, y: 13.2, w: 13, h: 7.4 }, // Sorting: the conveyor, along the hallways from the library to every room
-  kernels: LAY.servers,                          // GPU kernels: the server room's racks
-};
-/** Where room k's pass is shown: its own room, or what its pass runs through (none for a room with no exam, nor for Mazes, whose job stands nowhere). */
-const plotOf = (k: number): Plot | null => { const g = ROOM_DEFS[k].grad; return !g || g.kind === 'grades' ? null : g.kind === 'pipeline' || g.kind === 'kernels' ? GPLOT[g.kind] : LAY[siteId(k)]; };
+/** Where room k's pass is shown: in the room (none for a room with no exam, nor for Mazes, whose scene is exam.ts's). */
+const plotOf = (k: number): Plot | null => { const g = ROOM_DEFS[k].grad; return !g || g.kind === 'grades' ? null : LAY[siteId(k)]; };
 export const gradPlot = plotOf;
-/** The room that graduates into this kind, if it is built into the room list and its thing stands. */
+/** Whether the room whose pass is of this kind has passed and its envelope is up. */
 const K = GRAD_K, up = (kind: GradKind) => K[kind] >= 0 && !!shown[K[kind]];
-const ARC = 1.2, BUILD = 1.2; // seconds: the spark's flight, then the build
+const ARC = 1.2, BUILD = 1.2; // seconds: the envelope's flight to the wall, then what the pass changes outside the room fades in
 /** Seconds after a show before the next may start: its toast's time, so two shows never overlap (founder brief 5 of
  *  21 Dec, 12:11: two at once means neither is seen). Rooms that graduate together wait their turn, lowest first. */
 export const SHOW_GAP = 5.2;
 
 /* ---- which rooms have graduated, and the show when one does ---- */
-const shown = new Uint8Array(NS); // 1 once the thing stands on its plot
+const shown = new Uint8Array(NS); // 1 once the room's envelope is up on its wall
 const fx = new Float32Array(NS).fill(-1); // seconds into the show, or -1
-/** 1 for a room that graduated while the lab was open, until the player has seen what it built (world.ts clears it). */
+/** 1 for a room that graduated while the lab was open, until the player has seen it (world.ts clears it). */
 export const freshGrad = new Uint8Array(NS);
 let seenS: State | null = null, hold = 0; // hold: seconds until the next show may start
-/** Seconds the envelope of a room's exam is up before what the room built goes up. */
+/** Seconds the envelope of a room's exam is open on its cards before it goes to the wall. */
 export const LETTER = 3;
 let letter: { k: number; at: number } | null = null;
 export const letterNow = () => letter;
 /** Follow s.grad: a room that graduates while the lab is open gets the show, one at a time; a loaded save just stands. */
 export function stepGrad(dt: number) {
-  const g = s.grad || []; drawn.fill(0);
+  const g = s.grad || [];
   if (seenS !== s) { seenS = s; hold = 0; letter = null; for (let k = 0; k < NS; k++) { shown[k] = g[k] ? 1 : 0; fx[k] = -1; freshGrad[k] = 0; } return; }
   hold = Math.max(0, hold - dt);
   let busy = false;
   for (let k = 0; k < NS; k++) {
     if (!g[k]) { shown[k] = 0; fx[k] = -1; freshGrad[k] = 0; continue; }
-    if (!plotOf(k)) { shown[k] = 1; continue; } // nothing goes up for it (Mazes: its scene is exam.ts's)
+    if (!plotOf(k)) { shown[k] = 1; continue; } // Mazes: its scene is exam.ts's
     if (fx[k] >= 0) {
       busy = true; const was = fx[k]; fx[k] += dt;
       if (was < ARC && fx[k] >= ARC) shown[k] = 1;
@@ -75,30 +72,45 @@ export function gradBusy() {
   for (let k = 0; k < NS; k++) if (fx[k] >= 0 || (g[k] && !shown[k])) return true;
   return false;
 }
-/** The room whose show is playing, or -1: the auto camera brings its plot into the free window for it (world.ts). */
-export function gradShowing() { for (let k = 0; k < NS; k++) if (fx[k] >= 0) return k; return -1; }
-/** Seconds a show takes, the spark's flight and the build. */
-export const SHOW_TIME = ARC + BUILD;
-/** How built the thing is (0..1): 1 when calm, rising under the scan line during the show. */
+/** The room whose show is playing, from its envelope on, or -1: the auto camera brings the room into the free window for it (world.ts). */
+export function gradShowing() { if (letter) return letter.k; for (let k = 0; k < NS; k++) if (fx[k] >= 0) return k; return -1; }
+/** Seconds a show takes: the envelope on its cards, its flight, and what follows. */
+export const SHOW_TIME = LETTER + ARC + BUILD;
+/** How far what a pass changes outside its room has come in (0..1): 1 when calm, fading in at the end of the show. */
 function built(k: number) { return !shown[k] ? 0 : fx[k] < 0 ? 1 : Math.min(1, (fx[k] - ARC) / BUILD); }
 
-/** Draw room k's thing revealed to `b` (0..1): clipped to the part the scan line has passed, which it marks. */
-const drawn = new Uint8Array(NS); // drawn this frame (for checks)
-function reveal(c: Ctx, k: number, b: number, draw: () => void) {
-  drawn[k] = 1;
-  if (b >= 1) { draw(); return; }
-  const p = plotOf(k)!, X = p.x * TS - 6, Y = p.y * TS - 6, W = p.w * TS + 12, H = p.h * TS + 12, y = Y + H * (1 - b);
-  c.save(); c.beginPath(); c.rect(X - 200, y, W + 400, H + 400); c.clip(); draw(); c.restore();
-  c.fillStyle = alpha('or', .8 * (1 - b * .5)); c.fillRect(X, y - 1.5, W, 3);
-}
+/** For checks: what is really drawn. `env`: the rooms whose envelope was drawn on the wall this frame; `lamps`: the panel's three, as its picture has them; `art`: Drawing's pictures on their stand; `belt`, `racks`: drawn this frame. */
+export const PASS_SPY = { env: new Uint8Array(NS), lamps: [0, 0, 0], art: 0, belt: 0, racks: 0 };
+/** Draws `draw` as far in as room k's show has come. */
+function fadeIn(c: Ctx, k: number, draw: () => void) { const b = built(k); if (b >= 1) { draw(); return; } c.save(); c.globalAlpha *= b; draw(); c.restore(); }
 
-/* ---- the things ---- */
+/* ---- what a pass leaves in its room, on the panel and in the hallway ---- */
+/** The 3D look's own envelope: opened, `f` of the way (0..1) from under room k's screen to its place on the wall. */
+export const PASS3: { envelope: ((c: Ctx, k: number, f: number) => boolean) | null } = { envelope: null };
+/** The checks panel's lamps, left to right: Arithmetic, Code repair, Protein folding. Each is lit once its room has passed. */
+export const checkLamps = () => (['proof', 'ci', 'wetlab'] as GradKind[]).map(up);
+/** How many of Drawing's finished pictures hang on their stand: the first when it passes, and one more at each level it reaches after the one its exam asked for. */
+export const PICTURES = 5, pictures = () => { const k = K.studio; return !up('studio') ? 0 : Math.max(1, Math.min(PICTURES, 1 + Math.floor(s.st[k].T.add(1).log10() / 2) + 1 - gradDepth(k, s))); };
+/** The opened envelopes, one on the wall of every room that has passed, over the rooms. */
+export function drawEnvelopes(c: Ctx) {
+  PASS_SPY.env.fill(0);
+  for (let k = 0; k < NS; k++) { if (!plotOf(k) || !shown[k] && fx[k] < 0) continue; const f = shown[k] ? 1 : Math.min(1, fx[k] / ARC), q = 1 - (1 - f) * (1 - f);
+    if (PASS3.envelope) { if (PASS3.envelope(c, k, q)) PASS_SPY.env[k] = 1; continue; }
+    const r = LAY[siteId(k)], w = 18 - 9 * q, x0 = (r.x + r.w / 2) * TS - 9, y0 = (r.y + 1.2) * TS + 24, x1 = (r.x + r.w * .46) * TS, y1 = r.y * TS + 4; drawEnvelope(c, x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, w, true); PASS_SPY.env[k] = 1; } // the flat look: on the wall over the screen
+}
+/** The flat look's panel and pictures, plain: a strip of three lamps in the grading office's corner, and frames along the hallway's edge opposite Drawing's door. */
+export function drawPassFlat(c: Ctx) {
+  const r = LAY.grading, L = checkLamps(), X = (r.x + r.w) * TS - 40, Y = r.y * TS + 4; PASS_SPY.lamps = L.map(Number); c.fillStyle = COL.screen; c.fillRect(X, Y, 26, 9);
+  L.forEach((on, i) => { c.fillStyle = on ? COL.good : COL.lampOff; c.beginPath(); c.arc(X + 5 + i * 8, Y + 4.5, 2.4, 0, 7); c.fill(); });
+  const n = PASS_SPY.art = pictures(); for (let i = 0; i < n; i++) { const x = GALLERY[0] * TS - 14 + i * 6, y = GALLERY[1] * TS - 12; c.fillStyle = COL.walnut; c.fillRect(x, y, 5, 7); c.fillStyle = COL.paper2; c.fillRect(x + 1, y + 1, 3, 5); } }
+
+/* ---- what runs through other rooms ---- */
 let beltPhase = 0;
 const DASH_BELT = [2.2, 7], NONE: number[] = [];
 /** Sorting's conveyor on the corridor floors, from the data archive's door to every row of rooms; data rides it only while it flows. */
 export function drawConveyor(c: Ctx, G: Derived, dt: number) {
-  const k = K.pipeline, b = k >= 0 ? built(k) : 0; if (!b) return;
-  reveal(c, k, b, () => {
+  const k = K.pipeline, b = k >= 0 ? built(k) : 0; PASS_SPY.belt = b; if (!b) return;
+  fadeIn(c, k, () => {
     c.lineJoin = 'round'; const B = beltWays(), all = (c: Ctx) => { c.beginPath(); for (const w of B) w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); }, each = (c: Ctx, off: number) => { for (const w of B) { c.lineDashOffset = off + w.from; c.beginPath(); w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } };
     all(c); c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke(); slats(c, B);
     const flow = Math.max(0, Math.min(1, G.dataEff || 0)); beltPhase += dt * 14 * flow;
@@ -131,20 +143,10 @@ function drawKernels(c: Ctx, now: number) {
   const n = Math.min(MAX_RACKS, s.racks || 0);
   for (let i = 0; i < n; i++) { c.strokeStyle = alpha('or', .45 + .25 * Math.sin(now / 500 + i * .7)); c.lineWidth = 1.2; c.strokeRect(rackX(i) - 1.5, rackY(i) - 1.5, 14, 19); }
 }
-/** The things inside the building, drawn over the rooms: the kernels' glow. A pass that shows in its own room is the room's to draw (its opened envelopes, exam.ts). */
+/** Over the rooms: the kernels' glow on the server room's racks, and the envelopes. */
 export function drawGradRooms(c: Ctx, now: number) {
-  for (let k = 0; k < NS; k++) if (shown[k] && k !== K.pipeline && k !== K.kernels && plotOf(k)) drawn[k] = 1;
-  if (up('kernels') && s.rooms.servers) reveal(c, K.kernels, built(K.kernels), () => drawKernels(c, now));
+  PASS_SPY.racks = 0; if (up('kernels') && s.rooms.servers) { PASS_SPY.racks = 1; fadeIn(c, K.kernels, () => drawKernels(c, now)); }
+  drawEnvelopes(c); if (!PASS3.envelope) drawPassFlat(c);
 }
-/** The show: a spark leaves the room's wall screen, leaving a fading trail (to the belt or the racks, for the two passes that run through other rooms). */
-export function drawGradFx(c: Ctx) {
-  for (let k = 0; k < NS; k++) { if (fx[k] < 0 || fx[k] > ARC + .4) continue;
-    const r = LAY[siteId(k)], p = plotOf(k)!, ax = (r.x + r.w / 2) * TS, ay = (r.y + 1.1) * TS, bx = (p.x + p.w / 2) * TS, by = (p.y + Math.min(p.h, 2) / 2) * TS;
-    const mx = (ax + bx) / 2, my = Math.min(ay, by) - Math.max(30, Math.hypot(bx - ax, by - ay) * .25), t = Math.min(1, fx[k] / ARC), fade = fx[k] > ARC ? 1 - (fx[k] - ARC) / .4 : 1;
-    const at = (u: number, o: number[]) => { const v = 1 - u; o[0] = v * v * ax + 2 * v * u * mx + u * u * bx; o[1] = v * v * ay + 2 * v * u * my + u * u * by; return o; };
-    const o = [0, 0]; c.lineWidth = 2; c.strokeStyle = alpha('or', .55 * fade); c.beginPath();
-    for (let i = 0; i <= 24; i++) { const u = Math.max(0, t - .35) + (t - Math.max(0, t - .35)) * i / 24; at(u, o); i ? c.lineTo(o[0], o[1]) : c.moveTo(o[0], o[1]); } c.stroke();
-    if (fx[k] <= ARC) { at(t, o); c.fillStyle = COL.or2; c.beginPath(); c.arc(o[0], o[1], 3.2, 0, 7); c.fill(); c.fillStyle = alpha('or', .25); c.beginPath(); c.arc(o[0], o[1], 7, 0, 7); c.fill(); } }
-}
-/** For checks: which things stand, which show is running, and each plot (tiles). */
-export function gradState() { return { hold, shown: Array.from(shown), fx: Array.from(fx), fresh: Array.from(freshGrad), drawn: Array.from(drawn), plots: ROOM_DEFS.map((r, k) => { const p = plotOf(k); return p ? [p.x, p.y, p.w, p.h] : null; }) }; }
+/** For checks: which rooms' envelopes are up, which show is running, what is really drawn, and the room each pass shows in (tiles). */
+export function gradState() { return { hold, letter: letter ? letter.k : -1, shown: Array.from(shown), fx: Array.from(fx), fresh: Array.from(freshGrad), drawn: Array.from(PASS_SPY.env), lamps: PASS_SPY.lamps.slice(), art: PASS_SPY.art, belt: PASS_SPY.belt, racks: PASS_SPY.racks, pictures: pictures(), stand: GALLERY.slice(), plots: ROOM_DEFS.map((r, k) => { const p = plotOf(k); return p ? [p.x, p.y, p.w, p.h] : null; }) }; }
