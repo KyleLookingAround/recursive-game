@@ -3378,6 +3378,27 @@ async def slow_pictures(browser, saves):
     return out
 
 
+async def picture_store(browser, saves):
+    """The pictures kept of people and furniture have a ceiling (24 Dec 2026: a big lab left alone at home went from 5 MB of
+    dyed people to 73 in eight minutes, and nothing ever let go of one; a phone closes a page that takes too much). Two game
+    minutes of the 240 minute lab at home, where the old store reached 44 MB: the dyed people stay under 17 MB, and the
+    pictures at the map's scale under 45, and the check saw enough different people to prove it."""
+    out = []
+    p = await open_page(browser, None, saves[240], False)
+    KEPT = "()=>__pics().kept"
+    most = {'dyed': 0, 'slots': 0}
+    for _ in range(24):
+        await p.ev("()=>__step(100,50)")
+        k = await p.ev(KEPT)
+        for n in most: most[n] = max(most[n], k[n] / 1e6)
+    if k['made'] < 600: out.append(f"picture store: only {k['made']} people were dyed, so the check proves nothing")
+    if most['dyed'] > 17: out.append(f"picture store: {most['dyed']:.0f} MB of dyed people are kept (17 at most)")
+    if most['slots'] > 45: out.append(f"picture store: {most['slots']:.0f} MB of pictures at the map's scale are kept (45 at most)")
+    await p.ctx.close()
+    print(f"ui pic store dyed {most['dyed']:.0f} MB, at scale {most['slots']:.0f} MB, {k['made']} dyed " + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def desks_appear(browser, saves):
     """Rooms that fill (docs/ART.md): every desk bought is a desk that stands there, wrapped until somebody is hired; the
     first desks never move as the room grows; and nothing (robot, crate, pile, bench) stands on a desk or right in front
@@ -3705,7 +3726,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log)]
     if share is not None:
