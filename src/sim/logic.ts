@@ -130,7 +130,7 @@ export const TIERS = [
 export const AUTO = [
   { job: 'Work', T: 30, cost: 60, blurb: 'AI agents make the training runs. They need compute from the server room, and get faster as the station gets smarter.' },
   { job: 'Search', T: 3e3, cost: 3e3, blurb: 'The model decides what to try next. ×3 progress per run, and it finds grader holes faster.' },
-  { job: 'Loop', T: 5.5e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
+  { job: 'Loop', T: 5e5, cost: 2e5, blurb: 'The station improves its own training. Its progress compounds on its own.' },
 ];
 /** The Machine's need and price: content/rooms.json, `machine` (need: looping rooms that count; MACHINE_BUILT: rooms after Act III standing; MACHINE_EARLY: the most looping rooms of Acts I to III it counts). */
 export const MACHINE_NEED = MACHINE.need, MACHINE_COST = MACHINE.cost, MACHINE_BUILT = MACHINE.built, MACHINE_EARLY = MACHINE.early;

@@ -65,14 +65,15 @@ test('once its ground is free, robots with nothing chosen build the great hall; 
   const s = works(); play(s, 3600); const w = s.shed!, was = w.wait; assert.ok(was > 0 && sentTo(s, 'greathall') === 0);
   opened(['greathall'], () => { play(s, 1); whole(s); assert.strictEqual(sentTo(s, 'greathall'), was, 'those on the grass go too'); assert.strictEqual(w.wait, 0); assert.ok(!onOffer(s).some(o => o.id === 'greathall') && !pointAt(s, 'greathall'));
     pointAt(s, 'jetty'); robots(s, 3); assert.ok(orderDone(s, 'jetty')); assert.strictEqual(sentTo(s, 'greathall'), was); robots(s, 1); assert.strictEqual(sentTo(s, 'greathall'), was + 1);
-    const m = builtGain(s), E = play(s, 41 * 73); whole(s); assert.ok(orderDone(s, 'greathall')); assert.strictEqual(E.filter(e => e.type === 'order').length, 1); assert.ok(Math.abs(builtGain(s) / m - 1.04) < 1e-9); assert.ok(w.wait > 0, 'then they wait'); });
+    const m = builtGain(s), E = play(s, 41 * 73); whole(s); assert.ok(orderDone(s, 'greathall')); assert.strictEqual(E.filter(e => e.type === 'order').length, 1); assert.ok(Math.abs(builtGain(s) / m - 1.02) < 1e-9); assert.ok(w.wait > 0, 'then they wait'); });
 });
-test('both of a pair ask as many robots and pay the same: 1, 2, 3 and 3% on the rooms that improve themselves, and nothing else', () => {
+test('both of a pair ask as many robots and pay the same: 1, 2, 3 and 3% on the rooms that improve themselves, half of it before the Machine, and nothing else', () => {
   for (const p of [0, 1, 2, 3]) { const [a, b] = ORDERS.filter(o => o.pair === p); assert.strictEqual(a!.need, b!.need); assert.strictEqual(a!.gain, b!.gain); }
   const s = works(), G = L.derive(s), k = s.st.findIndex(x => x.auto >= 3); assert.ok(k >= 0);
   for (const id of ['jetty', 'canopy'] as const) { s.shed!.sent = { [id]: 2 }; assert.strictEqual(builtGain(s), 1, 'not before it is finished'); s.shed!.sent = { [id]: 3 };
-    const H = L.derive(s); assert.ok(Math.abs(H.sd[k]!.selfRate / G.sd[k]!.selfRate - 1.01) < 1e-9); assert.ok(H.income.eq(G.income)); assert.strictEqual(H.compute, G.compute); assert.strictEqual(H.sd[k]!.f, G.sd[k]!.f); }
-  s.shed!.sent = Object.fromEntries(ORDERS.map(o => [o.id, o.need])); assert.ok(Math.abs(builtGain(s) - (1.01 * 1.02 * 1.03 * 1.03) ** 2 * 1.04) < 1e-9);
+    const H = L.derive(s); assert.ok(Math.abs(H.sd[k]!.selfRate / G.sd[k]!.selfRate - 1.005) < 1e-9); assert.ok(H.income.eq(G.income)); assert.strictEqual(H.compute, G.compute); assert.strictEqual(H.sd[k]!.f, G.sd[k]!.f); }
+  assert.ok(!s.machine); s.shed!.sent = Object.fromEntries(ORDERS.map(o => [o.id, o.need])); assert.ok(Math.abs(builtGain(s) - (1.005 * 1.01 * 1.015 * 1.015) ** 2 * 1.02) < 1e-9);
+  s.machine = 1; assert.ok(Math.abs(builtGain(s) - (1.01 * 1.02 * 1.03 * 1.03) ** 2 * 1.04) < 1e-9, 'all of it once the Machine stands');
 });
 test('how long until a robot sets out is told exactly, and the line cannot make it a lie', () => {
   const s = works(); pointAt(s, 'jetty'); const said = [firstOut(s)], from = s.t; assert.ok(Math.abs(said[0]! - 720) < 15, 'about twelve minutes: ' + said[0]);

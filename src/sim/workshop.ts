@@ -11,11 +11,12 @@ import type { Derived, State } from './logic.ts';
 
 /** after: seconds from Mazes' pass to the open ground. worth: the shed's price, in seconds of the lab's income when the ground opens.
  *  first: seconds the first robot takes. crew: how many stay on the line, each making it `faster` faster. grass: the most
- *  that wait; the line stops there until there is something to build. open: what can be built now. The bell tower waits for its pay to be measured, the station for a town of
+ *  that wait; the line stops there until there is something to build. early: the share of its pay a finished order gives before the Machine
+ *  (docs/BALANCE.md: with more, players lose a visit before the Machine and meet fewer cheats; with less, the shed isn't worth building). open: what can be built now. The bell tower waits for its pay to be measured, the station for a town of
  *  twelve houses, the clinic and the school for the town, the great hall for its ground: each joins the list when it can be drawn. */
-export const WORKS = { after: 300, worth: 300, first: 240, crew: 4, faster: 0.35, grass: 20, open: ['jetty', 'canopy', 'maze', 'glasshouse'] as OrderId[] };
+export const WORKS = { after: 300, worth: 300, first: 240, crew: 4, faster: 0.35, grass: 20, early: 0.5, open: ['jetty', 'canopy', 'maze', 'glasshouse'] as OrderId[] };
 /** The orders, in pairs of one size and one pay; a pair is on offer once all that is open of the one before is built. gain: what it adds,
- *  finished, to the rooms that improve themselves. The great hall is in no pair and never on offer: robots with nothing chosen build it. */
+ *  finished, to the rooms that improve themselves, once the Machine stands; before that, WORKS.early of it. The great hall is in no pair and never on offer: robots with nothing chosen build it. */
 export interface Order { id: OrderId; pair: number; need: number; gain: number; name: string; }
 export type OrderId = 'jetty' | 'canopy' | 'maze' | 'glasshouse' | 'tower' | 'station' | 'clinic' | 'school' | 'greathall';
 export const ORDERS: Order[] = [
@@ -62,8 +63,8 @@ function send(s: State) { const w = s.shed!;
     w.wait -= n; w.sent[id] = sentTo(s, id) + n; if (orderDone(s, id)) { if (w.on === id) delete w.on; ev(s, 'order', id); } } }
 /** Point the robots at an order. Another one can be half done: it keeps what it has had. */
 export function pointAt(s: State, id: OrderId): boolean { if (s.shed?.on === id || !onOffer(s).some(o => o.id === id)) return false; s.shed!.on = id; send(s); return true; }
-/** How much faster the rooms that improve themselves run for what the robots have built (1: nothing yet). */
-export const builtGain = (s: State) => { let m = 1; if (s.shed) for (const o of ORDERS) if (orderDone(s, o.id)) m *= 1 + o.gain; return m; };
+/** How much faster the rooms that improve themselves run for what the robots have built (1: nothing yet). All of it counts double the moment the Machine stands. */
+export const builtGain = (s: State) => { let m = 1; if (s.shed) for (const o of ORDERS) if (orderDone(s, o.id)) m *= 1 + o.gain * (s.machine ? 1 : WORKS.early); return m; };
 
 /** The first robot has set out for the player's office (1), or has stood there (2): after that, never again. */
 export function greeted(s: State, at: 1 | 2) { if (s.shed) s.shed.hello = at; }
