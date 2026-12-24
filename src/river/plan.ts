@@ -23,13 +23,17 @@ export function smooth<T extends number[]>(c: T[], step = .5): T[] {
 
 const D = json as unknown as { home: { x: number; y: number; w: number }; rooms: Record<string, { box: number[]; door: P; doors?: P[]; side: string; outline: P[] }>; water: { line: [number, number, number][] }; houses: { x: number; y: number; model: number; row?: string }[]; greens: { name: string; outline: P[]; minute: number; until?: string }[]; bridges: { width: number; line: P[] }[] };
 /** The world a player can drag over. */
-export const BOUNDS = { x0: -30, y0: -4, x1: 51, y1: 55 };
+export const REACH = { x0: -30, y0: -4, x1: 51, y1: 55 };
+/** How far the ground is drawn: well past the farthest view on every side, so that the river and the woods run off the screen and nothing ends. */
+export const BOUNDS = { x0: -52, y0: -48, x1: 80, y1: 106 };
 /** The home view: the first houses, your bank, the bridge and the first green, to the path along its foot. A little wider than the plan's own, so that the dots on the right-hand rooms show whole, and so far down that the lowest row's names do. `early`, `earlyY`: how far east it reaches and where it hangs from while there is only you and Mazes. */
 export const HOME_R = { x0: D.home.x - .15, x1: D.home.x + D.home.w + .4, y0: .5, y1: 37.6, early: 16.1, earlyY: 3.5 };
 const oval = (o: P[]) => { const xs = o.map(p => p[0]), ys = o.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 }; };
 
 /** The river's middle, with its width at each point; the pool it widens to round the island; and the island. */
-export const STREAM = D.water.line;
+export const STREAM: [number, number, number][] = [...run(D.water.line[0], D.water.line[4], 24).reverse(), ...D.water.line, ...run(D.water.line[D.water.line.length - 1], D.water.line[D.water.line.length - 5], 34)];
+/** The river goes on the way it was going, as wide as it was, for so many tiles past the end of the plan's. */
+function run(a: [number, number, number], b: [number, number, number], far: number): [number, number, number][] { const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return Array.from({ length: far * 2 }, (_, i) => [a[0] + (a[0] - b[0]) / d * (i + 1) / 2, a[1] + (a[1] - b[1]) / d * (i + 1) / 2, a[2]]); }
 export const ISLAND = oval(D.greens.find(g => g.name === 'island')!.outline);
 export const POOL = { x: ISLAND.x, y: ISLAND.y, rx: 6.8, ry: 5.8 };
 /** The bridge's two halves, north and south of the island: middle x, from y, to y; and how wide it is. It stands from the first minute. */
@@ -44,12 +48,15 @@ export const PLOTS: Record<string, Plot> = {};
 export const SHAPES: Record<string, { poly: P[]; doors: P[] }> = {};
 export const shapeOf = (id: string) => SHAPES[id];
 for (const n in D.rooms) { const r = D.rooms[n], id = OURS[n] ?? n, [x, y, w, h] = r.box, side = r.side; if (id) SHAPES[id] = { poly: r.outline, doors: r.doors || [r.door] }; if (id) PLOTS[id] = { x, y, w, h, ...(side === 'N' ? { door: 'top' } : side === 'E' ? { door: 'east' } : side === 'W' ? { door: 'west' } : {}), ...(side === 'E' || side === 'W' ? { dy: +(r.door[1] - y).toFixed(2) } : { dx: +(r.door[0] - x).toFixed(2) }) }; }
+/** The place's parts, named when the map is too far out for rooms: each with the rooms that make it (it is named once one of them stands) and a point on open ground. */
+export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = [{ name: 'the village', rooms: ['office'], x: 12, y: -1.6 }, { name: 'your bank', rooms: ['office'], x: 3.3, y: 12.1 }, { name: 'the first green', rooms: ['sort', 'servers', 'arith', 'tower'], x: 11.7, y: 28.5 }, { name: 'the works', rooms: ['power', 'cooling', 'circuit'], x: 29.2, y: 28.9 },
+  { name: 'the archive', rooms: ['data'], x: -4.2, y: 35.2 }, { name: 'the exam room', rooms: ['evals'], x: -11.9, y: 35 }, { name: 'the second green', rooms: ['fold', 'draw', 'kernel', 'code'], x: 11.8, y: 44.8 }, { name: 'the machine', rooms: ['hall'], x: 12.2, y: 23.9 }];
 /** The first row of houses, along the top of the home view. */
 export const HOUSES = D.houses.filter(h => h.row === 'first');
 /** Whether the point is inside the outline. */
 export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
 /** The village street, west to east. Staff live along it: they come to work from a house on it, and go home to it. */
-export const STREET: P[] = smooth<P>([[-34, 6], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.6, 17], [37.4, 20.6]]);
+export const STREET: P[] = smooth<P>([[-62, -3], [-44, 2.6], [-33, 5.2], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.6, 17], [37.4, 20.6]]);
 /** The archive's way runs half a tile north of the plan's, which lay on the top of Sorting's back wall (a wall stands a tile high). */
 /** The network's points, and its ways: [from, to, points between]. `d:room` is a room's door. A way is laid once somebody takes it; `always` are the bank's own. */
 export const NODES: Record<string, P> = {

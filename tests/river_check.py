@@ -87,6 +87,13 @@ async def river(browser, saves, m):
         await p.evaluate("()=>__step(20,1000/60)"); L = await p.evaluate(MOVING); seen += len(L); bad += await p.evaluate(WET, L)
     if bad: out.append(f'{name}: in the water: ' + '; '.join(f'{b[0]} ({b[3]}) at {b[1]:.1f}, {b[2]:.1f}' for b in bad[:4]) + f' ({len(bad)} times)')
     if m and seen < 200: out.append(f'{name}: only {seen} people and carts were seen in half a minute')
+    # from the farthest view everything that stands is on the screen, the ground runs on past it, and the parts of the place are named
+    if m:
+        far = await p.evaluate("""()=>{document.getElementById('zFit').click();__step(260,1000/60);const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),b=__river().bounds,X=x=>(x*22-c.x)*c.s+L.left,Y=y=>(y*22-c.y)*c.s+L.top;
+          const out=visibleRooms().filter(v=>{const r=__lay[v.id];return X(r.x)<0||X(r.x+r.w)>innerWidth||Y(r.y+r.h)>innerHeight}).map(v=>v.id);const past=[-X(b.x0),X(b.x1)-innerWidth,-Y(b.y0),Y(b.y1)-innerHeight].map(Math.round);const names=__signs().length;document.getElementById('zFit').click();__step(260,1000/60);return {out,past,names}}""")
+        if far['out']: out.append(f"{name}: not in the farthest view: {far['out']}")
+        if min(far['past']) < 60: out.append(f"{name}: the ground ends too near the farthest view (px past each side: {far['past']})")
+        if far['names'] < 2: out.append(f"{name}: only {far['names']} parts of the place are named from afar")
     # the bench opens and the view stays where it is
     if m:
         cam = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"; was = await p.evaluate(cam); await p.evaluate("()=>{document.getElementById('revBtn').click();__step(120,1000/60)}"); now = await p.evaluate(cam)

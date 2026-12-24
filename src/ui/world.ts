@@ -8,7 +8,7 @@ import type { Person } from './people.ts';
 import type { Ctx } from './canvas.ts';
 import { COL } from './colours.ts';
 import { LABEL, alpha, setLabelScale } from './paint.ts';
-import { BUILDINGS, GATE_X, HOME, LAY, PLAN, TS, doorOf, outside, partsOf, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
+import { BUILDINGS, GATE_X, HOME, LAY, PLAN, TS, doorOf, isBuilt, outside, partsOf, roomName, siteAvail, siteCost, siteWait, siteId, siteK, visibleRooms } from './layout.ts';
 import { lane, wayIn } from './walks.ts';
 import { drawExam, skipExam, examBusy } from './exam.ts';
 import { JOB_K } from '../sim/exam.ts';
@@ -35,7 +35,7 @@ import { forgetRacks, startRefit } from './racks.ts';
 import { cartFrom, cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 import { RESERVED } from '../data/rooms.ts';
-import { RIVER, HOME_R } from '../river/plan.ts';
+import { AREAS, AT, HOME_R, REACH, RIVER } from '../river/plan.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
 /** Called at the end of each frame of the map (the river's slips and tags: src/river/boards.ts). */
@@ -107,7 +107,7 @@ export function drawVacuum(c: Ctx,now: number){if(RIVER)return;const x=vacuum.x*
 /* ---- camera ---- */
 export const cam={x:0,y:0,s:1,ux:0,uy:0,user:0,ts:1};export let camW=1,camH=1;
 /** How far the player can pan (the lab and the campus). */
-export const WORLD={x0:GROUNDS.x0*TS,y0:GROUNDS.y0*TS,x1:GROUNDS.x1*TS,y1:CAMPUS_Y1*TS};
+export const WORLD=RIVER?{x0:REACH.x0*TS,y0:REACH.y0*TS,x1:REACH.x1*TS,y1:REACH.y1*TS}:{x0:GROUNDS.x0*TS,y0:GROUNDS.y0*TS,x1:GROUNDS.x1*TS,y1:CAMPUS_Y1*TS};
 /** The box of the grounds' picture, world px. */
 const GB={x:GROUNDS.x0*TS,y:GROUNDS.y0*TS,w:(GROUNDS.x1-GROUNDS.x0)*TS,h:(GROUNDS.y1-GROUNDS.y0)*TS};
 export function clampCam(){const cw=camW/cam.ts,ch=camH/cam.ts;cam.ux=clamp(cam.ux,WORLD.x0-cw*.5,WORLD.x1-cw*.5);cam.uy=clamp(cam.uy,WORLD.y0-ch*.5,WORLD.y1-ch*.5);}
@@ -403,6 +403,7 @@ function standing(up: (id: string)=>boolean): number[][]{return[...PLACES.filter
 /** What a building is called: the room a player looks for while only one stands in it (or is for sale, before any stands), else its own name. */
 function signOf(b: Building,VA: Visible[]): string {const L=VA.filter(v=>b.rooms.includes(v.id)),up=L.filter(v=>!v.site),one=up.length?up:L;return one.length===1?roomName(one[0].id).toLowerCase():b.name;}
 function drawSigns(c: Ctx,VA: Visible[],zs: number,zx: number,zy: number){c.save();c.font='600 11px Inter,sans-serif';c.textAlign='center';const put: number[][]=[];signs=[];
+  if(RIVER){for(const a of AREAS){if(!a.rooms.some(id=>isBuilt(AT[id]||id)))continue;const w=c.measureText(a.name).width+8,x=(a.x*TS-zx)*zs+view.x,y=(a.y*TS-zy)*zs+view.y;if(x<w/2||x>dims.l[0]-w/2||y<view.y+free.top+8||y>view.y+free.bottom)continue;c.fillStyle=alpha('void',.72);c.beginPath();c.roundRect(x-w/2,y-7,w,14,4);c.fill();c.fillStyle=COL.soft;c.fillText(a.name,x,y+3.8);signs.push([a.name,x-w/2,y-7,w,14]);}c.restore();return;} // the river goes by its parts
   const up=(id: string)=>shownNow.has(id),B=BUILDINGS.map(b=>{const P=partsOf(b,up);if(!P.length)return null;const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
     return{b,P,x0:(x0*TS-zx)*zs+view.x,y0:(y0*TS-zy)*zs+view.y,x1:(x1*TS-zx)*zs+view.x,y1:(y1*TS-zy)*zs+view.y};});
   const D=VA.filter(v=>!v.site&&!RIVER).map(v=>{const d=dotAt(v.id,zs),R=d.r+d.ring;return[d.x-R,d.y-R,2*R,2*R];}),scr=(p: number[])=>[(p[0]-zx)*zs+view.x,(p[1]-zy)*zs+view.y,p[2]*zs,p[3]*zs],dots=D.map(scr),G=[...standing(up).map(scr),...dots];

@@ -14,7 +14,7 @@ import { PLACE3, nightness } from '../ui/world.ts';
 import { SENT } from '../ui/people.ts';
 import { riverPaths, way } from '../ui/walks.ts';
 import { after, into, pic, ready } from '../study/folk.ts';
-import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, HOUSES, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
+import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, HOUSES, REACH, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
 import type { P } from './plan.ts';
 
 const L = LOOK.river;
@@ -31,8 +31,8 @@ function lamps(up: (id: string) => boolean, paths: P[][]) { LAMPS.length = 0; LA
   for (let i = LAMPS.length - 1; i >= 0; i--) if (!by(LAMPS[i])) LAMPS.splice(i, 1); }
 /** Trees, scattered once and always the same: none in the water, on a way, on a lawn, where houses will stand or where something stands. */
 function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene['trees'] = [], step = 1.85, boxes = ids.map(id => LAY[id]).filter(Boolean), pts = [...paths.flat(), ...STREET];
-  for (let j = 0; B.y0 + j * step < B.y1; j++) for (let i = 0; B.x0 + i * step < B.x1; i++) { const k = i * 131 + j * 977, x = B.x0 + (i + hash(k)) * step, y = B.y0 + (j + hash(k + 1)) * step, thin = hash(((i / 4) | 0) * 31 + ((j / 4) | 0) * 57 + 5), home = x > -1.5 && x < 24.5 && y < 38.5;
-    if (hash(k + 2) > (home ? .3 : .4 + thin * .45)) continue; if (wet(x, y, -1)) continue; if (y < 2.9 && x > -24 && x < 30) continue;
+  const O = REACH; for (let j = Math.floor((B.y0 - O.y0) / step); O.y0 + j * step < B.y1; j++) for (let i = Math.floor((B.x0 - O.x0) / step); O.x0 + i * step < B.x1; i++) { const k = i * 131 + j * 977, x = O.x0 + (i + hash(k)) * step, y = O.y0 + (j + hash(k + 1)) * step, thin = hash(((i / 4) | 0) * 31 + ((j / 4) | 0) * 57 + 5), home = x > -1.5 && x < 24.5 && y < 38.5;
+    if (hash(k + 2) > (home ? .3 : .4 + thin * .45)) continue; if (wet(x, y, -1)) continue; if (y > -2.6 && y < 2.9 && x > -24 && x < 30) continue;
     if (boxes.some(r => x > r.x - 1.3 && x < r.x + r.w + 1.3 && y > r.y - .9 && y < r.y + r.h + 2.9)) continue;
     if (GREENS.some(g => ((x - g.x) / (g.rx + .5)) ** 2 + ((y - g.y) / (g.ry + 1)) ** 2 < 1) || ((x - ISLAND.x) / 5.2) ** 2 + ((y - ISLAND.y) / 5.2) ** 2 < 1) continue;
     if (pts.some(p => x > p[0] - 1.9 && x < p[0] + 1.3 && y > p[1] - 1 && y < p[1] + 2.4)) continue; out.push([x, y, .45 + .45 * hash(k + 3), k]); }
@@ -67,7 +67,7 @@ function bridge(c: Ctx) { const { x, w } = BRIDGE; for (const [y0, y1] of BRIDGE
 /** Lets the shade of the meadow in: darker wherever nobody mows, softly. Painted small, once for each scene, and laid over the turf stretched. */
 let shade: HTMLCanvasElement | null = null, shadeKey = '';
 function meadow(S: Scene): HTMLCanvasElement { const key = S.ids.join() + S.night; if (shade && shadeKey === key) return shade; const q = 5, el = shade ||= document.createElement('canvas'); el.width = (B.x1 - B.x0) * q; el.height = (B.y1 - B.y0) * q; shadeKey = key; const g = el.getContext('2d')!;
-  g.fillStyle = alpha('void', .32); g.fillRect(0, 0, el.width, el.height); for (let i = 0; i < 240; i++) { const x = hash(i * 3 + 70) * el.width, y = hash(i * 3 + 71) * el.height, r = (1.5 + 3.5 * hash(i * 3 + 72)) * q, d = g.createRadialGradient(x, y, 0, x, y, r), col = i % 3 ? 'leaf' : 'void', a = i % 3 ? .09 : .2; d.addColorStop(0, alpha(col, a)); d.addColorStop(1, alpha(col, 0)); g.fillStyle = d; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  g.fillStyle = alpha('void', .32); g.fillRect(0, 0, el.width, el.height); for (let i = 0; i < 900; i++) { const x = hash(i * 3 + 70) * el.width, y = hash(i * 3 + 71) * el.height, r = (1.5 + 3.5 * hash(i * 3 + 72)) * q, d = g.createRadialGradient(x, y, 0, x, y, r), col = i % 3 ? 'leaf' : 'void', a = i % 3 ? .09 : .2; d.addColorStop(0, alpha(col, a)); d.addColorStop(1, alpha(col, 0)); g.fillStyle = d; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
   g.globalCompositeOperation = 'destination-out'; g.shadowColor = g.fillStyle = COL.void; g.shadowBlur = 1.2 * q; g.shadowOffsetX = 4096; g.beginPath(); for (const id of S.ids) { const r = LAY[id]; if (r) g.roundRect((r.x - 1.6 - B.x0) * q - 4096, (r.y - 1.8 - B.y0) * q, (r.w + 3.2) * q, (r.h + 3.6) * q, 1.6 * q); } g.fill(); g.beginPath(); g.ellipse((ISLAND.x - B.x0) * q - 4096, (ISLAND.y - B.y0) * q, ISLAND.rx * q, ISLAND.ry * q, 0, 0, 7); g.fill(); return el; }
 /** The whole ground, as much of it as lies in the box (tiles). */
 function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { const near = (px: number, py: number, r: number) => px + r > x && px - r < x + w && py + r > y && py - r < y + h;
@@ -75,12 +75,12 @@ function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { c
   for (const g of GREENS) { if (g.until && S.up(AT[g.until]) || g.after && !S.up(AT[g.after]) || !near(g.x, g.y, Math.max(g.rx, g.ry) + .5)) continue; line(c, g.outline); c.closePath(); c.strokeStyle = alpha('void', .3); c.lineWidth = .2 * TS; c.stroke(); lawnFill(c, S.night); line(c, g.outline); c.closePath(); c.fillStyle = alpha('leafLight', .1); c.fill();
     if (g.until === 'games') for (let i = 0; i < 4; i++) { const n = (i - 1.5) * 1.12, q = Math.sqrt(1 - (n / 3) ** 2) * 2; c.fillStyle = L.soil; c.beginPath(); c.roundRect((g.x + n - .28) * TS, (g.y - q) * TS, .56 * TS, 2 * q * TS, 3); c.fill(); for (let j = -q + .35; j < q; j += .52) { const X = (g.x + n) * TS, Y = (g.y + j) * TS; c.fillStyle = alpha('void', .4); c.beginPath(); c.arc(X + 1, Y + 1.5, 4.2, 0, 7); c.fill(); c.fillStyle = i % 2 ? COL.plant : COL.leaf; c.beginPath(); c.arc(X, Y, 4, 0, 7); c.fill(); c.fillStyle = alpha('leafLight', .5); c.beginPath(); c.arc(X - 1, Y - 1.2, 1.8, 0, 7); c.fill(); } } // the kitchen garden, until Games takes its ground
     if (g.until === 'arc') for (let i = 0; i < 60; i++) { const a = hash(i * 3 + 4000) * 6.283, r = Math.sqrt(hash(i * 3 + 4001)) * .9; c.fillStyle = [COL.paper2, COL.gold, COL.slate][i % 3]; c.globalAlpha = .6; c.fillRect((g.x + Math.cos(a) * r * g.rx) * TS, (g.y + Math.sin(a) * r * g.ry) * TS, 1.3, 1.3); c.globalAlpha = 1; } } // the meadow's flowers
-  water(c, S, near);
+  if (STREAM.some(q => near(q[0], q[1], q[2] / 2 + 2)) || near(POOL.x, POOL.y, 9)) water(c, S, near);
   if (near(ISLAND.x, ISLAND.y, 5)) { ell(c, ISLAND.x, ISLAND.y + .12, ISLAND.rx + .22, ISLAND.ry + .2); c.fillStyle = L.bank; c.fill(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (hash(i + 700) > .35) stone(c, ISLAND.x + Math.cos(a) * (ISLAND.rx + .1), ISLAND.y + Math.sin(a) * (ISLAND.ry + .1), i + 700); } ell(c, ISLAND.x, ISLAND.y, ISLAND.rx, ISLAND.ry); lawnFill(c, S.night); ell(c, ISLAND.x, ISLAND.y, ISLAND.rx, ISLAND.ry); c.fillStyle = alpha('leafLight', .05); c.fill(); }
   { c.lineCap = c.lineJoin = 'round'; for (const [wd, col] of [[2, alpha('void', .3)], [1.82, L.road[0]], [1.66, L.road[1]]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = wd * TS; line(c, STREET); c.stroke(); } } // the village street
   for (const id of S.ids) { const r = LAY[id]; if (!r || !near(r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w, r.h))) continue; const o = shapeOf(id)?.poly; if (!o) continue; c.lineJoin = 'round'; for (const [m, col] of [[.42, LOOK.walk.kerb], [.37, LOOK.walk.edge], [.33, LOOK.walk.stone]] as [number, string][]) { line(c, o); c.closePath(); c.fillStyle = c.strokeStyle = col; c.lineWidth = 2 * m * TS; c.stroke(); c.fill(); } } // the stone each room stands on
-  if (GROUND3.paths) GROUND3.paths(c, S.paths.filter(p => p.every(q => q[1] > 4.6) || p[p.length - 1][1] > 5).filter(p => p.some(q => near(q[0], q[1], 3)) || p.length < 3));
-  bridge(c);
+  if (GROUND3.paths) { const here = S.paths.filter(p => (p[p.length - 1][1] > 4.6 || p[0][1] > 4.6) && p.some((q, i) => { if (!i) return false; const o = p[i - 1]; return Math.min(q[0], o[0]) - 1.5 < x + w && Math.max(q[0], o[0]) + 1.5 > x && Math.min(q[1], o[1]) - 1.5 < y + h && Math.max(q[1], o[1]) + 1.5 > y; })); if (here.length) GROUND3.paths(c, here); }
+  if (near(BRIDGE.x, 19, 8)) bridge(c);
   if (ready) HOUSES.forEach((h, i) => { if (near(h.x, h.y, 3)) house(c, h.model, h.x, h.y + .8, L.roof[i % 4]); }); // the first row of houses
   if (ready) into(c, () => { for (const p of SEATS) if (p.open(S.up) && near(p.x, p.y, 3)) { if (p.id === 'cart') pic(c, 'cart', p.x, p.y + .4, false, .8); else if (p.id === 'table') pic(c, 'picnic', p.x, p.y + .6, false, .8); else pic(c, 'bench', p.x, p.y + .2, false, .85); } });
   if (LAMP3.draw) for (const [lx, ly] of LAMPS) if (near(lx, ly, 2.5)) LAMP3.draw(c, lx, ly); // the posts stand still, so they are in the picture; the night lights them (NIGHT3)
@@ -96,19 +96,24 @@ function house(c: Ctx, model: number, x: number, y: number, roof: string) { cons
 /* ---- the squares ---- */
 interface Square { el: HTMLCanvasElement; key: string; q: number; i: number; j: number; used: number }
 const squares = new Map<number, Square>(), spare: HTMLCanvasElement[] = [], NX = Math.ceil((B.x1 - B.x0) / SQ), NY = Math.ceil((B.y1 - B.y0) / SQ);
-let whole: HTMLCanvasElement | null = null, wholeKey = '', scale = 0, rest = 0, frame = 0;
+let whole: HTMLCanvasElement | null = null, bits: string[] = [], bitsKey = '', scale = 0, rest = 0, frame = 0;
 /** For checks: squares made and kept, times the whole small picture was made, and glints drawn last frame. */
-export const count = { made: 0, joined: 0, kept: 0, whole: 0, glints: 0, mb: 0 };
-const WQ = 10; // the small picture's px a tile
+export const count = { made: 0, joined: 0, kept: 0, whole: 0, glints: 0, mb: 0, ms: 0 };
+/** Under test: the real clock, to time the small picture (the page's own is the test's). */
+const clocked = (window as unknown as { __realNow?: () => number }).__realNow;
+const WQ = 8; // the small picture's px a tile
 function make(S: Scene, i: number, j: number, q: number) { const id = j * NX + i, was = squares.get(id), el = was?.el || spare.pop() || document.createElement('canvas'), n = Math.ceil(SQ * TS * q) + 1; el.width = el.height = n; const g = el.getContext('2d', { alpha: false })!, x = B.x0 + i * SQ, y = B.y0 + j * SQ;
   g.setTransform(q, 0, 0, q, -x * TS * q, -y * TS * q); paint(g, S, x, y, SQ + 1 / (TS * q) + .02, SQ + 1 / (TS * q) + .02); squares.set(id, { el, key: S.key, q, i, j, used: frame }); count.made++; }
+/** Brings the small picture up to date a square a frame, the nearest first, once the squares round the screen are done: painted whole it was a frame of a tenth of a second each time a room opened. */
+function small(S: Scene, mx: number, my: number) { if (bitsKey === S.key) return; let best = -1, bd = 1e9; for (let i = 0; i < NX * NY; i++) if (bits[i] !== S.key) { const d = Math.hypot(B.x0 + (i % NX + .5) * SQ - mx, B.y0 + (((i / NX) | 0) + .5) * SQ - my); if (d < bd) { bd = d; best = i; } } if (best < 0) { bitsKey = S.key; count.whole++; return; }
+  const t0 = clocked ? clocked() : 0, g = whole!.getContext('2d', { alpha: false })!; g.setTransform(WQ / TS, 0, 0, WQ / TS, -B.x0 * WQ, -B.y0 * WQ); paint(g, S, B.x0 + best % NX * SQ, B.y0 + ((best / NX) | 0) * SQ, SQ, SQ); bits[best] = S.key; g.getImageData(0, 0, 1, 1); /* read back, so that it is painted in this frame: a browser saves the work of many up and pays for it all in one (still.ts, prepStill) */ if (clocked) count.ms = Math.max(count.ms, clocked() - t0); }
 const T = { a: 0, e: 0, f: 0 };
 function draw(c: Ctx, now: number, dt: number, ids: string[]) { const S = look(ids, nightness() > .5), m = c.getTransform(), CW = c.canvas.width, CH = c.canvas.height, u = TS * m.a; frame++;
   T.a = m.a; T.e = m.e; T.f = m.f; rest = Math.abs(m.a - scale) < 1e-6 ? rest + 1 : 0; scale = m.a; const first = !squares.size, move = rest < 6 && !first;
-  if (!whole || !move && wholeKey !== S.key && fresh(S)) { whole ||= document.createElement('canvas'); whole.width = (B.x1 - B.x0) * WQ; whole.height = (B.y1 - B.y0) * WQ; const g = whole.getContext('2d', { alpha: false })!; g.setTransform(WQ / TS, 0, 0, WQ / TS, -B.x0 * WQ, -B.y0 * WQ); paint(g, S, B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0); wholeKey = S.key; count.whole++; }
+  if (!whole) { whole = document.createElement('canvas'); whole.width = (B.x1 - B.x0) * WQ; whole.height = (B.y1 - B.y0) * WQ; const g = whole.getContext('2d', { alpha: false })!; g.fillStyle = COL.grass; g.fillRect(0, 0, whole.width, whole.height); }
   const x0 = (0 - m.e) / u, y0 = (0 - m.f) / u, x1 = (CW - m.e) / u, y1 = (CH - m.f) / u, on = (i: number, j: number, a: number) => { const x = B.x0 + i * SQ, y = B.y0 + j * SQ; return x < x1 + a && x + SQ > x0 - a && y < y1 + a && y + SQ > y0 - a; };
   // one square a frame, the ones on the screen first and the nearest to its middle first of those; the first frame makes all it shows
-  if (!move) { let left = first ? 99 : 1; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; while (left-- > 0) { let best = -1, bd = 1e9; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = on(i, j, 0) ? 0 : 1; if (a && (first || !on(i, j, AHEAD))) continue; const q = squares.get(j * NX + i); if (q && q.q === m.a && q.key === S.key) continue; const d = Math.hypot(B.x0 + (i + .5) * SQ - mx, B.y0 + (j + .5) * SQ - my) + a * 1e3 + (q ? 500 : 0); if (d < bd) { bd = d; best = j * NX + i; } } if (best < 0) break; make(S, best % NX, (best / NX) | 0, m.a); } }
+  if (!move) { let left = first ? 99 : 1; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; while (left-- > 0) { let best = -1, bd = 1e9; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = on(i, j, 0) ? 0 : 1; if (a && (first || !on(i, j, AHEAD))) continue; const q = squares.get(j * NX + i); if (q && q.q === m.a && q.key === S.key) continue; const d = Math.hypot(B.x0 + (i + .5) * SQ - mx, B.y0 + (j + .5) * SQ - my) + a * 1e3 + (q ? 500 : 0); if (d < bd) { bd = d; best = j * NX + i; } } if (best < 0) { if (!first) small(S, mx, my); break; } make(S, best % NX, (best / NX) | 0, m.a); } }
   if (move ? stretch(c, m) : join(c, S, m.a, m.e, m.f, u)) { if (frame % 30 === 0) drop(on); glints(c, now, x0, y0, x1, y1); return; }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; const X = (t: number) => Math.round(t * u) + Math.round(m.e), Y = (t: number) => Math.round(t * u) + Math.round(m.f);
   if (x0 < B.x0 || y0 < B.y0 || x1 > B.x1 || y1 > B.y1) { c.fillStyle = COL.edgeDark; c.fillRect(0, 0, CW, CH); }
@@ -134,8 +139,6 @@ function join(c: Ctx, S: Scene, a: number, e: number, f: number, u: number): boo
 function stretch(c: Ctx, m: DOMMatrix): boolean { if (!one.el || !one.q) return false; const k = m.a / one.q, w = Math.round(m.e), h = Math.round(m.f), x = one.x * k + w, y = one.y * k + h, W = one.el.width * k, H = one.el.height * k; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
   if (x > 0 || y > 0 || x + W < c.canvas.width || y + H < c.canvas.height) { c.fillStyle = COL.edgeDark; c.fillRect(0, 0, c.canvas.width, c.canvas.height); const u = TS * m.a; c.drawImage(whole!, B.x0 * u + w, B.y0 * u + h, (B.x1 - B.x0) * u, (B.y1 - B.y0) * u); }
   c.drawImage(one.el, x, y, W, H); c.restore(); return true; }
-/** Whether every square on hand shows this scene: the small picture is made again only then, in a frame of its own. */
-const fresh = (S: Scene) => { for (const q of squares.values()) if (q.key !== S.key) return false; return true; };
 
 /* ---- what moves: light on the water, carried downstream ---- */
 const GL = 36, LIFE = 3.4, calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -147,4 +150,4 @@ function glints(c: Ctx, now: number, x0: number, y0: number, x1: number, y1: num
   c.restore(); }
 
 if (RIVER) { PLACE3.draw = (c, now, dt, _G, ids) => draw(c, now, dt, ids); after.push(() => { if (scene) scene.key = ''; });
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, wet, bridge: BRIDGE, home: HOME_R, sent: [...SENT], lamps: LAMPS.map(l => [l[0], l[1]]), paths: scene?.paths || [], way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, wet, bridge: BRIDGE, home: HOME_R, bounds: B, sent: [...SENT], lamps: LAMPS.map(l => [l[0], l[1]]), paths: scene?.paths || [], way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }

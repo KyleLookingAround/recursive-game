@@ -47,7 +47,7 @@ import { outdoorState } from '../ui/outdoors.ts';
 import { rainState } from '../ui/weather.ts';
 import { visibleRooms } from '../ui/layout.ts';
 import { PLACES } from '../ui/gardens.ts';
-import { RIVER, shapeOf, wet as inWater } from '../river/plan.ts';
+import { HOUSES, RIVER, shapeOf, wet as inWater } from '../river/plan.ts';
 import { VERDICT } from '../ui/people.ts';
 import { SHIRT, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
@@ -759,6 +759,7 @@ if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = (
     for (const b of BUILDINGS) { if (!b.hall) continue; const on = b.rooms.filter(id => V.some(v => v.id === id && !v.site)); if (!on.length) continue; const a = Math.min(...on.map(id => LAY[id].x)), z = Math.max(...on.map(id => LAY[id].x + LAY[id].w)), y = walkOf(b); for (let x = a + 1.6; x < z - .6; x += 4.4) glow(x, y, 2.8, .55); }
     checkLamps().forEach((on, i) => { if (!on || !V.some(v => v.id === 'grading' && !v.site)) return; const [X, Y] = lampAt(i); glow(X / TS, Y / TS, .5, 1, 'white'); }); // the checks panel's lamps are as bright by night
     for (const [x, y] of LAMPS) { glow(x, y + .1, 4.6, 1); glow(x, y + .1, 2.6, 1); glow(x, y + .1, 1.6, .8, 'white'); }
+    if (RIVER) for (const h of HOUSES) { g.fillStyle = alpha('white', .85 * night); g.fillRect((h.x - 1) * TS, (h.y + (h.model === 2 ? .1 : .9)) * TS, 2 * TS, (h.model === 2 ? 1.5 : .7) * TS); glow(h.x, h.y + 1.7, 2, .35); } // the houses' lit fronts, and what falls on the street
     for (const p of PLACES) if (p.id === 'cart') glow(p.x, p.y + .3, 2.4, .7); else if (p.id === 'pond') glow(p.x, p.y + .2, 3, .18, 'water');
     // the south grounds: a hall with power is the brightest thing down there, its racks' cold light on its floor and out at its door; short of power it is dark. Its plate reads either way
     for (let i = 0; i < southN; i++) { const h = HALLS[i], cx = h.x + h.w / 2; g.fillStyle = alpha('white', night); g.fillRect((h.x + .18 + [1.3, .3, .3][i]) * TS, (h.y - .8) * TS, 3.1 * TS, 10.5);
