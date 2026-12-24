@@ -96,15 +96,16 @@ export function frame(now: number){const dt=Math.max(0,Math.min(.25,(now-last)/1
   try{const q=dt*boostOf(s);built(s).forEach(x=>stepMon(x.k,q));{const G=derive(s);dispatch(dt,G);outdoorRates(G);stepOutdoors(dt,G);}stepPeople(q);stepVacuum(dt);stepWorkshop(dt,ran);stepWaking(dt);stepHabits(dt);}catch(err){reportErr(err);}
   {const bn=$('bench');setBenchCover(ui.open&&!bn.classList.contains('hid')?Math.max(0,$('lab').getBoundingClientRect().bottom-bn.getBoundingClientRect().top-2):0);} // the zoom pill rides 8 px above the bench (its 44 px tap area stops at the bench's edge), so the window keeps the height the bank's row took (brief J)
   const G=derive(s);lastG=G;try{drawLog(dt);if(studying)drawStudy(now,dt);else drawLab(now,dt,G);drawBench(dt);} /* the note line first: the camera fits the lab under it */catch(err){reportErr(err);}
-  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updWorks();updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}
-  requestAnimationFrame(frame);}
+  uiA+=dt;if(uiA>.2){uiA=0;updUI(G);updWorks();updBank();updEvent();}saveA+=dt;if(saveA>5){saveA=0;save();}}
+/** The next frame is asked for before this one is drawn, so that one mistake costs a frame and never the game (24 Dec 2026: a new lab on the river stood still for good at nine in the morning). It is logged, and every browser check fails on it. What had happened in that frame is not told again. */
+function loop(now: number){requestAnimationFrame(loop);try{frame(now);}catch(err){reportErr(err);s.events.length=0;}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{welcomeBack();updBank();}});
 addEventListener('pagehide',()=>save());
 $('revBtn').onclick=()=>{said2('');openBench();};
 resizeAll();syncPeople();newRound();renderBench();
 welcomeBack();if(fresh){note('start');showIntro();}updBank();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resizeAll);
-requestAnimationFrame(frame);
+requestAnimationFrame(loop);
 
 // Tests and playtests set window.__test before load: they read the state through __g() and call these by name.
 const W = window as unknown as Record<string, unknown>;
