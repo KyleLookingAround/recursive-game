@@ -1,6 +1,6 @@
 # The second green: plan for step 6 of the river
 
-24 Dec 2026. What `RIVER.md` part 3 already settles is not repeated here: outlines, floors, signs. Looked at on f0dd720, at 90 and 240 minutes, by day and by night. The six centrepieces are built; the green is not.
+24 Dec 2026. What `RIVER.md` part 3 already settles is not repeated here: outlines, floors, signs. Looked at on f0dd720, at 90 and 240 minutes, by day and by night. Built the same day, on `claude/recursive-green2`.
 
 ## What is there now
 
@@ -35,7 +35,7 @@ Each thing comes with a cause, and stands still in the kept ground, so it costs 
 
 ## How it is judged
 
-1. **Names off:** two fresh helpers, shown only pictures and a list of names, tell the six from each other and from the first green's rooms.
+1. **Names off:** two fresh helpers, shown only pictures and a list of names, tell the six from each other and from the first green's rooms. *Done, before the robots run them: both named 12 of 12. Weakest: Code repair, whose board looked like project planning (it shows code now), and Kernels against Circuits (the card on trial stands there now). Not asked again since.*
 2. **Red:** the check for a cheat still finds no other red thing in any of the six.
 3. **Frames:** the second green filling the screen, by day and by night, no more than 10% dearer than before, on settled numbers.
 4. `tests/river_check.py`: whoever sits on the green got there on a path, and no lamp stands without one.

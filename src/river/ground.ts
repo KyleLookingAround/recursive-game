@@ -86,7 +86,7 @@ function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { c
   if (GROUND3.paths) { const here = S.paths.filter(p => (p[p.length - 1][1] > 4.6 || p[0][1] > 4.6) && p.some((q, i) => { if (!i) return false; const o = p[i - 1]; return Math.min(q[0], o[0]) - 1.5 < x + w && Math.max(q[0], o[0]) + 1.5 > x && Math.min(q[1], o[1]) - 1.5 < y + h && Math.max(q[1], o[1]) + 1.5 > y; })); if (here.length) GROUND3.paths(c, here); }
   if (near(BRIDGE.x, 19, 8)) bridge(c);
   if (ready) for (const q of STANDS) q.paint(c, near, S.night, (model, x, y, roof) => house(c, model, x, y, L.roof[roof % 4])); // the village
-  if (ready) into(c, () => { for (const p of SEATS) if (p.open(S.up) && near(p.x, p.y, 3)) { if (p.id === 'cart') pic(c, 'cart', p.x, p.y + .4, false, .8); else if (p.id === 'table') pic(c, 'picnic', p.x, p.y + .6, false, .8); else pic(c, 'bench', p.x, p.y + .2, false, .85); } });
+  if (ready) into(c, () => { for (const p of SEATS) if (p.open(S.up) && near(p.x, p.y, 3)) { if (p.id === 'cart') pic(c, 'cart', p.x, p.y + .4, false, .8); else if (p.id.startsWith('table')) pic(c, 'picnic', p.x, p.y + .6, false, .8); else pic(c, 'bench', p.x, p.y + .2, false, .85); } });
   if (LAMP3.draw) for (const [lx, ly] of LAMPS) if (near(lx, ly, 2.5)) LAMP3.draw(c, lx, ly); // the posts stand still, so they are in the picture; the night lights them (NIGHT3)
   if (GROUND3.tree) for (const [tx, ty, r, k] of S.trees) if (near(tx, ty, 3.2)) GROUND3.tree(c, tx, ty, r, k);
   c.restore(); }
