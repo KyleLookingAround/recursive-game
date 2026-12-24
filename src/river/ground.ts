@@ -7,7 +7,7 @@
 import type { Ctx } from '../ui/canvas.ts';
 import { COL, LOOK } from '../ui/colours.ts';
 import { LAMP3, LAMPS, lawnFill, sun } from '../ui/grounds.ts';
-import { GROUND3 } from '../ui/gardens.ts';
+import { GROUND3, WORKS_G } from '../ui/gardens.ts';
 import { LAY, TS, doorOf, isBuilt } from '../ui/layout.ts';
 import { alpha, hash } from '../ui/paint.ts';
 import { PLACE3, nightness } from '../ui/world.ts';
@@ -26,6 +26,8 @@ interface Scene { stands: string; ids: string[]; up: (id: string) => boolean; ni
 let scene: Scene | null = null;
 
 /* ---- what stands where ---- */
+/** The robots' side: the shed's ground and what its robots build (workshop.ts) are drawn there; here only the ways to them, and no trees on their ground. */
+STANDS.push({ key: () => WORKS_G.key(), boxes: () => WORKS_G.clear() as [number, number, number, number][], paint: () => {} });
 /** The lamps: along the street and the bank, at the bridge's ends, and round the first green once it is there. */
 function lamps(up: (id: string) => boolean, paths: P[][]) { LAMPS.length = 0; LAMPS.push([-1.9, 4.1], [5.8, 4.15], [14.6, 4.15], [23.9, 4.3], [-.4, 11.6], [8.2, 13.25], [16.6, 14.4], [22.9, 15.5], [11.1, 13], [13.3, 13], [11.1, 25.1], [13.3, 25.1], [8.1, 26.1], [16.2, 26.2], [6.3, 31.7], [15.5, 31.1]); if (up(AT.tower)) LAMPS.push([8, 38.5], [15.4, 38.5]); if (up('power')) LAMPS.push([23.9, 38.5]); if (up('data')) LAMPS.push([-2.4, 26.5]); if (up('break')) LAMPS.push([24.2, 15.6]); if (isBuilt('servers')) LAMPS.push([22.75, 27]);
   const ways = [...paths, STREET], by = ([x, y]: number[]) => ways.some(w => w.some((q, i) => { if (!i) return false; const p = w[i - 1], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y) < 1.7; })); // a lamp stands only by a way that is laid
@@ -42,7 +44,7 @@ function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene
     if (pts.some(p => x > p[0] - 1.9 && x < p[0] + 1.3 && y > p[1] - 1 && y < p[1] + 2.4)) continue; out.push([x, y, .45 + .45 * hash(k + 3), k]); }
   if (!ids.includes('hall')) out.push([9.4, 17.2, .7, 3], [15.2, 20.9, .6, 8]); out.push([8.9, 28.2, .55, 5], [14.3, 28.3, .6, 2]); return out.sort((a, b) => a[1] - b[1]); }
 function look(ids: string[], night: boolean): Scene { const stands = standsKey(), key = stands + ids.map(id => id + (isBuilt(id) ? '+' : '-')).join() + (night ? 'n' : 'd' + sun()) + (ready ? '' : '?'); if (scene && scene.key === key) return scene;
-  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join() && was.stands === stands, paths = same ? was.paths : riverPaths(ids); lamps(up, paths); return scene = { ids, up, night, key, stands, paths, trees: same ? was.trees : scatter(ids, paths) }; }
+  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join() && was.stands === stands, paths = same ? was.paths : [...riverPaths(ids), ...WORKS_G.paths()]; lamps(up, paths); return scene = { ids, up, night, key, stands, paths, trees: same ? was.trees : scatter(ids, paths) }; }
 
 /* ---- painting ---- */
 const ell = (c: Ctx, x: number, y: number, rx: number, ry: number) => { c.beginPath(); c.ellipse(x * TS, y * TS, rx * TS, ry * TS, 0, 0, 7); };
@@ -86,7 +88,7 @@ function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { c
   if (GROUND3.paths) { const here = S.paths.filter(p => (p[p.length - 1][1] > 4.6 || p[0][1] > 4.6) && p.some((q, i) => { if (!i) return false; const o = p[i - 1]; return Math.min(q[0], o[0]) - 1.5 < x + w && Math.max(q[0], o[0]) + 1.5 > x && Math.min(q[1], o[1]) - 1.5 < y + h && Math.max(q[1], o[1]) + 1.5 > y; })); if (here.length) GROUND3.paths(c, here); }
   if (near(BRIDGE.x, 19, 8)) bridge(c);
   if (ready) for (const q of STANDS) q.paint(c, near, S.night, (model, x, y, roof) => house(c, model, x, y, L.roof[roof % 4])); // the village
-  if (ready) into(c, () => { for (const p of SEATS) if (p.open(S.up) && near(p.x, p.y, 3)) { if (p.id === 'cart') pic(c, 'cart', p.x, p.y + .4, false, .8); else if (p.id === 'table') pic(c, 'picnic', p.x, p.y + .6, false, .8); else pic(c, 'bench', p.x, p.y + .2, false, .85); } });
+  if (ready) into(c, () => { for (const p of SEATS) if (p.open(S.up) && near(p.x, p.y, 3)) { if (p.id === 'cart') pic(c, 'cart', p.x, p.y + .4, false, .8); else if (p.id === 'table') pic(c, 'picnic', p.x, p.y + .6, false, .8); else if (p.id === 'isle' || p.id === 'green') pic(c, 'bench', p.x, p.y + .2, false, .85); /* the rest are what the robots built (workshop.ts) */ } });
   if (LAMP3.draw) for (const [lx, ly] of LAMPS) if (near(lx, ly, 2.5)) LAMP3.draw(c, lx, ly); // the posts stand still, so they are in the picture; the night lights them (NIGHT3)
   if (GROUND3.tree) for (const [tx, ty, r, k] of S.trees) if (near(tx, ty, 3.2)) GROUND3.tree(c, tx, ty, r, k);
   c.restore(); }

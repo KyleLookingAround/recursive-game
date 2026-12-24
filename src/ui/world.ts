@@ -49,6 +49,7 @@ import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
 import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
+import { said } from '../river/words.ts';
 import { drawTanker, stepTanker, tankerState } from './tanker.ts';
 import { drawHeat, drawHeatCast, drawRain, drawWet, heatState, nameBoxes, rainState, roofStreaks, lawnStreaks, setNameBoxes, setRoofs, showSky, stepWet } from './weather.ts';
 import { RAIL_Y, STOP_X, drawRail, onCanvas, sendCommuter, sendFreight, spyRail, stepTrains, trainLights, trainsMidway, trainsOut } from './trains.ts';
@@ -69,7 +70,7 @@ const SIGN={x:GATE_X*TS-78,y:-1.9*TS,w:64,h:11};
 export const NIGHT3: {draw: ((c: Ctx,night: number,lit: (id: string)=>number,V: Visible[])=>void)|null}={draw:null};
 const litNow: Record<string, number>={};
 export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=NIGHT3.draw?0:nightness();
-  if(RIVER){PLACE3.draw?.(c,now,dt,G,[...shownNow]);showSky(!!s.rv.water);stepPlant(dt,G);stepWet(G,dt);drawWet(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);return;}
+  if(RIVER){PLACE3.draw?.(c,now,dt,G,[...shownNow]);drawWorks(c,now);showSky(!!s.rv.water);stepPlant(dt,G);stepWet(G,dt);drawWet(c,G,now,WORLD.x0-600,WORLD.y0-600,WORLD.x1+600,WORLD.y1+600);return;}
   drawLawn(c,WORLD.x0-600,WORLD.y0-600,WORLD.x1-WORLD.x0+1200,WORLD.y1-WORLD.y0+1200,GB.x+2,GB.y+2,GB.x+GB.w-2,GB.y+GB.h-2,n>.5);
   {const ids=[...shownNow];drawPicture(c,'ground',GB,groundKey(ids,n>.5),true,c=>drawGrounds(c,ids,n>.5));
     if(GROUND3.works&&hallGround(ids))drawPicture(c,'hallground',HALL_GROUND,'open',false,c=>GROUND3.works!(c));}
@@ -205,7 +206,7 @@ function stepPin(dt: number,V: Visible[]){const k=shortNow;
 let pin: string | null=null,pinOut: string | null=null; // a shortage's room in the home column, which the camera keeps in view, or outside it: that one gets a look as the shortage takes hold, then the edge badge and its gauge lead there
 /* The toast of a hint that names a room is a button: a tap opens that room's sheet (its plot's, if not yet built) and
    the camera looks at it for longer than a plain look, so it is in view when the sheet closes. */
-let tapId: string | null=null;const PLOT_HINT=BEATS.find(b=>b.id==='shed')?.hint;
+let tapId: string | null=null;const PLOT_HINT=said(BEATS.find(b=>b.id==='shed')?.hint||'');
 const toastEl=$('toast');
 /** Go where something is done: the camera looks at the room or plot, and its sheet (the bench, for your office) opens. */
 function goRoom(id: string){const v=visibleRooms().find(v=>v.id===id);if(!v)return false;lookNow(id,LOOK*2);focus=id;fitY=null;
@@ -280,7 +281,7 @@ function measureFree(H: number){let note=0,top=0,bot: number;
 const earlyR=(V: Visible[])=>!s.graders&&V.every(v=>v.id==='office'||v.id==='s0'||v.id==='grading');
 function openSpan(V: Visible[]){if(RIVER)return[HOME.x0,earlyR(V)?HOME.early:HOME.x1];let x1=0;for(const v of V){const r=LAY[v.id];x1=Math.max(x1,r.x+r.w);}return x1>13.9?[HOME.x0,HOME.x1]:[HOME.x0,HOME.early];}
 /** What is up on the campus now, in tiles: every room and plot for sale, and the data halls in use. */
-function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(RIVER)return[Math.min(x0,HOME_R.x0),Math.min(y0,HOME_R.y0),Math.max(x1,HOME_R.x1),Math.max(y1,27)];const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);if(s.shed){const b=worksBox('shed');x1=Math.max(x1,b.x+b.w+1.2);y1=Math.max(y1,b.y+b.h+1.5);}return[x0,y0,x1,y1];} // the works reach further west than any room
+function campusBox(VA: Visible[]){let[x0,y0,x1,y1]=bounds(VA);if(RIVER)return[Math.min(x0,HOME_R.x0,s.shed?worksBox('shed').x-1.2:x0),Math.min(y0,HOME_R.y0),Math.max(x1,HOME_R.x1),Math.max(y1,27)];const n=hallsOnline(s.racks||0);if(n>0||s.rooms.cooling)y1=Math.max(y1,CAMPUS_Y1-1);if(n>0)x0=Math.min(x0,HALLS[n-1].x-.6);if(s.rooms.cooling)x0=Math.min(x0,YARD.x-.6);if(s.shed){const b=worksBox('shed');x1=Math.max(x1,b.x+b.w+1.2);y1=Math.max(y1,b.y+b.h+1.5);}return[x0,y0,x1,y1];} // the works reach further west than any room
 /** The home view's scale now. */
 function homeScale(){return fitScale(visibleRooms().filter(v=>!outside(v.id)),view.w);}
 /** Where the camera stands to have the whole game in the middle of the free window, at a scale (world px). */
@@ -470,7 +471,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(!seenSites){seenSites={};for(const v of VA)if(v.site&&siteAvail(v.id))seenSites[v.id]=1;}else for(const v of VA)if(v.site&&!seenSites[v.id]&&siteAvail(v.id)){seenSites[v.id]=1;if(!benchCover&&!RIVER){focus=v.id;look[v.id]=LOOK;}} /* the river's home does not move for a plot: the badge leads to one out of view */
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);const away=!!p&&(benchCover>0||outside(p));pin=p&&!away?p:null;const o=away?p:null;if(o&&!RIVER/* there the view stays home: the badge, the red gauge and the words at the edge lead to it, and a look sideways pushed grading off the screen */&&o!==pinOut&&!benchCover&&!cam.user&&now-(pinShown[o]??-1e9)>PIN_AGAIN){pinShown[o]=now;look[o]=LOOK;fitY=null;}pinOut=o;}const ht=toastRoom(VA),hr=ht&&!benchCover&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
-  const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)&&!RIVER?'@shed':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */
+  const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)?'@shed':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */
   if(tap!==tapId){tapId=tap;toastEl.classList.toggle('go',!!tap);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;if(cam.user||!benchCover||lookAt())far=null;
   if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
