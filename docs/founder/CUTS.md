@@ -50,6 +50,15 @@ In this order, each shipped alone.
 - **The factory line as a puzzle: gone.** It is a line to watch, and that is enough.
 - **Far-off orders in the first set: gone.** The town is nearer and you can see it.
 
+## 5. The nine flat drawings on the lawn (24 Dec 2026)
+
+**Eight say "this room has passed", and hardly anybody pans that far to read it.** A pass now shows in the room itself, and later in what a robot can do. The gifts and their numbers don't change.
+
+- **Gone:** the crane (robots build now), the arena, the puzzle board, the chip fab.
+- **Three become one:** the proof checker, the CI booth and the wet lab all make checking better, so they are three lights on one panel in the grading office.
+- **Kept:** the studio, as finished pictures on the wall of Drawing's hallway; the dishes, as models, because they are something you buy and they turn while crawlers work.
+- **With them:** each pass is shown in its own room, and its line and card stop naming a building that isn't there.
+
 ## In plain words, for the owner
 
 Yes, quite a lot. The red Crunch button goes first: it is a trap, and pressing it all game saves about three minutes. Then the experts and their grounding, a warning about model collapse that never came true in any run we measured, a few pop-ups that ask nothing, and a gauge that repeats the one beside it. After that, power, water and compute become one thing, because today they are the same chore three times, and swapping test sets in the evals office goes, because there was only ever one right answer. What stays is everything you look at or decide: the cards, the rooms, the campus, the people, the weather. You'll press fewer buttons, and more of them will matter.
