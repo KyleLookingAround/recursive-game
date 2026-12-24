@@ -1196,3 +1196,15 @@ While the scene in Mazes played, the slowest 5% of frames took 17.6 ms at 60 min
 The scene's camera eased towards the room and never arrived: the scale went on changing in its seventh decimal place. `src/ui/still.ts` took that for a scale at rest (it moved less than a millionth a frame) but found every picture made for a scale a hair off, so a building's picture was made again every other frame, 81 times in one playing. The camera now arrives, as the other automatic views already did (`world.ts`). Pictures made in one playing: 6. Guard: `standing_picture` plays the scene and fails if more than two pictures are made between seconds 6 and 10 (129 without the mend).
 
 The twelve cards were drawn afresh every frame while they lay on the table, twelve small mazes at the bench's size: 2 ms of each frame for two seconds. Each is drawn once and copied (`exCards` in `src/study/study.ts`).
+
+## Sorting furnished (24 Dec 2026)
+
+Sorting was four crates, a board of parcels and one desk. Now it shows sorting before its name is read: a long table with parcels tipped out at the west end and stood in order towards the east; a waist-high rail with five slots as each person's desk, two on each side wall; a run of parcels small to large left by each level, on a low shelf under the screen and then on pallets along the front wall; and, once the room improves itself, one long pale oval track in the table's place, robots along both long sides.
+
+Looked at, at 12, 90 and 240 minutes, close up and at 16.0 px a tile; at night; with a rail still wrapped; and with the exam's envelope up.
+
+- From the home view the track is a grey lozenge with a line of orange on it, and is not taken for the Machine (an octagon of lit spokes) or for Folding's ring. That its parcels are in order reads only close up; from home the shelves under the screen carry it.
+- At 240 the front wall was crowded: the high pallets stood against the robots' backs. The low ones now stand towards the door and the high ones in the corners. A visitor stood on the track's west bend, which is what makes it a track; they stand at the south-east rail. The person at the north-west rail stood over the shelf and stands half a tile further south.
+- The exam's opened envelope stands among the north row's robots for its three seconds and covers one head; its cards fit between the two shelves.
+- Weight: 7.0 KB of page (742.2 to 749.2 gzipped). The runs, pallets and rails are kept at half size (docs/ART.md, "Tools"); the pallets in the corners are a little soft at the closest zoom. Four pictures nothing drew went out of the atlas (`parcels`, `maze_made`, `maze_made2`, `slate2`), 3.2 KB of it.
+- Not seen in the game: a rail left for good (nothing sets `GONE` yet); it is the bare rail under the other states.

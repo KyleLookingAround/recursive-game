@@ -18,8 +18,10 @@ const P = (x: number, y: number, how = 'stand N'): Place => { const [d, w] = how
 const D = (x: number, y: number): Place => ({ x, y, do: 'type', way: 'N', desk: true });
 /** A desk where nobody types: its person stands at it. */
 const DS = (x: number, y: number): Place => ({ x, y, do: 'stand', way: 'N', desk: true });
-/** What a desk is in the rooms where nobody types (the pictures are desk_n_<kind>, desk_new_<kind>, desk_off_<kind>): an easel each in Drawing, a small bench with a stand in Protein folding, a low building table in Block towers. The same rules as any desk: it stands there once bought, wrapped until somebody is hired, and it never moves. */
-export const DESK_KIND: Record<string, string> = { draw: 'easel', fold: 'stand', tower: 'table' };
+/** What a desk is in the rooms where nobody types (the pictures are desk_n_<kind>, desk_new_<kind>, desk_off_<kind>): an easel each in Drawing, a small bench with a stand in Protein folding, a low building table in Block towers, a waist-high rail with five slots in Sorting. The same rules as any desk: it stands there once bought, wrapped until somebody is hired, and it never moves. */
+export const DESK_KIND: Record<string, string> = { draw: 'easel', fold: 'stand', tower: 'table', sort: 'rail' };
+/** Kinds whose desk is one bare picture (desk_off_<kind>) with what stands on it laid over: desk_n_<kind> and desk_new_<kind> are then only the things on it. A third of the bytes of three whole desks. */
+export const DESK_OVER: Record<string, boolean> = { rail: true };
 const comp = (props: Prop[], seats: Place[], bots: Place[] = [], guests: Place[] = [], inbox?: [number, number]): Comp => ({ props, seats, guests, bots, inbox });
 
 /** Your office's keepsakes (the founder's table, docs/founder/reviews/2026-12-23-look3d-live.md): one thing arrives at
@@ -42,6 +44,8 @@ export interface Fill { rows: Place[]; few: number; own: [string, Prop]; made: P
 const row = (n: number, x: number, y: number, dx: number, way: string) => Array.from({ length: n }, (_, i) => P(x + i * dx, y, 'stand ' + way));
 const lace = (a: Place[], b: Place[]) => a.flatMap((p, i) => b[i] ? [p, b[i]] : [p]);
 export const FILL: Record<string, Fill> = {
+  sort: { rows: lace(row(4, 2.7, 2.72, .5, 'S'), [...row(2, 2.1, 4.6, .55, 'N'), ...row(2, 4.25, 4.6, .55, 'N')]), few: 6, /* along both long sides of the table; the south row leaves the door's way clear */ own: ['sort_table', ['sort_own', 3.45, 3.45, .95]],
+    made: [['sort_row', 1.7, 1.98, .85], ['sort_row', 5.2, 1.98, .85], ['sort_stack', 2.15, 5.25, .7], ['sort_stack', 4.75, 5.25, .7], ['sort_stack', .95, 5.25], ['sort_stack', 5.95, 5.25]] }, // every level leaves a run, sorted small to large: on a low shelf under the screen first, then on pallets along the front wall, low ones towards the door and the ones as high as a desk in the corners, so the door and the robots' backs stay clear
   maze: { rows: lace(row(7, 2.6, 1.15, .5, 'S'), [...row(2, 2.35, 5.9, .45, 'N'), ...row(4, 5.0, 5.9, .45, 'N')]), few: 8, /* the south row leaves the door's way clear */ own: ['maze_table', ['maze_own', 4.1, 3.2, .9]],
     made: [['maze_shelf', 3.0, .5], ['maze_shelf', 6.2, .5], ['maze_shelf', 4.6, .45], ['maze_floor', 1.55, 5.3, .9], ['maze_shelf', 5.4, .55], ['maze_stack', 6.95, 5.4, .95], ['maze_stack', .8, 1.5, .95], ['maze_stack', 7.4, 1.75, .9], ['maze_stack', 1.45, 6.05, .8]] }, // leant on the back wall first, then piles on the floor in the corners the desks leave, as high as a desk by the end
   arith: { rows: [3.6, 4.0, 4.4].flatMap(y => [P(2.5, y), P(4.1, y), P(2.8, y), P(3.8, y)]), few: 6, own: ['abacus', ['frame_own', 3.3, 3.05, .85]], // two blocks either side of the way in from the door; the wall screen hides the floor north of y 1.7, so everything stands south of it
@@ -65,9 +69,9 @@ export const COMP: Record<string, Comp> = {
   maze: comp([['maze_table', 4.1, 3.2, .9], ['shelf_mazes', 1.4, .35], ['plant', 7.7, .8], ['crate', .7, 5.8], ['lamp', 7.7, 5.7]],
     [D(1.0, 2.6), D(1.0, 4.2), D(7.2, 2.6), D(7.2, 4.2), P(1.8, 5.7, 'lean N'), P(6.4, 1.35, 'stand W')],
     [P(1.9, 1.75, 'stand E'), P(6.3, 5.7, 'stand W'), P(3.0, 5.9, 'stand N'), P(5.5, .95, 'stand S')], [P(1.9, 5.2, 'stand E')]),
-  sort: comp([['crate', .9, 3.3], ['crate', 1.8, 3.3], ['crate', 2.7, 3.3], ['crate', 3.6, 3.3], ['parcels', 1.2, 5.0, .8]],
-    [D(5.9, 3.5), P(4.5, 3.3, 'lean W'), P(.5, 4.2, 'stand E'), P(4.6, 4.9, 'stand W')],
-    [P(2.4, 4.9, 'stand N'), P(1.35, 2.3, 'stand S'), P(3.15, 2.3, 'stand S'), P(5.5, 5.1, 'stand W')], [P(6.4, 5.0, 'stand W')]),
+  sort: comp([['sort_table', 3.45, 3.45, .95]], // one long table across the room, under the screen: parcels tipped out at its west end, stood in order towards the east
+    [DS(.95, 3.8), DS(5.95, 3.6), DS(.95, 4.5), DS(5.95, 4.55), P(1.6, 3.75, 'stand E'), P(5.3, 3.75, 'stand W')], // a rail each, two on each side wall, clear of the shelves under the screen; the fifth and sixth stand at the table's ends
+    [], [P(5.2, 4.75, 'stand E')]), // a visitor stands at the south-east rail, clear of the track's bends
   arith: comp([['abacus', 3.3, 2.85, .9], ['plant2', .4, 1.0]],
     [D(.95, 2.8), D(5.65, 2.8), D(.95, 4.1), D(5.65, 4.1), P(2.2, 4.75, 'stand N'), P(4.4, 4.75, 'lean N')],
     [P(3.3, 1.95, 'stand S'), P(.6, 1.75, 'stand E'), P(6.0, 4.85, 'stand W'), P(6.0, 1.75, 'stand W')], [P(4.4, 3.2, 'stand W')]),

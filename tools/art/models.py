@@ -299,10 +299,6 @@ def cabinet(k): k.box(0, 0, 0, .9, .5, 1.1, '#5b626c', .02); [k.box(0, -.255, .0
 # ---- the town over the railway: older, warmer, with pitched roofs; nothing the lab has ----
 PLASTER = ['#d9c3a0', '#c9a184', '#cdb99c', '#b98f78']; TILE = ['#a5523a', '#8c4433', '#b5674a', '#7a4a3c']; GLASS = ('#ffd890', .5, 1.1)
 # ---- what tells the training rooms apart: one thing each that is the room's own work ----
-def parcels(k):
-    """Sorting: parcels set out in order of height."""
-    k.box(0, 0, 0, 2.0, .62, .08, W2, .01)
-    for i, c in enumerate(('#e2a36e', '#d98a4e', '#c9743a', '#b5622c', '#d98a4e')): k.box(-.74 + i * .37, 0, .08, .3, .44, .2 + i * .17, c, .02); k.box(-.74 + i * .37, -.225, .12 + i * .085, .12, .01, .08, '#e4e1d8', 0)
 def abacus(k):
     """Arithmetic: a standing counting frame."""
     for x in (-.8, .8): k.box(x, 0, 0, .09, .14, 1.22, W2, .02); k.box(x, 0, 0, .14, .5, .06, W2, .02)
@@ -497,7 +493,6 @@ def _maze(k, x, y, z, w, h, tip=0, seed=1, line=True):
             if r.random() < .6: k.box(x - w / 2 + q * i, y - .045, z + .06 + j * (h - .1) / 4, .03, .03, (h - .1) / 4, W2, 0, tip=tip)
             if r.random() < .5: k.box(x - w / 2 + q * (i - .5), y - .045, z + .06 + j * (h - .1) / 4, q, .03, .03, W2, 0, tip=tip)
     if line: k.box(x, y - .05, z + h * .3, w * .7, .02, .035, mat('#e8743b', .5, .8), 0, tip=tip); k.box(x + w * .33, y - .05, z + h * .3, .035, .02, h * .45, mat('#e8743b', .5, .8), 0, tip=tip)
-def maze_made(k, seed=1): _maze(k, 0, 0, .62, .95, .72, seed=seed)                       # hung on the back wall
 def maze_shelf(k, seed=4): _maze(k, 0, 0, 0, .8, .6, tip=-.14, seed=seed)                # stood on a shelf or a crate
 def maze_floor(k, seed=7):
     """Solved mazes with nowhere left to hang: two flat in a pile, a big one leant on them."""
@@ -741,3 +736,50 @@ def envelope(k, opened=False):
     else:
         k.box(0, .2, .42, .78, .04, .3, '#e2d6bb', .01, tip=.35)
         for i, c in enumerate(('#ed731f', '#3fb8a8', '#ed731f')): k.box(-.2 + i * .2, .08, .34, .2, .02, .34, '#fbf7ec', .006, -.1 + i * .1, tip=-.5); k.box(-.2 + i * .2, .05, .6, .12, .012, .04, mat(c, .5, .8), 0, tip=-.5)
+
+# ---- Sorting: every level leaves a sorted run, the staff sort at waist-high rails, and the robots' own is one long oval track ----
+SORT = ('#e2a36e', '#d98a4e', '#c9743a', '#b5622c')
+def _run(k, x, y, z, n, w=.19, d=.28, h0=.09, dh=.06, seed=0, label=True):
+    """A sorted run: n parcels side by side, each a step taller than the last, a label on each."""
+    for i in range(n):
+        px = x + (i - (n - 1) / 2) * (w + .035); h = h0 + i * dh; k.box(px, y, z, w, d, h, SORT[(i + seed) % 4], .015)
+        if label: k.box(px, y - d / 2 - .003, z + h * .4, w * .5, .008, .045, '#e4e1d8', 0)
+def _pallet(k, w=1.15, d=.8): [k.box(x, 0, 0, .09, d, .07, W2, .005) for x in (-w / 2 + .08, 0, w / 2 - .08)]; [k.box(0, y, .07, w, .13, .03, W1, .005) for y in (-d / 2 + .08, -d / 6, d / 6, d / 2 - .08)]
+def sort_row(k, seed=0):
+    """One finished run left as it came out, on a low shelf against the back wall: seven parcels, small to large."""
+    [k.box(x, 0, 0, .05, .34, .24, W2, .008) for x in (-.8, .8)]; k.box(0, 0, .24, 1.75, .4, .04, W3, .012); _run(k, 0, 0, .28, 7, seed=seed)
+def sort_stack(k, seed=2):
+    """Later runs go on a pallet on the floor, and the years stack them as high as a desk: every layer still in order, the tallest at one end."""
+    _pallet(k, 1.08, .74); _run(k, 0, -.2, .1, 5, .17, .27, .14, .05, seed, False); _run(k, 0, .19, .1, 5, .17, .3, .3, .09, seed + 1, False)
+    k.box(-.3, -.2, .1 + .14, .46, .25, .03, '#d9c9a8', .004, .04); _run(k, -.3, -.2, .27, 2, .17, .25, .08, .05, seed + 2, False)
+def desk_rail(k, state='n'):
+    """Sorting's desk: a waist-high rail with five slots. The rail is one picture, bare, as somebody leaves it for good (state 'off'); what stands on it is another, laid
+    over it (src/ui/comps.ts, DESK_OVER): at work three parcels in order and two waiting, wrapped a box."""
+    if state == 'off':
+        for x in (-.5, .5): k.box(x, 0, 0, .06, .34, .56, DARK, .01); k.box(x, 0, 0, .1, .46, .03, DARK, .008)
+        k.box(0, 0, .56, 1.12, .4, .04, W3, .012); k.box(0, .19, .6, 1.12, .03, .1, W2, .006); [k.box(-.54 + i * .216, 0, .6, .022, .36, .07, W2, .004) for i in range(6)]
+    if state == 'n':
+        [k.box(-.432 + i * .216, .02, .6, .15, .24, .1 + i * .065, SORT[i % 4], .012) for i in range(3)]
+        k.box(.24, -.02, .6, .15, .24, .13, SORT[3], .012, .5); k.box(.43, .02, .6, .14, .22, .3, SORT[1], .012, -.25)
+    if state == 'new': k.box(-.12, 0, .6, .5, .34, .3, '#b98a55', .015, .12); k.box(-.12, 0, .9, .09, .35, .012, '#d9c9a8', 0, .12)
+def sort_table(k):
+    """Sorting's own thing while people do it: one long table, parcels tipped out at one end and stood in order towards the other."""
+    [k.box(x, y, 0, .08, .08, .5, DARK, .01) for x in (-1.3, 1.3) for y in (-.3, .3)]; k.box(0, 0, .5, 2.9, .8, .06, W3, .02)
+    r = random.Random(7)
+    for i in range(6): k.box(-1.2 + r.uniform(0, .7), r.uniform(-.26, .26), .56 + (.0 if i < 5 else .2), .2, .26, r.choice((.1, .16, .22, .3)) if i < 5 else .12, SORT[i % 4], .012, r.uniform(-1, 1))
+    for i in range(7): k.box(-.12 + i * .215, -.14, .56, .18, .3, .09 + i * .055, SORT[(i + 1) % 4], .015)
+def sort_own(k):
+    """Sorting once the robots sort their own: the table goes. One long pale track, an oval, the room's orange parcels going round it in order, and over the near side a comb with a lit tooth down to each."""
+    def oval(z, L, r, h, m, n=20):  # one mesh: a box with a round end each side
+        P = [(L / 2 + r * math.sin(a), -r * math.cos(a)) for a in (math.pi * i / n for i in range(n + 1))]; P += [(-x, -y) for x, y in P]; N = len(P)
+        me = bpy.data.meshes.new('oval'); me.from_pydata([(x, y, z) for x, y in P] + [(x, y, z + h) for x, y in P], [], [(i, (i + 1) % N, N + (i + 1) % N, N + i) for i in range(N)] + [tuple(range(N, 2 * N)), tuple(reversed(range(N)))]); me.update()
+        for q in me.polygons: q.use_smooth = len(q.vertices) == 4
+        o = bpy.data.objects.new('oval', me); bpy.context.collection.objects.link(o); return k.put(o, m)
+    oval(0, 2.3, .68, .08, PALE); oval(.08, 2.3, .6, .3, '#8f96a6'); oval(.38, 2.3, .64, .04, '#5b6170'); oval(.42, 2.3, .3, .08, PALE); oval(.5, 2.3, .2, .012, '#8f96a6')
+    X = [-1.2 + i * .343 for i in range(8)]; H = [.1 + i * .065 for i in range(8)]
+    for i in range(8): k.box(X[i], -.47, .42, .2, .24, H[i], SORT[i % 4], .014)
+    for i in range(4): k.box(.9 - i * .6, .47, .42, .2, .24, .5 - i * .1, SORT[(i + 2) % 4], .014)
+    k.box(1.62, .1, .42, .2, .24, .55, SORT[1], .014, 1.2); k.box(-1.62, -.05, .42, .2, .24, .1, SORT[0], .014, 1.3)
+    for x in (-1.36, 1.36): k.cyl(x, 0, .5, .035, .78, PALE); k.rod((x, 0, 1.28), (x, -.47, 1.28), .022, PALE)
+    k.box(0, -.47, 1.255, 2.78, .06, .05, PALE, .01); k.box(0, -.47, 1.24, 2.6, .03, .015, mat(MADE, .4, 2), 0)
+    for x, h in zip(X, H): k.rod((x, -.47, 1.25), (x, -.47, .42 + h + .05), .013, PALE); k.ball(x, -.47, .42 + h + .04, .03, mat(MADE, .4, 2.2))
