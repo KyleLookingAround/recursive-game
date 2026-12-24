@@ -152,7 +152,7 @@ export let autoY=0,focus: string | null=null;
    ("new") leads them there after. (From the auto camera, a tap on that badge is the same look, for LOOK*2 seconds.) Paging with Fit ends, as when the bench opens. */
 const PLACE=1e3;let place: {x: number;y: number;w: number;h: number}|null=null;/** What a timed look is on: what a room built when it passed, or a place (lookAtPlace). */const showBox=(k: number)=>k===PLACE?place:gradPlot(k);
 /** The view goes once to a place on the map (a box in tiles), rests there for `secs`, and comes home by itself. Only for what the player has just done. */
-export function lookAtPlace(b: {x: number;y: number;w: number;h: number},secs=6){over=false;fitY=null;fitNext=false;cam.user=0;place=b;showK=PLACE;showLook=secs;}
+export function lookAtPlace(b: {x: number;y: number;w: number;h: number},secs=6){over=false;fitY=null;fitNext=false;cam.user=0;place=b;placeNear=false;showK=PLACE;showLook=secs;}/** The look at the place comes closer too, until it fills the window (the waking, waking.ts). */let placeNear=false;
 let showK=-1,showWas=-1,showLook=0;/** The view is at a place it was sent to (lookAtPlace), and not home yet. */export const looking=()=>wayHome>0;/** Seconds the glide home from a place takes. */const GLIDE=2;let wayHome=0; // showK: the room the look is on (it outlasts the show by SHOW_AFTER)
 /** Seconds the camera stays on a graduated thing after its show (seen: `seenEnough` wants one). */
 const SHOW_AFTER=2;
@@ -271,7 +271,7 @@ function shown(el: HTMLElement | null){return !!el&&!el.classList.contains('hid'
 let barAt=-1;
 /** The note line's two lines, in CSS px (styles.css, .log span). */
 const NOTE_LINE=30;
-setWakeLook(t=>{if(!cam.user)lookRoom('evals',t);},px=>{dockCover=px;});
+setWakeLook(t=>{if(!cam.user)lookRoom('evals',t);},px=>{dockCover=px;},(b,secs)=>{if(b){lookAtPlace(b,secs);placeNear=true;}else if(!cam.user&&showK===PLACE)showLook=Math.min(showLook,secs);});
 let dockCover=0;/** The dock covers this much of the map's foot (CSS px, 0: closed): rooms are fitted above it, and the edge badge waits. */
 export function setDockCover(px: number){dockCover=px;}
 /** Whether a room is whole in the free part of the window. */
@@ -486,7 +486,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
     if(focus){const r=LAY[focus],y0=(r.y-.6)*TS,y1=(r.y+r.h+.6)*TS,x0=(r.x-.3)*TS,x1=(r.x+r.w+.3)*TS,top=cam.uy+ft/cam.ts,ch=fh/cam.ts,cw=W/cam.ts;
       if(y1>top+ch)cam.uy+=y1-(top+ch);if(y0<cam.uy+ft/cam.ts)cam.uy=y0-ft/cam.ts;if(x1>cam.ux+cw)cam.ux=x1-cw;if(x0<cam.ux)cam.ux=x0;focus=null;}
     clampCam();cam.x=ease(cam.x,cam.ux,dt*12);cam.y=ease(cam.y,cam.uy,dt*12);}
-  else if(examBusy()){hold=null;holdT=0;const r=LAY[siteId(JOB_K)],x0=r.x-.7,x1=r.x+r.w+.7,y0=r.y-1.4,y1=r.y+r.h+1.8,ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),SCENE_ZOOM); // the scene in Mazes: the room and the way in front of its door, close enough to read the cards. Nothing else takes the camera meanwhile
+  else if(examBusy()||placeNear&&showLook>0&&showK===PLACE&&place){hold=null;holdT=0;const ex=examBusy(),r=ex?LAY[siteId(JOB_K)]:place!,m=ex?[.7,1.4,1.8]:[0,0,0],x0=r.x-m[0],x1=r.x+r.w+m[0],y0=r.y-m[1],y1=r.y+r.h+m[2],ts=clamp(Math.min(W/((x1-x0)*TS),fh/((y1-y0)*TS)),fitScale(V,W),SCENE_ZOOM); // the scene in Mazes: the room and the way in front of its door, close enough to read the cards; or the place a closer look was asked for. Nothing else takes the camera meanwhile
     cam.s+=(ts-cam.s)*Math.min(1,dt*3);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts; /* it arrives: easing for ever, the scale never rested and a building's picture was made again every other frame for six seconds */ setLabelScale(cam.s,labelMax(V));const tx=(x0+x1)/2*TS-W/2/cam.s,ty=(y0+y1)/2*TS-(ft+fh/2)/cam.s;autoY=ty+ft/cam.s;cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}
   else if(over&&!showLook&&!lookAt()){const ts=farScale();if(fitNext){fitNext=false;over=false;} // the whole campus; Fit again goes home
     cam.s+=(ts-cam.s)*Math.min(1,dt*5);if(Math.abs(ts-cam.s)<1e-4)cam.s=ts;setLabelScale(cam.s,labelMax(V));const[tx,ty]=wholeAt(cam.s);cam.ux=tx;cam.uy=ty;cam.x=ease(cam.x,tx,dt*6);cam.y=ease(cam.y,ty,dt*6);cam.ts=cam.s;focus=null;}

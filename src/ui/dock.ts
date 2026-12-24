@@ -8,6 +8,7 @@ import type { Derived } from '../sim/logic.ts';
 import { derive } from '../sim/logic.ts';
 import { closeBench } from './bench.ts';
 import { roomName, siteK } from './layout.ts';
+import { evCur } from './events.ts';
 import { buzz } from './modals.ts';
 import { closeSheet, openRoom, openStation, pressStep, stepCost, stepSays, tagStep } from './panels.ts';
 import type { Step } from './panels.ts';
@@ -39,7 +40,7 @@ function draw(G: Derived) { if (!open) return; if (!tag || !step) { const n = ta
   if (key !== words) { words = key; changed = performance.now(); } // other words under the thumb: no tap for a third of a second
   set('dkN', name); set('dkR', roomName(tag.id).toLowerCase()); set('dkT', does); const b = $<HTMLButtonElement>('dkB'); set('dkB', tag.ok ? 'Buy it $' + fmt(cost) : '$' + fmt(cost) + inTime(cost.sub(s.c).div(G.income.max(1e-9)).toNumber())); b.classList.toggle('dark', !tag.ok); b.setAttribute('aria-disabled', String(!tag.ok)); }
 /** Opens it on the tag's buy. The bench and any sheet close: one thing under the thumb at a time. */
-function openDock() { ask(derive(s), performance.now(), true); if (!tag) return; closeSheet(); closeBench(true); el ||= make(); open = true; words = slid = ''; el.classList.add('on'); draw(derive(s)); setDockCover(el.offsetHeight); }
+function openDock() { if (evCur) return; /* an event card is up, over where the dock would be: it is answered first */ ask(derive(s), performance.now(), true); if (!tag) return; closeSheet(); closeBench(true); el ||= make(); open = true; words = slid = ''; el.classList.add('on'); draw(derive(s)); setDockCover(el.offsetHeight); }
 let drawn = 0;
 /** Once a frame, after the map: it closes for a sheet or the bench, keeps its words true, and keeps the buy's room in sight. */
 function frame(G: Derived) { if (!open) return; if (ui.open || $('modal').classList.contains('show')) { shut(); return; }

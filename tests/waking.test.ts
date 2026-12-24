@@ -1,4 +1,4 @@
-// The waking: a robot off the grass, two lessons, one of each pair; a lesson as good as the player's record; nothing it does moves a number.
+// The waking: a robot off the grass, two lessons, each given once; a lesson as good as the player's record; nothing it does moves a number.
 // Run: node --test tests/waking.test.ts
 // Covers: src/sim/waking.ts, src/sim/exam.ts (mark)
 import test from 'node:test';
@@ -32,20 +32,24 @@ test('a lesson is as good as the player was at catching that room\'s cheats, fro
 test('a real lab keeps the record, and its lessons are of more than one grade over a few labs', () => {
   const seen = new Set<number>(); for (const name of ['casual', 'careless'] as const) { assert.ok(PROFILES[name]); let at!: L.State; run(name, 6, { seed: 2, stop: q => { at = q; return q.ended; } }); const l = W.lessons(at); assert.ok(l.length > 5); for (const q of l) seen.add(W.gradeOf(at, q)); } assert.ok(seen.size > 1, [...seen].join());
 });
-test('a robot goes to the door only once the Machine has run a minute, with one on the grass, two lessons there and a pair nobody has; and never with the switch off', () => {
+test('a robot goes to the door only once the Machine has run a minute, with one on the grass, two lessons free; and never with the switch off', () => {
   const s = late(), l = W.lessons(s); assert.ok(l.length >= 2 && s.shed!.wait === WORKS.grass, `${l.length} lessons, ${s.shed!.wait} on the grass`); assert.strictEqual(W.atDoor(s), false, 'off'); assert.strictEqual(W.wake(s, l[0]!, l[1]!), null);
   on(() => { assert.ok(W.atDoor(s)); const no = (f: (q: L.State) => void, why: string) => { const q = late(); f(q); assert.ok(!W.atDoor(q) && !W.wake(q, l[0]!, l[1]!), why); };
     no(q => { q.machineAt = q.t - 59; }, 'the minute after the Machine'); no(q => { q.shed!.wait = 0; }, 'nobody on the grass'); no(q => { q.grad = q.grad.map((g, i) => i === l[0] ? g : 0); }, 'one lesson'); no(q => { q.machine = 0; }, 'no Machine');
-    no(q => { q.woken = l.flatMap((a, i) => l.slice(i + 1).map(b => ({ a, b, at: 0 }))); }, 'every pair is awake'); });
+    no(q => { q.grad = q.grad.map((g, i) => l.slice(0, 2).includes(i) ? g : 0); q.woken = [{ a: l[0]!, b: l[1]!, at: 0 }]; }, 'its lessons are given'); no(q => { q.grad = q.grad.map((g, i) => l.slice(0, 3).includes(i) ? g : 0); q.woken = [{ a: l[1]!, b: l[2]!, at: 0 }]; }, 'one lesson left over'); });
 });
-test('one of each pair, in either order; only lessons that are there; the grass is the limit, and bringing one back is free', () => on(() => {
+test('every lesson can be given once, in either order; only lessons that are there; the grass is the limit, and bringing one back is free', () => on(() => {
   const s = late(), l = W.lessons(s), n = robots(s), grass = s.shed!.wait, money = s.c, [a, b] = [l[1]!, l[0]!], not = s.st.findIndex(x => !l.includes(x.k)); assert.ok(lineIdle(s), 'the line stands, for want of room');
   assert.ok(not >= 0 && !W.canWake(s, a, not) && !W.canWake(s, a, a), 'a room that has not passed, or the same twice'); const w = W.wake(s, a, b)!; assert.deepStrictEqual([w.a, w.b], [Math.min(a, b), Math.max(a, b)]);
-  assert.ok(W.isAwake(s, a, b) && W.isAwake(s, b, a) && !W.wake(s, b, a), 'not twice'); assert.strictEqual(s.shed!.wait, grass - 1); assert.strictEqual(robots(s), n); assert.ok(!lineIdle(s), 'and the line starts again'); assert.ok(s.c.eq(money));
-  play(s, 200); assert.strictEqual(robots(s), s.shed!.made, 'made = line + orders + grass + woken'); assert.strictEqual(s.shed!.wait, grass, 'its place on the grass is taken'); assert.ok(W.bringBack(s, b, a) && !W.bringBack(s, a, b)); assert.strictEqual(robots(s), s.shed!.made); assert.ok(W.wake(s, a, b), 'and it can be given them again');
+  assert.ok(W.isAwake(s, a, b) && W.isAwake(s, b, a) && !W.wake(s, b, a), 'not twice'); assert.ok(!W.lessons(s).includes(a) && !W.lessons(s).includes(b), 'both are gone from the wall'); const c = W.lessons(s)[0]!; assert.ok(!W.canWake(s, a, c) && !W.canWake(s, c, b), 'nor with another'); assert.strictEqual(s.shed!.wait, grass - 1); assert.strictEqual(robots(s), n); assert.ok(!lineIdle(s), 'and the line starts again'); assert.ok(s.c.eq(money));
+  play(s, 200); assert.strictEqual(robots(s), s.shed!.made, 'made = line + orders + grass + woken'); assert.strictEqual(s.shed!.wait, grass, 'its place on the grass is taken'); assert.ok(W.bringBack(s, b, a) && !W.bringBack(s, a, b)); assert.ok(l.every(q => W.lessons(s).includes(q)), 'both lessons are there again'); assert.strictEqual(robots(s), s.shed!.made); assert.ok(W.wake(s, a, b), 'and it can be given them again');
 }));
 test('nobody wakes by themselves; waking moves no number; a save keeps who is awake', () => on(() => {
   const a = late(), b = late(), l = W.lessons(a); W.wake(b, l[0]!, l[1]!); play(a, 1200); play(b, 1200); assert.strictEqual(W.woken(a).length, 0); assert.ok(b.shed!.made > a.shed!.made, 'the line went on');
   const rest = (s: L.State) => { const { shed, woken, ...o } = JSON.parse(JSON.stringify(s)); return o; }; assert.deepStrictEqual(rest(a), rest(b)); const G = L.derive(a), H = L.derive(b); assert.ok(G.income.eq(H.income) && G.compute === H.compute);
   const c = load(JSON.stringify(b)); assert.deepStrictEqual(c.woken, b.woken); assert.deepStrictEqual(c.tally, b.tally); play(b, 300); play(c, 300); assert.strictEqual(JSON.stringify(c), JSON.stringify(b)); assert.strictEqual(robots(c), c.shed!.made);
+}));
+test('eleven lessons make five robots, whichever way they are paired, and one is left over', () => on(() => {
+  for (const skip of [0, 3, 10]) { const s = late(); s.grad = s.st.map(() => 1); s.shed!.wait = 20; const order = W.lessons(s).filter(q => q !== skip); assert.strictEqual(order.length, 10); let n = 0; while (W.lessons(s).length > 1) { const l = W.lessons(s).filter(q => q !== skip); assert.ok(W.wake(s, l[0]!, l.at(-1)!)); n++; }
+    assert.strictEqual(n, 5); assert.deepStrictEqual(W.lessons(s), [skip]); assert.ok(!W.atDoor(s), 'and nobody comes for it'); assert.strictEqual(new Set(W.woken(s).flatMap(w => [w.a, w.b])).size, 10, 'no two share a habit'); }
 }));

@@ -39,17 +39,19 @@ export const GRADE_SAYS = ['You caught them all.', 'A few got past you.', 'Many 
 /** How often a habit's bad half shows, by the lesson's grade: never, now and then, as often as the good one. */
 export const BAD = [0, .2, .5] as const;
 
-/** The rooms whose lessons are there to give: every one that has passed. */
-export const lessons = (s: State): number[] => s.st.map(x => x.k).filter(k => !!s.grad?.[k] && !!HABITS[idOf(k)]);
 export const woken = (s: State): readonly Woken[] => s.woken || [];
-/** Whether a robot with these two lessons is awake already: there is one of each pair. */
+/** Whether room k's lesson has been given to somebody who is awake: each can be given once. */
+export const given = (s: State, k: number) => woken(s).some(w => w.a === k || w.b === k);
+/** The rooms whose lessons are there to give: every one that has passed, but for those already given. Eleven make five robots, and one is left over: nothing says so. */
+export const lessons = (s: State): number[] => s.st.map(x => x.k).filter(k => !!s.grad?.[k] && !!HABITS[idOf(k)] && !given(s, k));
+/** Whether a robot with these two lessons is awake. */
 export const isAwake = (s: State, a: number, b: number) => { const [p, q] = pair(a, b); return woken(s).some(w => w.a === p && w.b === q); };
 /** The job two lessons make, if any. */
 export const jobOf = (a: number, b: number): JobId | null => (Object.keys(JOBS) as JobId[]).find(j => JOBS[j].includes(idOf(a)) && JOBS[j].includes(idOf(b)) && a !== b) ?? null;
-/** Whether a robot may set out for the exam room, and wait at its door: the Machine has run a minute, one stands on the grass, and there is a pair nobody has yet. */
-export function atDoor(s: State): boolean { if (!WAKING.on || !s.machine || s.t - (s.machineAt ?? 0) < WAKING.after || !s.shed?.wait) return false; const l = lessons(s); return l.length * (l.length - 1) / 2 > woken(s).length; }
-export const canWake = (s: State, a: number, b: number) => { const l = lessons(s); return a !== b && l.includes(a) && l.includes(b) && !isAwake(s, a, b) && atDoor(s); };
+/** Whether a robot may set out for the exam room, and wait at its door: the Machine has run a minute, one stands on the grass, and two lessons are free. */
+export function atDoor(s: State): boolean { if (!WAKING.on || !s.machine || s.t - (s.machineAt ?? 0) < WAKING.after || !s.shed?.wait) return false; return lessons(s).length >= 2; }
+export const canWake = (s: State, a: number, b: number) => { const l = lessons(s); return a !== b && l.includes(a) && l.includes(b) && atDoor(s); };
 /** The robot at the door wakes with these two lessons, in either order. It leaves the grass. */
 export function wake(s: State, a: number, b: number): Woken | null { if (!canWake(s, a, b)) return null; const [p, q] = pair(a, b), w: Woken = { a: p, b: q, at: s.t }; s.shed!.wait--; (s.woken ||= []).push(w); return w; }
-/** The player brings one back: it is a robot like the others again, and first at the door. Free, whenever they like. */
+/** The player brings one back: it is a robot like the others again, first at the door, and both its lessons can be given again. Free, whenever they like. */
 export function bringBack(s: State, a: number, b: number): boolean { const [p, q] = pair(a, b), i = woken(s).findIndex(w => w.a === p && w.b === q); if (i < 0 || !s.shed) return false; s.woken!.splice(i, 1); s.shed.wait++; return true; }

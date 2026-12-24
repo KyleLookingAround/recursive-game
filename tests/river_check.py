@@ -302,12 +302,12 @@ async def rests(browser, saves):
 
 
 async def habits(browser, saves):
-    """The woken robots' first six habits (src/ui/habits.ts), behind `?waking`, on today's ground and on the river: over seven minutes a pair does both of its habits, one after the other; well taught it
+    """The woken robots' first six habits (src/ui/habits.ts), behind `?waking`, on today's ground and on the river: over seven minutes a pair does both of its habits, two or three rounds of one before the other, so that it is at them for most of the time; well taught it
     never does a bad half, badly taught it does both; the GPU kernels' lesson does the other habit at twice the pace, and badly leaves it half done; between two habits a robot keeps to the ways, it never
     leaps, and it keeps out of the water; and without the switch there is nobody."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '150', '--seed', '1').strip()
-    look = """()=>{const o={},wet=(x,y)=>typeof __river==='function'?__river().wet(x,y,.1)&&!(Math.abs(x-__river().bridge.x)<__river().bridge.w/2&&__river().bridge.spans.some(([a,b])=>y>a-.1&&y<b+.1)):((x-17.1)/2)**2+((y-21.3)/1.1)**2<1;let was=null,leap=0,wets=0,half=0,all=0,knot=0,neat=0,halves=0,whole=0;for(let i=0;i<9000;i++){__habits(.05);const m=__minds()[0],w=__made();if(m.now==='draw'||m.now==='fold'){if(w.blankets.includes('knot'))knot++;if(w.blankets.includes('folded'))neat++;if(m.now==='fold'&&w.chalks.some(c=>c<1))halves++;if(w.chalks.includes(1))whole++;}const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;all++;if(m.half)half++;
-      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(wet(m.x,m.y))wets++;}return {made:[whole,neat,halves,knot],o,leap,wet:wets,half,strays:__minds()[0].strays}}"""
+    look = """()=>{const o={},wet=(x,y)=>typeof __river==='function'?__river().wet(x,y,.1)&&!(Math.abs(x-__river().bridge.x)<__river().bridge.w/2&&__river().bridge.spans.some(([a,b])=>y>a-.1&&y<b+.1)):((x-17.1)/2)**2+((y-21.3)/1.1)**2<1;let was=null,leap=0,wets=0,half=0,all=0,knot=0,neat=0,ways=0,halves=0,whole=0;for(let i=0;i<9000;i++){__habits(.05);const m=__minds()[0],w=__made();if(m.way)ways++;if(m.now==='draw'||m.now==='fold'){if(w.blankets.includes('knot'))knot++;if(w.blankets.includes('folded'))neat++;if(m.now==='fold'&&w.chalks.some(c=>c<1))halves++;if(w.chalks.includes(1))whole++;}const k=m.now+(m.ill?' bad':'');const q=o[k]||(o[k]={n:0,load:0,lamp:{},still:0});q.n++;if(m.load)q.load++;if(m.still)q.still++;if(m.lamp)q.lamp[m.lamp]=1;all++;if(m.half)half++;
+      if(was)leap=Math.max(leap,Math.hypot(m.x-was[0],m.y-was[1]));was=[m.x,m.y];if(wet(m.x,m.y))wets++;}return {way:ways/all,made:[whole,neat,halves,knot],o,leap,wet:wets,half,strays:__minds()[0].strays}}"""
     for where in ('', 'river&'):
         for pair, grade in (('maze-games', 0), ('maze-games', 2), ('games-code', 0), ('games-code', 2), ('draw-fold', 0), ('draw-fold', 2), ('kernel-code', 0), ('kernel-code', 2), ('maze-kernel', 2), ('games-kernel', 2)):
             ctx, p, errors = await open_page(browser, save, f'?{where}waking={pair}:{grade}'); r = await p.evaluate(look); o = r['o']; at = f"the habits, {pair} {'badly' if grade else 'well'} taught{' on the river' if where else ''}"
@@ -317,6 +317,7 @@ async def habits(browser, saves):
                     continue
                 if h not in o: out.append(f'{at}: it never does {h} ({list(o)})')
                 if (h + ' bad' in o) != (grade == 2): out.append(f"{at}: {h}'s bad half {'never shows' if grade else 'shows'}")
+            if r['way'] > .4: out.append(f"{at}: it spends {r['way']:.0%} of the time on its way between the two")
             if r['leap'] > .25 or r['wet'] or r['strays']: out.append(f"{at}: a leap of {r['leap']:.2f} tiles, {r['wet']} looks in the water, {r['strays']} times off the ways")
             if pair == 'draw-fold' and [bool(v) for v in r['made']] != [True, True, grade == 2, grade == 2]: out.append(f"{at}: whole pictures, folded blankets, half pictures and knots were seen {r['made']} times")
             c, b = o.get('code'), o.get('code bad')
@@ -329,13 +330,17 @@ async def habits(browser, saves):
 
 async def waking(browser, saves):
     """The waking by finger (src/ui/waking.ts), some minutes after the Machine: a robot stands at the exam room's door and the badge leads there; a tap opens the envelopes of the rooms that have passed, and
-    no others; two of them wake it, the pair is counted once, and after the scene it walks out with its eyes lit while the next one waits a while; the same pair is dim and does nothing the second time; a tap
-    on one that is awake brings it back, and it is first at the door. The dock fits a short phone with eleven envelopes, no button is under 44 px, no word is cut, and nothing in it names a job."""
+    no others; two of them wake it, and the view comes closer; it does the first of its habits at once, there, and only then does the view go home; the next robot waits a while; the two envelopes given are gone;
+    a tap on one that is awake brings it back, it walks to the door without the wait, and both envelopes are there again. The dock fits a short phone with eleven envelopes, no button is under 44 px, no word is cut, and nothing in it names a job."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); now = lambda: p.evaluate("()=>__wake()")
     at = "q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; press = lambda q: p.evaluate(at, q)
     where = "i=>{const w=__wake(),q=i<0?w.door:__minds()[i],c=__g().cam,l=document.getElementById('lab').getBoundingClientRect();return [(q.x*22-c.x)*c.s+l.left,((q.y-.5)*22-c.y)*c.s+l.top]}"
     count = "()=>{const w=__g().s.shed;return [w.made,w.line+w.wait+Object.values(w.sent).reduce((a,b)=>a+b,0)+(__g().s.woken||[]).length]}"
     chips = "()=>[...document.querySelectorAll('.wkg button')].map(b=>({k:+b.dataset.k,dim:b.classList.contains('dim'),h:b.offsetHeight,w:b.offsetWidth,cut:[...b.children].some(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth>0)||b.scrollHeight>b.clientHeight+1||[...b.querySelectorAll('b,i')].some(e=>e.getBoundingClientRect().right>b.getBoundingClientRect().right-2)}))"
+    async def answered():  # an event card that is up is answered first, as a player must
+        for _ in range(3):
+            if not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): return
+            await p.touchscreen.tap(*await press('#evB')); await step(60)
     await step(400); a = await now(); edge = await p.evaluate("()=>[__edge(),document.getElementById('edgeT').textContent]")
     if not a['door'] or not a['door']['still'] or edge != ['@door', 'robot']: out.append(f'nobody at the door, or no badge to it: {a}, {edge}')
     else:
@@ -345,21 +350,35 @@ async def waking(browser, saves):
         for i in (0, 1): await p.touchscreen.tap(*await pick(i)); await step(4)
         b = await now()
         if len(b['woken']) != 1 or b['open'] or b['scene'] is None: out.append(f'two envelopes wake nobody: {b}')
-        await step(150); eyes = await now(); await step(300); b = await now(); m = await p.evaluate("()=>__minds()"); made, sum_ = await p.evaluate(count)
-        if b['scene'] is not None or len(m) != 1 or b['door'] or made != sum_: out.append(f'after the scene: {b}, {len(m)} about, {made} made and {sum_} counted ({eyes["scene"]})')
+        await step(200); far = await p.evaluate("()=>[__g().cam.s,__wake().scene]"); await step(130); first = []
+        for _ in range(90):
+            await step(20); m = (await p.evaluate("()=>__minds()") or [None])[0]; z = await p.evaluate("()=>__g().cam.s")
+            if not m or not m['first']: break
+            first.append([m['x'], m['y'], z, m['now']])
+        await step(240); home = await p.evaluate("()=>__g().cam.s"); b = await now(); m = await p.evaluate("()=>__minds()"); made, sum_ = await p.evaluate(count)
+        if far[1] is None or far[0] < 1.4 * home: out.append(f'the view does not come closer for the waking: {far} against {home:.2f} at home')
+        if len(first) < 8 or any(abs(q[0] + 9) > 3.2 or abs(q[1] - 28.3) > 1.2 for q in first) or min(q[2] for q in first) < 1.4 * home: out.append(f'its first habit is not done there and then, in view: {first[:2]} ... {first[-2:]}')
+        if b['scene'] is not None or len(m) != 1 or b['door'] or made != sum_: out.append(f'after the scene: {b}, {len(m)} about, {made} made and {sum_} counted')
         await p.evaluate("()=>{for(let i=0;i<100;i++)__step(60,1000/60)}"); b = await now()
         if not b['door'] or not b['door']['still']: out.append(f'the next one never came: {b}')
         else:
-            await p.evaluate("()=>__tapRobot('door')"); await step(60); await p.touchscreen.tap(*await pick(1)); await step(4); c = await p.evaluate(chips)
-            if [q['k'] for q in c if q['dim']] != [k[0]]: out.append(f'with one of the pair chosen, the other should be dim: {c}')
-            await p.touchscreen.tap(*await pick(0)); await step(4); b = await now()
-            if len(b['woken']) != 1 or b['open'] != 'door': out.append(f'the same pair twice: {b}')
+            await answered(); await p.evaluate("()=>__tapRobot('door')"); await step(60); c = [q['k'] for q in await p.evaluate(chips)]; have = await p.evaluate("()=>__g().s.grad.map((g,k)=>g?k:-1).filter(k=>k>=0)")
+            if sorted(c + k) != have: out.append(f'{k} were given, {have} have passed, and the wall offers {c}')
             await p.touchscreen.tap(*await press('#wkX')); await step(30)
+            await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(40,1000/60)}")
+            if not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): await p.evaluate("()=>{__eventDue();for(let i=0;i<60&&!document.getElementById('evc').classList.contains('show');i++)__step(20,1000/60)}")
+            if await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"):
+                await p.evaluate("()=>__tapRobot(__minds()[0]&&'door')"); await step(3); b = await now()
+                if b['open']: out.append(f'the dock opened under an event card: {b}')
+                await answered()
+            else: out.append('no event card came, so the check of it proves nothing')
             await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(40,1000/60)}"); await p.touchscreen.tap(*await p.evaluate(where, 0)); await step(30); b = await now()
             if b['open'] != 'back': out.append(f'a tap on one that is awake: {b}')
             else:
                 await p.touchscreen.tap(*await press('#wkR')); await step(30); b = await now(); made, sum_ = await p.evaluate(count)
-                if b['woken'] or await p.evaluate("()=>__minds().length") or b['leaving'] != 1 or made != sum_: out.append(f'brought back: {b}, {made} made and {sum_} counted')
+                if b['woken'] or await p.evaluate("()=>__minds().length") or b['leaving'] != 1 or not b['door'] or b['door']['still'] or made != sum_: out.append(f'brought back: {b}, {made} made and {sum_} counted')
+                await step(3000); await answered(); await p.evaluate("()=>{document.getElementById('modal').classList.remove('show');__tapRobot('door')}"); await step(5); c = [q['k'] for q in await p.evaluate(chips)]; b = await now()
+                if not set(k) <= set(c) or not b['door']['still']: out.append(f'fifty seconds after it was brought back: {b}, and the wall offers {c}')
     await ctx.close(); out += errors
     for h in (844, 667):
         ctx, p, errors = await open_page(browser, save, '?river&waking'); await p.set_viewport_size({'width': 390, 'height': h}); await p.evaluate("()=>{__g().s.grad=__g().s.st.map(()=>1);__step(400,1000/60);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(20,1000/60)}")
