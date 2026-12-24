@@ -795,6 +795,35 @@ async def wall_tag(browser, saves):
     return out
 
 
+async def time_away(browser, saves):
+    """Hours away are banked however the page learns of them (24 Dec 2026: a computer that slept with the game on its screen lost the night, for no page was ever hidden). Nine hours without a word bank what the same nine hours hidden do, and
+    say so; a tap that saves before the first frame, or a page closed in the background, loses none of them; hidden, slept and shown again they count once; a clock set back banks nothing, and a minute without a frame is no time away."""
+    out = []; H = 3600_000; bank = "()=>[Math.round(__g().ui.bank.bank),document.getElementById('toast').classList.contains('show')?document.getElementById('toast').textContent:'']"
+    say = lambda hidden: f"()=>{{Object.defineProperty(document,'hidden',{{configurable:true,get:()=>{'true' if hidden else 'false'}}});document.dispatchEvent(new Event('visibilitychange'))}}"
+    async def went(name, query, *steps, want, words):
+        p = await open_page(browser, None, saves[50], False, query=query); await p.ev("()=>{closeSheet();__g().ui.bank.bank=0}"); await p.step(600)
+        for js in steps: await p.ev(js)
+        got = await p.ev(bank); seen = got[1]
+        for _ in range(40):
+            await p.step(10); now = await p.ev(bank); seen = seen if 'Welcome' in seen else now[1]
+        now = await p.ev(bank); told = 'Welcome back' in seen; kept = json.loads(await p.ev("()=>{document.getElementById('bhd').click();return localStorage.getItem('recursive-v5')}"))['ui']['bank']['bank']
+        if not -1 <= now[0] - want <= 6 or told != words or not -1 <= kept - want <= 6:  # the last moment seen is the last save, up to five seconds before
+            out.append(f'time away, {name} ({query or "today"}): banked {now[0]} s and saved {kept:.0f}, wanted {want}; it said {seen!r}')
+        await p.ctx.close()
+    # the virtual clock moves without a frame, as in a sleep; a frame comes with the next step
+    sleep = lambda h: f"()=>__sleep({h * H})"; still = "()=>__step(2,1000/60)"
+    for q in ('', '?river'):
+        await went('hidden for three hours', q, say(True), sleep(3), say(False), still, want=3 * 3600, words=True); await went('asleep for three hours, no word', q, sleep(3), still, want=3 * 3600, words=True)
+        await went('asleep for nine hours', q, sleep(9), still, want=8 * 3600, words=True)
+    await went('hidden and asleep', '', say(True), sleep(3), still, say(False), still, want=3 * 3600, words=True)
+    await went('asleep, and a tap before the first frame', '', sleep(3), "()=>document.getElementById('bhd').click()", still, want=3 * 3600, words=True)
+    await went('hidden, then closed', '', say(True), sleep(3), "()=>dispatchEvent(new Event('pagehide'))", still, want=3 * 3600, words=True)
+    await went('the clock set back', '', sleep(-3), still, want=0, words=False); await went('back and forward again', '', sleep(-3), still, sleep(3), still, want=0, words=False)
+    await went('fifty seconds without a frame', '', "()=>__sleep(50000)", still, want=0, words=False)
+    print('ui time away ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def early_return(browser, saves):
     """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
     welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
@@ -4184,7 +4213,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, time_away, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
     if share is not None:
