@@ -147,7 +147,9 @@ export function worn(){return (s.tired||0)>0;}
 export function cartVerdict(k: number){const d=lastG?.sd[k];if(!d)return;const ib=inboxPt(),real=CR()<d.f,caught=!real&&CR()<.55;
   pop(ib[0],ib[1]-.8,real?'✓ real':caught?'✕ caught':'✓ fooled',real?GOOD:caught?BAD:COL.mu);afterGrading(k,real,caught);}
 setOnRun(cartVerdict);
-export function afterGrading(k: number,real: boolean,caught: boolean){
+/** The last verdict given in the grading office, for its sign on the river (study.ts): good or failed, and when (performance.now()). */
+export const VERDICT={good:true,at:-1e9};
+export function afterGrading(k: number,real: boolean,caught: boolean){VERDICT.good=!caught;VERDICT.at=performance.now();
   const g=idle('grader');if(!g)return;
   if(caught&&CR()<.6){const d=deskPt();go(g,'office',d[0]+.4,d[1]+.5,'flag',()=>act(g,1,null,()=>{deskPile=Math.min(9,deskPile+1);pop(d[0],d[1]-.8,'cheat flagged',BAD);goHome(g);}));}
   else if(real&&CR()<.25){const r=LAY[siteId(k)],tx=r.x+r.w/2,ty=r.y+r.h-.6;go(g,siteId(k),tx,ty,'result',()=>act(g,1,null,()=>{mon[k].flash=Math.max(mon[k].flash,.5);goHome(g);}));}}

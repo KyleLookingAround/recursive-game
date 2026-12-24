@@ -21,7 +21,7 @@ export function smooth<T extends number[]>(c: T[], step = .5): T[] {
   return out;
 }
 
-const D = json as unknown as { home: { x: number; y: number; w: number }; rooms: Record<string, { box: number[]; door: P; side: string; outline: P[] }>; water: { line: [number, number, number][] }; greens: { name: string; outline: P[]; minute: number; until?: string }[]; bridges: { width: number; line: P[] }[] };
+const D = json as unknown as { home: { x: number; y: number; w: number }; rooms: Record<string, { box: number[]; door: P; doors?: P[]; side: string; outline: P[] }>; water: { line: [number, number, number][] }; houses: { x: number; y: number; model: number; row?: string }[]; greens: { name: string; outline: P[]; minute: number; until?: string }[]; bridges: { width: number; line: P[] }[] };
 /** The world a player can drag over. */
 export const BOUNDS = { x0: -30, y0: -4, x1: 51, y1: 55 };
 /** The home view: the first houses, your bank, the bridge and the first green, to the path along its foot. A little wider than the plan's own, so that the dots on the right-hand rooms show whole, and so far down that the lowest row's names do. `early`, `earlyY`: how far east it reaches and where it hangs from while there is only you and Mazes. */
@@ -40,7 +40,14 @@ export const GREENS = D.greens.filter(g => g.name !== 'island').map(g => ({ ...o
 /** Where each room stands: the box of its floor, and its door. A training room goes by its id in content/rooms.json; the plan's names for the exam room and the Machine's hall are changed for the lab's own. */
 const OURS: Record<string, string> = { exam: 'evals', machine: 'hall', hall: '', workshop: '', factory: '' }; // no such rooms yet
 export const PLOTS: Record<string, Plot> = {};
-for (const n in D.rooms) { const r = D.rooms[n], id = OURS[n] ?? n, [x, y, w, h] = r.box, side = r.side; if (id) PLOTS[id] = { x, y, w, h, ...(side === 'N' ? { door: 'top' } : side === 'E' ? { door: 'east' } : side === 'W' ? { door: 'west' } : {}), ...(side === 'E' || side === 'W' ? { dy: +(r.door[1] - y).toFixed(2) } : { dx: +(r.door[0] - x).toFixed(2) }) }; }
+/** Each room's outline, clockwise, and its doors (the Machine has two, one at each bridge): by the plan's id until layout.ts asks for the lab's own (`shapeOf`). */
+export const SHAPES: Record<string, { poly: P[]; doors: P[] }> = {};
+export const shapeOf = (id: string) => SHAPES[id];
+for (const n in D.rooms) { const r = D.rooms[n], id = OURS[n] ?? n, [x, y, w, h] = r.box, side = r.side; if (id) SHAPES[id] = { poly: r.outline, doors: r.doors || [r.door] }; if (id) PLOTS[id] = { x, y, w, h, ...(side === 'N' ? { door: 'top' } : side === 'E' ? { door: 'east' } : side === 'W' ? { door: 'west' } : {}), ...(side === 'E' || side === 'W' ? { dy: +(r.door[1] - y).toFixed(2) } : { dx: +(r.door[0] - x).toFixed(2) }) }; }
+/** The first row of houses, along the top of the home view. */
+export const HOUSES = D.houses.filter(h => h.row === 'first');
+/** Whether the point is inside the outline. */
+export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
 /** The village street, west to east. Staff live along it: they come to work from a house on it, and go home to it. */
 export const STREET: P[] = smooth<P>([[-34, 6], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.6, 17], [37.4, 20.6]]);
 /** The network's points, and its ways: [from, to, points between]. `d:room` is a room's door. A way is laid once somebody takes it; `always` are the bank's own. */
@@ -81,4 +88,4 @@ export const KEEP = { people: -.36, papers: .36 };
 /** Moves the points of a line that lie on the bridge or the island's way to one side of it. */
 export function keepSide(l: P[], by: number): P[] { return l.map(([x, y]) => Math.abs(x - BRIDGE.x) < .05 && y > 13 && y < 25.3 ? [x + by, y] : [x, y]); }
 /** The house a member of staff lives in: a point on the street, steady for each desk. */
-export function homeAt(i: number): P { const L = STREET.filter(p => p[0] > -9 && p[0] < 29), p = L[(i * 7 + 3) % L.length]; return [p[0], p[1] - .75]; }
+export function homeAt(i: number): P { const L = STREET.filter(p => p[0] > -9 && p[0] < 29), p = L[(i * 7 + 3) % L.length], h = HOUSES.reduce((a, b) => Math.abs(b.x - p[0]) < Math.abs(a.x - p[0]) ? b : a); return Math.abs(h.x - p[0]) < 2.5 ? [h.x, h.y + 1] : [p[0], p[1] - .75]; }

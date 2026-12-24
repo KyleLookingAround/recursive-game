@@ -130,6 +130,7 @@ const EMPTY = comp([], []);
 /** Moves a room's furniture and places apart or together, for a plot `fx` as wide and `fy` as deep as the one they were set out for (the river's plan, once, as the page starts). */
 export function refit(id: string, fx: number, fy: number) { const C = COMP[id], F = FILL[id], prop = (q: Prop) => { q[1] *= fx; q[2] *= fy; }, place = (q: Place) => { q.x *= fx; q.y *= fy; }, at = (q: [number, number]) => { q[0] *= fx; q[1] *= fy; };
   if (C) { C.props.forEach(prop); [...C.seats, ...C.guests, ...C.bots].forEach(place); if (C.inbox) at(C.inbox); } if (F) { F.rows.forEach(place); prop(F.own[1]); F.made.forEach(prop); }
+  if (id === 'maze' && C && F) { C.props[0] = ['maze_table', 4.2, 4, 1.19]; F.own[1] = ['maze_own', 4.2, 4, 1.19]; C.seats[5].x = 7; } /* the table is the largest thing on the bank: 4.3 tiles */
   if (id === 'grading') { BENCHES.forEach(at); GATES.forEach(at); PANEL.x *= fx; } else if (id === 'power') GEN_AT.forEach(at); else if (id === 'cooling') CHILL_AT.forEach(at); else if (id === 'office') for (const k in KEEPS) prop(KEEPS[k as keyof typeof KEEPS].prop); }
 /** The composition of room `id` (a plot's id: training rooms are 's0', 's1'...). A room added since has an empty one. */
 export const compOf = (id: string): Comp => COMP[siteK(id) >= 0 ? ROOM_DEFS[siteK(id)].id : id] || EMPTY;

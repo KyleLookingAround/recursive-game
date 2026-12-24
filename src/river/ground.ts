@@ -13,7 +13,7 @@ import { alpha, hash } from '../ui/paint.ts';
 import { PLACE3, nightness } from '../ui/world.ts';
 import { riverPaths, way } from '../ui/walks.ts';
 import { after, into, pic, ready } from '../study/folk.ts';
-import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, wet } from './plan.ts';
+import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, HOUSES, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
 import type { P } from './plan.ts';
 
 const L = LOOK.river;
@@ -75,13 +75,20 @@ function paint(c: Ctx, S: Scene, x: number, y: number, w: number, h: number) { c
   water(c, S, near);
   if (near(ISLAND.x, ISLAND.y, 5)) { ell(c, ISLAND.x, ISLAND.y + .12, ISLAND.rx + .22, ISLAND.ry + .2); c.fillStyle = L.bank; c.fill(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (hash(i + 700) > .35) stone(c, ISLAND.x + Math.cos(a) * (ISLAND.rx + .1), ISLAND.y + Math.sin(a) * (ISLAND.ry + .1), i + 700); } ell(c, ISLAND.x, ISLAND.y, ISLAND.rx, ISLAND.ry); lawnFill(c, S.night); ell(c, ISLAND.x, ISLAND.y, ISLAND.rx, ISLAND.ry); c.fillStyle = alpha('leafLight', .05); c.fill(); }
   { c.lineCap = c.lineJoin = 'round'; for (const [wd, col] of [[2, alpha('void', .3)], [1.82, L.road[0]], [1.66, L.road[1]]] as [number, string][]) { c.strokeStyle = col; c.lineWidth = wd * TS; line(c, STREET); c.stroke(); } } // the village street
-  for (const id of S.ids) { const r = LAY[id]; if (!r || !near(r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w, r.h))) continue; const g = .42; for (const [m, col] of [[g + .07, LOOK.walk.kerb], [g + .03, LOOK.walk.edge], [g, LOOK.walk.stone]] as [number, string][]) { c.fillStyle = col; c.beginPath(); c.roundRect((r.x - m) * TS, (r.y - m) * TS, (r.w + 2 * m) * TS, (r.h + 2 * m) * TS, .4 * TS); c.fill(); } } // the stone each room stands on
+  for (const id of S.ids) { const r = LAY[id]; if (!r || !near(r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w, r.h))) continue; const o = shapeOf(id)?.poly; if (!o) continue; c.lineJoin = 'round'; for (const [m, col] of [[.42, LOOK.walk.kerb], [.37, LOOK.walk.edge], [.33, LOOK.walk.stone]] as [number, string][]) { line(c, o); c.closePath(); c.fillStyle = c.strokeStyle = col; c.lineWidth = 2 * m * TS; c.stroke(); c.fill(); } } // the stone each room stands on
   if (GROUND3.paths) GROUND3.paths(c, S.paths.filter(p => p.every(q => q[1] > 4.6) || p[p.length - 1][1] > 5).filter(p => p.some(q => near(q[0], q[1], 3)) || p.length < 3));
   bridge(c);
+  if (ready) HOUSES.forEach((h, i) => { if (near(h.x, h.y, 3)) house(c, h.model, h.x, h.y + .8, L.roof[i % 4]); }); // the first row of houses
   if (ready) into(c, () => { for (const p of SEATS) if (p.open(S.up) && near(p.x, p.y, 3)) { if (p.id === 'cart') pic(c, 'cart', p.x, p.y + .4, false, .8); else if (p.id === 'table') pic(c, 'picnic', p.x, p.y + .6, false, .8); else pic(c, 'bench', p.x, p.y + .2, false, .85); } });
   if (LAMP3.draw) for (const [lx, ly] of LAMPS) if (near(lx, ly, 2.5)) LAMP3.draw(c, lx, ly); // the posts stand still, so they are in the picture; the night lights them (NIGHT3)
   if (GROUND3.tree) for (const [tx, ty, r, k] of S.trees) if (near(tx, ty, 3.2)) GROUND3.tree(c, tx, ty, r, k);
   c.restore(); }
+
+/** A house, its roof in a dark tone of its own: the picture's roof is brick red, and on the river red is a cheat's. The roof is all of it above the front wall, turned grey and dyed. */
+const EAVES = [0, -.17, .62, -.17]; /* how far north of its foot each model's roof ends */ let hut: HTMLCanvasElement | null = null;
+function house(c: Ctx, model: number, x: number, y: number, roof: string) { const a = c.getTransform().a, n = Math.ceil(4 * TS * a), el = hut ||= document.createElement('canvas'); el.width = el.height = n; const g = el.getContext('2d')!; g.setTransform(a, 0, 0, a, -(x - 2) * TS * a, -(y - 3.2) * TS * a); into(g, () => pic(g, 'house' + model, x, y));
+  g.beginPath(); g.rect((x - 2) * TS, (y - 3.2) * TS, 4 * TS, (3.2 - EAVES[model]) * TS); g.clip(); g.globalCompositeOperation = 'saturation'; g.fillStyle = COL.void; g.globalAlpha = 1; g.fillRect((x - 2) * TS, (y - 3.2) * TS, 4 * TS, 4 * TS); g.globalCompositeOperation = 'multiply'; g.fillStyle = roof; g.fillRect((x - 2) * TS, (y - 3.2) * TS, 4 * TS, 4 * TS);
+  g.globalCompositeOperation = 'destination-in'; into(g, () => pic(g, 'house' + model, x, y)); c.drawImage(el, (x - 2) * TS, (y - 3.2) * TS, n / a, n / a); }
 
 /* ---- the squares ---- */
 interface Square { el: HTMLCanvasElement; key: string; q: number; i: number; j: number; used: number }
