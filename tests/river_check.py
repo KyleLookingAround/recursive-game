@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(HERE, 'tools'))
 import golden
 
 MINS = (12, 60, 240)
-BOARD_MINS = (12, 60, 90, 240)  # when the boards are looked at
+BOARD_MINS = (1, 12, 60, 90, 240)  # when the boards are looked at
 MB = 45  # the ground's pictures at home, at most
 
 

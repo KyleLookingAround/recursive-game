@@ -1364,3 +1364,15 @@ From `docs/founder/reviews/2026-12-24-river-first-hour.md`, each with a check:
 - **A plot that can be paid for** has an orange edge and an orange tag.
 - **Slips:** none before its gauge has been shown; grading's is told once, for a minute and a half, until the share is ten points worse or has been back at 85%.
 - **Dots:** none without its name on the screen.
+
+### What a helper took for a fault, with the names off (24 Dec 2026)
+
+All seven rooms were named by their work. What looked broken, and what became of it on the river:
+
+- **Piles by the doors, "rubbish or a glitch":** they are the crates of data each room learns from, neat once sorted and a mess before (`crates.ts`), not papers on their way out. They stand in a low wooden tray by the door now, the messy ones inside it too.
+- **A stray orange bar over Mazes' robots:** its skill bar. It runs along the foot of the room's sign.
+- **Papers through grading's wall:** the pile begins outside the door.
+- **Walkers inside each other, a sitter off the bench:** a lane each way on the bridge, nobody walks into whoever is ahead, seats nearer the bench's middle.
+- **Roofs cut by the note line:** the houses are a seventh smaller.
+- **Walkers with nothing in their hands:** whoever carries a run, a drive or a server holds it where it can be seen, and staff on their way to work or home have a bag. People out for a rest still carry nothing.
+- **Found on the way:** a new hire could go out to lunch before sending the first paper the view was waiting for. Nobody in that room goes out until it is on its way.
