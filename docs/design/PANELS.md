@@ -17,6 +17,38 @@ The founder said yes to it on 24 Dec, and somebody who hadn't seen it looked at 
 
 **The rule:** what can stand in the lab stands there. What has to be read opens in one dock under the thumb. No header box, no gauges, no hint line.
 
+## What is in the game (24 Dec 2026)
+
+On `?river`, part A below but for the Machine's board, which waits for the Machine's plot to open (the founder: until then the island is a green) and is behind the panels' switch. Four things differ from the pictures on purpose; leave them so:
+
+| Drawn | In the game | Why |
+|---|---|---|
+| "333 a second go unjudged" | "42% go unjudged" | a share is easier to weigh than a count |
+| "data: 2:00 left" | "Data: 2 minutes left" | nothing else in the lab counts down by the second |
+| "A new room" on the plot | the room's name | it tells more |
+| "record 85%" at your office | "grading bench" | the record stays in the header while there is one |
+
+And the founder's later choice: once the Machine runs, nothing waits at grading's door.
+
+On `?river&panels` (`src/river/inside.ts`): going into any room that sells something, sixteen of them, stepped through in the order you would walk them. How it is, where part 10 leaves it open or differs:
+- **The dock lists what the room sells, and each row buys at a tap.** Choosing on the map first and then pressing "Buy it" is one tap more than today for everything but the first choice. The one the lab needs most is orange. A tap on a price in the room buys too; one that can't be paid for yet reads its words out in the dock.
+- **One height for every room** (368 px: four rows of 52, so that a sentence is never cut), whatever it sells, and 314 px on a phone no taller than 700, where the notes line waits outside: rooms with fewer rows leave a gap above the way on, so stepping from room to room moves nothing under the thumb.
+- **A blueprint shows only where something will really stand.** The game works it out from the buy itself. An extra robot in a room that already shows all it can has its row and no blueprint; so have licences, crawlers and the expansion of a room whose floor is full. Newer GPUs are drawn on the racks they renew, a water loop on the chillers, and what changes a room's sign on the sign.
+- **"A desk I buy is a desk I see"** (the founder). A training room shows at least its first three expansions; Mazes shows two, which fill it. Where the floor has no room for desks they are stools at the room's own table (`STOOLS` in `src/river/rooms.ts`).
+- **One name for one thing.** A price in the room has its row's title. "More" opens today's whole sheet, and closing that comes back to the room.
+
+- **Inside a room no room's name is written, and only its own prices stand there**, on open floor where there is any, off the room's table before all else. Trouble elsewhere keeps to the lower right corner.
+- **A hire that finds no desk** is answered in the room: a cream slip, "No desk free" (or "Nobody left to hire"), for five seconds, and the dock reads out what makes room. Its row says "full" and still takes the tap.
+- **What it costs a frame: OVER the bar.** At minute 12 +10.5% / +10.7% (median / slowest 5%; 0.2 ms) against the same view without a dock. Accepted for the switch, looked at again before it ships to everybody; the limit is not raised. At 60 it was no dearer, and it is cheaper than the home view (docs/PLAYTESTS.md, "What going into a room costs a frame").
+
+A run of Mazes is judged on the room's own table, behind the same switch (`src/ui/tasks/mazetable.ts`): wooden until the room improves itself, pale after, as in the room. It passed its test (docs/PLAYTESTS.md, "Mazes judged on the card and on the room's table"). How it is, where part 11 leaves it open or differs:
+- **The wall stands over the route**, so a crossed wall is always seen.
+- **The board over the table says it all:** the room, the run's place in the round and the grader's word; while it is swiped, which way it goes; then what it was and whether the call was right. Nothing is written on the maze.
+- **The other rooms keep their card, at its old size, in the same frame** on their own room's floor. Nothing moves from one run to the next.
+- **The header, the zoom buttons and "Hack" and "Real" stay as they are.** "Self-made" is not written on the maze: the rule line says it.
+
+It ships after the river, not with it.
+
 ## What each colour may mean
 
 | | |

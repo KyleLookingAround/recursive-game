@@ -15,8 +15,9 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --sims-only     (only the sims, no build or browser: CI's sims job)
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
         python3 test.py --part node     (only the rules check and the Node tests, with no browser)
-        python3 test.py --part smoke    (the smoke tests without tests/ui_check.py; --part ui is the other half, and
-                                         ui-1, ui-2 and ui-3 split that in three: CI runs smoke and the three side by side)
+        python3 test.py --part smoke    (the smoke tests without the river's and without tests/ui_check.py)
+        python3 test.py --part river    (only the river's checks, tests/river_check.py)
+        python3 test.py --part ui       (tests/ui_check.py; ui-1, ui-2 and ui-3 split it in three: CI runs all five side by side)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -115,14 +116,18 @@ def guarded_report(res, kind, name):
 
 
 def guard_report(res):
-    """The exploit guards and the buys that must earn their place, from run_all()'s results: (ok, report lines)."""
-    ok, out = guarded_report(res, 'guard', 'exploit guards')
+    """The exploit guards on up to three seeds, from run_all()'s results: (ok, report lines)."""
+    return guarded_report(res, 'guard', 'exploit guards')
+
+
+def buys_report(res):
+    """The buys that must earn their place, from run_all()'s results: (ok, report lines)."""
+    out = []
     legs = [res[k] for k in res if k[0] == 'ban']  # every buy earns its place (founder brief 4): a leg that failed is missing, and fails the verdict
     out += [bn.stderr.strip() for bn in legs if bn.returncode]
     bn = subprocess.run(['node', BAN, '--judge'], cwd=HERE, text=True, capture_output=True, input=''.join(bn.stdout for bn in legs if not bn.returncode))
     out += (bn.stdout.strip() or bn.stderr.strip()).splitlines()
-    ok &= bn.returncode == 0
-    return ok, out
+    return bn.returncode == 0, out
 
 
 def seeds_report(res):
@@ -135,13 +140,13 @@ def seeds_report(res):
     return guarded and m.returncode == 0, out
 
 
-SHARES = {'guards': (('guard', 'ban'), guard_report), 'seeds': (('met', 'many'), seeds_report)}  # what CI's second and third sims jobs run, and how each reports; the first, 'pacing', runs every other kind (sim_jobs)
+SHARES = {'guards': (('guard',), guard_report), 'buys': (('ban',), buys_report), 'seeds': (('met', 'many'), seeds_report)}  # what CI's sims jobs run after the first, and how each reports; the first, 'pacing', runs every other kind (sim_jobs)
 
 
 def balance(workers=None, share=None):
     """Sims on seeds 1-3 against the current pacing in docs/BALANCE.md (a guard against accidental change), plus a same-seed check,
     the reveal gaps, the opening, the exploit guards and keep going. Every sim runs as its own process, all at once; the report
-    reads in the same order as when they ran one after another. `share`: 'guards' and 'seeds' run only their kinds
+    reads in the same order as when they ran one after another. `share`: 'guards', 'buys' and 'seeds' run only their kinds
     (SHARES), 'pacing' everything else; together they are the whole. Returns (ok, report lines)."""
     import re
     doc = open(os.path.join(HERE, 'docs', 'BALANCE.md')).read()
@@ -768,28 +773,29 @@ def balance_only():
 
 def sims_only():
     """test.py --sims-only (CI's sims jobs): only what --sims adds, with no build and no browser. --sims-only pacing,
-    --sims-only guards and --sims-only seeds run a share each; plain --sims-only runs all three."""
+    --sims-only guards, buys and seeds run a share each; plain --sims-only runs all four."""
     i = sys.argv.index('--sims-only') + 1
     share = sys.argv[i] if i < len(sys.argv) and not sys.argv[i].startswith('--') else None
     if share not in (None, 'pacing', *SHARES):
-        sys.exit('--sims-only takes pacing, guards or seeds, or nothing for all three')
+        sys.exit('--sims-only takes pacing, guards, buys or seeds, or nothing for all four')
     ok, report = balance(share=share)
     print('\n'.join(report))
     print('SIMS OK' if ok else 'SIMS FAILURES')
     sys.exit(0 if ok else 1)
 
 
+SMOKES = ('smoke', 'river')  # and a job for each of these
 UI_PARTS = ('ui-1', 'ui-2', 'ui-3')  # CI runs a job for each (tools/rules.py sees to it)
 
 
 def part():
-    """--part node | smoke | ui | ui-1 | ui-2 | ui-3: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
+    """--part node | smoke | river | ui | ui-1 | ui-2 | ui-3: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
     tests/ui_check.py's list between them, one check each in turn; ui is all of them. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1
-    if i >= len(sys.argv) or sys.argv[i] not in ('node', 'smoke', 'ui', *UI_PARTS):
-        sys.exit('--part takes node, smoke, ui, ' + ', '.join(UI_PARTS))
+    if i >= len(sys.argv) or sys.argv[i] not in ('node', *SMOKES, 'ui', *UI_PARTS):
+        sys.exit('--part takes node, smoke, river, ui, ' + ', '.join(UI_PARTS))
     return sys.argv[i]
 
 
@@ -845,8 +851,8 @@ async def main():
         saves = dict(zip(SAVES, await asyncio.gather(*(asyncio.to_thread(state, m) for m in SAVES))))
 
         # the smoke tests, each its own page: they run in ui_check's pool, at once with its checks, and report first
-        smoke = [lambda: check(browser, url, 'fresh', fresh=True)]
-        for m in SAVES:
+        smoke = [lambda: check(browser, url, 'fresh', fresh=True)] if only != 'river' else []
+        for m in SAVES if only != 'river' else ():
             save = saves[m]
             smoke.append(lambda m=m, save=save: check(browser, url, f'save{m}m', save=save))
             if m == 200:
@@ -862,11 +868,13 @@ async def main():
                 smoke.append(lambda: shop_priority(browser, url))
         sys.path.insert(0, os.path.join(HERE, 'tests'))
         import late_check  # the pictures that come after the page, and the offline copy of both (tests/late_check.py)
-        smoke += [lambda: late_check.late_pictures(browser, saves), lambda: late_check.offline(browser)]
+        if only != 'river':
+            smoke += [lambda: late_check.late_pictures(browser, saves), lambda: late_check.offline(browser)]
         import river_check  # the river, behind its switch (tests/river_check.py)
-        smoke += river_check.smoke(browser)
+        if only in (None, 'river'):
+            smoke += river_check.smoke(browser)
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only != 'smoke',
+        ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=only not in SMOKES,
                                  share=(UI_PARTS.index(only), len(UI_PARTS)) if only in UI_PARTS else None)
         await browser.close()
     if sims is not None:

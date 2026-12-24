@@ -10,6 +10,8 @@ Three commands cover the repeatable jobs:
 |---|---|
 | `npm run playtest` | Builds, then keeps one phone-size page open (window.__test set, so `__g()` and the test functions exist) and runs Python snippets sent by `tools/playtest/run.sh`. Run it in the background, or for a long session use `npm run build && tools/playtest/serve.sh` (below). |
 | `npm run golden` | Builds and compares the golden screens with `tests/golden/` (report: `tests/out/golden.html`). `npm run golden -- --accept` takes the new renders, only for intended changes, after looking at them. Use the pinned browser for a fair comparison: `CHROME=$(tools/chrome.sh) npm run golden`. |
+| `python3 tools/phones.py 60` | Plays the river from a new game to that minute on three phones at once and lists what is cut off, too small to hit or covered, and prices or tags that were due and not shown. `--swap` runs the other densities. Needs a build. |
+| `python3 tools/pinch.py 60 today=dist/index.html "river=dist/index.html?river"` | Times a pinch in its parts: moving, held, and after the fingers lift. A quiet machine only. |
 | `python3 tools/playtest/cards.py` | Bench cards of tasks not yet in the game (Games, Robot hand), drawn at the bench's real size: every cheat at levels 0, 2 and 4, plain and revealed, at 390×844 in `tests/out/cards-shots/`, after an error check over every kind and level. |
 | `npm run balance` | The pacing check on seeds 1 to 3 against `docs/BALANCE.md`, then every scenario in `tools/balance/scenarios/` (EXPLOIT marks a failed guard). |
 
@@ -1323,6 +1325,14 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 **A small message over a story sheet** (the founder, 24 Dec 2026): "Code repair reached level 5" lay on top of "It does everything", in today's game as on the river. While a story sheet is up (the Machine's, an era's, the ending, the first words: `storyUp()`) no toast shows. One that was up goes at once and comes back if nobody could have read it; hints are asked again whether they still hold. On the river the Machine switched on during a round stays dark until the round is over, then lights, and then come its words.
 
+**The log over a message, and the log's silence** (the founder, 24 Dec 2026). A log line was typed over a small message that was still fading: it waits now, and is typed from its start. Nothing was said in the log from 50 to 70 minutes of a casual game (8 seeds): two lines fill it, at 55 and at 63 minutes, each only after five minutes without one, and not after 75; the one about the morning waits for one, 6:00 to 17:00 where the player is. The founder keeps minute 60 free for Ines.
+
+**The result over the reveal** (found while making stills, 24 Dec 2026). After a missed moved exit in Mazes the result lay over the maze's bottom rows, just where the red outline of the true corner is drawn, so the player who needed it saw nothing. The result lies over the rule under the card now, in every room, while the card shows what it was; between rounds it lies over the slot's foot, as before. The words "it drew itself an easy one" had been hidden the same way, and ran out of the card after a wrong call: they stand in the middle now.
+
+**The turn in play** (24 Dec 2026, `?trick`, a new lab, every cheat caught by a script). The last wall, the first moved exit with the log's line over it, and its reveal, on today's map and on the river, 390 and 360 wide. It turns at the tenth catch, the line is up before the first moved exit is dealt, and the exit stands in the middle of the maze, far from its corner. Weak: the exit's own orange square is hidden under the white dot where the path ends, as on today's card, so what is seen is a path that ends nowhere. Seen beside it: at 360 wide the instruction over the card is cut on today's map ("game the grader? Sw"); on the river it fits.
+
+![The last wall, the first moved exit, its reveal](ideas/trick/turn.jpg)
+
 **The founder's play of the tag and the dock** (24 Dec 2026, `?river`): yes to both. Mended from it: once a room improves itself the tag speaks only for a shortage or a room that can be automated now (that second one was silent); a run of buys that comes to a plot closes the dock and leaves the view on the plot for eight seconds; "×3 progress a run" is "Every run counts triple"; a researcher's words take two lines in the dock, not four. Seen while checking: the hint line can name another plot as the next goal while the view rests on this one.
 
 **Advice that only tried one buy at a time** (the founder, 24 Dec 2026). With two racks and no engineer the lab was short of compute from minute 12 to 36, over $352K and a rack at $422, and the hint said "Deploy fewer agents": a rack alone adds nothing without an engineer, and an engineer nothing without a rack. When no single buy helps, the hint now looks at what helps together and names the first ("Hire an engineer: the next rack needs one"). The same fault hid in two more: a rack with no power left for it, and an expansion of the power room or the cooling plant that costs more than a tenth of the money, which was tried without the generator or chiller it is for. Checked against every affordable set of three buys, in some 2,700 labs. A player who buys only what the "next:" line names, one buy every 20 s, was short of compute for 30 to 39 minutes of the first hour on six seeds; now for 20 seconds.
@@ -1573,3 +1583,67 @@ What ships (cd2b83f: four lamps, the shed and the first Machine in it) against a
 Again with the second green and the live release in (`91c1d23`): held, -6% and -17% at 12, -6% and -7% at 60; the 1.5 s after lifting, +32% and +68% at 12, +29% and +48% at 60.
 
 Today's page differed from itself by up to 10%, so read anything under that as chance. Today's map paints afresh while the pinch is held; the river does it once the fingers have lifted, so it is dearer there (+28% and +60% at minute 12, +31% and +38% at 60) and never reaches the slowest frames today's map has while it is held. The screen is sharp 1.3 to 2.5 seconds after lifting. Tried and left out: nine pieces a square (the slowest a little cheaper, twice as long to be sharp), and the squares off the screen every third frame (no gain).
+
+### What going into a room costs a frame (24 Dec 2026)
+
+`?river&panels`, grading from inside against the same page at the same view without the dock; ms, median / slowest 5%; one browser, nothing else running.
+
+| | Without | Inside | |
+|---|---|---|---|
+| 12 min, day | 2.3 / 3.7 | 2.5 / 4.1 | +9% / +11% |
+| 90 min, night | 8.9 / 11.5 | 8.4 / 11.1 | no dearer |
+| 240 min, day | 5.6 / 7.9 | 5.8 / 8.7 | not settled: its own copy was 8% off |
+
+Minute 12 is the dearest in per cent because blueprints are drawn there and little else is: 0.2 to 0.4 ms. The home view it takes the place of costs 4.1 / 5.7 at that minute. Working out what is for sale at every frame cost more, so it is asked four times a second. Not measured: a phone.
+
+With all sixteen rooms and the stools in, inside against the home view by day (median / slowest 5%): 12 min 2.8 / 4.6 against 3.4 / 5.5 (not settled), 60 min 3.0 / 4.9 against 4.4 / 6.6, 240 min 5.9 / 9.0 against 8.7 / 12.2 (not settled). The stools, with three expansions and eight staff in every room at 240, against the release before them: home 9.7 / 12.9 against 9.4 / 12.8, Abstraction close 7.3 / 10.2 against 7.0 / 10.0. Not measured: night, a phone.
+
+Once more at minute 12 with the prices finding open floor, grading from inside against the same view, both settled: 2.1 / 3.1 against 1.9 / 2.8, 10.5% and 10.7%, 0.2 ms and just over the bar; at 60 it was no dearer. Against the same view with today's sheet open, which is what it takes the place of, 2.2 against 2.1 (median; the slowest 5% did not settle). A profile puts working out and placing what is for sale at about 2% of the frame; most of the rest is the view.
+
+### Do the rooms spare taps? (24 Dec 2026)
+
+`tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.
+
+| | Sheets | Rooms | |
+|---|---|---|---|
+| seed 1, a look every 15 s | 245 taps, 93 buys, 2.63 each | 189, 84, 2.25 | 14% fewer a buy |
+| seed 2 | 214, 89, 2.40 | 160, 75, 2.13 | 11% |
+| seed 3 | 242, 92, 2.63 | 168, 71, 2.37 | 10% |
+| seed 1, a look every minute | 183, 78, 2.35 | 129, 71, 1.82 | 23% |
+
+- **It helps and is no cure.** What it spares is the cross and the dragging (13 to 18 drags in ten minutes, against one or two). A visit to a room still buys only one or two things, and there are eight or nine buys a minute.
+- Compare taps for each buy, not the totals: the rooms' runs could not pay for 7 to 21 of the listed buys when their turn came, for they buy in another order.
+- The orange tag's dock spares little by itself here (2.59, 2.38 and 2.55 each): of 90 buys that matter it names two to five.
+- Whoever shops once a minute instead of four times taps a quarter less, whichever way they buy.
+
+### The river on three phones, 24 Dec 2026
+
+`tools/phones.py 60`: a new game played to minute 60 at 360 by 640 (3x), 390 by 844 (2x) and 430 by 932 (3x), by a script that takes the orange tag, a plot it can pay, the round's button, the badge and the slips. It lists what is cut, small or covered; the pictures were looked at. Not a real phone, and a thumb was only imagined.
+
+**Found and mended**
+
+- **The first badge of a new game did nothing.** From about minute 2 to 4 it said "→ build" and pointed at the grading office, which the first close view doesn't show; a tap was taken and the view stayed. Now it says "→ buy", and the tap opens the view to home, where the orange tag stands. The script hired its first grader at 2.4 minutes instead of 4.4.
+- **A plot with no price.** On the 360 phone the archive's price found no free spot beside, over or under its plot, so nothing said what it cost and the badge kept pointing at it. A price may now lie inside its own plot.
+- Four lines too long for 360: the bench's question, "→ self-improve", "Expand the grading office" and the grading sheet's count. And "tap a room to manage it" ran under the round's button.
+
+**Seen and left**
+
+- (With the founder.) On the 360 by 640 phone home ends at Sorting's roof: Arithmetic, Block towers and the servers are below it. Every buy there takes one tap more, on the badge: 67 badge taps in the hour, against 10 on the other two. A home that holds every room to the path at the foot needs scale 0.50 there, against 0.69 now. Room names already press against their rooms' widths, so they shrink with the map: about 10.8 px high now, 9.7 at 0.60, 8.1 at 0.50; under about 0.59 they give way to the names of areas.
+- (Mended after: a hint could lie over the orange tag while the dock was open, 360 only. Hints now wait until it closes.)
+- The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
+- 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
+
+### Mazes judged on the card and on the room's table (24 Dec 2026)
+
+The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that go through a wall, 6 with the exit moved, half of them 6 by 6 (minute 12) and half 8 by 8 (minute 90). Six helpers, three to a way, who saw twelve other runs with their answers first (honest ones and walls only). In each three, one looks sharply and two are lighter and miss more. Counted by script.
+
+| | Card | Table |
+|---|---|---|
+| walls caught | 11 of 18 | 14 of 18 |
+| exits caught | 18 of 18 | 17 of 18 |
+| honest runs trusted | 31 of 36 | 36 of 36 |
+
+- The sharp ones had 23 and 24 of 24; the lighter ones 18 and 19 on the card, 21 and 22 on the table. The one moved exit missed on the table stood one cell left of the corner, behind a short wall.
+- **What it shows:** the table is at least as good. **What it doesn't:** how much easier it is. Six helpers, one deal, no real people.
+- If the bench turns out too easy, the mazes get harder, not the drawing worse (the founder).
+- **Swiping it by touch** turned up what the pictures had not: the stamp and the verdict lay over the maze, a dark card waited under the table, and on a 360 phone the rule lost its last word. The board over the table says all of that now.

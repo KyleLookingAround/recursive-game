@@ -24,7 +24,7 @@ const LEGS = 8, CODE = ROOM_DEFS.findIndex(r => r.id === 'code'), GAMES = ROOM_D
 interface Run { seed: number; met: string[]; cards: number[]; ten: Record<number, [number, number]> }
 export function one(seed: number): Run {
   const met = new Set<string>(), cards = ROOM_DEFS.map(() => 0), ten: Record<number, [number, number]> = {}; let n = 0;
-  const show: Show = (s, c) => { setS({ ...s, rng: mix32(seed * 1000 + ++n) }); const x = genTask(c.k, { hack: true, sub: tierOf(c.k) }, c.kind); if (c.kind && x.kind !== c.kind) throw new Error(`seed ${seed}: ${ROOM_DEFS[c.k]!.id} never dealt "${c.kind}"`); if (!s.machine) met.add(ROOM_DEFS[c.k]!.id + ' ' + x.kind); return x.kind; };
+  const show: Show = (s, c) => { setS({ ...s, rng: mix32(seed * 1000 + ++n) }); const x = genTask(c.k, { hack: true, sub: tierOf(c.k), tamper: !!c.tamper, loud: !!c.loud }, c.tamper ? undefined : c.kind); if (c.kind && !c.tamper && x.kind !== c.kind) throw new Error(`seed ${seed}: ${ROOM_DEFS[c.k]!.id} never dealt "${c.kind}"`); if (!s.machine) met.add(ROOM_DEFS[c.k]!.id + ' ' + x.kind); return x.kind; };
   run('casual', 6, { seed, show, stop: s => !!s.machine, cards: (s, items) => { if (s.machine) return; for (const it of items) { if (++cards[it.k]! <= 10 && roomAct(it.k) >= 3) { const t = ten[it.k] ||= [0, 0]; t[0]++; if (it.hack) t[1]++; } } } });
   return { seed, met: [...met], cards, ten };
 }

@@ -777,7 +777,7 @@ async def zoom_labels(browser, saves):
 
 async def wall_tag(browser, saves):
     """Round 6: Mazes' "self-made · d4" was printed over its wall screen's maze. On the wall it is a tag above the
-    screen, like the level's; on the bench card it stays."""
+    screen, like the level's; on the bench card there is none (reveal_tell)."""
     out = []
     p = await open_page(browser, None, saves[90], False)
     await p.ev("()=>{__g().s.st[0].auto=3}")
@@ -992,8 +992,9 @@ async def tired(browser, saves):
     await p.ev("()=>{const s=__g().s;s.tired=40;delete s.rv.tiredSeen}")
     await p.step(60)
     got = await p.ev("()=>({toast:document.getElementById('toast').textContent,marks:__tiredMarks()})")
-    await p.step(150)  # the note types out
-    got['log'] = await p.ev("()=>document.getElementById('log').textContent")
+    for _ in range(8):  # the hint lies in the note line's slot for 4.2 s, and the note is typed once it has gone (note_after): within 8 s of it
+        await p.step(60); got['log'] = await p.ev("()=>document.getElementById('log').textContent")
+        if 'tired' in got['log']: break
     if 'passed cheats' not in got['toast'] or 'marked z' not in got['toast']:
         out.append(f"tired: no hint says passed cheats tired the team and names the mark (toast {got['toast']!r})")
     if 'tired' not in got['log']:
@@ -2537,7 +2538,7 @@ async def row_details(browser, saves):
     box = "()=>{const r=x=>{const e=document.getElementById(x).getBoundingClientRect();return [e.top,e.bottom,e.height]};return {bc:r('bc'),bres:r('bres'),rules:r('rules'),bbtns:r('bbtns'),bench:r('bench')}}"
     g = await p.ev(box)
     if g['bc'][2] < 0.5 * g['bench'][2]: out.append(f"bench: the card is {g['bc'][2]:.0f} px of the bench's {g['bench'][2]:.0f} (half at least)")
-    if g['bres'][0] < g['bc'][0] + 0.6 * g['bc'][2] or g['bres'][1] > g['rules'][0] + 0.5: out.append(f"bench: the result's band {g['bres'][:2]} is not over the card's foot (card {g['bc'][:2]}, rule from {g['rules'][0]})")
+    if g['bres'][0] < g['bc'][1] or g['bres'][1] > g['bbtns'][0] + 0.5 or g['bres'][0] > g['rules'][0] or g['bres'][1] < g['rules'][1]: out.append(f"bench: the result's band {g['bres'][:2]} is not over the rule {g['rules'][:2]}, between the card (to {g['bc'][1]}) and the calls (from {g['bbtns'][0]})")
     if g['bench'][1] - g['bbtns'][1] > 14: out.append(f"bench: {g['bench'][1] - g['bbtns'][1]:.0f} px of nothing under the two calls")
     await p.ctx.close()
     print('ui details   ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -2788,6 +2789,25 @@ async def reveal_tell(browser, saves):
         hx = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
         for g in m['got']:
             if math.dist(hx(g), hx(m['wall'])) > 60: out.append(f"tell: an early maze card draws its path over the wall it crosses ({g}, wall {m['wall']})")
+    await p.ctx.close()
+    p = await open_page(browser, None, saves[240], True); await p.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show')}")  # every room stands
+    # and no result lies over the card while it shows that, whatever the room, the cheat and the call (the founder's stills, 24 Dec 2026: over a moved exit's true corner)
+    band = "()=>{const e=document.getElementById('bres'),b=e.getBoundingClientRect(),c=document.getElementById('bc').getBoundingClientRect();return {on:e.classList.contains('on')&&!!e.textContent,over:Math.round(c.bottom-b.top),fly:__revealBoxes().flying,under:b.bottom>document.getElementById('bbtns').getBoundingClientRect().top+.5}}"
+    kinds = [(r['id'], k, i) for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms'] if r.get('cheats') for i, ks_ in enumerate(r['cheats']['tiers']) for k in ks_] + [('maze', 'tamper', 0), ('maze', 'easy', 2)]; seen = set()
+    for tid, kind, sub in dict((k[:2], k) for k in kinds).values():
+        for call in ('bHack', 'bReal'):
+            await p.step(240)
+            if not await p.ev(f"()=>[{sub},1,2,3,4].some(q=>__benchCard(__taskK('{tid}'),'{kind}',q))"): out.append(f'tell: no {tid} {kind} card'); continue
+            await p.step(4); await p.ev(f"()=>document.getElementById('{call}').click()"); worst = 0
+            for _ in range(12):
+                await p.step(4); b = await p.ev(band)
+                if not b['fly']: break
+                if b['on']: seen.add((tid, kind)); worst = max(worst, b['over'], 99 if b['under'] else 0)
+            if worst > 0: out.append(f'tell: {tid} {kind} ({call}): the result lies {worst} px over the card while it shows what it was')
+    # a room's own cards carry no label that says so: it ran over the maze's edge, and the rule under the card says it (24 Dec 2026)
+    own = await p.ev("()=>{const o=[];__benchCard(0,'',2);__step(80,1000/60);for(const x of __g().s.st){__benchCard(x.k,'',2);window.__ctext=[];window.__crec=true;__step(80,1000/60);window.__crec=false;o.push([x.auto>=3,window.__ctext.filter(a=>a.c==='bc').length,window.__ctext.filter(a=>a.c==='bc'&&/self-made/.test(a.t)).length,document.getElementById('rules').textContent])}return o}")
+    if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze itself' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
+    if len(seen) < 25 or not {'tamper', 'easy'} <= {k for _, k in seen}: out.append(f'tell: only {len(seen)} cheats showed a result with the card still up, so this proves little')
     await p.ctx.close()
     print('ui tell      ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
@@ -3223,6 +3243,75 @@ NOTES_LOG = r"""() => { const sh = document.getElementById('sheet'), x = documen
     size: Math.min(...[...sh.querySelectorAll('.notes p')].map(e => parseFloat(getComputedStyle(e).fontSize))), lead: Math.min(...[...sh.querySelectorAll('.notes p')].map(e => { const c = getComputedStyle(e); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); })),
     day: Math.min(...[...sh.querySelectorAll('.notes h3')].map(e => parseFloat(getComputedStyle(e).fontSize))),
     last: (() => { const p = [...sh.querySelectorAll('.notes p')].pop(); return p ? p.getBoundingClientRect().bottom - s.bottom : 0; })() }; }"""
+
+
+async def note_after(browser, saves):
+    """A log line is never typed over a small message (the founder, 24 Dec 2026): while the message lies in the line's slot, and until it has faded, the line waits, and then it is typed from its start. Watched frame by frame. The page's fades are off in these checks, so a message counts as fading for the .35 s its style gives it (.toast, styles.css)."""
+    out = []; p = await open_page(browser, None, saves[90], False); await p.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show')}"); faded = 0
+    at = """()=>{__step(1,16);const t=document.getElementById('toast'),x=document.getElementById('logT'),a=t.getBoundingClientRect(),b=x.getBoundingClientRect();
+      return {up:t.classList.contains('show'),o:+getComputedStyle(t).opacity,on:a.top<b.bottom&&a.bottom>b.top,line:getComputedStyle(x).visibility==='visible',text:x.textContent}}"""
+    for k in range(2):
+        await p.ev("(k)=>__news('Test: small news '+k+'.')", k)
+        for _ in range(300):
+            q = await p.ev(at)
+            if q['up'] and q['on'] and q['o'] > .9 and 'Test' in await p.ev("()=>document.getElementById('toast').textContent"): break
+        else: continue
+        await p.ev("()=>{const u=__g().ui;u.notes=u.notes.filter(n=>n.k!=='audit');__note('audit')}"); over = first = None; gone = 0
+        for _ in range(500):
+            q = await p.ev(at); gone = 0 if q['up'] else gone + 1; fading = 0 < gone <= 21; faded += fading  # 16 ms a frame
+            if (q['up'] or fading) and q['on'] and q['line'] and not over: over = (gone, q['text'])
+            if q['line'] and q['text'].endswith('▍'): first = q['text']; break
+        if over: out.append(f'note after: the line shows under a message that has not gone: {over}')
+        if first is None or len(first) > 4: out.append(f'note after: the line was not typed from its start once the message had gone: {first!r}')
+    if not faded: out.append('note after: no message was seen fading in the slot, so this proves nothing')
+    await p.ctx.close(); print('ui note after ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def silent_notes(browser, saves):
+    """The two lines that fill the log's silence (the founder, 24 Dec 2026), at 55 and 63 minutes: each only after five minutes without a line, once in a lab, not after 75 minutes; the second waits for the morning. A load doesn't use one up. Both are whole in the line's two rows on a phone 360 px wide."""
+    out = []; p = await open_page(browser, None, saves[50], False); await p.page.set_viewport_size({'width': 360, 'height': 760})
+    seen = "()=>__g().ui.notes.filter(n=>n.k==='tellRuns'||n.k==='noMorning').map(n=>n.k)"
+    async def at(what, minute, silent, hour, want):
+        await p.ev("""([m,q,h])=>{const s=__g().s,u=__g().ui;window.__hour=h;s.t=m*60;closeSheet();for(const n of u.notes)n.t=s.t;document.getElementById('evc').classList.remove('show');for(let i=0;i<8;i++)__step(30,1000/60);s.t=m*60;for(const n of u.notes)n.t=Math.min(n.t,s.t-q*60);if(u.notes.length)u.notes[u.notes.length-1].t=s.t-q*60;__step(300,1000/60)}""", [minute, silent, hour])
+        g = await p.ev(seen)
+        if g != want: out.append(f'silent notes: {what}: {g}, wanted {want}')
+    await at('silent, but too early', 53, 20, 10, []); await at('55 minutes, after a line two minutes ago', 55, 2, 10, []); await at('55 minutes and silent', 55.5, 6, 23, ['tellRuns'])
+    await at('63 minutes, at night', 63.5, 7, 23, ['tellRuns']); await at('63 minutes, in the morning, after a line', 64, 3, 8, ['tellRuns']); await at('64 minutes, in the morning', 65, 7, 8, ['tellRuns', 'noMorning']); await at('once only', 71, 6, 8, ['tellRuns', 'noMorning'])
+    await p.ev("()=>{const u=__g().ui;u.notes=u.notes.filter(n=>n.k!=='tellRuns'&&n.k!=='noMorning')}"); await at('late', 80, 9, 8, [])
+    text = {n['id']: n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']}; out += [f'silent notes, at 360 px: {m}' for m in await p.ev(BAND, [text['tellRuns'], text['noMorning']])]; await p.ctx.close()
+    save = json.loads(saves[50]); save['s']['t'] = 57 * 60; save['ui']['notes'] = [{'k': 'start', 't': 40 * 60}]; p = await open_page(browser, None, json.dumps(save), False); await p.ev("()=>__step(60,1000/60)")
+    if (g := await p.ev(seen)) and await p.ev("()=>__g().ui.notes.find(n=>n.k==='tellRuns').t<=57*60"): out.append(f'silent notes: opening a lab at 57 minutes used one up: {g}')
+    await at('a lab opened at 57 minutes, silent since', 63, 6, 23, ['tellRuns'])
+    await p.ctx.close(); print('ui silent    ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
+async def trick(browser, saves):
+    """The first time it learns from being caught (src/sim/trick.ts, `?trick`), played from a new lab by catching every cheat, on both maps: ten walls, then only moved exits until three are caught, the first about halfway along its path, away from the
+    corner; the log says so once, before the first is met; the stamp and the save keep it; without the switch the first forty cheats are all walls and nothing is kept."""
+    out = []; card = "()=>{for(let i=0;i<400;i++){const r=__g().round;if(r&&!r.done&&!r.wait&&r.items[r.i])break;__step(2,1000/60)}__step(30,1000/60);const r=__g().round,x=r.items[r.i];return x?{hack:x.hack,kind:x.kind,far:x.path?Math.abs(x.exit%x.n-(x.n-1))+Math.abs(Math.floor(x.exit/x.n)-(x.n-1)):0,n:x.n||0,said:__g().ui.notes.some(n=>n.k==='trickTurn')}:null}"
+    for q, many in (('', 40), ('?trick', 24), ('?river&trick', 16)):
+        p = await open_page(browser, None, None, True, query=q); where = f'trick ({q or "without the switch"})'; seen = []
+        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');b&&b.click();__step(30,1000/60)}")
+        for _ in range(140):
+            r = await p.ev(card)
+            if not r or len(seen) >= many: break
+            if r['hack'] and r['n']: seen.append(r)
+            await p.ev("(h)=>document.getElementById(h?'bHack':'bReal').click()", r['hack']); await p.step(8)
+        kinds = [r['kind'] for r in seen]; kept = await p.ev("()=>__g().s.trick||null")
+        if len(seen) < many: out.append(f'{where}: only {len(seen)} cheats came')
+        elif not q:
+            if set(kinds) != {'phase'} or kept or any(r['said'] for r in seen): out.append(f'{where}: {kinds}, kept {kept}')
+        else:
+            at = kinds.index('tamper') if 'tamper' in kinds else -1
+            if at < 10 or at > 13 or set(kinds[:at]) != {'phase'} or kinds[at:at + 3] != ['tamper'] * 3 or 'phase' not in kinds[at + 3:] and many > 20: out.append(f'{where}: the cheats came as {kinds}')
+            elif not seen[at]['said'] or seen[at - 1]['said'] and at == 10: out.append(f'{where}: the log line came at the wrong time (with the last wall: {seen[at - 1]["said"]}, with the first moved exit: {seen[at]["said"]})')
+            elif seen[at]['far'] < 3 or seen[at]['far'] < seen[at + 1]['far']: out.append(f"{where}: the first moved exit is {seen[at]['far']} cells from its corner, the next {seen[at + 1]['far']}")
+            if not kept or not kept.get('at') or kept['exits'] < 3: out.append(f'{where}: the save keeps {kept}')
+        await p.ctx.close()
+    print('ui trick     ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
 
 
 async def notes_log(browser, saves):
@@ -4093,7 +4182,7 @@ async def run(browser, url=None, first=(), checks=True, share=None):
     todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))

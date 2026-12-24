@@ -10,7 +10,7 @@ import { closeBench } from './bench.ts';
 import { roomName, siteK } from './layout.ts';
 import { evCur } from './events.ts';
 import { buzz } from './modals.ts';
-import { closeSheet, openRoom, openStation, pressStep, stepCost, stepSays, tagStep } from './panels.ts';
+import { HUSH, closeSheet, openRoom, openStation, pressStep, stepCost, stepSays, tagStep } from './panels.ts';
 import type { Step } from './panels.ts';
 import { $, s, ui } from './state.ts';
 import { inTime, tagOf, wordsAt } from './tag.ts';
@@ -47,6 +47,6 @@ function frame(G: Derived) { if (!open) return; if (ui.open || $('modal').classL
   const now = performance.now(); if (now - drawn > 200 || now < drawn) { drawn = now; draw(G); if (!open) return; }
   if (tag && (slid === tag.id || !seenRoom(tag.id))) { slid = tag.id; lookRoom(tag.id, .5); } else if (tag && slid !== tag.id) slid = ''; } // once the map has slid to a room it stays there until the buy is another room's
 
-if (RIVER) { TAG.now = G => { ask(G, performance.now()); return tag; }; TAG.tap = openDock; AFTER.push(frame);
+if (RIVER) { HUSH.now = docked; TAG.now = G => { ask(G, performance.now()); return tag; }; TAG.tap = openDock; AFTER.push(frame);
   $('lab').addEventListener('pointerdown', e => { if (open && !(e.target as HTMLElement).closest('.otag')) shut(); }, true);
   if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __spent: () => bought, __wordsAt: wordsAt, __dock: () => ({ open, tag, step, slid, locked: performance.now() - changed < LOCK }) }); }

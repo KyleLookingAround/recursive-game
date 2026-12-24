@@ -1,6 +1,6 @@
 // The few Node APIs the sim, the tests and tools/balance use, declared by hand so the type check needs no extra package.
 declare const process: {
-  argv: string[];
+  argv: string[]; env: Record<string, string | undefined>;
   exitCode?: number;
   exit(code?: number): never;
   stderr: { write(text: string): boolean };

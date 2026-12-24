@@ -98,6 +98,27 @@ Never and late are for right 7 in 10. Paired by seed, the third card changes the
 
 **Not every casual run sees all eleven rooms pass.** Seeds 1 to 3 do, and the sims hold them to it. Over seeds 1 to 160, before the workshop and now: a room never passes on 16 and on 13; on 9 more, both times, the last exam comes under 5 minutes before Omega (paired, 95%: 12 fewer to 6 more, and 7 fewer to 7 more). The aim is all 160, and it isn't met. With the workshop's shorter game and nothing done about it, it was 14 of the first 48 against 6: nearly always Abstraction, the last training room to open, short of right cards and never waiting its turn. The Machine to the ending takes 42.3 minutes on average, not 45.6 (seeds 1 to 48), and an ending that comes seconds into a visit costs that visit's second round. Two things mend it, both in play: the round's third card goes to the same room when no other can use it, and an earned pass can't be lost while it waits its turn. All 160 seeds are spent: judge the next change from 161. **Open:** which of the workshop's pay, the power room and agents in tens shortens the end.
 
+**A pass waits a minute after its loop** (`GRAD.after`; 24 Dec 2026). The founder saw Abstraction's loop and its pass come six seconds apart, so that the second hid the first. The rule: a room other than Mazes passes only once 60 s have gone since it began to improve itself (`s.loopAt`, already in the save): one condition in `stepExams()`. Mazes keeps its scene, which is both at once. Paired by seed, the same game with and without it, seeds 161 to 320 (now spent):
+
+| Player | Passes under 60 s after the loop | Rooms passed | Never all eleven, seeds | Honest, seeds |
+|---|---|---|---|---|
+| casual | 25 on 24 seeds, then 0 | 10.85, same | 18, same | 159, same |
+| guesser | 70 on 68 seeds, then 0 | 7.38, same | 149, same | 45, same |
+| pure coin | 86 on 75 seeds, then 0 | 7.71, then 7.73 | 147, same | 2 (1 in 80), same |
+| active, 16 seeds | 6 on 6 seeds, then 0 | 11, same | 0, same | 16, same |
+
+The coin's +0.03 rooms has a 95% range of -0.01 to +0.07. The guesser is above 7.22 with and without it, so the rule neither mends nor worsens that. The ending moves by under two seconds on average. The cheats' guard (`met.ts`, 80 seeds) gives the same table with it, as it must: only Mazes passes before the Machine. In the sims the rooms are GPU kernels and Code repair for casual, nearly always the same two for the guesser and the coin, and Abstraction for active. While a room waits its minute another may pass first, and then it also waits that room's three minutes.
+
+**Why a room never passes, on those 13** (24 Dec 2026; a diagnosis on seeds 1 to 160, no rule changed). It is a slow finish, not a fault in one room: Abstraction on 11, Games on 4, Protein folding and Sorting on 1 each. Three things meet. *Luck:* these players got 62.5% of their calls right after the Machine, the other 147 69.8%. *Little room:* the Machine to the ending is 9 or 10 rounds, some 28 cards for eleven rooms, and Abstraction can sit only from the second visit on. *Only the last six cards count*, so a right answer is dropped again. On 7 of the 13 a room had cards enough and too few right among its last six (on 6 of them it had been right four times or more in all); on the other 6 it came to its turn too late, behind rooms that were slow in the same way. One visit more and 11 of the 13 pass everything, two more and all do. The card promised to a room that has just begun to improve itself (`loopDue()`) explains none.
+
+| After the Machine, a late exam asks 4 right of the last | Never passes, seeds | Late | Guesser's rooms |
+|---|---|---|---|
+| 6, as it is | 13 | 9 | 7.47 |
+| 7 | 2 | 4 | 8.35 |
+| 8 | 0 | 2 | 8.83 |
+
+Neither touches the cheats met by the Machine, since both begin after it. Both help the guesser far more than anyone (+0.88, 95% range +0.73 to +1.02, and +1.36, +1.20 to +1.51).
+
 Every profile that grades sits the exams with the cards it calls; one that stops grading stops passing. The sims print every pass under its pacing row (`exams passed`), and `--reveals` lists them.
 
 **Saving for the Machine:** once the lab has the rooms the Machine needs, every profile stops buying and saves for it, but still takes any room's next automation that costs under a tenth of its price (`SMALL_STEP`), as the next goal tells a player to. Games has to loop before the Machine can be built, so its automations are never skipped.
@@ -137,6 +158,29 @@ A fresh game shows one new thing at a time: a HUD gauge or chip, a plot on the l
 **The opening check** (`node tools/balance/opening.ts --seed N`, seeds 1 to 3 in `test.py --sims`): a first-timer who is always there, swipes at 75% and buys the cheapest affordable thing that does something (raises progress, money or judging, or opens something new to buy) must never wait more than 120 s for the next such purchase in the first 15 minutes. Round 5 found 6 to 10 minutes with one room, $4K to $7K and nothing to buy: the staff gauge took a 2-minute slot, and the server-room plot and the second training room waited behind it and the fake chip. The opening releases the beats that open a purchase first: money with the first hire (in the first minute), graders (2 min), the server-room plot (4), the second training room (20 s after the first automation, at about 5; its plot is opened by the player's own step, `own`, so it neither waits for a turn nor counts against the two-minute spacing); the staff gauge and the fake chip follow. Automation has no beat: the first rack opens it (at about 4.5 min), and its later steps (Search, Loop) open when their bar is full: a full bar can always be pressed for its price.
 
 `node tools/balance/table.ts` rewrites the table above from the sim, for a commit that moves pacing on purpose.
+
+**What is new, and when** (24 Dec 2026, seeds 1 to 8; casual / active, medians, so a row need not add up). How many things the player meets for the first time in each ten minutes:
+
+| Minutes | Tricks | Rooms | First expansions | Steps | Passes | Events | All of these | Notes |
+|---|---|---|---|---|---|---|---|---|
+| 0 to 10 | 1 / 3 | 0 / 4 | 1 / 2 | 0 / 3 | 0 / 0 | 0 / 0 | 2 / 11.5 | 6 / 15 |
+| 10 to 20 | 1 / 2 | 3 / 3 | 1 / 2 | 1 / 2 | 0 / 0 | 0 / 1 | 6 / 10 | 4.5 / 6 |
+| 20 to 30 | 1 / 1 | 2 / 1 | 0 / 1 | 1.5 / 1.5 | 0 / 0 | 0 / 1 | 5 / 6 | 6 / 4 |
+| 30 to 40 | 1 / 2 | 2 / 0 | 2 / 0 | 2 / 1.5 | 0 / 1 | 1 / 1 | 8 / 5 | 4.5 / 4 |
+| 40 to 50 | 1 / 4 | 1 / 2 | 1 / 0 | 0 / 3 | 0 / 0 | 0 / 1 | 3 / 9.5 | 3 / 4 |
+| 50 to 60 | 1 / 2 | 0 / 0 | 0 / 0 | 2 / 1 | 0 / 0 | 0 / 0 | 3 / 3 | 0 / 1 |
+| 60 to 70 | 0 / 2 | 0 / 1 | 0 / 0 | 0 / 2 | 0 / 0 | 0 / 0 | 0.5 / 5 | 0 / 1 |
+| 70 to 80 | 1 / 1 | 1 / 1 | 0 / 0 | 1 / 1 | 1 / 0 | 0 / 0 | 4 / 3 | 6 / 2 |
+| 80 to 90 | 2 / 2.5 | 1 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 0 / 1 | 5 / 7 | 1 / 2 |
+| 90 to 100 | 2 / 2.5 | 0 / 0 | 0 / 0 | 1 / 2 | 0 / 0 | 0 / 0 | 3 / 4.5 | 1 / 1 |
+| 100 to 110 | 2 / 5 | 1 / 1 | 0 / 0 | 1 / 2 | 0 / 0 | 0 / 0 | 4 / 8 | 1 / 4 |
+| 110 to 120 | 1.5 / 1 | 0 / 1 | 0 / 0 | 2 / 2 | 0 / 0 | 0 / 0 | 3.5 / 4 | 1 / 1 |
+
+- **The longest stretch with nothing new,** notes counted or not: casual 15 minutes (20 at worst), active 7 (7.5). For casual the empty visit is the one at minute 60, on 4 of the 8 seeds.
+- **From 30 to 60 minutes a casual player does meet new cheats:** at least one new trick on all 80 of seeds 1 to 80, two or more on 66. They see 9 cards there, 3 or 4 of them cheats.
+- **The same trick, over and over, is the first five minutes:** about 35 cheats, every one Mazes' wall. From 30 to 60 the longest run of one trick caught, with none of it let by, is 1 for casual (2 at most) and 5 or 6 for active (3 to 9).
+
+*How it was counted.* A trick is a room and its kind of cheat, on a card made by the page's own generator, as in `tools/balance/met.ts`, counted when it is dealt. Rooms are training rooms and stations; steps are a room's three steps of automation; an expansion counts once a station. What happens while a casual player is away counts at the next visit. No era comes before 120. The sims play neither events nor notes, so the page's triggers and its event timer were run beside them, with dice of their own and no choice carried out: those two columns are close, not exact. Not counted: plots and gauges opening, repeat expansions, and life outdoors; nor the two `tamper` cards the bench deals by itself from the fifth room on (Mazes' moved exit, Block towers' lowered line; `src/ui/bench.ts`), which `met.ts` doesn't deal either. Counted apart, with dice of their own, active first meets the moved exit at minute 46 to 65 and the lowered line at 45 to 68, on all 8 seeds; casual, by minute 120, meets the exit on 2 of 8 (at 80 and 90) and the line on 1 (at 70).
 
 ## What a press buys
 
@@ -279,6 +323,8 @@ Casual, seeds 1 to 8:
 | eight in ten | none | 0 | seed 1 |
 
 A point can go without a line when the misses are spread out (never 6 in 10), or when the last cheat passes outside a round: ignoring the event "The model found a shortcut" counts as one. The sims play no events.
+
+**Run `node tools/balance/met.ts` first for anything that speeds up the first hours, not last** (24 Dec 2026). A casual player has about 58 minutes between Code repair's opening and the Machine, and needs them to meet its four cheats. Whatever opens Code repair later, or brings the Machine sooner, takes from them. AI agents by the crew did each in turn and failed both times: 53.0 and 54.3 minutes, all four cheats on 54 and 58 of 80 seeds, where 68 are asked (`docs/ROADMAP.md`, "Ideas the sums said no to").
 
 **The guard on cheats met** (`tools/balance/met.ts`, in `test.py --sims`; it takes the place of a check on seeds 1 to 3 that dealt Code repair's cards by itself, four hundred times over). Casual, seeds 1 to 80, before the Machine, every cheat's card made by the page's own generator. "Pace 2.5" is the same rule a little slower, and shows that the bars bite:
 

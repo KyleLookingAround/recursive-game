@@ -32,14 +32,16 @@ import type { TaskDef } from './tasks/util.ts';
 export interface Sheet { type: 'room' | 'st' | 'site' | 'menu' | 'works'; id?: string; k?: number; }
 export let sheet: Sheet | null=null,mcb: (() => void) | null=null;
 export function setSheet(v: Sheet | null){sheet=v;}
+/** With ?river&panels a room is bought in from inside (src/river/inside.ts): `open` takes a room over from its sheet and says so, `on` marks what it shows as the dock, `shut` hears that a sheet is closed and `other` that another is shown over it, `upd` that the figures are new. */
+export const INSIDE: {open?: (id: string)=>boolean;shut?: ()=>void;other?: ()=>void;upd?: (G: Derived)=>void;on?: boolean}={};
 export function setMcb(v: (() => void) | null){mcb=v;}
 
 // A sheet keeps the height it opened with while it stays open (new rows scroll inside it), so its header never moves.
 // Another sheet taking its place is a new one, with its own height (round 9b: the ending opened as tall as the short
 // Omega sheet it replaced, its buttons below the fold), and opens at its top, not at the last sheet's scroll. Only a room, training room or plot is ever drawn again in place.
-export let shownAt=0,shownKey='';export function show(h: string){h=said(h);const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;
+export let shownAt=0,shownKey='';export function show(h: string){h=said(h);const sh=$('sheet'),key=sheet&&sheet.type!=='menu'?sheet.type+':'+(sheet.id??sheet.k):'',again=$('modal').classList.contains('show')&&key!==''&&key===shownKey;shownKey=key;{const dock=!!INSIDE.on;INSIDE.on=false;$('modal').classList.toggle('dock',dock);if(!dock)INSIDE.other?.();}
   if(!again){sh.style.height='';shownAt=performance.now();}sh.innerHTML=h;$('modal').classList.add('show');if(!again){sh.style.height=sh.offsetHeight+'px';sh.scrollTop=0;}}
-export function closeSheet(){$('modal').classList.remove('show');$('sheet').style.height='';sheet=null;}
+export function closeSheet(){INSIDE.shut?.();$('modal').classList.remove('show');$('sheet').style.height='';sheet=null;}
 export let bdDown=false;$('modal').addEventListener('pointerdown',e=>{bdDown=(e.target as HTMLElement).id==='modal';});$('modal').addEventListener('click',e=>{if((e.target as HTMLElement).id==='xBtn'||((e.target as HTMLElement).id==='modal'&&bdDown&&performance.now()-shownAt>250))closeSheet();bdDown=false;});
 /* A row's words: the first sentence is what the buy does for you; the rest (how it compounds, the fine print) shows
    when the sheet's "details" is on, which stays as the player left it from sheet to sheet. */
@@ -83,7 +85,7 @@ function ring(){if(RIVER)return island();const n=s.st.length,P=(r: number,a: num
     p+=on?'<rect x="'+(px-2.6).toFixed(1)+'" y="'+(py-2.6).toFixed(1)+'" width="5.2" height="5.2" fill="var(--tx)"/>':'<rect x="'+(px-2.2).toFixed(1)+'" y="'+(py-2.2).toFixed(1)+'" width="4.4" height="4.4" fill="none" stroke="var(--mu)" stroke-width="1.1"/>';});
   return '<svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true">'+b+c+p+'<circle cx="30" cy="30" r="6.5" fill="var(--'+(s.machine?'or':'card2')+')" stroke="var(--'+(s.machine?'or':'mu')+')" stroke-width="1.2"/></svg>';}
 const ringKey=()=>s.st.map(x=>x.built&&x.auto>=3?1:0).join('')+(s.machine?'m':'');
-export function openRoom(id: string){if(siteK(id)>=0)return openStation(siteK(id));sheet={type:'room',id};const G=derive(s);let h='<button class="x" id="xBtn">✕</button><div class="k">'+(id==='hall'&&s.machine?ERAS[s.era].name.toLowerCase():'room')+'</div><h2>'+(id==='hall'&&s.machine?'The Machine':roomName(id))+'</h2>';
+export function openRoom(id: string){if(siteK(id)>=0)return openStation(siteK(id));if(INSIDE.open?.(id))return;sheet={type:'room',id};const G=derive(s);let h='<button class="x" id="xBtn">✕</button><div class="k">'+(id==='hall'&&s.machine?ERAS[s.era].name.toLowerCase():'room')+'</div><h2>'+(id==='hall'&&s.machine?'The Machine':roomName(id))+'</h2>';
   const D: Record<string, string>={data:'Every training run eats data. The free public data comes in a mess, and the model learns to cheat from it: curators sort it. Licensed sets are clean but cost money, and web crawlers are cheap but messy. Rooms that improve themselves make most of their own synthetic data.',cooling:'Racks and generators turn power into heat. Without enough cooling water they slow down and break more often.',grading:'Every run from every training room comes here to be judged. Nothing counts until it has been checked, and the smallest queues are served first.',servers:'Racks of compute for AI agents and automated graders. Each rack draws 5 MW of power and 3 L/s of cooling water, and an engineer can keep 8 running.',power:'Generators for the lab. The grid only supplies 20 MW, enough for 4 racks.',break:'Coffee, a sofa, a terrible microwave, and a mug on every desk. Researchers steering a self-improving loop work better too, and those worn out by chasing passed cheats recover '+TIRED.rest+'× as fast.',office:'Your desk. Tap it in the lab to open the grading bench and catch the model cheating by hand.',lounge:LOUNGE,evals:'A room that improves itself sits an exam: the last cards you called from it. Mazes goes first, the others once the Machine is on.',hall:s.machine?'It judges its own runs now, and every '+RSI.every+' seconds it writes itself graders '+Math.round((RSI.up-1)*100)+'% stronger. Each era lets them grow further.':'Clear space in the middle of the lab for one model that does every task, improves every room, and improves itself. It needs '+MACHINE_NEED+' training rooms that already improve themselves'+(LATEK.length>MACHINE_NEED-MACHINE_EARLY?', and '+LATE+' built.':LATE?', '+LATE+' among them.':'.')};
   // what the player can do comes first; the room's numbers and what it is for follow the rows
   let st='';
@@ -112,7 +114,7 @@ export function crewLine(k: number){const c: Partial<Record<Role, number>>={};le
   if(!n)return 'No researchers hired here yet.';const parts: string[]=[];for(const r of ['runs',...ROLE_ORDER] as Role[])if(c[r])parts.push(c[r]+' '+CREW[r]);
   const who='<b>'+n+' researcher'+(n>1?'s':'')+'</b>';if(parts.length===1)return who+', '+(n>1?'all ':'')+parts[0].replace(/^\d+ /,'')+'.';
   return who+': '+parts.join(', ')+'.';}
-export function openStation(k: number){sheet={type:'st',k};const x=s.st[k],t=TK[k];let h='<button class="x" id="xBtn">✕</button><div class="k">'+t.field+' · training room</div><h2>'+t.name+'</h2>';const about='<p class="about">The wall screen shows the model practising '+t.name.toLowerCase()+' live. Its favourite cheat: it '+t.cheat+'.</p>';
+export function openStation(k: number){if(INSIDE.open?.(siteId(k)))return;sheet={type:'st',k};const x=s.st[k],t=TK[k];let h='<button class="x" id="xBtn">✕</button><div class="k">'+t.field+' · training room</div><h2>'+t.name+'</h2>';const about='<p class="about">The wall screen shows the model practising '+t.name.toLowerCase()+' live. Its favourite cheat: it '+t.cheat+'.</p>';
   h+='<div class="pips">'+['Work','Search','Loop'].map((j,i)=>'<div class="pip'+(x.auto>i?' on':'')+'">'+j+(x.auto>i?' ✓':'')+'</div>').join('')+(s.machine?'<div class="pip on">Machine</div>':'')+'</div><div class="pay" id="sPay"></div>';
   const nums='<div class="m2"><div class="mb"><div class="l">skill · level</div><div class="v" id="sSk"></div></div><div class="mb"><div class="l">counted as real</div><div class="v" id="sF"></div></div><div class="mb"><div class="l">runs per second</div><div class="v" id="sG"></div></div><div class="mb"><div class="l">judged per second</div><div class="v" id="sJ"></div></div></div><div class="crew" id="sR"></div>';
   const ids=STATION_UPS;const su=shownUps(ids,k),ups=(su.length?'<div class="sec">Upgrades'+DT+'</div>'+su.map(i=>upRow(keyOf(i,k))).join(''):'')+moreLine(ids,k);
@@ -130,7 +132,8 @@ export function openSite(id: string){sheet={type:'site',id};const st=siteK(id)>=
   show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.'+waitNote(siteK(id)):{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Staff work '+Math.round((MORALE-1)*100)+'% better, the researchers steering self-improving rooms included, and tired researchers recover '+TIRED.rest+'× as fast.',hall:'Space for the Machine: one model that does everything.',lounge:LOUNGE+' One more to hire for every two buildings.',data:'Every training run eats data. The free data comes in a mess, and the model learns to cheat from it: curators sort it here, and fewer of your cards cheat.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
 /** Each row's title as last written, and when (lab seconds): a title that differs from one written a moment ago has just changed. */
 const seenT=new Map<string,[string, number]>();
-export function updSheet(G: Derived){if(!sheet)return;const can=new Set(sheet.type==='st'||sheet.type==='room'?[...offers(s,sheet.id??siteId(sheet.k!),look(s,G))].map(o=>o.button):[]); // what a press buys now: the map's dot asks the same (offers.ts)
+export function updSheet(G: Derived){if(!sheet)return;fillSheet(G);INSIDE.upd?.(G);}
+function fillSheet(G: Derived){if(!sheet)return;const can=new Set(sheet.type==='st'||sheet.type==='room'?[...offers(s,sheet.id??siteId(sheet.k!),look(s,G))].map(o=>o.button):[]); // what a press buys now: the map's dot asks the same (offers.ts)
   const setUp=(id: string,k?: number)=>{const key=keyOf(id,k),el=$<HTMLButtonElement>('u_'+key);if(!el)return;const u=BUY[id],x=(u.st?s.st[k!]:null) as Station,d=(k!=null?G.sd[k]:null) as StationDerived;const nm=typeof u.name==='function'?u.name(s):u.name;const n=u.n?u.n(s,x):null,mx=u.max?u.max(s,x):null;
     {const te=$('ut_'+key),tx=nm+(n!=null?' · '+n+(mx!=null?'/'+mx:''):''),was=seenT.get(key);if(was&&was[0]!==tx&&s.t-was[1]<1.5&&s.t>=was[1]){te.classList.add('chg');setTimeout(()=>te.classList.remove('chg'),700);}seenT.set(key,[tx,s.t]);if(te.textContent!==tx)te.textContent=tx;} // a count that just changed (a buy landed, and the sheet may have been laid out again) stays orange a moment, then settles
     setDesc($('ud_'+key),u.desc(s,x,d));const ok=can.has('u_'+key),full=!u.ok(s,x),noRoom=u.room&&!u.room(s,x);const gFull=id==='agents'&&!!d&&!!(d as StationDerived & { gradingFull?: boolean }).gradingFull;el.classList.toggle('gfull',gFull);if(id==='improve'){const c=logic.machineCost(s);el.classList.toggle('over',!c.powerOk||!c.waterOk);}if(id==='racks')el.classList.toggle('over',!full&&!!logic.rackWarn(s)); // its first line then says by how much
@@ -195,7 +198,9 @@ function reading(m: string){if(!sheet)return false;const id=sheet.type==='st'?si
 let pumpT: ReturnType<typeof setTimeout> | undefined,hintAsk: (()=>string|null) | undefined;
 /** The hint on screen steps aside for a sheet, and comes back when it closes, if it still holds. `up`: the words on screen. */
 export function hintAside(up: string): boolean{if(!hintUp||up!==hintUp)return false;if(hintAsk)hintLive.set(hintUp,hintAsk);hints.unshift(hintUp);hintUp='';clearTimeout(pumpT);hintBusy=false;pump();return true;}
-export function pump(){if(hintBusy||!hints.length)return;if(storyUp()||examBusy()){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
+/** Hints wait while this says so (the river's dock is open: one lay over the orange tag on a small phone). */
+export const HUSH: {now: (()=>boolean) | null}={now:null};
+export function pump(){if(hintBusy||!hints.length)return;if(storyUp()||examBusy()||HUSH.now?.()){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;}const at=sheet?hints.findIndex(h=>!reading(h)):0;if(at<0){hintBusy=true;pumpT=setTimeout(()=>{hintBusy=false;pump();},1000);return;} // a sheet is being read: a hint about anything else waits until it closes, and one about this sheet goes ahead of it
   let m=hints.splice(at,1)[0];const f=hintLive.get(m);if(f){hintLive.delete(m);const now=f();if(now==null){pump();return;}m=now;}hintAsk=f;hintBusy=true;hintUp=m;recentHints.push(hintUp);if(recentHints.length>6)recentHints.shift();toast(hintUp,false,4200);pumpT=setTimeout(()=>{hintBusy=false;pump();},4600);}
 /** A save was loaded in place (Import save): take the lab as it stands, as a reload does. Beats, level-ups and shortage
  *  timers already belong to the loaded lab, so the next check marks them seen quietly instead of replaying every hint. */
@@ -265,7 +270,7 @@ export function short(kind: string,cond: unknown,msg: string,every=120){if(!cond
 /** The rules' words for a shortage of this kind now, or null if it has passed. */
 function shortMsg(kind: string){const e=RULES.shortages?.(s,derive(s),TK.map(t=>t.name)).find(x=>x.kind===kind);return e?e.msg:null;}
 /** Compute asked for: the AI agents' and the automated graders' (the gauge and the server room's sheet both say it). */
-const asking=(G: Derived)=>G.demand+(s.bots||0);
+export const asking=(G: Derived)=>G.demand+(s.bots||0);
 export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):null,on=(k: string,old: boolean)=>H?!!H.gauges[k]:old;const jf=G.genTotal>0?G.sd.reduce((a: number,d: StationDerived | null)=>a+(d?d.judged:0),0)/G.genTotal:1;
   gauge('rJ',on('rJ',true),pct(jf),jf,jf<.5);
   {const a=fmt(asking(G)),have=fmt(G.compute);gauge('rC',on('rC',!!s.rooms.servers),a+'/'+have,G.compute?asking(G)/G.compute:0,asking(G)>G.compute&&a!==have);} // the server room's own two numbers, red only when the first is the larger
@@ -291,7 +296,7 @@ export function updGauges(G: Derived){const H=RULES.hudShown?RULES.hudShown(s):n
     if(G.powerEff<1)note('fieldEnergy');if(G.coolEff<1)note('fieldWater');if(s.crawlers)note('fieldCrawl');if(s.audits>=1)note('fieldList');}}
 export const TRACK=['train','automate','self-improve','machine','omega'];
 /** How far along the road the lab is: the last step reached. */
-function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});return cur;}
+export function roadAt(G: Derived){const reached=[true,s.firstAuto!=null,G.looping>=1,s.machine>0,s.ended];let cur=0;reached.forEach((r,i)=>{if(r)cur=i;});return cur;}
 /** The road: five marks and one name, the step ahead (the era, once the Machine stands). A tap lays the whole road out. */
 /** The step ahead in plain words, before the first room runs itself: a buy, where it is made (a room, a plot, the
  *  bench) and the button that makes it. A short ladder read from the state: no rule of its own; a shortage's own
@@ -415,11 +420,11 @@ export function updUI(G: Derived){updReveals(G);levelUps(G);
   if(ready&&!ui.open&&!s.rv.roundTold&&s.t-s.firstAuto!>90&&!hintBusy&&!hints.length){ // the button says it already: every other hint goes first
     s.rv.roundTold=true;hint('The bench brings a round of three cards now and then. Each right call makes the whole lab learn faster for '+ROUND.each+' seconds.');}
   if(s.t>120||sheet)$('labhint').classList.add('hid'); // "tap a room": gone once one has been, or the lab is under way
-  if(sheet&&hintUp&&toastNow()===hintUp&&reading(hintUp)){dropToast();hintAside(hintUp);} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
+  if(hintUp&&toastNow()===hintUp&&(HUSH.now?.()||sheet&&reading(hintUp))){dropToast();hintAside(hintUp);} // a sheet opened under a hint about something else: the hint steps aside and comes back when the sheet closes
   if(sheet)updSheet(G);}
 
 // Checks make a room ready for its exam (built, improving itself at full depth, its cards called right) and read how it stands.
 {const W=window as unknown as Record<string, unknown>;if(W.__test){W.__adv=(sec: number)=>{for(let i=0;i<sec;i++)logic.advance(s,1000);};W.__next=()=>{const n=stepNow;if(!n)return null;const c=stepCost(n,derive(s));return {...n,rich:c!=null&&s.c.gte(c)};};W.__shortMsgs=()=>RULES.shortages?RULES.shortages(s,derive(s),TK.map(t=>t.name)).filter(e=>e.kind!=='goal').map(e=>[e.kind,e.msg]):[];}if(W.__test)W.__examInfo=(k: number)=>exams(s)[k];if(W.__test)W.__examReady=(k: number)=>{const x=s.st[k],a=askOf(k);x.built=true;x.auto=3;if(x.T.lt(1e19)){x.T=D(1e19);x.P=D(1e19);}
   delete s.gradAt;(s.marks||(s.marks=[]))[k]=Array.from({length:a.cards},(_,i)=>({ok:i%3?1 as const:0 as const,hack:i%2?1 as const:0 as const}));return exams(s)[k];};}
 /** Test hooks (window.__test): queue a hint, or a shortage's hint (with its live words), as the gauges do. */
-if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__news:toast,__short:short,__shortMsg:shortMsg});
+if((window as unknown as { __test?: boolean }).__test)Object.assign(window,{__hint:hint,__news:toast,__note:note,__short:short,__shortMsg:shortMsg});

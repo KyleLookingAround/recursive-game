@@ -11,6 +11,8 @@ import { boostOf, finishRound, roundsOn, stepRounds } from './rounds.ts';
 import { cheatShare, evenPay, inTen, labShare } from './cards.ts';
 import { JOB_K, exams, mark, stepExams } from './exam.ts';
 import type { Job, Mark } from './exam.ts';
+import { stepTrick, taughtBy } from './trick.ts';
+import type { Trick } from './trick.ts';
 import { builtGain, groundReady, reviveShed, stepShed } from './workshop.ts';
 import type { Tally, Woken } from './waking.ts';
 import type { OrderId, Shed } from './workshop.ts';
@@ -56,7 +58,7 @@ export interface State {
   wseed: number; tanker: number; // the weather's own seed (weather() never draws from rng), and seconds of tanker water left
   /** The rooms that have passed their exam (1 each), and when the last one did (exam.ts); the cards each exam looks at; and
    *  Mazes' job, the bench's rounds. */
-  grad: number[]; gradAt?: number; marks?: Mark[][]; job?: Job; tally?: Record<number, Tally>; woken?: Woken[];
+  grad: number[]; gradAt?: number; marks?: Mark[][]; job?: Job; tally?: Record<number, Tally>; trick?: Trick; woken?: Woken[];
   /** The robot workshop (workshop.ts). Absent until the factory's ground opens. */
   shed?: Shed;
   /** The record: the share of progress that was real, summed tick by tick over honT seconds. */
@@ -391,7 +393,7 @@ export function loopDepth(x: Station): number { return x.built && x.auto >= 3 ? 
  */
 export const GRAD = { pipePress: 0.08, proofS: 0.3,
   crew: 0.25, fabCompute: 2, fabMW: 40, wetJudge: 0.1, wetL: 20, studioData: 0.3, kernRacks: 0.2, kernPress: 0.05, ciJudge: 0.15, ciPress: 0.05,
-  puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 180, early: 20, minDepth: 4 };
+  puzLearn: 0.1, puzPress: 0.05, arenaSelf: 0.05, arenaPress: 0.04, gap: 180, after: 60, early: 20, minDepth: 4 };
 /** The room that graduates into each kind (content/rooms.json), or -1 if no room does. */
 export const GRAD_K = Object.fromEntries((['grades', 'pipeline', 'proof', 'crew', 'fab', 'wetlab', 'studio', 'kernels', 'ci', 'puzzles', 'arena'] as GradKind[]).map(g => [g, gradIndex(g)])) as Record<GradKind, number>;
 /** Whether the room that graduates into this kind has graduated. */
@@ -836,9 +838,11 @@ export function nextGoal(s: State, names?: string[], G?: Derived): string | null
 function sorting(s: State): string { const G = derive(s), tb = '+' + RES.curatorTB + ' TB/s'; if (G.raw <= 0) return tb + ' of sorted public data.';
   const t = { ...s, curators: (s.curators || 0) + 1 }, a = labShare(s, G), b = labShare(t, derive(t)), n = Math.round(b * 10);
   return tb + ', and sorts a third of the free data: ' + (Math.round(a * 10) === n ? 'fewer of your cards cheat.' : 'of your cards, ' + inTen(a) + ' cheat now, ' + n + ' with one more.'); }
+/** Everybody there is to hire works here: more desks would not help. The hire's row and the slip in the room both ask this. */
+export const poolEmpty = (s: State): boolean => { const P = talent(s); return P.hired >= P.cap; };
 export const BUY: Record<string, Upgrade> = {
   // per-station (needs k)
-  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return P.hired >= P.cap ? 'No one left to hire: new rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') + ' All ' + P.cap + ' in the talent pool work here.' : 'Runs training here by hand: +0.5 runs/s, wage ' + WAGE.res + '/s. Picks better experiments too: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.money && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
+  res: { name: 'Hire a researcher', st: true, desc: s => { const P = talent(s); return poolEmpty(s) ? 'No one left to hire: new rooms, automation and an honest record draw more' + (P.mult < 1 ? ' (fake progress is costing ' + Math.round((1 - P.mult) * 100) + '%).' : '.') + ' All ' + P.cap + ' in the talent pool work here.' : 'Runs training here by hand: +0.5 runs/s, wage ' + WAGE.res + '/s. Picks better experiments too: +' + Math.round(STAFF_FX.insight * 100) + '% progress per run in this room, whatever job they move to. Talent pool: ' + P.hired + ' of ' + P.cap + ' hired.'; }, cost: (s, x) => big(15 * CS(x.k) * Math.pow(1.25, x.res)), ok: (s, x) => !!s.rv.money && x.res < cap.res(x) && researchers(s) < talent(s).cap, buy: (s, x) => x.res++, n: (s, x) => x.res, max: (s, x) => cap.res(x) },
   agents: { name: 'Deploy an AI agent', st: true, desc: (s, x, d) => d.gradingFull ? 'Grading is full: hire graders first. Runs here already go unjudged, so another agent adds nothing.' : d.agentsMoot ? 'The self-improving rooms outrun anything an agent here adds: another one changes almost nothing.' : '+' + fmt(d.agentRate) + ' runs/s, uses 1 compute. Faster as this station learns.', cost: (s, x) => bigPow(1.18, x.agents).mul(30 * CS(x.k)), ok: (s, x) => x.auto >= 1, room: s => { const G = derive(s); return G.demand < G.agentCompute; }, buy: (s, x) => x.agents++, n: (s, x) => x.agents },
   desks: { name: 'Expand the room', st: true, desc: () => '+2 desks for researchers. Once this room improves itself, each researcher at a desk steers its loop: +' + Math.round(STAFF_FX.steer * 100) + '% self-improvement, ' + Math.round((MORALE - 1) * 100) + '% more with a break room.', cost: (s, x) => big(120 * CS(x.k) * Math.pow(6, x.lvl) * crew(s)), ok: (s, x) => x.res > 0 && x.lvl < 4, buy: (s, x) => x.lvl++, n: (s, x) => x.lvl },
   // global
@@ -1003,7 +1007,7 @@ export function gradeRound(s: State, items: GradeItem[], free = !roundsOn(s)) {
   items.forEach(it => {
     seen[it.k] = (seen[it.k] || 0) + 1; if (s.st[it.k]?.auto >= 3) (s.seenLoop || (s.seenLoop = []))[it.k] = (s.seenLoop?.[it.k] || 0) + 1;
     if (it.kind) { const m = met[it.k] || (met[it.k] = []); if (!m.includes(it.kind)) m.push(it.kind); }
-    const x = s.st[it.k], d = G.sd[it.k]; if (!d) return; mark(s, it);
+    const x = s.st[it.k], d = G.sd[it.k]; if (!d) return; mark(s, it); taughtBy(s, it);
     const batch = Math.max(4, d.judged * 0.8 + d.gen * 0.05) * d.g, w = (it.hack ? PAY.catch : PAY.pass) * evenPay(cheatShare(s, G, it.k), PAY);
     if (it.hack) { st.hacksShown++; if (it.ok) st.catches++; lately(s, !!it.hackAccepted); }
     if (it.ok) { ok++; x.labels++; if (free) { const r = batch * w; x.T = x.T.add(r); x.P = x.P.add(r); real += r; s.c = s.c.add(pay.mul(w)); } }
@@ -1020,7 +1024,7 @@ export function caughtCheat(s: State) { s.stats.hacksShown++; s.stats.catches++;
 
 export function tick(s: State, dt: number) {
   const G = derive(s);
-  s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.rooms.break ? TIRED.rest : 1)); if (s.strain) s.strain = Math.max(0, s.strain - dt / TIRED.strainFade); stepRounds(s, dt); stepExams(s, dt, G); stepShed(s, dt, G);
+  stepTrick(s); s.t += dt; s.tanker = Math.max(0, (s.tanker || 0) - dt); s.pause = Math.max(0, s.pause - dt); s.grace = Math.max(0, s.grace - dt); s.tired = Math.max(0, s.tired - dt * (s.rooms.break ? TIRED.rest : 1)); if (s.strain) s.strain = Math.max(0, s.strain - dt / TIRED.strainFade); stepRounds(s, dt); stepExams(s, dt, G); stepShed(s, dt, G);
   let real = ZERO, prox = ZERO; const pace = pastSlow(s, G.T) * G.boost;
   s.st.forEach((x, k) => { const d = G.sd[k]; if (!d) return;
     let r: Decimal = big(d.judged * dt * d.g * d.f), p: Decimal = big(d.judged * dt * d.g * (1 - d.spoilt));
