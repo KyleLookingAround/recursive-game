@@ -17,7 +17,7 @@ import { clearLine, coming, send, stepRail } from '../river/railway.ts';
 import type { Newcomer } from '../river/railway.ts';
 import { rackX, rackY } from './racks.ts';
 import { mon, nameAt } from './rooms.ts';
-import { contentEvent } from './notes.ts';
+import { note } from './notes.ts';
 import { PARK_X, inspectorArrive, inspectorBack } from './inspector.ts';
 import { owed, queueEnd, setOnRun, stepTraffic, takeDropped } from './traffic.ts';
 import { BAD, CR, CRI, DIM, GOOD, OR, OR2, WRONG, cpick, s } from './state.ts';
@@ -113,10 +113,10 @@ function brought(desk: number){if(coming(desk))return true;if(!people.length||ho
 const atStop: Person[]=[];
 if((window as unknown as {__test?: boolean}).__test&&RIVER)Object.assign(window,{__stop:()=>atStop.length});
 /** The river's bus, moved on: it sets down who is due, by grading, and takes home who waits. */
-export function stepOmnibus(dt: number){stepBus(dt,()=>atStop.length,(desk,i)=>{const d=desksNow().find(q=>deskId(...q)===desk);if(!d)return;contentEvent({by:'bus'});const p=newPerson(d[0],d[1],d[2],false);p.x=STOP[0]-.8+i%4*.5;p.y=STOP[1]-.35;p.cur=null;go(p,p.room,...homeOf(p),null,()=>{p.state='work';});people.push(p);},
+export function stepOmnibus(dt: number){stepBus(dt,()=>atStop.length,(desk,i)=>{const d=desksNow().find(q=>deskId(...q)===desk);if(!d)return;note('firstBus');const p=newPerson(d[0],d[1],d[2],false);p.x=STOP[0]-.8+i%4*.5;p.y=STOP[1]-.35;p.cur=null;go(p,p.room,...homeOf(p),null,()=>{p.state='work';});people.push(p);},
   ()=>{const n=atStop.length;people=people.filter(p=>!atStop.includes(p));atStop.length=0;return n;});}
 /** The river's train, moved on; whoever steps off walks to their new house with a suitcase, leaves it there, and goes to work if it is their hour. */
-export function stepArrivals(dt: number){if(RIVER)stepRail(dt,(q,x,y)=>{const h=houseAt(q.place);if(!h)return;contentEvent({by:'train'});let role='res',room=siteId(0),spot=q.place;for(const d of desksNow())if(q.desk===deskId(...d))[role,room,spot]=d;
+export function stepArrivals(dt: number){if(RIVER)stepRail(dt,(q,x,y)=>{const h=houseAt(q.place);if(!h)return;note('firstTrain');let role='res',room=siteId(0),spot=q.place;for(const d of desksNow())if(q.desk===deskId(...d))[role,room,spot]=d;
   const p=newPerson(role,room,spot,false),l=verge(wayIn(h)),gone=()=>{people=people.filter(o=>o!==p);};p.x=x;p.y=y;p.cur=null;p.state='walk';p.dest=null;p.carry='case';p.moving=true;p.path=l;if(q.desk==null)p.leaving=true;people.push(p);
   p.then=()=>{p.carry=null;p.moving=false;gone();if(q.desk!=null)syncPeople();};});}
 /** The desks somebody is drawn at, as syncPeople last wanted them. */

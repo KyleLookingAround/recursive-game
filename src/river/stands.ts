@@ -19,6 +19,8 @@ export interface Stand {
   lamps?: () => [number, number][];
 }
 export const STANDS: Stand[] = [village];
+/** What on the map answers a tap with one line: given the place (tiles), the line, or null. Asked before the rooms, so claim only what you cover. */
+export const TAPS: ((x: number, y: number) => string | null)[] = [];
 /** What moves on the water or the road, drawn each frame over the ground and under the rooms and the people, in world px. */
 export const LIGHTS: [number, number][] = []; // lamps on what moves, in tiles, this frame: they light the ground round them at night (study.ts)
 export const MOVERS: ((c: Ctx, now: number, dt: number) => void)[] = [];

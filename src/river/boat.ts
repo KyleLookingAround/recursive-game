@@ -8,12 +8,18 @@ import { alpha, hash } from '../ui/paint.ts';
 import { into, pic, ready } from '../study/folk.ts';
 import { JETTY, RIVER } from './plan.ts';
 import type { P } from './plan.ts';
-import { LIGHTS, MOVERS, STANDS } from './stands.ts';
+import { LIGHTS, MOVERS, STANDS, TAPS } from './stands.ts';
+import { gone, setOut } from './vehicles.ts';
+import { BOATS, KINDS, along, newPort, order, says, step } from './cargo.ts';
+import type { Goods, Load } from './cargo.ts';
+import type { Look } from '../study/folk.ts';
+import { SHIRT, pop } from '../ui/people.ts';
+import { fromJetty } from '../ui/walks.ts';
+import { note } from '../ui/notes.ts';
+import { OR2 } from '../ui/state.ts';
+import { COMES } from '../ui/world.ts';
 
-export type Goods = 'rack' | 'generator' | 'chiller';
-/** The three boats, by how much they carry: how long each is, and where its cargo stands on the deck, along it from the middle (tiles). */
-const BOATS = [{ long: 3.2, at: [-.95, -.35, .25] }, { long: 4.1, at: [-1.3, -.7, -.1, .5] }, { long: 5, at: [-1.7, -1.1, -.5, .1, .7] }], TILT = 20 * Math.PI / 180, SIZE: Record<Goods, number> = { rack: .5, generator: .42, chiller: .42 };
-export const sizeFor = (n: number) => n <= 3 ? 0 : n <= 8 ? 1 : 2;
+const TILT = 20 * Math.PI / 180, SIZE: Record<Goods, number> = { rack: .5, generator: .42, chiller: .42 };
 
 const L = LOOK.river, there = () => isBuilt('servers');
 /** The jetty, once there is a server room to bring anything to: planks on posts, from the bank out to the boat's side. */
@@ -25,9 +31,32 @@ STANDS.push({ key: () => there() ? 'j' : '', boxes: () => there() ? [[JETTY.x0 -
 
 /** The middle of a boat of this size as it lies at the jetty. */
 export const berth = (size: number): P => [JETTY.stern[0] - Math.cos(TILT) * BOATS[size].long / 2, JETTY.stern[1] - Math.sin(TILT) * BOATS[size].long / 2];
-/** Draws the boat with its middle at (x, y), its bow to the west, or to the east on its way back, and what is left of its cargo. */
-export function drawBoat(c: Ctx, x: number, y: number, size: number, cargo: Goods[], back = false) { if (!ready) return; const { at, long } = BOATS[size], q = back ? -1 : 1, aft = (long / 2 - .7) * q; LIGHTS.push([x + Math.cos(TILT) * aft, y + Math.sin(TILT) * aft - .2]);
-  into(c, () => { pic(c, 'r_boat' + size + (back ? 'out' : ''), x, y); cargo.slice(0, at.length).forEach((g, i) => { const d = at[i] * q; pic(c, g, x + Math.cos(TILT) * d, y + Math.sin(TILT) * d - .2, false, SIZE[g]); }); }); }
+/** Draws the boat with its middle at (x, y) and what is left of its cargo. Its bow is to the west both ways: it backs out as it came, for there is no room to turn between the banks and the bridge. */
+export function drawBoat(c: Ctx, x: number, y: number, size: number, cargo: Goods[]) { if (!ready) return; const { at, long } = BOATS[size], aft = long / 2 - .7; LIGHTS.push([x + Math.cos(TILT) * aft, y + Math.sin(TILT) * aft - .2]);
+  into(c, () => { pic(c, 'r_boat' + size, x, y); cargo.slice(0, at.length).forEach((g, i) => { const d = at[i]; pic(c, g, x + Math.cos(TILT) * d, y + Math.sin(TILT) * d - .2, false, SIZE[g]); }); }); }
 
-if (RIVER) { let still: { size: number; cargo: Goods[] } | null = null; MOVERS.push(c => { if (still) drawBoat(c, ...berth(still.size), still.size, still.cargo); });
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __boatStill: (size: number, cargo: Goods[]) => { still = { size, cargo }; } }); }
+/* ---- the trip ---- */
+const port = newPort(), AWAY: P = [37.5, 27.2], BEND: P = [29, 24.7]; // where it is out of sight of home, and where it leaves the middle of the river for the jetty
+const curve = (a: P, m: P, b: P, f: number): P => [0, 1].map(i => a[i] * (1 - f) ** 2 + 2 * m[i] * f * (1 - f) + b[i] * f * f) as P;
+/** Bought: it comes by the next boat (world.ts, hwCheck). */
+export function send(add: Partial<Load>) { order(port, add); }
+/** A save was loaded in place: what is there was not just delivered. */
+export function quietPort() { Object.assign(port, newPort()); hands.length = 0; gone('boat'); }
+/** Those who take the cargo to its room on a cart, from the jetty along the path between the servers and the works. They walk back empty-handed inside: nobody is drawn twice. */
+interface Hand { g: Goods; way: P[]; len: number; t: number }
+const hands: Hand[] = [], ROOM: Record<Goods, string> = { rack: 'servers', generator: 'power', chiller: 'cooling' }, PACE = 2.1, LOOKS: Look = { jacket: SHIRT.eng || LOOK.heads[8], skin: LOOK.heads[2], hair: LOOK.heads[3], rest: LOOK.heads[9] };
+const long = (w: P[]) => w.reduce((n, p, i) => i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0, 0);
+function at(w: P[], d: number): [number, number, number] { for (let i = 1; i < w.length; i++) { const dx = w[i][0] - w[i - 1][0], dy = w[i][1] - w[i - 1][1], l = Math.hypot(dx, dy); if (d <= l || i === w.length - 1) { const f = Math.min(1, d / (l || 1)); return [w[i - 1][0] + dx * f, w[i - 1][1] + dy * f, Math.atan2(dy, dx)]; } d -= l; } return [w[0][0], w[0][1], 0]; }
+function hand(c: Ctx, h: Hand) { const [x, y, a] = at(h.way, h.t), q = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4, w = q === 1 ? 'S' : q === 3 ? 'N' : 'E', left = q === 2, step = Math.floor(h.t * 8) % 8, bx = x - Math.cos(a) * .62, by = y - Math.sin(a) * .62;
+  const cart = () => { pic(c, 'handcart_' + w, x, y + .2, left, .78); pic(c, h.g, x, y - .02, false, SIZE[h.g] * .92); }, who = () => pic(c, `p_walk_${w}_${step}`, bx, by + .2, left, 1.12, LOOKS); if (w === 'N') { cart(); who(); } else { who(); cart(); } }
+/** Where the boat is now, for a tap and for checks: its middle, or null when none is out. */
+const place = (): P | null => { const T = port.trip; return T && curve(AWAY, BEND, berth(T.size), along(T)); };
+function trip(c: Ctx, dt: number) { if (!there()) return; const T0 = port.trip, e = step(port, dt, () => setOut('boat', true)), T = port.trip;
+  if (e === 'gone') gone('boat'); if (e === 'tied' && T) { const n = KINDS.filter(k => T.load[k]); pop(JETTY.stern[0] - 1.4, JETTY.stern[1] - 2.9, n.map(k => '+' + T.load[k] + ' ' + k + (T.load[k] > 1 ? 's' : '')).join('  '), OR2); if (T.load.rack) note('firstBoat'); }
+  if (e === 'ashore' && T0) { const g = T0.cargo[T0.ashore - 1], w = fromJetty(ROOM[g]); if (w.length > 1) { const way: P[] = [[JETTY.x0 + .65, JETTY.y0 + .7], ...w]; hands.push({ g, way, len: long(way), t: 0 }); } }
+  const p = place(); if (T && p) drawBoat(c, p[0], p[1], T.size, T.cargo.slice(T.ashore)); for (let i = hands.length - 1; i >= 0; i--) { hands[i].t += dt * PACE; if (hands[i].t >= hands[i].len) hands.splice(i, 1); }
+  if (hands.length && ready) into(c, () => hands.slice().sort((a, b) => at(a.way, a.t)[1] - at(b.way, b.t)[1]).forEach(h => hand(c, h))); }
+
+if (RIVER) { COMES.goods = send; COMES.quiet = quietPort; let still: { size: number; cargo: Goods[] } | null = null; MOVERS.push((c, _now, dt) => { if (still) drawBoat(c, ...berth(still.size), still.size, still.cargo); else trip(c, dt); });
+  TAPS.push((x, y) => { const T = port.trip, p = place(); if (!T || !p) return null; const dx = x - p[0], dy = y - p[1], u = dx * Math.cos(TILT) + dy * Math.sin(TILT), v = -dx * Math.sin(TILT) + dy * Math.cos(TILT); return Math.abs(u) < BOATS[T.size].long / 2 + .3 && v > -1.3 && v < .9 ? says(T) : null; });
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __boatStill: (size: number, cargo: Goods[]) => { still = { size, cargo }; }, __boat: () => ({ trip: port.trip && { ...port.trip }, wait: { ...port.wait }, at: place(), hands: hands.map(h => [...at(h.way, h.t), h.g]) }) }); }

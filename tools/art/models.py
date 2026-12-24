@@ -886,9 +886,9 @@ def r_bus(k):
     """The staff's bus, side on, its front to the east."""
     [k.cyl(x, y, .02, .19, .12, '#24262a', rot=(1.5708, 0, 0)) for x in (-.92, .92) for y in (-.4, .4)]; k.box(0, 0, .16, 2.9, .86, .42, '#41658c', .1); k.box(-.02, 0, .52, 2.84, .84, .44, '#d9d3c4', .09); k.box(-.12, -.425, .56, 2.2, .02, .25, mat('#ffe2a4', .3, .8), .01); [k.box(x, -.435, .54, .06, .02, .29, '#d9d3c4', 0) for x in (-.72, -.17, .38)]; k.box(1.12, -.43, .2, .34, .02, .62, '#2f4d6e', .01)
     k.box(1.4, 0, .56, .06, .72, .28, mat('#2a3a46', .2), .02); k.box(0, 0, .95, 2.5, .62, .05, '#efe6d4', .03); [k.box(1.45, y, .28, .04, .14, .08, mat('#ffe9b8', .5, 2), .01) for y in (-.28, .28)]
-def r_boat(k, size=0, out=False):
-    """The boat that brings racks, generators and chillers: a low hull with an open deck and a small wheelhouse aft. It lies along the river, which runs down to the east here: `out` is the way back, its bow to the east. The cargo is the game's own pictures, set on the deck."""
-    L = (3.2, 4.1, 5.0)[size]; W = 1.15 + size * .1; a = math.radians(-20) + (0 if out else math.pi); HULL, TRIM, DECK = '#2c4254', '#d9d2c2', '#9a7550'
+def r_boat(k, size=0):
+    """The boat that brings racks, generators and chillers: a low hull with an open deck and a small wheelhouse aft. It lies along the river, which runs down to the east here, its bow to the west. The cargo is the game's own pictures, set on the deck."""
+    L = (3.2, 4.1, 5.0)[size]; W = 1.15 + size * .1; a = math.radians(-20) + math.pi; HULL, TRIM, DECK = '#2c4254', '#d9d2c2', '#9a7550'
     T = lambda x, y: (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
     def b(x, y, z, w, d, h, m, bev=.02): k.box(*T(x, y), z, w, d, h, m, bev, a)
     b(-L * .08, 0, 0, L * .84, W, .34, HULL, .12); B = T(L * .5 - W * .5, 0); k.cyl(*B, 0, W * .49, .34, HULL, n=48); k.cyl(*B, .33, W * .46, .05, TRIM, n=48); k.cyl(*B, .36, W * .39, .035, DECK, n=48)

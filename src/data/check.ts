@@ -77,7 +77,7 @@ const leaf: Check<TriggerLeaf> = tagged<TriggerLeaf, 'on'>('on', {
   shortage: { res: req(lit('power', 'water', 'data')) }, crawlers: { gte },
   generators: { gte }, chillers: { gte }, fullComputeNoChiller: { gte },
   interpStudies: { gte },
-  flops: { passes: req(lit('alexnet', 'gpt3', 'frontier', 'beyond')) }, regulatorLine: {}, arrives: { by: req(lit('boat', 'train', 'bus')) },
+  flops: { passes: req(lit('alexnet', 'gpt3', 'frontier', 'beyond')) }, regulatorLine: {},
   eventChosen: { event: req(str), choice: req(int) }, machine: {}, era: { gte },
   ending: { kind: opt(lit('honest', 'mostly', 'fooled')) }, benchMode: { mode: req(lit('pairwise')) },
   season: { is: req(str) }, weather: { is: req(lit('rain', 'heat')), gt: opt(num) }, sinceNote: { note: req(str), gte }, cheatLogComplete: { rooms: req(lit('core')) },

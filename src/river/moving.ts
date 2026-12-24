@@ -3,13 +3,13 @@
 import type { Ctx } from '../ui/canvas.ts';
 import { TS } from '../ui/layout.ts';
 import { alpha } from '../ui/paint.ts';
-import { stepArrivals, stepOmnibus } from '../ui/people.ts';
+import { houseLine, stepArrivals, stepOmnibus } from '../ui/people.ts';
 import { into, pic, ready } from '../study/folk.ts';
 import { RIVER } from './plan.ts';
-import { at, bus } from './bus.ts';
-import { CAR, cars } from './railway.ts';
-import { LIGHTS, MOVERS } from './stands.ts';
-import { RAIL } from './village.ts';
+import { at, bus, tapBus } from './bus.ts';
+import { CAR, cars, tapTrain } from './railway.ts';
+import { LIGHTS, MOVERS, TAPS } from './stands.ts';
+import { RAIL, houseUnder } from './village.ts';
 
 /** How big a car is drawn: beside the houses and people here, and not as small as the one that runs past the campus. */
 const K = .92;
@@ -20,4 +20,5 @@ function draw(c: Ctx, _now: number, dt: number): void { stepArrivals(dt); if (!r
 /** The bus: nearer to whoever looks than the houses it passes, farther than who waits for it. */
 function omnibus(c: Ctx, _now: number, dt: number): void { stepOmnibus(dt); const r = bus(); if (!r || !ready) return; const [x, y] = at(r.d); if (!seen(c, x, y)) return;
   c.fillStyle = alpha('void', .4); c.fillRect((x - 1.35) * TS, (y - .02) * TS, 2.85 * TS, .3 * TS); into(c, () => pic(c, 'r_bus', x, y + .1, r.way > 0, .92)); LIGHTS.push([x, y - .3], [x - r.way * 1.9, y]); }
-if (RIVER) MOVERS.push(draw, omnibus);
+/** A tap says what they bring, and who lives in a house. */
+if (RIVER) { MOVERS.push(draw, omnibus); TAPS.push((x, y) => tapTrain(x, y) || tapBus(x, y) || null, (x, y) => { const h = houseUnder(x, y); return h && houseLine(h); }); }

@@ -98,6 +98,8 @@ const END_OF: Record<string, string> = {}; for (const id in ENDS) for (const n o
  *  built building's door, the road, nor a meeting with another laid path is left out. `built`: whether a room stands (a plot for sale has no door). */
 export function pathsFor(ids: string[], built: (id: string) => boolean = () => true, halls = false): P[][] { return laid(ids, built, halls).map(e => e.pts); }
 /** The river's ways that are laid now: those somebody takes from the gate or to the grading office, and the bank's own. */
+/** On the river: the way on foot from the boat's jetty to a room's door. */
+export const fromJetty = (id: string): P[] => between('jetty', D(id));
 export function riverPaths(ids: string[]): P[][] { const use = new Set(edges.filter(e => e.always)); for (const id of ids) { for (const e of edgesTo('gate', D(id))) use.add(e); for (const e of edgesTo(D('grading'), D(id))) use.add(e); } if (isBuilt('servers')) for (const id of ['servers', 'power', 'cooling']) if (ids.includes(id)) for (const e of edgesTo('jetty', D(id))) use.add(e); /* what comes by boat goes on foot from the jetty */ return edges.filter(e => use.has(e)).map(e => e.pts); }
 /** `halls`: the data halls stand, so the walk goes on to their own path at its foot. */
 function laid(ids: string[], built: (id: string) => boolean, halls: boolean): Edge[] {

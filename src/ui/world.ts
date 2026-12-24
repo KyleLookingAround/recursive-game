@@ -18,7 +18,7 @@ import { eventTop } from './events.ts';
 import { buzz, dropToast, toast } from './modals.ts';
 import { hint, isHint, openRoom, openSite, setStepWays, sheet, shortNow, closeSheet } from './panels.ts';
 import { reportErr } from './report.ts';
-import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, houseLine, people, pop } from './people.ts';
+import { SENT, AWAITED, hurryFirst, sentFrom, atWork, onBooks, drawExtras, drawMarks, drawPerson, people, pop } from './people.ts';
 import { CarPark, LOT } from './carpark.ts';
 import { busState, drawBus, stepBus } from './busstop.ts';
 import { drawInspector, inspectorState, stepInspector } from './inspector.ts';
@@ -36,9 +36,7 @@ import { cartFrom, cartSpy, drawTraffic, trafficCounts } from './traffic.ts';
 import { CAMPUS_Y1, HALLS, SOUTH3, SOUTH_SPY, SUB, delivered, drawCampus, hallAt, hallsOnline, setDelivered, trunks } from './campus.ts';
 import { RESERVED } from '../data/rooms.ts';
 import { AREAS, AT, HOME_R, REACH, RIVER } from '../river/plan.ts';
-import { tapBus } from '../river/bus.ts';
-import { tapTrain } from '../river/railway.ts';
-import { houseUnder } from '../river/village.ts';
+import { TAPS } from '../river/stands.ts';
 /** The river's own ground, paths and water (src/river/ground.ts), drawn in place of everything outside the rooms. */
 export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: string[])=>void)|null}={draw:null};
 /** Called at the end of each frame of the map (the river's slips and tags: src/river/boards.ts). */
@@ -97,10 +95,12 @@ export function drawOutside(c: Ctx,now: number,dt: number,G: Derived){const n=NI
   drawLamps(c,n);}
 export const park=new CarPark();let parkReady=false;
 /** A save was loaded in place: the hardware and halls already there are the loaded lab's, not deliveries (no trucks, no hall toasts), as after a reload. */
-export function quietWorld(){hold=null;holdT=0;lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);forgetRacks();}
+/** Who brings what is bought to the river's map, and what a save loaded in place tells them. */
+export const COMES: {goods: ((add: Record<'rack'|'generator'|'chiller',number>)=>void)|null;quiet: (()=>void)|null}={goods:null,quiet:null};
+export function quietWorld(){COMES.quiet?.();hold=null;holdT=0;lastHW=null;lastHalls=-1;lastCrew=-1;trucks=[];setDelivered(-1);forgetRacks();}
 const DRIVE=6.9; // seconds from out of sight to the gate, however wide the grounds are: a purchase is answered as soon as it always was
 const truckV=()=>(GATE_X*TS-WORLD.x0+120)/DRIVE;
-export function hwCheck(){if(RIVER){if(lastHW&&(s.gpu||0)>lastHW.gpu)startRefit((s.gpu||0)+1);lastHW={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};return;} /* on the river nothing is brought by road or rail: how things come is still to be chosen */const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(LAY.data.x-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
+export function hwCheck(){if(RIVER){if(lastHW&&(s.gpu||0)>lastHW.gpu)startRefit((s.gpu||0)+1);const now={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW)COMES.goods?.({rack:now.racks-lastHW.racks,generator:now.gens-lastHW.gens,chiller:now.chillers-lastHW.chillers});lastHW=now;return;} /* on the river they come by boat (src/river/boat.ts) */const hw: Hardware={racks:s.racks,gens:s.gens,chillers:s.chillers||0,lic:s.licenses||0,gpu:s.gpu||0};if(lastHW){const add=(k: keyof Hardware,what: string,col: string)=>{if(hw[k]>lastHW![k]&&trucks.length<3)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what,col});};if(hallsOnline(hw.racks)>0&&hw.racks>lastHW.racks){const add=hw.racks-lastHW.racks;const to=hw.racks;if(delivered<0)setDelivered(lastHW.racks);if(!sendFreight(Math.ceil(add/6),()=>{setDelivered(to);pop(STOP_X,RAIL_Y-1.4,'+'+add+' racks by rail',OR2);}))setDelivered(to);}else add('racks','+racks',OR);add('gens','+generator',COL.gold);add('chillers','+chiller',COL.water);if(hw.lic>lastHW.lic&&s.rooms.data)pop(LAY.data.x-.2,LAY.data.y+.7,'+dataset by fibre',COL.data); // licensed data comes down the fibre (fibre.ts)
   if(hw.gpu>lastHW.gpu)trucks.push({x:WORLD.x0-120,v:truckV(),stop:1.4,what:'+GPUs · gen '+(hw.gpu+1),col:OR,gen:hw.gpu+1});}lastHW=hw;
   if(lastCrew>=0&&atWork-lastCrew>=4){if(sendCommuter(Math.ceil((atWork-lastCrew)/4)))lastCrew=atWork;}else if(lastCrew<0||atWork<lastCrew)lastCrew=atWork;
   const h=hallsOnline(delivered<0?s.racks||0:Math.min(delivered,s.racks||0));if(lastHalls>=0&&h>lastHalls)toast('Data hall '+h+' is online, south of the lab.');lastHalls=h;}
@@ -550,9 +550,9 @@ export function roomAt(cx: number,cy: number){const r=$('lab').getBoundingClient
   return best as Visible | null;}
 export function tapAt(cx: number,cy: number){const now=performance.now();if(now-lastTap<350)return;
   if(skipExam()){lastTap=now;buzz(8);return;} // the scene in Mazes: a tap goes to its end
-  if(RIVER&&!over){const[x,y]=lpos({clientX:cx,clientY:cy} as MouseEvent),at=[(x/cam.s+cam.x)/TS,(y/cam.s+cam.y)/TS] as const,say=tapTrain(...at)||tapBus(...at);if(say){lastTap=now;toast(say);buzz(8);return;}} // the train and the bus say what they bring
   if(over){const v=roomAt(cx,cy);lastTap=now;if(v)flyTo(v.id);else over=false;buzz(8);return;} // on the whole campus a tap flies to the building; beside them all, home
-  const v=roomAt(cx,cy);if(!v){if(RIVER){const[x,y]=lpos({clientX:cx,clientY:cy} as MouseEvent),h=houseUnder((x/cam.s+cam.x)/TS,(y/cam.s+cam.y)/TS);if(h){lastTap=now;toast(houseLine(h));buzz(8);}}return;}lastTap=now;$('labhint').classList.add('hid');
+  if(RIVER&&TAPS.length){const r=$('lab').getBoundingClientRect(),x=((cx-r.left)/cam.s+cam.x)/TS,y=((cy-r.top)/cam.s+cam.y)/TS;for(const f of TAPS){const t=f(x,y);if(t){lastTap=now;buzz(8);toast(t);return;}}} // what comes and goes says one line
+  const v=roomAt(cx,cy);if(!v)return;lastTap=now;$('labhint').classList.add('hid');
   try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(v.id):openRoom(v.id);buzz(8);}catch(err){reportErr(err);closeSheet();toast('Could not open '+roomName(v.id)+': '+(err as Error).message,true,5000);}}
 export function lpos(e: MouseEvent){const r=$('lab').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 /** Measures a pinch from where the first two fingers are now, so it starts, or goes on, with no step. */

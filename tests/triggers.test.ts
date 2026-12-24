@@ -19,7 +19,6 @@ test('triggers read the state', () => {
   assert.ok(!holds({ on: 'benchCatch', gte: 1 }, s), 'a catch is an edge');
   s.stats.catches = 1; assert.ok(holds({ on: 'benchCatch', gte: 1 }, s, { catchK: 0 }));
   assert.ok(!holds({ on: 'benchCatch', room: 'sort' }, s, { catchK: 0 }));
-  assert.ok(!holds({ on: 'arrives', by: 'train' }, s) && !holds({ on: 'arrives', by: 'train' }, s, { by: 'bus' }), 'an edge too'); assert.ok(holds({ on: 'arrives', by: 'train' }, s, { by: 'train' }));
   assert.ok(!holds({ on: 'season', is: 'summer' }, s), 'not in the game yet: false');
 });
 
