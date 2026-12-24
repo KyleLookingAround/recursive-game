@@ -1078,3 +1078,8 @@ export function fmt(val: Num): string {
   if (n >= SUF_END || Math.floor(v) >= 1000) return n.toExponential(2).replace('+', '');
   return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + SUF[e];
 }
+/** A rate beside its total: once the total is past the letters (3.63e27) the rate is written the same way (7.08e25, not 70.8Sp), so the two can be compared at a glance. */
+export function fmtBeside(rate: Num, total: Num): string {
+  const r = big(rate), a = r.abs(); if (!fmt(big(total).abs()).includes('e') || a.lt(1000) || !Number.isFinite(a.exponent)) return fmt(rate);
+  let m = Math.round(a.mantissa * 100) / 100, e = a.exponent; if (m >= 10) { m /= 10; e++; } return (r.lt(0) ? '-' : '') + m.toFixed(2) + 'e' + e;
+}
