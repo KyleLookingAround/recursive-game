@@ -18,9 +18,9 @@ WARM, COOL = (1, .74, .46), (.62, .82, 1)
 LAMP = dict(servers=COOL, cooling=(.6, .95, 1), grading=(.88, .94, 1), tower=(.86, .95, 1), circuit=(.84, 1, .84), maze=(.92, .86, 1), draw=(1, .92, .78), exam=(.9, .94, 1), code=(.76, .86, 1), kernel=(1, .6, .36), hall=(1, .55, .3), arc=(1, .95, .9))
 ST = dict(
  courts=dict(sky=.17, skycol=(.3, .42, 1), sun=1.3, suncol=(.62, .74, 1), rot=(-26, -20, 0), ground='#1b3a26', lawn='#33663c', path='#7a6e60', kerb='#3a342e', road='#3b3a40', wood=.42, wall='#b09c7c', wall2='#8d7c62', cap='#4a586b', t=.42, hi=1.15, lo=.34, floor=('#2a211b', .5), lamp=1.0, trees=1.0, water='#1f5a78'),
- river=dict(sky=.75, skycol=(.62, .72, 1), sun=3.1, suncol=(1, .72, .48), rot=(-38, 34, 0), ground='#4e6b3c', lawn='#6f9650', path='#c9b694', kerb='#9b8a6c', road='#a89a84', wood=1, wall='#e6dcc8', wall2='#b98a58', cap='#a8713f', t=.24, hi=.95, lo=.22, floor=('#d8c6a4', .42), lamp=.35, trees=1.0, water='#3f86a4'),
+ river=dict(sky=.15, skycol=(.3, .44, 1), sun=1.0, suncol=(.6, .74, 1), rot=(-34, 26, 0), ground='#1a3428', lawn='#33623c', path='#8c7a64', kerb='#3a342c', road='#4a453f', wood=.42, wall='#c9a576', wall2='#8a5a34', cap='#7a4a2c', t=.24, hi=1.0, lo=.24, floor=('#33261c', .42), lamp=1.05, trees=1.0, water='#12384e'),
  rings=dict(sky=.13, skycol=(.3, .45, 1), sun=1.0, suncol=(.55, .72, 1), rot=(-30, 24, 0), ground='#142c22', lawn='#2c5a3a', path='#8a8078', kerb='#34302f', road='#5a5450', wood=.42, wall='#8d8a92', wall2='#5a5864', cap='#aeacb8', t=.2, hi=.5, lo=.2, floor=('#24222a', .4), lamp=1.15, trees=.8, water='#1d5470'))[key]
-DAY = key == 'river'
+DAY = False; TIM = key == 'river'
 S = kit.start(samples=spp, cheap=True, sky=ST['sky'], moon=ST['sun'], threads=2); w = S.world.node_tree.nodes['Background']; w.inputs[0].default_value = (*ST['skycol'], 1)
 for o in S.collection.objects:
     if o.type == 'LIGHT': o.data.color = ST['suncol']; o.data.angle = .2 if DAY else .4; o.rotation_euler = [math.radians(v) for v in ST['rot']]
@@ -59,7 +59,7 @@ def text_screen(i):
 def screen(i, x, y, w, z=.62, h=1.05, back=.42):
     f = text_screen(i); I = bpy.data.images.load(os.path.abspath(f)); I.pack(); os.remove(f); M = bpy.data.materials.new('s' + i); M.use_nodes = True; N = M.node_tree.nodes; N.clear(); e = N.new('ShaderNodeEmission'); t = N.new('ShaderNodeTexImage'); t.image = I; o = N.new('ShaderNodeOutputMaterial'); M.node_tree.links.new(t.outputs[0], e.inputs[0]); M.node_tree.links.new(e.outputs[0], o.inputs[0]); e.inputs[1].default_value = 1.15
     me = bpy.data.meshes.new('s'); me.from_pydata([(x - w / 2, -y, z), (x + w / 2, -y, z), (x + w / 2, -y + back, z + h), (x - w / 2, -y + back, z + h)], [], [(0, 1, 2, 3)]); u = me.uv_layers.new(); [setattr(u.data[a], 'uv', c) for a, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; me.materials.append(M); ob = bpy.data.objects.new('s', me); ob.parent = kit.G['root']; S.collection.objects.link(ob)
-    F = '#2a2c32' if not DAY else '#5a4632'; B(F).mesh([(x - w / 2 - .08, y + .02, z - .08), (x + w / 2 + .08, y + .02, z - .08), (x + w / 2 + .08, y - back - .05, z + h + .06), (x - w / 2 - .08, y - back - .05, z + h + .06)] + [(x - w / 2 - .08, y - .1, z - .12), (x + w / 2 + .08, y - .1, z - .12), (x + w / 2 + .08, y - back - .16, z + h), (x - w / 2 - .08, y - back - .16, z + h)], [(4, 5, 6, 7), (0, 1, 5, 4), (3, 2, 6, 7), (1, 2, 6, 5), (0, 3, 7, 4)])
+    F = '#2a2c32' if not TIM else '#5a4632'; B(F).mesh([(x - w / 2 - .08, y + .02, z - .08), (x + w / 2 + .08, y + .02, z - .08), (x + w / 2 + .08, y - back - .05, z + h + .06), (x - w / 2 - .08, y - back - .05, z + h + .06)] + [(x - w / 2 - .08, y - .1, z - .12), (x + w / 2 + .08, y - .1, z - .12), (x + w / 2 + .08, y - back - .16, z + h), (x - w / 2 - .08, y - back - .16, z + h)], [(4, 5, 6, 7), (0, 1, 5, 4), (3, 2, 6, 7), (1, 2, 6, 5), (0, 3, 7, 4)])
     for a in (-1, 1): box(F, x + a * w * .32, y - .1, 0, .1, .1, z)
 
 
@@ -102,7 +102,7 @@ def furnish(i, x, y, w, h, Q):
         if key != 'rings': desk(x + .95, cy - .6, n=0); desk(x + w - .95, cy - .6, n=2); put(m.shelf, x + 1.3, y + .35, 2.2, 'mazes'); put(m.lamp, x + .5, y + h - .6); put(m.maze_stack, x + w - .6, y + h - .9); see(cx - g - .1, ty + .9, 'lean', 0, 'E', who, 1); see(cx + g + .1, ty + 1.3, 'stand', 0, 'W', who, 3)
         else: see(cx - g, ty + .2, 'lean', 0, 'E', who, 1); see(cx + g, ty - .3, 'lean', 1, 'W', who, 3); put(m.shelf, cx + 2.9, ty - 2.3, 2.0, 'mazes') if 0 else None; put(m.plant, cx - 3.2, ty - 1.2); put(m.maze_stack, cx + 3.3, ty - 1.0)
     elif i in THING:
-        narrow = w < 4.6; ty = cy + (.55 if h > 4.4 else .35); s = {'sort': 1.05, 'arith': 1.45, 'tower': 1.12, 'circuit': 1.3, 'fold': 1.12, 'draw': 1.05, 'kernel': 1.1, 'code': 1.35, 'arc': 1.6, 'games': 1.25}[i]; s *= min(1, (w - .3) / 3.9 + .12); put(THING[i], cx, ty, s=s); sw = min(3.5, w * .72); screen(i, cx, max(y + .25, ty - 2.35), sw)
+        narrow = w < 4.6; ty = cy + (.55 if h > 4.4 else .35); s = {'sort': 1.05, 'arith': 1.45, 'tower': 1.12, 'circuit': 1.3, 'fold': 1.12, 'draw': 1.05, 'kernel': 1.1, 'code': 1.35, 'arc': 1.6, 'games': 1.25}[i]; s *= min(1, (w - .3) / 3.9 + .12); put(THING[i], cx, ty, s=s); sw = min(3.5, w * .72); screen(i, cx, max(y + .25, ty - 2.35) + (.3 if TIM and i == 'sort' else 0), sw)
         for a in range(2 if narrow else 4): bot(cx + (a - (.5 if narrow else 1.5)) * .72, min(y + h - .35, ty + 1.35))
         if w > 5.6: desk(x + .85, cy - .1, n=len(i)); see(x + w - .7, ty + .3, 'lean', 0, 'W', who, 1); T > 150 and w > 6.4 and put(p.android, x + w - .75, cy - 1.0, 'stand', 0, 'SW', 'awake', i in ('games', 'circuit'))
         else: see(x + .55, ty + .1, 'lean', 0, 'E', who, len(i) % 4); see(x + w - .5, ty + .5, 'stand', 0, 'W', who, (len(i) + 1) % 4)
@@ -111,13 +111,13 @@ def furnish(i, x, y, w, h, Q):
         n = 44
         for a in range(n): t = a / n * math.tau; B(OR, **lit(4)).box(cx + 1.55 * math.cos(t), dy + .02 + 1.3 * math.sin(t), .05, .24, .07, .02, -t + math.pi / 2)
     elif i == 'grading':
-        put(m.pigeon, cx, y + .25, s=min(1.1, w / 3.2)); nx = max(2, int(w / 1.75)); rows = 2 if h > 4.6 or key != 'rings' else 2
+        put(m.pigeon, cx, y + .25, s=min(1.1, w / 3.2)); nx = max(2, int(w / 1.75)) if T > 60 else 3; rows = 2 if T > 60 else 1
         for r in range(rows):
             for a in range(nx): dx = x + w / 2 + (a - (nx - 1) / 2) * 1.68; dy = y + 1.75 + r * 1.55; put(m.desk_s, dx, dy); put(m.chair, dx, dy - .5, 1); see(dx, dy - .46, 'type', (a + r) % 2, 'S', who, a + r)
         for a in range(3): put(m.papers, cx - .9 + a * .9, y + h - .35)
     elif i == 'servers':
-        n = int((w - .2) / .8)
-        for r, dy in enumerate((y + 1.0, y + 3.0) if h > 3.7 else (y + 1.0,)):
+        n = int((w - .2) / .8) if T > 60 else 4
+        for r, dy in enumerate((y + 1.0, y + 3.0) if h > 3.7 and T > 60 else (y + 1.4,)):
             for a in range(n):
                 rx = cx + (a - (n - 1) / 2) * .8; put(m.rack, rx, dy)
                 for j in range(8): q.random() < .8 and box('#7fd7ff' if q.random() < .85 else OR, rx + q.uniform(-.2, .2), dy + .43, .22 + j * .18, .13, .03, .05, **lit(4))
@@ -177,7 +177,7 @@ def hedges(L, zs=1.0, closed=False):
                 if near(*c) and not any(math.dist(c, b_[:2]) < b_[2] / 2 + .28 for b_ in PTS): e = put(hedge, (c[0] + D[-1][0]) / 2, (c[1] + D[-1][1]) / 2, key='hedge', rot=-math.atan2(c[1] - D[-1][1], c[0] - D[-1][0])); e.scale = (1, 1, zs(c) if callable(zs) else zs)
                 D.append(c)
 def room(i, Q):
-    x0, x1, y0, y1 = min(a[0] for a in Q), max(a[0] for a in Q), min(a[1] for a in Q), max(a[1] for a in Q); hue = HUE[i]; fc, fk = ST['floor']; f1 = mix(hue, fc, fk); f2 = mix(f1, '#000000' if not DAY else '#8a7350', .22); c = cen(Q); t = ST['t']
+    x0, x1, y0, y1 = min(a[0] for a in Q), max(a[0] for a in Q), min(a[1] for a in Q), max(a[1] for a in Q); hue = HUE[i]; fc, fk = ST['floor']; f1 = mix(hue, fc, fk); f2 = mix(f1, '#000000', .16); c = cen(Q); t = ST['t']
     grow = lambda e: [(a[0] + (n[0]) * e, a[1] + n[1] * e) for a, n in zip(D, NR)]
     D = dense(Q, .3); n = len(D); NR = []
     for j in range(n): a, b = D[j - 1], D[(j + 1) % n]; dx, dy = b[0] - a[0], b[1] - a[1]; d = math.hypot(dx, dy) or 1; NR.append((dy / d, -dx / d))
@@ -188,11 +188,11 @@ def room(i, Q):
         b = y0
         while b < y1:
             sx, sy = (step, step) if step > .5 else (step, 1.6)
-            if all(inside(Q, a + u * sx, b + v * sy) for u in (.1, .9) for v in (.1, .9)) and ((round((a - x0) / step) + round((b - y0) / sy)) % 2 or step < .5): rect(mix(f1, '#ffffff', q.uniform(0, .07)), a + .03, b + .03, a + sx - .03, b + sy - .03, .06, .006)
+            if all(inside(Q, a + u * sx, b + v * sy) for u in (.1, .9) for v in (.1, .9)) and ((round((a - x0) / step) + round((b - y0) / sy)) % 2 or step < .5): rect(mix(f1, '#ffffff', q.uniform(0, .04)), a + .03, b + .03, a + sx - .03, b + sy - .03, .06, .006)
             b += sy
         a += step
     dr = door_of(Q); H = lambda y: ST['lo'] + (ST['hi'] - ST['lo']) * max(0, min(1, (y1 - y) / (y1 - y0))) ** 1.5; O = grow(t); back = i in ('hall',)
-    wc = ST['wall'] if not (DAY and i in ('office', 'break', 'lounge', 'data')) else '#b07a48'; Hh = (lambda y: H(y) * (1.9 if back else 1))
+    wc = ST['wall'] if not (TIM and i in ('office', 'break', 'lounge', 'data')) else '#a5643a'; Hh = (lambda y: H(y) * (1.9 if back else 1))
     for j in range(n):
         k = (j + 1) % n; mid = ((D[j][0] + D[k][0]) / 2, (D[j][1] + D[k][1]) / 2)
         if dr and math.dist(mid, dr) < .72: continue
@@ -202,13 +202,13 @@ def room(i, Q):
         B(ST['cap']).mesh([oa(A, F, ha), oa(C, E, hc), M2, M1, oa(F, A, ha), oa(E, C, hc)], [(0, 1, 2, 3), (3, 2, 5, 4), (3, 2, 1, 0), (4, 5, 2, 3)])
         if key == 'courts' and NR[j][1] < -.7 and j % 4 == 1 and i != 'hall': g_ = mix(hue, '#ffc56a', .45); B(g_, **lit(1.6)).box(mid[0], mid[1] + .03, .42, .3, .05, .52); B(ST['wall']).box(mid[0], mid[1] + .04, .36, .44, .07, .06)
         if key == 'courts' and j % 9 == 4 and NR[j][1] > -.3: box(ST['wall2'], mid[0] + NR[j][0] * (t + .12), mid[1] + NR[j][1] * (t + .12), 0, .34, .34, Hh(mid[1]) * .8); box(ST['cap'], mid[0] + NR[j][0] * (t + .12), mid[1] + NR[j][1] * (t + .12), Hh(mid[1]) * .8, .4, .4, .07)
-        if DAY and j % 5 == 0: box('#8a5a34', mid[0] + NR[j][0] * t, mid[1] + NR[j][1] * t, 0, .13, .13, Hh(mid[1]) + .1)
+        if TIM and j % 5 == 0: box('#8a5a34', mid[0] + NR[j][0] * t, mid[1] + NR[j][1] * t, 0, .13, .13, Hh(mid[1]) + .1)
     if key == 'rings': hedges([(a[0] + n_[0] * (t + .28), a[1] + n_[1] * (t + .28)) for a, n_ in zip(D, NR)] + [(D[0][0] + NR[0][0] * (t + .28), D[0][1] + NR[0][1] * (t + .28))], lambda c_: 1.25 if c_[1] < c[1] - (y1 - y0) * .2 else .62)
     if dr: B('#c98a4a' if not DAY else '#8a5a34').box(dr[0], dr[1], .05, 1.0, .5, .03); light(dr[0], dr[1] + (.3 if dr[1] > c[1] else -.3), 1.0, 14 if not DAY else 4, WARM, .15)
     fx, fy, fw, fh = fit(Q); area = abs(sum(Q[a - 1][0] * Q[a][1] - Q[a][0] * Q[a - 1][1] for a in range(len(Q)))) / 2; furnish(i, fx, fy, fw, fh, Q)
     e = 13 * area * ST['lamp'] * {'servers': .55, 'kernel': .7, 'factory': .6, 'hall': .25, 'exam': .6}.get(i, 1); lc = LAMP.get(i, WARM)
     if i != 'office' or 1: L_ = kit.glowpanel(c[0], c[1] + .2, 3.0, max(1.5, fw * .8), max(1.2, fh * .55), e * .62, lc); L_.visible_camera = False
-    LABELS.append((places.NAME[i], (x0 + x1) / 2, y1 + t + .12, i in places.TRAIN and i not in ('kernel', 'draw')))
+    y1 > Y0 + .6 and LABELS.append((places.NAME[i], (x0 + x1) / 2 + (2.3 if TIM and i == 'sort' else 0), y1 + t + (-.7 if TIM and i == 'sort' else -.5 if TIM and i == 'arith' else .12), i in places.TRAIN and i not in ('kernel', 'draw') and T >= 100))
 
 
 # ---- the ground ----
@@ -218,13 +218,34 @@ for a, (Q, t, k) in enumerate(P.lawns):
 WAT = m.mat(ST['water'], .08); z = 0
 for Q, t, k in P.water:
     if t > T: continue
-    B(ST['water'], .1).poly(Q, -.02, .024 if k in ('river', 'lake') else .06); E = dense(Q, .55)
+    B(ST['water'], .1).poly(Q, -.02, .024 if k == 'river' else .026 if k == 'lake' else .06); E = dense(Q, .55)
     if k == 'river': E = [a for a in E if Y0 - 4 < a[1] < Y1 + 6 and X0 - 4 < a[0] < X1 + 4]
     oth = [W for W, t_, k_ in P.water if W is not Q and t_ <= T]
     for a in E:
-        if near(*a) and not any(inside(W, *a) for W in oth): box(q.choice(('#7d8794', '#69727e', '#8f98a4')) if not DAY else q.choice(('#c9bda4', '#b3a68c', '#dccfb4')), a[0] + q.uniform(-.1, .1), a[1] + q.uniform(-.1, .1), -.02, q.uniform(.3, .55), q.uniform(.25, .45), q.uniform(.09, .2), q.uniform(0, 3))
+        if near(*a) and not any(inside(W, *a) for W in oth) and q.random() < (.62 if TIM else 1): c = q.uniform(.55, 1); box(q.choice(('#7d8794', '#69727e', '#8f98a4')) if not TIM else q.choice(('#4a5560', '#3c464f', '#59636a')), a[0] + q.uniform(-.2, .2), a[1] + q.uniform(-.15, .15), -.02, q.uniform(.3, .6) * c, q.uniform(.25, .45) * c, q.uniform(.08, .18), q.uniform(0, 3))
+WQ = [Q for Q, t, k in P.water if t <= T and k in ('river', 'lake')]; wet = lambda x, y: any(inside(Q, x, y) for Q in WQ)
+GLOW = []   # what shines on the water: x, y where the light meets it, colour, strength, half width, how far down it reaches
+glint = lambda x, y, col, n=9, w=.8, g=2.2, seed=1: GLOW.append((x, y, col, g, w * .5, n * .3))
+def paint_water():
+    """The river as one painted picture laid on the bed: deep, darker in the middle, thin bright ripples, and each light drawn down it, broken by them."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    k = 34 if HOME else 16; W_, H_ = round((X1 - X0) * k), round((Y1 - Y0) * k); M = Image.new('L', (W_, H_), 0); D = ImageDraw.Draw(M); [D.polygon([((a - X0) * k, (b - Y0) * k) for a, b in Q], fill=255) for Q in WQ]
+    wet_ = np.asarray(M, float) / 255; deep = np.asarray(M.filter(ImageFilter.GaussianBlur(k * 1.5)), float) / 255; rr = np.random.default_rng(3); yy, xx = np.mgrid[0:H_, 0:W_]; X, Y = xx / k + X0, yy / k + Y0
+    def noise(sx, sy): n = rr.random((max(2, int(H_ / k / sy)) + 2, max(2, int(W_ / k / sx)) + 2)) * 255; return np.asarray(Image.fromarray(n.astype('uint8')).resize((W_, H_), Image.BICUBIC), float) / 255
+    n1, n2, n3 = noise(1.5, .15), noise(.7, .1), noise(5, 2.5); rip = np.clip((n1 * .6 + n2 * .4 - .5) * 3.4 + .5, 0, 1)
+    lin = lambda c: np.array(m.rgb(c)); C = np.zeros((H_, W_, 3)); a, b, c = lin('#1b5a74'), lin('#0a2438'), lin('#5fa6c0'); d = np.clip((deep - .5) * 2, 0, 1) ** .7
+    C += a * (1 - d)[..., None] + b * d[..., None]; C *= (.72 + .5 * n3 + .34 * (rip - .5))[..., None]; C += c * (np.clip(rip - .8, 0, 1) * 1.5 * (.25 + .75 * n3))[..., None]
+    for x, y, col, g, w, reach in GLOW:
+        t = (Y - y) / reach; ww = w * (1 + 1.1 * np.clip(t, 0, 1)); f = np.exp(-((X - x + (n2 - .5) * .5 * np.clip(t, 0, 1)) / ww) ** 2) * np.exp(-2.1 * np.clip(t, 0, 9)) * np.clip((Y - y) * 6 + 1, 0, 1); v = g * .55 * f * (.18 + 1.1 * rip); C = C * (1 - .85 * np.clip(v * 1.5, 0, 1))[..., None] + lin(col) * v[..., None]
+    if T >= places.T['machine'] and TIM:
+        cx, cy = P.C; r_ = np.hypot(X - cx, (Y - cy - .7) * .95) - 4.3; f = np.exp(-np.clip(r_, 0, 99) / 1.25) * (.3 + .7 * np.clip((Y - cy + 1.5) / 4, 0, 1)); g = np.clip(1.15 * f * (.12 + 1.25 * rip ** 1.7), 0, 1.3); C = C * (1 - .92 * np.clip(g * 1.6, 0, 1))[..., None] + (lin('#f0660e') * (1 - np.clip(g - .3, 0, 1)[..., None]) + lin('#ffb347') * np.clip(g - .3, 0, 1)[..., None]) * g[..., None]
+    s8 = lambda v: np.where(v <= .0031308, 12.92 * v, 1.055 * np.clip(v, 1e-6, 9) ** (1 / 2.4) - .055); A = (np.dstack([np.clip(s8(C), 0, 1), wet_]) * 255).astype('uint8'); fn = out + '.w.png'; Image.fromarray(A).save(fn)
+    I = bpy.data.images.load(os.path.abspath(fn)); I.pack(); os.remove(fn); Mt = bpy.data.materials.new('w'); Mt.use_nodes = True; N, Lk = Mt.node_tree.nodes, Mt.node_tree.links; N.clear(); t = N.new('ShaderNodeTexImage'); t.image = I; e = N.new('ShaderNodeEmission'); e.inputs[1].default_value = .8; df = N.new('ShaderNodeBsdfDiffuse'); ad = N.new('ShaderNodeAddShader'); tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); o = N.new('ShaderNodeOutputMaterial'); [Lk.new(*v) for v in ((t.outputs[0], e.inputs[0]), (t.outputs[0], df.inputs[0]), (e.outputs[0], ad.inputs[0]), (df.outputs[0], ad.inputs[1]), (t.outputs[1], mx.inputs[0]), (tr.outputs[0], mx.inputs[1]), (ad.outputs[0], mx.inputs[2]), (mx.outputs[0], o.inputs[0]))]
+    me = bpy.data.meshes.new('w'); me.from_pydata([(X0, -Y1, .032), (X1, -Y1, .032), (X1, -Y0, .032), (X0, -Y0, .032)], [], [(0, 1, 2, 3)]); u = me.uv_layers.new(); [setattr(u.data[a], 'uv', c) for a, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; me.materials.append(Mt); ob = bpy.data.objects.new('w', me); ob.parent = kit.G['root']; S.collection.objects.link(ob)
 for Q, t, k in P.lawns:
-    if k == 'island' and t <= T: B(ST['lawn'], .95).poly(Q, -.02, .1); [box(q.choice(('#c9bda4', '#b3a68c')), *a, 0, .5, .4, .16, q.uniform(0, 3)) for a in dense(Q, .5)]
+    if k == 'island' and t <= T:
+        c = cen(Q); out_ = lambda e: [(c[0] + (a - c[0]) * e, c[1] + (b - c[1]) * e) for a, b in dense(Q, .4)]; B('#3f464c').poly(out_(1.05), -.02, .1); B('#7c776c').poly(out_(1.05), .08, .05); B(ST['lawn'], .95).poly(out_(.97), .05, .085)
 Z = .05
 for L, w_, k in PATHS:
     col = ST['road'] if k == 'road' else ST['path']; L = [a for a in L]; Z += .0012
@@ -241,6 +262,7 @@ for L, t in P.rail:
         for a, b in zip(L if len(L) > 3 else dense(L, .6)[:len(dense(L, .6)) // 2], (L if len(L) > 3 else dense(L, .6)[:len(dense(L, .6)) // 2])[1:]):
             if near(*a): d = math.dist(a, b); g = -math.atan2(b[1] - a[1], b[0] - a[0]); nx, ny = -(b[1] - a[1]) / d * .32, (b[0] - a[0]) / d * .32; [B('#a9adb4', .35, 0, .6).box((a[0] + b[0]) / 2 + s_ * nx, (a[1] + b[1]) / 2 + s_ * ny, .1, d + .05, .06, .04, g) for s_ in (-1, 1)]
 for a, b, w_ in BR:
+    for t in (.12, .88): x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; [(put(m.post, x + s_ * (w_ / 2 + .12), y, z=.1), glint(x + s_ * (w_ / 2 + .5), y + .2, '#ffc070', 7, .3, 1.8, int(y * 7) + s_)) for s_ in (-1, 1)]; light(x, y, 1.6, 70, (1, .74, .42), .1)
     d = math.dist(a, b); g = -math.atan2(b[1] - a[1], b[0] - a[0]); n = int(d / .28)
     for j in range(n): t = (j + .5) / n; B('#c2965e' if j % 2 else '#ae8450').box(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .22, .25, w_ + .2, .06, g)
     nx, ny = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
@@ -249,7 +271,7 @@ for a, b, w_ in BR:
 
 # ---- the Machine, in the middle of each place ----
 def the_machine():
-    cx, cy = P.C; Q = P.rooms['machine'][0]; r = max(a[0] for a in Q) - cx; put(m.machine, cx, cy + .1, s=r / 4.4); light(cx, cy + .1, 3.6, 1500 if not DAY else 700, (1, .4, .1), .8); n = 11; LABELS.append(('the machine', cx, cy + r - .35, False))
+    cx, cy = P.C; Q = P.rooms['machine'][0]; r = max(a[0] for a in Q) - cx; put(m.machine, cx, cy + .1, s=r / (3.5 if TIM else 4.4)); light(cx, cy + .1, 3.6, 2300 if TIM else 1500 if not DAY else 700, (1, .4, .1), .8); n = 11; LABELS.append(('the machine', cx, cy + r - .35, False))
     for a in range(n):
         t = (a + .5) / n * math.tau + (.0 if key != 'courts' else .14); px, py = cx + r * .8 * math.cos(t), cy + .1 - r * .8 * math.sin(t); put(m.pylon, px, py, s=.85); on = a not in (3, 7) or T > 220
         if on: box('#ffc27a', px, py, .83, .24, .24, .05, **lit(5)); B(OR, **lit(3)).box((px + cx) / 2, (py + cy + .1) / 2, .24, math.hypot(px - cx, py - cy - .1) - 1.2, .1, .03, math.atan2(-(cy + .1 - py), cx - px))
@@ -266,7 +288,7 @@ def the_machine():
             for b in range(N * 2): f = (b + .5) / N / 2 * 1.5708; box(CAP, cx + R0 * .985 * math.cos(f) * math.cos(t), cy - R0 * .985 * math.cos(f) * math.sin(t), z0 + Hh * math.sin(f) - .14, .2, .16, .42)
         put(lambda k: (k.cyl(0, 0, 0, .5, .16, CAP, n=12), k.cyl(0, 0, .16, .34, .6, m.mat('#ffcf80', .5, 5), n=12), k.cyl(0, 0, .76, .5, .5, ST['cap'], .05, n=12)), cx, cy, z=z0 + Hh - .1, key='lantern')
     elif key == 'river':  # a ring of timber ribs, bent in over the Machine like a boat on its keel
-        B('#6b5a48').poly(places.ell(cx, cy, r), .06, .06); B('#8a7358').poly(places.ell(cx, cy, r * .86), .12, .01)
+        B('#6b5a48').poly(places.ell(cx, cy, r), .06, .06); B('#8a7358').poly(places.ell(cx, cy, r * .86), .12, .01); [B(OR, **lit(2.4)).box(cx + r * k_ * math.cos(a / 60 * math.tau), cy + r * k_ * math.sin(a / 60 * math.tau), .125, .06, r * k_ * .108, .02, -a / 60 * math.tau) for k_ in (.6, .84) for a in range(60)]
         for a in range(16):
             t = a / 16 * math.tau; pts = [(cx + r * k_ * math.cos(t), cy - r * k_ * math.sin(t), z_) for k_, z_ in ((1.0, .05), (1.03, .7), (.96, 1.35), (.84, 1.8))]
             if abs(math.cos(t)) < .2: continue
@@ -281,10 +303,20 @@ def the_machine():
                 c = cen(Q_); d = math.dist(c, (cx, cy))
                 if d < 12 and i in places.TRAIN: t = math.atan2(-(c[1] - cy), c[0] - cx); B(OR, **lit(3)).box(cx + 4.7 * math.cos(t), cy - 4.7 * math.sin(t), .08, 1.5, .1, .03, t)
 if T >= places.T['machine']: the_machine()
+elif TIM and T < 85:   # the island as it was found: a way across, one tree, a seat, and the ring marked out for what will stand here
+    cx, cy = P.C; rect(ST['kerb'], 11.0, cy - 4.4, 12.6, cy + 4.5, .1, .036); [rect(mix(ST['path'], '#000000', .04 * (a % 3)), 11.1, cy - 4.4 + a * .5, 12.5, cy - 3.95 + a * .5, .1, .042) for a in range(18)]; tree(8.9, cy + .4, 1.5); put(m.bench, 9.3, cy + 1.6, z=.1); person(9.3, cy + 1.75, 'sit', 0, 'S', 'research', 3, z=.1); put(m.bush, 14.4, cy - 1.9, z=.1); put(m.bush, 13.9, cy + 2.4, z=.1); lamppost(13.2, cy + .2, 60); [B(OR, **lit(1.4)).box(cx + 3.6 * math.cos(a / 26 * math.tau), cy + 3.6 * math.sin(a / 26 * math.tau), .14, .1, .4, .025, -a / 26 * math.tau) for a in range(26) if abs(3.6 * math.cos(a / 26 * math.tau) - .4) > .9]
 else:
     cx, cy = P.C; put(m.site, cx, cy + .3, s=1.1); put(m.crane, cx + 3, cy - .5, s=1.0); B('#6a5a48').poly(places.ell(cx, cy, 4.2), 0, .07)
 for i, Q in ROOMS.items():
     if i not in ('machine', 'station') and any(near(*a, 0) for a in Q): room(i, Q)
+if TIM:
+    cx, cy = P.C; isl = cy + 4.5
+    if T >= places.T['machine']: [glint(cx + dx, isl - (dx / 4.7) ** 2 * 1.5, c, 9, 1.1, g) for dx, c, g in ((-2.6, OR, 1.6), (-1.5, '#ffa04a', 2.4), (-.5, '#ffc070', 2.6), (1.5, '#ffa04a', 2.4), (2.6, OR, 1.6))]; light(cx, isl + 1.2, 1.4, 120, (1, .42, .12), 1.0)
+    for i in ('sort', 'servers'):
+        if i in ROOMS:
+            Q = ROOMS[i]; xs = [b[0] for b in Q]
+            for a in range(4): x = min(xs) + (max(xs) - min(xs)) * (a + .7) / 4.4; y = next((y / 5 for y in range(50, 130) if wet(x, y / 5)), None); y and glint(x, y, '#e0813c' if i == 'sort' else '#3f9fe0', 9, .8, .7)
+    x = 3.0; glint(x, 21.3, '#ffb060', 7, .9, .0)
 # what is bought next: its own shape, marked out on the ground
 for i, (Q, t) in P.rooms.items():
     if T < t <= T + (14 if T < 60 else 12) and i != 'machine' and near(*cen(Q)):
@@ -312,14 +344,14 @@ def m_church(k): k.box(0, .4, 0, 2.0, 3.0, 1.4, '#cdb99c', .02); m.gable(k, 0, .
 def m_stage(k): k.box(0, 0, 0, 3.2, 2.4, .25, '#8f8a90', .04); [k.box(x, y, .25, .16, .16, 1.5, '#b07a48', .02) for x in (-1.3, 1.3) for y in (-.9, .9)]; m.gable(k, 0, 0, 1.75, 2.9, 2.0, .55, '#6b5a78', side=True); k.box(0, .9, .25, 2.4, .08, .9, '#b07a48', .02)
 def m_bell(k): k.box(0, 0, 0, 1.4, 1.4, 3.2, ST['wall'], .03); k.box(0, 0, 3.2, 1.6, 1.6, .12, ST['cap'], .02); [k.box(x, y, 3.32, .2, .2, .9, ST['wall'], .02) for x in (-.55, .55) for y in (-.55, .55)]; k.ball(0, 0, 3.7, .32, '#c0914e', (1, 1, 1.1)); k.cyl(0, 0, 4.2, 1.1, 1.0, ST['cap'], .03, n=4, rot=(0, 0, .7854))
 for n, *a, t in P.marks:
-    if t > T or not (n == 'cable' or near(a[0], a[1], 6)): continue
+    if t > T or not (n == 'cable' or near(a[0], a[1], 6) or near(a[0] + a[2], a[1], 1)): continue
     x, y, w_, h_ = a
     if n == 'tram': put(m_tram, x, y); light(x, y + .9, .8, 40, WARM, .3)
-    elif n == 'barge': put(m_barge, x, y)
-    elif n == 'launch': put(m_launch, x, y)
+    elif n == 'barge': put(m_barge, x, y); [T >= 90 and put(p.android, x + .15 + b * .5, y, 'stand', 0, 'E', 'awake' if T > 160 else 'blank', z=.36) for b in range(2)]; light(x + 1.4, y + .9, .9, 26, WARM, .2); [glint(x + 1.1 + b * .3, y + .75, '#ffc070', 5, .3, 1.6, b) for b in range(2)]
+    elif n == 'launch': put(m_launch, x, y); person(x + 1.15, y, 'stand', 0, 'E', 'town', 1, z=.36); light(x, y + .9, .9, 26, WARM, .2); [glint(x - .7 + b * .45, y + .65, '#ffd08a', 6, .32, 1.8, b + 5) for b in range(4)]
     elif n == 'boats': [put(m_launch, x + dx, y + dy, s=.6) for dx, dy in ((0, 0), (.4, 1.6), (2.2, 5), (3, -3))]
     elif n == 'light': put(m.tower, x, y, s=1.2); light(x, y + 1, 4, 300, WARM)
-    elif n == 'quay': rect('#a8906c' if DAY else '#6e655a', x, y, x + w_, y + h_, 0, .2); [box('#6d4930', x + b * w_ / 5, y + (0 if h_ < w_ else b * h_ / 5), 0, .16, .16, .55) for b in range(6)]; [put(m.crate, x + .7 + b * .8, y + .8) for b in range(3)]; person(x + w_ - .9, y + .8, 'stand', 0, 'N', 'town', 1)
+    elif n == 'quay': rect('#8a6844' if TIM else '#6e655a', x, y, x + w_, y + h_, 0, .2); TIM and [rect('#a07c52' if b % 2 else '#94714a', x + b * .4, y + .03, x + b * .4 + .36, y + h_ - .03, .2, .02) for b in range(int(w_ / .4))]; [box('#6d4930', x + b * w_ / 5, y + (0 if h_ < w_ else b * h_ / 5), 0, .16, .16, .55) for b in range(6)]; [put(m.crate, x + .7 + b * .8, y + .8) for b in range(3)]; person(x + w_ - .9, y + .8, 'stand', 0, 'N', 'town', 1); [light(b, y + h_ - .2, 1.5, 60, WARM, .12) for b in (x + .4, x + w_ - .3)]; T >= 78 and w_ > 10 and [put(p.android, x + w_ - 3.4 + b * .62, y + .55, 'stand' if b else 'walk', 2, 'E', 'awake' if T > 160 else 'blank', z=.2) for b in range(5)]
     elif n == 'stage': put(m_stage, x + w_ / 2, y + h_ / 2); light(x + w_ / 2, y + h_ + .3, 1.2, 60, WARM)
     elif n == 'cable':
         L = h_ - y; box('#d9d4ca', x, (y + h_) / 2, 2.9, .05, L, .05)
@@ -347,16 +379,17 @@ if key == 'rings':   # the maze: hedges beside every round walk, open where a wa
 if key == 'courts':
     tree(11.7, 16.6, 1.7); put(m.bench, 9.3, 17.8); put(m.bench, 14.0, 15.2); put(m.picnic, 13.2, 23.4); put(m.cart, 16.6, 29.3); [tree(*a) for a in ((11.9, 29.9, 1.2),)]
 if key == 'river':
-    put(m.bench, 7.6, 25.6) if 0 else None; put(m.bench, 14.1, 9.6, s=.9); [tree(*a) for a in ((14.0, 12.2, 1.1), (7.3, 5.9, .9), (14.8, 1.2, 1.2), (7.6, 22.9, .0) if 0 else (6.0, 36.6, 0.01), (14.7, 5.4, 1.0), (22.4, 17.4, 1.2), (.8, 15.6, 1.2), (.4, 22.0, 1.0))]
+    put(m.bench, 7.6, 25.6) if 0 else None; put(m.bench, 9.7, 10.0, s=.9); [tree(*a) for a in ((14.9, 10.9, 1.25), (8.2, 10.4, 1.1), (14.5, 1.0, 1.1), (7.6, 12.0, .9), (.7, 22.2, 1.0), (10.9, 34.4, 1.2), (12.4, 31.0, .0) if 0 else (22.2, 16.6, 1.1))]
 if key == 'rings': put(m.bench, 8.4, 5.9); put(m.bench, 13.6, 5.6); [tree(*a) for a in ((3.4, 5.2, 1.3), (6.6, 3.6, 1.0), (15.8, 3.4, 1.15), (20.6, 31.6, 1.2), (13.2, 36.2, 1.0))]
 h_old = m.GLASS
 for x, y, n, on in P.houses(T):
+    if TIM and HOME and y > 30: on = not (T > 150 and 10 < x < 16)
     if near(x, y): m.GLASS = ('#ffd890', .5, 2.4 if not DAY else 1.6) if on else ('#14161b', .3, 0); put(m.house, x, y, n, key=('house', n, on)); on and q.random() < (1 if HOME else .5) and light(x, y + 1.3, .6, 22 if not DAY else 5, WARM, .3)
 m.GLASS = h_old
 for n, x, y, t in P.big:
     if t <= T and near(x, y): put({'school': m.school, 'clinic': m.clinic, 'shop': m.shop, 'church': m_church}[n], x, y); light(x, y + 1.6, .8, 50 if not DAY else 8, WARM, .3)
 # the wild wood: thick at the edges of the world, never on a path, a wall or a name
-taken = [b[1:3] for b in P.big] + [h[:2] for h in P.houses(T)] + [(a[0] + (a[2] - a[0] if n == 'cable' else a[2] / 2), a[1] + a[3] / 2) for n, *a, t in P.marks if n not in ('cable', 'hedgering')]; W = [Q for Q, t, *_ in P.water] + [Q for Q, t, *_ in P.lawns if t <= T] + list(ROOMS.values()) + ([places.ell(*P.C, 5.6)]); got = []; rt = random.Random(12); rails = [c for L, t in P.rail for c in smooth(L, 1.5)]
+taken = [b[1:3] for b in P.big] + [h[:2] for h in P.houses(T)] + [(a[0] + (a[2] - a[0] if n == 'cable' else a[2] / 2), a[1] + a[3] / 2) for n, *a, t in P.marks if n not in ('cable', 'hedgering')]; W = [Q for Q, t, *_ in P.water] + [Q for Q, t, *_ in P.lawns if t <= T] + list(ROOMS.values()) + [Q for Q, t in P.rooms.values() if t < T + 14] + ([places.ell(*P.C, 5.6)]); got = []; rt = random.Random(12); rails = [c for L, t in P.rail for c in smooth(L, 1.5)]
 for _ in range(9000 if not HOME else 2600):
     x, y = rt.uniform(X0 - 2, X1 + 2), rt.uniform(Y0 - 1, Y1 + 4); dn = math.sin(x * .31 + 1) + math.sin(y * .27 + x * .13) + (0 if HOME else 1.3 * max(abs(x - (X0 + X1) / 2) / (X1 - X0) * 2, 0) ** 2)
     if dn < (.1 if not HOME else .3) or any(math.dist((x, y), c) < (1.45 if not HOME else 1.9) for c in got) or any(math.dist((x, y), c) < 2.6 for c in taken) or any(math.dist((x, y), c) < 1.3 for c in rails) or any(math.dist((x, y), c[:2]) < c[2] / 2 + 1.0 for c in PTS) or any(inside(Q, x + u, y + v) for Q in W for u in (-1.2, 0, 1.2) for v in (-1.0, 0, 1.0, 2.2)): continue
@@ -367,27 +400,28 @@ for L, w_, k in PATHS:
     run = rt.uniform(0, 3); town = k == 'road'
     for a, b in zip(L, L[1:]):
         run += math.dist(a, b)
-        if run < (4.2 if HOME else 7) or not near(*b, -.4) or any(math.dist(b, u) < 1.1 for u in used) or any(inside(Q, *b) for Q in ROOMS.values()) or (key == 'courts' and town and 1 < b[1] < 5): continue
+        if run < ((4.2 if T > 60 else 7.5) if HOME else 7) or not near(*b, -.4) or any(math.dist(b, u) < 1.1 for u in used) or any(inside(Q, *b) for Q in ROOMS.values()) or (key == 'courts' and town and 1 < b[1] < 5): continue
         run = rt.uniform(0, 2); used.append(b); g = math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0])) % 360; way = ('E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE')[round(g / 45) % 8]; f = rt.randrange(8)
         if T >= 85 and L in ROB and not town: put(p.android, *b, 'walk', f, way, 'awake' if T > 160 and rt.random() < .6 else 'blank')
         elif town: person(*b, 'walk', f, way, 'town', rt.randrange(4))
         else: person(*b, 'carry' if rt.random() < .55 else 'walk', f, way, rt.choice(('research', 'grader', 'research', 'curator', 'engineer')), rt.randrange(4))
 for x, y, k, wy, who in dict(courts=((9.6, 17.95, 'sit', 'S', 'research'), (10.3, 15.6, 'talk', 'E', 'curator'), (11.0, 15.7, 'stand', 'W', 'grader'), (13.0, 24.4, 'sit', 'S', 'grader'), (16.9, 25.6, 'stand', 'E', 'research'), (16.6, 30.3, 'mug', 'S', 'curator'), (17.4, 30.4, 'talk', 'SE', 'ines')),
-        river=((7.0, 20.9, 'stand', 'SE', 'ines') if 0 else (14.1, 9.75, 'sit', 'S', 'curator'), (11.0, 27.6, 'talk', 'E', 'research'), (11.7, 27.7, 'stand', 'W', 'grader'), (13.9, 11.0, 'stand', 'S', 'engineer'), (8.6, 24.2, 'stand', 'N', 'ines')), rings=((8.4, 6.05, 'sit', 'S', 'research'), (13.6, 5.75, 'sit', 'S', 'curator'), (11.4, 5.7, 'talk', 'E', 'grader'), (12.1, 5.8, 'stand', 'W', 'ines')))[key]: person(x, y, k, 0, wy, who, rt.randrange(4))
+        river=((9.7, 10.15, 'sit', 'S', 'curator'), (11.45, 24.6, 'carry', 'S', 'research'), (12.1, 23.6, 'walk', 'N', 'grader'), (11.6, 12.7, 'carry', 'S', 'research'), (12.15, 13.7, 'walk', 'N', 'engineer'), (11.7, 11.3, 'carry', 'S', 'curator'), (4.3, 22.1, 'stand', 'NE', 'ines'), (12.2, 21.9 + .3, 'carry', 'S', 'grader') if T < 85 else (12.2, 25.3, 'carry', 'S', 'engineer'), (17.4, 24.4, 'walk', 'W', 'town'), (18.4, 24.6, 'stand', 'S', 'grader')), rings=((8.4, 6.05, 'sit', 'S', 'research'), (13.6, 5.75, 'sit', 'S', 'curator'), (11.4, 5.7, 'talk', 'E', 'grader'), (12.1, 5.8, 'stand', 'W', 'ines')))[key]: person(x, y, k, 0, wy, who, rt.randrange(4)); TIM and k == 'carry' and [box('#fff6e2', x + rt.uniform(-.03, .03), y + .3, .52 + b * .06, .42, .3, .045, rt.uniform(-.15, .15), **lit(1.1)) for b in range(4)]
 
 
 # ---- the picture ----
 def finish():
+    TIM and paint_water()
     from PIL import Image, ImageDraw, ImageFont
     kit.flush(); cam = kit.G['cam']; W_, H_ = X1 - X0, Y1 - Y0; ppt = (33.62 if HOME else 1500 / H_) * scale; S.render.resolution_x, S.render.resolution_y = round(W_ * ppt), round(H_ * ppt); cam.data.ortho_scale = max(W_, H_)
-    cam.location = Vector(((X0 + X1) / 2, -(Y0 + Y1) / 2 * kit.S2, 0)) + Euler(cam.rotation_euler).to_matrix() @ Vector((0, 0, 150)); raw = out + '.raw.png'; S.render.filepath = raw; bpy.ops.render.render(write_still=True); kit.finish(raw, out, .5 if not DAY else .22, 0 if HOME else .3); os.remove(raw); im = Image.open(out).convert('RGB'); F = lambda s: ImageFont.truetype('/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Medium.ttf', s)
+    cam.location = Vector(((X0 + X1) / 2, -(Y0 + Y1) / 2 * kit.S2, 0)) + Euler(cam.rotation_euler).to_matrix() @ Vector((0, 0, 150)); raw = out + '.raw.png'; S.render.filepath = raw; bpy.ops.render.render(write_still=True); kit.finish(raw, out, .36 if TIM else .5, 0 if HOME else .3); os.remove(raw); im = Image.open(out).convert('RGB'); F = lambda s: ImageFont.truetype('/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Medium.ttf', s)
     if HOME: k = 33.62; im = im.resize((round(W_ * k), round(H_ * k)), Image.LANCZOS); full = Image.new('RGB', (780, 1688), '#0b0c10'); full.paste(im, (0, 304)); top, size = 304, 22
     else: k = ppt; full, top, size = im, 0, 13
     D = ImageDraw.Draw(full, 'RGBA'); f = F(size)
     for t, x, y, bar in LABELS:
         tw = f.getlength(t); a = max(8, min(full.width - tw - 8, (x - X0) * k - tw / 2)); b = top + (y - Y0) * k; s = size * .72; D.rounded_rectangle((a - 7, b - s, a + tw + 6, b + s), 4, fill=(14, 15, 19, 200)); bar and D.rectangle((a - 9, b - s, a - 5, b + s), fill=(237, 115, 31, 255)); D.text((a, b), t, font=f, fill='#f0ece2', anchor='lm')
     if HOME:
-        G = Image.open(os.path.join(ROOT, 'tests/golden/%s.png' % ('save12m' if T < 60 else 'save200m'))).convert('RGB'); full.paste(G.crop((0, 0, 780, 304)), (0, 0)); sh = Image.new('L', (1, 1688)); [sh.putpixel((0, y), int(225 * max(0, min(1, (y - 1560) / 110)))) for y in range(1688)]; full.paste(Image.new('RGB', full.size, '#0b0c10'), (0, 0), sh.resize(full.size))
+        G = Image.open(os.path.join(ROOT, 'tests/golden/%s.png' % ('save12m' if T < 60 else 'save200m'))).convert('RGB'); full.paste(G.crop((0, 0, 780, 304)), (0, 0)); sh = Image.new('L', (1, 1688)); [sh.putpixel((0, y), int(225 * max(0, min(1, (y - 1572) / 80)))) for y in range(1688)]; full.paste(Image.new('RGB', full.size, '#0b0c10'), (0, 0), sh.resize(full.size))
         for x0, y0, x1, y1 in ((36, 1596, 300, 1652), (316, 1596, 464 if T < 60 else 432, 1652), (484, 1568, 740, 1656)): M = Image.new('L', (x1 - x0, y1 - y0), 0); ImageDraw.Draw(M).rounded_rectangle((0, 0, x1 - x0 - 1, y1 - y0 - 1), 14, fill=255); full.paste(G.crop((x0, y0, x1, y1)), (x0, y0), M)
     full.save(out, quality=82, optimize=True, progressive=True); print('wrote', out, full.size, os.path.getsize(out) // 1024, 'KB', flush=True)
 finish()
