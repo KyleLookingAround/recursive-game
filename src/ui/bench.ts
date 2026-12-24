@@ -211,8 +211,9 @@ export function drawBench(dt: number){const[W,H]=dims.b||[0,0];stepBench(dt);if(
     c.font='700 13px "JetBrains Mono",monospace';c.fillStyle=callCol(x);c.fillText(x.correct?'✓ right':'✕ wrong',cx,H/2-8); // your call
     c.font='600 10.5px Inter,sans-serif';c.fillStyle=COL.tx;c.fillText(fit(c,'was '+truth(x),cw-8),cx,H/2+8); // the truth, in words
     c.font='600 9.5px Inter,sans-serif';c.fillStyle=MU;c.fillText(fit(c,TK[x.st].name,cw-8),cx,H/2+21);});c.textAlign='left';}
-  // the card underneath, face down; it rises as the top one is pulled away
-  if(r.i<n){if(onTable(r.items[busy?r.i:Math.min(r.i+1,n-1)])){if(busy||r.i+1<n){const z=Math.min(W-12,H-14);const q=r.items[busy?r.i:r.i+1];blankTable(SID[q.st],c,(W-z)/2,2,z,s.st[q.st].auto>=3);}}else{const h=cardH(r.items[r.i],H);c.save();c.translate(0,(H-h)/2);drawBack(c,W,h,busy?1:pull);c.restore();}}
+  // the card underneath, face down; it rises as the top one is pulled away. A table hides the one under it until it moves
+  const nx=r.items[busy?r.i:Math.min(r.i+1,n-1)],hid=!busy&&!drag.dx&&!drag.dy&&onTable(r.items[r.i]);
+  if(r.i<n&&!hid){if(onTable(nx)){if(busy||r.i+1<n){const z=Math.min(W-12,H-14);const q=r.items[busy?r.i:r.i+1];blankTable(SID[q.st],c,(W-z)/2,2,z,s.st[q.st].auto>=3);}}else if(busy||r.i+1<n||!onTable(r.items[r.i])){const h=cardH(nx,H);c.save();c.translate(0,(H-h)/2);drawBack(c,W,h,busy?1:pull);c.restore();}}
   // the top card follows the finger and tilts; while the last one flies it waits face down underneath
   if(r.i<n&&!busy){const x=r.items[r.i];c.save();c.translate(W/2+drag.dx,H/2+drag.dy);c.rotate(drag.dx/W*SWIPE.tilt*2);c.translate(-W/2,-H/2);const ch=cardH(x,H);c.translate(0,(H-ch)/2);drawCard(c,x,W,ch,r.t,false,r.mode,r.practice?'practice':n>1?(r.i+1)+' of '+n:'',1-pull*1.4);
     if(!onTable(x))stamp(c,W,drag.dx>0?1:-1,pull*1.2);c.restore();}

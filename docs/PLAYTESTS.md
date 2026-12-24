@@ -1656,3 +1656,29 @@ The same 24 runs both ways, dealt by the game's own generator: 12 honest, 4 with
 - **Neither place gives a cheat away** once Sorting improves itself: 44% of the runs on the bench cheat and 45% of those on the card at minute 90, 49% and 49% at minute 240 (30,000 cards each). Until "skipped" has been met more of the card's runs cheat, because a cheat not met yet comes first.
 - A run of the room's own routine has no numbers, and keeps its card.
 - **Not tested:** 360 wide. One look at 12 numbers there, by its maker: every parcel has its number and none touch.
+
+### What a table costs a frame (24 Dec 2026)
+
+A round of three from one room, played over and over: today's card (`?river`), the same page again, and the room's own table (`?river&panels`), at one place and zoom. Median / slowest 5% in ms, one browser, nothing else running.
+
+| | Card | Table, as first drawn | |
+|---|---|---|---|
+| Mazes, 12 min | 7.7 / 11.1 | 10.0 / 15.7 | not settled |
+| Sorting, 12 min | 7.5 / 10.9 | 14.5 / 18.6 | not settled |
+| Mazes, 240 min | 15.2 / 18.8 | 18.4 / 24.3 | settled: +21% / +29%, over the bar |
+| Sorting, 240 min | 14.2 / 17.9 | 20.6 / 24.9 | settled: +45% / +39%, over the bar |
+
+Every frame blurred the shadows of the table and its walls anew, and drew the next, empty table under the one that hid it. What stands still is now a picture, made once for each run, and the empty table comes only when the top one moves.
+
+| | Card | Table | |
+|---|---|---|---|
+| Mazes, 12 min | 7.0 / 10.8 | 3.7 / 5.8 | not settled, twice |
+| Sorting, 12 min | 9.5 / 11.8 | 3.4 / 5.3 | settled; not the second time |
+| Mazes, 240 min | 12.8 / 19.1 | 9.8 / 13.5 | not settled, twice |
+| Sorting, 240 min | 12.0 / 18.5 | 7.9 / 12.1 | settled; not the first time |
+
+- **Under the bar for Sorting.** Mazes never settled (its copy read up to 21% apart), but was 23% to 55% cheaper than the card both times.
+- **It is cheaper because the card still blurs its own shadow every frame**, not because a table is free.
+- **One frame at the start of each run makes the pictures**: Mazes 16 ms against 9 at minute 12 and 23 against 15 at 240 (medians); Sorting 11 against 10 and 15 against 13.
+- The late bench also had the next card sticking out behind it as a black edge, when that one was a run of the room's own routine. It is gone.
+- **Not measured:** a real phone, whose blur may cost more or less than this machine's.
