@@ -32,9 +32,19 @@
 1. You tap the dashed outline, as today. The view goes close, as it does for any place you tap.
 2. The first plank hangs from a rope in front of you, swinging a little. **Drag it over the bank and let go.**
 3. It lies as it hung. Wait until it's still and it lies straight. Let go in a hurry and it's crooked.
-4. A robot walks up, looks at it, and lays the next.
+4. The robot that held the rope looks at it, and lays the next, and the next.
 
-One finger, three to five seconds. **No way to fail:** wherever you let go, it drops into the first place. Only the angle is yours, 10 degrees at most either way. There is no score, no second try and no "well done".
+One finger, three to five seconds. **No way to fail:** wherever you let go, it drops into the first place. Only the angle is yours, 9 degrees at most either way, and the swing dies down: somebody who lets go without thinking lands nearer 4 or 5, which ends at about 25. There is no score, no second try and no "well done".
+
+## Seeing it bend
+
+**As the robots walk today, you'd have gone.** After your tap the view stays six seconds. In a lab at minute 100 the jetty stood after 45 seconds with three robots waiting, and after three minutes with none (one run each).
+
+So the first robot is already there, holding the rope, and **lays seven more while you watch**, one after another, in about six seconds. Then the view goes home, and the other eight come as robots arrive.
+
+![After one plank, four, eight and all sixteen, from an ordinary hand](img/show-once-first.jpg)
+
+Eight and not four: at four it's only a slanted jetty. At eight you see where it's going. A tap ends the watching, as it does everywhere.
 
 ## One thing for each job
 
