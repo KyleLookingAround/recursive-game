@@ -1206,6 +1206,13 @@ async def visits(browser, saves):
     if await p.evaluate("()=>__visit()"): out.append(f'somebody comes who is not hired: {await p.evaluate("()=>__visit()")}')
     if await p.evaluate("()=>__g().ui.notes.some(n=>n.k==='noMorning')"): out.append('the log says that nobody said good morning, and Ines has been')
     for m in await p.evaluate("()=>{const e=document.getElementById('logT');return e.scrollHeight>e.clientHeight+2?[e.textContent]:[]}"): out.append(f'cut in the log: {m}')
+    # the page is opened again: the save knows that she has been, and she is on her bench
+    save = await p.evaluate("()=>{dispatchEvent(new Event('pagehide'));return localStorage.getItem('recursive-v5')}"); await ctx.close(); ctx, p, errors = await open_page(browser, save, '?river&people'); out += errors
+    if [k[0] for k in await p.evaluate(kept, KEYS)] != ['inesCame']: out.append('opened again, the log has forgotten that Ines came')
+    q = [q for q in await p.evaluate("()=>__named()") if q['who'] == 'ines']
+    if len(q) != 1 or q[0]['pose'] != 'p_sit_S_0': out.append(f'opened again, Ines is not on her bench: {q}')
+    await p.evaluate("()=>{const s=__g().s;s.t+=900;__step(1800,1000/60)}")
+    if await p.evaluate("()=>__visit()?.who") == 'ines': out.append('opened again, Ines comes a second time')
     await ctx.close(); return out
 
 
