@@ -578,8 +578,8 @@ async def passes(browser, saves):
         px = Image.open(io.BytesIO(await p.screenshot(clip={'x': at[0], 'y': at[1], 'width': at[2], 'height': at[3]}))).convert('RGB').getdata(); green = sum(g_ > r + 40 and g_ > b + 20 and g_ > 110 for r, g_, b in px)
         if g['lamps'] != [n] * 3 or (green > 60) != bool(n): out.append(f"river, rooms passed {n}: the lamps in the grading office are {g['lamps']}, and {green} points of green show there")
         if bool(g['art']) != bool(n) or bool(g['racks']) != bool(n) or g['belt']: out.append(f"river, rooms passed {n}: {g['art']} pictures by Drawing, racks aglow {g['racks']}, a conveyor {g['belt']}")
-    carts = await p.evaluate("()=>{let n=0;for(let i=0;i<600&&!n;i++){__step(10,1000/60);n+=__carts().filter(c=>c[4]||c[5]).length}return n}")
-    if not carts: out.append('river, rooms passed: no cart leaves the archive')
+    carts = await p.evaluate("()=>{let n=0;for(let i=0;i<600&&!n;i++){__step(10,1000/60);n+=(window.__hauls?__hauls():__ways().hauls).filter(h=>h[3]===1&&Math.hypot(h[0]-__lay.data.x-3.3,h[1]-__lay.data.y)<3).length}return n}")  # 1: loaded, on its way out
+    if not carts: out.append('river, rooms passed: no loaded cart leaves the archive')
     await ctx.close(); return out + errors
 
 
@@ -616,7 +616,12 @@ async def inspectors(browser, saves):
               P.fillText=f;return {seen,named,close,moved}}""")
             if q['seen'] < 3.5 or q['named'] < 3.5 or q['close'] < .35 or q['moved'] > 1: out.append(f"river, the inspectors, {size[0]} wide, bench {'open' if bench else 'shut'}: in view {q['seen']:.1f} s, named {q['named']:.1f} s, {q['close']:.2f} tiles apart at the least, home moved {q['moved']:.1f}")
             await ctx.close(); out += errors
-    return out
+    # for whoever has dragged the map away, a tap on the red line leads to them
+    ctx, p, errors = await open_page(browser, saves[60], '?river')
+    at = await p.evaluate("()=>{closeSheet();for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);const c=__g().cam,s=__g().s,t=document.getElementById('toast');c.user=1;c.ux=c.x=100;c.uy=c.y=700;__step(30,1000/60);s.events.push({type:'audit',msg:s.c});__step(30,1000/60);const r=t.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,t.classList.contains('go'),t.textContent]}")
+    await p.touchscreen.tap(at[0], at[1]); n = await p.evaluate("()=>{__step(90,1000/60);const c=__g().cam;return __folk().filter(p=>p.role==='auditor').filter(p=>{const x=(p.x*22-c.x)*c.s,y=(p.y*22-c.y)*c.s;return x>4&&x<innerWidth-14&&y>__free.top&&y<__free.bottom}).length}")
+    if not at[2] or n != 2: out.append(f'river, the inspectors, with the map dragged away: the line {at[3]!r} is a button: {at[2]}, and a tap on it shows {n} of the two')
+    await ctx.close(); return out + errors
 
 
 PLOT_MINS = (5, 8, 20, 25, 40, 50, 75, 120, 150, 180, 240)  # between them every plot opens or has just been built (seed 1)

@@ -1657,6 +1657,13 @@ Three things cost it. The dock asked the window its width each time it was writt
 - **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
 - **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
 
+### Following the orange tag alone (25 Dec 2026, by script)
+
+`next_step` in `tests/ui_check.py` on the river: a player who presses only the tag, a plot's price, the badge and a trouble's slip. On three seeds the first room improves itself after 52 to 54 minutes; on today's map, following the "next:" line, after 54 to 55.
+
+- **It said 70 to 120 at first, and the game was not to blame.** The rows the line may name are looked over five times a second, on the screen's clock. The script let ten lab seconds pass and drew four frames, so the lab saw its rows late and saved up instead of buying. A script that skips time has to draw a quarter of a second after it.
+- The quiet badge for a lone agent costs nothing: with and without it the times were the same.
+
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
 The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that go through a wall, 6 with the exit moved, half of them 6 by 6 (minute 12) and half 8 by 8 (minute 90). Six helpers, three to a way, who saw twelve other runs with their answers first (honest ones and walls only). In each three, one looks sharply and two are lighter and miss more. Counted by script.

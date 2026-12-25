@@ -34,6 +34,7 @@ import '../river/ground.ts'; // after it: the river's ground (?river), painted w
 import '../river/boat.ts'; // the boat and its jetty
 import '../river/moving.ts'; // the train
 import '../river/gallery.ts'; // Drawing's finished pictures, by the second green
+import '../river/dish.ts'; // the crawlers' dishes, by the archive
 import '../river/pump.ts'; // the pump a heatwave brings
 import '../river/green2stand.ts'; // what stands on the second green
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
