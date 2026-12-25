@@ -3061,10 +3061,12 @@ async def grad_queue(browser, saves):
         for x in s['st']: x['built'] = True  # every plot built: no plot to build takes the badge
         p = await open_page(browser, None, json.dumps(o), bench)
         await no_toast(p); home = await p.ev(CAM)  # where this lab's camera rests before the tap
-        k = await p.ev("()=>{const k=__g().s.st.findIndex(x=>x.id==='code');document.getElementById('brand').click();__g().s.grad[k]=1;return k}"); await p.step(700); await p.ev(PUT_AWAY); await p.step(90)
+        k = await p.ev("()=>{const k=__g().s.st.findIndex(x=>x.id==='code');if(%s)document.getElementById('brand').click();else{const s=__g().s,c=__g().cam;s.gens+=40;s.chillers+=40;s.engineers+=9;s.graders+=400;s.data=1e12;__step(60,1000/60);c.user=1;c.ts=c.s;c.ux=c.x=0;c.uy=c.y=-60}__g().s.grad[k]=1;return k}" % ('false' if river() else 'true')); await p.step(700); await p.ev(PUT_AWAY)
+        if river(): await p.ev("()=>{__g().cam.user=0}"); await p.step(200)  # there a show waits for the menu to close: this one played while the player looked elsewhere, in a lab with no trouble, whose slip would have the edge's one voice
+        await p.step(90)
         e = await p.ev(EDGE)
         if not e or await p.ev("()=>__edge()") != f'g{k}':
-            await p.ctx.close(); return [f'{where}: no "new" badge to tap ({await p.ev("()=>__edge()")})']
+            out = [f'{where}: no "new" badge to tap ({await p.ev("()=>__edge()")})']; await p.ctx.close(); return out
         await p.page.touchscreen.tap(e[0] + e[2] / 2, e[1] + e[3] / 2); await p.step(90)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         ids = await p.ev("()=>__g().s.st.map(x=>x.id)")
@@ -3962,7 +3964,7 @@ DOTS = r"""() => { const g = __g(), c = g.cam, lab = document.getElementById('la
   __ctext.length = 0; __crec = true; __step(1, 1000/60); __crec = false; const d = __dots(), px = cv.getContext('2d');
   // the 3D look's wall screen is where it is tapped (its box among the room's taps is the one 2.55 tiles high), less the edge a tap is given
   const look3 = __ways().look3, scr3 = id => { const q = (__ways().taps[id] || []).find(b => Math.abs(b[3] - 2.55) < 1e-6); return q ? [((q[0] + .15) * 22 - c.x) * c.s + lab.left, ((q[1] + .5) * 22 - c.y) * c.s + lab.top, (q[2] - .3) * 22 * c.s, (q[3] - .6) * 22 * c.s] : null; };
-  return { look3, on: d.on, z: c.s, cam: [c.x, c.y, c.s].map(v => +v.toFixed(3)), drawn: d.drawn.map(o => { const L = __lay[o.id], x = (o.x - c.x) * c.s, y = (o.y - c.y) * c.s, q = cv.getBoundingClientRect();
+  return { look3, on: d.on, full: d.full, quiet: d.quiet, names: __ways().names, z: c.s, cam: [c.x, c.y, c.s].map(v => +v.toFixed(3)), drawn: d.drawn.map(o => { const L = __lay[o.id], x = (o.x - c.x) * c.s, y = (o.y - c.y) * c.s, q = cv.getBoundingClientRect();
     const at = (dx) => [...px.getImageData(Math.round((x + dx + lab.left - q.left) * 2), Math.round((y + lab.top - q.top) * 2), 1, 1).data].slice(0, 3);
     return { id: o.id, cut: o.cut * c.s, bright: o.bright, x: x + lab.left, y: y + lab.top, r: o.r * c.s, ring: o.ring * c.s, right: ((L.x + L.w) * 22 - o.x) * c.s, down: (o.y - L.y * 22) * c.s, screen: look3 ? scr3(o.id) : __roomName(o.id) && /^s\d+$/.test(o.id) ? [(L.x * 22 + 8 - c.x) * c.s + lab.left, (L.y * 22 + 6 - c.y) * c.s + lab.top, (L.w * 22 - 16) * c.s, 43 * c.s] : null,
       rgb: at(0), edge: at(-o.r * c.s + .65) }; }) }; }"""
@@ -4201,8 +4203,8 @@ async def buy_dots(browser, saves):
     """The owner's ask of 22 Dec 2026: a dot in the same corner of every room whose sheet has a button that buys, and of no
     other: full where something matters now, an outline where nothing does. On screen it is whole, about the same size at every zoom and clear of all map text and of the wall
     screens; it comes and goes without moving the page or the camera, and a tap on it opens its room."""
-    out, kinds = [], set()
-    for m in (12, 90, 200, 240):
+    out, kinds, count, tapped = [], set(), 0, 0
+    for m in (12, 90, 200, 240) if not river() else (12, 30, 50, 90, 200, 240):
         p = await open_page(browser, None, saves[m], False)
         await no_toast(p)
         sells = await p.ev(SELLS)
@@ -4213,14 +4215,24 @@ async def buy_dots(browser, saves):
             d, at = await p.ev(DOTS), f'buy dots ({m} min, {zoom})'
             if sorted(d['on']) != sorted(sells):
                 out.append(f'{at}: dots on {sorted(d["on"])}, but the sheets that sell are {sorted(sells)}')
-            if zoom != 'in' and len(d['drawn']) < min(3, len(sells)):
+            if river():  # there a dot stands after the room's name, only where something matters, and never beside a tag or a slip: it says the same
+                ids = [o['id'] for o in d['drawn']]; shown = lambda n: n and (n[0] * 22 - d['cam'][0]) * d['z'] > 2 and ((n[0] + n[2]) * 22 - d['cam'][0]) * d['z'] < 372 and 130 < (n[1] * 22 - d['cam'][1]) * d['z'] < 540
+                if set(ids) - set(d['full']): out.append(f"{at}: dots by {sorted(set(ids) - set(d['full']))}, where nothing matters")
+                if set(ids) & set(d['quiet']): out.append(f"{at}: dots by {sorted(set(ids) & set(d['quiet']))}, which have a tag or a slip")
+                lack = [q for q in d['full'] if q not in ids and q not in d['quiet'] and shown(d['names'].get(q))] if zoom != 'out' else []
+                if lack: out.append(f'{at}: no dot by {lack}, where something matters')
+                count += len(ids)
+            elif zoom != 'in' and len(d['drawn']) < min(3, len(sells)):
                 out.append(f'{at}: only {len(d["drawn"])} of {len(sells)} dots are drawn')
             texts = [t for t in await p.ev("()=>__ctext") if t['c'] == 'lc' and POP_FONT not in t['font']]
             for o in d['drawn']:
                 R, who = o['r'] + o['ring'], f'{at}: the dot of {o["id"]}'
                 if not 3.2 <= o['r'] <= 9:
                     out.append(f'{who} is {o["r"]:.1f} px in radius')
-                if abs(o['right'] - o['cut'] - 2.7 * d['z']) > .5 or not -7 <= o['down'] - o['cut'] <= 8.5:  # `cut`: how far in the wall stands where the corner is cut or rounded
+                if river():
+                    n = d['names'].get(o['id']); gap = o['x'] - ((n[0] + n[2]) * 22 - d['cam'][0]) * d['z'] - 10 if n else 99
+                    if not -2 < gap < 14: out.append(f'{who} stands {gap:.0f} px from the end of its name')
+                elif abs(o['right'] - o['cut'] - 2.7 * d['z']) > .5 or not -7 <= o['down'] - o['cut'] <= 8.5:  # `cut`: how far in the wall stands where the corner is cut or rounded
                     out.append(f'{who} is not on its top right corner ({o["right"]:.1f} in, {o["down"]:.1f} down)')
                 if o['x'] + R < 0 or o['x'] - R > 390:
                     continue
@@ -4247,14 +4259,16 @@ async def buy_dots(browser, saves):
         await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(0);s.pause=60}")  # broke, and an audit holds the income
         await p.step(75)
         b = await p.ev(DOTS)
-        if not a['drawn'] or b['drawn']:
+        if not (a['drawn'] or river() and not set(a['full']) - set(a['quiet'])) or b['drawn']:
             out.append(f'buy dots ({m} min): {len(a["drawn"])} dots, and {len(b["drawn"])} with no money')
         if a['cam'] != b['cam']:
             out.append(f'buy dots ({m} min): the camera moved as the dots went: {a["cam"]} -> {b["cam"]}')
         out += [f'buy dots ({m} min): {x}' for x in diff(boxes, await p.ev(BOXES))]
         # a tap on the dot is a tap on the room
-        o = [d for d in a['drawn'] if 20 < d['x'] < 370][-1]
-        await p.page.touchscreen.tap(o['x'], o['y'])
+        o = next((d for d in reversed(a['drawn']) if 20 < d['x'] < 370), None)
+        if not o and not river(): out.append(f'buy dots ({m} min): no dot in view to tap')
+        if not o: await p.ctx.close(); continue
+        tapped += 1; await p.page.touchscreen.tap(o['x'], o['y'])
         await p.step(4)
         got = await p.ev("()=>__sheetOf()")
         if not got or (got['id'] or f's{got["k"]}') != o['id']:
@@ -4304,7 +4318,7 @@ async def at_once(checks, jobs=None):
             try:
                 return await check(), buf.getvalue()
             except Exception as e:  # a check that throws fails, with its lines so far, and the others still report
-                return [f'check raised {type(e).__name__}: {e}'], buf.getvalue()
+                return [f'check raised {type(e).__name__} in {getattr(check, "what", "a check")}: {e}'], buf.getvalue()
             finally:
                 if os.environ.get('UI_TIMES'): out.real.write(f'{time.monotonic() - t0:6.1f} s  {getattr(check, "what", "")}\n')  # what a check costs, to deal them out by
     sys.stdout = out
