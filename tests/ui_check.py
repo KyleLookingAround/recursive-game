@@ -206,12 +206,12 @@ def river():
     return bool(MAP.get())
 
 
-async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True, seed=None):
+async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True, seed=None, size=(390, 844)):
     if river() and 'river' not in query: query = MAP.get() + query.replace('?', '&')
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
-    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True,
+    ctx = await browser.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=2, has_touch=True,
                                     is_mobile=True, timezone_id='UTC', locale='en-GB')
     await ctx.add_init_script(CANVAS_SPY)
     await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED if seed is None else seed, 't0': golden.ms(golden.NOON), 'save': s})
@@ -2494,42 +2494,64 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
   return [t, v, have]; }"""
 
 
+# The advice is judged with a reader's pause as well as at once (next_step, next_tag). A player who taps the moment a buy is named catches it before the money outgrows it; one who reads for two and a half seconds
+# does not, and on 25 Dec 2026 the same advice took that player 70 to 118 minutes on today's map and 79 to 88 on the river, where the one who never pauses took 51 to 56 (docs/PLAYTESTS.md, "The advice and a player who pauses").
+# READ: that pause, in frames. SOON: minutes to the first room that improves itself, the slowest walk at once and a tenth more. It is the bar for the pause too: the advice has to suit a person, so it moves only if the game's own pacing does. BEHIND: how many minutes after the player who taps at once a reader may come.
+READ, SOON, BEHIND, READERS = 150, 62, 10, [(1, (390, 844)), (2, (360, 640)), (3, (360, 640))]
+
+
+def behind(at):
+    """The readers who come more than BEHIND minutes after the player who taps the same seed at once. `at`: the minute of each walk by (seed, the reader's width, or 0 at once)."""
+    return [f'next step (seed {seed}, reading, {wide} wide): the first room improves itself {t - at[seed, 0]:.1f} min after it does for one who taps at once; {BEHIND} is the most' for (seed, wide), t in at.items() if wide and t > at.get((seed, 0), t) + BEHIND]
+
+
 async def next_tag(browser):
     """next_step on the river, where the orange tag says the one thing to do next (a plot, its own price; out of view, the badge leads there). A player who presses only what is orange or what the badge says, on seeds 1 to 3: every tag
-    opens the dock with that very buy, every buy whose money is there can be pressed, no step that can be paid for stays out of reach for a minute, and it reaches the first room that runs itself and then the first that improves itself."""
-    WALK = """(limit)=>{const s=__g().s,$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,bad=[],names=[],min=()=>(s.t/60).toFixed(1),t0=performance.now();
+    opens the dock with that very buy, every buy whose money is there can be pressed, no step that can be paid for stays out of reach for a minute, and it reaches the first room that runs itself and then the first that improves itself
+    within SOON minutes, at once and with a reader's pause, on both phones, the reader at most BEHIND minutes after the other. What the player does besides, and why:
+    - an event's card gets its last answer, which costs nothing: it is what a card left alone does;
+    - a tag, a price or the badge is pressed only while it can be seen and is lit: a dark tag is a price still being saved for;
+    - a tag that names something else once it is tapped is let go once: what it named was settled in that moment. Twice is a fault;
+    - the dock's button takes no tap for a third of a second after its words change (LOCK in dock.ts): that is waited out, two seconds at most;
+    - the badge and a trouble's slip are tapped at most every four seconds, the time the view takes to arrive;
+    - after the badge, Fit is pressed if the view stayed where the badge led: home never moves by itself, and the next tag may be there;
+    - one agent out of sight is not counted as out of reach: the badge waits for several (the founder, 24 Dec 2026);
+    - time is let pass ten seconds at a go only when nothing that can be paid for is named, and a quarter of a second is drawn after it: the rows the line may name are looked over on the screen's clock."""
+    WALK = """([limit,wait])=>{const s=__g().s,$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,bad=[],names=[],min=()=>(s.t/60).toFixed(1),t0=performance.now();
       const W=window.__walk||={taps:0,mid:0,lost:0,at:0};
       while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&bad.length<3&&performance.now()-t0<8000){
         const ev=document.querySelector('#evc.show');if(ev){const B=ev.querySelectorAll('button');B[B.length-1].click();__step(20,1000/60);continue} /* the last answer costs nothing: what a card left alone does */
         if($('modal').classList.contains('show')){if(__sheetOf()===null&&seen($('mOk')))$('mOk').click();else closeSheet();__step(20,1000/60);continue}
         const n=__next(),tag=document.querySelector('.otag'),pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(n&&names[names.length-1]!==n.long)names.push(n.long);
         if(n&&n.btn==='bReal'){const r=__g().round;if(!__g().ui.open)$('revBtn').click();else if(r&&!r.done&&r.items[r.i])(r.items[r.i].hack?$('bHack'):$('bReal')).click();__step(40,1000/60);continue}
-        if(seen(tag)&&!tag.classList.contains('dark')){__step(20,1000/60);if(!seen(tag)||tag.classList.contains('dark'))continue;const T=__dock().tag;tag.click();__step(3,1000/60);const d=__dock();
+        if(seen(tag)&&!tag.classList.contains('dark')){__step(20,1000/60);if(!seen(tag)||tag.classList.contains('dark'))continue;const T=__dock().tag;if(wait)__step(wait,1000/60);tag.click();__step(3,1000/60);const d=__dock();
           if(!d.open||!d.tag||T&&d.tag.btn!==T.btn){/* what it named may have been settled in that moment, or an event card come up: the same again is a fault */if(W.miss!==(T&&T.btn)){W.miss=T&&T.btn;$('dkX')?.click();__step(20,1000/60);continue}bad.push('at '+min()+' min a tap on the tag "'+tag.textContent+'" does not open the dock with it');$('dkX')?.click();__step(20,1000/60);continue}
-          W.miss='';const c=s.c.toNumber(),b=$('dkB');b.click();const paid=s.c.toNumber()<c;__step(2,1000/60);if(!paid){__step(40,1000/60);if(__dock().open&&__dock().tag?.ok){const c2=s.c.toNumber();$('dkB').click();if(!(s.c.toNumber()<c2))bad.push('at '+min()+' min "'+tag.textContent+'" has its money and cannot be pressed')}}
+          W.miss='';const c=s.c.toNumber(),b=$('dkB');b.click();const paid=s.c.toNumber()<c;__step(2,1000/60);if(!paid){__step(40,1000/60);for(let i=0;i<20&&__dock().locked;i++)__step(6,1000/60);if(__dock().open&&__dock().tag?.ok){const c2=s.c.toNumber();$('dkB').click();if(!(s.c.toNumber()<c2))bad.push('at '+min()+' min "'+tag.textContent+'" has its money and cannot be pressed')}}
           W.taps++;W.lost=0;if(s.t>=1800&&s.t<3600)W.mid++;$('dkX')?.click();__step(20,1000/60);continue}
         if(pt){pt.click();__step(12,1000/60);const b=$('siteBtn');if(!b||b.disabled)bad.push('at '+min()+' min a tap on the price "'+pt.textContent+'" shows no button to press');else b.click();W.taps++;W.lost=0;closeSheet();__step(120,1000/60);continue}
-        const E=$('edge');if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>W.at){W.at=s.t+4;E.click();W.taps++;__step(110,1000/60);if(__g().cam.user===1){$('zFit').click();__step(60,1000/60)}continue}
+        const E=$('edge');if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>W.at){if(wait)__step(wait,1000/60);W.at=s.t+4;E.click();W.taps++;__step(110,1000/60);if(__g().cam.user===1){$('zFit').click();__step(60,1000/60)}continue}
         const slip=[...document.querySelectorAll('.edgeslip,.slip')].find(seen);if(slip&&n&&n.rich&&n.btn&&s.t>(W.slip||0)){W.slip=s.t+4;slip.click();W.taps++;__step(30,1000/60);const b=$(n.btn);if(b&&!b.disabled){b.click();W.lost=0}closeSheet();__step(60,1000/60);continue} /* trouble's slip leads to the same room, and the badge keeps quiet beside it */
         if(n&&n.rich&&n.btn&&n.at&&!n.btn.startsWith('u_agents')/* one agent out of sight is no errand: the founder */){W.lost+=1.2;if(W.lost>60){bad.push('for a minute at '+min()+' "'+n.long+'" could be paid for, and neither a tag, a price nor the badge led to it');W.lost=0}}else W.lost=0;
         if(n&&n.rich){__step(70,1000/60);if(W.lost)continue}__adv(10);__step(16,1000/60) /* the rows it may name are looked over five times a second, on the screen's clock */;} /* what can be paid for is looked for at once, as a player does, while the badge takes its moment to show: ten seconds later the money has outgrown the small buys, and the lab saves instead */
       return {bad,names,...W,t:s.t,auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),done:s.t>=limit}}"""
-    out, mins = [], []
-    async def walk(seed):
-        p = await open_page(browser, None, None, False, seed=seed); where, seen = f'next step (seed {seed})', []
+    out, mins, at = [], [], {}
+    async def walk(seed, size=(390, 844), wait=0):
+        p = await open_page(browser, None, None, False, seed=seed, size=size); where, seen = f"next step (seed {seed}{f', reading, {size[0]} wide' if wait else ''})", []
         await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60)}")
         for _ in range(200):
-            r = await p.ev(WALK, 120 * 60); seen += r['names']; out.extend(f'{where}: {m}' for m in r['bad'])
+            r = await p.ev(WALK, [120 * 60, wait]); seen += r['names']; out.extend(f'{where}: {m}' for m in r['bad'])
             if r['loop'] or r['done'] or len(out) > 8: break
         if not r['loop']: out.append(f"{where}: following the tag alone, no room improves itself by {r['t'] / 60:.0f} min ({seen[-4:]})")
-        mins.append(f"seed {seed}: runs itself {r['auto'] / 60:.1f}, improves itself {r['t'] / 60:.1f} min, {r['taps']} taps ({r['mid']} from 30 to 60 min)" if r['auto'] is not None else f'seed {seed}: never automated')
-        if seed == 1:
+        elif r['t'] > SOON * 60: out.append(f"{where}: following the tag alone, the first room improves itself after {r['t'] / 60:.1f} min; {SOON} is the most")
+        at[seed, size[0] if wait else 0] = r['t'] / 60
+        mins.append(f"seed {seed}{f' reading, {size[0]}' if wait else ''}: runs itself {r['auto'] / 60:.1f}, improves itself {r['t'] / 60:.1f} min, {r['taps']} taps ({r['mid']} from 30 to 60 min)" if r['auto'] is not None else f'seed {seed}: never automated')
+        if seed == 1 and not wait:
             for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
                 if not any(want in x for x in seen): out.append(f'{where}: the walk never named {want!r} ({seen[:12]})')
             await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
             if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
         await p.ctx.close()
-    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)))
+    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(walk(seed, size, READ) for seed, size in READERS)); out += behind(at)
     print('ui next step ' + '; '.join(sorted(mins)) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
@@ -2540,13 +2562,15 @@ async def next_step(browser, saves):
     orange). A player who only follows the line, on seeds 1 to 3: a tap on the words goes where the buy is made and
     shows its button, never a sheet with nothing to buy; a buy it names without "save for" can be pressed; pressing it
     is all the player does, and it reaches the first room that runs itself and then the first that improves itself.
-    No shortage hint speaks over the line, and after that the row names the road's next stage."""
+    No shortage hint speaks over the line, and after that the row names the road's next stage. The same line, followed
+    from the start by a player who reads each step for two and a half seconds first, on both phones, gets there within
+    SOON minutes too, and at most BEHIND minutes after the one who taps at once."""
     if river(): return await next_tag(browser)  # there the orange tag names the step
     REAL = 15 * 60  # lab seconds walked with real frames between taps
-    FOLLOW = """(limit)=>{const s=__g().s,bad=[],min=()=>(s.t/60).toFixed(1);let taps=0,mid=0,guard=0;
+    FOLLOW = """([limit,wait])=>{const s=__g().s,bad=[],min=()=>(s.t/60).toFixed(1);let taps=0,mid=0,guard=0;
       while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&guard++<40000&&bad.length<3){
         const n=__next();if(!n){bad.push('nothing named at '+min()+' min, before a room improves itself');break}
-        closeSheet();document.querySelector('#track .tl').click();__step(16,1000/60);
+        closeSheet();document.querySelector('#track .tl').click();__step(n.rich?Math.max(16,wait):16,1000/60);
         const now=__next(),b=n.btn?document.getElementById(n.btn):null;
         if(!now||now.long!==n.long)continue;
         if(n.btn&&!b){bad.push('at '+min()+' min a tap on "'+n.long+'" does not show its button #'+n.btn+' (it shows '+(document.querySelector('#sheet h2')||{}).textContent+')');break}
@@ -2556,7 +2580,7 @@ async def next_step(browser, saves):
         if(b&&now.rich)bad.push('at '+min()+' min "'+n.long+'" is named and the money is there, but its button cannot be pressed');
         closeSheet();__adv(10);__step(1,1000/60);}
       return {taps,mid,bad}}"""
-    out, mins = [], []
+    out, mins, at = [], [], {}
     info = "()=>{const g=__g(),s=g.s,to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),t:s.t}}"
     shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
     async def walk(seed):
@@ -2593,12 +2617,14 @@ async def next_step(browser, saves):
             await p.ev("()=>{closeSheet();__step(100,100)}")  # nothing to press: ten seconds pass
         # after the first quarter of an hour the same walk runs in the page: the line's words are tapped and the button they
         # land on is pressed, as above, but the lab runs on its rules between taps (no frames drawn), so an hour costs seconds
-        r = await p.ev(FOLLOW, 120 * 60)
+        r = await p.ev(FOLLOW, [120 * 60, 0])
         await p.step(40)
         out.extend(f'{where}: {m}' for m in r['bad']); taps += r['taps']
         b = await p.ev(info)
         if not b['loop']: out.append(f"{where}: following the line alone, no room improves itself by {b['t'] / 60:.0f} min ({seen[-4:]})")
         elif b['n'] or not b['label'].startswith('→ '): out.append(f"{where}: with a room improving itself the row should name the road's next stage ({b['label']!r})")
+        if b['loop'] and b['t'] > SOON * 60: out.append(f"{where}: following the line alone, the first room improves itself after {b['t'] / 60:.1f} min; {SOON} is the most")
+        at[seed, 0] = b['t'] / 60
         mins.append(f"seed {seed}: runs itself {b['auto'] / 60:.1f}, improves itself {b['t'] / 60:.1f} min, {taps} taps ({r['mid']} from 30 to 60 min)" if b['auto'] is not None else f'seed {seed}: never automated')
         if seed == 1:
             for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
@@ -2606,8 +2632,15 @@ async def next_step(browser, saves):
             await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
             if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
         await p.ctx.close()
-    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)))
-    print('ui next step ' + '; '.join(mins) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    async def reader(seed, size):
+        p = await open_page(browser, None, None, False, seed=seed, size=size); where = f'next step (seed {seed}, reading, {size[0]} wide)'
+        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60);const h=document.getElementById('bench');if(!h.classList.contains('hid'))document.getElementById('bhd').click()}")
+        r = await p.ev(FOLLOW, [120 * 60, READ]); b = await p.ev(info); out.extend(f'{where}: {m}' for m in r['bad'])
+        if not b['loop'] or b['t'] > SOON * 60: out.append(f"{where}: following the line alone, {'the first room improves itself after' if b['loop'] else 'no room improves itself by'} {b['t'] / 60:.1f} min; {SOON} is the most")
+        at[seed, size[0]] = b['t'] / 60
+        mins.append(f"seed {seed} reading, {size[0]}: {'improves itself' if b['loop'] else 'nothing improves itself by'} {b['t'] / 60:.1f} min, {r['taps']} taps"); await p.ctx.close()
+    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(reader(seed, size) for seed, size in READERS)); out += behind(at)
+    print('ui next step ' + '; '.join(sorted(mins)) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 

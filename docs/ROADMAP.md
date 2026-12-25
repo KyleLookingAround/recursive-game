@@ -59,7 +59,7 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 
 Nothing here is done. Measured on a scratch copy of `37f4cb3` with the river always on, with today's checks and pictures run against it. Everything up to 5 is in the release that switches it on; the rest comes after.
 
-**Before the yes: done, 25 Dec.** What the river lacked is there or was let go by the founder (`docs/design/RIVER.md`, "What came over last"): the pump, the data halls, Drawing's pictures, the dishes and the inspectors came over; the inspector's car and the heat's shimmer went. The faults the run found are mended: the Machine's words waited behind a new round, Arithmetic's long sums were cut, robots stood hidden behind desks, and four of the eleven lines a passing room says weren't true.
+**Before the yes: done, 25 Dec.** What the river lacked is there or was let go by the founder (`docs/design/RIVER.md`, "What came over last"): the pump, the data halls, Drawing's pictures, the dishes and the audit's two inspectors came over; the inspector's car and the heat's shimmer went. (The event "An inspector is at the door" in `content/events.json` is something else: it is not built on either map, and stays asleep.) The faults the run found are mended: the Machine's words waited behind a new round, Arithmetic's long sums were cut, robots stood hidden behind desks, and four of the eleven lines a passing room says weren't true.
 
 **The release, in order:**
 

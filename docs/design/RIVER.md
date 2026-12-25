@@ -250,7 +250,7 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 - *Drawing's finished pictures* (`gallery.ts`): on easels of their own between the field and Drawing's door, one more for each level, up to three. Apart and a little turned: five in a row read as a board with the field's rules. Dark ink, never a cheat's red.
 - *The heatwave's water* (`pump.ts`): a pump on the bank behind the cooling plant, in place of the tanker; the view goes to it when it is paid for.
 - *What a room says when it passes:* each line was held against the map. Sorting's conveyor became the carts, Games' line says what the rule does, and the coffee roof moved off the grading office's three lamps. `PASS_LINES` in `tests/river_check.py` holds the list, and `words.test.ts` the things no line may name.
-- *The audit's two* come on foot, seen from home from their first step, in dark suits with "Compute Registry" over them until they are at the door.
+- *The audit's two* come on foot, seen from home from their first step, in dark suits with "Compute Registry" over them until they are at the door. They are the audit's, which the game has; the unbuilt event "An inspector is at the door" sleeps on both maps.
 - *The crawlers' dishes* (`dish.ts`): on the grass south of the archive, one, two or three, turning while crawlers run.
 - *Let go:* the inspector's car, the heat's shimmer.
 
