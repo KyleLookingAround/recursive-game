@@ -462,13 +462,13 @@ async def story_first(browser, saves):
 
 
 async def narrow(browser, saves):
-    """On a small phone (360 by 640) and on the usual one: the first badge of a new game says "buy", and a tap on it brings the grading office and its orange tag into view (it did nothing, for the two minutes until a plot opened); and a plot the badge leads to always shows its price, the archive's too, which had no room for it."""
+    """On a small phone (360 by 640) and on the usual one: the first pointer of a new game, a sign for the grader with its price, brings the grading office into view with the dock open on that buy (it did nothing, for the two minutes until a plot opened); and a plot the badge leads to always shows its price, the archive's too, which had no room for it."""
     out = []; HALF = "(id)=>{const r=__lay[id],c=__g().cam,f=__free,x=(r.x*22-c.x)*c.s,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h}"
     for size in ((360, 640), (390, 844)):
         ctx, p, errors = await open_page(browser, None, '?river', size=size)
-        edge = await p.evaluate("()=>{const s=__g().s,e=document.getElementById('edge');s.c=s.c.add(40);s.st[0].res=2;for(let i=0;i<240&&e.classList.contains('hid');i++)__step(8,250);const t=e.classList.contains('hid')?'':e.textContent;e.click();__step(240,1000/60);return t}")
+        edge = await p.evaluate("()=>{const s=__g().s,e=document.getElementById('edge');s.c=s.c.add(40);s.st[0].res=2;const q=()=>[...document.querySelectorAll('.esign')].find(x=>getComputedStyle(x).visibility==='visible');for(let i=0;i<240&&e.classList.contains('hid')&&!q();i++)__step(8,250);const g=q(),t=g?g.textContent:e.classList.contains('hid')?'':e.textContent;(g||e).click();__step(120,1000/60);return [t,__dock().open&&__dock().tag.id]}")
         tags = await p.evaluate("()=>__boards().on.map(b=>b.id)"); seen = await p.evaluate(HALF, 'grading')
-        if 'buy' not in edge or seen < .5 or 'grading' not in tags: out.append(f'river, {size[0]} wide: a new game\'s first badge says {edge!r}; a tap on it shows {seen:.0%} of the grading office, and tags at {tags}')
+        if 'grader' not in edge[0] or '$' not in edge[0] or edge[1] != 'grading' or seen < .5: out.append(f'river, {size[0]} wide: a new game\'s first sign says {edge!r}; a tap on it shows {seen:.0%} of the grading office, and tags at {tags}')
         await ctx.close(); out += errors
         ctx, p, errors = await open_page(browser, saves[12], '?river', size=size)
         await p.evaluate("()=>{const s=__g().s;s.rooms.data=0;s.c=s.c.add(300);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);lookRoom('data',20);__step(300,1000/60)}"); q = await p.evaluate("()=>__boards().on.filter(b=>b.id==='data'&&b.site).length"); seen = await p.evaluate(HALF, 'data')
@@ -902,11 +902,11 @@ async def badge(browser, saves):
         for js in ("g.s.rooms.data=g.s.rooms.break=0;g.s.data=0;g.s.c=g.s.c.add(1e6)", "g.s.data=g.s.licenses=g.s.crawlers=g.s.curators=0;g.s.gens+=9;g.s.chillers=(g.s.chillers||0)+9;g.s.tier=Math.max(g.s.tier,3);g.s.graders+=40", "g.s.data=0;g.s.racks+=6;g.s.gens+=4"):
             await p.evaluate("()=>{const g=__g();%s;for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(200,1000/60)}" % js)
             q = await p.evaluate("""()=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),gone=id=>{const r=__lay[id],x=(r.x*22-c.x)*c.s+L.left,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.5*w*h};
-              const n=__next(),e=__edge(),slip=__boards().on.some(b=>b.edge),shown=!document.getElementById('edge').classList.contains('hid'),pay=visibleRooms().filter(v=>v.site&&gone(v.id)).map(v=>v.id);return {at:n&&n.btn==='siteBtn'&&!/^save/.test(n.long)&&visibleRooms().some(v=>v.id===n.at)&&gone(n.at)?n.at:null,e,slip,shown,pay}}""")
-            if q['slip'] and q['shown']: out.append(f'river, the badge ({m} min): it stands beside a slip at the edge')
+              const n=__next(),sg=__boards().on.find(b=>b.sign),e=sg?sg.id:__edge(),slip=__boards().on.some(b=>b.edge),shown=!document.getElementById('edge').classList.contains('hid'),pay=visibleRooms().filter(v=>v.site&&gone(v.id)).map(v=>v.id);return {at:n&&n.btn==='siteBtn'&&!/^save/.test(n.long)&&visibleRooms().some(v=>v.id===n.at)&&gone(n.at)?n.at:null,e,slip,shown,pay,sign:!!sg,says:document.getElementById('edge').textContent.slice(1)}}""")
+            if (q['slip'] or q['sign']) and q['shown'] and q['says'] != 'new' or q['slip'] and q['sign']: out.append(f'river, the badge ({m} min): {q['says']!r} beside a slip or a sign at the edge')
             if q['at'] and not q['slip']:
                 led += 1; other += len(q['pay']) > 1
-                if q['e'] != q['at']: out.append(f"river, the badge ({m} min): the line leads to {q['at']}, the badge to {q['e']}")
+                if q['e'] != q['at']: out.append(f"river, the badge ({m} min): the line leads to {q['at']}, the sign or the badge to {q['e']}")
         await ctx.close(); out += errors
     if not led or not other: out.append(f'river, the badge: the line led out of view {led} times, {other} with another plot there too, so the check proves little')
     return out
