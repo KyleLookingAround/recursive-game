@@ -479,15 +479,15 @@ async def narrow(browser, saves):
         await p.evaluate("()=>{const s=__g().s;s.rooms.data=0;s.c=s.c.add(300);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);lookRoom('data',20);__step(300,1000/60)}"); q = await p.evaluate("()=>__boards().on.filter(b=>b.id==='data'&&b.site).length"); seen = await p.evaluate(HALF, 'data')
         if not q or seen < .5: out.append(f'river, {size[0]} wide: the archive\'s plot, {seen:.0%} of it in view, shows no price')
         await ctx.close(); out += errors
-    # the bench open from second 0, as a new game leaves it on a small phone: the first badge by touch, then the tag, then the dock's button, and the money is spent
-    ctx, p, errors = await open_page(browser, None, '?river', bench=True, size=(360, 640)); mid = "(q)=>{const e=document.querySelector(q),r=e.getBoundingClientRect(),v=getComputedStyle(e);return v.visibility!=='hidden'&&!e.classList.contains('hid')&&r.width>1?[r.left+r.width/2,r.top+r.height/2]:null}"
-    await p.evaluate("()=>{const e=document.getElementById('edge');for(let i=0;i<400&&e.classList.contains('hid');i++)__step(6,250)}"); t0 = await p.evaluate("()=>[__g().s.t,__g().ui.open]"); said = []
-    for q in ('#edge', '.otag', '#dkB'):
+    # the bench open from second 0, as a new game leaves it on a small phone: the sign over the bench by touch, then the dock's button, and the money is spent
+    ctx, p, errors = await open_page(browser, None, '?river', bench=True, size=(360, 640)); mid = "(q)=>{const e=document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect(),v=getComputedStyle(e);return v.visibility!=='hidden'&&!e.classList.contains('hid')&&r.width>1?[r.left+r.width/2,r.top+r.height/2]:null}"
+    await p.evaluate("()=>{const on=()=>{const e=document.querySelector('.esign');return !!e&&getComputedStyle(e).visibility==='visible'};for(let i=0;i<400&&!on();i++)__step(6,250)}"); t0 = await p.evaluate("()=>[__g().s.t,__g().ui.open]"); said = []
+    for q in ('.esign', '#dkB'):
         at = await p.evaluate(mid, q); said.append(at is not None)
         if at: await p.touchscreen.tap(*at)
         n = await p.evaluate("()=>{const a=__g().s.c.toNumber();__step(q=100,1000/60);return a}".replace('q=', ''))
-    spent = await p.evaluate("()=>{const s=__g().s;return s.st[0].res+s.st[0].agents+s.st[0].lvl+(s.graders||0)+Object.values(s.rlvl||{}).reduce((a,b)=>a+b,0)}"); print(f'  river, the first badge at second {t0[0]:.0f}, bench open {t0[1]}: taps {said}, bought {spent}')
-    if not all(said) or not spent or not t0[1]: out.append(f'river, a new game on a small phone: badge, tag and button there: {said}, bought {spent}, bench open {t0[1]}')
+    spent = await p.evaluate("()=>{const s=__g().s;return s.st[0].res+s.st[0].agents+s.st[0].lvl+(s.graders||0)+Object.values(s.rlvl||{}).reduce((a,b)=>a+b,0)}"); print(f'  river, the first sign at second {t0[0]:.0f}, bench open {t0[1]}: taps {said}, bought {spent}')
+    if not all(said) or not spent or not t0[1]: out.append(f'river, a new game on a small phone: sign and button there: {said}, bought {spent}, bench open {t0[1]}')
     await ctx.close(); out += errors
     # the words about a dot come only when one is in view: Mazes, the first thing for sale, shows its orange tag instead
     ctx, p, errors = await open_page(browser, None, '?river', size=(360, 640)); q = await p.evaluate("()=>{const s=__g().s;s.c=s.c.add(400);s.st[0].res=1;for(let i=0;i<4800;i++){const d=__dots().drawn.length;__step(1,250);if(s.rv.dotSeen)return [d,__dots().drawn.length,Math.round(s.t)]}return null}")
@@ -536,20 +536,21 @@ async def badges(browser, saves):
     await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}, the advice turned on the way {q['turned']} times")
     if not q['done']: errors.append(f"river, the badges: only minute {q['t']:.0f} was reached")
     if q['turned'] > 3: errors.append(f"river, the badges: {q['turned']} of {q['n']} led to a place where nothing was named any more; the advice may turn on the way now and then, not so often")
-    if q['n'] < 5: errors.append(f"river, the badges: only {q['n']} were tapped, so this looked at nothing")
+    if q['n'] + q['kinds'].get('sign', 0) < 10: errors.append(f"river, the badges: only {q['n']} and {q['kinds'].get('sign', 0)} signs were tapped, so this looked at nothing")
+    if (bare := q['kinds'].get('buy', 0) + q['kinds'].get('build', 0)) > 5: errors.append(f'river, the badges: {bare} said "buy" or "build" with no name or price, and the sign should have')
     return errors + ['river, a small phone: the badge ' + x for x in q['bad']]
 
 
 async def signs(browser, saves):
     """The next step out of view (the founder, 25 Dec 2026) stands as a sign against the screen's edge, on both phones: the arrow points to the side it lies on, with its name and price, on no name, board, price or whole room; no "build" or "buy" badge and no tag speak
     beside it. A tap opens the dock at once with that very buy, while the view goes there, and "Buy it" buys it, a plot too. Named again on the same side with the view at rest, it changes its words where it stands. What can't be paid for has no sign: the road's row says what is saved for, and nothing else."""
-    out, seen, sides = [], 0, set()
+    out, seen, sides = [], 0, set(); at_min = lambda m: saves[m] if m in saves else golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip()
     NOW = """()=>{const e=document.querySelector('.esign'),on=!!e&&getComputedStyle(e).visibility==='visible',r=on?e.getBoundingClientRect():null,E=document.getElementById('edge'),t=document.querySelector('.otag'),L=document.getElementById('lab').getBoundingClientRect(),c=__g().cam,q=__dock().sign,k=q&&__lay[q.id],b=__boards().on.filter(b=>!b.sign);
       const rect=o=>[(o.x*22-c.x)*c.s+L.left,(o.y*22-c.y)*c.s+L.top,o.w*22*c.s,o.h*22*c.s],hit=(a,d)=>a[0]<d[0]+d[2]&&a[0]+a[2]>d[0]&&a[1]<d[1]+d[3]&&a[1]+a[3]>d[1],box=on&&[r.left,r.top,r.width,r.height],whole=o=>{const d=rect(o),w=Math.max(0,Math.min(d[0]+d[2],innerWidth)-Math.max(d[0],0))*Math.max(0,Math.min(d[1]+d[3],__free.bottom+L.top)-Math.max(d[1],__free.top+L.top));return w>=.6*d[2]*d[3]};
       return {on,text:on?e.textContent:'',box,foot:__free.bottom+L.top,head:__free.top+L.top,wide:innerWidth,q,place:k&&rect(k),badge:E.classList.contains('hid')?'':E.textContent,tag:!!t&&getComputedStyle(t).visibility==='visible'&&!t.classList.contains('dark'),over:on?visibleRooms().filter(v=>v.id!==q?.id&&whole(__lay[v.id])&&hit(box,rect(__lay[v.id]))).map(v=>v.id):[],row:document.querySelector('#track .tl').textContent,rich:__g().s.c.toNumber()}}"""
     for size in ((390, 844), (360, 640)):
         for m in (8, 12, 25, 40):
-            ctx, p, errors = await open_page(browser, saves[m] if m in saves else golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip(), '?river', size=size); out += errors; what = f'river, the sign ({m} min, {size[0]} wide)'
+            ctx, p, errors = await open_page(browser, at_min(m), '?river', size=size); out += errors; what = f'river, the sign ({m} min, {size[0]} wide)'
             if m >= 25: await p.evaluate("()=>{const s=__g().s;s.tier=Math.max(s.tier,3);s.graders+=40;s.gens+=9;s.chillers=(s.chillers||0)+9;s.data=1e9;s.licenses+=9;__step(30,1000/60)}")  # nothing short: the step is a room's or a plot's
             for dx, dy in ((0, 0), (0, 260), (0, -900), (300, 200), (-250, 500), (0, 700)):
                 await p.evaluate("([x,y])=>{closeSheet();const c=__g().cam;if(x||y){c.user=1;c.ux=c.x=c.x+x;c.uy=c.y=c.y+y;}__step(160,1000/60)}", [dx, dy]); q = await p.evaluate(NOW)
@@ -586,6 +587,26 @@ async def signs(browser, saves):
             if q[2] > 250 or q[3] > 0: out.append(f"river, the sign: \"{said[u]} $88.8M\" is {q[2]} px wide")
             wide += q[0]
     if wide < 8: out.append(f'river, the sign: only {wide} of the longest words were tried')
+    await ctx.close(); over = 0  # over the open bench: where the badge stood, beside the zoom buttons, with the longest words too, and a tap opens the dock on it
+    for size in ((390, 844), (360, 640)):
+        for m in (8, 12):
+            ctx, p, errors = await open_page(browser, at_min(m), '?river', bench=True, size=size); out += errors; what = f'river, the sign over the bench ({m} min, {size[0]} wide)'
+            await p.evaluate("()=>{closeSheet();if(!__g().ui.open)document.getElementById('revBtn').click();__step(160,1000/60)}")
+            look = "()=>{const R=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},e=document.querySelector('.esign'),on=!!e&&getComputedStyle(e).visibility==='visible';return {on,text:e?.textContent,at:on?R(e):null,clip:on?e.scrollWidth-e.clientWidth:0,zoom:R(document.getElementById('zFit')),bench:R(document.getElementById('bench')),open:__g().ui.open,badge:!document.getElementById('edge').classList.contains('hid'),want:__dock().sign&&__dock().sign.btn}}"
+            tries = [None, *([('servers', said['racks']), ('data', said['license']), ('s2', said['agents'])] if m == 12 else [])]
+            for x in reversed(tries):  # the made-up ones first, then the real one, which is tapped
+                if x: await p.evaluate("([id,more])=>{__signAs({id,name:__roomName(id),more:more+' $88.8M',plot:false,btn:'u_x'});__step(40,1000/60)}", list(x))
+                elif m == 12: await ctx.close(); ctx, p, errors = await open_page(browser, at_min(m), '?river', bench=True, size=size); out += errors; await p.evaluate("()=>{closeSheet();if(!__g().ui.open)document.getElementById('revBtn').click();__step(160,1000/60)}")
+                q = await p.evaluate(look)
+                if not q['open'] or not q['on'] or q['badge']: out.append(f"{what}: no sign over the bench, or the badge beside it ({q})"); continue
+                over += 1; b = q['at']
+                if b[0] < q['zoom'][2] + 2 or b[3] > q['bench'][1] or b[2] > size[0] or q['clip'] > 0: out.append(f"{what}: \"{q['text']}\" at {[round(v) for v in b]} runs into the zoom buttons, the bench or the edge, or is cut")
+                if not x:
+                    await p.touchscreen.tap((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); await p.evaluate("()=>__step(3,1000/60)"); d = await p.evaluate("()=>[__dock().open,__dock().tag?.btn]")
+                    if d != [True, q['want']]: out.append(f"{what}: a tap on it does not open the dock on it ({d})")
+            await ctx.close()
+    if over < 10: out.append(f'river, the sign over the bench: only {over} were seen')
+    ctx, p, errors = await open_page(browser, None, '?river'); out += errors
     await ctx.close(); print(f'  river, the signs at the edge: {seen} looked at, pointing {sorted(sides)}')
     if seen < 15 or len(sides) < 3: out.append(f'river, the signs: only {seen} were seen, pointing {sorted(sides)}, so this proves little')
     return out
