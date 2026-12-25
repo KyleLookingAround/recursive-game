@@ -30,8 +30,9 @@ export function cosmetic<T>(f: () => T): T {const o=cosmeticDraws;cosmeticDraws=
 export interface SeenNote { k: string; t: number; }
 /** The UI's part of the save: bench open, lab notes seen, the bank of time away (bank.ts), and an ending reached but
  *  not shown yet (`due`: the Omega sheet is still up, or the page was closed on it), and the Machine's and the eras' sheets that wait
- *  for the round on the bench (`next`: 'machine', 'era1'... in the order they came; main.ts). */
-export interface UiState { open: boolean; notes: SeenNote[]; bank: Bank; due?: string; next?: string[]; }
+ *  for the round on the bench (`next`: 'machine', 'era1'... in the order they came; main.ts). `map`: 'river' once the lab has been
+ *  opened there, for good; without it the lab has only ever stood on the old map. */
+export interface UiState { open: boolean; notes: SeenNote[]; bank: Bank; due?: string; next?: string[]; map?: string; }
 /** The game state. Assigned below on load, and replaced by setS() on a reset or a new universe. */
 export let s=null as unknown as State,ui: UiState={open:true,notes:[],bank:newBank(Date.now())};
 export function setS(v: State){s=v;}
@@ -39,10 +40,12 @@ export function setS(v: State){s=v;}
 {let raw: string | null=null;try{raw=localStorage.getItem(KEY);}catch(e){/* storage may be refused */}
   if(raw){try{const r=loadSave(JSON.parse(raw));if(r.ok){s=r.save.s;ui=Object.assign(ui,r.save.ui);}else if(r.err)reportErr(r.err);}catch(err){reportErr(err);}}}
 export const fresh=!s;if(!s)s=newState(0);if(window.__seed!=null)s.rng=window.__seed>>>0; // tests seed the page before load
+/** A lab from the old map, opened on the river for the first time: its log says so, once (main.ts). */
+export const moved=RIVER&&!fresh&&ui.map!=='river';
 s.events=[];s.rv=s.rv||{ups:{}};s.rv.ups=s.rv.ups||{};ui.notes=ui.notes||[];
 // Saves from before banked time have no bank: time away counts from their last save time.
 {let t0=Date.now();try{const v=+(localStorage.getItem(KEY+'-t') as string);if(v>0&&!fresh)t0=v;}catch(e){}ui.bank=readBank(ui.bank,t0);}
 /** What has to happen before a save marks this moment as seen (main.ts, slept()). */
 export const BEFORE={save:()=>{}};
-export function save(){BEFORE.save();touch(ui.bank,Date.now());const data=JSON.stringify({s:Object.assign({},s,{events:[]}),ui});try{localStorage.setItem(KEY,data);localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){/* storage may be full or refused */}}
+export function save(){BEFORE.save();touch(ui.bank,Date.now());if(RIVER)ui.map='river';const data=JSON.stringify({s:Object.assign({},s,{events:[]}),ui});try{localStorage.setItem(KEY,data);localStorage.setItem(KEY+'-t',String(Date.now()));}catch(e){/* storage may be full or refused */}}
 export function sd(k: number): StationDerived | null {return derive(s).sd[k];}

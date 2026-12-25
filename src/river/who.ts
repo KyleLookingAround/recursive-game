@@ -1,10 +1,9 @@
 // Ines, Otto and Bisi (docs/design/PEOPLE.md): the first researcher in Mazes, the first grader and the first engineer. This file only says
 // who is one of them and how they differ from everybody else in passing: their pace, their house, their looks. What they do all day is
-// src/ui/named.ts. Off unless the address has `people`; with it off nobody is one of them, and the river is as it was.
-import { query } from '../ui/query.ts';
+// src/ui/named.ts. With PEOPLE off nobody is one of them, and the river is as it was without.
 import { RIVER } from './plan.ts';
 
-export const PEOPLE = RIVER && query.has('people');
+export const PEOPLE = RIVER; // the river without them: `false` here
 export type Who = 'ines' | 'otto' | 'bisi';
 export const NAME: Record<Who, string> = { ines: 'Ines', otto: 'Otto', bisi: 'Bisi' };
 /** Their desks: role, room, place in it. */

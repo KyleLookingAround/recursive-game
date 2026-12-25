@@ -22,7 +22,7 @@ import { NORTH, courier } from './examroom.ts';
 import { RIVER, SWITCH, WORDS_AT } from '../river/plan.ts';
 import { buildFx, mon, stepMon } from './rooms.ts';
 import { reportErr } from './report.ts';
-import { $, BEFORE, CR, fresh, s, save, ui } from './state.ts';
+import { $, BEFORE, CR, fresh, moved, s, save, ui } from './state.ts';
 import { TK } from './tasks/index.ts';
 import { JOB_K } from '../sim/exam.ts';
 import { boostOf } from '../sim/rounds.ts';
@@ -112,7 +112,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else
 addEventListener('pagehide',()=>save());
 $('revBtn').onclick=()=>{said2('');openBench();};
 resizeAll();syncPeople();newRound();renderBench();
-welcomeBack();if(fresh){note('start');showIntro();}updBank();
+welcomeBack();if(moved)note('moved');if(fresh){note('start');showIntro();}updBank();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resizeAll);
 requestAnimationFrame(loop);
 
