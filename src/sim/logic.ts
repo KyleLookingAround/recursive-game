@@ -680,6 +680,9 @@ function oneMore(t: State, id: string, list: string[]): boolean {
   const get = (x: string): boolean => { const u = BUY[x], r = SLOTS[x]; if (!u.ok(t, NO_X)) { if (!r || !BUY[r].ok(t, NO_X)) return false; list.push(r); BUY[r].buy(t, NO_X); if (!u.ok(t, NO_X)) return false; } list.push(x); u.buy(t, NO_X); return true; };
   if (id === 'racks') for (let i = 0; i < 60; i++) { const H = derive({ ...t, racks: t.racks + 1 }); if (H.engEff < 1) { if (!get('engineers')) return false; } else if (H.powerEff < 1) { if (!t.rooms.power) { if (roomAvail(t, 'power')) list.push('site:power'); return false; } if (!get('gens')) return false; } else break; }
   return get(id); }
+/** What has to be bought first for one more rack to do anything: 'racks' when it would run as it is, the buy that comes before it (its slot, its engineer, its power), 'site:power' for the power room's
+ *  plot, or '' when nothing on sale would do. The hint's own advice, asked of a single rack. */
+export function rackFirst(s: State): string { const list: string[] = []; return oneMore(trial(s), 'racks', list) || list.length ? list[0]! : ''; }
 /** When no single buy helps: buys that do only together, and which of them comes first. A rack without its engineer adds nothing, nor does an engineer without a rack, so the hint said
  *  "Deploy fewer agents" for 24 minutes over $352K and a rack at $422 (the founder, 24 Dec 2026). As many as `spend` of the money buys, at least one that works; if that isn't enough to be worth
  *  naming, all the money; and if one that works costs more than there is, what to save for. The first is named with as many as come before the next kind. */
