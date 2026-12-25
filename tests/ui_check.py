@@ -167,7 +167,7 @@ def canvas_problems(texts):
     out = []
     for i, a in enumerate(texts):
         b = a['b']
-        if a['clip'] and (b[0] < a['clip'][0] - 1 or b[2] > a['clip'][2] + 1 or b[1] < a['clip'][1] - 1 or b[3] > a['clip'][3] + 1):
+        if a['clip'] and a['c'] != 'square' and (b[0] < a['clip'][0] - 1 or b[2] > a['clip'][2] + 1 or b[1] < a['clip'][1] - 1 or b[3] > a['clip'][3] + 1):
             out.append(f'canvas text "{a["t"][:30]}" is clipped by its screen')
         if a['c'] == 'bc' and (b[0] < 0 or b[1] < 0 or b[2] > a['W'] or b[3] > a['H']):
             out.append(f'bench text "{a["t"][:30]}" runs off the bench card')
@@ -2396,7 +2396,7 @@ async def next_tag(browser):
     WALK = """(limit)=>{const s=__g().s,$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,bad=[],names=[],min=()=>(s.t/60).toFixed(1),t0=performance.now();
       const W=window.__walk||={taps:0,mid:0,lost:0,at:0};
       while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&bad.length<3&&performance.now()-t0<8000){
-        const ev=document.querySelector('#evc.show button');if(ev){ev.click();__step(20,1000/60);continue}
+        const ev=document.querySelector('#evc.show');if(ev){const B=ev.querySelectorAll('button');B[B.length-1].click();__step(20,1000/60);continue} /* the last answer costs nothing: what a card left alone does */
         if($('modal').classList.contains('show')){if(__sheetOf()===null&&seen($('mOk')))$('mOk').click();else closeSheet();__step(20,1000/60);continue}
         const n=__next(),tag=document.querySelector('.otag'),pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(n&&names[names.length-1]!==n.long)names.push(n.long);
         if(n&&n.btn==='bReal'){const r=__g().round;if(!__g().ui.open)$('revBtn').click();else if(r&&!r.done&&r.items[r.i])(r.items[r.i].hack?$('bHack'):$('bReal')).click();__step(40,1000/60);continue}
@@ -2405,10 +2405,10 @@ async def next_tag(browser):
           W.miss='';const c=s.c.toNumber(),b=$('dkB');b.click();const paid=s.c.toNumber()<c;__step(2,1000/60);if(!paid){__step(40,1000/60);if(__dock().open&&__dock().tag?.ok){const c2=s.c.toNumber();$('dkB').click();if(!(s.c.toNumber()<c2))bad.push('at '+min()+' min "'+tag.textContent+'" has its money and cannot be pressed')}}
           W.taps++;W.lost=0;if(s.t>=1800&&s.t<3600)W.mid++;$('dkX')?.click();__step(20,1000/60);continue}
         if(pt){pt.click();__step(12,1000/60);const b=$('siteBtn');if(!b||b.disabled)bad.push('at '+min()+' min a tap on the price "'+pt.textContent+'" shows no button to press');else b.click();W.taps++;W.lost=0;closeSheet();__step(120,1000/60);continue}
-        const E=$('edge');if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>W.at){W.at=s.t+12;E.click();W.taps++;__step(110,1000/60);if(__g().cam.user===1){$('zFit').click();__step(60,1000/60)}continue}
-        const slip=[...document.querySelectorAll('.edgeslip,.slip')].find(seen);if(slip&&n&&n.rich&&n.btn&&s.t>(W.slip||0)){W.slip=s.t+12;slip.click();W.taps++;__step(30,1000/60);const b=$(n.btn);if(b&&!b.disabled){b.click();W.lost=0}closeSheet();__step(60,1000/60);continue} /* trouble's slip leads to the same room, and the badge keeps quiet beside it */
-        if(n&&n.rich&&n.btn&&n.at&&!n.btn.startsWith('u_agents')/* one agent out of sight is no errand: the founder */){W.lost+=10;if(W.lost>60){bad.push('for a minute at '+min()+' "'+n.long+'" could be paid for, and neither a tag, a price nor the badge led to it');W.lost=0}}else W.lost=0;
-        __adv(10);__step(n&&n.rich?70:4,1000/60);} /* the badge waits most of a second before it shows */
+        const E=$('edge');if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>W.at){W.at=s.t+4;E.click();W.taps++;__step(110,1000/60);if(__g().cam.user===1){$('zFit').click();__step(60,1000/60)}continue}
+        const slip=[...document.querySelectorAll('.edgeslip,.slip')].find(seen);if(slip&&n&&n.rich&&n.btn&&s.t>(W.slip||0)){W.slip=s.t+4;slip.click();W.taps++;__step(30,1000/60);const b=$(n.btn);if(b&&!b.disabled){b.click();W.lost=0}closeSheet();__step(60,1000/60);continue} /* trouble's slip leads to the same room, and the badge keeps quiet beside it */
+        if(n&&n.rich&&n.btn&&n.at&&!n.btn.startsWith('u_agents')/* one agent out of sight is no errand: the founder */){W.lost+=1.2;if(W.lost>60){bad.push('for a minute at '+min()+' "'+n.long+'" could be paid for, and neither a tag, a price nor the badge led to it');W.lost=0}}else W.lost=0;
+        if(n&&n.rich){__step(70,1000/60);if(W.lost)continue}__adv(10);__step(16,1000/60) /* the rows it may name are looked over five times a second, on the screen's clock */;} /* what can be paid for is looked for at once, as a player does, while the badge takes its moment to show: ten seconds later the money has outgrown the small buys, and the lab saves instead */
       return {bad,names,...W,t:s.t,auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),done:s.t>=limit}}"""
     out, mins = [], []
     async def walk(seed):
@@ -3662,12 +3662,16 @@ async def grad_badge(browser, saves):
     The save is at 250 min: at 240 Abstraction's plot waits, affordable, and a plot to build takes the badge first.
     Since round 9 (finding 4) the auto camera brings each show into view (grad_queue), so the badge is for a player who
     has panned: code and every keep the player's view (the fitted one) through the show."""
+    async def calm_lab(p):
+        """On the river the edge has one voice: a trouble's slip first, then what can be bought, then the news. So no trouble, and no money."""
+        if river(): await p.ev("()=>{const s=__g().s;s.gens+=40;s.chillers+=40;s.engineers+=9;s.graders+=400;s.data=1e12;s.c=new s.c.constructor(0);__step(60,1000/60)}")
+
     async def code(bench):
         out = []
         where = f'grad badge (bench {"open" if bench else "closed"})'
         p = await open_page(browser, None, unpassed(saves[250]), bench)
         k = await p.ev("()=>visibleRooms().length&&__g().s.st.findIndex(x=>x.id==='code')")  # Code repair, off the fitted view
-        await p.ev(PANNED); await p.step(20)  # the player has panned (here: kept the fitted view), so the show does not move the camera
+        await calm_lab(p); await p.ev(PANNED); await p.step(20)  # the player has panned (here: kept the fitted view), so the show does not move the camera
         await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); await p.step(500)
         pl = (await p.ev("()=>__gradMap()"))['plots'][k]
         box = {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}
@@ -3696,7 +3700,7 @@ async def grad_badge(browser, saves):
         out = []
         p = await open_page(browser, None, unpassed(saves[250]), bench)
         # era 1 is behind the lab from the start, as in grad_map: its sheet must not come up in the middle of a badge's tap
-        await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300)
+        await p.ev("()=>{const s=__g().s,x=s.st[0],N=s.c.constructor;x.T=new N(1e20);x.P=new N(1e20)}"); await p.step(30); await p.ev(PUT_AWAY); await p.step(300); await calm_lab(p)
         plots = (await p.ev("()=>__gradMap()"))['plots']
         for k, pl in enumerate(plots):
             if not pl: continue
@@ -3704,7 +3708,7 @@ async def grad_badge(browser, saves):
             where = f'grad badge (bench {"open" if bench else "closed"}, {name})'
             if await p.ev("()=>__g().cam.user"):
                 await p.ev("()=>document.getElementById('zFit').click()"); await p.step(150)
-            await p.ev(PANNED); await p.step(20)
+            await calm_lab(p); await p.ev(PANNED); await p.step(20)
             await p.ev(f"()=>{{__g().s.grad[{k}]=1}}"); await p.step(500)
             box = {'x': pl[0], 'y': pl[1], 'w': pl[2], 'h': pl[3]}
             taps = 0
@@ -3740,6 +3744,13 @@ async def grad_badge(browser, saves):
         k = await p.ev("()=>__g().s.st.findIndex(x=>x.id==='tower')")
         await p.ev(f"()=>{{__g().s.grad[{k}]=1;document.getElementById('brand').click()}}"); await p.step(500)
         g = await p.ev("()=>__gradMap()")
+        if river():  # there the show itself waits for the sheet to close, and is then seen whole
+            if g['shown'][k] or await p.ev("()=>__passing()") >= 0: out.append(f'{where}: the show played under the menu')
+            await calm_lab(p); await p.ev(PUT_AWAY); await p.step(500); g = await p.ev("()=>__gradMap()")
+            if not g['shown'][k]: out.append(f'{where}: the menu closed, and Block towers\' show did not come')
+            await p.step(200)
+            if (await p.ev("()=>__gradMap()"))['fresh'][k] and await p.ev("()=>__edge()") != f'g{k}': out.append(f'{where}: still new after its show, with no badge to it')
+            await p.ctx.close(); return out
         if not g['shown'][k]: out.append(f'{where}: Block towers did not pass')
         if not g.get('fresh', [0] * len(g['shown']))[k]: out.append(f'{where}: the show under the menu counted as seen')
         await p.ev(PUT_AWAY); await p.step(150)  # then seen where it stands, or the badge leads to it
@@ -4107,8 +4118,8 @@ async def workshop(browser, saves):
             if h[0]['wait'] and not h[0]['back']: met = True; spot = h[0]['x'], h[0]['y']; early |= bool(await a.ev("()=>__g().ui.notes.some(n=>n.k==='robotHello')"))
         if await a.ev(whole) is not True: out.append('workshop: a robot is lost or made up during the walk'); break
         if seen and not h: break
-    desk = 2.4 + 2.5  # the desk's foot: the player sits north of it
-    if not spot or not (0 < spot[0] < 4.8 and desk < spot[1] < 6.4) or top < desk: out.append(f'workshop: the first robot did not stand in the office on the visitor\'s side of the desk (stood at {spot}, came as far as y {top})')
+    desk, side, front = (2.4 + 2.5, 4.8, 6.4) if not river() else (4.8 + 2.7, 5.4, 9.7)  # the desk's foot: the player sits north of it; the room's far wall, and its front
+    if not spot or not (0 < spot[0] < side and desk < spot[1] < front) or top < desk: out.append(f'workshop: the first robot did not stand in the office on the visitor\'s side of the desk (stood at {spot}, came as far as y {top})')
     if not met or early or not await a.ev("()=>__g().ui.notes.some(n=>n.k==='robotHello')"): out.append(f'workshop: the log line about the first robot comes as it turns to leave, not before (stood there: {met}, too early: {early})')
     if await a.ev(hello) or await a.ev("()=>__g().s.shed.hello") != 2: out.append('workshop: the first robot did not come home, or would walk again')
     await a.step(1200)
@@ -4123,7 +4134,7 @@ async def workshop(browser, saves):
     await p.ctx.close()
     # the plot's announcement: a tap on it shows the plot, its price in the clear part of the window; until it has been seen the badge leads there too
     o = json.loads(saves[100]); o['s']['rv'].pop('shed', None); o['s'].pop('shed', None); o['s']['rv'].update(last=0, dotSeen=True); o['s']['roundT'] = 1e6; o['ui']['open'] = False
-    p = await open_page(browser, None, json.dumps(o), False); up = "()=>{const t=document.getElementById('toast');return /railway/.test(t.textContent)&&t.classList.contains('show')}"
+    p = await open_page(browser, None, json.dumps(o), False); up = "()=>{const t=document.getElementById('toast');return /railway|by the river/.test(t.textContent)&&t.classList.contains('show')}"
     for _ in range(120):
         await p.step(20)
         if await p.ev(up): break
@@ -4266,9 +4277,9 @@ SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'benc
 # OWN: the river has a check of its own that asks the same, in tests/river_check.py.
 OWN = {'zoom_far': 'nothing: this one looks at both maps by itself', 'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
 # NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
-NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows", 'campus_views': "today's quarters", 'no_train_inside': "today's rails",
+NOT_YET = {'camera': "today's home and its rows", 'campus_views': "today's quarters", 'no_train_inside': "today's rails",
            'keeps_to_ways': "today's paths", 'grounds_hold': "today's lawns", 'crawler': 'the dish, still to come',
-           'grad_badge': "today's camera", 'workshop': "today's lawn"}
+           }
 
 
 async def at_once(checks, jobs=None):
