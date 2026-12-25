@@ -24,20 +24,21 @@ def swap(t, a, b):
     assert t.count(a) == 1, f'the walk in tests/ui_check.py has changed: {a!r} is there {t.count(a)} times'; return t.replace(a, b)
 
 
-MONEY = "{const m=s.t/60;for(const q of [6,20,30,40,60])if(m>=q&&!(window.__m||={})[q])window.__m[q]=[Math.round(s.c.toNumber()),Math.round(__g().derive(s).income.toNumber()),TAPS]}"
+MONEY = "{const m=s.t/60;for(const q of [5,6,10,20,30,40,60])if(m>=q&&!(window.__m||={})[q])window.__m[q]=[Math.round(s.c.toNumber()),Math.round(__g().derive(s).income.toNumber()),TAPS,n?.long]}"
 SWITCH = "{const w=__next();if(n&&n.rich&&w&&w.long!==n.long&&w.long.startsWith('save for'))(window.__sw||=[]).push({t:s.t,was:n.long,btn:n.btn,at:n.at,purse:s.c.toNumber(),now:w.long,nbtn:w.btn,nat:w.at,s:JSON.stringify(s)})}"
 
 
 def walk(where):
-    if where == 'today': w = swap(cut('FOLLOW'), "__step(n.rich?Math.max(16,wait):16,1000/60);\n", f"__step(n.rich?Math.max(16,wait):16,1000/60);{SWITCH}\n")
-    else: w = swap(swap(cut('WALK'), "tag.click();__step(3,", f"{SWITCH}tag.click();__step(3,"), "W.at=s.t+4;E.click();", f"{SWITCH}W.at=s.t+4;E.click();")
-    return swap(w, '__adv(10);', MONEY.replace('TAPS', 'taps' if where == 'today' else 'W.taps') + '__adv(10);')
+    look, tick = MONEY.replace('TAPS', 'taps' if where == 'today' else 'W.taps'), '__adv(10);'
+    if where == 'today': w = swap(cut('FOLLOW'), "__step(n.rich?Math.max(16,wait):16,1000/60);\n", f"{look}__step(n.rich?Math.max(16,wait):16,1000/60);{SWITCH}\n")
+    else: w = swap(swap(cut('WALK'), "tag.click();__step(3,", f"{look}{SWITCH}tag.click();__step(3,"), "W.at=s.t+4;E.click();", f"{look}{SWITCH}W.at=s.t+4;E.click();")
+    return swap(w, tick, look + tick)
 
 
 async def main():
     from playwright.async_api import async_playwright
-    a = argparse.ArgumentParser(); a.add_argument('--maps', default='today,river'); a.add_argument('--sizes', default='390'); a.add_argument('--pauses', default='0,2.5'); a.add_argument('--seeds', type=int, default=5); a.add_argument('--dist', default=R + '/dist'); a.add_argument('--name', default=''); o = a.parse_args()
-    os.makedirs(OUT, exist_ok=True); gate = asyncio.Semaphore(4); log = open(OUT + 'walks.txt', 'a')
+    a = argparse.ArgumentParser(); a.add_argument('--maps', default='today,river'); a.add_argument('--sizes', default='390'); a.add_argument('--pauses', default='0,2.5'); a.add_argument('--seeds', type=int, default=5); a.add_argument('--dist', default=R + '/dist'); a.add_argument('--name', default=''); a.add_argument('--at-once', type=int, default=4); o = a.parse_args()
+    os.makedirs(OUT, exist_ok=True); gate = asyncio.Semaphore(o.at_once); log = open(OUT + 'walks.txt', 'a')
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files', '--font-render-hinting=none'], executable_path=golden.CHROME)
 
@@ -54,7 +55,7 @@ async def main():
                 t = await p.evaluate("()=>__g().s.t/60"); name = f'{o.name}{where}-{size}-{pause:g}-{seed}'
                 json.dump(await p.evaluate("()=>window.__sw||[]"), open(OUT + name + '.json', 'w'))
                 open(OUT + name + '.end', 'w').write(await p.evaluate("()=>JSON.stringify(__g().s)"))
-                line = json.dumps({'build': o.name, 'map': where, 'wide': size, 'pause': pause, 'seed': seed, 'minutes': round(t, 1), 'taps': taps, 'purse, income a second and taps by then, at': await p.evaluate("()=>window.__m||{}"), 'faults': r['bad'][:3]})
+                line = json.dumps({'build': o.name, 'map': where, 'wide': size, 'pause': pause, 'seed': seed, 'minutes': round(t, 1), 'taps': taps, 'purse, income a second, taps by then and what is named, at': await p.evaluate("()=>window.__m||{}"), 'faults': r['bad'][:3]})
                 print(line, flush=True); log.write(line + '\n'); log.flush(); await ctx.close()
         await asyncio.gather(*(one(w, int(z), float(q), s) for s in range(1, o.seeds + 1) for w in o.maps.split(',') for z in o.sizes.split(',') for q in o.pauses.split(','))); await b.close()
 asyncio.run(main())
