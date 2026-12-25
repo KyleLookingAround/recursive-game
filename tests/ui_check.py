@@ -461,7 +461,8 @@ async def stays(p, frames, where):
 
 
 async def by_badge(p, rid, where):
-    """The edge badge points at rid, and a tap on it brings rid into view."""
+    """The edge badge points at rid, and a tap on it brings rid into view. On the river the next step's own tag or sign speaks before it (one sign at a time: tests/river_check.py, `signs`), so that is hushed here."""
+    if river(): await p.ev("()=>{__tag(null);__step(60,1000/60)}")
     for _ in range(20):
         if await p.ev("()=>__edge()") in (rid, '!' + rid) and await p.ev(EDGE): break
         await p.step(15)
@@ -726,6 +727,7 @@ async def frontier(browser, saves):
             await p.ctx.close()
             continue
         await p.step(600)  # past any look
+        if river(): await p.ev("()=>{__tag(null);__step(60,1000/60)}")  # the next step's own tag or sign speaks before the badge
         if not await whole_in_view(p, 's8') and await p.ev("()=>__edge()") != 's8':
             out.append(f'{where}: the home view leaves out Code repair\'s plot, and no edge badge leads there {[round(v) for v in await room_rect(p, "s8")]}')
         # fit pages through the lab with a judging hint up (Round 7: six presses did nothing): every press moves the camera
