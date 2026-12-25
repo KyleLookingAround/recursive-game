@@ -405,6 +405,10 @@ async def window_of(p):
     return [0, v[1], 390, v[3]] if river() else v
 
 
+# where the lab points out of view: the edge badge, or on the river the next step's own sign, which speaks before it (one sign at a time)
+POINTS = "()=>__edge()||(window.__river?__boards().on.find(b=>b.sign)?.id:null)||null"
+
+
 async def lab_in_view(p, where):
     """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay.
     While the home band holds the lab's frontier (with the bench open: the newest training room, when its plot or its
@@ -412,14 +416,14 @@ async def lab_in_view(p, where):
     view is never an empty plot alone (Round 5b). On the campus (22 Dec 2026) the newest training rooms stand outside the
     home column: while one of those can be bought or automated, the edge badge is up to lead there."""
     far = await p.ev("()=>__far()")
-    if far and not await whole_in_view(p, far) and not await p.ev("()=>__edge()"):
+    if far and not await whole_in_view(p, far) and not await p.ev(POINTS):
         await p.step(90)
-        if not await p.ev("()=>__edge()"): return [f'{where}: {far} has something to buy off the screen, and no edge badge leads there']
+        if not await p.ev(POINTS): return [f'{where}: {far} has something to buy off the screen, and no edge badge leads there']
     front = await p.ev("()=>__frontier()")
     if front and front != 's0' and not await whole_in_view(p, front) and await p.ev("()=>__edge()") == front:
         front = None  # too far down the campus to stand in the window with a built room (the bench is open): the edge badge leads there, and the view is the lab
     if river() and front and front != 's0' and not await whole_in_view(p, front):  # home is one place there: what is new stands where it stands, and the edge badge or the orange tag leads to it
-        if not await p.ev("()=>__edge()||[...document.querySelectorAll('.otag')].some(e=>e.style.visibility==='visible')"): return [f'{where}: {front} is new and off the screen, and neither a badge nor the orange tag leads anywhere']
+        if not await p.ev(POINTS) and not await p.ev("()=>[...document.querySelectorAll('.otag')].some(e=>e.style.visibility==='visible')"): return [f'{where}: {front} is new and off the screen, and neither a badge, a sign nor the orange tag leads anywhere']
         front = None
     if front and front != 's0' and not await whole_in_view(p, front) and await p.ev("()=>__hung()"):
         # the bigger plan (owner, 23 Dec 2026): a lab a little taller than the window hangs from its top row with the bench closed, and
@@ -558,7 +562,7 @@ async def camera(browser, saves):
     await p.ev("()=>{const s=__g().s;s.data=0;s.c=s.c.mul(0).add(5000)}"); problems += await stays(p, 210, 'out of data')
     if not await p.ev("()=>visibleRooms().some(v=>v.id==='data'&&v.site)"): problems.append('out of data: the archive\'s plot did not open (the check needs it)')
     problems += await stays(p, 1200, 'out of data, 24 s on')
-    if not await p.ev("()=>__edge()"): problems.append('out of data: no edge badge is up')
+    if (to := await p.ev(POINTS)) is None or river() and to not in ('data', '!data'): problems.append(f'out of data: nothing points at the archive ({to})')
     problems += await lab_in_view(p, 'out of data')
     x, y = await p.ev("()=>{const r=document.getElementById('rD').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
     await p.page.touchscreen.tap(x, y); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(120)
