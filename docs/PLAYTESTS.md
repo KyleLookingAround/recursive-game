@@ -1648,7 +1648,7 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 
 ### Following the orange tag alone (25 Dec 2026, by script)
 
-`next_step` in `tests/ui_check.py` on the river: a player who presses only the tag, a plot's price, the badge and a trouble's slip. On seeds 1 and 2 the first room improves itself after 50.5 minutes; on today's map, following the "next:" line, 54.
+`next_step` in `tests/ui_check.py` on the river: a player who presses only the tag, a plot's price, the badge and a trouble's slip. On three seeds the first room improves itself after 52 to 54 minutes; on today's map, following the "next:" line, after 54 to 55.
 
 - **It said 70 to 120 at first, and the game was not to blame.** The rows the line may name are looked over five times a second, on the screen's clock. The script let ten lab seconds pass and drew four frames, so the lab saw its rows late and saved up instead of buying. A script that skips time has to draw a quarter of a second after it.
 - The quiet badge for a lone agent costs nothing: with and without it the times were the same.
