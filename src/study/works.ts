@@ -2,7 +2,7 @@
 // reached it (src/ui/workshop.ts). Half built is the finished picture cut: a jetty by its sections, a glasshouse by its bays, a maze
 // hedge by hedge. What stands still is one cached picture each; robots and whatever stands before somebody go among the people.
 import type { Ctx } from '../ui/canvas.ts';
-import { COL } from '../ui/colours.ts';
+import { COL, LOOK } from '../ui/colours.ts';
 import { TS } from '../ui/layout.ts';
 import { drawPicture, inView } from '../ui/still.ts';
 import { s } from '../ui/state.ts';
@@ -10,12 +10,14 @@ import { ROOM_DEFS } from '../data/rooms.ts';
 import { orderOf } from '../sim/workshop.ts';
 import type { OrderId } from '../sim/workshop.ts';
 import { CANOPY, GLASS, JETTY, TOWER, PAD_Y, SHED, SITES, WORK3, arrived, engAt, engineers, finished, hedges, onLine, padX, rise, swing, waitAt, waiting, walkers, workers } from '../ui/workshop.ts';
+import { DECK, DECKED, ONCE, deck, hanging, helper, lying as down, shownFor } from '../ui/once.ts';
+import type { Plank } from '../ui/once.ts';
 import { flying, sleepers } from '../ui/waking.ts';
 import { drawEnvelope } from '../ui/examroom.ts';
 import type { Blanket, Thing } from '../ui/habits.ts';
 import { RIVER } from '../river/plan.ts';
 import { CHALK, DOORSTEP, GOALS, REST, blankets, chalks, fast, idle, lamps, letters, minds, LOOSE, board, copies, doorRow, potAt, pots, row, stacks, there } from '../ui/habits.ts';
-import { alpha } from '../ui/paint.ts';
+import { alpha, hash } from '../ui/paint.ts';
 import { begin, here, into, looks, pic, ready } from './folk.ts';
 import type { Look } from './folk.ts';
 
@@ -48,8 +50,28 @@ WORK3.ground = c => { if (!ready) return; worksIn(); /* sends for the sheet as t
   const up = rise(), R = { x: SHED.x - SHED.w / 2, y: SHED.y - 3, w: SHED.w, h: 5 };
   if (up < 1) { const top = R.y - .6 + (R.h + 1.2) * (1 - up); clip(c, R.x - 1, top, R.w + 3, R.h + 2, () => pic(c, 'w_shed', SHED.x, SHED.y)); into(c, () => pic(c, 'crane', SHED.x + 5, SHED.y + 1.4, true, .7)); } // it goes up from the ground, with the crane that lifts it
   else drawPicture(c, 'w_shed', box(R, 1.6), '', false, c => into(c, () => { pic(c, 'w_shed', SHED.x, SHED.y); pic(c, 'post', LAMP[0], LAMP[1], false, .8); }));
-  for (const id in SITES) { const a = arrived(id as OrderId); if (a <= 0) continue; const b = box(SITES[id as OrderId]!.box); if (!inView(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue; drawPicture(c, 'w_' + id, id === 'tower' ? box({ x: TOWER.x - 1, y: TOWER.y - 5, w: 4, h: 7 }) : b, '' + a, false, c => thing(c, id as OrderId, a)); if (id === 'tower' && finished(id)) bell(c); } };
+  if (DECKED) { const n = down(arrived('jetty'), orderOf('jetty').need); if (n) { const L = deck(shownFor('jetty') ?? 0), B = { x: -2.2 * TS, y: 13.4 * TS, w: 8 * TS, h: 13 * TS }; if (inView(B.x + B.w / 2, B.y + B.h / 2, B.w)) drawPicture(c, 'once_jetty', B, n + '|' + L[0]!.a, false, c => jetty(c, L, n)); } }
+  for (const id in SITES) { const a = arrived(id as OrderId); if (a <= 0 || DECKED && id === 'jetty') continue; const b = box(SITES[id as OrderId]!.box); if (!inView(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue; drawPicture(c, 'w_' + id, id === 'tower' ? box({ x: TOWER.x - 1, y: TOWER.y - 5, w: 4, h: 7 }) : b, '' + a, false, c => thing(c, id as OrderId, a)); if (id === 'tower' && finished(id)) bell(c); } };
 
+/* The jetty's planks (once.ts): each is painted by itself, since each lies at an angle of its own. */
+const turned = (c: Ctx, q: Plank, f: () => void) => { c.save(); c.translate(q.x * TS, q.y * TS); c.rotate(q.a * Math.PI / 180); f(); c.restore(); };
+/** A plank's shadow on the water. */
+const under = (c: Ctx, q: Plank) => { c.save(); c.translate(.2 * TS, .13 * TS); turned(c, q, () => { c.fillStyle = alpha('void', .45); c.fillRect(-DECK.w / 2 * TS, -DECK.step / 2 * TS, DECK.w * TS, DECK.step * TS); }); c.restore(); };
+const JL = LOOK.river, UNEVEN = [0, .05, -.03, .02, .07, -.05, .03];
+/** One plank, in the wood of the bridge: no two quite as long, or quite the same brown. */
+const plank = (c: Ctx, q: Plank, i: number) => turned(c, q, () => { const w = (DECK.w + UNEVEN[i % 7]!) * TS, h = DECK.d * TS, x = -w / 2 + UNEVEN[(i * 3 + 1) % 7]! * .5 * TS, y = -h / 2; c.fillStyle = alpha('void', .55); c.fillRect(x, y + .045 * TS, w, h); c.fillStyle = JL.deck[Math.floor(hash(i * 7 + 3) * 3)]!; c.fillRect(x, y, w, h); c.fillStyle = alpha('white', .09); c.fillRect(x, y, w, .025 * TS); c.fillStyle = alpha('void', .4); for (const s of [-1, 1]) c.fillRect(s * (w / 2 - .13 * TS) - .02 * TS, -.02 * TS, .04 * TS, .04 * TS); });
+/** The posts it stands on, in pairs: in the water, and a little above the planks. The last pair is at its end. */
+const POSTS = [4, 8, DECK.n - 1];
+const post = (c: Ctx, q: Plank, side: number, low: boolean) => { const t = q.a * Math.PI / 180, x = (q.x + side * (DECK.w / 2 + .03) * Math.cos(t)) * TS, y = (q.y + side * (DECK.w / 2 + .03) * Math.sin(t)) * TS, w = .15 * TS; if (low) { c.fillStyle = alpha('void', .5); c.beginPath(); c.ellipse(x + .12 * TS, y + .5 * TS, .2 * TS, .09 * TS, 0, 0, 7); c.fill(); c.fillStyle = JL.post; c.fillRect(x - w / 2, y, w, .5 * TS); return; } c.fillStyle = JL.post; c.fillRect(x - w / 2, y - .3 * TS, w, .4 * TS); c.fillStyle = JL.rail; c.fillRect(x - w / 2, y - .34 * TS, w, .09 * TS); };
+/** The grass trodden on the way to its near end, from the archive's path. */
+const trod = (c: Ctx) => { c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; for (const [w, a] of [[.95, .16], [.62, .3], [.34, .22]] as const) { c.strokeStyle = alpha('brown', a); c.lineWidth = w * TS; c.beginPath(); c.moveTo(-1.3 * TS, 25.7 * TS); c.lineTo(-1.15 * TS, 21.4 * TS); c.bezierCurveTo(-1.05 * TS, 19.6 * TS, .4 * TS, 19 * TS, (DECK.x - .1) * TS, (DECK.y + .3) * TS); c.stroke(); } c.restore(); };
+/** A rowing boat, tied to the last post, off the jetty's end. */
+const rower = (c: Ctx, q: Plank) => { const t = q.a * Math.PI / 180, X = q.x + 1.3 * Math.sin(t) + .3 * Math.cos(t), Y = q.y - 1.3 * Math.cos(t) + .3 * Math.sin(t) + .12, l = .92 * TS, b = .36 * TS; const px = (q.x + (DECK.w / 2 + .03) * Math.cos(t)) * TS, py = (q.y + (DECK.w / 2 + .03) * Math.sin(t) - .2) * TS, lie = t + .3, bow: [number, number] = [X * TS + Math.cos(lie) * l * .8, Y * TS + Math.sin(lie) * l * .8];
+  c.save(); c.translate(X * TS, Y * TS); c.rotate(lie); const hull = (k: number) => { c.beginPath(); c.moveTo(l * k, 0); c.quadraticCurveTo(l * .45 * k, -b * 1.25 * k, -l * .8 * k, -b * .8 * k); c.lineTo(-l * .8 * k, b * .8 * k); c.quadraticCurveTo(l * .45 * k, b * 1.25 * k, l * k, 0); c.closePath(); };
+  c.save(); c.translate(-.04 * TS, .2 * TS); c.fillStyle = alpha('void', .45); hull(1.02); c.fill(); c.restore(); c.fillStyle = JL.rail; hull(1); c.fill(); c.fillStyle = COL.walnut; hull(.84); c.fill(); c.fillStyle = JL.deck[1]!; for (const x of [-.45, .12]) c.fillRect(x * l, -b * .74, .17 * l, b * 1.48); c.strokeStyle = COL.tan; c.lineWidth = .06 * TS; c.beginPath(); c.moveTo(-l * .6, -b * .3); c.lineTo(l * .5, b * .22); c.stroke(); c.restore();
+  c.strokeStyle = alpha('paper', .65); c.lineWidth = .04 * TS; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo((px + bow[0]) / 2, (py + bow[1]) / 2 + .3 * TS, bow[0], bow[1]); c.stroke(); };
+/** All of the jetty that stands: `n` planks. */
+const jetty = (c: Ctx, L: Plank[], n: number) => { trod(c); L.slice(0, n).forEach(q => under(c, q)); for (const i of POSTS) if (i < n) for (const s of [-1, 1]) post(c, L[i]!, s, true); L.slice(0, n).forEach((q, i) => plank(c, q, i)); for (const i of POSTS) if (i < n) for (const s of [-1, 1]) post(c, L[i]!, s, false); if (n >= DECK.n) rower(c, L[DECK.n - 1]!); };
 const WAY4 = (a: number): [string, boolean] => { const h = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4; return [h === 1 ? 'S' : h === 3 ? 'N' : 'E', h === 2]; }, W8 = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'];
 /** A builder's picture: `run` is how far it has walked, so a foot that is down stays put. A walk has eight steps in four pictures: the other four are the same mirrored (from the side, the same). */
 function builder(a: number, run: number, load: boolean, still = false): [string, boolean] { const [w, west] = WAY4(a); if (still && w === 'S') return ['w_stand_S', false]; const f = still ? 2 : Math.floor(run * 8) % 8, flip = w === 'E' ? west : f > 3; return [`w_${load && w !== 'N' ? 'carry' : 'walk'}_${w}_${f % 4}`, flip]; }
@@ -62,6 +84,10 @@ export function workBits(now: number, add: (b: WorkBit) => void, dark: (x: numbe
     const at = Math.min(3, Math.floor(w.part * 4)), x = padX(at); if (w.part > 0 && w.wait < 20) { dark(x, PAD_Y, K); add({ n: at < 3 ? 'w_part_' + at : 'w_stand_S', x, y: PAD_Y, p: null, f: false, k: K }); } } // the one being made: legs, body, arms, head, a place further along each quarter
   for (let i = 0, n = waiting(); i < n; i++) { const [x, y] = waitAt(i); bot(x, y, Math.PI / 2, 0, false, true); }
   for (let i = 0, n = engineers(); i < n; i++) { const [x, y] = engAt(i); man(x, y, i, 0, -1); }
+  const H = ONCE ? helper() : null, air = ONCE ? hanging() : null;
+  if (H) { const L = deck(shownFor('jetty') ?? 0), q = L[Math.max(0, H.laid - 1)]!, tip: [number, number] = [DECK.x, DECK.y - 3.6]; if (H.laying) bot(q.x, q.y + .1, -Math.PI / 2, H.t, false); else bot(DECK.x - 1.35, DECK.y + .1, 0, 0, false, true);
+    if (air) { add({ n: '', x: air.x, y: DECK.y + 2, p: null, f: false, k: 1, over: c => { if (!air.fall) { turned(c, { x: air.x + .3, y: air.y + .62, a: air.a }, () => { c.fillStyle = alpha('void', .6); c.fillRect(-DECK.w / 2 * TS, -DECK.d / 2 * TS, DECK.w * TS, DECK.d * 1.15 * TS); }); const top: [number, number] = air.held ? [air.x, air.y - 1.5] : tip; c.strokeStyle = COL.walnut; c.lineWidth = .09 * TS; if (!air.held) { c.beginPath(); c.moveTo((DECK.x - 1.2) * TS, (DECK.y - .55) * TS); c.lineTo(tip[0] * TS, tip[1] * TS); c.stroke(); }
+      c.strokeStyle = COL.paper2; c.lineWidth = .035 * TS; const A = air.a * Math.PI / 180; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(top[0] * TS, top[1] * TS); c.lineTo((air.x + s * .5 * Math.cos(A)) * TS, (air.y + s * .5 * Math.sin(A)) * TS); } c.stroke(); } plank(c, { x: air.x, y: air.y, a: air.a }, 1); if (!air.fall) turned(c, { x: air.x, y: air.y, a: air.a }, () => { const w = (DECK.w + .02) * TS, h = DECK.d * TS; c.fillStyle = alpha('cream', .62); c.fillRect(-w / 2, -h / 2, w, h); c.strokeStyle = alpha('white', .8); c.lineWidth = .02 * TS; c.strokeRect(-w / 2, -h / 2, w, h); }); /* in the light: it is what wants a finger */ } }); } }
   for (const q of workers(now)) bot(q.x, q.y, q.a, q.run, q.load);
   for (const q of walkers) if (q.d >= 0) { const still = !!q.still; if (q.to === 'eng') man(q.x, q.y, q.i, q.a, q.run); else bot(q.x, q.y, q.a, q.run, q.load, still); }
   if (finished('canopy') && inView(CANOPY.x * TS, CANOPY.y * TS, 60)) add({ n: 'w_canopy', x: CANOPY.x, y: CANOPY.y + .72, p: null, f: false, k: CANOPY.k }); } // over whoever sits under it

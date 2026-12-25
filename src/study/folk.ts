@@ -125,9 +125,18 @@ function tint(key: string, q: number[], l: Look): HTMLCanvasElement { let el = d
     for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * (J[c] * r + K[c] * e + head[c] * b + R[c] * z + B[c] * both) / 255; o[n + 3] = a; }
   g.putImageData(out, 0, 0); dyed.set(key, el); dyedBytes += w * h * 4; cost.dyed++;
   for (const [k, e] of dyed) { if (dyedBytes <= KEEP.dyed) break; dyedBytes -= e.width * e.height * 4; dyed.delete(k); } return el; }
+/** On the river a shadow begins where the thing stands (three cold viewers saw trees and benches float, 25 Dec 2026): the pictures' own fall far to the south-east, the crown's alone. So the shadow in the picture, its near-black, is taken
+ *  apart from the thing once, and laid back drawn in about the foot: `k` its size, `up` how far towards the thing (the picture's px), `dark` how strong. */
+const SHADOW: Record<string, [k: number, up: number, dark: number]> = { tree1: [.62, 5, .8], tree2: [.62, 5, .8], tree3: [.62, 5, .8], tree4: [.62, 5, .8], bench: [1, 5, .85], picnic: [1, 4, .85] }, apart: Record<string, [HTMLCanvasElement, HTMLCanvasElement]> = {};
+function split(name: string, src: CanvasImageSource, q: number[]): [HTMLCanvasElement, HTMLCanvasElement] { const had = apart[name]; if (had) return had; const w = q[2]!, h = q[3]!, two = [0, 1].map(() => { const e = document.createElement('canvas'); e.width = w; e.height = h; return e; }) as [HTMLCanvasElement, HTMLCanvasElement];
+  const g = two[0].getContext('2d', { willReadFrequently: true })!, o = two[1].getContext('2d')!; g.drawImage(src, q[4]!, q[5]!, w, h, 0, 0, w, h); const a = g.getImageData(0, 0, w, h), b = o.createImageData(w, h);
+  for (let i = 0; i < a.data.length; i += 4) if (Math.max(a.data[i]!, a.data[i + 1]!, a.data[i + 2]!) >= 30 || a.data[i + 3]! >= 250) { for (let c = 0; c < 4; c++) { b.data[i + c] = a.data[i + c]!; } a.data[i + 3] = 0; }
+  g.putImageData(a, 0, 0); o.putImageData(b, 0, 0); return apart[name] = two; }
 function make(key: string, q: number[], flip: boolean, k: number, look: Look | null | undefined, old?: Slot): Slot { const u = want * TS / (A.px * (q[6] || 1)) * k, el = old?.el || document.createElement('canvas'), w = Math.ceil(q[2] * u) + 2, h = Math.ceil(q[3] * u) + 2; bytes -= old ? el.width * el.height * 4 : 0;
   const g = el.getContext('2d')!; if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); } bytes += w * h * 4;
-  const src = look ? tint(name0(key), q, look) : on[key.slice(0, key.search(/[<>]/))]?.img || props; g.imageSmoothingQuality = 'high'; g.setTransform(flip ? -1 : 1, 0, 0, 1, 1 + (flip ? q[2] * u : 0), 1); g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
+  const src = look ? tint(name0(key), q, look) : on[key.slice(0, key.search(/[<>]/))]?.img || props; g.imageSmoothingQuality = 'high'; g.setTransform(flip ? -1 : 1, 0, 0, 1, 1 + (flip ? q[2] * u : 0), 1); const name = name0(key).split('|')[0]!, S = RIVER && !look && SHADOW[name];
+  if (S) { const [dark, thing] = split(name, src, q), [z, up, how] = S, X = q[0]! * u, Y = (q[1]! + 4) * u; g.globalAlpha = how; g.drawImage(dark, X - X * z, Y - Y * z - up * u, q[2]! * u * z, q[3]! * u * z); g.globalAlpha = 1; g.drawImage(thing, 0, 0, q[2]! * u, q[3]! * u); }
+  else g.drawImage(src, look ? 0 : q[4], look ? 0 : q[5], q[2], q[3], 0, 0, q[2] * u, q[3] * u);
   const r = { el, q: want, ax: 1 + (flip ? q[2] - q[0] : q[0]) * u, ay: 1 + q[1] * u, used: frame }; slots.set(key, r); cost.looks++; return r; }
 const name0 = (key: string) => key.replace(/[<>][\d.]+/, '|'); // the same picture mirrored or at another size is dyed once
 /* A run of pictures is set down in canvas px. `pics` opens a run and `done` ends it; between them nothing else may draw. Outside a run each picture

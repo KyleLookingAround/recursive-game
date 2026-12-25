@@ -1677,6 +1677,22 @@ The river's home by day, the same page again, and at one in the morning; median 
 - **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
 - **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
 
+### What the sign and the open dock do to the taps (25 Dec 2026, by script)
+
+The river, a reader (2.5 s), the line's floor taken off by hand, seeds 1 to 3 at 390 and 360 (`nextstep.py`). Every tap from minute 6 to 30: to open, to buy, to close. The middle, and lowest to highest:
+
+| | All taps | Of them buys |
+|---|---|---|
+| before | 214 (196 to 221) | 161 |
+| the sign at the edge | 208 (201 to 221) | 151 |
+| and the dock that turns to the next buy, a plot too | 205 (201 to 218) | 151 |
+
+- **No clear saving yet.** The three rows overlap, and four walks of the finished sign alone gave 207 to 218.
+- **The buys are what is left.** About 150 of the 205 are "Buy it" itself; opening and closing are some 55. The dock stayed open from one buy to the next before too, only not onto a plot, and it closes whenever the money runs out, which after most buys it does.
+- **Fewer buys need bigger ones.** Without a page, six seeds, buys from 6 to 30: fives from ten agents on (the game's) 151, from five 140, from the first agent 127; the first loop at 52, 51 and 50 minutes (`linetrial.ts --trials free --fives 5`).
+- **After minute 30 it does save** (measured again once the line named whatever helps; three seeds, sign and dock together against neither). Every tap from 30 to the first loop: on the 360 phone 108 (96 to 122) before, 87 (80 to 102) after; at 390 110 (97 to 117) and 96 (88 to 99). There more rooms lie out of view, and the tap that led there now opens the dock too. From 6 to 30: 209 and 204 at 360, 201 and 203 at 390.
+- **The cheats are untouched.** Played on to the Machine (`tools/balance/playedon.ts`): 9 to 12 Code repair cards and three or four of its four cheats in each of the six with the open dock, 8 or 9 cards and three cheats in four without it. None before the first loop: the room isn't built yet.
+
 ### The advice and a player who pauses (25 Dec 2026, by script)
 
 A player who presses only what the "next:" line names (today's map) or what the orange tag, a price and the badge say (the river), in the real page. The minute at which the first room improves itself, seed by seed:
@@ -1837,3 +1853,11 @@ The card everybody plays blurred the shadow round its frame anew every frame. Th
 - Graders queued up behind Otto on the bridge. They walk past him now.
 - Without the switch the river is the same picture to the dot, after a minute, at 12, 60 and 240 minutes and at 60 in the evening.
 - **Not known:** whether a newcomer uses a name unasked, or notices the visitor at the desk at all. Nothing points at it.
+
+**Show it once, the jetty** (25 Dec 2026, `?river&once`), with real touches in a test page:
+
+- Each robot copies the plank before it. If all copied the player's, a crooked jetty looked straight from home.
+- **The swing first died too fast:** worked through for 400 made-up hands, an ordinary one ended with a bend of 5 degrees. Now the plank swings freely on its rope and calms only in the hand. The middle of the ordinary hands is 17 degrees, of the hasty 28, and of those who hold it still for five seconds or more 2.
+- Somebody coming back from the end of the jetty walked over the water: the nearest path from there is across the river. They go back over the planks now.
+- Without the switch both maps are the same picture to the dot, at 12, 60, 100 and 240 minutes and at 60 in the evening.
+- **Not known:** whether it reads as somebody's jetty or as a mistake. A real thumb on a real phone.

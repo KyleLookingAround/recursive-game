@@ -74,6 +74,8 @@ The lab is a model building with its roof off, seen from the south, lit from ins
 
 **Night** is one picture: everything times the night's blue, less where there is light (the 3D look's `NIGHT3` in `study.ts`): lit rooms by how lit the game says they are, lamps, desks at work, screens (left out whole), the hallways' lamps, the posts outside, the Machine.
 
+**A shadow begins where the thing stands.** On the river a tree's, a bench's and a picnic table's shadow is drawn in about its foot (`SHADOW` in `src/study/folk.ts`, picture `docs/ideas/river-build/shadows.jpg`): the pictures' own fall far to the south-east, and cold viewers saw the things float.
+
 **Small first.** A sprite is judged at the home zoom, 17.4 px a tile, before it is judged close up.
 
 ## Palette by role

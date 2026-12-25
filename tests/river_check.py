@@ -36,6 +36,11 @@ async def open_page(browser, save, query, clock=golden.NOON, bench=False, size=(
     return ctx, p, errors
 
 
+def spell(n, by=5):
+    """`n` frames' worth of the page's time in a fifth of the frames (or a `by`-th), for time that has to pass while nothing is watched frame by frame. A few frames are given as they are: a tap or a layout is waiting for them."""
+    return f'__step({n},1000/60)' if n < 10 else f'__step({round(n / by)},{1000 * n / 60 / round(n / by):.3f})'
+
+
 # everybody and everything that travels, where its feet or wheels are (tiles)
 MOVING = """()=>{const o=[];for(const p of __folk())if(!p.led)o.push([p.role,p.x,p.y,p.state,p.carry||'']);for(const c of __carts())o.push(['paper cart',(c[0]+c[2]/2)/22,(c[1]+c[3]/2)/22,c[4]||c[5]?'walk':'wait','']);
   for(const h of __hauls())o.push(['data cart',h[0],h[1],'walk',''],['who pushes it',h[4],h[5],'walk','']);for(const q of __strolls())o.push(['stroller',q[0],q[1],q[3]===1?'sit':'walk','']);return o}"""
@@ -236,11 +241,11 @@ async def going_up(browser, saves):
 # every slip and tag on the map: what it touches, and whether it takes a tap (24 px to the eye, 44 to the finger)
 BOARDS = """()=>{const on=__boards().on,out=[],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const N=Object.entries(__ways().names).filter(([id])=>__ways().rects[id.split(' ')[0]]).map(([id,q])=>[id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]]);
-  const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),over=(what,own,q)=>{for(const[id,b]of B)if(id!==own&&hit(q,b))out.push(what+' lies on the board of '+id)};
+  const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),cut=id=>{const r=__ways().rects[id],x=(r[0]*22-c.x)*c.s,y=(r[1]*22-c.y)*c.s,w=r[2]*22*c.s,h=r[3]*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.6*w*h},over=(what,own,q,sign)=>{for(const[id,b]of B)if(id!==own&&hit(q,b)&&!(sign&&cut(id)))out.push(what+' lies on the board of '+id)};
   N.forEach(([id,q],i)=>{for(const[o,r]of N.slice(i+1))if(id.split(' ')[0]!==o.split(' ')[0]&&hit(q,r))out.push('the name of '+id+' lies on that of '+o);const r=__ways().rects[id.split(' ')[0]],x=(r[0]*22-c.x)*c.s,w=r[2]*22*c.s;if(x>-2&&x+w<innerWidth+2&&(q[0]<-1||q[0]+q[2]>innerWidth))out.push('the name of '+id+' runs off the screen');});
   for(const v of visibleRooms()){const w=__ways().says[v.id];if(!v.site&&/^s\\d/.test(v.id)&&w&&!/ lv\\d+$/.test(w))out.push('the name of '+v.id+' says no level');}
   for(const[id,q]of N)over('the name of '+id,id.split(' ')[0],q);for(const d of __dots().drawn){const R=d.r+d.ring;over('the dot of '+d.id,d.id,[(d.x-R-c.x)*c.s+L.left,(d.y-R-c.y)*c.s+L.top,2*R*c.s,2*R*c.s])}
-  on.forEach((b,i)=>{over(b.text,b.id,b.box);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
+  on.forEach((b,i)=>{over(b.text,b.id,b.box,b.sign);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
     if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,b.box[3]+7]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length,b:B.length}}"""
 
 
@@ -462,13 +467,13 @@ async def story_first(browser, saves):
 
 
 async def narrow(browser, saves):
-    """On a small phone (360 by 640) and on the usual one: the first badge of a new game says "buy", and a tap on it brings the grading office and its orange tag into view (it did nothing, for the two minutes until a plot opened); and a plot the badge leads to always shows its price, the archive's too, which had no room for it."""
+    """On a small phone (360 by 640) and on the usual one: the first pointer of a new game, a sign for the grader with its price, brings the grading office into view with the dock open on that buy (it did nothing, for the two minutes until a plot opened); and a plot the badge leads to always shows its price, the archive's too, which had no room for it."""
     out = []; HALF = "(id)=>{const r=__lay[id],c=__g().cam,f=__free,x=(r.x*22-c.x)*c.s,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h}"
     for size in ((360, 640), (390, 844)):
         ctx, p, errors = await open_page(browser, None, '?river', size=size)
-        edge = await p.evaluate("()=>{const s=__g().s,e=document.getElementById('edge');s.c=s.c.add(40);s.st[0].res=2;for(let i=0;i<240&&e.classList.contains('hid');i++)__step(8,250);const t=e.classList.contains('hid')?'':e.textContent;e.click();__step(240,1000/60);return t}")
+        edge = await p.evaluate("()=>{const s=__g().s,e=document.getElementById('edge');s.c=s.c.add(40);s.st[0].res=2;const q=()=>[...document.querySelectorAll('.esign')].find(x=>getComputedStyle(x).visibility==='visible');for(let i=0;i<240&&e.classList.contains('hid')&&!q();i++)__step(8,250);const g=q(),t=g?g.textContent:e.classList.contains('hid')?'':e.textContent;(g||e).click();__step(120,1000/60);return [t,__dock().open&&__dock().tag.id]}")
         tags = await p.evaluate("()=>__boards().on.map(b=>b.id)"); seen = await p.evaluate(HALF, 'grading')
-        if 'buy' not in edge or seen < .5 or 'grading' not in tags: out.append(f'river, {size[0]} wide: a new game\'s first badge says {edge!r}; a tap on it shows {seen:.0%} of the grading office, and tags at {tags}')
+        if 'grader' not in edge[0] or '$' not in edge[0] or edge[1] != 'grading' or seen < .5: out.append(f'river, {size[0]} wide: a new game\'s first sign says {edge!r}; a tap on it shows {seen:.0%} of the grading office, and tags at {tags}')
         await ctx.close(); out += errors
         ctx, p, errors = await open_page(browser, saves[12], '?river', size=size)
         await p.evaluate("()=>{const s=__g().s;s.rooms.data=0;s.c=s.c.add(300);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);lookRoom('data',20);__step(300,1000/60)}"); q = await p.evaluate("()=>__boards().on.filter(b=>b.id==='data'&&b.site).length"); seen = await p.evaluate(HALF, 'data')
@@ -505,21 +510,22 @@ async def narrow(browser, saves):
 
 async def badges(browser, saves):
     """Every badge of the first half hour on a small phone (360 by 640), tapped as a player would: the bench is left open after a round, nothing is put away first. Whatever it says, it brings the place it names into view;
-    "buy" and "build" end with that place's name and price, the dock or a sheet. (The first badge of a new game stood over the open bench, and the tag it led to lay under it; the archive's plot had no room for its price.)
-    And the taps of that half hour are counted: a lone agent out of sight is no errand."""
+    "buy" and "build" end with that place's name and price, the dock or a sheet, unless the advice has turned to something else meanwhile. A sign at the screen's edge is tapped too, and opens the dock on what it says. (The first badge of a new game stood over the open bench, and the tag it led to lay under it; the archive's plot had no room for its price.)
+    And the taps of that half hour are counted."""
     ctx, p, errors = await open_page(browser, None, '?river', bench=True, size=(360, 640)); q = {'done': False}
-    await p.evaluate("()=>{window.__B={n:0,bad:[],kinds:{},next:0,idle:0}}")
+    await p.evaluate("()=>{window.__B={n:0,bad:[],kinds:{},next:0,idle:0,turned:0}}")
     for _ in range(400):
         q = await p.evaluate('''()=>{const B=__B,E=document.getElementById('edge'),$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,sheet=()=>$('modal').classList.contains('show'),t0=performance.now();
           for(let i=0;i<60&&__g().s.t<1800;i++){const g=__g(),s=g.s,r=g.round;
             const ev=document.querySelector('#evc.show button');if(ev){ev.click();__step(26,1000/60);continue}
             if(sheet()){if(__sheetOf()===null&&seen($('mOk')))$('mOk').click();else closeSheet();__step(26,1000/60);continue}
             if(__dock().open){if(!$('dkB').classList.contains('dark'))$('dkB').click();else $('dkX').click();__step(26,1000/60);continue}
-            if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>B.next){const id=__edge(),says=E.textContent,m=(s.t/60).toFixed(1),was=g.ui.open;B.next=s.t+12;B.n++;B.kinds[says.slice(1)]=(B.kinds[says.slice(1)]||0)+1;E.click();__step(110,1000/60);
+            if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>B.next){const id=__edge(),says=E.textContent,m=(s.t/60).toFixed(1),was=g.ui.open,led=__next()?.long;B.next=s.t+12;B.n++;B.kinds[says.slice(1)]=(B.kinds[says.slice(1)]||0)+1;E.click();__step(110,1000/60);
               const on=__boards().on.filter(b=>b.id===id&&b.text&&b.box[0]>=0&&b.box[0]+b.box[2]<=innerWidth),priced=on.some(b=>/\\$/.test(b.text))||__dock().open||sheet();
               const L=__lay[id],c=__g().cam,f=__free,x=L&&(L.x*22-c.x)*c.s,y=L&&(L.y*22-c.y)*c.s,w=L&&L.w*22*c.s,h=L&&L.h*22*c.s,part=L?Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h:1;
-              if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced)B.bad.push(says+' at minute '+m+', to '+id+(was?' with the bench open':'')+': no price, dock or sheet');else if(part<.5)B.bad.push(says+' at minute '+m+', to '+id+': '+Math.round(part*100)+'% of it in view');
+              if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced&&__next()?.long!==led)B.turned++;else if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced)B.bad.push(says+' at minute '+m+', to '+id+(was?' with the bench open':'')+': no price, dock or sheet');else if(part<.5)B.bad.push(says+' at minute '+m+', to '+id+': '+Math.round(part*100)+'% of it in view');
               if(__g().cam.user===1)$('zFit').click();continue}
+            const sg=document.querySelector('.esign');if(seen(sg)){const q=__dock().sign,says=sg.textContent;B.kinds.sign=(B.kinds.sign||0)+1;sg.click();__step(2,1000/60);if(!document.querySelector('#evc.show')&&(!__dock().open||q&&__dock().tag?.btn!==q.btn))B.bad.push('sign "'+says+'" at minute '+(s.t/60).toFixed(1)+' does not open the dock on it');__step(26,1000/60);continue}
             const tag=document.querySelector('.otag');if(seen(tag)&&!tag.classList.contains('dark')){tag.click();__step(26,1000/60);continue}
             const pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(pt){pt.click();__step(20,1000/60);if($('siteBtn'))$('siteBtn').click();closeSheet();__step(120,1000/60);continue}
             if(g.ui.open&&r&&!r.done){(r.items[r.i].hack?$('bHack'):$('bReal'))?.click();__step(60,1000/60);continue}
@@ -527,10 +533,62 @@ async def badges(browser, saves):
             __step(16,250);if(performance.now()-t0>4000)break}
           return {done:__g().s.t>=1800,t:__g().s.t/60,...B}}''')
         if q['done']: break
-    await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}")
+    await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}, the advice turned on the way {q['turned']} times")
     if not q['done']: errors.append(f"river, the badges: only minute {q['t']:.0f} was reached")
+    if q['turned'] > 3: errors.append(f"river, the badges: {q['turned']} of {q['n']} led to a place where nothing was named any more; the advice may turn on the way now and then, not so often")
     if q['n'] < 5: errors.append(f"river, the badges: only {q['n']} were tapped, so this looked at nothing")
     return errors + ['river, a small phone: the badge ' + x for x in q['bad']]
+
+
+async def signs(browser, saves):
+    """The next step out of view (the founder, 25 Dec 2026) stands as a sign against the screen's edge, on both phones: the arrow points to the side it lies on, with its name and price, on no name, board, price or whole room; no "build" or "buy" badge and no tag speak
+    beside it. A tap opens the dock at once with that very buy, while the view goes there, and "Buy it" buys it, a plot too. Named again on the same side with the view at rest, it changes its words where it stands. What can't be paid for has no sign: the road's row says what is saved for, and nothing else."""
+    out, seen, sides = [], 0, set()
+    NOW = """()=>{const e=document.querySelector('.esign'),on=!!e&&getComputedStyle(e).visibility==='visible',r=on?e.getBoundingClientRect():null,E=document.getElementById('edge'),t=document.querySelector('.otag'),L=document.getElementById('lab').getBoundingClientRect(),c=__g().cam,q=__dock().sign,k=q&&__lay[q.id],b=__boards().on.filter(b=>!b.sign);
+      const rect=o=>[(o.x*22-c.x)*c.s+L.left,(o.y*22-c.y)*c.s+L.top,o.w*22*c.s,o.h*22*c.s],hit=(a,d)=>a[0]<d[0]+d[2]&&a[0]+a[2]>d[0]&&a[1]<d[1]+d[3]&&a[1]+a[3]>d[1],box=on&&[r.left,r.top,r.width,r.height],whole=o=>{const d=rect(o),w=Math.max(0,Math.min(d[0]+d[2],innerWidth)-Math.max(d[0],0))*Math.max(0,Math.min(d[1]+d[3],__free.bottom+L.top)-Math.max(d[1],__free.top+L.top));return w>=.6*d[2]*d[3]};
+      return {on,text:on?e.textContent:'',box,foot:__free.bottom+L.top,head:__free.top+L.top,wide:innerWidth,q,place:k&&rect(k),badge:E.classList.contains('hid')?'':E.textContent,tag:!!t&&getComputedStyle(t).visibility==='visible'&&!t.classList.contains('dark'),over:on?visibleRooms().filter(v=>v.id!==q?.id&&whole(__lay[v.id])&&hit(box,rect(__lay[v.id]))).map(v=>v.id):[],row:document.querySelector('#track .tl').textContent,rich:__g().s.c.toNumber()}}"""
+    for size in ((390, 844), (360, 640)):
+        for m in (8, 12, 25, 40):
+            ctx, p, errors = await open_page(browser, saves[m] if m in saves else golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip(), '?river', size=size); out += errors; what = f'river, the sign ({m} min, {size[0]} wide)'
+            if m >= 25: await p.evaluate("()=>{const s=__g().s;s.tier=Math.max(s.tier,3);s.graders+=40;s.gens+=9;s.chillers=(s.chillers||0)+9;s.data=1e9;s.licenses+=9;__step(30,1000/60)}")  # nothing short: the step is a room's or a plot's
+            for dx, dy in ((0, 0), (0, 260), (0, -900), (300, 200), (-250, 500), (0, 700)):
+                await p.evaluate("([x,y])=>{closeSheet();const c=__g().cam;if(x||y){c.user=1;c.ux=c.x=c.x+x;c.uy=c.y=c.y+y;}__step(160,1000/60)}", [dx, dy]); q = await p.evaluate(NOW)
+                if q['tag'] and q['on']: out.append(f'{what}: a tag and a sign together')
+                if not q['on']: continue
+                x, t, w, h = q['box']; side = '→' if '→' in q['text'] else q['text'][0]; seen += 1; sides.add(side); P = q['place']
+                if {'←': x > 8, '→': x + w < q['wide'] - 8, '↑': t > q['head'] + 12, '↓': t + h < q['foot'] - 4}.get(side, True): out.append(f"{what}: \"{q['text']}\" does not lie against its edge ({[round(v) for v in q['box']]})")
+                if {'←': P[0] > 0, '→': P[0] + P[2] < q['wide'], '↑': P[1] > q['head'], '↓': P[1] + P[3] < q['foot']}.get(side, True): out.append(f"{what}: \"{q['text']}\" points the wrong way ({[round(v) for v in P]})")
+                if '$' not in q['text'] or q['over']: out.append(f"{what}: \"{q['text']}\" has no price or lies on {q['over']}")
+                if any(k in q['badge'] for k in ('build', 'buy')): out.append(f"{what}: the badge {q['badge']!r} beside \"{q['text']}\"")
+                if q['row'].startswith('save'): out.append(f"{what}: the row says {q['row']!r} beside \"{q['text']}\"")
+                out += [f'{what}: {e}' for e in (await p.evaluate(BOARDS))['out'] if q['text'] in e]
+                await p.touchscreen.tap(x + w / 2, t + h / 2); await p.evaluate("()=>__step(2,1000/60)"); d = await p.evaluate("()=>[__dock().open,__dock().tag?.btn,document.getElementById('dkB')?.textContent,__g().s.c.toNumber()]")
+                if not d[0] or d[1] != q['q']['btn'] or 'Buy it' not in (d[2] or ''): out.append(f"{what}: a tap on \"{q['text']}\" does not open the dock on it at once ({d})")
+                else:
+                    await p.evaluate("()=>__step(80,1000/60)"); g = (await p.evaluate("id=>{const c=__g().cam,o=__lay[id],L=document.getElementById('lab').getBoundingClientRect(),d=document.getElementById('dock').getBoundingClientRect().top;return [(o.x*22-c.x)*c.s+L.left,(o.y*22-c.y)*c.s+L.top,o.w*22*c.s,o.h*22*c.s,d]}", q['q']['id']))
+                    if g[1] + g[3] > g[4] + 2 or g[1] < 0 or g[0] < -2 or g[0] + g[2] > size[0] + 2: out.append(f"{what}: the view does not go to {q['q']['id']} behind the dock ({[round(v) for v in g]})")
+                    was = await p.evaluate("()=>__spent()"); await p.evaluate("()=>{document.getElementById('dkB').click();__step(4,1000/60)}")
+                    if await p.evaluate("()=>__spent()") != was + 1: out.append(f"{what}: \"Buy it\" bought nothing for \"{q['text']}\"")
+                await p.evaluate("()=>{document.getElementById('dkX')?.click();closeSheet();__g().cam.user=0;__step(200,1000/60)}")
+            await ctx.close()
+    ctx, p, errors = await open_page(browser, saves[12], '?river', size=(360, 640)); out += errors; await p.evaluate("()=>{closeSheet();__step(160,1000/60)}")  # another price for the same plot, then nothing to pay with
+    a = await p.evaluate(NOW); b = await p.evaluate("(f)=>{const o=[];for(let i=0;i<20;i++){__step(6,1000/60);const q=eval(f)();o.push([q.on,q.box&&q.box[0],q.box&&q.box[1]])}return o}", NOW)
+    if not a['on'] or any(not o[0] or abs(o[1] - a['box'][0]) > 1 or abs(o[2] - a['box'][1]) > 1 for o in b): out.append(f"river, the sign: with the view at rest it does not stand still ({a['box']}, then {b[:4]})")
+    await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(0).add(20);__step(60,1000/60)}"); q = await p.evaluate(NOW)
+    if q['on'] or not q['row'].startswith('save') or '$' not in q['row']: out.append(f"river, the sign: with no money the row says {q['row']!r} and the sign {q['text']!r}")
+    await ctx.close(); ctx, p, errors = await open_page(browser, saves[60], '?river', size=(360, 640)); out += errors; wide = 0  # the longest words of every row that sells several at once, for the rooms below home on a small phone
+    rows = {'servers': ['racks', 'engineers', 'serverRoom'], 'power': ['gens', 'powerRoom'], 'data': ['curators', 'license', 'crawler', 'dataRoom'], 'cooling': ['chillers', 'recyc', 'coolRoom'], 's2': ['res', 'agents', 'desks'], 's3': ['res', 'agents', 'desks']}
+    said = await p.evaluate("()=>{closeSheet();__step(160,1000/60);return __signSays(10)}")
+    for rid, us in rows.items():
+        for u in us:
+            q = await p.evaluate("([id,more,name])=>{__signAs({id,name:__roomName(id),more,plot:false,btn:'u_x'});__step(40,1000/60);const e=document.querySelector('.esign'),r=__lay[id],c=__g().cam,y=(r.y*22-c.y)*c.s,h=r.h*22*c.s,x=(r.x*22-c.x)*c.s,w=r.w*22*c.s,gone=Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.45*w*h;return [gone,!!e&&getComputedStyle(e).visibility==='visible',e?e.offsetWidth:0,e?e.scrollWidth-e.clientWidth:0]}", [rid, said[u] + ' $88.8M', ''])
+            if q[0] and not q[1]: out.append(f"river, the sign: no place at 360 for \"{said[u]} $88.8M\" at {rid}")
+            if q[2] > 250 or q[3] > 0: out.append(f"river, the sign: \"{said[u]} $88.8M\" is {q[2]} px wide")
+            wide += q[0]
+    if wide < 8: out.append(f'river, the sign: only {wide} of the longest words were tried')
+    await ctx.close(); print(f'  river, the signs at the edge: {seen} looked at, pointing {sorted(sides)}')
+    if seen < 15 or len(sides) < 3: out.append(f'river, the signs: only {seen} were seen, pointing {sorted(sides)}, so this proves little')
+    return out
 
 
 async def pump(browser, saves):
@@ -634,11 +692,11 @@ async def plots(browser, saves):
     for m in PLOT_MINS:
         ctx, p, errors = await open_page(browser, saves.get(m) or golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip(), '?river', size=(360, 640))
         up = await p.evaluate("()=>{const s=__g().s;return [...s.st.flatMap((x,i)=>x.built?['s'+i]:[]),...Object.keys(s.rooms).filter(k=>s.rooms[k]&&__lay[k])]}"); fresh = [x for x in up if x not in had]; had |= set(up)
-        for q in await p.evaluate('''(fresh)=>{const s=__g().s,D=s.c.constructor,o=[],one=(id,back)=>{for(const rich of [1,0]){let bad=0;s.c=new D(rich?'1e30':'1');let b,ok,row=0,c0='';for(let i=0;i<16&&row<2;i++){if(__look()!==id)lookRoom(id,6);__step(30,1000/60);if(!visibleRooms().some(v=>v.id===id&&v.site)){if(rich)o.push([id,back,'no plot']);return}
+        for q in await p.evaluate('''(fresh)=>{const s=__g().s,D=s.c.constructor,o=[],one=(id,back)=>{for(const rich of [1,0]){let bad=0;s.c=new D(rich?'1e30':'1');let b,ok,row=0,c0='';for(let i=0;i<16&&row<2;i++){if(__look()!==id)lookRoom(id,6);__step(3,166.67);if(!visibleRooms().some(v=>v.id===id&&v.site)){if(rich)o.push([id,back,'no plot']);return}
               const c=__g().cam,now=[c.x,c.y,c.s].map(v=>v.toFixed(1)).join(),still=now===c0&&__look()===id;c0=now;if(!still){row=0;continue} /* judged while the view rests on it: another look may come in between */
               b=__boards().on.find(b=>b.id===id&&b.site);const L=document.getElementById('lab').getBoundingClientRect(),f=__free;ok=b&&/^\\S.*[\\s\\S](\\$|opens)/.test(b.text)&&b.box[0]>=0&&b.box[0]+b.box[2]<=innerWidth&&b.box[1]>=L.top+f.top-1&&b.box[1]+b.box[3]<=L.top+f.bottom+3;if(!ok&&++bad>2)break;row=ok?row+1:0}
             o.push([id,back,row>1?'':(rich?'payable':'too dear')+': '+(b?b.text+' at '+b.box.map(Math.round):'no tag')])}};
-          for(const v of visibleRooms().filter(v=>v.site&&v.id!=='hall'))one(v.id,'');for(const id of fresh){if(id==='hall')continue;const k=/^s\\d/.test(id)?+id.slice(1):-1,was=k<0?s.rooms[id]:s.st[k].built;if(k<0)s.rooms[id]=0;else s.st[k].built=0;__step(30,1000/60);one(id,'taken down');if(k<0)s.rooms[id]=was;else s.st[k].built=was;__step(30,1000/60)}return o}''', fresh):
+          for(const v of visibleRooms().filter(v=>v.site&&v.id!=='hall'))one(v.id,'');for(const id of fresh){if(id==='hall')continue;const k=/^s\\d/.test(id)?+id.slice(1):-1,was=k<0?s.rooms[id]:s.st[k].built;if(k<0)s.rooms[id]=0;else s.st[k].built=0;__step(3,166.67);one(id,'taken down');if(k<0)s.rooms[id]=was;else s.st[k].built=was;__step(3,166.67)}return o}''', fresh):
             if q[2] == 'no plot': continue
             looked[q[0]] = looked.get(q[0], 0) + 1
             if q[2]: out.append(f'river, a small phone at {m} min: the plot of {q[0]} {q[1]}, {q[2]}')
@@ -651,12 +709,12 @@ async def stays(browser, saves):
     """Home is one view for the whole game: from the moment it has grown to its full size its place and scale are the same at 12, 25, 60, 90 and 240 minutes, with all the money there is, one plot after another opening, short of data or not, for two minutes with nobody touching anything. It shows your office, Mazes and grading whole."""
     out, homes = [], {}; CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s].map(v=>Math.round(v*100)/100)}"
     for m in (6, 12, 25, 60, 90, 240):
-        ctx, p, errors = await open_page(browser, saves[m], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(300,1000/60)}"); homes[m] = await p.evaluate(CAM); opened = set()
+        ctx, p, errors = await open_page(browser, saves[m], '?river'); await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(18,83.33);__step(60,83.33)}"); homes[m] = await p.evaluate(CAM); opened = set()
         for i in range(40):
             if i == 5: await p.evaluate("()=>{const s=__g().s;s.c=s.c.add(1e15);for(const k in s.rv)if(s.rv[k]===false)s.rv[k]=true}")
             if i in (8, 14, 24, 30): opened |= set(await p.evaluate("()=>{const g=__g().s,V=()=>visibleRooms().filter(v=>v.site).map(v=>v.id),was=V();for(const id of was){if(/^s\\d+$/.test(id))g.st[+id.slice(1)].built=1;else g.rooms[id]=1}__step(2,1000/60);return V().filter(id=>!was.includes(id))}"))  # what stands open is built behind the page's back, so that the next plots open
             if i == 20: await p.evaluate("()=>{__g().s.data=0}")
-            await p.evaluate("()=>__step(180,1000/60)"); at = await p.evaluate(CAM)
+            await p.evaluate("()=>__step(12,250)"); at = await p.evaluate(CAM)
             if max(abs(a - b) for a, b in zip(at, homes[m])) > .5: out.append(f'river, home ({m} min): it moved by itself, from {homes[m]} to {at}, {i * 3} seconds in'); break
         cut = await p.evaluate("()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect().left;return ['office','s0','grading'].filter(i=>{const r=__lay[i];return (r.x*22-c.x)*c.s+l<0||((r.x+r.w)*22-c.x)*c.s+l>innerWidth})}")
         if cut: out.append(f'river, home ({m} min): it cuts {cut}')
@@ -860,11 +918,11 @@ async def badge(browser, saves):
         for js in ("g.s.rooms.data=g.s.rooms.break=0;g.s.data=0;g.s.c=g.s.c.add(1e6)", "g.s.data=g.s.licenses=g.s.crawlers=g.s.curators=0;g.s.gens+=9;g.s.chillers=(g.s.chillers||0)+9;g.s.tier=Math.max(g.s.tier,3);g.s.graders+=40", "g.s.data=0;g.s.racks+=6;g.s.gens+=4"):
             await p.evaluate("()=>{const g=__g();%s;for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(200,1000/60)}" % js)
             q = await p.evaluate("""()=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),gone=id=>{const r=__lay[id],x=(r.x*22-c.x)*c.s+L.left,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.5*w*h};
-              const n=__next(),e=__edge(),slip=__boards().on.some(b=>b.edge),shown=!document.getElementById('edge').classList.contains('hid'),pay=visibleRooms().filter(v=>v.site&&gone(v.id)).map(v=>v.id);return {at:n&&n.btn==='siteBtn'&&!/^save/.test(n.long)&&visibleRooms().some(v=>v.id===n.at)&&gone(n.at)?n.at:null,e,slip,shown,pay}}""")
-            if q['slip'] and q['shown']: out.append(f'river, the badge ({m} min): it stands beside a slip at the edge')
+              const n=__next(),sg=__boards().on.find(b=>b.sign),e=sg?sg.id:__edge(),slip=__boards().on.some(b=>b.edge),shown=!document.getElementById('edge').classList.contains('hid'),pay=visibleRooms().filter(v=>v.site&&gone(v.id)).map(v=>v.id);return {at:n&&n.btn==='siteBtn'&&!/^save/.test(n.long)&&visibleRooms().some(v=>v.id===n.at)&&gone(n.at)?n.at:null,e,slip,shown,pay,sign:!!sg,says:document.getElementById('edge').textContent.slice(1)}}""")
+            if (q['slip'] or q['sign']) and q['shown'] and q['says'] != 'new' or q['slip'] and q['sign']: out.append(f'river, the badge ({m} min): {q['says']!r} beside a slip or a sign at the edge')
             if q['at'] and not q['slip']:
                 led += 1; other += len(q['pay']) > 1
-                if q['e'] != q['at']: out.append(f"river, the badge ({m} min): the line leads to {q['at']}, the badge to {q['e']}")
+                if q['e'] != q['at']: out.append(f"river, the badge ({m} min): the line leads to {q['at']}, the sign or the badge to {q['e']}")
         await ctx.close(); out += errors
     if not led or not other: out.append(f'river, the badge: the line led out of view {led} times, {other} with another plot there too, so the check proves little')
     return out
@@ -901,10 +959,18 @@ async def dock(browser, saves):
             if two != one: out.append(f"a second tap at once bought again after \"{b['says']}\"")
             buys += 1
         if buys < 2: out.append(f'only {buys} buys in a row, so the check proves little')
+        # a drumming thumb: ten taps a second for four seconds buy nothing that has not stood there for half a second
+        drum = await p.evaluate("()=>{const s=__g().s,o=[],B=document.getElementById('dkB'),N=document.getElementById('dkN');if(!__dock().open)document.querySelector('.otag,.esign').click();__step(2,1000/60);let was='',at=0;for(let i=0;i<240&&__dock().open;i++){s.c=s.c.max(1e12);const w=N.textContent+B.textContent;if(w!==was){was=w;at=i;}if(i%6===0){const n=__spent();B.click();if(__spent()>n)o.push(i-at);}__step(1,1000/60);}return o}")
+        if len(drum) < 3 or min(drum) < 28: out.append(f'a drumming thumb: bought after {drum} frames of the same words; 30 is half a second')
     await ctx.close(); ctx, p, more = await open_page(browser, saves[60], '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
     await step(120); a = await p.evaluate(look)
     if a['orange']:
-        await p.touchscreen.tap(*mid(a['orange'])); await step(60); await p.evaluate("()=>{__g().s.c=__g().s.c.mul(0).add(1);__eventDue()}"); await step(300); b = await p.evaluate(look)
+        await p.touchscreen.tap(*mid(a['orange'])); await step(60); await p.evaluate("()=>{__g().s.c=__g().s.c.mul(0).add(1)}"); await step(40); b = await p.evaluate(look)
+        if b['open']: out.append(f"it stays open on what can no longer be paid for ({b['says']!r})")
+        await step(240); a = await p.evaluate(look)  # the tag is dark now: opened from there the dock says when
+        if not a['orange'] or a['tag']['ok']: out.append(f"no dark tag without the money ({a['tag']})")
+        else: await p.touchscreen.tap(*mid(a['orange'])); await p.evaluate("()=>{__eventDue();for(let i=0;i<30;i++){__g().s.c=__g().s.c.mul(0).add(1);__step(10,1000/60)}}")  # the lab earns it back in five seconds
+        b = await p.evaluate(look)
         if not b['open'] or b['tag']['ok'] or 'Buy' in b['says'] or '$' not in b['says']: out.append(f"without the money the dock says {b['says']!r}")
         elif (was := await p.evaluate("()=>__spent()")) != (await p.touchscreen.tap(*mid(b['buy'])), await step(5), await p.evaluate("()=>__spent()"))[2]: out.append('without the money it bought')
         if b['card']: out.append('an event card opened over the dock')
@@ -945,15 +1011,30 @@ async def reasons(browser, saves):
 
 
 async def rests(browser, saves):
-    """What ends a run of buys, and what speaks after the first loop (the founder, 24 Dec 2026). A run that comes to a plot rests there: the dock closes and the plot is whole in view, for a few
+    """What ends a run of buys, and what speaks after the first loop (the founder, 24 and 25 Dec 2026). A run that comes to a plot that can be paid for turns to it, in the same dock, and "Buy it" builds it. If it is still being saved for the run rests there: the dock closes and the plot is whole in view, for a few
     seconds, with the hint line naming that plot or nothing, and then the view goes home. Once a room improves itself the tag says two things only: a shortage's advice, and a room that can be automated now."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '240', '--plot', '3', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
     mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; cam = lambda: p.evaluate("()=>[__g().cam.x,__g().cam.y]")
     at = "id=>{const c=__g().cam,L=__ways().rects[id],l=document.getElementById('lab').getBoundingClientRect(),b=document.getElementById('benchBtn')?.getBoundingClientRect().top||844;return L&&[(L[0]*22-c.x)*c.s,(L[1]*22-c.y)*c.s+l.top,((L[0]+L[2])*22-c.x)*c.s,((L[1]+L[3])*22-c.y)*c.s+l.top,l.top]}"
-    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0; turned = None
     for _ in range(12):
         if not await p.evaluate("()=>__dock().open"): break
-        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(30); await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(40)
+        if (d := await p.evaluate("()=>[__dock().step?.btn,__dock().step?.at,__dock().tag?.ok,document.getElementById('dkN').textContent]"))[0] == 'siteBtn':
+            if not d[2] or not d[3].startswith('Build'): out.append(f'the dock on a plot says {d}')
+            turned = d[1]; break
+        await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+    if not turned: out.append(f'after {buys} buys the run turned to no plot, so the check proves nothing')
+    else:
+        await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); await step(2)
+        if not await p.evaluate("id=>visibleRooms().some(v=>v.id===id&&!v.site)", turned): out.append(f'"Buy it" did not build {turned}')
+        await p.evaluate("()=>{document.getElementById('dkX').click();const s=__g().s;s.c=s.c.mul(0);__step(200,1000/60)}")
+    await ctx.close(); ctx, p, more = await open_page(browser, save, '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60)  # the same run, its money gone by the time a plot is next
+    for _ in range(12):
+        if not await p.evaluate("()=>__dock().open"): break
+        await p.evaluate("()=>{const s=__g().s,d=__dock();if(d.step.btn==='siteBtn')s.c=s.c.mul(0).add(1);else s.c=s.c.max(1e6)}"); await step(40)
+        if await p.evaluate("()=>__dock().open"): await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(40)
     n = await p.evaluate("()=>__next()"); box = await p.evaluate(at, n['at']) if n else None
     if not n or n['btn'] != 'siteBtn' or await p.evaluate("()=>__dock().open"): out.append(f'after {buys} buys the run came to no plot, so the check proves nothing ({n})')
     else:
@@ -1010,7 +1091,7 @@ async def waking(browser, saves):
     """The waking by finger (src/ui/waking.ts), some minutes after the Machine: a robot stands at the exam room's door and the badge leads there; a tap opens the envelopes of the rooms that have passed, and
     no others; two of them wake it, and the view comes closer; it does the first of its habits at once, there, and only then does the view go home; the next robot waits a while; the two envelopes given are gone;
     a tap on one that is awake brings it back, it walks to the door without the wait, and both envelopes are there again. The dock fits a short phone with eleven envelopes, no button is under 44 px, no word is cut, and nothing in it names a job."""
-    out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); now = lambda: p.evaluate("()=>__wake()")
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>{spell(n)}"); now = lambda: p.evaluate("()=>__wake()")
     at = "q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; press = lambda q: p.evaluate(at, q)
     where = "i=>{const w=__wake(),q=i<0?w.door:__minds()[i],c=__g().cam,l=document.getElementById('lab').getBoundingClientRect();return [(q.x*22-c.x)*c.s+l.left,((q.y-.5)*22-c.y)*c.s+l.top]}"
     count = "()=>{const w=__g().s.shed;return [w.made,w.line+w.wait+Object.values(w.sent).reduce((a,b)=>a+b,0)+(__g().s.woken||[]).length]}"
@@ -1037,20 +1118,20 @@ async def waking(browser, saves):
         if far[1] is None or far[0] < 1.4 * home: out.append(f'the view does not come closer for the waking: {far} against {home:.2f} at home')
         if len(first) < 8 or any(abs(q[0] + 9) > 3.2 or abs(q[1] - 28.3) > 1.2 for q in first) or min(q[2] for q in first) < 1.4 * home: out.append(f'its first habit is not done there and then, in view: {first[:2]} ... {first[-2:]}')
         if b['scene'] is not None or len(m) != 1 or b['door'] or made != sum_: out.append(f'after the scene: {b}, {len(m)} about, {made} made and {sum_} counted')
-        await p.evaluate("()=>{for(let i=0;i<100;i++)__step(60,1000/60)}"); b = await now()
+        await p.evaluate("()=>{for(let i=0;i<100;i++)__step(12,83.33)}"); b = await now()
         if not b['door'] or not b['door']['still']: out.append(f'the next one never came: {b}')
         else:
             await answered(); await p.evaluate("()=>__tapRobot('door')"); await step(60); c = [q['k'] for q in await p.evaluate(chips)]; have = await p.evaluate("()=>__g().s.grad.map((g,k)=>g?k:-1).filter(k=>k>=0)")
             if sorted(c + k) != have: out.append(f'{k} were given, {have} have passed, and the wall offers {c}')
             await p.touchscreen.tap(*await press('#wkX')); await step(30)
-            await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(40,1000/60)}")
-            if not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): await p.evaluate("()=>{__eventDue();for(let i=0;i<60&&!document.getElementById('evc').classList.contains('show');i++)__step(20,1000/60)}")
+            await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(8,83.33)}")
+            if not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): await p.evaluate("()=>{__eventDue();for(let i=0;i<60&&!document.getElementById('evc').classList.contains('show');i++)__step(4,83.33)}")
             if await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"):
                 await p.evaluate("()=>__tapRobot(__minds()[0]&&'door')"); await step(3); b = await now()
                 if b['open']: out.append(f'the dock opened under an event card: {b}')
                 await answered()
             else: out.append('no event card came, so the check of it proves nothing')
-            await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(40,1000/60)}"); await p.touchscreen.tap(*await p.evaluate(where, 0)); await step(30); b = await now()
+            await p.evaluate("()=>{const m=__minds()[0],c=__g().cam;c.user=1;c.ux=m.x*22-195/c.ts;c.uy=m.y*22-300/c.ts;__step(8,83.33)}"); await p.touchscreen.tap(*await p.evaluate(where, 0)); await step(30); b = await now()
             if b['open'] != 'back': out.append(f'a tap on one that is awake: {b}')
             else:
                 await p.touchscreen.tap(*await press('#wkR')); await step(30); b = await now(); made, sum_ = await p.evaluate(count)
@@ -1059,7 +1140,7 @@ async def waking(browser, saves):
                 if not set(k) <= set(c) or not b['door']['still']: out.append(f'fifty seconds after it was brought back: {b}, and the wall offers {c}')
     await ctx.close(); out += errors
     for h in (844, 667):
-        ctx, p, errors = await open_page(browser, save, '?river&waking'); await p.set_viewport_size({'width': 390, 'height': h}); await p.evaluate("()=>{__g().s.grad=__g().s.st.map(()=>1);__step(400,1000/60);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(20,1000/60)}")
+        ctx, p, errors = await open_page(browser, save, '?river&waking'); await p.set_viewport_size({'width': 390, 'height': h}); await p.evaluate("()=>{__g().s.grad=__g().s.st.map(()=>1);__step(80,83.33);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(4,83.33)}")
         c = await p.evaluate(chips); top, words = await p.evaluate("()=>[document.getElementById('wake').getBoundingClientRect().top,document.getElementById('wake').innerText]")
         if len(c) != 11 or any(q['h'] < 44 or q['w'] < 44 or q['cut'] for q in c) or top < 190: out.append(f'eleven envelopes at {h}: from {top:.0f} down, {[q for q in c if q["cut"]]}')
         if any(w in words.lower() for w in ('job', 'bus', 'post', 'school', 'clinic', 'station')): out.append(f'the dock names a job: {words!r}')
@@ -1067,7 +1148,7 @@ async def waking(browser, saves):
     # a lab with somebody awake opens as it was with the switch off, on both maps: nobody is shown, and nobody is lost
     lab = json.loads(save); lab['s']['woken'] = [{'a': 0, 'b': 10, 'at': lab['s']['t'] - 60}]; lab['s']['shed']['wait'] -= 1
     for q in ('', '?river'):
-        ctx, p, errors = await open_page(browser, json.dumps(lab), q); await p.evaluate("()=>__step(600,1000/60)"); made, sum_ = await p.evaluate(count); n = await p.evaluate("()=>[__minds().length,__g().s.woken.length,typeof __wake]")
+        ctx, p, errors = await open_page(browser, json.dumps(lab), q); await p.evaluate("()=>__step(120,83.33)"); made, sum_ = await p.evaluate(count); n = await p.evaluate("()=>[__minds().length,__g().s.woken.length,typeof __wake]")
         if n != [0, 1, 'undefined'] or made != sum_: out.append(f'with the switch off ({q or "today"}): {n}, {made} made and {sum_} counted')
         await ctx.close(); out += errors
     return [f'the waking: {o}' for o in out]
@@ -1076,11 +1157,11 @@ async def waking(browser, saves):
 async def doorstep(browser, saves):
     """What stays of a waking (src/ui/habits.ts), on the river: five robots leave five things by the exam room, each at a place of its own, and none stands on one; a room that passes while one is being woken waits with
     its envelope, and an exam in Mazes with its scene, until it has done its first thing, and so does an era's sheet; no price or badge lies over the close view, and it stays; a copy at the door is smaller; the lamps a robot mended are lit after it is brought back; the names on its dock are whole; loaded again, the five things are there."""
-    out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)"); made = lambda: p.evaluate("()=>__made()")
-    ids = await p.evaluate("()=>{const s=__g().s;s.grad=s.st.map(()=>1);s.shed.wait+=5;s.shed.made+=5;__step(400,1000/60);return s.st.map(q=>q.id)}")
+    out = []; save = golden.sh('node', 'src/sim/state.ts', '222', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river&waking'); step = lambda n: p.evaluate(f"()=>{spell(n)}"); made = lambda: p.evaluate("()=>__made()")
+    ids = await p.evaluate("()=>{const s=__g().s;s.grad=s.st.map(()=>1);s.shed.wait+=5;s.shed.made+=5;__step(80,83.33);return s.st.map(q=>q.id)}")
     for i, pair in enumerate([('kernel', 'code'), ('draw', 'games'), ('fold', 'sort'), ('arith', 'circuit'), ('arc', 'tower')]):
         for _ in range(60):
-            await p.evaluate("()=>{document.getElementById('modal').classList.remove('show');if(document.getElementById('evc').classList.contains('show'))document.getElementById('evB').click()}"); await step(100)
+            await p.evaluate("()=>{document.getElementById('modal').classList.remove('show');if(document.getElementById('evc').classList.contains('show'))document.getElementById('evB').click()}"); await p.evaluate(f"()=>{spell(100, 12)}")
             w = await p.evaluate("()=>__wake()")
             if w['door'] and w['door']['still'] and not await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): break
         if i == 1: await p.evaluate("k=>{__g().s.grad[k]=0;__step(5,1000/60)}", ids.index('circuit'))
@@ -1115,14 +1196,14 @@ async def doorstep(browser, saves):
     if len(at) != 5 or min(b - a for a, b in zip(at, at[1:])) < .4: out.append(f'five robots left {row}')
     if row[4]['kind'] != row[3]['kind'] or row[4]['k'] > .8 * row[3]['k']: out.append(f'the copy at the door is no smaller: {row[3]}, {row[4]}')
     lab = await p.evaluate("()=>__g().s.woken"); again = json.loads(save); again['s'].update(woken=lab, grad=[1] * len(ids)); again['s']['shed']['made'] += 5
-    c2, p2, e2 = await open_page(browser, json.dumps(again), '?river&waking'); await p2.evaluate("()=>__step(60,1000/60)"); then = (await p2.evaluate("()=>__made()"))['row5']
+    c2, p2, e2 = await open_page(browser, json.dumps(again), '?river&waking'); await p2.evaluate("()=>__step(12,83.33)"); then = (await p2.evaluate("()=>__made()"))['row5']
     if [q and q['kind'] for q in then] != [q and q['kind'] for q in row]: out.append(f'loaded again: {then}, and it was {row}')
     await c2.close(); out += e2
     early = json.loads(save); early['s']['st'][0]['auto'] = 2; early['s']['grad'][0] = 0; early['s'].pop('job', None); c3, p3, e3 = await open_page(browser, json.dumps(early), '?river&waking'); part = "()=>[__exam().part,__minds().some(m=>m.first)]"
-    await p3.evaluate("()=>{__step(400,1000/60);__g().s.grad=__g().s.st.map((x,k)=>k?1:0);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(5,1000/60);const b=document.querySelectorAll('.wkg button');b[0].click()}")
-    await p3.evaluate("()=>{__step(3,1000/60);document.querySelectorAll('.wkg button')[1].click();__step(5,1000/60);__g().s.st[0].auto=3}"); saw = []
+    await p3.evaluate("()=>{__step(80,83.33);__g().s.grad=__g().s.st.map((x,k)=>k?1:0);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(5,1000/60);const b=document.querySelectorAll('.wkg button');b[0].click()}")
+    await p3.evaluate("()=>{__step(3,1000/60);document.querySelectorAll('.wkg button')[1].click();__step(5,1000/60);__g().s.st[0].auto=3;const c=__g().cam;c.user=1;c.ux=10.4*22-195/c.ts;c.uy=8*22-420/c.ts}"); saw = []  # and the player drags the map over to Mazes meanwhile: with the view left where it is Mazes is off the screen, and the exam would wait for that alone
     for _ in range(140):
-        await p3.evaluate("()=>__step(10,1000/60)"); q = await p3.evaluate(part); saw.append(q)
+        await p3.evaluate("()=>__step(2,83.33)"); q = await p3.evaluate(part); saw.append(q)
         if q[0] == 'playing': break
     if not any(q[1] for q in saw) or saw[-1] != ['playing', False]: out.append(f'the exam in Mazes did not wait for the waking, or never came: {saw[-3:]}')
     await c3.close(); out += e3
@@ -1194,21 +1275,20 @@ async def three(browser, saves):
     comes back at nine in the evening sees all three in the home view, at their habits, within the first minute; nobody else takes the island's bench; nobody walks on water; a tap on one says their name, but not where a
     price tag or your bench is; their houses say who lives there. Without the switch there are no three."""
     out = []; WHO = ['bisi', 'ines', 'otto']; look = "()=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),f=__free;return __named().map(q=>({...q,seen:(X=>X>8&&X<innerWidth-8)((q.x*22-c.x)*c.s+L.left)&&(Y=>Y>f.top&&Y<f.bottom)((q.y*22-c.y)*c.s)}))}"
+    second = "()=>{const all=(%s)(),wet=(%s)(__named().map(q=>[q.who,q.x,q.y])),other=%s;%s;return [all,wet,other]}" % (look, WET, '''[...__strolls().map(q=>[q[0],q[1]]),...__folk().filter(p=>p.out&&!(p.role==='res'&&p.room==='s0'&&!p.spot)).map(p=>[p.x,p.y])].some(([x,y])=>Math.hypot(x-9.6,y-19.4)<.8)''', spell(60))  # what there is to see in one second, and then the next
     ctx, p, errors = await open_page(browser, saves[60], '?river'); out += errors
     if await p.evaluate("()=>!!window.__named||__says().some(t=>/Ines|Otto|Bisi/.test(t))"): out.append('without the switch one of the three is there')
     await ctx.close()
     for m, clock in ((60, '2026-06-01T21:00:00Z'), (12, '2026-06-01T07:00:00Z'), (240, '2026-06-01T21:00:00Z')):
         ctx, p, errors = await open_page(browser, saves[m], '?river&people', clock); out += errors; name = f'the three ({m} min, {clock[11:16]})'; seen, habit, bench, bad = set(), set(), 0, set()
         for i in range(420 if m == 60 else 150):  # a second at a time
-            L = await p.evaluate(look); who = sorted(q['who'] for q in L)
+            L, wet, other = await p.evaluate(second); who = sorted(q['who'] for q in L)
             if who != WHO: bad.add(f'{name}: on the map are {who}')
             if i < 60:
                 seen |= {q['who'] for q in L if q['seen']}; habit |= {q['who'] for q in L if q['who'] == 'ines' and q['pose'] == ('p_stand_SE_0' if m == 240 else 'p_sit_S_0') or q['who'] == 'otto' and q['carry'] == 'paper' and q['y'] > 13.5 or q['who'] == 'bisi' and (q['out'] or m == 240)}
             bench += any(q['who'] == 'ines' and q['pose'] == 'p_sit_S_0' for q in L)
-            wet = await p.evaluate(f"()=>({WET})(__named().map(q=>[q.who,q.x,q.y]))")
             if wet: bad.add(f'{name}: in the water: {wet[0]}')
-            if m != 240 and await p.evaluate("()=>[...__strolls().map(q=>[q[0],q[1]]),...__folk().filter(p=>p.out&&!(p.role==='res'&&p.room==='s0'&&!p.spot)).map(p=>[p.x,p.y])].some(([x,y])=>Math.hypot(x-9.6,y-19.4)<.8)"): bad.add(f'{name}: somebody else is on the bench on the island')
-            await p.evaluate("()=>__step(60,1000/60)")
+            if m != 240 and other: bad.add(f'{name}: somebody else is on the bench on the island')
         out += sorted(bad)
         if seen != set(WHO): out.append(f'{name}: in the first minute only {sorted(seen)} came into the home view')
         if m != 12 and habit != set(WHO): out.append(f'{name}: in the first minute only {sorted(habit)} did what they do')
@@ -1217,38 +1297,45 @@ async def three(browser, saves):
         for w in ('Ines', 'Otto', 'Bisi'):
             if sum(w in t for t in says) != 1: out.append(f'{name}: {w} lives in {sum(w in t for t in says)} houses')
         await ctx.close()
+    # noon, and a lab with far more staff than desks: people sit all over the greens, and nobody on Ines's bench
+    ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out += errors; sat = set(); await p.evaluate("()=>{const s=__g().s;s.graders+=60;s.engineers+=40;s.st[0].res+=30}")
+    for i in range(120):
+        for x, y, seat in await p.evaluate("()=>{__step(10,200);return [...__strolls().map(q=>[q[0],q[1],q[4]]),...__outdoors().out.map(o=>[o.x/22,o.y/22,o.seat])]}"): sat.add(seat)
+    if any(q.startswith('isle') for q in sat): out.append("somebody else goes to Ines's bench")
+    if len(sat) < 6: out.append(f'hardly anybody went out to sit (the check needs it): {sorted(sat)}')
+    await ctx.close()
     # the Machine's site takes the island: Ines gets up, walks over the bridge and stands at the water on your side from then on; nobody else stops there
     ctx, p, errors = await open_page(browser, saves[90], '?river&people'); out += errors; ines = "()=>__named().find(q=>q.who==='ines')"
     q = await p.evaluate(ines)
     if q['pose'] != 'p_sit_S_0' or await p.evaluate("()=>visibleRooms().some(v=>v.id==='hall')"): out.append(f'at 90 min Ines is not on her bench, or its ground is gone already (the check needs both): {q}')
-    await p.evaluate("()=>{const s=__g().s;s.st.forEach(x=>{if(x.built)x.auto=3});s.rv.site_hall=1;__step(30,1000/60)}"); there = 0
+    await p.evaluate("()=>{const s=__g().s;s.st.forEach(x=>{if(x.built)x.auto=3});s.rv.site_hall=1;__step(6,83.33)}"); there = 0
     if not await p.evaluate("()=>visibleRooms().some(v=>v.id==='hall')"): out.append("the Machine's site does not open (the check needs it)")
     for i in range(90):
         q = await p.evaluate(ines); there += q['pose'] == 'p_stand_SE_0' and abs(q['x'] - 9.2) < .1 and abs(q['y'] - 12.82) < .1
         if q['pose'] == 'p_sit_S_0' and i > 1: out.append("Ines sits on in the Machine's site"); break
         if await p.evaluate(f"()=>({WET})(__named().map(q=>[q.who,q.x,q.y])).length"): out.append('one of the three is in the water by the site'); break
         if await p.evaluate("()=>[...__strolls().filter(q=>q[3]===1).map(q=>[q[0],q[1]]),...__folk().filter(p=>p.state==='act'&&!(p.role==='res'&&p.room==='s0'&&!p.spot)).map(p=>[p.x,p.y])].some(([x,y])=>Math.hypot(x-9.2,y-12.82)<.8)"): out.append("somebody else stands in Ines's place at the water"); break
-        await p.evaluate("()=>__step(60,1000/60)")
+        await p.evaluate("()=>__step(12,83.33)")
     if there < 20: out.append(f'Ines stood at the water for {there} s of the 90 after the site opened')
     await ctx.close()
     # a tap: on one of the three it says the name; under a price tag and in your office it is the tag's and the bench's
-    ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out += errors; await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60)}")
+    ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out += errors; await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(18,83.33)}")
     for w in WHO:
         for _ in range(300):  # a tap wants them in the open, where no tag lies
             q = next(q for q in await p.evaluate(look) if q['who'] == w); at = await p.evaluate("([x,y])=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),X=(x*22-c.x)*c.s+L.left,Y=((y-.5)*22-c.y)*c.s+L.top;return [X,Y,document.elementFromPoint(X,Y)?.id]}", [q['x'], q['y']])
             if q['seen'] and at[2] == 'lc': break
-            await p.evaluate("()=>__step(60,1000/60)")
+            await p.evaluate("()=>__step(12,83.33)")
         else: out.append(f'{w} was never in the open for a tap'); continue
-        await p.touchscreen.tap(at[0], at[1]); await p.evaluate("()=>__step(30,1000/60)"); t = await p.evaluate("()=>document.getElementById('toast').textContent")
+        await p.touchscreen.tap(at[0], at[1]); await p.evaluate("()=>__step(6,83.33)"); t = await p.evaluate("()=>document.getElementById('toast').textContent")
         if not t.startswith(w.capitalize() + '. '): out.append(f'a tap on {w} says "{t}"')
         if await p.evaluate("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'a tap on {w} opened a sheet')
-        await p.evaluate("()=>__step(400,1000/60)")
+        await p.evaluate("()=>__step(80,83.33)")
     if await p.evaluate("()=>__tapNamed(__lay.office.x+2.4,__lay.office.y+2.4)"): out.append('a tap on your desk is taken by one of the three')
     # Ines carries the exam's envelope herself, there and back
     await p.evaluate("""()=>{const s=__g().s,x=s.st[0],D=s.c.constructor;x.auto=2;delete s.grad;delete s.job;delete s.gradAt;s.boostT=0;s.roundT=600;s.seen=s.seen||[];s.seen[0]=78;s.marks=[Array.from({length:12},(_,i)=>({ok:i<9?1:0,hack:i%2}))];if(x.T.lt(1e8)){x.T=new D(1e8);x.P=new D(1e8)}s.c=new D(1e12);
-      document.getElementById('modal').classList.remove('show');__step(60,1000/60);openRoom('s0');__step(6,1000/60);document.getElementById('aBtn').click()}"""); held = False; after = 0
+      document.getElementById('modal').classList.remove('show');__step(12,83.33);openRoom('s0');__step(6,1000/60);document.getElementById('aBtn').click()}"""); held = False; after = 0
     for _ in range(500):
-        await p.evaluate("()=>__step(12,1000/60)"); L = await p.evaluate("()=>__named()"); q = [x for x in L if x['who'] == 'ines']; held |= any(x['carry'] == 'set' for x in q); after = after + 1 if held and q and q[0]['role'] == 'res' else 0
+        await p.evaluate("()=>__step(2,100)"); L = await p.evaluate("()=>__named()"); q = [x for x in L if x['who'] == 'ines']; held |= any(x['carry'] == 'set' for x in q); after = after + 1 if held and q and q[0]['role'] == 'res' else 0
         if len(q) != 1: out.append(f"the exam: {len(q)} of Ines ({[(x['role'], round(x['x'], 1), round(x['y'], 1)) for x in q]})"); break
         if await p.evaluate("()=>__folk().filter(p=>p.role==='courier').length") > 1: out.append('the exam: a second courier'); break
         if after > 60: break
@@ -1323,6 +1410,81 @@ async def visits(browser, saves):
     await ctx.close(); return out
 
 
+async def once(browser, saves):
+    """Show it once (docs/design/SHOW-ONCE.md), behind `once`, with real touches: a tap on the jetty's outline hangs a plank in the close view, and however it is let go (a tap, a drag to any corner, a second finger, a touch the phone cancels) it lies in the first place, at an angle within
+    bounds, and fourteen planks follow, each turned a little further than the one before; the map does not move under the finger; a finger anywhere else, or a minute with nobody, lays it straight; a page closed while it hangs opens again sound; at no angle does the
+    bend reach the far bank or the boats; whoever goes out on it walks on its planks; robots that mend things leave it as it is; nothing opens over it. No event comes up for some seconds after the view has gone home. Without the switch the robots lay it straight, and there is none of this."""
+    out = []; AT = "([x,y])=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [(x*22-c.x)*c.s+L.left,(y*22-c.y)*c.s+L.top]}"
+    J = json.loads(saves[90]); g = J.get('s') or J; g['shed'] = {**g['shed'], 'at': g['shed'].get('at') or 5000, 'made': 12, 'line': 4, 'wait': 3, 'sent': {}, 'hello': 2}; g['shed'].pop('on', None); g['shed'].pop('shown', None); save = json.dumps(J)
+    ctx, p, errors = await open_page(browser, save, '?river'); out += errors
+    await p.evaluate("()=>{__step(20,100);__tapWorks('jetty');__step(20,100)}")
+    if await p.evaluate("()=>!!window.__once||__g().cam.s>1.2"): out.append('without the switch a plank hangs')
+    await p.evaluate("()=>__step(300,200)"); w = await p.evaluate("()=>[__works().here.jetty,__works().boards]")
+    if w[0] != 3 or not w[1] or abs(w[1][2] - 1.25) > .01: out.append(f'without the switch the jetty is not built, or not straight: {w}')
+    await ctx.close()
+
+    async def begin(query='?river&once'):
+        ctx, p, errors = await open_page(browser, save, query); out.extend(errors); cdp = await ctx.new_cdp_session(p); await p.evaluate("()=>__step(120,1000/60)"); await p.touchscreen.tap(*await p.evaluate(AT, [1.8, 16.5])); await p.evaluate("()=>__step(110,1000/60)")
+        q = await p.evaluate("()=>__once().scene")
+        if not q or q['at'] != 'hang': out.append(f'a tap on the outline hangs no plank: {q}')
+        async def touch(kind, *at): await cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i + 1} for i, (x, y) in enumerate(at)]})
+        return ctx, p, touch, await p.evaluate(AT, [q['x'], q['y']]) if q else (0, 0)
+    CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"
+    ways = {'a tap': [], 'a drag to the bank': [(0, 70)], 'a drag to the top left': [(-60, -90), (-150, -200)], 'a drag off the bottom': [(60, 200), (150, 420)], 'a second finger': 'second', 'a touch the phone cancels': 'cancel'}
+    for how, path in ways.items():
+        ctx, p, touch, (x, y) = await begin(); await p.evaluate("()=>__step(60,1000/60)"); cam = await p.evaluate(CAM); await touch('touchStart', (x, y)); await p.evaluate("()=>__step(4,1000/60)"); at = (x, y)
+        for dx, dy in ([(20, 40)] if isinstance(path, str) else path):
+            at = (max(3, min(387, x + dx)), max(150, min(835, y + dy))); await touch('touchMove', at); await p.evaluate("()=>__step(6,1000/60)")
+        if path == 'second': await touch('touchStart', at, (300, 600)); await p.evaluate("()=>__step(4,1000/60)"); await touch('touchMove', at, (340, 500))
+        moved = max(abs(a - b) for a, b in zip(cam, await p.evaluate(CAM)))
+        if moved > 1: out.append(f'{how}: the map moved under the finger, by {moved:.1f}')
+        await touch('touchCancel' if path == 'cancel' else 'touchEnd'); await p.evaluate("()=>__step(12,1000/60)"); q = await p.evaluate("()=>__once()"); a = (q['shown'] or {}).get('jetty')
+        if a is None or abs(a) > q['hand']['most'] or not q['scene'] or q['scene']['at'] == 'hang': out.append(f"{how}: the plank did not drop ({a}, {q['scene']})"); await ctx.close(); continue
+        await p.evaluate("()=>__step(90,100)"); q = await p.evaluate("()=>__once()")
+        if q['scene'] or await p.evaluate("()=>document.getElementById('modal').classList.contains('show')||__g().ui.open"): out.append(f'{how}: something is still open after it')
+        if how == 'a tap':  # an event that is due waits until the player has looked at it
+            await p.evaluate("()=>__eventDue()"); came = -1
+            for i in range(30):
+                await p.evaluate("()=>__step(5,100)")
+                if await p.evaluate("()=>document.getElementById('evc').classList.contains('show')"): came = i / 2; break
+            if 0 <= came < 5: out.append(f'an event came up {came} s after the jetty')
+            elif came < 0: out.append('no event came, so the check of its waiting proves nothing')
+        turns = [b['a'] - c['a'] for c, b in zip(q['deck'], q['deck'][1:])]
+        if len(q['deck']) != 14 or abs(q['deck'][0]['a'] - q['way'] - a) > .01 or any(abs(t - a * q['hand']['more']) > .01 for t in turns): out.append(f"{how}: the planks do not follow the first ({a}, {q['deck'][:3]})")
+        await p.evaluate("()=>__step(300,200)")
+        if await p.evaluate("()=>[__works().here.jetty,__once().lying]") != [3, 14]: out.append(f"{how}: after a minute the jetty has {await p.evaluate('()=>[__works().here.jetty,__once().lying]')}")
+        if await p.evaluate("()=>__g().ui.notes.filter(n=>n.k==='onceShown').length") != 1 or await p.evaluate("()=>__g().ui.notes.some(n=>n.k==='builtJetty')"): out.append(f'{how}: the log does not say it once, or says that nobody showed them')
+        await ctx.close()
+    # a finger anywhere else, and a minute with nobody: straight, and the log says nothing
+    for how in ('elsewhere', 'nobody'):
+        ctx, p, touch, (x, y) = await begin(); await p.evaluate("()=>__step(60,1000/60)")
+        if how == 'elsewhere': await touch('touchStart', (300, 650)); await touch('touchMove', (200, 500)); await touch('touchEnd'); await p.evaluate("()=>__step(30,1000/60)")
+        else: await p.evaluate("()=>__step(308,200)")
+        q = await p.evaluate("()=>[__once().shown,__g().cam.user,document.getElementById('modal').classList.contains('show')]")
+        if q != [{'jetty': 0}, 0, False]: out.append(f'{how}: it was not laid straight, or something else happened ({q})')
+        await p.evaluate("()=>__step(350,200)")
+        if await p.evaluate("()=>[__once().lying,__g().ui.notes.some(n=>n.k==='onceShown')]") != [14, False]: out.append(f'{how}: the straight jetty is not whole, or the log speaks of it')
+        await ctx.close()
+    # closed while it hangs; and a lab that had its jetty before
+    ctx, p, touch, _ = await begin(); kept = await p.evaluate("()=>{dispatchEvent(new Event('pagehide'));return localStorage.getItem('recursive-v5')}"); await ctx.close(); O = json.loads(save); (O.get('s') or O)['shed'].update(sent={'jetty': 3}, wait=0)
+    for how, sv in (('closed while the plank hung', kept), ('a lab that had a jetty', json.dumps(O))):
+        ctx, p, errors = await open_page(browser, sv, '?river&once'); out += errors; await p.evaluate("()=>__step(300,200)"); q = await p.evaluate("()=>[__once().shown,__once().lying,__once().scene]")
+        if q != [{'jetty': 0}, 14, None]: out.append(f'{how}: {q}')
+        await ctx.close()
+    # the shape at every angle, who walks on it, and the robots that mend
+    ctx, p, errors = await open_page(browser, json.dumps(O), '?river&once&waking'); out += errors
+    bad = await p.evaluate("""()=>{const r=__river(),bad=[];for(let a=-9;a<=9;a+=.5){const L=__deck(a);L.forEach((q,i)=>{const t=q.a*Math.PI/180;for(const s of [-1,1]){const x=q.x+s*.65*Math.cos(t),y=q.y+s*.65*Math.sin(t);if(i>7&&!r.wet(x,y,.05))bad.push([a,i,'on land']);if(x>4||x<-.6)bad.push([a,i,'too far to a side'])}});
+      const z=L[13];for(let d=.3;d<1.8;d+=.1)if(!r.wet(z.x,z.y-d))bad.push([a,'reaches the far bank'])}return bad.slice(0,4)}""")
+    if bad: out.append(f'the bend: {bad}')
+    await p.evaluate("()=>{__g().s.shed.shown={jetty:7};__g().s.grad=__g().s.st.map(()=>1)}"); on = 0
+    for i in range(300):
+        L = await p.evaluate("()=>{__step(5,100);const D=__once().deck,r=__river(),b=r.bridge;return [...__folk().map(p=>[p.x,p.y]),...__strolls().map(q=>[q[0],q[1]]),...__minds().map(m=>[m.x,m.y])].filter(([x,y])=>x<5&&r.wet(x,y,.1)).map(([x,y])=>[x,y,Math.min(...D.map(q=>Math.hypot(q.x-x,q.y-y)))])}"); on += len(L)
+        if any(q[2] > .62 for q in L): out.append(f'somebody is in the water beside the planks: {[q for q in L if q[2] > .62][:2]}'); break
+    if not on: out.append('nobody went out on the jetty (the check needs it)')
+    if await p.evaluate("()=>[__g().s.shed.shown.jetty,__once().lying]") != [7, 14]: out.append('somebody changed the jetty')
+    await ctx.close(); return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
@@ -1330,7 +1492,7 @@ def smoke(browser):
     async def told(name, f):
         t0 = time.monotonic(); out = await f; took = f'{time.monotonic() - t0:.0f} s'  # with the others at its side: what it costs its job
         print('\n'.join(out + [f'{name}: FAIL ({len(out)}, {took})']) if out else f'{name}: ok ({took})'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, the signs', signs(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves)), lambda: told('river, show it once', once(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

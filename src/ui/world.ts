@@ -53,6 +53,7 @@ import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
 import { doorBadge, doorBox, robotAt, setWakeLook, tapRobot, wakeBusy, wakeClose } from './waking.ts';
+import { setOnceAt, setOnceLook } from './once.ts';
 import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { said } from '../river/words.ts';
 import { machineOffered } from './sockets.ts';
@@ -269,7 +270,7 @@ export const inView=(id: string)=>!over&&onScreen(LAY[id],camW);
 /** Fly to a building tapped on the whole campus: the camera becomes the player's, at the home scale, with the building in the middle. */
 /** The player's own camera goes to a box on the map (tiles) and stays theirs: only ever for a tap that asked for it. Fit brings it home. */
 function flyBox(b: Box){over=false;fitY=null;fitNext=false;if(!cam.user){cam.user=1;cam.ts=cam.s;}const w=(b.w+3)*TS,h=(b.h+4)*TS,fh=free.bottom-free.top;cam.ts=clamp(Math.min(camW/w,fh/h),farScale(),Math.max(cam.s,1.1));cam.ux=(b.x+b.w/2)*TS-camW/2/cam.ts;cam.uy=(b.y+b.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
-setFly(flyBox);setLookOnce(lookAtPlace);
+setFly(flyBox);setLookOnce(lookAtPlace);setOnceLook((b,secs)=>{if(b){lookAtPlace(b,secs);placeNear=true;}else if(!cam.user&&showK===PLACE)showLook=Math.min(showLook,secs);});setOnceAt(e=>{const r=$('lab').getBoundingClientRect();return[((e.clientX-r.left)/cam.s+cam.x)/TS,((e.clientY-r.top)/cam.s+cam.y)/TS];});
 function flyTo(id: string){const b=BUILDINGS.find(b=>b.rooms.includes(id))!,P=partsOf(b,i=>shownNow.has(i));if(!P.length)return;over=false;const V=visibleRooms().filter(v=>!outside(v.id)),x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
   cam.user=1;cam.ts=clamp(Math.min(view.w/((x1-x0+1.6)*TS),(free.bottom-free.top)/((y1-y0+1.6)*TS)),fitScale(V,view.w),1.7);cam.ux=(x0+x1)/2*TS-view.w/2/cam.ts;cam.uy=(y0+y1)/2*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
 function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number): number | null {
@@ -426,16 +427,18 @@ function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w
    the building too: a show under a sheet or with the camera elsewhere leaves the badge), or the player taps the badge
    that pans to it. */
 /** On the river: a slip stands at the window's edge (src/river/boards.ts). It says the same as the badge would, and more, so the badge keeps quiet. */
-export const EDGE={slip:false};
+export const EDGE={slip:false,
+  /** The next step's own sign stands there, or its tag on a room in view: the badge calls for no buy beside it (one sign at a time). */ said:false};
 function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;if(dockCover||wakeClose())return null; // the dock has the player's thumb, and hides rooms the badge would point at
-  if(RIVER){if(EDGE.slip)return null;if(machineOffered(s,true))return away(LAY.hall,W)?'hall':null; /* nothing else is pointed at while the Machine can be bought */const at=stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
-  for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&away(r,W))id=v.id;continue;}if(r.y>y&&away(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
+  if(RIVER){if(EDGE.slip)return null;if(machineOffered(s,true))return away(LAY.hall,W)?'hall':null; /* nothing else is pointed at while the Machine can be bought */const at=EDGE.said?null:stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
+  if(!EDGE.said)for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&away(r,W))id=v.id;continue;}if(r.y>y&&away(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   // then the newest training room, while it is not whole on the screen (outside the home view, under the open bench, or in the lowest row of a lab that hangs from its top row) and its next automation can be bought
-  if(!id){const k=siteK(frontier(V)||'');if(k>=0&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&away(LAY[siteId(k)],W))id=siteId(k);}
+  if(!id&&!EDGE.said){const k=siteK(frontier(V)||'');if(k>=0&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&away(LAY[siteId(k)],W))id=siteId(k);}
   if(!id&&doorBadge(onScreen(doorBox(),W),dt))id='@door';
   if(!id){const w=worksBadge();if(w&&!onScreen(worksBox(w),W))id='@'+w;else if(w==='shed')sawPlot();} // the factory's ground, or an outline while robots wait for one
+  if(EDGE.said)return id;
   if(!id&&pinOut&&away(LAY[pinOut],W))id='!'+pinOut; // and where a shortage is mended, while it lasts
   if(!id)for(const k in cause)if(cause[k].on&&away(LAY[k],W))id='!'+k;
   return id;}

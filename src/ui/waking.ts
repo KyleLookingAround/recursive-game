@@ -17,6 +17,7 @@ import { buzz } from './modals.ts';
 import { closeSheet } from './panels.ts';
 import { $, s, ui } from './state.ts';
 import type { P } from './walks.ts';
+import { onceBusy, onceClose } from './once.ts';
 import type { Box } from './workshop.ts';
 
 const ON = RIVER && query.has('waking'), V = 1.35; // asked of the address: habits.ts, which sets WAKING.on, may not have run yet
@@ -35,9 +36,9 @@ function move(q: Goer, dt: number): boolean { let d = q.d += V * dt; q.run += V 
 export const WAKE_AT = { fly: 1.3, eyes: 2, look: 2.9, out: 4.3, end: 6 };
 let scene: { t: number; key: string } | null = null, near = '', nearFor = 0; // `near`: whom the closer view is on, from the waking to the end of its first thing
 /** The dock is open or the scene plays: nothing opens over it. */
-export const wakeBusy = () => !!scene || open !== null || !!near;
+export const wakeBusy = () => onceBusy() || !!scene || open !== null || !!near;
 /** The view is close, on a waking: no price, slip or badge lies over it. */
-export const wakeClose = () => !!scene || !!near;
+export const wakeClose = () => onceClose() /* or the player is laying a plank (once.ts) */ || !!scene || !!near;
 /** The two envelopes on their way from the wall to its chest, [x, y, width] in tiles. */
 export function flying(): [number, number, number][] { if (!scene || scene.t >= WAKE_AT.fly + .25) return []; return [0, 1].map(i => { const f = Math.max(0, Math.min(1, (scene!.t - i * .25) / WAKE_AT.fly)), e = f * f * (3 - 2 * f), x0 = DOORSTEP[0] + 1.2 + i * .8, y0 = DOORSTEP[1] + .1; return [x0 + (DOORSTEP[0] - x0) * e, y0 + (DOORSTEP[1] - .45 - y0) * e - Math.sin(e * Math.PI) * .7, .5 - .25 * e]; }); }
 /** Everybody here who isn't awake yet. `eyes`: how far lit, 0 to 1 (they catch, go out and catch again). */
