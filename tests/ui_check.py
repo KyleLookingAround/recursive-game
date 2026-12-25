@@ -2502,12 +2502,18 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
 READ, SOON, BEHIND, READERS = 150, 62, 10, [(1, (390, 844)), (2, (360, 640)), (3, (360, 640))]
 
 
+# The six walks read the page's words, tags and buttons and never a picture, and painting an hour of frames is most of what they cost. So once such a page has opened its canvases take no more paint. All the game's own code runs as before,
+# frame by frame: the camera, the tags' places, the measured words. The minutes and the taps are the same to the last one (docs/PLAYTESTS.md, "The advice's walks without paint").
+NO_PAINT = """()=>{const P=CanvasRenderingContext2D.prototype,none=()=>{},g={addColorStop:none};for(const k of ['drawImage','fill','stroke','fillRect','strokeRect','clearRect','fillText','strokeText','putImageData','beginPath','closePath','moveTo','lineTo','arc','arcTo','ellipse','rect','roundRect','quadraticCurveTo','bezierCurveTo','clip'])P[k]=none;
+  for(const k of ['createLinearGradient','createRadialGradient'])P[k]=()=>g}"""
+
+
 def behind(at):
     """The readers who come more than BEHIND minutes after the player who taps the same seed at once. `at`: the minute of each walk by (seed, the reader's width, or 0 at once)."""
     return [f'next step (seed {seed}, reading, {wide} wide): the first room improves itself {t - at[seed, 0]:.1f} min after it does for one who taps at once; {BEHIND} is the most' for (seed, wide), t in at.items() if wide and t > at.get((seed, 0), t) + BEHIND]
 
 
-async def next_tag(browser):
+async def next_tag(browser, seeds=(1, 2, 3)):
     """next_step on the river, where the orange tag says the one thing to do next (a plot, its own price; out of view, a sign at the screen's edge, or the badge where there is no room for one). A player who presses only what is orange or what the badge says, on seeds 1 to 3: every tag
     opens the dock with that very buy, every buy whose money is there can be pressed, no step that can be paid for stays out of reach for a minute, and it reaches the first room that runs itself and then the first that improves itself
     within SOON minutes, at once and with a reader's pause, on both phones, the reader at most BEHIND minutes after the other. What the player does besides, and why:
@@ -2540,7 +2546,7 @@ async def next_tag(browser):
     out, mins, at = [], [], {}
     async def walk(seed, size=(390, 844), wait=0):
         p = await open_page(browser, None, None, False, seed=seed, size=size); where, seen = f"next step (seed {seed}{f', reading, {size[0]} wide' if wait else ''})", []
-        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60)}")
+        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60)}"); await p.ev(NO_PAINT)
         for _ in range(200):
             r = await p.ev(WALK, [120 * 60, wait]); seen += r['names']; out.extend(f'{where}: {m}' for m in r['bad'])
             if r['loop'] or r['done'] or len(out) > 8: break
@@ -2554,12 +2560,12 @@ async def next_tag(browser):
             await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
             if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
         await p.ctx.close()
-    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(walk(seed, size, READ) for seed, size in READERS)); out += behind(at)
+    await asyncio.gather(*(walk(seed) for seed in seeds), *(walk(seed, size, READ) for seed, size in READERS if seed in seeds)); out += behind(at)
     print('ui next step ' + '; '.join(sorted(mins)) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
 
-async def next_step(browser, saves):
+async def next_step(browser, saves, seeds=(1, 2, 3)):
     """The road's row says the one thing to do next, as a buy, from the first minute until a room improves itself (the
     interface's pass 2; the founder's play of 23 Dec 2026, where the line stopped at minute 5 while Sorting waited in
     orange). A player who only follows the line, on seeds 1 to 3: a tap on the words goes where the buy is made and
@@ -2568,7 +2574,7 @@ async def next_step(browser, saves):
     No shortage hint speaks over the line, and after that the row names the road's next stage. The same line, followed
     from the start by a player who reads each step for two and a half seconds first, on both phones, gets there within
     SOON minutes too, and at most BEHIND minutes after the one who taps at once."""
-    if river(): return await next_tag(browser)  # there the orange tag names the step
+    if river(): return await next_tag(browser, seeds)  # there the orange tag names the step
     REAL = 15 * 60  # lab seconds walked with real frames between taps
     FOLLOW = """([limit,wait])=>{const s=__g().s,bad=[],min=()=>(s.t/60).toFixed(1);let taps=0,mid=0,guard=0;
       while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&guard++<40000&&bad.length<3){
@@ -2587,7 +2593,7 @@ async def next_step(browser, saves):
     info = "()=>{const g=__g(),s=g.s,to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),t:s.t}}"
     shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
     async def walk(seed):
-        p = await open_page(browser, None, None, False, seed=seed)
+        p = await open_page(browser, None, None, False, seed=seed); await p.ev(NO_PAINT)
         seen, where, taps = [], f'next step (seed {seed})', 0
         for turn in range(1500):
             a = await p.ev(info)
@@ -2637,14 +2643,20 @@ async def next_step(browser, saves):
         await p.ctx.close()
     async def reader(seed, size):
         p = await open_page(browser, None, None, False, seed=seed, size=size); where = f'next step (seed {seed}, reading, {size[0]} wide)'
-        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60);const h=document.getElementById('bench');if(!h.classList.contains('hid'))document.getElementById('bhd').click()}")
+        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60);const h=document.getElementById('bench');if(!h.classList.contains('hid'))document.getElementById('bhd').click()}"); await p.ev(NO_PAINT)
         r = await p.ev(FOLLOW, [120 * 60, READ]); b = await p.ev(info); out.extend(f'{where}: {m}' for m in r['bad'])
         if not b['loop'] or b['t'] > SOON * 60: out.append(f"{where}: following the line alone, {'the first room improves itself after' if b['loop'] else 'no room improves itself by'} {b['t'] / 60:.1f} min; {SOON} is the most")
         at[seed, size[0]] = b['t'] / 60
         mins.append(f"seed {seed} reading, {size[0]}: {'improves itself' if b['loop'] else 'nothing improves itself by'} {b['t'] / 60:.1f} min, {r['taps']} taps"); await p.ctx.close()
-    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(reader(seed, size) for seed, size in READERS)); out += behind(at)
+    await asyncio.gather(*(walk(seed) for seed in seeds), *(reader(seed, size) for seed, size in READERS if seed in seeds)); out += behind(at)
     print('ui next step ' + '; '.join(sorted(mins)) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
+
+
+# A check for each seed, one after another in run()'s list, so that a job each gets them: a seed's reader is held against the one who taps at once on the same seed, so those two stay together.
+async def next_step_1(browser, saves): return await next_step(browser, saves, (1,))
+async def next_step_2(browser, saves): return await next_step(browser, saves, (2,))
+async def next_step_3(browser, saves): return await next_step(browser, saves, (3,))
 
 
 async def hint_waits(browser, saves):
@@ -4489,7 +4501,7 @@ async def run(browser, url=None, first=(), checks=True, share=None, on_river=Fal
     todo = [named(name, lambda name=name, save=save: scenes(name, save)) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
     todo += [named(f.__name__, lambda f=f: f(browser, saves)) for f in (camera, new_lab, load_over, lounge, time_away, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
-                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
+                                                     grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step_1, next_step_2, next_step_3, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
     if on_river:
         def there(check):
             async def go():

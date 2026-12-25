@@ -1861,3 +1861,10 @@ The card everybody plays blurred the shadow round its frame anew every frame. Th
 - Somebody coming back from the end of the jetty walked over the water: the nearest path from there is across the river. They go back over the planks now.
 - Without the switch both maps are the same picture to the dot, at 12, 60, 100 and 240 minutes and at 60 in the evening.
 - **Not known:** whether it reads as somebody's jetty or as a mistake. A real thumb on a real phone.
+
+**The advice's walks without paint** (25 Dec 2026). The six walks that follow the advice for an hour of the lab took most of ten minutes on a slow machine at GitHub.
+
+- Their canvases take no paint once the page is open (`NO_PAINT` in `tests/ui_check.py`). The game's code runs every frame as before, and the walks only ever read words, tags and buttons.
+- **The same to the last tap:** all twelve walks, six on each map, give the same minutes and taps with paint and without. On the rule before the mend (`e463eb6`) both are red with the same ten faults, word for word.
+- All six together took 143 s instead of 198 on the river, and 92 instead of 130 on today's map (one run each).
+- They are three checks now, a seed each (`next_step_1` to `next_step_3`), so three jobs share them. A seed's reader stays with the player who taps at once on it, since the two are compared.
