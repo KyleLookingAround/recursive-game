@@ -4345,7 +4345,7 @@ async def buy_dots(browser, saves):
                     out.append(f'{who} is on its wall screen')
                 out += clear_of(box, [v for v in await p.ev(OVERLAYS) if v[0] in ('HUD', 'zoom pill', 'bench button')], who)
         # it comes and goes, and nothing else moves
-        await p.ev("()=>{__g().cam.user=0;__step(240,1000/60);document.getElementById('zOut').click()}")  # the player's camera, so no hint moves it; one step out, since on the view of everything a tap flies to the building
+        await p.ev("()=>{__g().cam.user=0;__step(240,1000/60);%s}" % ("document.getElementById('zOut').click()" if not river() else "const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=c.y"))  # (on the river a step out leaves the rooms' names, and the dots with them, to the areas')  # the player's camera, so no hint moves it; one step out, since on the view of everything a tap flies to the building
         await p.step(120)
         a, boxes = await p.ev(DOTS), await p.ev(BOXES)
         await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(0);s.pause=60}")  # broke, and an audit holds the income
@@ -4366,7 +4366,8 @@ async def buy_dots(browser, saves):
         if not got or (got['id'] or f's{got["k"]}') != o['id']:
             out.append(f'buy dots ({m} min): a tap on the dot of {o["id"]} opened {got}')
         await p.ctx.close()
-    if kinds != {True, False}:
+    if river() and (count < 6 or tapped < 3): out.append(f'buy dots: only {count} dots were looked at and {tapped} tapped')
+    if kinds != {True, False} and not (river() and kinds == {True}):  # the river draws no outline for small change
         out.append(f'buy dots: only {kinds} seen (True bright, False faint)')
     print('ui buy dots  ' + ('ok (12, 90, 200 and 240 min; home, out, in)' if not out else f'FAIL ({len(out)})'))
     return out
