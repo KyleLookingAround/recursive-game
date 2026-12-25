@@ -1125,7 +1125,7 @@ async def doorstep(browser, saves):
     await c2.close(); out += e2
     early = json.loads(save); early['s']['st'][0]['auto'] = 2; early['s']['grad'][0] = 0; early['s'].pop('job', None); c3, p3, e3 = await open_page(browser, json.dumps(early), '?river&waking'); part = "()=>[__exam().part,__minds().some(m=>m.first)]"
     await p3.evaluate("()=>{__step(80,83.33);__g().s.grad=__g().s.st.map((x,k)=>k?1:0);document.getElementById('modal').classList.remove('show');__tapRobot('door');__step(5,1000/60);const b=document.querySelectorAll('.wkg button');b[0].click()}")
-    await p3.evaluate("()=>{__step(3,1000/60);document.querySelectorAll('.wkg button')[1].click();__step(5,1000/60);__g().s.st[0].auto=3}"); saw = []
+    await p3.evaluate("()=>{__step(3,1000/60);document.querySelectorAll('.wkg button')[1].click();__step(5,1000/60);__g().s.st[0].auto=3;const c=__g().cam;c.user=1;c.ux=10.4*22-195/c.ts;c.uy=8*22-420/c.ts}"); saw = []  # and the player drags the map over to Mazes meanwhile: with the view left where it is Mazes is off the screen, and the exam would wait for that alone
     for _ in range(140):
         await p3.evaluate("()=>__step(2,83.33)"); q = await p3.evaluate(part); saw.append(q)
         if q[0] == 'playing': break
