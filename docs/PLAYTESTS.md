@@ -1690,6 +1690,7 @@ The river, a reader (2.5 s), the line's floor taken off by hand, seeds 1 to 3 at
 - **No clear saving yet.** The three rows overlap, and four walks of the finished sign alone gave 207 to 218.
 - **The buys are what is left.** About 150 of the 205 are "Buy it" itself; opening and closing are some 55. The dock stayed open from one buy to the next before too, only not onto a plot, and it closes whenever the money runs out, which after most buys it does.
 - **Fewer buys need bigger ones.** Without a page, six seeds, buys from 6 to 30: fives from ten agents on (the game's) 151, from five 140, from the first agent 127; the first loop at 52, 51 and 50 minutes (`linetrial.ts --trials free --fives 5`).
+- **After minute 30 it does save** (measured again once the line named whatever helps; three seeds, sign and dock together against neither). Every tap from 30 to the first loop: on the 360 phone 108 (96 to 122) before, 87 (80 to 102) after; at 390 110 (97 to 117) and 96 (88 to 99). There more rooms lie out of view, and the tap that led there now opens the dock too. From 6 to 30: 209 and 204 at 360, 201 and 203 at 390.
 - **The cheats are untouched.** Played on to the Machine (`tools/balance/playedon.ts`): 9 to 12 Code repair cards and three or four of its four cheats in each of the six with the open dock, 8 or 9 cards and three cheats in four without it. None before the first loop: the room isn't built yet.
 
 ### The advice and a player who pauses (25 Dec 2026, by script)
