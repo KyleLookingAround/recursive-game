@@ -2,6 +2,8 @@
 
 25 Dec 2026, for the founder and the coordinator. Step 6 of `docs/founder/PLAN.md`. **The founder said yes the same day: the jetty only, on the river, behind a switch of its own.** **Built behind `?river&once`** (`src/ui/once.ts`), [in eight pictures](img/show-once-built.jpg). It stays off until three people who haven't read this page have seen the picture, and the river is settled.
 
+**What the first three said** (helpers who know nothing of the game, not people; the sketch below, without its words): nobody minded the bend, and all three took it for an unfinished footbridge. So the game now draws it with posts in the water, a trodden path, the bridge's wood in uneven planks, a rowing boat tied to its end, and somebody sitting there with their legs over the water. It is shorter, fourteen planks, and stands square to the bank instead of pointing at the other side. The bend is as strong as before. Two pictures for the next three: [the full bend](img/jetty-full.png) and [an ordinary hand's](img/jetty-25.png). The sketches on this page are the old ones.
+
 **In one line:** you lay the first plank, and every robot copies the one before it.
 
 ![The same jetty three ways, at home size and close up](img/show-once.jpg)

@@ -11,6 +11,7 @@ import { CR, s } from './state.ts';
 import { held } from './supply.ts';
 import { wayOut } from './walks.ts';
 import type { P } from './walks.ts';
+import { ONCE, sitsThere } from './once.ts';
 import { PEOPLE, whoIs } from '../river/who.ts';
 
 /** The most people outdoors at once. */
@@ -42,7 +43,7 @@ function freeSeats(): { id: string; x: number; y: number; road?: (from: string |
 export function stepOutdoors(dt: number, G: Derived) {
   wet = !!s.rv.water && (G.rain || 0) > .05;
   out = out.filter(o => people.includes(o.p) && o.p.outside && !o.p.leaving);
-  for (const o of out) if (wet || (o.why === 'waiting' && !o.spare())) { o.p.after = o.p.then = null; o.p.icon = null; o.p.cur = null; o.p.outside = false; goHome(o.p); } // rain, or there is work again: in from the seat, or from the path to it
+  for (const o of out) if (wet || (o.why === 'waiting' && !o.spare())) { o.p.after = o.p.then = null; o.p.icon = null; o.p.pose = undefined; o.p.cur = null; o.p.outside = false; goHome(o.p); } // rain, or there is work again: in from the seat, or from the path to it
   if ((clock += dt) < .7) return; clock = 0; if (wet || out.length >= MAX_OUT) return;
   const seats = freeSeats(); if (!seats.length) return;
   const start = Math.floor(CR() * people.length);
@@ -50,13 +51,13 @@ export function stepOutdoors(dt: number, G: Derived) {
     if (whoIs(p) || p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || AWAITED.has(p.room) || (p.job && p.job !== 'runs')) continue;
     const why = reason(p, G); if (!why) continue;
     const seat = seats[Math.min(seats.length - 1, Math.floor(CR() * Math.min(5, seats.length)))]; if (why === 'lunch') lunched.add(p);
-    out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why, seat.road?.(p.cur)); break; }
+    out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why, seat.road?.(p.cur), ONCE && seat.id === 'jetty0'); break; }
 }
 let G0: Derived | null = null;
 /** The rates the outings are judged by: the latest. */
 export function outdoorRates(G: Derived) { G0 = G; }
-function sit(p: Person, x: number, y: number, why: Why, road?: P[]) {
-  const path = road || wayOut(p.cur, x, y); p.outside = true; go(p, p.room, x, y, null, () => { p.cur = null; act(p, why === 'lunch' ? 150 + CR() * 150 : why === 'waiting' ? 45 + CR() * 40 : 18 + CR() * 14, why === 'lunch' ? 'coffee' : null, () => { p.energy = 1; p.outside = false; goHome(p); }); });
+function sit(p: Person, x: number, y: number, why: Why, road?: P[], legs = false) {
+  const path = road || wayOut(p.cur, x, y); p.outside = true; go(p, p.room, x, y, null, () => { p.cur = null; if (legs) { const [n, west] = sitsThere(); p.pose = (west ? '<' : '') + n; } /* at the jetty's end, legs over the water */ act(p, why === 'lunch' ? 150 + CR() * 150 : why === 'waiting' ? 45 + CR() * 40 : 18 + CR() * 14, why === 'lunch' ? 'coffee' : null, () => { p.energy = 1; p.pose = undefined; p.outside = false; goHome(p); }); });
   p.path = path; p.dest = null;
 }
 /** For checks: who is outdoors, why and where (world px), and whether it is too wet to be. */

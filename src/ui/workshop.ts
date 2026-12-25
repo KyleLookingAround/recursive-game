@@ -17,7 +17,7 @@ import { gradBusy } from './graduation.ts';
 import { LAY, TS, doorOf } from './layout.ts';
 import { buzz } from './modals.ts';
 import { HOLDS, contentEvent, note } from './notes.ts';
-import { DECK, ONCE, deck, setOnceTold, shownFor, startOnce, stepOnce, toShow } from './once.ts';
+import { DECK, HAND, ONCE, deck, setOnceTold, shownFor, startOnce, stepOnce, toShow } from './once.ts';
 import { LABEL, alpha } from './paint.ts';
 import { closeSheet, hint, setSheet, sheet, show } from './panels.ts';
 import { $, s } from './state.ts';
@@ -63,7 +63,7 @@ export const JETTY = { x: RIVER ? 1.6 : POND.x + 1.1, y: RIVER ? 17.85 : POND.y 
 const lawnTo = (...p: P[]) => () => [...via('be', 'bend', 'east').slice(1), [19.4, 24.55] as P, ...p];
 export const SITES: Partial<Record<OrderId, Site>> = {
   jetty: { at: [JETTY.x, JETTY.y], box: ONCE ? { x: DECK.x - DECK.w / 2 - .12, y: DECK.y - DECK.step * (DECK.n - 1) - .3, w: DECK.w + .24, h: DECK.step * (DECK.n - 1) + .6 } : { x: JETTY.x - .6, y: JETTY.y - 1.75, w: 1.2, h: 1.85 }, road: RIVER ? () => [...via('yard', 'garden').slice(1, -1), ...BY_JETTY.slice(1)] : lawnTo([18.9, 23.7]), work: RIVER ? [[-.2, 18.45], [.9, 18.3]] : [[19.55, 23.35], [18.35, 23.05]], meet: RIVER ? 'garden' : 'lawn',
-    seats: ONCE ? [13, 10].map((i, k) => ({ get at() { const q = deck(shownFor('jetty') ?? 0)[i]!; return [q.x + (k ? .3 : -.3), q.y] as P; }, way: () => [...BY_JETTY.slice(1), ...deck(shownFor('jetty') ?? 0).slice(0, i).filter((_, j) => j % 3 === 0).map(q => [q.x, q.y] as P)] })) : [[-.2, -1.25], [.22, -.85]].map(([x, y]) => ({ at: [JETTY.x + x!, JETTY.y + y!] as P, way: () => RIVER ? [...BY_JETTY.slice(1), [JETTY.x, JETTY.y + .1]] : [[18.2, 24], [JETTY.x, JETTY.y + .2]] as P[] })) },
+    seats: ONCE ? [DECK.n - 1, DECK.n - 7].map((i, k) => ({ get at() { const q = deck(shownFor('jetty') ?? 0)[i]!, t = q.a * Math.PI / 180; return k ? [q.x - .2 * Math.cos(t), q.y - .2 * Math.sin(t)] as P : [q.x + .16 * Math.sin(t), q.y - .16 * Math.cos(t) - .1] as P; }, way: () => [NODES.garden!, [-.6, 24.6], [-.6, 19.6], [.2, 18.9], [.9, 18.6], ...deck(shownFor('jetty') ?? 0).slice(0, i).filter((_, j) => j % 3 === 0).map(q => [q.x, q.y] as P)] })) : [[-.2, -1.25], [.22, -.85]].map(([x, y]) => ({ at: [JETTY.x + x!, JETTY.y + y!] as P, way: () => RIVER ? [...BY_JETTY.slice(1), [JETTY.x, JETTY.y + .1]] : [[18.2, 24], [JETTY.x, JETTY.y + .2]] as P[] })) },
   canopy: { at: [CANOPY.x, CANOPY.y], box: { x: CANOPY.x - 1.15, y: CANOPY.y - 1.3, w: 2.3, h: 1.9 }, road: RIVER ? () => [...via('yard', 'bg').slice(1), [22.9, 13.6], [23.3, 9], [22.9, 7.1]] : lawnTo([17.4, 24.5], M.lawn!, [15.9, 23.6]), work: RIVER ? [[23.2, 7.3], [22.4, 6.6]] : [[16.1, 23.3], [15.3, 22.9]], meet: RIVER ? 'stop' : 'lawn',
     seats: [[-.42, -.32], [.42, -.32], [-.42, .52], [.42, .52]].map(([x, y]) => ({ at: [CANOPY.x + x!, CANOPY.y + y!] as P, way: () => [...(RIVER ? [[23.1, 4.6], [23, 6.2]] : [[15.9, 23.75]]), [CANOPY.x + x! + (x! > 0 ? .5 : -.5), CANOPY.y + .75]] as P[] })) },
   maze: { at: [MAZE.x, MAZE.y], box: { x: MAZE.x - .3, y: MAZE.y - .6, w: MAZE.n + .6, h: MAZE.m + .7 }, road: () => RIVER ? [...via('yard', 'bw').slice(1), [-.9, 9.4], HEDGE_DOOR] : [...via('be', 'w4').slice(1), [-2.6, HEDGE_DOOR[1]], HEDGE_DOOR], work: [[HEDGE_DOOR[0] + (RIVER ? .1 : 1), HEDGE_DOOR[1] + (RIVER ? 2.4 : .7)], [HEDGE_DOOR[0], HEDGE_DOOR[1] + .7]], meet: RIVER ? 'bw' : 'w4',
@@ -180,7 +180,7 @@ let flyBox: ((b: Box) => void) | null = null; /** The map's own camera, for a ca
 $('sheet').addEventListener('click', e => { if (sheet?.type !== 'works') return; const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   if (b.id === 'wkB') { if (buildShed(s)) { buzz([20, 30, 40]); closeSheet(); lookOnce?.(FACTORY_VIEW); } } else if (b.dataset.w) { const id = b.dataset.w as OrderId; const show = toShow(id); closeSheet(); choose(id); if (!show) flyBox?.(SITES[id]!.box); } });
 
-setOnceTold(hand => { if (hand) note('onceShown'); const L = deck(shownFor('jetty') ?? 0).slice(0, 8).reverse().map(q => [q.x, q.y] as P); send('home', [...L, ...SITES.jetty!.road().slice().reverse(), ...FAC.slice().reverse().slice(1), ...fromShed().reverse()]); }); // and it goes home over its own planks
+setOnceTold(hand => { if (hand) note('onceShown'); const L = deck(shownFor('jetty') ?? 0).slice(0, HAND.close).reverse().map(q => [q.x, q.y] as P); send('home', [...L, ...SITES.jetty!.road().slice().reverse(), ...FAC.slice().reverse().slice(1), ...fromShed().reverse()]); }); // and it goes home over its own planks
 if (ONCE) { const also = HOLDS.of; HOLDS.of = id => id === 'builtJetty' /* it says that nobody had to show them */ || !!also?.(id); }
 
 /* ---- drawn over the night: outlines and their words ---- */

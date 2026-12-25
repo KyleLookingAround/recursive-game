@@ -9,11 +9,11 @@ import { $, s } from './state.ts';
 import type { P } from './walks.ts';
 
 export const ONCE = RIVER && query.has('once');
-/** The jetty: its first plank's middle, a plank's width and depth, how far from one to the next (tiles), and how many. */
-export const DECK = { x: 1.6, y: 17.7, w: 1.3, d: .172, step: .2, n: 16 };
+/** The jetty: its first plank's middle, a plank's width and depth, how far from one to the next (tiles), how many, and the way the jetty points: square to the bank, which falls away to the east, and so not at the other side. */
+export const DECK = { x: 1.45, y: 18.02, w: 1.25, d: .172, step: .2, n: 14, way: 20 };
 /** most: the first plank's angle at the worst moment, in degrees. more: the share of it each plank adds to the one before. swing: seconds there and back;
  *  free, held: how fast the swing dies down, a second, on the rope and in the hand (an ordinary hand ends with a bend of about 20 degrees, somebody who holds it still for five seconds with none); push: how much the hand sets it swinging. close: how many lie by the time the view goes home, `each` seconds apart, after the robot has looked for `look`. alone: seconds until the robot lays it itself. */
-export const HAND = { most: 9, more: .3, swing: 1.5, free: .05, held: .3, push: .8, fall: .35, close: 8, each: .75, look: 1.1, alone: 60 };
+export const HAND = { most: 9, more: .35, swing: 1.5, free: .05, held: .3, push: .8, fall: .35, close: 8, each: .75, look: 1.1, alone: 60 };
 /** Where the plank hangs at first. */
 const HANG: P = [1.6, 15.7];
 /** The view while it hangs (tiles). */
@@ -21,10 +21,13 @@ const VIEW = { x: -2.2, y: 12.9, w: 7.6, h: 7.4 };
 
 export interface Plank { x: number; y: number; a: number }
 /** The planks of a jetty whose first lies `first` degrees off: each copies the one before it, so the turn grows, and the jetty with it. */
-export function deck(first: number): Plank[] { const out: Plank[] = []; let x = DECK.x, y = DECK.y; for (let i = 0; i < DECK.n; i++) { const more = first * HAND.more * i, h = more * Math.PI / 180; out.push({ x, y, a: first + more }); x += DECK.step * Math.sin(h); y -= DECK.step * Math.cos(h); } return out; }
+export function deck(first: number): Plank[] { const out: Plank[] = []; let x = DECK.x, y = DECK.y; for (let i = 0; i < DECK.n; i++) { const more = first * HAND.more * i, h = (DECK.way + more) * Math.PI / 180; out.push({ x, y, a: DECK.way + first + more }); x += DECK.step * Math.sin(h); y -= DECK.step * Math.cos(h); } return out; }
 
+/** Which way the jetty heads at its end, in degrees east of north; and how somebody sits there, their legs over the water: a picture, and whether it is mirrored. */
+export const heading = () => { const z = deck(shownFor('jetty') ?? 0)[DECK.n - 1]!; return z.a; };
+export const sitsThere = (): [string, boolean] => { const h = heading(); return h > 32 ? ['p_sit_E_0', false] : h < -32 ? ['p_sit_E_0', true] : ['p_type_N_0', false]; };
 /** The way back to the bank for somebody out on the planks at (x, y): over them, to where the path to the jetty begins. null: they are not on it. (The nearest path from its end is across the river.) */
-export function ashore(x: number, y: number): P[] | null { if (!ONCE || x > 4 || y > DECK.y - .3 || y < DECK.y - 4) return null; const L = deck(shownFor('jetty') ?? 0); let k = -1, d = .8; L.forEach((q, i) => { const e = Math.hypot(q.x - x, q.y - y); if (e < d) { d = e; k = i; } }); return k < 0 ? null : [...L.slice(0, k).filter((_, i) => i % 3 === 0).reverse().map(q => [q.x, q.y] as P), [.75, 18.35], [-.2, 18.4], [-.75, 19.4], [-.6, 24.6]]; }
+export function ashore(x: number, y: number): P[] | null { if (!ONCE || x > 4 || y > DECK.y - .3 || y < DECK.y - 4) return null; const L = deck(shownFor('jetty') ?? 0); let k = -1, d = .8; L.forEach((q, i) => { const e = Math.hypot(q.x - x, q.y - y); if (e < d) { d = e; k = i; } }); return k < 0 ? null : [...L.slice(0, k).filter((_, i) => i % 3 === 0).reverse().map(q => [q.x, q.y] as P), [.9, 18.6], [.2, 18.9], [-.6, 19.6], [-.6, 24.6]]; }
 
 interface Scene { at: 'hang' | 'fall' | 'copy'; t: number; x: number; y: number; a: number; va: number; held: boolean; dx: number; dy: number; laid: number; seen: boolean; hand: boolean }
 let scene: Scene | null = null, whose: unknown = null, look: ((b: typeof VIEW | null, secs: number) => void) | null = null, told: ((hand: boolean) => void) | null = null;
@@ -45,7 +48,7 @@ function leave(q: Scene) { q.seen = false; look?.(null, 0); }
 /** How many planks lie there, with `a` of `n` robots come. */
 export const lying = (a: number, n: number) => scene ? scene.at === 'hang' || scene.at === 'fall' ? 0 : scene.laid : Math.max(s.shed?.shown?.jetty != null ? HAND.close : 0, Math.round(HAND.close + (DECK.n - HAND.close) * Math.min(1, a / n)) * (a > 0 ? 1 : 0));
 /** For the painter: the plank in the air, and the robot that holds its rope. */
-export const hanging = () => scene && scene.at !== 'copy' ? { x: scene.x, y: scene.y, a: scene.a, held: scene.held, fall: scene.at === 'fall' } : null;
+export const hanging = () => scene && scene.at !== 'copy' ? { x: scene.x, y: scene.y, a: DECK.way + scene.a, held: scene.held, fall: scene.at === 'fall' } : null;
 export const helper = () => scene && { look: scene.at === 'copy' && scene.t < HAND.look, laying: scene.at === 'copy' && scene.t >= HAND.look, laid: scene.laid, t: scene.t };
 
 /** dt: real seconds. `come`: whether a robot has reached the jetty. */
@@ -78,4 +81,4 @@ if (ONCE) {
 let clickless = -1e9, eaten = -1;
 /** This press is not the map's: neither it nor what follows it. */
 function swallow(e: PointerEvent) { e.stopPropagation(); e.preventDefault(); clickless = performance.now(); if (e.pointerId === mine) return; eaten = e.pointerId; const end = (u: PointerEvent) => { if (u.pointerId !== eaten) return; u.stopPropagation(); if (u.type === 'pointermove') return; clickless = performance.now(); for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) document.removeEventListener(k, end, true); }; for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) document.addEventListener(k, end, true); }
-if ((window as unknown as { __test?: boolean }).__test && ONCE) Object.assign(window, { __once: () => ({ scene: scene && { ...scene }, shown: s.shed?.shown, deck: deck(shownFor('jetty') ?? 0), lying: s.shed ? lying(s.shed.sent.jetty || 0, 3) : 0, hand: HAND, view: VIEW }), __deck: deck, __swing: (a: number) => { if (scene) { scene.a = a; scene.va = 0; } } });
+if ((window as unknown as { __test?: boolean }).__test && ONCE) Object.assign(window, { __once: () => ({ scene: scene && { ...scene }, shown: s.shed?.shown, deck: deck(shownFor('jetty') ?? 0), lying: s.shed ? lying(s.shed.sent.jetty || 0, 3) : 0, hand: HAND, way: DECK.way, view: VIEW }), __deck: deck, __swing: (a: number) => { if (scene) { scene.a = a; scene.va = 0; } } });
