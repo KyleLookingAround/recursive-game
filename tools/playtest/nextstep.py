@@ -7,7 +7,8 @@ those on from that very state, with the buy and without it.
   --dist DIR --name trial-   another build, for a trial of the advice
   node tools/playtest/switches.mts 10          (the ten first of each walk; no number: the counts alone)
 
-The walks are the ones tests/ui_check.py uses (next_step, next_tag). Output: tests/out/nextstep/ (a line a walk in walks.txt, the switches in *.json).
+The walks are the ones tests/ui_check.py uses (next_step, next_tag). On the river taps are two numbers: buys and the badge, and every tap there is (to open, to buy, to close).
+Output: tests/out/nextstep/ (a line a walk in walks.txt, the switches in *.json).
 """
 import argparse, asyncio, json, os, sys
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0] = [R + '/tools', R + '/tests']
@@ -31,7 +32,7 @@ SWITCH = "{const w=__next();if(n&&n.rich&&w&&w.long!==n.long&&w.long.startsWith(
 def walk(where):
     if where == 'today': w = swap(cut('FOLLOW'), "__step(n.rich?Math.max(16,wait):16,1000/60);\n", f"__step(n.rich?Math.max(16,wait):16,1000/60);{SWITCH}\n")
     else: w = swap(swap(cut('WALK'), "tag.click();__step(3,", f"{SWITCH}tag.click();__step(3,"), "W.at=s.t+4;E.click();", f"{SWITCH}W.at=s.t+4;E.click();")
-    return swap(w, '__adv(10);', MONEY.replace('TAPS', 'taps' if where == 'today' else 'W.taps') + '__adv(10);')
+    return swap(w, '__adv(10);', MONEY.replace('TAPS', 'taps' if where == 'today' else 'W.taps,W.all') + '__adv(10);')
 
 
 async def main():
@@ -49,7 +50,7 @@ async def main():
                 await p.evaluate("()=>{__step(2,1000/60);[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click();__step(20,1000/60);const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}")
                 w, taps = walk(where), 0
                 for _ in range(400):
-                    r = await p.evaluate(w, [7200, round(pause * 60)]); taps = r['taps'] if where == 'river' else taps + r['taps']
+                    r = await p.evaluate(w, [7200, round(pause * 60)]); taps = [r['taps'], r['all']] if where == 'river' else taps + r['taps']
                     if where == 'today' or r['loop'] or r['done']: break
                 t = await p.evaluate("()=>__g().s.t/60"); name = f'{o.name}{where}-{size}-{pause:g}-{seed}'
                 json.dump(await p.evaluate("()=>window.__sw||[]"), open(OUT + name + '.json', 'w'))

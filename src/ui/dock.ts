@@ -13,8 +13,8 @@ import { buzz } from './modals.ts';
 import { HUSH, closeSheet, openRoom, openStation, pressStep, stepCost, stepSays, tagStep } from './panels.ts';
 import type { Step } from './panels.ts';
 import { $, s, ui } from './state.ts';
-import { inTime, tagOf, wordsAt } from './tag.ts';
-import type { Tag } from './tag.ts';
+import { inTime, signOf, tagOf, wordsAt } from './tag.ts';
+import type { Sign, Tag } from './tag.ts';
 import { AFTER, lookRoom, restAt, seenRoom, setDockCover } from './world.ts';
 import { fmt } from '../sim/logic.ts';
 
@@ -24,29 +24,32 @@ const LOCK = 333;
 const REST = 8;
 /** How often the tag's buy is worked out again (ms): it is asked for every frame. */
 const EVERY = 250;
+/** `sign`: the same step for the screen's edge, a plot too. `plot`: the dock was opened from a plot's sign, and is about that plot until it closes. */
+let sign: Sign | null = null, plot: string | null = null;
 let tag: Tag | null = null, step: Step | null = null, asked = -1, whose: unknown = null, open = false, words = '', changed = 0, slid = '', bought = 0;
 let el: HTMLElement | null = null;
 /** The dock is open: no event card opens over it (main.ts). */
 export const docked = () => open;
-function ask(G: Derived, now: number, at = false) { if (!at && whose === s && now - asked < EVERY && now >= asked) return; asked = now; whose = s; step = tagStep(G); tag = tagOf(step, step && stepCost(step, G), G); if (!tag) step = null; }
+function ask(G: Derived, now: number, at = false) { if (!at && whose === s && now - asked < EVERY && now >= asked) return; asked = now; whose = s; step = tagStep(G); const cost = step && stepCost(step, G); sign = signOf(step, cost); tag = tagOf(step, cost, G);
+  if (!tag && open && plot && step?.btn === 'siteBtn' && step.at === plot && cost) tag = { id: plot, text: '', ok: s.c.gte(cost), share: 1, btn: step.btn }; if (!tag && !sign) step = null; }
 function make(): HTMLElement { const d = document.createElement('div'); d.id = 'dock'; d.innerHTML = '<div class="dkh"><h3 id="dkN"></h3><span id="dkR"></span><button id="dkX" aria-label="Close">✕</button></div><p id="dkT"></p><div class="dkb"><button id="dkG">Go in</button><button id="dkB"></button></div>';
   $('app').appendChild(d); d.addEventListener('click', e => { const id = (e.target as HTMLElement).closest('button')?.id; if (id === 'dkX') { buzz(8); shut(); } else if (id === 'dkG') goIn(); else if (id === 'dkB') buy(); }); return d; }
-function shut() { if (!open) return; open = false; words = slid = ''; el?.classList.remove('on'); setDockCover(0); }
+function shut() { if (!open) return; open = false; plot = null; words = slid = ''; el?.classList.remove('on'); setDockCover(0); }
 function goIn() { const id = step?.at; if (!id) return; shut(); if (siteK(id) >= 0) openStation(siteK(id)); else openRoom(id); }
-function buy() { if (!step || !tag?.ok || performance.now() - changed < LOCK) return; const G = derive(s); if (!pressStep(step, G)) return; bought++; ask(derive(s), performance.now(), true); draw(derive(s)); }
+function buy() { if (!step || !tag?.ok || performance.now() - changed < LOCK) return; const G = derive(s); if (!pressStep(step, G)) return; bought++; if (plot) { asked = -1; shut(); return; } /* the view goes to what was just built */ ask(derive(s), performance.now(), true); draw(derive(s)); }
 const set = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 /** The dock's words, or its end: with nothing left to buy it closes, and a run that comes to a plot rests there, the view on it a while. */
 function draw(G: Derived) { if (!open) return; if (!tag || !step) { const n = tagStep(G); shut(); if (n?.btn === 'siteBtn') restAt(n.at, REST); return; } const [name, does] = stepSays(step, G), cost = stepCost(step, G)!, key = tag.id + '|' + tag.btn + '|' + name + '|' + fmt(cost) + '|' + tag.ok;
   if (key !== words) { words = key; changed = performance.now(); } // other words under the thumb: no tap for a third of a second
-  set('dkN', name); set('dkR', roomName(tag.id).toLowerCase()); set('dkT', does); const b = $<HTMLButtonElement>('dkB'); set('dkB', tag.ok ? 'Buy it $' + fmt(cost) : '$' + fmt(cost) + inTime(cost.sub(s.c).div(G.income.max(1e-9)).toNumber())); b.classList.toggle('dark', !tag.ok); b.setAttribute('aria-disabled', String(!tag.ok)); }
+  set('dkN', name); set('dkR', plot ? '' : roomName(tag.id).toLowerCase()); $('dkG').style.visibility = plot ? 'hidden' : ''; /* nothing to go into yet, and the other button keeps its place */ set('dkT', does); const b = $<HTMLButtonElement>('dkB'); set('dkB', tag.ok ? 'Buy it $' + fmt(cost) : '$' + fmt(cost) + inTime(cost.sub(s.c).div(G.income.max(1e-9)).toNumber())); b.classList.toggle('dark', !tag.ok); b.setAttribute('aria-disabled', String(!tag.ok)); }
 /** Opens it on the tag's buy. The bench and any sheet close: one thing under the thumb at a time. */
-function openDock() { if (evCur) return; /* an event card is up, over where the dock would be: it is answered first */ ask(derive(s), performance.now(), true); if (!tag) return; closeSheet(); closeBench(true); el ||= make(); open = true; words = slid = ''; el.classList.add('on'); draw(derive(s)); setDockCover(el.offsetHeight); }
+function openDock(from: string | null = null) { if (evCur) return; /* an event card is up, over where the dock would be: it is answered first */ const was = open; open = true; plot = from; ask(derive(s), performance.now(), true); if (!tag) { open = was; plot = null; return; } closeSheet(); closeBench(true); el ||= make(); words = slid = ''; el.classList.add('on'); draw(derive(s)); setDockCover(el.offsetHeight); }
 let drawn = 0;
 /** Once a frame, after the map: it closes for a sheet or the bench, keeps its words true, and keeps the buy's room in sight. */
 function frame(G: Derived) { if (!open) return; if (ui.open || $('modal').classList.contains('show')) { shut(); return; }
   const now = performance.now(); if (now - drawn > 200 || now < drawn) { drawn = now; draw(G); if (!open) return; }
   if (tag && (slid === tag.id || !seenRoom(tag.id))) { slid = tag.id; lookRoom(tag.id, .5); } else if (tag && slid !== tag.id) slid = ''; } // once the map has slid to a room it stays there until the buy is another room's
 
-if (RIVER) { HUSH.now = docked; TAG.now = G => { ask(G, performance.now()); return tag; }; TAG.tap = openDock; AFTER.push(frame);
-  $('lab').addEventListener('pointerdown', e => { if (open && !(e.target as HTMLElement).closest('.otag')) shut(); }, true);
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __spent: () => bought, __wordsAt: wordsAt, __dock: () => ({ open, tag, step, slid, locked: performance.now() - changed < LOCK }) }); }
+if (RIVER) { HUSH.now = docked; TAG.now = G => { ask(G, performance.now()); return tag; }; TAG.tap = () => openDock(); TAG.sign = G => { if (open) return null; ask(G, performance.now()); return sign; }; TAG.open = q => openDock(q.plot ? q.id : null); AFTER.push(frame);
+  $('lab').addEventListener('pointerdown', e => { if (open && !(e.target as HTMLElement).closest('.otag,.esign')) shut(); }, true);
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __spent: () => bought, __wordsAt: wordsAt, __dock: () => ({ open, tag, sign, step, slid, locked: performance.now() - changed < LOCK }) }); }

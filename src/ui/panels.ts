@@ -128,8 +128,10 @@ export function openStation(k: number){if(INSIDE.open?.(siteId(k)))return;sheet=
   show(h);updSheet(derive(s));}
 /** Why a plot shows before it opens (`open.wait`): the builders are busy with the room before it. */
 function waitNote(k: number){const o=ROOM_DEFS[k].open;return o?.wait?' Its plot opens '+Math.round(o.wait/60)+' minutes after '+TK[OPEN_AFTER[k]].name+' is built, when the builders are free.':'';}
-export function openSite(id: string){sheet={type:'site',id};const st=siteK(id)>=0;const t=(st?TK[siteK(id)]:null) as TaskDef;
-  show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+(st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.'+waitNote(siteK(id)):{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Staff work '+Math.round((MORALE-1)*100)+'% better, the researchers steering self-improving rooms included, and tired researchers recover '+TIRED.rest+'× as fast.',hall:'Space for the Machine: one model that does everything.',lounge:LOUNGE+' One more to hire for every two buildings.',data:'Every training run eats data. The free data comes in a mess, and the model learns to cheat from it: curators sort it here, and fewer of your cards cheat.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.'}[id])+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
+/** What a plot's room is for: its sheet and the river's dock say the same. */
+function siteSays(id: string): string {const st=siteK(id)>=0;const t=(st?TK[siteK(id)]:null) as TaskDef;return (st?'A new training room: teach the model '+t.field+'. New skills, and new ways to cheat: it '+t.cheat+'.'+waitNote(siteK(id)):{servers:'Racks of compute. AI agents need it before a room can automate its work.',power:'More power for more racks.',break:'Somewhere for people to rest. Staff work '+Math.round((MORALE-1)*100)+'% better, the researchers steering self-improving rooms included, and tired researchers recover '+TIRED.rest+'× as fast.',hall:'Space for the Machine: one model that does everything.',lounge:LOUNGE+' One more to hire for every two buildings.',data:'Every training run eats data. The free data comes in a mess, and the model learns to cheat from it: curators sort it here, and fewer of your cards cheat.',cooling:'Water cooling for racks and generators. Hot racks slow down and break.'}[id]||'');}
+export function openSite(id: string){sheet={type:'site',id};
+  show('<button class="x" id="xBtn">✕</button><div class="k">construction</div><h2>'+roomName(id)+'</h2><p>'+siteSays(id)+'</p><button class="hbtn" id="siteBtn"></button>');updSheet(derive(s));}
 /** Each row's title as last written, and when (lab seconds): a title that differs from one written a moment ago has just changed. */
 const seenT=new Map<string,[string, number]>();
 export function updSheet(G: Derived){if(!sheet)return;fillSheet(G);INSIDE.upd?.(G);}
@@ -378,29 +380,32 @@ export function stepCost(n: Step,G: Derived): Decimal | null {const b=n.btn,k=si
 /** Presses a step's button from outside its sheet (the dock, dock.ts): the same buy, sounds and notes as the row's own. False: it can't be bought now. */
 export function pressStep(n: Step,G: Derived): boolean {const b=n.btn,k=siteK(n.at);let ok=false;
   if(b==='aBtn'){ok=doAuto(s,k);if(ok){buzz([20,30,40]);mon[k].flash=1.5;updReveals(derive(s));}}
+  else if(b==='siteBtn'){ok=k>=0?build(s,k):buildRoom(s,n.at);if(ok)buzz([20,30,40]);}
   else if(b?.startsWith('u_')){const [u,ks]=b.slice(2).split('@'),at=ks==null?undefined:+ks;s.rv.ups[b.slice(2)]=true;ok=buyMany(s,u,at,bulk(s,u,at,G).n)>0;if(ok){buzz(10);if(u==='res')note('hire');if(u==='graders')note('grader');syncPeople();}}
   return ok;}
 /** What a step's buy is called and does, in its own row's words. */
 export function stepSays(n: Step,G: Derived): [string, string] {const b=n.btn,k=siteK(n.at);
   if(b==='aBtn'){const a=AUTO[s.st[k].auto];return [a.job==='Loop'?'Let it improve itself':'Automate the '+a.job.toLowerCase(),a.blurb];}
+  if(b==='siteBtn')return ['Build '+(k>=0?roomName(n.at):'the '+roomName(n.at).toLowerCase()),siteSays(n.at)];
   const [u,ks]=b!.slice(2).split('@'),pool=u==='res'?logic.talent(s):null,x=(ks==null?null:s.st[+ks]) as Station,by=bulk(s,u,ks==null?undefined:+ks,G),U=BUY[u],nm=typeof U.name==='function'?U.name(s):U.name;return [nm+(by.n>1?' ×'+by.n:''),pool&&pool.hired<pool.cap?'Trains here and picks better experiments. Wage $'+logic.WAGE.res+' a second. '+pool.hired+' of '+pool.cap+' hired.':U.desc(s,x,(ks==null?null:G.sd[+ks]) as StationDerived)];} // a hire's own row says more than the dock has lines for
 let stepNow: Step | null=null;
 /** Where the "next:" line leads, when what it names can be bought now: the river's badge leads there first (world.ts). */
 export function stepBuy(): string | null {if(led.of!==stepNow){led.of=stepNow;led.to=leads(stepNow);}return led.to;}
-const led: { of: Step | null; to: string | null }={of:null,to:null},SEVERAL=3; // worked out once for each step: the badge asks every frame
-/** One AI agent alone in a room out of sight is no errand: the badge waits until several can be paid for, or something else in that room matters (the founder, 24 Dec 2026: 28 of the 53 taps on the badge
- *  in a small phone's first hour led to a single agent). What comes in fives is payable when all five are. */
+const led: { of: Step | null; to: string | null }={of:null,to:null}; // worked out once for each step: the badge asks every frame
+/** What comes in fives is payable when all five are. */
 function leads(st: Step | null): string | null {const b=st?.btn;if(!st||!b)return null;const k=siteK(st.at)>=0?siteK(st.at):undefined;
   if(b==='siteBtn')return !isBuilt(st.at)&&s.c.gte(siteCost(st.at))?st.at:null;if(b==='aBtn')return k!=null&&logic.canAuto(s,k)?st.at:null;if(!b.startsWith('u_'))return null;const u=b.slice(2).split('@')[0];if(!BUY[u])return null;
-  const by=bulk(s,u,k);if(s.c.lt(by.cost))return null;return u==='agents'&&by.n<2&&s.c.lt(by.cost.mul(SEVERAL))&&![...offers(s,st.at,look(s,derive(s)))].some(o=>o.matters&&o.button!==b)?null:st.at;}
+  return s.c.lt(bulk(s,u,k).cost)?null:st.at;}
+/** On the river the row says only what is being saved for, and only that: what can be bought has its tag, its price or its sign (the founder, 25 Dec 2026). */
+function saving(n: Step | null): { long: string; short: string } | null {if(!n?.btn||!n.long.startsWith('save for: ')||n.need!=null)return null;const c=n.long.split(', $'),w=n.btn==='siteBtn'?roomName(n.at):c[0].slice(10);return {long:'save for: '+w+' $'+c[1],short:'save: '+w+' $'+c[1]};}
 const TL_W=108,TL_CH=6.62; // the words' own box, and a letter's width in the mono face at the small size
 export function updTrack(G: Derived){const cur=roadAt(G),bank=document.getElementById('bankBtn')?.style.visibility==='visible',chip=!$('chipH').classList.contains('hid'),memo=updTrack as { k?: string };
-  stepNow=nextStep(G);const st=RIVER?null:stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
+  stepNow=nextStep(G);const st=RIVER?saving(stepNow):stepNow,k=cur+'|'+(s.ended?'o':s.machine?s.era:st?st.long+'|'+st.short:'')+'|'+bank+chip+innerWidth;
   if(memo.k===k)return;memo.k=k;
   // the words keep their box (the row never changes); while the bank's slot is empty they may run over it, as far as the record's chip or the row's end, and the fullest wording that fits there is the one shown
   let lbl=s.ended?'omega':s.machine?ERAS[s.era].name.toLowerCase():'→ '+TRACK[cur+1],wide=false;
   if(st){const x0=$('track').getBoundingClientRect().left+74,end=bank?x0+TL_W:(chip?$('chipH').getBoundingClientRect().left:$('road').getBoundingClientRect().right)-6,n=Math.floor((end-x0)/TL_CH);
-    lbl=['next: '+st.long,st.long,'→ '+st.short,st.short].find(w=>w.length<=n)||st.short;wide=!bank&&lbl.length*TL_CH>TL_W;}
+    lbl=(RIVER?[st.long,st.short]:['next: '+st.long,st.long,'→ '+st.short,st.short]).find(w=>w.length<=n)||st.short;wide=!bank&&lbl.length*TL_CH>TL_W;}
   $('road').classList.toggle('wide',wide);
   $('track').innerHTML='<span class="dots">'+TRACK.map((n,i)=>'<i class="tn'+(i<cur?' done':i===cur?' cur':'')+(i===4?' goal':'')+'"></i>').join('')+'</span><span class="tl">'+lbl+'</span>';
   $('track').setAttribute('aria-label','The road: '+TRACK[cur]+', step '+(cur+1)+' of '+TRACK.length);}

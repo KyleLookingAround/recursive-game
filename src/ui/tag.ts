@@ -33,5 +33,10 @@ export function tagOf(st: Step | null, cost: Decimal | null, G: Derived): Tag | 
   if (!st?.btn || st.need != null || st.btn === 'siteBtn' || !cost || NEVER.includes(st.at)) return null; const w = why(st); if (!w) return null;
   const ok = s.c.gte(cost), left = ok || G.income.lte(0) ? Infinity : cost.sub(s.c).div(G.income).toNumber();
   return { id: st.at, text: w + '\n$' + fmt(cost) + (ok ? '' : inTime(left)), ok, share: ok ? 1 : Math.max(0, Math.min(1, s.c.div(cost).toNumber())), btn: st.btn }; }
+/** The next step as a sign for the screen's edge, when it lies out of view: what it is, in the adviser's own words (a plot: its name), and its price; a room's buy has its room on a line of its own ("Block towers", "deploy an AI agent $166K"), which is narrow enough for a small phone. Only what can be paid for now: what is saved for stands beside the road's marks (panels.ts). */
+export interface Sign { id: string; name: string; more: string; plot: boolean; btn: string }
+export function signOf(st: Step | null, cost: Decimal | null): Sign | null {
+  if (!st?.btn || st.need != null || !cost || s.c.lt(cost) || NEVER.includes(st.at) || st.long.startsWith('save for')) return null; const plot = st.btn === 'siteBtn', [w, does] = st.long.split(', $')[0]!.split(': ') as [string, string?], price = '$' + fmt(cost);
+  return { id: st.at, name: plot ? roomName(st.at) : w[0]!.toUpperCase() + w.slice(1), more: does && !plot ? does + ' ' + price : price, plot, btn: st.btn }; }
 /** Every reason that can stand at room `id`, for the check that each finds its place on the map. */
 export const wordsAt = (id: string): string[] => (siteK(id) >= 0 ? [...WHY_AUTO, ...STATION_UPS.map(u => WHY[u]!)] : NEVER.includes(id) ? [] : (ROOMUPS[id] || []).map(u => WHY[u]!)).map(w => w.replace('{room}', roomName(id)));

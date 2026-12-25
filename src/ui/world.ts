@@ -426,16 +426,18 @@ function seenEnough(r: Box,W: number){const x0=(r.x*TS-cam.x)*cam.s,x1=((r.x+r.w
    the building too: a show under a sheet or with the camera elsewhere leaves the badge), or the player taps the badge
    that pans to it. */
 /** On the river: a slip stands at the window's edge (src/river/boards.ts). It says the same as the badge would, and more, so the badge keeps quiet. */
-export const EDGE={slip:false};
+export const EDGE={slip:false,
+  /** The next step's own sign stands there, or its tag on a room in view: the badge calls for no buy beside it (one sign at a time). */ said:false};
 function edgeTarget(V: Visible[],W: number,dt: number): string | null {let id: string | null=null,y=-1;if(dockCover||wakeClose())return null; // the dock has the player's thumb, and hides rooms the badge would point at
-  if(RIVER){if(EDGE.slip)return null;if(machineOffered(s,true))return away(LAY.hall,W)?'hall':null; /* nothing else is pointed at while the Machine can be bought */const at=stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
-  for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&away(r,W))id=v.id;continue;}if(r.y>y&&away(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
+  if(RIVER){if(EDGE.slip)return null;if(machineOffered(s,true))return away(LAY.hall,W)?'hall':null; /* nothing else is pointed at while the Machine can be bought */const at=EDGE.said?null:stepBuy();if(at&&V.some(v=>v.id===at)&&away(LAY[at],W))return at;} // first where the "next:" line leads, when that can be paid for: one source for both
+  if(!EDGE.said)for(const v of V){if(!v.site||!s.c.gte(siteCost(v.id)))continue;const r=LAY[v.id];if(outside(v.id)){if(!id&&away(r,W))id=v.id;continue;}if(r.y>y&&away(r,W)){y=r.y;id=v.id;}} // a plot across the road counts when no plot in the lab does
   for(let k=0;k<freshGrad.length;k++){if(!freshGrad[k]){gradSeen[k]=0;continue;}const p=gradPlot(k);if(!p){freshGrad[k]=0;continue;}
     if(seenEnough(p,W)){if((gradSeen[k]+=dt)>1)freshGrad[k]=0;}else{gradSeen[k]=0;if(!id)id='g'+k;}}
   // then the newest training room, while it is not whole on the screen (outside the home view, under the open bench, or in the lowest row of a lab that hangs from its top row) and its next automation can be bought
-  if(!id){const k=siteK(frontier(V)||'');if(k>=0&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&away(LAY[siteId(k)],W))id=siteId(k);}
+  if(!id&&!EDGE.said){const k=siteK(frontier(V)||'');if(k>=0&&s.st[k].built&&s.st[k].auto<3&&canAuto(s,k)&&away(LAY[siteId(k)],W))id=siteId(k);}
   if(!id&&doorBadge(onScreen(doorBox(),W),dt))id='@door';
   if(!id){const w=worksBadge();if(w&&!onScreen(worksBox(w),W))id='@'+w;else if(w==='shed')sawPlot();} // the factory's ground, or an outline while robots wait for one
+  if(EDGE.said)return id;
   if(!id&&pinOut&&away(LAY[pinOut],W))id='!'+pinOut; // and where a shortage is mended, while it lasts
   if(!id)for(const k in cause)if(cause[k].on&&away(LAY[k],W))id='!'+k;
   return id;}

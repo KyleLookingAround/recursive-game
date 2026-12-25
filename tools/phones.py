@@ -73,6 +73,8 @@ async def run(b,name,w,h,dpr,upto):
                 await click('#dkB'); continue
             await click('#dkX')
         elif st['ot']: await click('.otag'); continue
+        elif await p.evaluate("()=>{const e=document.querySelector('.esign');return !!e&&getComputedStyle(e).visibility==='visible'}"):
+            log.append((round(st['t'],1),'sign '+await p.evaluate("()=>document.querySelector('.esign').textContent.replace('\\n',' ')"))); await once('sign'); await click('.esign'); await p.evaluate("()=>__step(40,1000/60)"); await once('after-sign'); continue
         elif st['pt']:
             await click('.ptag.now'); await once('site'); 
             if not await click('#siteBtn'): await p.evaluate("()=>closeSheet()")
