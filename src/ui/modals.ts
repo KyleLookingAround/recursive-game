@@ -26,7 +26,7 @@ export function toast(m: string,bad?: boolean,ms?: number,hold?: boolean){m=said
   const t=$('toast');t.textContent=m; // unseen until the map has put it in its slot (placeToast(), world.ts), or it shows a frame where the last one was
   tTap=false;t.className='toast show'+(bad?' bad':'');t.style.opacity='0';tUp=m;tHeld=!!hold;tSince=performance.now();clearTimeout(tt);tt=setTimeout(endToast,ms||3000);}
 /** What was tapped on the map answers with one line: at once, in the place of the last answer, so that house after house can be asked. A hint it covers before it could be read comes back after it; the held welcome is left to finish. */
-export function answer(m: string){if(tUp&&!tHeld&&!storyUp()){if(!tTap&&performance.now()-tSince<1500)tq.unshift([tUp,$('toast').classList.contains('bad'),undefined]);clearTimeout(tt);tUp='';}toast(m);tTap=tUp===m;}
+export function answer(m: string,ms?: number){if(tUp&&!tHeld&&!storyUp()){if(!tTap&&performance.now()-tSince<1500)tq.unshift([tUp,$('toast').classList.contains('bad'),undefined]);clearTimeout(tt);tUp='';}toast(m,false,ms);tTap=tUp===m;}
 /** The words of the toast on screen, or ''. */
 export function toastNow(){return tUp;}
 /** Take the toast on screen down now (it was tapped); the next waiting one follows. */
