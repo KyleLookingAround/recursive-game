@@ -784,20 +784,19 @@ def sims_only():
     sys.exit(0 if ok else 1)
 
 
-SMOKES = ('smoke', 'river-1', 'river-2', 'river-3', 'map-1', 'map-2', 'map-3')  # and a job for each of these
-MAP_PARTS = SMOKES[4:]  # the screen's checks again, on the river (tests/ui_check.py, on_river)
+SMOKES = ('smoke', 'river-1', 'river-2', 'river-3')  # and a job for each of these
 RIVER_PARTS = SMOKES[1:4]  # they deal out tests/river_check.py's list between them, like UI_PARTS
 UI_PARTS = ('ui-1', 'ui-2', 'ui-3', 'ui-4')  # CI runs a job for each (tools/rules.py sees to it)
 
 
 def part():
     """--part node | smoke | river | river-1 to river-3 | ui | ui-1 to ui-4: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
-    tests/ui_check.py's list between them, one check each in turn, and RIVER_PARTS tests/river_check.py's; ui and river are all of them. map and map-1 to map-3 are UI's checks on the river. Without --part, everything runs."""
+    tests/ui_check.py's list between them, one check each in turn, and RIVER_PARTS tests/river_check.py's; ui and river are all of them. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1
-    if i >= len(sys.argv) or sys.argv[i] not in ('node', *SMOKES, 'river', 'map', 'ui', *UI_PARTS):
-        sys.exit('--part takes node, river, map, ui, ' + ', '.join(SMOKES + UI_PARTS))
+    if i >= len(sys.argv) or sys.argv[i] not in ('node', *SMOKES, 'river', 'ui', *UI_PARTS):
+        sys.exit('--part takes node, river, ui, ' + ', '.join(SMOKES + UI_PARTS))
     return sys.argv[i]
 
 
@@ -873,13 +872,11 @@ async def main():
         import late_check  # the pictures that come after the page, and the offline copy of both (tests/late_check.py)
         if not river:
             smoke += [lambda: late_check.late_pictures(browser, saves), lambda: late_check.offline(browser)]
-        import river_check  # the river, behind its switch (tests/river_check.py)
+        import river_check  # the river's own checks (tests/river_check.py)
         if only is None or river:
             smoke += river_check.smoke(browser)[RIVER_PARTS.index(only)::len(RIVER_PARTS)] if only in RIVER_PARTS else river_check.smoke(browser)
         import ui_check  # clipped text, tap targets, layout that never jumps (tests/ui_check.py)
-        if only == 'map' or only in MAP_PARTS or only is None:
-            ok &= await ui_check.run(browser, on_river=True, share=(MAP_PARTS.index(only), len(MAP_PARTS)) if only in MAP_PARTS else None)
-        if only != 'map' and only not in MAP_PARTS: ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=not river and only not in SMOKES,
+        ok &= await ui_check.run(browser, first=[] if ui else smoke, checks=not river and only not in SMOKES,
                                  share=(UI_PARTS.index(only), len(UI_PARTS)) if only in UI_PARTS else None)
         await browser.close()
     if sims is not None:

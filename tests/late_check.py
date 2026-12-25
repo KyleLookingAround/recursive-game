@@ -134,26 +134,23 @@ async def offline(browser):
 
 async def late_pictures(browser, saves):
     """A late sheet is asked for when one of its pictures is first wanted, or at the start if the last visit wanted it. A new
-    game wants none and never waits; somebody coming back waits half a second at most. Not found: asked for once. Cut off:
+    game wants the river's and the village's, not the workshop's, and never waits; somebody coming back waits half a second at most. Not found: asked for once. Cut off:
     asked for again, more and more slowly, and at once when the browser is back online. When a sheet comes, the rooms are
     painted with it, one standing picture a frame, and nothing moves. The ground, the dearest picture to make, never needs one. Meanwhile the lab plays with no errors."""
-    bad, site = [], Site(build()); river = [f for f in site.files if f.startswith('atlas-river')]; files = [f for f in site.files if f.endswith('.webp') and f not in river]  # the river's sheet is for its switch alone (?river), which no page here has
+    bad, site = [], Site(build()); files = [f for f in site.files if f.endswith('.webp')]; river = [f for f in files if f.startswith('atlas-river')]  # the river's sheet holds the rooms a new game opens with, so it is wanted first, by everybody
     names = {n for f in glob.glob(os.path.join(HERE, 'src', 'study', 'atlas-*.json')) if not f.endswith('-site.json') for n in json.load(open(f))['at']}
     say = lambda text: bad.append('late pictures: ' + text)
 
-    def strangers():
-        if n := sum(site.times(f) for f in river): say(f"the river's sheet was asked for {n} times without its switch")
-
     async def lab(save, status=None, used=None):
         """A page of `save` (None: a new game), with `status` for every late sheet. `used`: the sheets an earlier visit wanted."""
-        strangers(); site.status = {f: status for f in files} if status else {}; site.asked.clear()
+        site.status = {f: status for f in files} if status else {}; site.asked.clear()
         ctx = await browser.new_context(**PHONE, timezone_id='UTC', locale='en-GB', service_workers='block')
         put = f"localStorage.setItem('recursive-v5',{json.dumps(save)});localStorage.setItem('recursive-v5-t',String(T0));" if save else ''
         if used is not None: put += f"if(!localStorage.getItem('recursive-sheets'))localStorage.setItem('recursive-sheets',{json.dumps(json.dumps(used))});"
         await ctx.add_init_script(golden.CLOCK % {'seed': golden.SEED, 't0': golden.ms(golden.NOON), 'save': put})
         page = await ctx.new_page(); errors = []; golden.watch_errors(page, errors); return ctx, page, errors
     pics = lambda page: page.evaluate('()=>__pics()')
-    asked = lambda: sum(site.times(f) for f in files)
+    asked = lambda of=files: sum(site.times(f) for f in of); others = [f for f in files if f not in river]
     step = lambda page, n, ms='1000/60': page.evaluate(f'()=>__step({n},{ms})')
     where = lambda page: page.evaluate('()=>{const c=__g().cam;return [c.x,c.y,c.s]}')
 
@@ -171,14 +168,15 @@ async def late_pictures(browser, saves):
         await step(page, 3); first = (await pics(page))['drawn']; await step(page, 30); then = (await pics(page))['drawn']  # .55 s since the page started
         if bool(first) == waits: say(f"{who} {'was painted without waiting for them' if first else 'was not painted at once'}")
         if not then: say(f'{who} was still not painted after half a second')
-        if bool(asked()) != waits: say(f'{who} asked for {asked()} sheets')
+        first_two = [f for f in files if f.startswith(('atlas-river', 'atlas-late'))]  # the river's rooms, and the village's houses, which a new game shows from its first frame
+        if any(site.times(f) != 1 for f in first_two) or not waits and asked() != len(first_two): say(f'{who} asked for {[f for f in files for _ in range(site.times(f))]}')
         hang.set(); await ctx.close()
 
     ctx, page, errors = await lab(saves[200], used=[]); come = asyncio.Event()
     async def slow(route): site.asked.append(route.request.url.rsplit('/')[-1]); await come.wait(); await route.continue_()
     await page.route('**/*.webp', slow); await page.goto(site.url)  # nothing was wanted before: not asked for until the first paint wants it, then remembered
     await until(page, "the page's own pictures did not come", lambda p, q: True)
-    if asked(): say('they were asked for before one was wanted')
+    if asked(others): say('they were asked for before one was wanted')
     await step(page, 600); at = await where(page); seen = {'block', 'hall', 'south'}; made = set((await pics(page))['made']); come.set()
     if await until(page, 'they did not come when they were wanted', lambda p, q: any(s['here'] for s in q) and p['all']):
         n = await page.evaluate('()=>{const n=[];for(let i=0;i<60;i++){const a=__back().made;__step(1,1000/60);n.push(__back().made-a)}return n}')  # all in one frame, they stopped the lab for a fifth of a second
@@ -221,7 +219,7 @@ async def late_pictures(browser, saves):
             if not await tried(i + 2): break
         if rest := [e for e in errors if 'Failed to load resource' not in e]: say(f'cut off, the lab had errors: {rest[:3]}')
         site.status = {}; await page.evaluate("()=>{dispatchEvent(new Event('online'))}"); await until(page, 'back online, they did not come', lambda p, q: all(s['here'] for s in q))
-    strangers(); await ctx.close(); await asyncio.to_thread(site.srv.shutdown)
+    await ctx.close(); await asyncio.to_thread(site.srv.shutdown)
     print('late pics  first wanted, slow, not found, cut off  ' + ('ok' if not bad else 'FAIL ' + '; '.join(bad)))
     return not bad
 

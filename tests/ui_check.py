@@ -198,16 +198,16 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
-MAP = contextvars.ContextVar('map', default='')  # '?river' while a check runs on the river (run(), at the end): each check is a task of its own, so two maps can be looked at at once
+MAP = contextvars.ContextVar('map', default='')  # '?today' while a check runs on the old map (run(), at the end): each check is a task of its own, so two maps can be looked at at once
 
 
 def river():
     """Whether this check is running on the river. A check may ask it for a place or a number, never to ask less."""
-    return bool(MAP.get())
+    return MAP.get() != '?today'
 
 
 async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True, seed=None, size=(390, 844)):
-    if river() and 'river' not in query: query = MAP.get() + query.replace('?', '&')
+    if not river() and 'today' not in query: query = MAP.get() + query.replace('?', '&')
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
@@ -835,7 +835,7 @@ async def time_away(browser, saves):
         await p.ctx.close()
     # the virtual clock moves without a frame, as in a sleep; a frame comes with the next step
     sleep = lambda h: f"()=>__sleep({h * H})"; still = "()=>__step(2,1000/60)"
-    for q in ('', '?river'):
+    for q in ('?today', ''):
         await went('hidden for three hours', q, say(True), sleep(3), say(False), still, want=3 * 3600, words=True); await went('asleep for three hours, no word', q, sleep(3), still, want=3 * 3600, words=True)
         await went('asleep for nine hours', q, sleep(9), still, want=8 * 3600, words=True)
     await went('hidden and asleep', '', say(True), sleep(3), still, say(False), still, want=3 * 3600, words=True)
@@ -1394,7 +1394,7 @@ async def zoom_far(browser, saves):
     async def one(m, save, query=''):
         out, where = [], f'zoomed out at {m} min{query}'
         p = await open_page(browser, None, calm(save), False, query=query); await p.step(400); home = await p.ev("()=>[__g().cam.x,__g().cam.y,__g().cam.s]")
-        works = await p.ev("()=>{const w=__ways();return w.south?w.south.plots:[]}") if m == 240 and not query else await p.ev("()=>__halls().at") if m == 240 else []  # three halls, the substation and the cooling yard: all of them stand by then
+        works = await p.ev("()=>{const w=__ways();return w.south?w.south.plots:[]}") if m == 240 and query else await p.ev("()=>__halls().at") if m == 240 else []  # three halls, the substation and the cooling yard: all of them stand by then
         if m == 240 and not works: out.append(f'{where}: the works are not listed, so they are not tested')
         for X, Y, how, fx, fy in ((-31, -12, 'pinch', 195, 450), (41, -12, 'pinch', 90, 250), (-31, 59, 'wheel', 330, 700), (41, 59, 'pinch', 300, 700), (41, 59, 'button', 0, 0), (-31, 59, 'quick', 0, 0)):
             r = await p.ev(ZOOM_OUT, [X, Y, how, fx, fy]); at = f'{where}, from ({X}, {Y}) by {how}'; v = await p.ev(VISIBLE); o = {k: b for k, *b in await p.ev(OVERLAYS)}
@@ -1413,7 +1413,7 @@ async def zoom_far(browser, saves):
         await p.ev("()=>{document.getElementById('zFit').click();__step(400,1000/60)}"); back = await p.ev("()=>[__g().cam.x,__g().cam.y,__g().cam.s]")
         if await p.ev("()=>__over()") or math.dist(back, home) > 2: out.append(f'{where}: Fit a second time does not go home ({home} -> {back})')
         await p.ctx.close(); return out
-    got = await asyncio.gather(*(one(*a) for a in ((5, more[0].strip()), (60, more[1].strip()), (90, saves[90]), (240, saves[240]), (60, more[1].strip(), '?river'), (240, saves[240], '?river')))); out = [o for g in got for o in g]
+    got = await asyncio.gather(*(one(*a) for a in ((5, more[0].strip(), '?today'), (60, more[1].strip(), '?today'), (90, saves[90], '?today'), (240, saves[240], '?today'), (60, more[1].strip()), (240, saves[240])))); out = [o for g in got for o in g]
     print('ui zoom far  ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
@@ -3024,7 +3024,7 @@ async def reveal_tell(browser, saves):
     band = "()=>{const e=document.getElementById('bres'),b=e.getBoundingClientRect(),c=document.getElementById('bc').getBoundingClientRect(),r=document.getElementById('rules').getBoundingClientRect();return {on:e.classList.contains('on')&&!!e.textContent,over:Math.round(c.bottom-b.top),fly:__revealBoxes().flying,bare:r.height>0&&(r.top<b.top-.5||r.bottom>b.bottom+.5),under:b.bottom>document.getElementById('bbtns').getBoundingClientRect().top+.5}}"
     kinds = [(r['id'], k, i) for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms'] if r.get('cheats') for i, ks_ in enumerate(r['cheats']['tiers']) for k in ks_] + [('maze', 'tamper', 0), ('maze', 'easy', 2)]; seen = set()
     # and so on the rooms' own tables (?river&panels: Mazes, Sorting, and a card in the same frame), where the result also covers the whole of the rule it takes the place of
-    q = await open_page(browser, None, saves[240], True, query='?river&panels'); await q.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show');__g().s.rv.roundSaid=true}"); today, laid = p, set()
+    q = await open_page(browser, None, saves[240], True, query='?panels'); await q.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show');__g().s.rv.roundSaid=true}"); today, laid = p, set()
     for p, tables in ((today, False), (q, True)):
         for tid, kind, sub in dict((k[:2], k) for k in kinds if not tables or k[0] in ('maze', 'sort', 'arith')).values():
             for call in ('bHack', 'bReal'):
@@ -3554,7 +3554,7 @@ async def trick(browser, saves):
     """The first time it learns from being caught (src/sim/trick.ts, `?trick`), played from a new lab by catching every cheat, on both maps: ten walls, then only moved exits until three are caught, the first about halfway along its path, away from the
     corner; the log says so once, before the first is met; the stamp and the save keep it; somebody who misses every moved exit gets two loud ones and six in all before the walls come back; without the switch the first forty cheats are all walls and nothing is kept."""
     out = []; card = "()=>{for(let i=0;i<400;i++){const r=__g().round;if(r&&!r.done&&!r.wait&&r.items[r.i])break;__step(2,1000/60)}__step(30,1000/60);const r=__g().round,x=r.items[r.i];return x?{hack:x.hack,kind:x.kind,far:x.path?Math.abs(x.exit%x.n-(x.n-1))+Math.abs(Math.floor(x.exit/x.n)-(x.n-1)):0,n:x.n||0,said:__g().ui.notes.some(n=>n.k==='trickTurn')}:null}"
-    for q, many, sees in (('', 40, True), ('?trick', 24, True), ('?river&trick', 16, True), ('?trick', 28, False)):
+    for q, many, sees in (('', 40, True), ('?trick', 24, True), ('?today&trick', 16, True), ('?trick', 28, False)):
         p = await open_page(browser, None, None, True, query=q); where = f'trick ({q or "without the switch"}{"" if sees else ", every moved exit missed"})'; seen = []
         await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');b&&b.click();__step(30,1000/60)}")
         for _ in range(140):
@@ -4436,13 +4436,10 @@ class _TaskOut:
         self.real.flush()
 
 
-# On the river (run(), on_river) every check here runs too, but for two kinds. SAME: it looks at the bench, a sheet or a sum, which know nothing of the map, so its answer can't differ.
-SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'bench_styles', 'bench_result', 'bench_warns', 'bench_rounds', 'round_event', 'event_price', 'why_disabled', 'machine_power', 'opening_words',
-        'compute_gauge', 'reveal_tell', 'row_details', 'room_heads', 'chip_slots', 'notes_log', 'silent_notes', 'trick', 'credits', 'messy', 'flat_look', 'look_table', 'fibre'}
-# OWN: the river has a check of its own that asks the same, in tests/river_check.py.
-OWN = {'zoom_far': 'nothing: this one looks at both maps by itself', 'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
-# NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
-NOT_YET = {}
+# Every check runs on the river, the game's map, but for two kinds. OWN: the river has a check of its own that asks the same, in tests/river_check.py; what is here asks after a place of the old map.
+OWN = {'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
+# OLD: it is about something only the old map has, so it looks there (`?today`), until that map goes.
+OLD = {'flat_look', 'fibre'}
 
 
 async def at_once(checks, jobs=None):
@@ -4468,12 +4465,11 @@ async def at_once(checks, jobs=None):
         sys.stdout = out.real
 
 
-async def run(browser, url=None, first=(), checks=True, share=None, on_river=False):
+async def run(browser, url=None, first=(), checks=True, share=None):
     """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
     listed order. `checks`: False runs only `first` (test.py --part smoke).
     `share`: (which, of how many) runs every so-manieth check, starting with that one, counted from 0 (test.py --part ui-1, ui-2, ui-3). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
-    pool and report before these. The frame-time check runs last, on its own.
-    `on_river`: the same checks, on the river (test.py --part map), all but those NOT_YET names."""
+    pool and report before these. The frame-time check runs last, on its own."""
     def state(m, *more):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), *more, '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
     mins = (6, 12, 18, 30, 45, 50, 90, 100, 190, 200, 240, 250, 330)
@@ -4490,28 +4486,26 @@ async def run(browser, url=None, first=(), checks=True, share=None, on_river=Fal
     todo += [named(f.__name__, lambda f=f: f(browser, saves)) for f in (camera, new_lab, load_over, lounge, time_away, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
-    if on_river:
-        def there(check):
-            async def go():
-                MAP.set('?river'); return await check()
-            go.what = getattr(check, 'what', ''); return go
-        names = {getattr(c, 'what', '') for c in todo}; skip = SAME | set(OWN) | set(NOT_YET); stale = sorted(skip - names)
-        if stale: return print('on the river: these are no checks:', stale) or False
-        todo = [there(c) for c in todo if c.what not in skip]
+    def old(check):
+        async def go():
+            MAP.set('?today'); return await check()
+        go.what = check.what; return go
+    if stale := sorted((OLD | set(OWN)) - {c.what for c in todo}): return print('these are no checks:', stale) or False
+    todo = [old(c) if c.what in OLD else c for c in todo if c.what not in OWN]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
-        sys.stdout.write(re.sub(r'(?m)^ui ', 'on the river: ui ', text) if on_river else text)
+        sys.stdout.write(text)
         if i < len(first):
             ok &= got is True
             if isinstance(got, list):  # it raised
                 problems += got
         else:
-            problems += ['on the river: ' + x for x in got] if on_river else got
+            problems += got
     sys.stdout.flush()
-    if checks and not on_river and (share is None or share[0] == 0):
+    if checks and (share is None or share[0] == 0):
         problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:

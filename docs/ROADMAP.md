@@ -57,7 +57,7 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 
 ## Making the river everybody's: the list, for the day the owner says yes (24 Dec 2026)
 
-Nothing here is done. Measured on a scratch copy of `37f4cb3` with the river always on, with today's checks and pictures run against it. Everything up to 5 is in the release that switches it on; the rest comes after.
+**1 to 7 are done in the release "Make the river everybody's map".** `?today` opens the old map with the same save. The pictures are 15 now: `east` looks at the near bank's rooms and the lower ones by the water, `south` is new. A new game now has the screen's checks once, on the river; the old map keeps `switched off`, the flat look and the fibre lines. What can be taken out later is below.
 
 **Before the yes: done, 25 Dec.** What the river lacked is there or was let go by the founder (`docs/design/RIVER.md`, "What came over last"): the pump, the data halls, Drawing's pictures, the dishes and the audit's two inspectors came over; the inspector's car and the heat's shimmer went. (The event "An inspector is at the door" in `content/events.json` is something else: it is not built on either map, and stays asleep.) The faults the run found are mended: the Machine's words waited behind a new round, Arithmetic's long sums were cut, robots stood hidden behind desks, and four of the eleven lines a passing room says weren't true.
 
@@ -73,7 +73,7 @@ Nothing here is done. Measured on a scratch copy of `37f4cb3` with the river alw
 6. **Words.** `docs/ART.md` (floors, as RIVER.md part 5 says), `docs/DESIGN.md`'s code map, the picture and the text in `README.md` if they show the old map. `src/river/words.ts` keeps translating the old lines; the lines themselves are rewritten when today's map goes.
 7. **Pacing.** The rules don't know the map, so `docs/BALANCE.md` stands. Run `test.py --sims` once to have it said.
 
-**The page's size:** 694 KB gzipped now, 676 with the river always on and nothing taken out by hand (the budget is 800). A new game then fetches the river's sheet (79 KB) at the start, which it doesn't today; the late sheet (159) comes when it did.
+**The page's size:** 694 KB gzipped now, 676 with the river always on and nothing taken out by hand (the budget is 800). A new game then fetches the river's sheet (79 KB) and the late one (159, the village's houses are in it) at the start, and doesn't wait for them; on the old map it fetches neither.
 
 **What can be taken out, and when.** Not in the same release: `?today` is the way back.
 

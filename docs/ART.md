@@ -297,12 +297,12 @@ The plot kept for a data hall or the substation is mown lawn with a dashed edge.
 
 After it, in order: the data halls in the same walls and floors, then the sheets' type and spacing.
 
-## The river (behind `?river`)
+## The river
 
-The lab's next place (docs/founder/reviews/2026-12-24-the-place.md; the plan, floors and light in `docs/design/RIVER.md`, pictures in `docs/ideas/look/river2-*.jpg`). Built in the founder's steps; so far the ground, the water, the bridge, the ways and the people on them. The rooms stand plain on their new plots, as today's painter draws them, until steps 2 and 3.
+The lab's place (docs/founder/reviews/2026-12-24-the-place.md; the plan, floors and light in `docs/design/RIVER.md`, pictures in `docs/ideas/look/river2-*.jpg`). What this file says elsewhere of hallways, the block and the south grounds is the old map's, which stays behind `?today` for a while.
 
 - **The ground is squares of 11 tiles,** painted at the map's own scale, one a frame, for the screen and five tiles round it. While the scale holds they are joined into one picture 160 px wider than the screen on each side, so a frame copies one picture: twenty copies cost a quarter of an early frame. While the scale moves the old squares are stretched, and where there is none a small picture of the whole place shows.
-- **Still water is in the picture:** the shallows and the deep, the ripples, and the lamps' light broken by them. All that moves is about a dozen thin strokes of light, carried downstream by the current; none with reduced motion. `?river&still` lays it still.
+- **Still water is in the picture:** the shallows and the deep, the ripples, and the lamps' light broken by them. All that moves is about a dozen thin strokes of light, carried downstream by the current; none with reduced motion. `?still` lays it still.
 - **What stands still is in the picture,** the lamp posts too; the night lights them.
 - **Colours** are `LOOK.river` in `colours.ts`. The water is dark blue and never brighter than a lit room.
 - **On the bridge** people keep to the west side and papers to the east.

@@ -26,7 +26,7 @@ function singlePage(): Plugin {
       }
       html.source = page;
 
-      const late = Object.values(bundle).filter(f => f !== html && !f.fileName.startsWith('atlas-river') /* fetched only with ?river: nobody else's offline copy holds it, until the river is the game */).map(f => './' + f.fileName);
+      const late = Object.values(bundle).filter(f => f !== html).map(f => './' + f.fileName);
       // The service worker is told which release it belongs to: the page's hash, and the files the page asks for once it runs.
       let sw = readFileSync(fileURLToPath(new URL('./src/sw.js', import.meta.url)), 'utf8');
       for (const [line, value] of [["const PAGE = '';", createHash('sha256').update(page).digest('hex')], ['const LATE = [];', late]] as const) {

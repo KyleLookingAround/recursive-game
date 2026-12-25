@@ -36,6 +36,7 @@ FAIL_SHARE = 0.001   # a view fails if more than this share of its pixels change
 
 # name: (save minutes or None for a new game, clock, steps of 1/60 s, page action before the steps[, a change to the save `s` before the page loads it])
 SHED = "s.rv.shed=true;s.roundT=100;s.shed={price:'76000000',hello:2,at:%s,made:%d,part:%s,line:%d,wait:%d,sent:{%s}};o.ui.open=false"  # a workshop in the save: when built, robots made, the next one, on the line, on the grass, in orders
+SHED_AT = (-8, 23.4)  # the middle of its ground (F in src/ui/workshop.ts)
 WORKS_AT = "const c=__g().cam,x=%s,y=%s,s=%s;c.user=1;c.ts=c.s=s;c.ux=c.x=x*22-195/s;c.uy=c.y=y*22-260/s"  # the player's camera on a tile
 VIEWS = {
     'fresh-intro': (None, NOON, 30, None),
@@ -49,12 +50,14 @@ VIEWS = {
     # every room that improves itself has passed its exam: no sim reaches that by 200 minutes with every room in frame, and what a passed room draws (Sorting's belt along
     # every corridor, the opened envelopes) was in no golden when the belt was found to cost a third of a frame (docs/PLAYTESTS.md, "What a passed room costs a frame")
     'passed':      (200, NOON, 120, None, "s.grad=s.st.map(x=>x.built&&x.auto>=3?1:0)"),
-    # the east side (Games, the data archive, the lounge) lies off the right edge of every other view: Games was furnished with no golden to show it
-    'east':        (240, NOON, 120, "const c=__g().cam;c.user=1;c.ts=c.s=18/22;c.ux=c.x=15*22-10/c.s;c.uy=c.y=-2*22-48/c.s"),
-    # the workshop (docs/founder/PLAN.md, part 3): the shed just built and empty, the line at work with robots waiting on the grass, and an order four tenths built
-    'shed-empty':  (90, NOON, 300, WORKS_AT % (32.2, 50, 1.3), SHED % ("s.t-60", 0, .1, 0, 0, '')),
-    'shed-work':   (90, NOON, 120, WORKS_AT % (32.2, 50, 1.3), SHED % ("s.t-9000", 12, .6, 4, 2, 'jetty:3,canopy:3')),
-    'order-half':  (90, NOON, 120, WORKS_AT % (-5, 33, 1.3), SHED % ("s.t-9000", 14, .6, 4, 0, 'jetty:3,canopy:3,maze:4') + ";s.shed.on='maze'"),
+    # home shows a third of the place: these two show every room beyond it but the exam room (it stands in the workshop's views). East: the break room and the lounge on the near bank, the servers, power and cooling, Abstraction, Circuits, Drawing and the works
+    'east':        (240, NOON, 120, "const c=__g().cam,z=.72;c.user=1;c.ts=c.s=z;c.ux=c.x=27*22-195/z;c.uy=c.y=31.5*22-470/z"),
+    # south: the data archive, the rooms below home (Protein folding, GPU kernels, Drawing, Code repair) and the pitch between them
+    'south':       (240, NOON, 120, "const c=__g().cam,z=.62;c.user=1;c.ts=c.s=z;c.ux=c.x=9.5*22-195/z;c.uy=c.y=42*22-470/z"),
+    # the workshop (docs/founder/PLAN.md, part 3): the shed by the water just built and empty, the line at work with robots waiting on the grass, and an order four tenths built (the hedge maze, between the street and the river)
+    'shed-empty':  (90, NOON, 300, WORKS_AT % (SHED_AT + (1.1,)), SHED % ("s.t-60", 0, .1, 0, 0, '')),
+    'shed-work':   (90, NOON, 120, WORKS_AT % (SHED_AT + (1.1,)), SHED % ("s.t-9000", 12, .6, 4, 2, 'jetty:3,canopy:3')),
+    'order-half':  (90, NOON, 120, WORKS_AT % (-6.2, 7, 1.3), SHED % ("s.t-9000", 14, .6, 4, 0, 'jetty:3,canopy:3,maze:4') + ";s.shed.on='maze'"),
     'ending':      (330, NOON, 60, "showEnding(ending(__g().s))"),
 }
 

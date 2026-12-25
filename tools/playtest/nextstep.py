@@ -46,7 +46,7 @@ async def main():
         async def one(where, size, pause, seed):
             async with gate:
                 ctx = await b.new_context(viewport={'width': size, 'height': 844 if size >= 390 else 640}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='UTC', locale='en-GB')
-                await ctx.add_init_script(golden.CLOCK % {'seed': seed, 't0': golden.ms(golden.NOON), 'save': ''}); p = await ctx.new_page(); await p.goto('file://' + o.dist + '/index.html' + ('?river' if where == 'river' else ''))
+                await ctx.add_init_script(golden.CLOCK % {'seed': seed, 't0': golden.ms(golden.NOON), 'save': ''}); p = await ctx.new_page(); await p.goto('file://' + o.dist + '/index.html' + ('' if where == 'river' else '?today'))
                 await p.evaluate("()=>document.fonts.ready"); await golden.ready(p)
                 await p.evaluate("()=>{__step(2,1000/60);[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start').click();__step(20,1000/60);const b=document.getElementById('bench');if(!b.classList.contains('hid'))document.getElementById('bhd').click()}")
                 w, taps = walk(where), 0

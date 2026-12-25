@@ -2,7 +2,7 @@
 
 24 Dec 2026. It starts from the founder's `docs/ideas/PEOPLE.md` and keeps its rules. Changes to it are marked **changed**. The founder said yes the same day.
 
-**Built, behind `?river&people`:** the map, the taps, the water and the visits (`src/ui/named.ts`, `src/river/who.ts`). **Not built:** "Their lines later", which waits for step 9. Five moments of it: [minute 60](img/people-walk-60.jpg), [Ines walking over as the site opens](img/people-walk-90.jpg), [Ines at your desk](img/people-desk.jpg), [in the rain](img/people-rain.jpg), and [all three with the Machine on](img/people-machine.jpg).
+**Built, behind `?people`:** the map, the taps, the water and the visits (`src/ui/named.ts`, `src/river/who.ts`). **Not built:** "Their lines later", which waits for step 9. Five moments of it: [minute 60](img/people-walk-60.jpg), [Ines walking over as the site opens](img/people-walk-90.jpg), [Ines at your desk](img/people-desk.jpg), [in the rain](img/people-rain.jpg), and [all three with the Machine on](img/people-machine.jpg).
 
 **Can you find the three?** The game drew them, at the size of a phone. No names: [minute 60](img/people-60.jpg) · [minute 240](img/people-240.jpg). Then [the answer, close up](img/people-close.jpg).
 

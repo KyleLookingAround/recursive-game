@@ -1,4 +1,4 @@
-// The river: the new place for the lab, behind a switch (`?river`) until it is finished. One storey seen from above: you, Mazes
+// The river: the lab's place. The old map is one word away for a while (`?today`), with the same save. One storey seen from above: you, Mazes
 // and grading on the top bank with the village street behind you, one bridge over an island, every other room below. This file is
 // the plan and nothing else: where each room stands and which way its door faces, the river, the greens, and the ways people and
 // papers take. The shapes are the designer's, read from docs/design/river.json (docs/design/RIVER.md says how to change them);
@@ -9,9 +9,9 @@ import type { Plot as FilePlot } from '../data/types.ts';
 /** A plot; on the river a door may be in a side wall, `dy` tiles down it (its middle if left out). `out`: how far in front of a door in the front wall its way passes (half a tile if left out). */
 export type Plot = Omit<FilePlot, 'door'> & { door?: 'top' | 'east' | 'west'; dy?: number; out?: number };
 
-/** Whether the page was opened with `?river` (a page in a frame has no address of its own: `window.__q`, as in study.ts). */
-export const RIVER: boolean = typeof location !== 'undefined' && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('river');
-/** With the river, `&panels`: you go into a room to buy (docs/design/PANELS.md, 9 and 10; inside.ts), and a run of Mazes or Sorting is judged on the room's own table (11; tables.ts). Off, today's sheets. */
+/** The river, unless the page was opened with `?today` (a page in a frame has no address of its own: `window.__q`, as in study.ts). */
+export const RIVER: boolean = typeof location !== 'undefined' && !new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('today');
+/** On the river, `?panels`: you go into a room to buy (docs/design/PANELS.md, 9 and 10; inside.ts), and a run of Mazes or Sorting is judged on the room's own table (11; tables.ts). Off, today's sheets. */
 export const PANELS: boolean = RIVER && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('panels');
 
 export type P = [number, number];
